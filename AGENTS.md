@@ -1,6 +1,6 @@
 # Tessera
 
-Tessera is a browser-based 2D tile game editor with a built-in canvas game engine for previewing games. See `README.md` for the feature list.
+Tessera is a browser-based 2D tile game editor with a built-in canvas game engine for previewing games. See `README.md` for the feature list. Read `docs/architecture.md` before changing how parts work together, and update it when they change.
 
 ## Stack
 
