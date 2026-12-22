@@ -117,12 +117,12 @@ migrations from both `src/main/resources/db/migration` and the classpath.
 
 ### 3. Start the frontend and verify sign-in
 
-Wait for `Started TileBackendApplication` in the backend logs. In another terminal,
-use legacy peer resolution to work around the current npm lockfile mismatch.
+Wait for `Started TileBackendApplication` in the backend logs. Then, in another
+terminal:
 
 ```bash
 cd frontend
-npm ci --legacy-peer-deps
+npm ci
 npm run dev
 ```
 

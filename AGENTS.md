@@ -49,7 +49,7 @@ Frontend on `http://localhost:5173`, proxies `/api` and `/assets` to the backend
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
