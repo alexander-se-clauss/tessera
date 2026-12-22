@@ -1,7 +1,7 @@
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { Box, Button, FormControl, IconButton, InputLabel, MenuItem, Select, Stack, TextField, Tooltip, Typography } from '@mui/material'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { AppDialog } from '../../components/AppDialog'
 import {
   useGetTilesetQuery,
@@ -49,7 +49,10 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
     }
   }, [open])
 
+  // Only reset edits when the tileset identity or revision changes, or the dialog opens.
+  const readTileset = useEffectEvent(() => activeTileset)
   useEffect(() => {
+    const activeTileset = readTileset()
     if (!activeTileset || !open) return
     const tiles = tilesFromTileset(activeTileset)
     const nextGroups = groupsFromTileset(activeTileset, tiles)

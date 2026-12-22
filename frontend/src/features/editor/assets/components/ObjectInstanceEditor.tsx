@@ -242,7 +242,8 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
                 const nextId = `trigger_${mapObjects.filter(o => o.properties.emitter).length + 1}`
                 updateProperties({ ...draft, emitter: { triggerId: nextId, condition: availableConditions[0]?.value ?? 'on_touched' } })
               } else {
-                const { emitter: _e, ...rest } = draft as Record<string, unknown>
+                const rest = { ...draft }
+                delete rest.emitter
                 updateProperties(rest as ObjectInstanceProperties)
               }
             }}
@@ -295,7 +296,8 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
                 if (event.target.checked) {
                   updateProperties({ ...draft, listener: { triggerId: mapEmitterTriggerIds[0] ?? '', targetStateId: stateDefs[0]?.id } })
                 } else {
-                  const { listener: _l, ...rest } = draft as Record<string, unknown>
+                  const rest = { ...draft }
+                  delete rest.listener
                   updateProperties(rest as ObjectInstanceProperties)
                 }
               }}

@@ -1,5 +1,6 @@
 import { Box } from '@mui/material'
-import { AppDialog, dialogCancelButtonSx, dialogPrimaryButtonSx } from '../AppDialog'
+import { AppDialog } from '../AppDialog'
+import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../dialogButtonStyles'
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded'
 import { Button } from '@mui/material'
 import { useEffect, useMemo, useState } from 'react'

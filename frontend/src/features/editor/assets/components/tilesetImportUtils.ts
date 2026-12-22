@@ -52,7 +52,9 @@ export function mapExistingGroupToDraft(group: TileGroup): GroupDraft {
 export function stripImportOffsets(overrides: Record<string, TileOverride>): Record<string, TileOverride> {
   return Object.fromEntries(
     Object.entries(overrides).map(([tileId, override]) => {
-      const { sourceOffsetX: _sourceOffsetX, sourceOffsetY: _sourceOffsetY, ...persistedOverride } = override
+      const persistedOverride = { ...override }
+      delete persistedOverride.sourceOffsetX
+      delete persistedOverride.sourceOffsetY
       const normalizedAnimationFrames = persistedOverride.animationFrames?.map((frame) => ({
         ...frame,
         x: 0,

@@ -2,7 +2,7 @@ import { Box, Button, Typography } from '@mui/material'
 import { ConfigurePlayerDialog } from '../components/configure-player/ConfigurePlayerDialog'
 import { GameOverlay } from '../preview/components/GameOverlay'
 import type { SpriteDefinition } from '../sprites/types/sprite'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import { editorTokens } from '../../../app/theme'
@@ -66,7 +66,8 @@ import { AssetChooserDialog } from '../components/dialogs/AssetChooserDialog'
 import { CreateProjectDialog } from '../components/dialogs/CreateProjectDialog'
 import { LoadProjectDialog } from '../components/dialogs/LoadProjectDialog'
 import { ProjectPropertiesDialog } from '../components/dialogs/ProjectPropertiesDialog'
-import { AppDialog, dialogCancelButtonSx, dialogPrimaryButtonSx } from '../components/AppDialog'
+import { AppDialog } from '../components/AppDialog'
+import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../components/dialogButtonStyles'
 import { useMapPainter } from '../hooks/useMapPainter'
 import { recordRecentProject } from '../model/recentProjectsSlice'
 
@@ -114,8 +115,7 @@ export function EditorPage() {
   const { data: mapGroups = [] as MapGroup[] } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
   const { data: activeMapResponse } = useGetMapQuery(activeMapId as number, { skip: !activeMapId })
-  const activeMapResponseRef = useRef(activeMapResponse)
-  activeMapResponseRef.current = activeMapResponse
+  const readMapResponse = useEffectEvent(() => activeMapResponse)
   const activeMapResponseId = activeMapResponse?.id ?? null
   const activeMapResponseUpdatedAt = activeMapResponse?.updatedAt ?? null
   const { data: events = [] } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
@@ -200,7 +200,7 @@ export function EditorPage() {
   }, [activeProject, activeProjectId, dispatch, isProjectsLoading, navigate])
 
   useEffect(() => {
-    const response = activeMapResponseRef.current
+    const response = readMapResponse()
     if (response && response.id === activeMapId) {
       setDraftMap({ ...response, objects: response.objects ?? [] })
     } else if (!activeMapId) {
@@ -274,7 +274,9 @@ export function EditorPage() {
       }).unwrap()
       setDraftMap(updated)
       setMapPropertiesOpen(false)
-    } catch { }
+    } catch {
+      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
+    }
   }
 
   const handleRequestDeleteMap = () => {
@@ -292,7 +294,9 @@ export function EditorPage() {
       setDraftMap(null)
       setMapPropertiesOpen(false)
       setDeleteMapConfirmOpen(false)
-    } catch { }
+    } catch {
+      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
+    }
   }
 
   const handleSaveProjectProperties = async (entryPoint: { mapId: number; x: number; y: number } | null) => {
@@ -309,7 +313,9 @@ export function EditorPage() {
         },
       }).unwrap()
       setProjectPropertiesOpen(false)
-    } catch { }
+    } catch {
+      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
+    }
   }
 
   const handleSavePlayerConfig = async (config: PlayerConfig) => {
@@ -328,7 +334,9 @@ export function EditorPage() {
       setSavedPlayerConfig(saved.playerConfig ?? config)
       if (gameRunning) { setGameRunning(false); setGamePaused(false) }
       setPlayerConfigOpen(false)
-    } catch { }
+    } catch {
+      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
+    }
   }
 
   const handleGoToPlayerSprite = () => {

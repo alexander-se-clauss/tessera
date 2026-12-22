@@ -1,6 +1,7 @@
 import { Box, Button, TextField } from '@mui/material'
 import { useEffect, useState } from 'react'
-import { AppDialog, dialogCancelButtonSx, dialogPrimaryButtonSx } from '../AppDialog'
+import { AppDialog } from '../AppDialog'
+import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../dialogButtonStyles'
 import type { GameMap } from '../../model/types'
 
 type MapPropertiesDialogProps = {

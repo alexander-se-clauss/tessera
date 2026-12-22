@@ -1,6 +1,7 @@
 import { Button, TextField } from '@mui/material'
 import { useState } from 'react'
-import { AppDialog, dialogCancelButtonSx, dialogPrimaryButtonSx } from '../AppDialog'
+import { AppDialog } from '../AppDialog'
+import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../dialogButtonStyles'
 
 type CreateProjectDialogProps = {
   open: boolean
