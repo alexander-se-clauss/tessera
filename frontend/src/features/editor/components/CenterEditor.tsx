@@ -54,14 +54,14 @@ export function CenterEditor(props: CenterEditorProps) {
     ? backgroundTilesets
     : props.activeTab === 'objects'
       ? objectTilesets
-      : []
-  const showTilesetSelector = props.activeTab === 'background' || props.activeTab === 'objects'
+      : null
 
+  const { activeTilesetId, onSelectTileset } = props
   useEffect(() => {
-    if (!showTilesetSelector) return
-    if (tilesetOptions.some((tileset) => tileset.id === props.activeTilesetId)) return
-    props.onSelectTileset(tilesetOptions[0]?.id ?? null)
-  }, [props.activeTilesetId, props.onSelectTileset, showTilesetSelector, tilesetOptions])
+    if (!tilesetOptions) return
+    if (tilesetOptions.some((tileset) => tileset.id === activeTilesetId)) return
+    onSelectTileset(tilesetOptions[0]?.id ?? null)
+  }, [activeTilesetId, onSelectTileset, tilesetOptions])
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', width: '100%', height: '100%', minWidth: 0, minHeight: 0, background: tok.surface.canvas }}>
@@ -96,7 +96,7 @@ export function CenterEditor(props: CenterEditorProps) {
           <Tab value="events" label="Events" />
           <Tab value="collision" label="Collision" />
         </Tabs>
-        {showTilesetSelector ? (
+        {tilesetOptions ? (
           <InlineTilesetSelector
             value={props.activeTilesetId}
             tilesets={tilesetOptions}

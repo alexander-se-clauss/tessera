@@ -14,7 +14,8 @@ export { MapContextMenu } from './MapContextMenu'
 export { ObjectTypeThumbnail } from './ObjectTypeThumbnail'
 
 // Shared dialog primitives
-export { AppDialog, dialogPrimaryButtonSx, dialogSecondaryButtonSx, dialogCancelButtonSx } from './AppDialog'
+export { AppDialog } from './AppDialog'
+export { dialogPrimaryButtonSx, dialogSecondaryButtonSx, dialogCancelButtonSx } from './dialogButtonStyles'
 
 // Dialogs
 export { CreateMapDialog } from './dialogs/CreateMapDialog'

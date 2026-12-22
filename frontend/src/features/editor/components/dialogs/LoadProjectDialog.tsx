@@ -1,5 +1,6 @@
 import { Box, Button, List, ListItemButton, Typography } from '@mui/material'
-import { AppDialog, dialogCancelButtonSx } from '../AppDialog'
+import { AppDialog } from '../AppDialog'
+import { dialogCancelButtonSx } from '../dialogButtonStyles'
 import type { Project } from '../../model/types'
 
 type LoadProjectDialogProps = {

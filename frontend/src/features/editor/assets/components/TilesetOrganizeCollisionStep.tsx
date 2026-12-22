@@ -36,7 +36,7 @@ import {
   Typography,
 } from '@mui/material'
 import type { SxProps, Theme } from '@mui/material/styles'
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { ExtractedTile, TileRef, TileType } from '../../model/types'
 import {
@@ -2058,7 +2058,7 @@ function StatesTabContent({
   const stateTransitions = (activeGroup.metadata.stateTransitions ?? []) as ObjectStateTransitionDraft[]
   const defaultStateName = objectKind === 'door' ? 'Closed' : 'Default'
 
-  const createDefaultState = (): ObjectStateDraftDef | null => {
+  const createDefaultState = useCallback((): ObjectStateDraftDef | null => {
     if (!selectedTile) return null
     return {
       id: `state-${Date.now().toString(36)}`,
@@ -2066,14 +2066,14 @@ function StatesTabContent({
       sprite: { tileIndex: selectedTile.index, x: 0, y: 0 },
       collision: defaultCollision,
     }
-  }
+  }, [defaultCollision, defaultStateName, selectedTile])
 
   useEffect(() => {
     if (!isStateful || stateDefs.length > 0) return
     const initialState = createDefaultState()
     if (!initialState) return
     onUpdateGroupMeta(activeGroup.id, 'stateDefs', [initialState])
-  }, [activeGroup.id, defaultCollision, defaultStateName, isStateful, onUpdateGroupMeta, selectedTile, stateDefs.length])
+  }, [activeGroup.id, createDefaultState, isStateful, onUpdateGroupMeta, stateDefs.length])
 
   const addState = () => {
     const newState: ObjectStateDraftDef = {

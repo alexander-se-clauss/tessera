@@ -1,6 +1,7 @@
 import { Button, TextField, Typography } from '@mui/material'
 import { useEffect, useState } from 'react'
-import { AppDialog, dialogCancelButtonSx, dialogPrimaryButtonSx } from '../AppDialog'
+import { AppDialog } from '../AppDialog'
+import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../dialogButtonStyles'
 import type { GameMap, MapGroup } from '../../model/types'
 import {
   STANDARD_MAP_COLUMNS,

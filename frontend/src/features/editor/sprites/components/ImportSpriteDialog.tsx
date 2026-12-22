@@ -4,7 +4,8 @@ import {
   Box,
   Button,
 } from '@mui/material'
-import { AppDialog, dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } from '../../components/AppDialog'
+import { AppDialog } from '../../components/AppDialog'
+import { dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } from '../../components/dialogButtonStyles'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Tileset, TilesetRequest } from '../../model/types'
 import type { SpriteFrame, SpriteState } from '../types/sprite'

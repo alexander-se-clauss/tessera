@@ -1,7 +1,8 @@
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Button, Typography } from '@mui/material'
 import type { GameMap, MapGroup } from '../model/types'
-import { AppDialog, dialogCancelButtonSx } from '../components/AppDialog'
+import { AppDialog } from '../components/AppDialog'
+import { dialogCancelButtonSx } from '../components/dialogButtonStyles'
 
 type DeleteGroupDialogProps = {
   open: boolean

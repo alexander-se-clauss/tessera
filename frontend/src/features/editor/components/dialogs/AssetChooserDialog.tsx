@@ -1,6 +1,7 @@
 import { Box, Button, List, ListItemButton, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useMemo, useState } from 'react'
-import { AppDialog, dialogCancelButtonSx } from '../AppDialog'
+import { AppDialog } from '../AppDialog'
+import { dialogCancelButtonSx } from '../dialogButtonStyles'
 import type { Tileset } from '../../model/types'
 import { editorTokens } from '../../../../app/theme'
 

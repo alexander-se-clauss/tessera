@@ -193,7 +193,7 @@ export function useMapPainter({
 
   useEffect(() => {
     resetSelectedArea()
-  }, [activeMapId, activeTilesetId, drawMode]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activeMapId, activeTilesetId, drawMode])
 
   useEffect(() => {
     if (!isAreaDragging) return
@@ -586,7 +586,9 @@ export function useMapPainter({
     try {
       const saved = await persistMapDraft(draftMap).unwrap()
       setDraftMap(saved)
-    } catch { }
+    } catch {
+      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
+    }
   }
 
   const handleSelectMap = (mapId: number) => {

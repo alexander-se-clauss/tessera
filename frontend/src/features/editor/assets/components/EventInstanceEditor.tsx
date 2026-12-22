@@ -120,7 +120,8 @@ function normalizeProperties(properties: Record<string, unknown>): EventProperti
 
 function serializeProperties(draft: EventPropertiesDraft): Record<string, unknown> {
   if (!draft.interaction) {
-    const { interaction: _interaction, ...rest } = draft
+    const rest: Record<string, unknown> = { ...draft }
+    delete rest.interaction
     return rest
   }
   return draft

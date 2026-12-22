@@ -10,7 +10,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { AppDialog, dialogCancelButtonSx, dialogPrimaryButtonSx } from '../components/AppDialog'
+import { AppDialog } from '../components/AppDialog'
+import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../components/dialogButtonStyles'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
