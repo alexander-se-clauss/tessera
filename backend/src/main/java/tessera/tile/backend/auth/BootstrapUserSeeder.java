@@ -17,6 +17,10 @@ public class BootstrapUserSeeder {
             @Value("${app.bootstrap.password}") String password
     ) {
         return args -> {
+            if (username.isBlank() || password.isBlank()) {
+                return;
+            }
+
             String normalizedUsername = username.trim().toLowerCase();
 
             if (userAccountRepository.existsByUsername(normalizedUsername)) {
