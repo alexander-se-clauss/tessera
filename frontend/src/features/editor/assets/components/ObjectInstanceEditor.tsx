@@ -32,7 +32,7 @@ type ObjectInstanceEditorProps = {
   onUpdate: (objectId: string, updates: Partial<MapObject>) => void
 }
 
-type InteractionKind = 'none' | 'collect' | 'talk' | 'toggle_state' | 'door'
+type InteractionKind = 'none' | 'collect' | 'talk' | 'toggle_state' | 'trigger' | 'door'
 type MovementKind = 'fixed' | MovementPattern
 
 const ctrlSx = {
@@ -265,7 +265,6 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
                   ? 'Trigger ID already in use on this map'
                   : undefined
               }
-              FormHelperTextProps={{ sx: { color: '#f44336', mt: 0.25, mx: 0 } }}
               onChange={(event) => updateProperties({ ...draft, emitter: { ...draft.emitter!, triggerId: event.target.value } })}
             />
             <FormControl size="small" fullWidth sx={ctrlSx}>

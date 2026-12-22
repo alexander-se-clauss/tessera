@@ -6,7 +6,7 @@ import {
   normalizeLayout,
   moveLayoutItem,
 } from '../tilesetImportUtils'
-import type { Tileset, TilesetTile } from '../../../model/types'
+import type { TileRef, Tileset, TilesetTile } from '../../../model/types'
 import type { GroupDraft } from '../types'
 
 // --- Fixtures ---
@@ -188,7 +188,7 @@ describe('normalizeLayout', () => {
 
 describe('applyTilesToLayout', () => {
   it('adds new tiles to an empty layout', () => {
-    const layout = { tileRefs: [], metadata: { width: 2, height: 2 } }
+    const layout = { tileRefs: [] as TileRef[], metadata: { width: 2, height: 2 } }
     const result = applyTilesToLayout(layout, [1, 2, 3])
     expect(result.tileRefs).toHaveLength(3)
     const ids = result.tileRefs.map(r => r.tileId).sort()
@@ -211,7 +211,7 @@ describe('applyTilesToLayout', () => {
   })
 
   it('places each tile at a unique slot', () => {
-    const layout = { tileRefs: [], metadata: { width: 3, height: 3 } }
+    const layout = { tileRefs: [] as TileRef[], metadata: { width: 3, height: 3 } }
     const result = applyTilesToLayout(layout, [1, 2, 3, 4])
     const slots = result.tileRefs.map(r => `${r.x}:${r.y}`)
     const unique = new Set(slots)
