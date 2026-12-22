@@ -1,0 +1,175 @@
+import type { GameMap, LayerType, MapEvent, MapGroup, MapObject, ObjectType, Project, TileCell, Tileset } from '../../model/types'
+
+export const PROJECT_ID = 1
+export const VILLAGE_ID = 1
+export const FOREST_ID = 2
+export const TERRAIN_ID = 10
+export const PROPS_ID = 20
+export const HERO_ID = 30
+
+const CREATED_AT = '2026-01-01T00:00:00.000Z'
+const timestamps = { createdAt: CREATED_AT, updatedAt: CREATED_AT }
+
+export type EditorData = {
+  projects: Project[]
+  maps: GameMap[]
+  mapGroups: MapGroup[]
+  tilesets: Tileset[]
+  objectTypes: ObjectType[]
+  events: MapEvent[]
+}
+
+export function makeMap(id: number, name: string, overrides: Partial<GameMap> = {}, tiles: Partial<Record<LayerType, TileCell[]>> = {}): GameMap {
+  const layerTypes: LayerType[] = ['background', 'object', 'foreground', 'collision', 'event']
+  return {
+    id,
+    projectId: PROJECT_ID,
+    name,
+    width: 5,
+    height: 4,
+    tileWidth: 16,
+    tileHeight: 16,
+    layers: layerTypes.map((type, order) => ({
+      id: order + 1,
+      name: type,
+      type,
+      visible: true,
+      locked: false,
+      order,
+      tiles: tiles[type] ?? [],
+    })),
+    objects: [],
+    spawnPoint: null,
+    mapGroupId: null,
+    gridCol: null,
+    gridRow: null,
+    ...timestamps,
+    ...overrides,
+  }
+}
+
+export function makeTileset(id: number, name: string, tileCount: number, overrides: Partial<Tileset> = {}): Tileset {
+  return {
+    id,
+    projectId: PROJECT_ID,
+    name,
+    imageUrl: `/assets/${id}.png`,
+    assetType: 'environment',
+    type: 'background',
+    tileWidth: 16,
+    tileHeight: 16,
+    columns: tileCount,
+    rows: 1,
+    margin: 0,
+    spacing: 0,
+    sourceImportId: null,
+    tiles: Array.from({ length: tileCount }, (_, index) => ({
+      id: id * 100 + index,
+      extractedTileId: id * 100 + index,
+      index,
+      imageUrl: tileImageUrl(id, index),
+      metadata: { tileType: 'floor', solid: false },
+    })),
+    groups: [],
+    ...timestamps,
+    ...overrides,
+  }
+}
+
+export function tileImageUrl(tilesetId: number, tileIndex: number) {
+  return `/assets/${tilesetId}-${tileIndex}.png`
+}
+
+export function makeObjectType(id: string, name: string, tileIndex: number, spanX = 1): ObjectType {
+  return {
+    id,
+    projectId: PROJECT_ID,
+    tilesetId: PROPS_ID,
+    name,
+    category: 'decoration',
+    spanX,
+    spanY: 1,
+    config: { visual: { tileIndex, spanX, spanY: 1 }, defaultSolid: false },
+    ...timestamps,
+  }
+}
+
+export function makeObject(id: string, objectTypeId: string, x: number, y: number): MapObject {
+  return {
+    id,
+    objectTypeId,
+    x,
+    y,
+    properties: { objectTypeId, currentState: null, movement: null, interaction: null, solidOverride: null },
+  }
+}
+
+export function makeEvent(id: number, x: number, y: number, overrides: Partial<MapEvent> = {}): MapEvent {
+  return {
+    id,
+    mapId: VILLAGE_ID,
+    name: 'warp',
+    x,
+    y,
+    type: 'warp',
+    iconTile: null,
+    properties: {},
+    objectTypeId: null,
+    ...timestamps,
+    ...overrides,
+  }
+}
+
+/**
+ * Village (5x4), opened first:
+ * - background: tile 0 at (0,0) and (1,0)
+ * - collision: (4,3)
+ * - objects: "crate-1" at (3,1), "table-1" at (0,3) covering (0,3) and (1,3)
+ * - event 500 at (2,2)
+ *
+ * Forest (5x4) is empty apart from tile 1 at (0,0).
+ * The third tile of "Props" has no object type yet.
+ */
+export function makeEditorData(): EditorData {
+  return {
+    projects: [{
+      id: PROJECT_ID,
+      ownerId: 1,
+      name: 'Adventure',
+      description: null,
+      entryPoint: { mapId: VILLAGE_ID, x: 1, y: 1 },
+      playerConfig: { spriteId: HERO_ID, moveSpeed: 3, collisionBox: { offsetX: 2, offsetY: 6, width: 12, height: 10 } },
+      overworldGroupId: null,
+      ...timestamps,
+    }],
+    maps: [
+      makeMap(VILLAGE_ID, 'Village', {
+        objects: [makeObject('crate-1', '100', 3, 1), makeObject('table-1', '101', 0, 3)],
+      }, {
+        background: [
+          { x: 0, y: 0, tilesetId: TERRAIN_ID, tileIndex: 0 },
+          { x: 1, y: 0, tilesetId: TERRAIN_ID, tileIndex: 0 },
+        ],
+        collision: [{ x: 4, y: 3, tilesetId: null, tileIndex: 0 }],
+      }),
+      makeMap(FOREST_ID, 'Forest', {}, { background: [{ x: 0, y: 0, tilesetId: TERRAIN_ID, tileIndex: 1 }] }),
+    ],
+    mapGroups: [{
+      id: 5,
+      projectId: PROJECT_ID,
+      name: 'Overworld',
+      type: 'world',
+      isOverworld: true,
+      minCols: 2,
+      minRows: 2,
+      ...timestamps,
+    }],
+    tilesets: [
+      makeTileset(TERRAIN_ID, 'Terrain', 3),
+      makeTileset(PROPS_ID, 'Props', 3, { type: 'object' }),
+      makeTileset(HERO_ID, 'Hero', 1, { assetType: 'character', type: undefined, metadata: { states: [] } }),
+    ],
+    objectTypes: [makeObjectType('100', 'Crate', 0), makeObjectType('101', 'Table', 1, 2)],
+    events: [makeEvent(500, 2, 2)],
+  }
+}

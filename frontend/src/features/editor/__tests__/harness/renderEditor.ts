@@ -1,0 +1,246 @@
+import { configureStore } from '@reduxjs/toolkit'
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { Provider } from 'react-redux'
+import { MemoryRouter } from 'react-router-dom'
+import { expect, onTestFinished, vi } from 'vitest'
+import App from '../../../../App'
+import { authApi } from '../../../auth/api/authApi'
+import { authReducer, setCredentials } from '../../../auth/model/authSlice'
+import { editorApi } from '../../api/editorApi'
+import { editorReducer, setActiveProjectId } from '../../model/editorSlice'
+import { recentProjectsReducer } from '../../model/recentProjectsSlice'
+import type { LayerType, MapLayer } from '../../model/types'
+import { makeEditorData, PROJECT_ID, type EditorData } from './fixtures'
+import { createMockApi, TEST_TOKEN, TEST_USER, type MockApi } from './mockApi'
+
+export const AUTOSAVE_DELAY = 800
+
+/** Long enough for loading, the save after opening a map (TESS-56) and the refetch after that save. */
+const IDLE_TIME = 3000
+const TIME_STEP = 10
+const PALETTE_TILE_SELECTOR = 'canvas[width="42"]'
+
+type RenderEditorOptions = {
+  /** Changes the default data before the editor loads it. */
+  data?: (data: EditorData) => void
+  /** Configures delays and errors before the editor loads. */
+  api?: (api: MockApi) => void
+  /** Returns right after the map is shown, before the save after opening it (TESS-56). */
+  stopAfterLoad?: boolean
+}
+
+// Same reducers and middleware as `app/store.ts`, which only exports a shared instance.
+function createTestStore() {
+  return configureStore({
+    reducer: {
+      auth: authReducer,
+      editor: editorReducer,
+      recentProjects: recentProjectsReducer,
+      [authApi.reducerPath]: authApi.reducer,
+      [editorApi.reducerPath]: editorApi.reducer,
+    },
+    middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(authApi.middleware, editorApi.middleware),
+  })
+}
+
+/**
+ * Opens the app on the editor with a project loaded. Uses fake timers, and cleans up when the test ends.
+ * Unless `stopAfterLoad` is set, the editor is idle afterwards and `api.calls` is empty.
+ */
+export async function renderEditor({ data: changeData, api: configureApi, stopAfterLoad = false }: RenderEditorOptions = {}) {
+  vi.useFakeTimers()
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const consoleError = vi.spyOn(console, 'error')
+
+  const data = makeEditorData()
+  changeData?.(data)
+  const api = createMockApi(data)
+  configureApi?.(api)
+  vi.stubGlobal('fetch', api.fetch)
+
+  const store = createTestStore()
+  store.dispatch(setCredentials({ token: TEST_TOKEN, user: TEST_USER }))
+  store.dispatch(setActiveProjectId(PROJECT_ID))
+
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+
+  onTestFinished(async () => {
+    // Unmounting saves the map. That request must not reach the next test.
+    await act(async () => root.unmount())
+    await vi.advanceTimersByTimeAsync(IDLE_TIME)
+    vi.clearAllTimers()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    const errors = consoleError.mock.calls.map((call) => call.map(String).join(' '))
+    consoleError.mockRestore()
+    document.body.replaceChildren()
+    localStorage.clear()
+    expect(api.unhandled, 'requests without a mock').toEqual([])
+    expect(errors, 'console errors').toEqual([])
+  })
+
+  await act(async () => {
+    root.render(createElement(
+      Provider,
+      { store, children: createElement(MemoryRouter, { initialEntries: ['/dashboard'] }, createElement(App)) },
+    ))
+  })
+
+  const editor = createEditorDriver(container)
+  if (stopAfterLoad) {
+    await editor.wait(200)
+  } else {
+    await editor.wait(IDLE_TIME)
+    api.calls.length = 0
+  }
+  return { api, store, editor }
+}
+
+type Point = readonly [x: number, y: number]
+
+function createEditorDriver(container: HTMLElement) {
+  let pointerTarget: Element | null = null
+  let pressedTarget: Element | null = null
+
+  /** Advances in small steps, because React renders only after `act`. Otherwise timers would run on with outdated state. */
+  async function wait(ms: number) {
+    for (let remaining = ms; remaining > 0; remaining -= TIME_STEP) {
+      await act(async () => { await vi.advanceTimersByTimeAsync(Math.min(remaining, TIME_STEP)) })
+    }
+  }
+
+  const dispatch = (target: Element | Window, event: Event) => act(async () => { target.dispatchEvent(event) })
+
+  const mouse = (target: Element, type: string, init: MouseEventInit = {}) =>
+    dispatch(target, new MouseEvent(type, { bubbles: true, cancelable: true, ...init }))
+
+  const all = (selector: string) => [...document.body.querySelectorAll<HTMLElement>(selector)]
+
+  function required<T>(element: T | null | undefined, description: string): T {
+    if (!element) throw new Error(`Not found: ${description}`)
+    return element
+  }
+
+  const cell = ([x, y]: Point) => required(container.querySelector<HTMLElement>(`[data-cx="${x}"][data-cy="${y}"]`), `cell ${x},${y}`)
+
+  /** The innermost elements with exactly this text. */
+  const withText = (text: string, selector = '*') => all(selector).filter((element) => (
+    element.textContent?.trim() === text && ![...element.children].some((child) => child.textContent?.trim() === text && child.matches(selector))
+  ))
+
+  async function clickElement(element: Element) {
+    await mouse(element, 'mousedown')
+    await mouse(element, 'mouseup')
+    await mouse(element, 'click')
+  }
+
+  async function moveTo(point: Point) {
+    const target = cell(point)
+    if (target === pointerTarget) return
+    const previous = pointerTarget?.isConnected ? pointerTarget : null
+    if (previous) await mouse(previous, 'mouseout', { relatedTarget: target })
+    // React derives `mouseenter` from this event.
+    await mouse(target, 'mouseover', { relatedTarget: previous })
+    pointerTarget = target
+  }
+
+  async function press(point: Point, init: MouseEventInit = {}) {
+    await moveTo(point)
+    pressedTarget = cell(point)
+    await mouse(pressedTarget, 'mousedown', init)
+  }
+
+  /** Like a browser, clicks the closest common ancestor when the button is released over another cell. */
+  async function release(init: MouseEventInit = {}) {
+    const target = required(pointerTarget, 'pointer over a cell')
+    await mouse(target, 'mouseup', init)
+    let clicked = pressedTarget
+    while (clicked && !clicked.contains(target)) clicked = clicked.parentElement
+    pressedTarget = null
+    if (clicked) await mouse(clicked, 'click', init)
+  }
+
+  async function click(point: Point, init: MouseEventInit = {}) {
+    await press(point, init)
+    await release(init)
+  }
+
+  const clickButton = async (name: string) => {
+    const buttons = all('button').filter((button) => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === name)
+    const button = required(buttons.at(-1), `button "${name}"`) as HTMLButtonElement
+    if (button.disabled) throw new Error(`Button "${name}" is disabled`)
+    await clickElement(button)
+  }
+
+  return {
+    wait,
+    // Mouse on the map
+    moveTo,
+    press,
+    release,
+    click,
+    /** Presses at the first point, visits the others in order and releases at the last one. */
+    async drag(first: Point, ...others: Point[]) {
+      await press(first)
+      for (const point of others) await moveTo(point)
+      await release()
+    },
+    async rightClick(point: Point) {
+      await moveTo(point)
+      const init = { button: 2 }
+      await mouse(cell(point), 'mousedown', init)
+      await mouse(cell(point), 'contextmenu', init)
+      await mouse(cell(point), 'mouseup', init)
+    },
+
+    // Controls
+    clickButton,
+    selectTool: (name: 'Select' | 'Brush' | 'Eraser' | 'Rect') => clickButton(name),
+    selectTab: async (name: 'Background' | 'Objects' | 'Events' | 'Collision') => clickElement(required(withText(name, '[role="tab"]')[0], `tab "${name}"`)),
+    /** Selects the tile at this position of the palette. */
+    selectTile: async (index: number) => clickElement(required(all(PALETTE_TILE_SELECTOR)[index], `palette tile ${index}`)),
+    /** Clicks the only element with exactly this text. */
+    async clickText(text: string) {
+      const matches = withText(text)
+      if (matches.length !== 1) throw new Error(`Expected one element with the text "${text}", found ${matches.length}`)
+      await clickElement(matches[0])
+    },
+    async clickMenuItem(name: string) {
+      await clickElement(required(withText(name, '[role="menuitem"]').at(-1), `menu item "${name}"`))
+    },
+    async openMenu(menu: string, item: string) {
+      await clickButton(menu)
+      await clickElement(required(withText(item, '[role="menuitem"]').at(-1), `menu item "${item}"`))
+    },
+    async typeInto(label: string, value: string) {
+      const labelElement = required(all('label').find((element) => element.textContent?.trim() === label), `field "${label}"`) as HTMLLabelElement
+      const input = required(document.getElementById(labelElement.htmlFor), `field "${label}"`) as HTMLInputElement
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+      await dispatch(input, new Event('input', { bubbles: true }))
+    },
+    pressKey: (key: string) => dispatch(window, new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })),
+
+    // What the user sees
+    hasText: (text: string) => withText(text).length > 0,
+    hasButton: (name: string) => all('button').some((button) => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === name),
+    isButtonDisabled: (name: string) => (required(all('button').find((button) => button.getAttribute('aria-label') === name), `button "${name}"`) as HTMLButtonElement).disabled,
+    openDialogs: () => all('[role="dialog"] h2').map((title) => title.textContent?.trim()),
+    /** Image of the background tile shown in a cell. */
+    shownTile: (point: Point) => cell(point).querySelector(`img[alt="cell-${point[0]}-${point[1]}"]`)?.getAttribute('src') ?? null,
+    /** Text shown in a cell: "S" marks the entry point, "T" the temporary one. */
+    cellText: (point: Point) => cell(point).textContent,
+    /** Text next to a label in the inspector, e.g. "Position". */
+    property: (label: string) => withText(label).map((element) => element.nextElementSibling?.textContent?.trim()).find((value) => value !== undefined) ?? null,
+  }
+}
+
+export type EditorDriver = ReturnType<typeof createEditorDriver>
+
+/** Tiles of one layer as "x,y:tileset/tile", sorted by position. */
+export function tilesOf(map: { layers: MapLayer[] }, type: LayerType) {
+  const layer = map.layers.find((candidate) => candidate.type === type)
+  return (layer?.tiles ?? []).map((tile) => `${tile.x},${tile.y}:${tile.tilesetId}/${tile.tileIndex}`).sort()
+}

@@ -1,0 +1,198 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest'
+import { FOREST_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
+import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
+
+const FIRST_TILE = tileImageUrl(TERRAIN_ID, 0)
+const SECOND_TILE = tileImageUrl(TERRAIN_ID, 1)
+const VILLAGE_TILES = ['0,0:10/0', '1,0:10/0']
+
+describe('autosave', () => {
+  it('saves the complete map 800 ms after an edit', async () => {
+    const { api, editor } = await renderEditor()
+    const before = structuredClone(api.storedMap(VILLAGE_ID))
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+
+    await editor.wait(AUTOSAVE_DELAY - 1)
+    expect(api.calls).toEqual([])
+
+    await editor.wait(1)
+    expect(api.saves(VILLAGE_ID)).toEqual([{
+      name: 'Village',
+      width: 5,
+      height: 4,
+      tileWidth: 16,
+      tileHeight: 16,
+      layers: before.layers.map((layer) => (
+        layer.type === 'background'
+          ? { ...layer, tiles: [...layer.tiles, { x: 2, y: 0, tilesetId: TERRAIN_ID, tileIndex: 1 }] }
+          : layer
+      )),
+      objects: before.objects,
+      spawnPoint: null,
+    }])
+  })
+
+  it('starts the delay again with every edit', async () => {
+    const { api, editor } = await renderEditor()
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.wait(500)
+    await editor.click([3, 0])
+    await editor.wait(AUTOSAVE_DELAY - 1)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(0)
+
+    await editor.wait(1)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+    expect(tilesOf(api.saves(VILLAGE_ID)[0], 'background')).toEqual([...VILLAGE_TILES, '2,0:10/1', '3,0:10/1'])
+  })
+
+  it('loads the map and the map list again after a save', async () => {
+    const { api, editor } = await renderEditor()
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.wait(AUTOSAVE_DELAY + 100)
+
+    expect(api.calls.map((call) => `${call.method} ${call.path}`).sort()).toEqual([
+      'GET /api/maps/1',
+      'GET /api/projects/1/maps',
+      'PUT /api/maps/1',
+    ])
+    expect(editor.shownTile([2, 0])).toBe(SECOND_TILE)
+  })
+
+  it('TESS-56: saves a map after opening it, without an edit', async () => {
+    const { api, editor } = await renderEditor({ stopAfterLoad: true })
+    const before = structuredClone(api.storedMap(VILLAGE_ID))
+    expect(editor.shownTile([0, 0])).toBe(FIRST_TILE)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(0)
+
+    await editor.wait(AUTOSAVE_DELAY)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+    expect(api.storedMap(VILLAGE_ID)).toEqual(before)
+  })
+
+  it('TESS-56: saves once more after loading its own save, then stops', async () => {
+    const { api, editor } = await renderEditor()
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.wait(10_000)
+
+    const saves = api.saves(VILLAGE_ID)
+    expect(saves).toHaveLength(2)
+    expect(saves[1]).toEqual(saves[0])
+  })
+
+  it('TESS-30: loses edits made while the map is loaded again after a save', async () => {
+    const { api, editor } = await renderEditor()
+    api.when('GET /api/maps/1', { delay: 300 })
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.wait(AUTOSAVE_DELAY + 100)
+    await editor.click([3, 0])
+    expect(editor.shownTile([3, 0])).toBe(SECOND_TILE)
+
+    await editor.wait(5000)
+    expect(editor.shownTile([2, 0])).toBe(SECOND_TILE)
+    expect(editor.shownTile([3, 0])).toBeNull()
+    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual([...VILLAGE_TILES, '2,0:10/1'])
+  })
+
+  it('TESS-54: starts another save while the previous one is still running', async () => {
+    const { api, editor } = await renderEditor()
+    api.when('PUT /api/maps/1', { delay: 5000 })
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.wait(AUTOSAVE_DELAY)
+    await editor.click([3, 0])
+    await editor.wait(AUTOSAVE_DELAY)
+
+    expect(api.saves(VILLAGE_ID)).toHaveLength(2)
+    expect(api.requests('GET /api/maps/1')).toHaveLength(0)
+  })
+
+  it('TESS-55: does not report or repeat a failed save', async () => {
+    const { api, editor } = await renderEditor()
+    api.when('PUT /api/maps/1', { status: 500 })
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.wait(10_000)
+
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+    expect(editor.shownTile([2, 0])).toBe(SECOND_TILE)
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual(VILLAGE_TILES)
+  })
+})
+
+describe('leaving a map', () => {
+  it('saves the map at once when another map is opened', async () => {
+    const { api, editor } = await renderEditor()
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.clickText('Forest')
+
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+    expect(tilesOf(api.saves(VILLAGE_ID)[0], 'background')).toEqual([...VILLAGE_TILES, '2,0:10/1'])
+
+    await editor.wait(100)
+    expect(editor.shownTile([0, 0])).toBe(SECOND_TILE)
+    expect(editor.shownTile([2, 0])).toBeNull()
+
+    await editor.wait(5000)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+  })
+
+  it('TESS-52: loses edits made on the previous map while the next one loads', async () => {
+    const { api, editor } = await renderEditor()
+    api.when('GET /api/maps/2', { delay: 300 })
+    await editor.selectTile(1)
+    await editor.clickText('Forest')
+    await editor.wait(100)
+    await editor.click([2, 0])
+    expect(editor.shownTile([0, 0])).toBe(FIRST_TILE)
+    expect(editor.shownTile([2, 0])).toBe(SECOND_TILE)
+
+    await editor.wait(5000)
+    expect(editor.shownTile([0, 0])).toBe(SECOND_TILE)
+    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual(VILLAGE_TILES)
+    expect(tilesOf(api.storedMap(FOREST_ID), 'background')).toEqual(['0,0:10/1'])
+  })
+
+  it('saves the map at once when the project is closed', async () => {
+    const { api, editor } = await renderEditor()
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.openMenu('Project', 'Close Project')
+
+    expect(editor.hasText('Welcome back, tester')).toBe(true)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual([...VILLAGE_TILES, '2,0:10/1'])
+
+    await editor.wait(5000)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+  })
+
+  it('TESS-49: loses edits from the last 800 ms when a map group is opened', async () => {
+    const { api, editor } = await renderEditor()
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.clickText('Overworld')
+    await editor.wait(5000)
+
+    expect(api.saves(VILLAGE_ID)).toHaveLength(0)
+    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual(VILLAGE_TILES)
+  })
+
+  it('TESS-49: loses edits from the last 800 ms on logout', async () => {
+    const { api, editor } = await renderEditor()
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.clickButton('T')
+    await editor.clickMenuItem('Logout')
+    await editor.wait(5000)
+
+    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual(VILLAGE_TILES)
+  })
+})

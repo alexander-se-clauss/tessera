@@ -1,0 +1,176 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest'
+import { TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
+import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
+
+const VILLAGE_TILES = ['0,0:10/0', '1,0:10/0']
+const VILLAGE_COLLISION = ['4,3:null/0']
+
+/** Waits for the autosave and returns the tiles of both paintable layers as stored on the server. */
+async function savedTiles({ api, editor }: Awaited<ReturnType<typeof renderEditor>>) {
+  await editor.wait(AUTOSAVE_DELAY + 100)
+  const map = api.storedMap(VILLAGE_ID)
+  return { background: tilesOf(map, 'background'), collision: tilesOf(map, 'collision') }
+}
+
+describe('Background tab', () => {
+  it('paints the selected tile with a click', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTile(1)
+    await app.editor.click([2, 1])
+
+    expect(app.editor.shownTile([2, 1])).toBe(tileImageUrl(TERRAIN_ID, 1))
+    expect(await savedTiles(app)).toEqual({ background: [...VILLAGE_TILES, '2,1:10/1'], collision: VILLAGE_COLLISION })
+  })
+
+  it('replaces the tile that is already in the cell', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTile(2)
+    await app.editor.click([0, 0])
+
+    expect((await savedTiles(app)).background).toEqual(['0,0:10/2', '1,0:10/0'])
+  })
+
+  it('paints every cell the pointer enters while the button is down', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTile(1)
+    await app.editor.drag([1, 1], [2, 1], [2, 2])
+    await app.editor.moveTo([3, 2])
+
+    expect((await savedTiles(app)).background).toEqual([...VILLAGE_TILES, '1,1:10/1', '2,1:10/1', '2,2:10/1'])
+  })
+
+  it('TESS-60: skips the cells between two pointer positions of a fast drag', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTile(1)
+    await app.editor.drag([0, 1], [3, 1])
+
+    expect((await savedTiles(app)).background).toEqual(['0,0:10/0', '0,1:10/1', '1,0:10/0', '3,1:10/1'])
+  })
+
+  it('TESS-58: erases with the brush when no tile is selected', async () => {
+    const app = await renderEditor()
+    await app.editor.click([0, 0])
+
+    expect((await savedTiles(app)).background).toEqual(['1,0:10/0'])
+  })
+
+  it('TESS-70: paints on Ctrl+click', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTile(1)
+    await app.editor.click([2, 1], { ctrlKey: true })
+
+    expect((await savedTiles(app)).background).toEqual([...VILLAGE_TILES, '2,1:10/1'])
+  })
+
+  it('erases one cell with the eraser', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTool('Eraser')
+    await app.editor.click([0, 0])
+
+    expect(await savedTiles(app)).toEqual({ background: ['1,0:10/0'], collision: VILLAGE_COLLISION })
+  })
+
+  it('erases a rectangle with the eraser when the button is released', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTool('Eraser')
+    await app.editor.press([1, 1])
+    await app.editor.moveTo([0, 0])
+    expect(app.editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 0))
+
+    await app.editor.release()
+    expect(app.editor.shownTile([0, 0])).toBeNull()
+    expect((await savedTiles(app)).background).toEqual([])
+  })
+
+  it('fills the selected rectangle when a tile is chosen', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTool('Rect')
+    await app.editor.drag([3, 2], [2, 1])
+    await app.editor.wait(AUTOSAVE_DELAY)
+    expect(app.api.saves(VILLAGE_ID)).toHaveLength(0)
+
+    await app.editor.selectTile(1)
+    expect((await savedTiles(app)).background).toEqual([...VILLAGE_TILES, '2,1:10/1', '2,2:10/1', '3,1:10/1', '3,2:10/1'])
+  })
+
+  it('fills a rectangle only once', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTool('Rect')
+    await app.editor.drag([2, 1], [3, 1])
+    await app.editor.selectTile(1)
+    await app.editor.selectTile(2)
+
+    expect((await savedTiles(app)).background).toEqual([...VILLAGE_TILES, '2,1:10/1', '3,1:10/1'])
+  })
+
+  it('shows the selected cell in the inspector without changing the map', async () => {
+    const app = await renderEditor()
+    expect(app.editor.property('Layer')).toBe('—')
+    await app.editor.selectTool('Select')
+    await app.editor.click([0, 0])
+
+    expect(app.editor.property('Layer')).toBe('Background')
+    expect(app.editor.property('Type')).toBe('Floor')
+    await app.editor.wait(AUTOSAVE_DELAY)
+    expect(app.api.calls).toEqual([])
+  })
+})
+
+describe('Collision tab', () => {
+  it('TESS-59: does not mark a cell solid with the brush', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTile(1)
+    await app.editor.selectTab('Collision')
+    await app.editor.click([2, 1])
+
+    expect(await savedTiles(app)).toEqual({ background: VILLAGE_TILES, collision: VILLAGE_COLLISION })
+  })
+
+  it('TESS-59: clears a solid cell with the brush', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTab('Collision')
+    await app.editor.click([4, 3])
+
+    expect(await savedTiles(app)).toEqual({ background: VILLAGE_TILES, collision: [] })
+  })
+
+  it('clears a solid cell with the eraser', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTab('Collision')
+    await app.editor.selectTool('Eraser')
+    await app.editor.click([4, 3])
+
+    expect(await savedTiles(app)).toEqual({ background: VILLAGE_TILES, collision: [] })
+  })
+
+  it('clears a rectangle of solid cells with the eraser and keeps the background', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTab('Collision')
+    await app.editor.selectTool('Eraser')
+    await app.editor.drag([0, 0], [4, 3])
+
+    expect(await savedTiles(app)).toEqual({ background: VILLAGE_TILES, collision: [] })
+  })
+
+  it('does not change the map with the rectangle tool', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTab('Collision')
+    await app.editor.selectTool('Rect')
+    await app.editor.drag([0, 0], [4, 3])
+    await app.editor.wait(AUTOSAVE_DELAY)
+
+    expect(app.api.calls).toEqual([])
+  })
+
+  it('shows the selected cell in the inspector without changing the map', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTab('Collision')
+    await app.editor.selectTool('Select')
+    await app.editor.click([4, 3])
+
+    expect(app.editor.property('Layer')).toBe('Collision')
+    await app.editor.wait(AUTOSAVE_DELAY)
+    expect(app.api.calls).toEqual([])
+  })
+})
