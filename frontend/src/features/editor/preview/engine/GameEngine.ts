@@ -364,7 +364,7 @@ export class GameEngine {
       const transition = pushedObjectType.config.stateTransitions.find((t) =>
         t.condition === 'on_pushed' && t.fromStateId === currentState,
       )
-      if (transition) this.applyStateTransition(slide.object, pushedObjectType, transition.toStateId)
+      if (transition) this.applyStateTransition(slide.object, transition.toStateId)
     }
 
     this.fireTrigger(triggerId)
@@ -476,7 +476,7 @@ export class GameEngine {
       const transition = objectType.config.stateTransitions.find((t) =>
         t.condition === 'on_touched' && t.fromStateId === currentState,
       )
-      if (transition) this.applyStateTransition(obj, objectType, transition.toStateId)
+      if (transition) this.applyStateTransition(obj, transition.toStateId)
     }
   }
 
@@ -503,7 +503,7 @@ export class GameEngine {
         t.condition === 'on_interact' && t.fromStateId === currentState,
       )
       if (transition) {
-        this.applyStateTransition(target, targetObjectType, transition.toStateId)
+        this.applyStateTransition(target, transition.toStateId)
         return
       }
     }
@@ -683,13 +683,13 @@ export class GameEngine {
     this.rebuildObjectCollisionMap()
   }
 
-  private executeListenerAction(obj: MapObject, action: string): void {
+  private executeListenerAction(obj: MapObject, action: string | undefined): void {
     // New stateful model: transition to targetStateId
     const targetStateId = obj.properties.listener?.targetStateId
     if (targetStateId) {
       const objectType = this.objectTypeMap.get(String(obj.objectTypeId))
       if (objectType?.config.isStateful) {
-        this.applyStateTransition(obj, objectType, targetStateId)
+        this.applyStateTransition(obj, targetStateId)
         return
       }
     }
@@ -706,7 +706,7 @@ export class GameEngine {
     this.executeResponse(obj)
   }
 
-  private applyStateTransition(obj: MapObject, objectType: ObjectType, toStateId: string): void {
+  private applyStateTransition(obj: MapObject, toStateId: string): void {
     obj.properties.currentState = toStateId
     this.rebuildObjectCollisionMap()
     if (obj.properties.emitter?.condition === 'on_state_change') {

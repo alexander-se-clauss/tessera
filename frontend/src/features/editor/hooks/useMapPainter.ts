@@ -5,7 +5,6 @@ import {
   selectActiveTilesetId,
   selectActiveMapId,
   selectSelectedTileIndex,
-  selectSelectedObjectId,
   selectSelectedEventTypeForPlacement,
   setActiveTab,
   setSelectedCell,
@@ -113,7 +112,6 @@ export function useMapPainter({
   const activeTilesetId = useAppSelector(selectActiveTilesetId)
   const activeMapId = useAppSelector(selectActiveMapId)
   const selectedTileIndex = useAppSelector(selectSelectedTileIndex)
-  const selectedObjectId = useAppSelector(selectSelectedObjectId)
   const selectedEventTypeForPlacement = useAppSelector(selectSelectedEventTypeForPlacement)
 
   const [drawMode, setDrawMode] = useState<DrawMode>('single')

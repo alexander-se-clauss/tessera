@@ -1,4 +1,4 @@
-import { Box, Button, TextField, Typography } from '@mui/material'
+import { Button, TextField, Typography } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { AppDialog, dialogCancelButtonSx, dialogPrimaryButtonSx } from '../AppDialog'
 import type { GameMap, MapGroup } from '../../model/types'

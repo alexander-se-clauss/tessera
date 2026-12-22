@@ -258,6 +258,7 @@ export type DoorSpriteRef = {
 }
 export type DoorStates = {
   closed: { sprite: DoorSpriteRef; collision: 'solid' }
+  open?: { sprite: DoorSpriteRef; collision: 'passable' }
 }
 export type DoorTrigger =
   | { type: 'key'; requiredItem: string; consume: boolean }

@@ -3,7 +3,7 @@ import { applyColorRemoval, samplePixelColor } from '../colorRemoval'
 
 // Builds a mock CanvasRenderingContext2D from a flat RGBA pixel array.
 // Pixels are stored as [r, g, b, a, r, g, b, a, ...] row by row.
-function makeCtx(width: number, height: number, pixels: number[]) {
+function makeCtx(_width: number, _height: number, pixels: number[]) {
   const data = new Uint8ClampedArray(pixels)
   const putImageData = vi.fn()
   const ctx = {

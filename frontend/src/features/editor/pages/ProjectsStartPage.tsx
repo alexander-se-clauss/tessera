@@ -97,10 +97,8 @@ export function ProjectsStartPage() {
       <EditorTopBar
         user={user}
         hasActiveProject={false}
-        onSave={() => {}}
         onLogout={handleLogout}
         showMenuBar={false}
-        showSaveButton={false}
       />
 
       <Box sx={{ flex: 1, minHeight: 0, display: 'flex', justifyContent: 'center', px: 3, pb: 6, pt: 3 }}>
