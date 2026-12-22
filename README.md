@@ -62,7 +62,7 @@ On a fresh clone, create the ignored local configuration file.
 cp backend/.env.example backend/.env
 ```
 
-Replace the placeholder passwords and JWT secret before starting. Use the same
+Replace the placeholder passwords and set `APP_JWT_SECRET` before starting. Use the same
 password for `POSTGRES_PASSWORD` and `SPRING_DATASOURCE_PASSWORD`. Generate
 a separate secret with `openssl rand -hex 32`. Use plain alphanumeric values
 so Docker and the shell interpret them consistently. Keep `backend/.env` private.
@@ -73,6 +73,17 @@ docker compose up -d --wait postgres
 
 Compose uses port 5432 and the container name `tile-postgres`. PostgreSQL
 applies the credentials only when initializing an empty data volume.
+
+#### Upgrades and JWT secret rotation
+
+The backend refuses to start if `APP_JWT_SECRET` is missing or blank. If you
+used the old shared default, generate a new secret before upgrading and set it
+in `backend/.env` or your deployment's secret store. Keep an existing private
+secret unchanged to preserve active sessions.
+
+To rotate the secret, generate a fresh value with `openssl rand -hex 32`,
+update all backend instances together and restart them. Tokens signed with
+the previous secret will fail verification. Users must sign in again.
 
 ### 2. Start the backend
 
