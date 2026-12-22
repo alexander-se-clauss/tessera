@@ -1,5 +1,7 @@
 package tessera.tile.backend.editor;
 
+import static tessera.tile.backend.editor.EditorValidation.normalizeName;
+
 import tessera.tile.backend.auth.UserAccount;
 import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
@@ -110,12 +112,6 @@ public class ProjectService {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Sprite %d does not belong to this project or is not a character sprite.".formatted(request.spriteId())));
         return EditorMapper.toPlayerConfigData(request);
-    }
-
-    private String normalizeName(String value) {
-        String normalized = value == null ? "" : value.trim();
-        if (normalized.isBlank()) throw new IllegalArgumentException("Name is required.");
-        return normalized;
     }
 
     private String normalizeDescription(String value) {

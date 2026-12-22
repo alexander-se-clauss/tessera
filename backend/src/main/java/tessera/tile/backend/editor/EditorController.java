@@ -57,6 +57,7 @@ public class EditorController {
 
     private final ProjectService projectService;
     private final MapService mapService;
+    private final MapGroupService mapGroupService;
     private final EditorService editorService;
     private final AssetImportService assetImportService;
     private final JwtService jwtService;
@@ -64,12 +65,14 @@ public class EditorController {
     public EditorController(
             ProjectService projectService,
             MapService mapService,
+            MapGroupService mapGroupService,
             EditorService editorService,
             AssetImportService assetImportService,
             JwtService jwtService
     ) {
         this.projectService = projectService;
         this.mapService = mapService;
+        this.mapGroupService = mapGroupService;
         this.editorService = editorService;
         this.assetImportService = assetImportService;
         this.jwtService = jwtService;
@@ -139,38 +142,38 @@ public class EditorController {
     @PutMapping("/maps/{mapId}/group")
     public MapResponse assignMapToGroup(
             @PathVariable Long mapId, Principal principal, @Valid @RequestBody AssignMapToGroupRequest request) {
-        return editorService.assignMapToGroup(mapId, principal.getName(), request);
+        return mapGroupService.assignMapToGroup(mapId, principal.getName(), request);
     }
 
     // ── Map groups ────────────────────────────────────────────────────────────
 
     @GetMapping("/projects/{projectId}/map-groups")
     public List<MapGroupResponse> listMapGroups(@PathVariable Long projectId, Principal principal) {
-        return editorService.listMapGroups(projectId, principal.getName());
+        return mapGroupService.listMapGroups(projectId, principal.getName());
     }
 
     @PostMapping("/projects/{projectId}/map-groups")
     @ResponseStatus(HttpStatus.CREATED)
     public MapGroupResponse createMapGroup(
             @PathVariable Long projectId, Principal principal, @Valid @RequestBody MapGroupRequest request) {
-        return editorService.createMapGroup(projectId, principal.getName(), request);
+        return mapGroupService.createMapGroup(projectId, principal.getName(), request);
     }
 
     @GetMapping("/map-groups/{groupId}")
     public MapGroupResponse getMapGroup(@PathVariable Long groupId, Principal principal) {
-        return editorService.getMapGroup(groupId, principal.getName());
+        return mapGroupService.getMapGroup(groupId, principal.getName());
     }
 
     @PutMapping("/map-groups/{groupId}")
     public MapGroupResponse updateMapGroup(
             @PathVariable Long groupId, Principal principal, @Valid @RequestBody MapGroupRequest request) {
-        return editorService.updateMapGroup(groupId, principal.getName(), request);
+        return mapGroupService.updateMapGroup(groupId, principal.getName(), request);
     }
 
     @DeleteMapping("/map-groups/{groupId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteMapGroup(@PathVariable Long groupId, Principal principal) {
-        editorService.deleteMapGroup(groupId, principal.getName());
+        mapGroupService.deleteMapGroup(groupId, principal.getName());
     }
 
     @GetMapping("/map-groups/{groupId}/neighbors")
@@ -179,7 +182,7 @@ public class EditorController {
             @RequestParam int col,
             @RequestParam int row,
             Principal principal) {
-        return editorService.getGroupNeighbors(groupId, principal.getName(), col, row);
+        return mapGroupService.getGroupNeighbors(groupId, principal.getName(), col, row);
     }
 
     // ── Tilesets ──────────────────────────────────────────────────────────────
