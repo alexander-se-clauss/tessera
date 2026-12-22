@@ -29,6 +29,9 @@ public class JwtService {
             @Value("${app.jwt.secret}") String secret,
             @Value("${app.jwt.expiration}") Duration expiration
     ) {
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalArgumentException("APP_JWT_SECRET must be set and non-blank");
+        }
         SecretKey key = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
         this.jwtEncoder = new NimbusJwtEncoder(new ImmutableSecret<>(key));
         this.jwtDecoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
