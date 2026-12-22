@@ -142,11 +142,12 @@ class ProjectServiceTest {
     @Test
     void rejectsMissingForeignAndEnvironmentSprites() {
         var update = request(null, player(null), null);
-        reject(update, "Sprite 8");
+        var message = "Sprite 8 does not belong to this project or is not a character sprite.";
+        reject(update, message);
         sprite(otherProject(), AssetType.CHARACTER);
-        reject(update, "Sprite 8");
+        reject(update, message);
         sprite(project, AssetType.ENVIRONMENT);
-        reject(update, "Sprite 8");
+        reject(update, message);
     }
 
     @Test
