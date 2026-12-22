@@ -27,6 +27,8 @@ A browser-based tile map editor for 2D games. Create projects, import tilesets, 
 - React Router 7
 - Vitest for unit tests
 
+See [docs/architecture.md](docs/architecture.md) for how the parts work together.
+
 ## Features
 
 **Editor**

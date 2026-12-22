@@ -1,0 +1,340 @@
+# Architecture
+
+This document describes how Tessera works today. It is not a target design. Known gaps and unclear points are marked with **Gap** or **Unclear** and summarized [at the end](#known-gaps).
+
+- [Overview](#overview)
+- [Backend](#backend)
+- [Data model](#data-model)
+- [Assets and images](#assets-and-images)
+- [Frontend](#frontend)
+- [Map editing and autosave](#map-editing-and-autosave)
+- [Preview engine](#preview-engine)
+- [Known gaps](#known-gaps)
+
+Path prefixes used below:
+
+- `backend:` is `backend/src/main/java/tessera/tile/backend/`
+- `editor:` is `frontend/src/features/editor/`
+
+## Overview
+
+```text
+Browser: React app
+  ├── Editor ── RTK Query ──────────┐
+  └── Preview engine ── fetch ──────┤
+                                    ▼
+                  /api/**     Spring Boot ── JPA ──▶ PostgreSQL
+                  /assets/**  Spring Boot ─────────▶ files on disk
+```
+
+The preview engine runs entirely in the browser. The backend stores data and composes tileset images; it has no game logic. In development, Vite proxies `/api` and `/assets` to the backend (`frontend/vite.config.ts`).
+
+## Backend
+
+### Packages
+
+| Package | Responsibility |
+|---|---|
+| `auth` | Registration, login, current user, `UserAccount`, bootstrap user created at startup |
+| `security` | Security filter chain, JWT creation and validation, CORS |
+| `editor` | REST API, services, repositories and DTOs for everything inside a project |
+| `editor.model` | JPA entities, records stored as JSON, and their converters |
+| `assets` | Asset base path and the `/assets/**` resource handler |
+| `common` | `ApiExceptionHandler`, `NotFoundException` |
+| `config` | Flyway setup |
+
+### Request flow
+
+1. `JwtAuthenticationFilter` reads the `Authorization: Bearer` header. For a valid token, it sets the username and role from the token without a database lookup. An invalid token is ignored, so the request continues as anonymous.
+2. `SecurityConfig` allows login, registration, `/assets/**` and `/actuator/health` without a token. Everything else needs authentication. There are no server sessions.
+3. `EditorController` validates the request body and passes the username to a service.
+4. `EditorService` handles projects, maps, groups, tilesets, events and object types. `AssetImportService` handles the asset import endpoints. Their public methods are transactional.
+5. `EditorMapper` turns entities into the response records in `EditorDtos`.
+
+Tokens are signed with HS256 and expire after 8 hours (`app.jwt.expiration`). There is no refresh or revocation. All accounts get the role `USER`, and no endpoint checks roles.
+
+### Ownership checks
+
+Every project has one owner. `EditorAccessService` loads an entity by ID and compares the owner of its project with the username:
+
+- The entity does not exist: `NotFoundException`, status 404.
+- It belongs to another user: `AccessDeniedException`, status 403.
+
+There is no central enforcement. Each service method must call the matching `requireOwned...` method itself. References inside a request, such as the tilesets used by map cells, are also checked to belong to the same project.
+
+### Error handling
+
+Errors have the form `{"message": "..."}`.
+
+| Cause | Status | Handled in |
+|---|---|---|
+| Missing or invalid token, wrong login data | 401 | `SecurityConfig` |
+| Entity of another user | 403 | `ApiExceptionHandler` |
+| `NotFoundException` | 404 | `ApiExceptionHandler` |
+| Validation error, `IllegalArgumentException`, unreadable body | 400 | `ApiExceptionHandler`, `AuthController` |
+
+**Gap (TESS-31):** Other errors reach the client as 401, including the 409 conflicts thrown by `EditorService`, unexpected exceptions and unknown paths. They are forwarded to `/error`, which requires authentication, but the JWT filter does not run for that forward.
+
+## Data model
+
+```text
+user_account
+└── project
+    ├── map_groups
+    ├── game_map ············▶ map_groups (optional, with grid position)
+    │   └── map_event
+    ├── tileset ·············▶ asset_import (optional)
+    │   ├── object_type        (also belongs to project)
+    │   └── tileset_tile ····▶ extracted_tile
+    └── asset_import
+        ├── extracted_tile
+        └── tile_group
+```
+
+Solid lines are parents whose deletion also deletes the children in the database. Dotted arrows are other references.
+
+- **`game_map`**: Contains its tile layers and placed objects as JSON.
+- **`map_groups`**: Arranges maps on a grid (`grid_col`, `grid_row` on the map). At most one group per project is the overworld. The service enforces this, not the database.
+- **`map_event`**: Has its own table and endpoints, unlike placed objects.
+- **`object_type`**: Template for placed objects. Its ID is a UUID.
+- **`tileset`**: Represents both environment tilesets and character sprites, distinguished by `asset_type`.
+
+### Data stored as JSON
+
+These columns are `jsonb`. The converters in `backend:editor/model` read and write them as a whole.
+
+| Table | Columns |
+|---|---|
+| `project` | `entry_point`, `player_config` |
+| `game_map` | `layers` (with all tile cells), `objects`, `spawn_point` |
+| `map_event` | `icon_tile`, `properties` |
+| `object_type` | `config` |
+| `tileset` | `metadata`, `tile_map`, `editor_groups` |
+| `asset_import` | `metadata` |
+| `extracted_tile` | `source_occurrences` |
+| `tile_group` | `tile_refs`, `metadata` |
+| `tileset_tile` | `metadata` |
+
+The database does not check references inside JSON:
+
+- A tile cell refers to `tilesetId` and `tileIndex`.
+- A placed object refers to `objectTypeId`.
+- The project entry point refers to `mapId`, and the player configuration to `spriteId`.
+
+**Gap:** Deleting a tileset through the API leaves these references behind. Every later save of a map that uses it then fails with 404. The UI does not offer this deletion.
+
+**Gap:** `map_event.object_type_id` is always set to null by `EditorService`, although the API accepts a value.
+
+### Map layers
+
+A map has one layer per type: `background`, `object`, `foreground`, `collision` and `event`. `EditorService` rejects duplicate types and adds a missing `object` layer. The other four are required. Placed objects are stored in `objects`, and events in `map_event`. The `object` and `event` layers are therefore normally empty. The `object` layer can still hold tiles, which the editor turns into objects when they are selected.
+
+### Flyway
+
+Migrations are in `backend/src/main/resources/db/migration`. Spring Boot's own Flyway integration is disabled (`spring.flyway.enabled=false`). `FlywayConfig` runs the migrations and makes JPA wait for them. Hibernate then only validates the schema (`ddl-auto=validate`).
+
+Migrations are read from the source folder and the classpath. Identical copies count as one.
+
+## Assets and images
+
+Files are stored below `asset.storage.base-path`, by default `backend/data/assets` when the backend runs in `backend/`. `AssetStorageConfig` serves this folder at `/assets/**`.
+
+| Path below the base path | Content |
+|---|---|
+| `projects/{projectId}/tilesets/` | Composed tileset images |
+| `imports/{uuid}/` | Source image and extracted tiles of an asset import |
+
+Assets are public: anyone who knows a URL can load the image without a token. Browsers do not cache them because of Spring Security's default `no-store` header.
+
+### Three ways to store images
+
+- **Composed tilesets** are what the UI creates today. The backend copies selected regions of an uploaded PNG into one image that is 256 px wide and grows in height (`TilesetImageStorage`, `EditorService.addTiles`). `tile_map` describes each used slot by its `"col,row"` key, including animation frames. `editor_groups` assigns slots to groups with collision settings. The tile index is `row * columns + col`.
+- **Character sprites** are not stored as files. `ImportSpriteDialog` sends the PNG as a data URL, which is saved in `tileset.image_url`. Animation states are in `tileset.metadata`.
+- **Asset imports** split a PNG into unique 16×16 tiles, each stored as a file (`AssetImportService`). The API and the read paths still exist, but no UI component calls this import anymore.
+
+`EditorMapper` returns `editor_groups` as the tileset's groups. If they are empty, it falls back to the `tile_group` rows of the asset import.
+
+**Gap:** Files are never deleted. Most changes to a composed tileset write a new file, and deleting a tileset or project leaves its files behind. `scripts/reset_editor_data.sh` removes only `imports/`, not `projects/`.
+
+## Frontend
+
+### Structure
+
+| Path | Content |
+|---|---|
+| `frontend/src/app` | Store, router, theme, API base query, route guards |
+| `frontend/src/features/auth`, `landing` | Login, registration, landing page |
+| `editor:pages` | `ProjectsStartPage` and `EditorPage` |
+| `editor:hooks` | `useMapPainter` (editing and autosave), `useCanvasViewport` (zoom and pan) |
+| `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor |
+| `editor:assets`, `sprites` | Tileset import and editing, sprite import |
+| `editor:model` | Editor types, slices and helper functions |
+| `editor:preview` | `GameOverlay` and the engine |
+
+### Routes
+
+Defined in `frontend/src/app/router.tsx`:
+
+| Path | Page | Guard |
+|---|---|---|
+| `/` | Landing page | Only when logged out |
+| `/login`, `/register` | Authentication | Only when logged out |
+| `/projects` | Project selection | Logged in |
+| `/dashboard` | Editor | Logged in, and a project is active |
+
+Unknown paths redirect to `/`. The active project is not part of the URL, so reloading the editor leads back to `/projects`.
+
+### State
+
+| State | Location | Survives a reload |
+|---|---|---|
+| Session: token, user, status | `authSlice` | Token only, in `localStorage` |
+| Selection: project, map, group, tileset, tab, tile, cell, event, object | `editorSlice` | No |
+| Recent projects | `recentProjectsSlice` | Yes, in `localStorage` |
+| Server data | RTK Query: `authApi`, `editorApi` | No |
+| Map being edited (`draftMap`), open dialogs, preview status | `EditorPage` component state | No |
+
+On startup, `AppShell` loads the current user if a token is stored.
+
+Mutations in `editorApi` invalidate tags, which refetches the affected queries. `assignMapToGroup` is the only optimistic update. Uploads use `fetch` directly instead of the shared base query.
+
+`createApiBaseQuery` adds the token to each request. On 401 **and** 403, it clears the session and the project selection, which logs the user out. Together with TESS-31, this also happens for conflicts and server errors.
+
+## Map editing and autosave
+
+`EditorPage` holds the map being edited as `draftMap`. `useMapPainter` changes it and saves it.
+
+```text
+getMap response ──▶ draftMap ◀── paint, erase, place object
+                        │
+                        │ 800 ms without a change
+                        ▼
+                 PUT /api/maps/{id} (whole map)
+                        │
+                        │ invalidates the Map tag
+                        ▼
+                 getMap and listMaps are refetched
+```
+
+1. `EditorPage` copies the `getMap` response into `draftMap` when the map ID or `updatedAt` changes.
+2. Tiles, objects and the map spawn point are changed in `draftMap` only.
+3. Each change restarts an 800 ms timer. Then the whole map is sent, including all layers and objects.
+4. `EditorService.updateMap` validates the map and replaces the stored version.
+5. The refetch returns a new `updatedAt`, which replaces `draftMap` and triggers one more save without changes. That save does not change `updatedAt`, so the cycle ends.
+
+Opening a map also triggers one save without changes.
+
+Not everything goes through the draft:
+
+- **Events** are created, changed and deleted immediately through their own endpoints. Property edits wait 500 ms (`EventInstanceEditor`).
+- **Object types** are created on the server when a tile without a matching type is placed as an object.
+- **Spawn point and map name** are saved immediately, together with the rest of the draft.
+
+A pending save is sent early when another map is selected or the editor is closed.
+
+**Gaps:**
+
+- **TESS-30:** The refetch in step 5 overwrites edits made after the save was sent. They are lost.
+- Changes from the last 800 ms are not saved when the user selects a map group, starts the preview on another map, logs out or closes the browser tab. This is derived from the code, not tested.
+- Failed autosaves are not shown to the user.
+- There is no version check. If a map is open twice, the last save wins.
+- Undo does not exist.
+- The `foreground` layer is saved and shown in the preview, but the editor has no tab to paint it and does not draw it.
+- The Collision tab says "Click to mark solid". From the code, a click only removes a collision cell because no tile is selected in this tab. Not tested.
+
+## Preview engine
+
+The engine is in `editor:preview/engine`. It is plain TypeScript and does not use React.
+
+### Start and data from the editor
+
+`EditorPage` starts the preview when there is an entry point, a player configuration with a sprite and at least one environment tileset. The spawn point of the open map has priority over the project entry point.
+
+`GameOverlay` then prepares the data and creates the `GameEngine`:
+
+| Data | Source |
+|---|---|
+| Map | Current `draftMap`, including unsaved changes |
+| Events, object types, tilesets | RTK Query |
+| Tile images | Cut out of the composed image, or loaded per tile for asset imports |
+| Tile hitboxes | Group settings and tile overrides of each tileset |
+| Player sprite | Sprite image after removing the blocked colors |
+| Player configuration | Speed, collision box, mirrored movements |
+| Token | For loading neighboring maps |
+
+These values are read once. Later editor changes do not affect a running preview. The engine works on a copy of the map, so gameplay never changes editor data.
+
+If the first tileset has a different tile size than the map, `GameOverlay` uses the tileset's size. **Gap:** Neighboring maps loaded later keep their own size.
+
+### Main loop
+
+`GameEngine.loop` runs once per `requestAnimationFrame`. It calls `update(dt)` and then `render()`. `dt` is limited to 0.1 s. While paused, only rendering continues.
+
+`update` handles the first matching case:
+
+1. **Screen transition active:** advance it.
+2. **Menu open:** only animate the player.
+3. **Pushed block sliding:** advance the slide.
+4. **Neighboring map loading:** only animate the player.
+5. **Otherwise:** move the player, then check map borders, collectibles, touch transitions, the action key and hazards.
+
+`render` draws the background, objects, player and foreground, followed by the menu, the HUD and the pause overlay. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers.
+
+Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `Escape` to close. `F10` starts and pauses the preview (`EditorPage`).
+
+### Classes
+
+| Class | Responsibility |
+|---|---|
+| `GameEngine` | Loop, interactions, triggers, inventory rules, map changes |
+| `PlayerEntity` | Position, movement, collision with the map, sprite animation |
+| `PlayerState` | Health and inventory |
+| `InputHandler` | Keyboard state |
+| `Camera` | Follows the player within the map borders |
+| `CollisionMap` | Hitboxes from tiles and the collision layer |
+| `ObjectCollisionMap` | Cells blocked by solid objects, rebuilt when objects change |
+| `TileRenderer`, `AnimatedTileTracker` | Draw tile layers and select animation frames |
+| `HudRenderer`, `MenuRenderer` | HUD and pause menu |
+| `OffscreenMapRenderer`, `TransitionRenderer` | Draw two maps and slide between them |
+
+### Changing maps
+
+When the player walks over a border, the engine asks `/api/map-groups/{id}/neighbors` for the next map. It loads that map and its events with `fetch`, not RTK Query, so it sees the last saved state. Loaded maps are cached with their runtime changes until the preview closes. Without a group, a grid position or a neighbor, the border blocks the player.
+
+### Triggers and object states
+
+An action can fire a trigger ID. The engine then looks for objects on the current map that listen to it, and changes their state or makes them appear. Stateful object types define their states and transitions in `config`. Older objects use a separate door model and the properties `firesTriggerId` and `respondsToTriggerId`. The engine supports both.
+
+**Gap:** The editor offers settings that the engine does not use:
+
+- Event types: only the interactions `item` and `trigger` have an effect. For example, `warp` and `npc` events do nothing.
+- Movement patterns `patrol` and `bounce`
+- Allowed push directions and the reset behavior
+- Emitter conditions other than "pushed" and "state changed"
+- Doors opened by a signal, which only log a warning
+- "Talk", which writes the text to the browser console
+
+**Gap:** Transitions draw maps differently from normal play. They include tiles in the `object` layer, draw objects above the foreground and ignore the states of stateful objects.
+
+## Known gaps
+
+| Area | Gap | Ticket |
+|---|---|---|
+| Backend | Unhandled errors and conflicts are returned as 401 | TESS-31 |
+| Backend | `/actuator/health` is allowed but not available | TESS-26 |
+| Data | JSON references can point to deleted entities | |
+| Data | `map_event.object_type_id` is never filled | |
+| Assets | Files are never deleted | |
+| Assets | The reset script leaves composed tileset images behind | |
+| Frontend | Every 403 logs the user out | TESS-31 |
+| Map editing | Edits made during the refetch after a save are lost | TESS-30 |
+| Map editing | Some actions drop changes from the last 800 ms; failed saves are not shown | |
+| Map editing | Foreground and collision cells cannot be painted | |
+| Preview | Several editor settings have no effect | |
+| Preview | Transitions draw maps differently from normal play | |
+
+**Unclear:**
+
+- Is the asset import API still needed? The UI no longer uses it, and it is the only backend code with tests.
+- Are public asset URLs intended?
+- Migration V3 gave existing tilesets the asset type `environment` in lower case, while the entity expects `ENVIRONMENT`. Tilesets created before V3 may not load. Not tested.
