@@ -1,0 +1,356 @@
+package tessera.tile.backend.editor;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.util.ReflectionTestUtils.setField;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.security.access.AccessDeniedException;
+import tessera.tile.backend.editor.EditorDtos.*;
+import tessera.tile.backend.editor.model.*;
+
+class MapServiceTest {
+    private static final UUID TYPE_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final UUID OBJECT_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
+
+    private final GameMapRepository maps = mock();
+    private final MapGroupRepository groups = mock();
+    private final EditorAccessService access = mock();
+    private final MapService service = new MapService(maps, groups, access);
+    private final ProjectEntity project = project(1L);
+    private final GameMapEntity map = new GameMapEntity();
+
+    @BeforeEach
+    void setUp() {
+        setField(map, "id", 7L);
+        map.setProject(project);
+        map.setName("Town");
+        map.setWidth(20);
+        map.setHeight(16);
+        map.setLayers(List.of());
+        when(access.requireOwnedProject(1L, "alex")).thenReturn(project);
+        when(access.requireOwnedMap(7L, "alex")).thenReturn(map);
+        when(maps.save(any(GameMapEntity.class))).thenAnswer(call -> call.getArgument(0));
+    }
+
+    @Test
+    void listsMapsInRepositoryOrder() {
+        var older = new GameMapEntity();
+        older.setProject(project);
+        older.setName("Cave");
+        when(maps.findByProjectIdOrderByUpdatedAtDesc(1L)).thenReturn(List.of(map, older));
+
+        assertThat(service.listMaps(1L, "alex")).extracting(MapResponse::name).containsExactly("Town", "Cave");
+        verify(access).requireOwnedProject(1L, "alex");
+    }
+
+    @Test
+    void getsAndDeletesTheOwnedMap() {
+        assertThat(service.getMap(7L, "alex").id()).isEqualTo(7L);
+        service.deleteMap(7L, "alex");
+        verify(maps).delete(map);
+    }
+
+    @Test
+    void propagatesDeniedAccessForEveryMethod() {
+        var denied = new AccessDeniedException("Denied");
+        when(access.requireOwnedProject(1L, "other")).thenThrow(denied);
+        when(access.requireOwnedMap(7L, "other")).thenThrow(denied);
+
+        assertThatThrownBy(() -> service.listMaps(1L, "other")).isSameAs(denied);
+        assertThatThrownBy(() -> service.createMap(1L, "other", create(null, null, null))).isSameAs(denied);
+        assertThatThrownBy(() -> service.getMap(7L, "other")).isSameAs(denied);
+        assertThatThrownBy(() -> service.updateMap(7L, "other", update(layers(), null, null))).isSameAs(denied);
+        assertThatThrownBy(() -> service.deleteMap(7L, "other")).isSameAs(denied);
+        verifyNoInteractions(maps, groups);
+    }
+
+    // ── Create ──────────────────────────────────────────────────────────────
+
+    @Test
+    void createUsesDefaultSizeAndLayers() {
+        var result = service.createMap(1L, "alex", new MapCreateRequest(" Town ", null, null, null, null, null, null, null));
+
+        assertThat(result).isEqualTo(new MapResponse(null, 1L, "Town", 20, 16, 16, 16, List.of(
+                new MapLayerData(1L, "Background", MapLayerType.BACKGROUND, true, false, 0, List.of()),
+                new MapLayerData(2L, "Objects", MapLayerType.OBJECT, true, false, 1, List.of()),
+                new MapLayerData(3L, "Foreground", MapLayerType.FOREGROUND, true, false, 2, List.of()),
+                new MapLayerData(4L, "Collision", MapLayerType.COLLISION, true, false, 3, List.of()),
+                new MapLayerData(5L, "Events", MapLayerType.EVENT, true, false, 4, List.of())
+        ), List.of(), null, null, null, null, null, null));
+    }
+
+    @Test
+    void createKeepsTheRequestedSizeButIgnoresTheTileSize() {
+        var result = service.createMap(1L, "alex", new MapCreateRequest("Town", 5, 6, 32, 48, null, null, null));
+
+        assertThat(List.of(result.width(), result.height(), result.tileWidth(), result.tileHeight()))
+                .containsExactly(5, 6, 16, 16);
+    }
+
+    @Test
+    void createTreatsAnEmptyLayerListAsMissing() {
+        assertThat(service.createMap(1L, "alex", create(List.of(), null, null)).layers()).hasSize(5);
+    }
+
+    @Test
+    void createValidatesRequestedLayersAndObjects() {
+        objectType(project);
+        var result = service.createMap(1L, "alex", create(layers(), List.of(object(OBJECT_ID, 0, 0)), null));
+        assertThat(result.layers()).hasSize(5);
+        assertThat(result.objects()).hasSize(1);
+
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> service.createMap(1L, "alex", create(layers().subList(0, 3), null, null)))
+                .withMessage("Map layers must include event.");
+    }
+
+    @Test
+    void createAcceptsOnlyGroupsOfTheSameProject() {
+        var request = create(null, null, 9L);
+        var message = "Map group not found in this project.";
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createMap(1L, "alex", request)).withMessage(message);
+        group(project(99L));
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createMap(1L, "alex", request)).withMessage(message);
+        verifyNoInteractions(maps);
+
+        group(project);
+        var result = service.createMap(1L, "alex", request);
+        assertThat(result.mapGroupId()).isEqualTo(9L);
+        assertThat(result.gridCol()).isNull();
+        assertThat(result.gridRow()).isNull();
+    }
+
+    @Test
+    void rejectsBlankNames() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> service.createMap(1L, "alex", new MapCreateRequest(" ", null, null, null, null, null, null, null)))
+                .withMessage("Name is required.");
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> service.updateMap(7L, "alex", new MapUpdateRequest(null, 4, 3, 16, 16, layers(), null, null)))
+                .withMessage("Name is required.");
+        verifyNoInteractions(maps);
+    }
+
+    // ── Update ──────────────────────────────────────────────────────────────
+
+    @Test
+    void updateReplacesAllEditableFields() {
+        objectType(project);
+        map.setMapGroupId(9L);
+        map.setGridCol(2);
+        map.setGridRow(3);
+        var result = service.updateMap(7L, "alex", new MapUpdateRequest(
+                " City ", 4, 3, 32, 48, layers(), List.of(object(OBJECT_ID, 1, 2)), new SpawnPointRequest(3, 2)));
+
+        assertThat(result).isEqualTo(new MapResponse(7L, 1L, "City", 4, 3, 32, 48, map.getLayers(),
+                List.of(new MapObjectData(OBJECT_ID, TYPE_ID, 1, 2, Map.of())),
+                new SpawnPointData(3, 2), 9L, 2, 3, null, null));
+        verify(maps).save(map);
+    }
+
+    @Test
+    void updateClearsOmittedObjectsAndSpawnPoint() {
+        map.setObjects(List.of(new MapObjectData(OBJECT_ID, TYPE_ID, 1, 1, Map.of())));
+        map.setSpawnPoint(new SpawnPointData(1, 1));
+        var result = service.updateMap(7L, "alex", update(layers(), null, null));
+        assertThat(result.objects()).isEmpty();
+        assertThat(result.spawnPoint()).isNull();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-1,0", "0,-1", "4,0", "0,3"})
+    void rejectsSpawnPointsOutsideTheMap(int x, int y) {
+        reject(update(layers(), null, new SpawnPointRequest(x, y)),
+                "Spawn point (%d, %d) is out of bounds for map size 4x3.".formatted(x, y));
+    }
+
+    /** TESS-66: the project entry point is not checked when its map shrinks. */
+    @Test
+    void shrinkingAMapKeepsAnEntryPointOutsideOfIt() {
+        project.setEntryPoint(new EntryPointData(7L, 19, 15));
+        service.updateMap(7L, "alex", update(layers(), null, null));
+        assertThat(project.getEntryPoint()).isEqualTo(new EntryPointData(7L, 19, 15));
+    }
+
+    // ── Layers ──────────────────────────────────────────────────────────────
+
+    @Test
+    void rejectsAnEmptyLayerListOnUpdate() {
+        reject(update(List.of(), null, null), "Map layers are required.");
+    }
+
+    @Test
+    void rejectsDuplicateLayerTypes() {
+        var layers = layers();
+        layers.add(layer(MapLayerType.BACKGROUND, 9));
+        reject(update(layers, null, null), "Map layers must have unique layer types.");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = MapLayerType.class, names = "OBJECT", mode = EnumSource.Mode.EXCLUDE)
+    void rejectsMissingLayerTypes(MapLayerType missing) {
+        var layers = layers();
+        layers.removeIf(layer -> layer.type() == missing);
+        reject(update(layers, null, null), "Map layers must include " + missing.getValue() + ".");
+    }
+
+    @Test
+    void addsAMissingObjectLayerAfterTheOtherGeneratedIds() {
+        var result = service.updateMap(7L, "alex", update(layers(), null, null));
+
+        // Without IDs in the request, the layers get 1001 to 1004 in request order.
+        assertThat(result.layers()).extracting(MapLayerData::id).containsExactly(1001L, 1005L, 1002L, 1003L, 1004L);
+        assertThat(result.layers().get(1))
+                .isEqualTo(new MapLayerData(1005L, "Objects", MapLayerType.OBJECT, true, false, 1, List.of()));
+    }
+
+    @Test
+    void keepsRequestedLayerValuesAndSortsByOrder() {
+        var result = service.updateMap(7L, "alex", update(List.of(
+                new LayerRequest(50L, " Events ", MapLayerType.EVENT, false, true, 9, null),
+                new LayerRequest(null, "Collision", MapLayerType.COLLISION, true, false, 4, null),
+                new LayerRequest(40L, "Objects", MapLayerType.OBJECT, true, false, 3, null),
+                new LayerRequest(30L, "Top", MapLayerType.FOREGROUND, true, false, 2, null),
+                new LayerRequest(20L, "Ground", MapLayerType.BACKGROUND, true, false, 2, null)), null, null));
+
+        assertThat(result.layers()).extracting(MapLayerData::id).containsExactly(30L, 20L, 40L, 1001L, 50L);
+        assertThat(result.layers().get(4))
+                .isEqualTo(new MapLayerData(50L, "Events", MapLayerType.EVENT, false, true, 9, List.of()));
+    }
+
+    // ── Tiles ───────────────────────────────────────────────────────────────
+
+    @Test
+    void acceptsTilesInTheLastCell() {
+        tileset(project);
+        var result = service.updateMap(7L, "alex", update(
+                layers(MapLayerType.BACKGROUND, new TileCellRequest(3, 2, 8L, 5)), null, null));
+        assertThat(result.layers().get(0).tiles()).containsExactly(new TileCellData(3, 2, 8L, 5));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-1,0", "0,-1", "4,0", "0,3"})
+    void rejectsTilesOutsideTheMap(int x, int y) {
+        reject(update(layers(MapLayerType.BACKGROUND, new TileCellRequest(x, y, 8L, 0)), null, null),
+                "Tile coordinates are outside the map bounds.");
+    }
+
+    @Test
+    void requiresATilesetExceptForCollisionCells() {
+        var tile = new TileCellRequest(0, 0, null, 0);
+        reject(update(layers(MapLayerType.FOREGROUND, tile), null, null), "Painted tile cells require a tilesetId.");
+
+        var result = service.updateMap(7L, "alex", update(layers(MapLayerType.COLLISION, tile), null, null));
+        assertThat(result.layers().get(3).tiles()).containsExactly(new TileCellData(0, 0, null, 0));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = MapLayerType.class, names = {"BACKGROUND", "COLLISION"})
+    void rejectsTilesetsOfAnotherProject(MapLayerType type) {
+        tileset(project(99L));
+        reject(update(layers(type, new TileCellRequest(0, 0, 8L, 0)), null, null),
+                "Layer tiles must use tilesets from the same project.");
+    }
+
+    // ── Objects ─────────────────────────────────────────────────────────────
+
+    @Test
+    void keepsObjectValuesAndGeneratesMissingIds() {
+        objectType(project);
+        var result = service.updateMap(7L, "alex", update(layers(), List.of(
+                new MapObjectRequest(OBJECT_ID, TYPE_ID, 3, 2, Map.of("solid", true)), object(null, 0, 0)), null));
+
+        assertThat(result.objects().get(0)).isEqualTo(new MapObjectData(OBJECT_ID, TYPE_ID, 3, 2, Map.of("solid", true)));
+        assertThat(result.objects().get(1).id()).isNotNull();
+        assertThat(result.objects().get(1).properties()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-1,0", "0,-1", "4,0", "0,3"})
+    void rejectsObjectsOutsideTheMap(int x, int y) {
+        reject(update(layers(), List.of(object(null, x, y)), null), "Object coordinates are outside the map bounds.");
+    }
+
+    @Test
+    void rejectsObjectTypesOfAnotherProject() {
+        objectType(project(99L));
+        reject(update(layers(), List.of(object(null, 0, 0)), null), "Object type must belong to this project.");
+    }
+
+    // ── Helpers ─────────────────────────────────────────────────────────────
+
+    private void reject(MapUpdateRequest request, String message) {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> service.updateMap(7L, "alex", request))
+                .withMessage(message);
+        verifyNoInteractions(maps);
+    }
+
+    private MapCreateRequest create(List<LayerRequest> layers, List<MapObjectRequest> objects, Long groupId) {
+        return new MapCreateRequest("Town", 4, 4, null, null, layers, objects, groupId);
+    }
+
+    private MapUpdateRequest update(List<LayerRequest> layers, List<MapObjectRequest> objects, SpawnPointRequest spawn) {
+        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers, objects, spawn);
+    }
+
+    /** The four required layers without IDs. Their order leaves position 1 free for the object layer. */
+    private List<LayerRequest> layers() {
+        return new ArrayList<>(List.of(
+                layer(MapLayerType.BACKGROUND, 0),
+                layer(MapLayerType.FOREGROUND, 2),
+                layer(MapLayerType.COLLISION, 3),
+                layer(MapLayerType.EVENT, 4)));
+    }
+
+    private List<LayerRequest> layers(MapLayerType type, TileCellRequest... tiles) {
+        return layers().stream()
+                .map(layer -> layer.type() == type ? layer(type, layer.order(), tiles) : layer)
+                .toList();
+    }
+
+    private LayerRequest layer(MapLayerType type, int order, TileCellRequest... tiles) {
+        return new LayerRequest(null, type.getValue(), type, true, false, order, Arrays.asList(tiles));
+    }
+
+    private MapObjectRequest object(UUID id, int x, int y) {
+        return new MapObjectRequest(id, TYPE_ID, x, y, null);
+    }
+
+    private static ProjectEntity project(Long id) {
+        var project = new ProjectEntity();
+        setField(project, "id", id);
+        return project;
+    }
+
+    private void group(ProjectEntity parent) {
+        var group = new MapGroupEntity();
+        group.setProject(parent);
+        when(groups.findById(9L)).thenReturn(Optional.of(group));
+    }
+
+    private void tileset(ProjectEntity parent) {
+        var tileset = new TilesetEntity();
+        tileset.setProject(parent);
+        when(access.requireOwnedTileset(8L, "alex")).thenReturn(tileset);
+    }
+
+    private void objectType(ProjectEntity parent) {
+        var type = new ObjectTypeEntity();
+        type.setProject(parent);
+        when(access.requireOwnedObjectType(TYPE_ID, "alex")).thenReturn(type);
+    }
+}
