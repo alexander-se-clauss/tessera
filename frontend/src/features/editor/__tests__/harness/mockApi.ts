@@ -1,0 +1,127 @@
+import type { EventRequest, GameMap, MapUpdateRequest, ObjectTypeRequest, ProjectRequest } from '../../model/types'
+import type { EditorData } from './fixtures'
+
+export const TEST_TOKEN = 'test-token'
+export const TEST_USER = { id: 1, username: 'tester', role: 'USER', createdAt: '2026-01-01T00:00:00.000Z' }
+
+export type ApiCall = { method: string; path: string; body: unknown }
+type ApiRule = { delay?: number; status?: number }
+type ApiResult = { status: number; body?: unknown }
+
+/**
+ * In-memory replacement for the backend.
+ *
+ * A request changes the data when it arrives. Its response follows after the configured delay.
+ * Timestamps behave like the backend: an update without a change keeps `updatedAt`, and the response to
+ * an update still has the previous `updatedAt`, because the backend sets the new one after mapping it.
+ */
+export function createMockApi(data: EditorData) {
+  const calls: ApiCall[] = []
+  const unhandled: string[] = []
+  const rules = new Map<string, ApiRule>()
+  let nextId = 1000
+  let revision = 0
+
+  const nextTimestamp = () => new Date(Date.UTC(2026, 1, 1) + (revision += 1) * 1000).toISOString()
+
+  function update<T extends { updatedAt: string }>(item: T, changes: Partial<T>): T {
+    const before = JSON.stringify(item)
+    const previousUpdatedAt = item.updatedAt
+    Object.assign(item, changes)
+    if (JSON.stringify(item) !== before) item.updatedAt = nextTimestamp()
+    return { ...item, updatedAt: previousUpdatedAt }
+  }
+
+  function remove<T extends { id: number }>(items: T[], id: number): ApiResult {
+    const index = items.findIndex((item) => item.id === id)
+    if (index < 0) return { status: 404 }
+    items.splice(index, 1)
+    return { status: 204 }
+  }
+
+  function created<T extends object>(items: T[], item: T): ApiResult {
+    items.push(item)
+    return { status: 201, body: item }
+  }
+
+  function found<T>(item: T | undefined, respond: (item: T) => unknown = (value) => value): ApiResult {
+    return item ? { status: 200, body: respond(item) } : { status: 404 }
+  }
+
+  function handle(method: string, path: string, body: unknown): ApiResult {
+    const [, resource, idText, child] = path.replace(/^\/api/, '').split('/')
+    const id = Number(idText)
+
+    switch (`${method} ${resource}${idText ? '/:id' : ''}${child ? `/${child}` : ''}`) {
+      case 'GET auth/:id': return { status: 200, body: TEST_USER }
+      case 'GET projects': return { status: 200, body: data.projects }
+      case 'PUT projects/:id':
+        return found(data.projects.find((project) => project.id === id), (project) => update(project, body as ProjectRequest))
+      case 'GET projects/:id/maps': return { status: 200, body: data.maps }
+      case 'GET projects/:id/map-groups': return { status: 200, body: data.mapGroups }
+      case 'GET projects/:id/tilesets': return { status: 200, body: data.tilesets }
+      case 'GET projects/:id/object-types': return { status: 200, body: data.objectTypes }
+      case 'POST projects/:id/object-types': {
+        const request = body as ObjectTypeRequest
+        const now = nextTimestamp()
+        return created(data.objectTypes, { spanX: 1, spanY: 1, ...request, id: String(nextId++), projectId: id, createdAt: now, updatedAt: now })
+      }
+      case 'GET maps/:id': return found(data.maps.find((map) => map.id === id))
+      case 'PUT maps/:id':
+        return found(data.maps.find((map) => map.id === id), (map) => update<GameMap>(map, body as MapUpdateRequest))
+      case 'DELETE maps/:id': return remove(data.maps, id)
+      case 'GET maps/:id/events': return { status: 200, body: data.events.filter((event) => event.mapId === id) }
+      case 'POST maps/:id/events': {
+        const now = nextTimestamp()
+        return created(data.events, { objectTypeId: null, ...(body as EventRequest), id: nextId++, mapId: id, createdAt: now, updatedAt: now })
+      }
+      case 'PUT events/:id':
+        return found(data.events.find((event) => event.id === id), (event) => update(event, body as EventRequest))
+      case 'DELETE events/:id': return remove(data.events, id)
+      default:
+        unhandled.push(`${method} ${path}`)
+        return { status: 501 }
+    }
+  }
+
+  async function mockFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+    const request = new Request(input, init)
+    const method = request.method
+    const path = new URL(request.url).pathname
+    const text = await request.text()
+    const body: unknown = text ? JSON.parse(text) : undefined
+    calls.push({ method, path, body })
+
+    const rule = rules.get(`${method} ${path}`)
+    const result = request.headers.get('authorization') !== `Bearer ${TEST_TOKEN}`
+      ? { status: 401 }
+      : rule?.status ? { status: rule.status } : handle(method, path, body)
+    // Serialized before the delay, so the response shows the state at the time of the request.
+    const payload = 'body' in result ? JSON.stringify(result.body) : null
+
+    const delay = rule?.delay
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay))
+    return new Response(payload, { status: result.status, headers: { 'Content-Type': 'application/json' } })
+  }
+
+  return {
+    data,
+    calls,
+    unhandled,
+    fetch: mockFetch,
+    /** Sets the delay (ms) or an error status for one route, e.g. `when('PUT /api/maps/1', { status: 500 })`. */
+    when: (route: string, rule: ApiRule) => { rules.set(route, rule) },
+    /** Bodies of all requests to one route, oldest first. */
+    requests: <T = unknown>(route: string) => calls.filter((call) => `${call.method} ${call.path}` === route).map((call) => call.body as T),
+    /** Bodies of all saves of a map, oldest first. */
+    saves: (mapId: number) => calls.filter((call) => call.method === 'PUT' && call.path === `/api/maps/${mapId}`).map((call) => call.body as MapUpdateRequest),
+    /** The map as it is stored on the server. */
+    storedMap: (mapId: number) => {
+      const map = data.maps.find((candidate) => candidate.id === mapId)
+      if (!map) throw new Error(`Map ${mapId} is not stored`)
+      return map
+    },
+  }
+}
+
+export type MockApi = ReturnType<typeof createMockApi>
