@@ -29,8 +29,7 @@ class MapGroupServiceTest {
     private final GameMapRepository maps = mock();
     private final MapGroupRepository groups = mock();
     private final EditorAccessService access = mock();
-    private final EditorService service =
-            new EditorService(projects, maps, groups, null, null, null, null, null, access, null);
+    private final MapGroupService service = new MapGroupService(projects, maps, groups, access);
     private final ProjectEntity project = project(1L);
     private final MapGroupEntity group = group(GROUP_ID, project);
     private final GameMapEntity map = map(7L, "Town", null, null, null);
