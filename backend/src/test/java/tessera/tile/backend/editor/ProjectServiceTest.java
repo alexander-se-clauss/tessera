@@ -1,0 +1,221 @@
+package tessera.tile.backend.editor;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.util.ReflectionTestUtils.setField;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.security.access.AccessDeniedException;
+import tessera.tile.backend.auth.UserAccount;
+import tessera.tile.backend.editor.EditorDtos.*;
+import tessera.tile.backend.editor.model.*;
+
+class ProjectServiceTest {
+    private final ProjectRepository projects = mock();
+    private final GameMapRepository maps = mock();
+    private final MapGroupRepository groups = mock();
+    private final TilesetRepository sprites = mock();
+    private final EditorAccessService access = mock();
+    private final EditorService service = new EditorService(
+            projects, maps, groups, sprites, mock(), mock(), mock(), mock(), access, mock());
+    private final UserAccount owner = mock();
+    private final ProjectEntity project = new ProjectEntity();
+    private final EntryPointRequest entry = new EntryPointRequest(7L, 3, 2);
+
+    @BeforeEach
+    void setUp() {
+        when(owner.getId()).thenReturn(2L);
+        when(access.requireUser("alex")).thenReturn(owner);
+        setField(project, "id", 1L);
+        project.setOwner(owner);
+        project.setName("World");
+        when(access.requireOwnedProject(1L, "alex")).thenReturn(project);
+        when(projects.save(any(ProjectEntity.class))).thenAnswer(call -> call.getArgument(0));
+    }
+
+    @Test
+    void listsOnlyTheRequestedOwnersProjectsInRepositoryOrder() {
+        var older = new ProjectEntity();
+        older.setOwner(owner);
+        older.setName("Atlas");
+        when(projects.findByOwnerUsernameOrderByUpdatedAtDesc("alex")).thenReturn(List.of(project, older));
+
+        assertThat(service.listProjects("alex")).extracting(ProjectResponse::name)
+                .containsExactly("World", "Atlas");
+    }
+
+    @Test
+    void propagatesDeniedAccessBeforeReadingUpdatingOrDeleting() {
+        var denied = new AccessDeniedException("Denied");
+        when(access.requireOwnedProject(1L, "other")).thenThrow(denied);
+        assertThatThrownBy(() -> service.getProject(1L, "other")).isSameAs(denied);
+        assertThatThrownBy(() -> service.updateProject(1L, "other", request(entry, player(null), 9L)))
+                .isSameAs(denied);
+        assertThatThrownBy(() -> service.deleteProject(1L, "other")).isSameAs(denied);
+        verifyNoInteractions(projects, maps, sprites, groups);
+    }
+
+    @Test
+    void createUsesCurrentOwnerAndIgnoresOptionalGameSettings() {
+        var result = service.createProject("alex", request(entry, player(null), 9L));
+        assertThat(result).isEqualTo(new ProjectResponse(null, 2L, "Game", "Info", null, null, null, null, null));
+        verify(projects).save(argThat(p -> p.getOwner() == owner));
+        verifyNoInteractions(maps, sprites, groups);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "  ")
+    void rejectsMissingNamesOnCreateAndUpdate(String name) {
+        var invalid = new ProjectRequest(name, null, null, null, null);
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createProject("alex", invalid))
+                .withMessage("Name is required.");
+        assertThatIllegalArgumentException().isThrownBy(() -> service.updateProject(1L, "alex", invalid))
+                .withMessage("Name is required.");
+        verifyNoInteractions(projects);
+    }
+
+    @Test
+    void getMapsAllStoredFields() {
+        var created = Instant.EPOCH;
+        var updated = created.plusSeconds(10);
+        setField(project, "createdAt", created);
+        setField(project, "updatedAt", updated);
+        project.setDescription("Details");
+        configureProject();
+        assertThat(service.getProject(1L, "alex")).isEqualTo(new ProjectResponse(
+                1L, 2L, "World", "Details", new EntryPointData(7L, 3, 2), config(true, false), 9L, created, updated));
+    }
+
+    @Test
+    void putClearsOmittedSettingsAndBlankDescription() {
+        configureProject();
+        project.setDescription("Details");
+        var result = service.updateProject(1L, "alex", new ProjectRequest(" Game ", "  ", null, null, null));
+        assertThat(result).isEqualTo(new ProjectResponse(1L, 2L, "Game", null, null, null, null, null, null));
+        verify(projects).save(project);
+    }
+
+    @Test
+    void putAcceptsLastCellAndDefaultsMissingMirrorFlagsToFalse() {
+        map(project);
+        sprite(project, AssetType.CHARACTER);
+        group(project, true);
+        var result = service.updateProject(1L, "alex", request(entry, player(null), 9L));
+        assertThat(result).isEqualTo(new ProjectResponse(
+                1L, 2L, "Game", "Info", new EntryPointData(7L, 3, 2), config(false, false), 9L, null, null));
+        verify(projects).save(project);
+    }
+
+    @Test
+    void putPreservesExplicitMirrorDirections() {
+        sprite(project, AssetType.CHARACTER);
+        var result = service.updateProject(1L, "alex", request(null, player(new MirrorMovementsRequest(false, true)), null));
+        assertThat(result.playerConfig()).isEqualTo(config(false, true));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-1,0", "0,-1", "4,0", "0,3"})
+    void rejectsCoordinatesOutsideMap(int x, int y) {
+        map(project);
+        reject(request(new EntryPointRequest(7L, x, y), null, null), "out of bounds");
+    }
+
+    @Test
+    void rejectsMissingAndForeignMaps() {
+        var update = request(entry, null, null);
+        reject(update, "Entry point map 7 does not belong");
+        map(otherProject());
+        reject(update, "Entry point map 7 does not belong");
+    }
+
+    @Test
+    void rejectsMissingForeignAndEnvironmentSprites() {
+        var update = request(null, player(null), null);
+        reject(update, "Sprite 8");
+        sprite(otherProject(), AssetType.CHARACTER);
+        reject(update, "Sprite 8");
+        sprite(project, AssetType.ENVIRONMENT);
+        reject(update, "Sprite 8");
+    }
+
+    @Test
+    void rejectsMissingForeignAndNonOverworldGroups() {
+        var update = request(null, null, 9L);
+        reject(update, "Group must belong");
+        group(otherProject(), true);
+        reject(update, "Group must belong");
+        group(project, false);
+        reject(update, "Group must belong");
+    }
+
+    @Test
+    void deletesOnlyTheOwnedProjectThroughItsRepository() {
+        service.deleteProject(1L, "alex");
+        verify(access).requireOwnedProject(1L, "alex");
+        verify(projects).delete(project);
+        verifyNoMoreInteractions(access, projects, maps, groups, sprites);
+    }
+
+    private void reject(ProjectRequest request, String reason) {
+        assertThatIllegalArgumentException().isThrownBy(() -> service.updateProject(1L, "alex", request))
+                .withMessageContaining(reason);
+        verifyNoInteractions(projects);
+    }
+
+    private ProjectRequest request(EntryPointRequest point, PlayerConfigRequest player, Long groupId) {
+        return new ProjectRequest(" Game ", " Info ", point, player, groupId);
+    }
+
+    private PlayerConfigRequest player(MirrorMovementsRequest mirror) {
+        return new PlayerConfigRequest(8L, 2.5, new CollisionBoxRequest(8, 6, 1, 2), mirror);
+    }
+
+    private PlayerConfigData config(boolean left, boolean right) {
+        return new PlayerConfigData(8L, 2.5, new CollisionBoxData(8, 6, 1, 2), new MirrorMovementsData(left, right));
+    }
+
+    private void configureProject() {
+        project.setEntryPoint(new EntryPointData(7L, 3, 2));
+        project.setPlayerConfig(config(true, false));
+        project.setOverworldGroupId(9L);
+    }
+
+    private ProjectEntity otherProject() {
+        var other = new ProjectEntity();
+        setField(other, "id", 99L);
+        return other;
+    }
+
+    private void map(ProjectEntity parent) {
+        var map = new GameMapEntity();
+        map.setProject(parent);
+        map.setWidth(4);
+        map.setHeight(3);
+        when(maps.findById(7L)).thenReturn(Optional.of(map));
+    }
+
+    private void sprite(ProjectEntity parent, AssetType type) {
+        var sprite = new TilesetEntity();
+        sprite.setProject(parent);
+        sprite.setAssetType(type);
+        when(sprites.findById(8L)).thenReturn(Optional.of(sprite));
+    }
+
+    private void group(ProjectEntity parent, boolean overworld) {
+        var group = new MapGroupEntity();
+        group.setProject(parent);
+        group.setOverworld(overworld);
+        when(groups.findById(9L)).thenReturn(Optional.of(group));
+    }
+}
