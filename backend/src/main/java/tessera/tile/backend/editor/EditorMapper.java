@@ -7,19 +7,23 @@ import tessera.tile.backend.editor.EditorDtos.LayerRequest;
 import tessera.tile.backend.editor.EditorDtos.MapGroupResponse;
 import tessera.tile.backend.editor.EditorDtos.MapResponse;
 import tessera.tile.backend.editor.EditorDtos.ObjectTypeResponse;
+import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectResponse;
 import tessera.tile.backend.editor.EditorDtos.TileCellRequest;
 import tessera.tile.backend.editor.EditorDtos.TileGroupResponse;
 import tessera.tile.backend.editor.EditorDtos.TilesetResponse;
 import tessera.tile.backend.editor.EditorDtos.TilesetTileResponse;
 import tessera.tile.backend.editor.model.AssetImportEntity;
+import tessera.tile.backend.editor.model.CollisionBoxData;
 import tessera.tile.backend.editor.model.ExtractedTileEntity;
 import tessera.tile.backend.editor.model.GameMapEntity;
 import tessera.tile.backend.editor.model.IconTileData;
 import tessera.tile.backend.editor.model.MapEventEntity;
 import tessera.tile.backend.editor.model.MapGroupEntity;
 import tessera.tile.backend.editor.model.MapLayerData;
+import tessera.tile.backend.editor.model.MirrorMovementsData;
 import tessera.tile.backend.editor.model.ObjectTypeEntity;
+import tessera.tile.backend.editor.model.PlayerConfigData;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.TileGroupEntity;
 import tessera.tile.backend.editor.model.TileCellData;
@@ -228,6 +232,23 @@ final class EditorMapper {
 
     static TileCellData toTileCellData(TileCellRequest request) {
         return new TileCellData(request.x(), request.y(), request.tilesetId(), request.tileIndex());
+    }
+
+    static PlayerConfigData toPlayerConfigData(PlayerConfigRequest request) {
+        return new PlayerConfigData(
+                request.spriteId(),
+                request.moveSpeed(),
+                new CollisionBoxData(
+                        request.collisionBox().width(),
+                        request.collisionBox().height(),
+                        request.collisionBox().offsetX(),
+                        request.collisionBox().offsetY()),
+                request.mirrorMovements() == null
+                        ? new MirrorMovementsData(false, false)
+                        : new MirrorMovementsData(
+                                request.mirrorMovements().leftToRight(),
+                                request.mirrorMovements().rightToLeft())
+        );
     }
 
     static IconTileData toIconTileData(IconTileRequest request) {

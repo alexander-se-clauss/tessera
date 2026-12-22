@@ -1,14 +1,13 @@
 package tessera.tile.backend.editor;
 
 import tessera.tile.backend.auth.UserAccount;
+import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectResponse;
 import tessera.tile.backend.editor.model.AssetType;
-import tessera.tile.backend.editor.model.CollisionBoxData;
 import tessera.tile.backend.editor.model.EntryPointData;
 import tessera.tile.backend.editor.model.GameMapEntity;
 import tessera.tile.backend.editor.model.MapGroupEntity;
-import tessera.tile.backend.editor.model.MirrorMovementsData;
 import tessera.tile.backend.editor.model.PlayerConfigData;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import java.util.List;
@@ -82,30 +81,9 @@ public class ProjectService {
         } else {
             project.setEntryPoint(null);
         }
-        if (request.playerConfig() != null) {
-            EditorDtos.PlayerConfigRequest pc = request.playerConfig();
-            tilesetRepository.findById(pc.spriteId())
-                    .filter(t -> t.getProject().getId().equals(projectId))
-                    .filter(t -> t.getAssetType() == AssetType.CHARACTER)
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "Sprite %d does not belong to this project or is not a character sprite.".formatted(pc.spriteId())));
-            project.setPlayerConfig(new PlayerConfigData(
-                    pc.spriteId(),
-                    pc.moveSpeed(),
-                    new CollisionBoxData(
-                            pc.collisionBox().width(),
-                            pc.collisionBox().height(),
-                            pc.collisionBox().offsetX(),
-                            pc.collisionBox().offsetY()),
-                    pc.mirrorMovements() == null
-                            ? new MirrorMovementsData(false, false)
-                            : new MirrorMovementsData(
-                                    pc.mirrorMovements().leftToRight(),
-                                    pc.mirrorMovements().rightToLeft())
-            ));
-        } else {
-            project.setPlayerConfig(null);
-        }
+        project.setPlayerConfig(request.playerConfig() == null
+                ? null
+                : validateAndMapPlayerConfig(projectId, request.playerConfig()));
         if (request.overworldGroupId() != null) {
             mapGroupRepository.findById(request.overworldGroupId())
                     .filter(g -> g.getProject().getId().equals(projectId))
@@ -123,6 +101,15 @@ public class ProjectService {
     public void deleteProject(Long projectId, String username) {
         ProjectEntity project = editorAccessService.requireOwnedProject(projectId, username);
         projectRepository.delete(project);
+    }
+
+    private PlayerConfigData validateAndMapPlayerConfig(Long projectId, PlayerConfigRequest request) {
+        tilesetRepository.findById(request.spriteId())
+                .filter(t -> t.getProject().getId().equals(projectId))
+                .filter(t -> t.getAssetType() == AssetType.CHARACTER)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Sprite %d does not belong to this project or is not a character sprite.".formatted(request.spriteId())));
+        return EditorMapper.toPlayerConfigData(request);
     }
 
     private String normalizeName(String value) {
