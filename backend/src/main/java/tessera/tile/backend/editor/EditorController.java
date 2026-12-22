@@ -55,11 +55,18 @@ public class EditorController {
     private static final TypeReference<List<TileRegionRequest>> TILE_REGION_LIST = new TypeReference<>() {};
     private static final TypeReference<List<Map<String, Object>>> GROUP_LIST = new TypeReference<>() {};
 
+    private final ProjectService projectService;
     private final EditorService editorService;
     private final AssetImportService assetImportService;
     private final JwtService jwtService;
 
-    public EditorController(EditorService editorService, AssetImportService assetImportService, JwtService jwtService) {
+    public EditorController(
+            ProjectService projectService,
+            EditorService editorService,
+            AssetImportService assetImportService,
+            JwtService jwtService
+    ) {
+        this.projectService = projectService;
         this.editorService = editorService;
         this.assetImportService = assetImportService;
         this.jwtService = jwtService;
@@ -69,30 +76,30 @@ public class EditorController {
 
     @GetMapping("/projects")
     public List<ProjectResponse> listProjects(Principal principal) {
-        return editorService.listProjects(principal.getName());
+        return projectService.listProjects(principal.getName());
     }
 
     @PostMapping("/projects")
     @ResponseStatus(HttpStatus.CREATED)
     public ProjectResponse createProject(Principal principal, @Valid @RequestBody ProjectRequest request) {
-        return editorService.createProject(principal.getName(), request);
+        return projectService.createProject(principal.getName(), request);
     }
 
     @GetMapping("/projects/{projectId}")
     public ProjectResponse getProject(@PathVariable Long projectId, Principal principal) {
-        return editorService.getProject(projectId, principal.getName());
+        return projectService.getProject(projectId, principal.getName());
     }
 
     @PutMapping("/projects/{projectId}")
     public ProjectResponse updateProject(
             @PathVariable Long projectId, Principal principal, @Valid @RequestBody ProjectRequest request) {
-        return editorService.updateProject(projectId, principal.getName(), request);
+        return projectService.updateProject(projectId, principal.getName(), request);
     }
 
     @DeleteMapping("/projects/{projectId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteProject(@PathVariable Long projectId, Principal principal) {
-        editorService.deleteProject(projectId, principal.getName());
+        projectService.deleteProject(projectId, principal.getName());
     }
 
     // ── Maps ─────────────────────────────────────────────────────────────────

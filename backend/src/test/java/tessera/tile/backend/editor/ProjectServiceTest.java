@@ -26,8 +26,8 @@ class ProjectServiceTest {
     private final MapGroupRepository groups = mock();
     private final TilesetRepository sprites = mock();
     private final EditorAccessService access = mock();
-    private final EditorService service = new EditorService(
-            projects, maps, groups, sprites, mock(), mock(), mock(), mock(), access, mock());
+    private final ProjectService service = new ProjectService(
+            projects, maps, groups, sprites, access);
     private final UserAccount owner = mock();
     private final ProjectEntity project = new ProjectEntity();
     private final EntryPointRequest entry = new EntryPointRequest(7L, 3, 2);
