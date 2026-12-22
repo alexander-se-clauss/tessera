@@ -56,17 +56,20 @@ public class EditorController {
     private static final TypeReference<List<Map<String, Object>>> GROUP_LIST = new TypeReference<>() {};
 
     private final ProjectService projectService;
+    private final MapService mapService;
     private final EditorService editorService;
     private final AssetImportService assetImportService;
     private final JwtService jwtService;
 
     public EditorController(
             ProjectService projectService,
+            MapService mapService,
             EditorService editorService,
             AssetImportService assetImportService,
             JwtService jwtService
     ) {
         this.projectService = projectService;
+        this.mapService = mapService;
         this.editorService = editorService;
         this.assetImportService = assetImportService;
         this.jwtService = jwtService;
@@ -106,31 +109,31 @@ public class EditorController {
 
     @GetMapping("/projects/{projectId}/maps")
     public List<MapResponse> listMaps(@PathVariable Long projectId, Principal principal) {
-        return editorService.listMaps(projectId, principal.getName());
+        return mapService.listMaps(projectId, principal.getName());
     }
 
     @PostMapping("/projects/{projectId}/maps")
     @ResponseStatus(HttpStatus.CREATED)
     public MapResponse createMap(
             @PathVariable Long projectId, Principal principal, @Valid @RequestBody MapCreateRequest request) {
-        return editorService.createMap(projectId, principal.getName(), request);
+        return mapService.createMap(projectId, principal.getName(), request);
     }
 
     @GetMapping("/maps/{mapId}")
     public MapResponse getMap(@PathVariable Long mapId, Principal principal) {
-        return editorService.getMap(mapId, principal.getName());
+        return mapService.getMap(mapId, principal.getName());
     }
 
     @PutMapping("/maps/{mapId}")
     public MapResponse updateMap(
             @PathVariable Long mapId, Principal principal, @Valid @RequestBody MapUpdateRequest request) {
-        return editorService.updateMap(mapId, principal.getName(), request);
+        return mapService.updateMap(mapId, principal.getName(), request);
     }
 
     @DeleteMapping("/maps/{mapId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteMap(@PathVariable Long mapId, Principal principal) {
-        editorService.deleteMap(mapId, principal.getName());
+        mapService.deleteMap(mapId, principal.getName());
     }
 
     @PutMapping("/maps/{mapId}/group")

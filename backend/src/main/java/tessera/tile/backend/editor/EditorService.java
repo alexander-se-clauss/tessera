@@ -1,5 +1,8 @@
 package tessera.tile.backend.editor;
 
+import static tessera.tile.backend.editor.EditorValidation.normalizeName;
+import static tessera.tile.backend.editor.EditorValidation.validateCoordinates;
+
 import tessera.tile.backend.editor.EditorDtos.AssignMapToGroupRequest;
 import tessera.tile.backend.editor.EditorDtos.AddTilesResponse;
 import tessera.tile.backend.editor.EditorDtos.AddedTileResponse;
@@ -7,12 +10,9 @@ import tessera.tile.backend.editor.EditorDtos.EventRequest;
 import tessera.tile.backend.editor.EditorDtos.EventResponse;
 import tessera.tile.backend.editor.EditorDtos.GroupNeighborCell;
 import tessera.tile.backend.editor.EditorDtos.GroupNeighborsResponse;
-import tessera.tile.backend.editor.EditorDtos.LayerRequest;
-import tessera.tile.backend.editor.EditorDtos.MapCreateRequest;
 import tessera.tile.backend.editor.EditorDtos.MapGroupRequest;
 import tessera.tile.backend.editor.EditorDtos.MapGroupResponse;
 import tessera.tile.backend.editor.EditorDtos.MapResponse;
-import tessera.tile.backend.editor.EditorDtos.MapUpdateRequest;
 import tessera.tile.backend.editor.EditorDtos.MoveTileRequest;
 import tessera.tile.backend.editor.EditorDtos.ObjectTypeRequest;
 import tessera.tile.backend.editor.EditorDtos.ObjectTypeResponse;
@@ -26,13 +26,8 @@ import tessera.tile.backend.editor.model.MapEventEntity;
 import tessera.tile.backend.editor.model.MapEventType;
 import tessera.tile.backend.editor.model.MapGroupEntity;
 import tessera.tile.backend.editor.model.MapGroupType;
-import tessera.tile.backend.editor.model.MapLayerData;
-import tessera.tile.backend.editor.model.MapLayerType;
-import tessera.tile.backend.editor.model.MapObjectData;
 import tessera.tile.backend.editor.model.ObjectTypeEntity;
 import tessera.tile.backend.editor.model.ProjectEntity;
-import tessera.tile.backend.editor.model.SpawnPointData;
-import tessera.tile.backend.editor.model.TileCellData;
 import tessera.tile.backend.editor.model.TileGroupEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
 import tessera.tile.backend.editor.model.TilesetTileEntity;
@@ -43,7 +38,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -88,74 +82,6 @@ public class EditorService {
         this.objectTypeRepository = objectTypeRepository;
         this.editorAccessService = editorAccessService;
         this.tilesetImageStorage = tilesetImageStorage;
-    }
-
-    // ── Maps ────────────────────────────────────────────────────────────────
-
-    @Transactional(readOnly = true)
-    public List<MapResponse> listMaps(Long projectId, String username) {
-        editorAccessService.requireOwnedProject(projectId, username);
-        return gameMapRepository.findByProjectIdOrderByUpdatedAtDesc(projectId).stream()
-                .map(EditorMapper::toMapResponse)
-                .toList();
-    }
-
-    @Transactional
-    public MapResponse createMap(Long projectId, String username, MapCreateRequest request) {
-        ProjectEntity project = editorAccessService.requireOwnedProject(projectId, username);
-        GameMapEntity map = new GameMapEntity();
-        map.setProject(project);
-        map.setName(normalizeName(request.name()));
-        map.setWidth(request.width() != null ? request.width() : 20);
-        map.setHeight(request.height() != null ? request.height() : 16);
-        map.setTileWidth(16);
-        map.setTileHeight(16);
-        map.setLayers(request.layers() == null || request.layers().isEmpty()
-                ? createDefaultLayers()
-                : validateAndMapLayers(request.layers(), map.getWidth(), map.getHeight(), project.getId(), username));
-        map.setObjects(validateAndMapObjects(request.objects(), map.getWidth(), map.getHeight(), project.getId(), username));
-        if (request.mapGroupId() != null) {
-            mapGroupRepository.findById(request.mapGroupId())
-                    .filter(g -> g.getProject().getId().equals(projectId))
-                    .orElseThrow(() -> new IllegalArgumentException("Map group not found in this project."));
-            map.setMapGroupId(request.mapGroupId());
-        }
-        return EditorMapper.toMapResponse(gameMapRepository.save(map));
-    }
-
-    @Transactional(readOnly = true)
-    public MapResponse getMap(Long mapId, String username) {
-        return EditorMapper.toMapResponse(editorAccessService.requireOwnedMap(mapId, username));
-    }
-
-    @Transactional
-    public MapResponse updateMap(Long mapId, String username, MapUpdateRequest request) {
-        GameMapEntity map = editorAccessService.requireOwnedMap(mapId, username);
-        map.setName(normalizeName(request.name()));
-        map.setWidth(request.width());
-        map.setHeight(request.height());
-        map.setTileWidth(request.tileWidth());
-        map.setTileHeight(request.tileHeight());
-        map.setLayers(validateAndMapLayers(request.layers(), request.width(), request.height(), map.getProject().getId(), username));
-        map.setObjects(validateAndMapObjects(request.objects(), request.width(), request.height(), map.getProject().getId(), username));
-        if (request.spawnPoint() != null) {
-            int sx = request.spawnPoint().x();
-            int sy = request.spawnPoint().y();
-            if (sx < 0 || sx >= request.width() || sy < 0 || sy >= request.height()) {
-                throw new IllegalArgumentException(
-                        "Spawn point (%d, %d) is out of bounds for map size %dx%d.".formatted(sx, sy, request.width(), request.height()));
-            }
-            map.setSpawnPoint(new SpawnPointData(sx, sy));
-        } else {
-            map.setSpawnPoint(null);
-        }
-        return EditorMapper.toMapResponse(gameMapRepository.save(map));
-    }
-
-    @Transactional
-    public void deleteMap(Long mapId, String username) {
-        GameMapEntity map = editorAccessService.requireOwnedMap(mapId, username);
-        gameMapRepository.delete(map);
     }
 
     // ── Map groups ──────────────────────────────────────────────────────────
@@ -968,93 +894,6 @@ public class EditorService {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(event.getIconTile().tilesetId(), username);
         if (!tileset.getProject().getId().equals(event.getMap().getProject().getId())) {
             throw new IllegalArgumentException("Event icon tileset must belong to the same project.");
-        }
-    }
-
-    private List<MapLayerData> validateAndMapLayers(
-            List<LayerRequest> layers, int width, int height, Long projectId, String username) {
-        if (layers.isEmpty()) throw new IllegalArgumentException("Map layers are required.");
-        Map<MapLayerType, MapLayerData> uniqueTypes = new LinkedHashMap<>();
-        AtomicLong generatedIds = new AtomicLong(1000L);
-        for (LayerRequest layerRequest : layers) {
-            MapLayerData layer = EditorMapper.toLayerData(layerRequest);
-            if (uniqueTypes.containsKey(layer.type())) {
-                throw new IllegalArgumentException("Map layers must have unique layer types.");
-            }
-            List<TileCellData> tiles = layer.tiles() == null ? List.of() : layer.tiles();
-            for (TileCellData tile : tiles) {
-                validateCoordinates(tile.x(), tile.y(), width, height, "Tile");
-                if (layer.type() == MapLayerType.COLLISION) {
-                    if (tile.tilesetId() != null) validateLayerTileset(tile.tilesetId(), projectId, username);
-                } else if (tile.tilesetId() == null) {
-                    throw new IllegalArgumentException("Painted tile cells require a tilesetId.");
-                } else {
-                    validateLayerTileset(tile.tilesetId(), projectId, username);
-                }
-            }
-            MapLayerData normalized = new MapLayerData(
-                    layer.id() == null ? generatedIds.incrementAndGet() : layer.id(),
-                    layer.name(), layer.type(), layer.visible(), layer.locked(), layer.order(), tiles);
-            uniqueTypes.put(normalized.type(), normalized);
-        }
-        if (!uniqueTypes.containsKey(MapLayerType.OBJECT)) {
-            uniqueTypes.put(MapLayerType.OBJECT, new MapLayerData(generatedIds.incrementAndGet(), "Objects", MapLayerType.OBJECT, true, false, 1, List.of()));
-        }
-        for (MapLayerType type : List.of(
-                MapLayerType.BACKGROUND, MapLayerType.FOREGROUND, MapLayerType.COLLISION, MapLayerType.EVENT)) {
-            if (!uniqueTypes.containsKey(type)) {
-                throw new IllegalArgumentException("Map layers must include " + type.getValue() + ".");
-            }
-        }
-        return uniqueTypes.values().stream()
-                .sorted((l, r) -> Integer.compare(l.order(), r.order()))
-                .toList();
-    }
-
-    private List<MapLayerData> createDefaultLayers() {
-        return List.of(
-                new MapLayerData(1L, "Background", MapLayerType.BACKGROUND, true, false, 0, List.of()),
-                new MapLayerData(2L, "Objects", MapLayerType.OBJECT, true, false, 1, List.of()),
-                new MapLayerData(3L, "Foreground", MapLayerType.FOREGROUND, true, false, 2, List.of()),
-                new MapLayerData(4L, "Collision", MapLayerType.COLLISION, true, false, 3, List.of()),
-                new MapLayerData(5L, "Events", MapLayerType.EVENT, true, false, 4, List.of())
-        );
-    }
-
-    private List<MapObjectData> validateAndMapObjects(List<EditorDtos.MapObjectRequest> objects, int width, int height, Long projectId, String username) {
-        if (objects == null) return List.of();
-        return objects.stream().map(object -> {
-            validateCoordinates(object.x(), object.y(), width, height, "Object");
-            ObjectTypeEntity objectType = editorAccessService.requireOwnedObjectType(object.objectTypeId(), username);
-            if (!objectType.getProject().getId().equals(projectId)) {
-                throw new IllegalArgumentException("Object type must belong to this project.");
-            }
-            return new MapObjectData(
-                    object.id() == null ? UUID.randomUUID() : object.id(),
-                    object.objectTypeId(),
-                    object.x(),
-                    object.y(),
-                    object.properties() == null ? Map.of() : object.properties()
-            );
-        }).toList();
-    }
-
-    private void validateCoordinates(int x, int y, int width, int height, String label) {
-        if (x < 0 || x >= width || y < 0 || y >= height) {
-            throw new IllegalArgumentException(label + " coordinates are outside the map bounds.");
-        }
-    }
-
-    private String normalizeName(String value) {
-        String normalized = value == null ? "" : value.trim();
-        if (normalized.isBlank()) throw new IllegalArgumentException("Name is required.");
-        return normalized;
-    }
-
-    private void validateLayerTileset(Long tilesetId, Long projectId, String username) {
-        TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        if (!tileset.getProject().getId().equals(projectId)) {
-            throw new IllegalArgumentException("Layer tiles must use tilesets from the same project.");
         }
     }
 }

@@ -48,7 +48,7 @@ The preview engine runs entirely in the browser. The backend stores data and com
 1. `JwtAuthenticationFilter` reads the `Authorization: Bearer` header. For a valid token, it sets the username and role from the token without a database lookup. An invalid token is ignored, so the request continues as anonymous.
 2. `SecurityConfig` allows login, registration, `/assets/**` and `/actuator/health` without a token. Everything else needs authentication. There are no server sessions.
 3. `EditorController` validates the request body and passes the username to a service.
-4. `EditorService` handles projects, maps, groups, tilesets, events and object types. `AssetImportService` handles the asset import endpoints. Their public methods are transactional.
+4. `ProjectService` handles projects and `MapService` handles maps. `EditorService` handles map groups, including the group of a map, tilesets, events and object types. `AssetImportService` handles the asset import endpoints. Their public methods are transactional.
 5. `EditorMapper` turns entities into the response records in `EditorDtos`.
 
 Tokens are signed with HS256 and expire after 8 hours (`app.jwt.expiration`). There is no refresh or revocation. All accounts get the role `USER`, and no endpoint checks roles.
@@ -127,7 +127,7 @@ The database does not check references inside JSON:
 
 ### Map layers
 
-A map has one layer per type: `background`, `object`, `foreground`, `collision` and `event`. `EditorService` rejects duplicate types and adds a missing `object` layer. The other four are required. Placed objects are stored in `objects`, and events in `map_event`. The `object` and `event` layers are therefore normally empty. The `object` layer can still hold tiles, which the editor turns into objects when they are selected.
+A map has one layer per type: `background`, `object`, `foreground`, `collision` and `event`. `MapService` rejects duplicate types and adds a missing `object` layer. The other four are required. Placed objects are stored in `objects`, and events in `map_event`. The `object` and `event` layers are therefore normally empty. The `object` layer can still hold tiles, which the editor turns into objects when they are selected.
 
 ### Flyway
 
@@ -219,7 +219,7 @@ getMap response ──▶ draftMap ◀── paint, erase, place object
 1. `EditorPage` copies the `getMap` response into `draftMap` when the map ID or `updatedAt` changes.
 2. Tiles, objects and the map spawn point are changed in `draftMap` only.
 3. Each change restarts an 800 ms timer. Then the whole map is sent, including all layers and objects.
-4. `EditorService.updateMap` validates the map and replaces the stored version.
+4. `MapService.updateMap` validates the map and replaces the stored version.
 5. The refetch returns a new `updatedAt`, which replaces `draftMap` and triggers one more save without changes. That save does not change `updatedAt`, so the cycle ends.
 
 Opening a map also triggers one save without changes.
