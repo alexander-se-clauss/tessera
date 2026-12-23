@@ -19,7 +19,7 @@ const MIRROR_RIGHT = 'Mirror right sprites for left movement'
 const CONFIG: PlayerConfig = {
   spriteId: VILLAIN_ID,
   moveSpeed: 5,
-  collisionBox: { width: 8, height: 6, offsetX: 4, offsetY: -3 },
+  collisionBox: { width: 8, height: 6, offsetX: 4, offsetY: 3 },
   mirrorMovements: { leftToRight: true, rightToLeft: false },
 }
 
@@ -107,7 +107,7 @@ describe('showing the configuration', () => {
   it('shows the existing configuration and saves it unchanged', async () => {
     const player = await openPlayerDialog(CONFIG)
     expect(player.selectedSprite()).toBe('Villain')
-    expect(player.fields()).toEqual(['8', '6', '4', '-3'])
+    expect(player.fields()).toEqual(['8', '6', '4', '3'])
     expect([player.isOn(MIRROR_LEFT), player.isOn(MIRROR_RIGHT)]).toEqual([true, false])
     await player.save()
 
@@ -181,7 +181,7 @@ describe('changing the configuration', () => {
     await player.changeField('Width (px)', '9')
     await player.save()
     await player.open()
-    expect(player.fields()).toEqual(['9', '6', '4', '-3'])
+    expect(player.fields()).toEqual(['9', '6', '4', '3'])
   })
 
   it('discards the changes with "Cancel"', async () => {
@@ -191,7 +191,7 @@ describe('changing the configuration', () => {
     await player.editor.wait(500)
     await player.open()
 
-    expect(player.fields()).toEqual(['8', '6', '4', '-3'])
+    expect(player.fields()).toEqual(['8', '6', '4', '3'])
     expect(player.api.requests(SAVE)).toEqual([])
   })
 
@@ -210,9 +210,9 @@ describe('changing the configuration', () => {
   })
 
   it.each([
-    ['too small or empty', ['0', '', '-300', ''], [1, 10, -256, 0]],
+    ['too small or empty', ['0', '', '-300', ''], [1, 10, 0, 0]],
     ['too large', ['300', '257', '257', '1000'], [256, 256, 256, 256]],
-    ['empty or decimal', ['', '5.9', '1.9', '-1.9'], [12, 5, 1, -1]],
+    ['empty or decimal', ['', '5.9', '1.9', '-1.9'], [12, 5, 1, 0]],
   ])('TESS-181: saves other values than it shows when they are %s', async (_name, entered, [width, height, offsetX, offsetY]) => {
     const player = await openPlayerDialog(CONFIG)
     for (const [index, label] of FIELDS.entries()) await player.changeField(label, entered[index])
@@ -229,7 +229,7 @@ describe('changing the configuration', () => {
     await player.save()
 
     expect(player.editor.openDialogs()).toEqual(['Configure Player'])
-    expect(player.fields()).toEqual(['9', '6', '4', '-3'])
+    expect(player.fields()).toEqual(['9', '6', '4', '3'])
   })
 
   it('keeps the changes when the sprites are loaded again', async () => {
@@ -240,7 +240,7 @@ describe('changing the configuration', () => {
     await player.editor.wait(500)
 
     expect(player.selectedSprite()).toBe('Villain 2')
-    expect(player.fields()).toEqual(['9', '6', '4', '-3'])
+    expect(player.fields()).toEqual(['9', '6', '4', '3'])
   })
 
   it('selects the first sprite when the sprites arrive after opening', async () => {

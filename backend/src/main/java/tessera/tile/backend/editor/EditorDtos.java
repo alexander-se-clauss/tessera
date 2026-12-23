@@ -51,12 +51,16 @@ public final class EditorDtos {
 
     public record CollisionBoxRequest(
             @Min(value = 1, message = "Collision box width must be at least 1.")
+            @Max(value = 256, message = "Collision box width must be at most 256.")
             int width,
             @Min(value = 1, message = "Collision box height must be at least 1.")
+            @Max(value = 256, message = "Collision box height must be at most 256.")
             int height,
             @Min(value = 0, message = "Collision box offsetX must be at least 0.")
+            @Max(value = 256, message = "Collision box offsetX must be at most 256.")
             int offsetX,
             @Min(value = 0, message = "Collision box offsetY must be at least 0.")
+            @Max(value = 256, message = "Collision box offsetY must be at most 256.")
             int offsetY
     ) {
     }
