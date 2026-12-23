@@ -102,7 +102,7 @@ export function LoginPage() {
       <FooterLink
         prefix="No account?"
         action="Create one →"
-        onClick={() => navigate('/register')}
+        href="/register"
       />
     </AuthShell>
   )

@@ -142,7 +142,7 @@ export function RegisterPage() {
       <FooterLink
         prefix="Already have an account?"
         action="Sign in →"
-        onClick={() => navigate('/login')}
+        href="/login"
       />
     </AuthShell>
   )
