@@ -18,7 +18,6 @@ export type MapCellInputs = {
   objectTypes: ObjectType[]
   spawnPoint: SpawnPoint | null
   temporaryEntryPoint: EntryPoint | null
-  onCellClick: (x: number, y: number) => void
   onCellMouseDown: (x: number, y: number) => void
   onCellHover: (x: number, y: number) => void
   onCellMouseUp: (x: number, y: number) => void
@@ -55,7 +54,7 @@ function objectTileIndex(object: MapObject, objectType: ObjectType): number {
 export function MapCell({
   x, y, activeMap, tilesets, activeTab, drawMode, showGrid, selectedCell, normalizedArea,
   selectedObjectId, hoveredCell, events, objectTypes, spawnPoint, temporaryEntryPoint,
-  onCellClick, onCellMouseDown, onCellHover, onCellMouseUp,
+  onCellMouseDown, onCellHover, onCellMouseUp,
   hoveredObject, wiredObjectIds, backgroundOpacity, objectOpacity,
 }: MapCellProps) {
   const display = getCellDisplay(activeMap, x, y, events)
@@ -85,10 +84,6 @@ export function MapCell({
 
   return (
     <Box
-      onClick={(event) => {
-        if (event.button !== 0 || event.ctrlKey) return
-        onCellClick(x, y)
-      }}
       onMouseDown={(event) => {
         if (event.button !== 0) return
         onCellMouseDown(x, y)

@@ -142,7 +142,7 @@ export function useMapPainter({
           }
           dispatch(setSelectedEventId(null))
         } else if (area && map && activeTabRef.current === 'objects') {
-          setDraftMap(eraseObjectsInArea(map, objectTypes, area))
+          setDraftMap(eraseTiles(eraseObjectsInArea(map, objectTypes, area), 'object', area))
           dispatch(setSelectedObjectId(null))
         } else if (area && map && layerType !== 'event' && layerType !== 'object') {
           if (getLayerByType(map, layerType)) setDraftMap(eraseTiles(map, layerType, area))
@@ -263,6 +263,7 @@ export function useMapPainter({
     }
   }
 
+  /** Runs the select tool or the brush. */
   const handlePaintCell = (x: number, y: number) => {
     if (drawMode === 'select') {
       if (activeTab === 'events') {
@@ -299,13 +300,6 @@ export function useMapPainter({
         dispatch(setSelectedObjectId(null))
         dispatch(setSelectedEventId(null))
       }
-      return
-    }
-
-    if (drawMode === 'area') return
-
-    if (drawMode === 'erase') {
-      eraseActiveLayerCell(x, y)
       return
     }
 
@@ -510,7 +504,6 @@ export function useMapPainter({
     setSelectedObjectTypeId,
     objectTypes,
     handleSelectTab,
-    handlePaintCell,
     handlePaintSelectedArea,
     handleEraseSelectedArea,
     handleAreaSelectionStart,

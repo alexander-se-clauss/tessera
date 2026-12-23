@@ -256,7 +256,6 @@ export function EditorPage() {
           onUpdateObject={painter.handleUpdateObject}
           spawnPoint={preview.mapEntryPoint}
           temporaryEntryPoint={preview.mapTemporaryEntryPoint}
-          onCellClick={painter.handlePaintCell}
           onCellMouseDown={painter.handleAreaSelectionStart}
           onCellHover={painter.handleCellHover}
           onCellMouseUp={painter.handleAreaSelectionEnd}
