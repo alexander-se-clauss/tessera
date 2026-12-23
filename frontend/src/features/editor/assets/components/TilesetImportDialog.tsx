@@ -1,5 +1,5 @@
 import { Alert, Box, ButtonBase, MenuItem, Select, Typography } from '@mui/material'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { AppDialog } from '../../components/AppDialog'
 import { EditorToolbarSegment } from '../../components/EditorToolbar'
 import { useAssignTileToTilesetGroupMutation } from '../../api/editorApi'
@@ -13,6 +13,8 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
   const {
     step,
     error,
+    setError,
+    loadDestination,
     handleUpload,
     file,
     setFile,
@@ -58,6 +60,11 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
     void handleUpload()
   }, [handleUpload, props.open, selectedDestinationTilesetId, step])
 
+  const destinationVersion = useRef(0)
+  useEffect(() => {
+    destinationVersion.current++
+  }, [props.open, selectedDestinationTilesetId])
+
   const handleAssignSelectedTiles = async () => {
     if (!activeGroup || !selectedDestinationTilesetId || !file || organizeSelectedTileIds.length === 0) {
       handleAssignSelectedToGroup()
@@ -73,10 +80,17 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
         .map((tile) => slotForTileIndex(tile.index, selectedTileset)),
     )
     const tileOverrides = (activeGroup.metadata.tileOverrides ?? {}) as Record<string, { blockedColors?: string[]; deletedPixels?: string[]; sourceOffsetX?: number; sourceOffsetY?: number }>
+    setError(null)
+    const version = destinationVersion.current
+    let latest = selectedTileset
+    let failures = 0
     handleAssignSelectedToGroup()
     for (const tile of selectedTiles) {
       const occurrence = tile.sourceOccurrences[0]
-      if (!occurrence) continue
+      if (!occurrence) {
+        failures++
+        continue
+      }
       const override = tileOverrides[String(tile.id)] ?? {}
       try {
         const updatedTileset = await assignTileToGroup({
@@ -96,6 +110,8 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
             frames: null,
           },
         }).unwrap()
+        if (version !== destinationVersion.current) return
+        latest = updatedTileset
         const targetGroup = updatedTileset.groups.find((group) => String(group.id) === String(activeGroup.id))
         const assignedSlot = (targetGroup?.tiles ?? []).find((slot) => !beforeSlots.has(slot))
         if (assignedSlot) {
@@ -103,8 +119,14 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
           handleCommitAssignedTileSlot(tile.id, assignedSlot, updatedTileset)
         }
       } catch {
-        // The local optimistic tile remains visible for now; the dialog-level error handling can be wired to per-tile states next.
+        if (version !== destinationVersion.current) return
+        failures++
       }
+    }
+    if (failures) {
+      // Each successful response includes all earlier successful assignments.
+      loadDestination(latest, activeGroup.id)
+      setError(selectedTiles.length === 1 ? 'Failed to assign the tile.' : `Failed to assign ${failures} of ${selectedTiles.length} tiles.`)
     }
   }
 

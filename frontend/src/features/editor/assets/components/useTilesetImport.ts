@@ -182,6 +182,19 @@ export function useTilesetImport({
     setGroups,
   })
 
+  const loadDestination = (tileset: Tileset, groupId?: string) => {
+    const seededTiles = tilesFromTileset(tileset)
+    const seededGroups = groupsFromTileset(tileset, seededTiles)
+    setSyntheticTiles(seededTiles)
+    setApprovedTileIds(seededTiles.map((tile) => tile.id))
+    setGridW(tileset.tileWidth)
+    setGridH(tileset.tileHeight)
+    setOrganizeSelectedTileIds([])
+    setGroups(seededGroups)
+    setActiveGroupId(seededGroups.find((group) => group.id === groupId)?.id ?? seededGroups[0]?.id ?? null)
+    setSelectedLayoutTileId(null)
+  }
+
   const handleUpload = async () => {
     setError(null)
     if (!selectedDestinationTileset) {
@@ -191,16 +204,7 @@ export function useTilesetImport({
       setStep(1)
       return
     }
-    const seededTiles = tilesFromTileset(selectedDestinationTileset)
-    const seededGroups = groupsFromTileset(selectedDestinationTileset, seededTiles)
-    setSyntheticTiles(seededTiles)
-    setApprovedTileIds(seededTiles.map((tile) => tile.id))
-    setGridW(selectedDestinationTileset.tileWidth)
-    setGridH(selectedDestinationTileset.tileHeight)
-    setOrganizeSelectedTileIds([])
-    setGroups(seededGroups)
-    setActiveGroupId(seededGroups[0]?.id ?? null)
-    setSelectedLayoutTileId(null)
+    loadDestination(selectedDestinationTileset)
     setStep(1)
   }
 
@@ -333,6 +337,8 @@ export function useTilesetImport({
   return {
     step,
     error,
+    setError,
+    loadDestination,
     handleUpload,
     file,
     setFile,
