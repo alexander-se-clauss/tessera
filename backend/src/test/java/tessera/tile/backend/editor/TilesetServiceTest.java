@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -13,9 +14,13 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.server.ResponseStatusException;
 import tessera.tile.backend.assets.AssetStorageConfig;
 import tessera.tile.backend.assets.AssetStorageProperties;
 import tessera.tile.backend.editor.EditorDtos.*;
@@ -80,7 +85,7 @@ class TilesetServiceTest {
     }
 
     private BufferedImage pixels(String url) {
-        return storage.readOrBlank(url, 256, 16);
+        return storage.read(url);
     }
 
     private TilesetRequest withImage(String url) {
@@ -120,7 +125,50 @@ class TilesetServiceTest {
         var nested = new TilesetImageStorage(new AssetStorageConfig(properties));
 
         for (String url : List.of("/assets/../outside.png", "../outside.png", outside.toString())) {
-            assertThat(nested.readOrBlank(url, 1, 1).getRGB(0, 0)).as(url).isZero();
+            assertThatThrownBy(() -> nested.read(url)).as(url).isInstanceOf(ResponseStatusException.class);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void unreadableImagesStopEveryEditWithoutChanges(boolean corrupt) throws IOException {
+        create();
+        create();
+        service.assignTileToTilesetGroup(1L, "objects", "owner", png, red);
+        service.assignTileToTilesetGroup(2L, "objects", "owner", png, red);
+        var broken = service.getTileset(1L, "owner");
+        var intact = service.getTileset(2L, "owner");
+        Path file = root.resolve(broken.imageUrl().substring("/assets/".length()));
+        if (corrupt) Files.write(file, new byte[] {1, 2, 3});
+        else Files.delete(file);
+        var filesBefore = storedFiles();
+
+        List<org.assertj.core.api.ThrowableAssert.ThrowingCallable> edits = List.of(
+                () -> service.addTiles(1L, "owner", png, List.of(red)),
+                () -> service.removeTile(1L, 0, 0, "owner"),
+                () -> service.restitchTile(1L, 0, 0, "owner", png, red),
+                () -> service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(2L, "objects", false)),
+                () -> service.moveTileToTilesetGroup(2L, "objects", 0, 0, "owner", new MoveTileRequest(1L, "objects", false)));
+        edits.forEach(edit -> assertThatThrownBy(edit).isInstanceOfSatisfying(ResponseStatusException.class,
+                error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT)));
+
+        assertThat(service.getTileset(1L, "owner")).isEqualTo(broken);
+        assertThat(service.getTileset(2L, "owner")).isEqualTo(intact);
+        assertThat(storedFiles()).isEqualTo(filesBefore);
+    }
+
+    @Test
+    void imagesStoredElsewhereAreNotReplaced() {
+        String url = "data:image/png;base64,AA==";
+        long id = service.createTileset(7L, "owner", withImage(url)).id();
+        assertThatThrownBy(() -> service.addTiles(id, "owner", png, List.of(red)))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThat(service.getTileset(id, "owner").imageUrl()).isEqualTo(url);
+    }
+
+    private List<Path> storedFiles() throws IOException {
+        try (var files = Files.walk(root)) {
+            return files.filter(Files::isRegularFile).sorted().toList();
         }
     }
 

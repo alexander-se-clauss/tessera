@@ -40,7 +40,7 @@ class ComposedSlotsTest {
         when(access.requireOwnedTileset(1L, "owner")).thenReturn(tileset);
         when(repository.save(tileset)).thenReturn(tileset);
         var sheet = new BufferedImage(3, 2, BufferedImage.TYPE_INT_ARGB);
-        when(storage.readOrBlank("/sheet", 3, 2)).thenReturn(sheet);
+        when(storage.read("/sheet")).thenReturn(sheet);
         when(storage.grow(sheet, 3, 3)).thenCallRealMethod();
         var bytes = new ByteArrayOutputStream();
         ImageIO.write(sheet, "png", bytes);
