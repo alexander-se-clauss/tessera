@@ -234,3 +234,98 @@ describe('Events tab', () => {
     expect(app.api.calls).toEqual([])
   })
 })
+
+describe('TESS-158: editing an event', () => {
+  const SAVE_DELAY = 500
+  const TRIGGER_ID = 'Fire trigger ID'
+  const triggerEvent = (id: number, x: number, y: number, triggerId: string) => (
+    makeEvent(id, x, y, { properties: { interaction: { type: 'trigger', triggerId } } })
+  )
+
+  /** Opens event 500 at (2,2) in the inspector. Event 501 is at (3,3). */
+  async function openEvent() {
+    const app = await openTab('Events', { data: (data) => { data.events = [triggerEvent(500, 2, 2, 'a'), triggerEvent(501, 3, 3, 'b')] } })
+    await app.editor.selectTool('Select')
+    await app.editor.click([2, 2])
+    return {
+      ...app,
+      sentTriggers: (id: number) => app.api.requests<{ properties: { interaction: { triggerId: string } } }>(`PUT /api/events/${id}`)
+        .map((body) => body.properties.interaction.triggerId),
+    }
+  }
+
+  it('saves only the last of several quick changes', async () => {
+    const { editor, sentTriggers } = await openEvent()
+    await editor.typeInto(TRIGGER_ID, 'x')
+    await editor.wait(300)
+    await editor.typeInto(TRIGGER_ID, 'xy')
+    await editor.wait(SAVE_DELAY - 1)
+    expect(sentTriggers(500)).toEqual([])
+    await editor.wait(1)
+    expect(sentTriggers(500)).toEqual(['xy'])
+    await editor.wait(5000)
+    expect(sentTriggers(500)).toEqual(['xy'])
+    expect(editor.fieldValue(TRIGGER_ID)).toBe('xy')
+  })
+
+  it('saves a pending change when the event is deselected, and does not select it again', async () => {
+    const { api, editor, sentTriggers } = await openEvent()
+    api.when('PUT /api/events/500', { delay: 300 })
+    await editor.typeInto(TRIGGER_ID, 'x')
+    await editor.click([0, 0])
+    expect(sentTriggers(500)).toEqual(['x'])
+
+    await editor.wait(5000)
+    expect(sentTriggers(500)).toEqual(['x'])
+    expect(editor.hasText('Select an event to edit its properties.')).toBe(true)
+
+    await editor.click([2, 2])
+    expect(editor.fieldValue(TRIGGER_ID)).toBe('x')
+  })
+
+  it('saves quick changes of two events separately, and keeps the second one selected', async () => {
+    const { api, editor, sentTriggers } = await openEvent()
+    api.when('PUT /api/events/500', { delay: 1000 })
+    await editor.typeInto(TRIGGER_ID, 'x')
+    await editor.click([3, 3])
+    expect(editor.fieldValue(TRIGGER_ID)).toBe('b')
+    await editor.typeInto(TRIGGER_ID, 'y')
+    await editor.wait(5000)
+
+    expect(sentTriggers(500)).toEqual(['x'])
+    expect(sentTriggers(501)).toEqual(['y'])
+    expect(editor.hasText('col 3, row 3')).toBe(true)
+    expect(editor.fieldValue(TRIGGER_ID)).toBe('y')
+  })
+
+  it('saves a pending change to its own map when another map is opened', async () => {
+    const { api, editor, sentTriggers } = await openEvent()
+    api.when('PUT /api/events/500', { delay: 300 })
+    await editor.typeInto(TRIGGER_ID, 'x')
+    await editor.clickText('Forest')
+    await editor.wait(5000)
+    expect(sentTriggers(500)).toEqual(['x'])
+
+    await editor.clickText('Village')
+    await editor.wait(500)
+    await editor.click([2, 2])
+    expect(editor.fieldValue(TRIGGER_ID)).toBe('x')
+  })
+
+  it('keeps what is typed while the previous change is saved', async () => {
+    const { api, editor, sentTriggers } = await openEvent()
+    api.when('PUT /api/events/500', { delay: 700 })
+    await editor.typeInto(TRIGGER_ID, 'x')
+    await editor.wait(SAVE_DELAY + 100)
+    api.when('PUT /api/events/500', {})
+    await editor.typeInto(TRIGGER_ID, 'xy')
+    await editor.wait(SAVE_DELAY + 50)
+    expect(sentTriggers(500)).toEqual(['x'])
+    expect(editor.fieldValue(TRIGGER_ID)).toBe('xy')
+
+    await editor.wait(5000)
+    expect(sentTriggers(500)).toEqual(['x', 'xy'])
+    expect(editor.fieldValue(TRIGGER_ID)).toBe('xy')
+    expect(api.data.events[0].properties).toEqual({ interaction: { type: 'trigger', triggerId: 'xy' } })
+  })
+})

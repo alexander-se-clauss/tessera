@@ -188,7 +188,7 @@ export function InspectorPanel({
           <>
             <InspectorAccordion label="Event Properties" defaultExpanded>
               {selectedEvent ? (
-                <EventInstanceEditor event={selectedEvent} onUpdate={onUpdateEvent} />
+                <EventInstanceEditor key={selectedEvent.id} event={selectedEvent} onUpdate={onUpdateEvent} />
               ) : (
                 <Typography sx={{ fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>
                   Select an event to edit its properties.

@@ -27,6 +27,7 @@ import {
   paintTiles,
   placeObject,
 } from '../model/mapEdits'
+import { createSaveQueue } from '../model/saveQueue'
 import { findEventAt, findObjectAtCell, getLayerByType, normalizeSelectedArea, objectTypeForTile, updateLayerTiles } from '../model/utils'
 import {
   useCreateEventMutation,
@@ -86,6 +87,12 @@ export function useMapPainter({
   const [createEvent] = useCreateEventMutation()
   const [updateEvent] = useUpdateEventMutation()
   const [deleteEvent] = useDeleteEventMutation()
+  // Two saves of one event must not finish in the wrong order.
+  const [eventSaveQueue] = useState(() => createSaveQueue<Parameters<typeof updateEvent>[0]>({
+    send: async (update) => { await updateEvent(update).unwrap() },
+    isRetryable: () => false,
+    onChange: () => {},
+  }))
 
   const objectTypes: ObjectType[] = [
     ...serverObjectTypes,
@@ -457,11 +464,11 @@ export function useMapPainter({
     })
   }, [setDraftMap])
 
-  const handleUpdateEventProperties = async (event: MapEvent, properties: Record<string, unknown>, objectTypeId?: string | null) => {
-    if (!activeMapId) return
-    const updated = await updateEvent({
+  /** The event may belong to a map that was left in the meantime, so this changes no selection. */
+  const handleUpdateEventProperties = (event: MapEvent, properties: Record<string, unknown>, objectTypeId?: string | null) => (
+    eventSaveQueue.save(event.id, {
       eventId: event.id,
-      mapId: activeMapId,
+      mapId: event.mapId,
       body: {
         name: event.name,
         x: event.x,
@@ -471,9 +478,8 @@ export function useMapPainter({
         properties,
         objectTypeId: objectTypeId ?? event.objectTypeId,
       },
-    }).unwrap()
-    dispatch(setSelectedEventId(updated.id))
-  }
+    }, { keepOnFailure: false })
+  )
 
   const handleDeleteEvent = async (event: MapEvent) => {
     await deleteEvent({ eventId: event.id, mapId: event.mapId }).unwrap()
