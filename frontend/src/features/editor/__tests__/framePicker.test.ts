@@ -90,25 +90,42 @@ describe('selecting frames', () => {
     expect(dialog.frames()).toEqual([])
   })
 
-  it('TESS-171: does not end a drag over an existing frame', async () => {
-    const { editor, dialog } = await openPicker([makeFrame(32, 0)])
+  it.each([
+    ['the active state', [makeFrame(32, 0)], []],
+    ['another state', [], [makeFrame(32, 0)]],
+  ])('ends a region over a frame of %s', async (_name, idle, walk) => {
+    const { editor, dialog } = await openPicker(idle, walk)
     await editor.clickButton('Drag region')
     await dialog.drag([4, 4], [36, 8])
-    expect(dialog.frames()).toEqual(['32,0 16x16'])
-    expect(dialog.selection()).toBe('4,4 32x4')
+    expect(dialog.selection()).toBeNull()
+    expect(dialog.frames()).toEqual([...idle.map(() => '32,0 16x16'), '4,4 32x4'])
 
     // No button is pressed any more.
     await dialog.sheetMouse('mousemove', [20, 20])
-    expect(dialog.selection()).toBe('4,4 16x16')
-    await dialog.sheetMouse('mouseup', [20, 20])
-    expect(dialog.frames()).toEqual(['32,0 16x16', '4,4 16x16'])
+    expect(dialog.selection()).toBeNull()
   })
 
-  it('TESS-171: ends a region at the last position inside the image', async () => {
+  it.each([
+    ['left', [-40, 20], '0,10 30x10'],
+    ['right', [100, 20], '30,10 34x10'],
+    ['top', [40, -30], '30,0 10x10'],
+    ['bottom', [40, 60], '30,10 10x22'],
+  ] as const)('ends a region at the border when dragged beyond the image: %s', async (_side, end, frame) => {
     const { editor, dialog } = await openPicker()
     await editor.clickButton('Drag region')
-    await dialog.drag([30, 5], [40, 10], [100, 40])
-    expect(dialog.frames()).toEqual(['30,5 10x5'])
+    await dialog.drag([30, 10], [35, 12], end)
+    expect(dialog.frames()).toEqual([frame])
+  })
+
+  it('ends a region when the button is released outside of the sheet', async () => {
+    const { editor, dialog } = await openPicker()
+    await editor.clickButton('Drag region')
+    await dialog.sheetMouse('mousedown', [4, 4])
+    await dialog.windowMouse('mousemove', [200, 12])
+    expect(dialog.selection()).toBe('4,4 60x8')
+    await dialog.windowMouse('mouseup', [200, 12])
+    expect(dialog.selection()).toBeNull()
+    expect(dialog.frames()).toEqual(['4,4 60x8'])
   })
 })
 
@@ -137,6 +154,16 @@ describe('moving and zooming', () => {
     await dialog.drag([0, 0], [16, 8])
     expect(dialog.view()).toBe('-4,-2 25%')
     expect(dialog.frames()).toEqual([])
+  })
+
+  it('stops moving when the button is released over a frame', async () => {
+    const { dialog } = await openPicker([makeFrame(16, 0)])
+    await dialog.sheetMouse('mousedown', [0, 0], { button: 2 })
+    await dialog.sheetMouse('mousemove', [16, 8])
+    await dialog.sheetMouse('mouseup', [20, 4], { button: 2 })
+    await dialog.sheetMouse('mousemove', [40, 20])
+    expect(dialog.view()).toBe('-4,-2 25%')
+    expect(dialog.frames()).toEqual(['16,0 16x16'])
   })
 
   it('moves the sheet with the right button in every mode', async () => {

@@ -1,5 +1,5 @@
 import { Box } from '@mui/material'
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { useColorPicker } from '../hooks/useColorPicker'
 import { framesMatch } from '../utils/frameGeometry'
 import { FramePickerToolbar } from './FramePickerToolbar'
@@ -79,14 +79,11 @@ export function FramePicker({
     onFrameSelected: toggleFrame,
   })
 
-  const getLocalPoint = (event: React.MouseEvent | React.WheelEvent) => {
+  /** The position on the image, or null beside it. */
+  const getLocalPoint = (event: React.MouseEvent) => {
     const point = clientToContentPoint(event.clientX, event.clientY)
-    if (!point) return null
-    const { x, y } = point
-    if (x < 0 || y < 0 || x > imageNaturalWidth || y > imageNaturalHeight) {
-      return null
-    }
-    return { x: Math.max(0, x), y: Math.max(0, y) }
+    const isInside = point && point.x >= 0 && point.y >= 0 && point.x <= imageNaturalWidth && point.y <= imageNaturalHeight
+    return isInside ? point : null
   }
 
   const handleMouseDown = (event: React.MouseEvent) => {
@@ -105,19 +102,35 @@ export function FramePicker({
     if (local) start(local)
   }
 
-  const handleMouseMove = (event: React.MouseEvent) => {
-    if (movePan(event)) {
-      return
-    }
+  const handleMouseMove = useEffectEvent((event: MouseEvent) => {
+    if (movePan(event)) return
 
-    const local = getLocalPoint(event)
-    if (local) move(local)
-  }
+    const point = clientToContentPoint(event.clientX, event.clientY)
+    if (!point) return
+    move({
+      x: Math.max(0, Math.min(imageNaturalWidth, point.x)),
+      y: Math.max(0, Math.min(imageNaturalHeight, point.y)),
+    })
+  })
 
-  const handleMouseUp = () => {
+  const handleMouseUp = useEffectEvent(() => {
     stopPan()
     end()
-  }
+  })
+
+  // The button can be released anywhere, also over a frame or outside of the sheet.
+  const isDragging = panning || dragRect !== null
+  useEffect(() => {
+    if (!isDragging) return
+    const onMove = (event: MouseEvent) => handleMouseMove(event)
+    const onUp = () => handleMouseUp()
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+    return () => {
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+  }, [isDragging])
 
   return (
     <Box
@@ -143,9 +156,6 @@ export function FramePicker({
         ref={sheetContainerRef}
         sx={sheetStyle(panning, selectionMode)}
         onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
         onContextMenu={(event) => event.preventDefault()}
       >
         {showGrid && (

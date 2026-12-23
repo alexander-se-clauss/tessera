@@ -8,6 +8,8 @@ export function sheetStyle(panning: boolean, selectionMode: SelectionMode) {
     minHeight: 0,
     overflow: 'hidden',
     position: 'relative',
+    // A drag can leave the sheet and must not select text there.
+    userSelect: 'none',
     cursor: panning ? 'grabbing' : selectionMode === 'pan' ? 'grab' : selectionMode === 'eyedropper' ? 'copy' : 'crosshair',
     background: '#080c12',
     backgroundImage: `

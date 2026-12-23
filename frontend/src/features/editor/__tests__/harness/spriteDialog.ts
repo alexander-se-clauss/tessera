@@ -169,6 +169,8 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
     /** The rectangle shown while dragging. */
     selection: () => overlays().filter((overlay) => !overlay.isFrame).map(format)[0] ?? null,
     sheetMouse,
+    /** A mouse event outside of the sheet, at the position of an image pixel. */
+    windowMouse: (type: string, point: Point) => mouse(document.body, type, toClient(point)),
     drag,
     clickSheet: (point: Point) => drag(point),
     /** Position of the image in the dialog, e.g. "-8,-4 25%". */

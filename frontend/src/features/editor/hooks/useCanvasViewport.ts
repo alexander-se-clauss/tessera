@@ -116,7 +116,7 @@ export function useCanvasViewport({
   )
 
   const movePan = useCallback(
-    (event: MouseEvent<Element>) => {
+    (event: Pick<MouseEvent, 'clientX' | 'clientY'>) => {
       if (!panStart) {
         return false
       }
