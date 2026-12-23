@@ -1,0 +1,95 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { makeEvent, makeMap, makeObject } from '../../../__tests__/harness/fixtures'
+import { PreviewMapLoader } from '../PreviewMapLoader'
+
+afterEach(() => vi.unstubAllGlobals())
+
+function setup(authToken: string | null = 'token') {
+  const request = vi.fn()
+  vi.stubGlobal('fetch', request)
+  const map = makeMap(1, 'Start', { mapGroupId: 7, gridCol: 0, gridRow: 2 })
+  const events = [makeEvent(1, 0, 0)]
+  const loader = new PreviewMapLoader(map, events, authToken)
+  return {
+    request, map, events, initialMap: loader.initialMap,
+    load: (id: number) => loader.loadMap(id),
+    eventsFor: (id: number) => loader.eventsFor(id),
+    neighbor: (direction: 'east' | 'west') => loader.resolveNeighborId(loader.initialMap, direction),
+    collect: (id: number, item: string) => loader.markCollected(id, item),
+  }
+}
+
+function ok(data: unknown) {
+  return { ok: true, json: async () => data }
+}
+
+it('seeds the cache with deep runtime clones and reuses them', async () => {
+  const { request, map, events, initialMap, load, eventsFor } = setup()
+  expect(await load(1)).toBe(initialMap)
+  expect(initialMap).toEqual(map)
+  expect(initialMap.layers[0]).not.toBe(map.layers[0])
+  expect(eventsFor(1)).toEqual(events)
+  expect(eventsFor(1)?.[0]).not.toBe(events[0])
+  expect(request).not.toHaveBeenCalled()
+})
+
+it.each(['mapGroupId', 'gridCol', 'gridRow'] as const)('skips neighbors for null %s', async field => {
+  const { initialMap, request, neighbor } = setup()
+  initialMap[field] = null
+  expect(await neighbor('east')).toBeNull()
+  expect(request).not.toHaveBeenCalled()
+})
+
+it('shares neighbor responses across directions but not coordinates', async () => {
+  const { request, neighbor, initialMap } = setup()
+  request.mockResolvedValueOnce(ok({ east: { mapId: 2 } })).mockResolvedValueOnce(ok({ west: { mapId: 3 } }))
+  expect(await neighbor('east')).toBe(2)
+  expect(await neighbor('west')).toBeNull()
+  initialMap.gridCol = 1
+  expect(await neighbor('west')).toBe(3)
+  expect(request.mock.calls.map(([url]) => url)).toEqual([
+    '/api/map-groups/7/neighbors?col=0&row=2', '/api/map-groups/7/neighbors?col=1&row=2',
+  ])
+})
+
+it('loads map then events with auth, filters collected ids by map and caches results', async () => {
+  const { request, collect, load, eventsFor } = setup()
+  const keep = makeObject('keep', 'key', 1, 1)
+  const map = makeMap(2, 'Next', { objects: [keep, makeObject('taken', 'key', 2, 1)] })
+  const events = [makeEvent(2, 1, 1)]
+  collect(1, 'keep')
+  collect(2, 'taken')
+  request.mockResolvedValueOnce(ok(map)).mockResolvedValueOnce(ok(events))
+  const loaded = await load(2)
+  expect(loaded?.objects).toEqual([keep])
+  expect(eventsFor(2)).toEqual(events)
+  expect(eventsFor(2)?.[0]).not.toBe(events[0])
+  expect(await load(2)).toBe(loaded)
+  const options = { headers: { Authorization: 'Bearer token' } }
+  expect(request.mock.calls).toEqual([['/api/maps/2', options], ['/api/maps/2/events', options]])
+})
+
+it('retries missing maps and caches empty events after HTTP failure without auth', async () => {
+  const { request, load, eventsFor } = setup(null)
+  const map = makeMap(2, 'Next')
+  request.mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce(ok(map)).mockResolvedValueOnce({ ok: false })
+  expect(await load(2)).toBeNull()
+  expect(await load(2)).toBe(map)
+  expect(await load(2)).toBe(map)
+  expect(eventsFor(2)).toEqual([])
+  expect(request).toHaveBeenCalledTimes(3)
+  expect(request).toHaveBeenCalledWith('/api/maps/2', { headers: undefined })
+})
+
+it('propagates rejected requests and retries the map when events reject', async () => {
+  const { request, load, neighbor } = setup()
+  const error = new Error('offline')
+  request.mockRejectedValueOnce(error).mockRejectedValueOnce(error)
+  await expect(neighbor('east')).rejects.toBe(error)
+  await expect(load(2)).rejects.toBe(error)
+  request.mockResolvedValueOnce(ok(makeMap(2, 'Next'))).mockRejectedValueOnce(error)
+  await expect(load(2)).rejects.toBe(error)
+  request.mockResolvedValueOnce({ ok: false })
+  expect(await load(2)).toBeNull()
+  expect(request.mock.calls.at(-1)?.[0]).toBe('/api/maps/2')
+})
