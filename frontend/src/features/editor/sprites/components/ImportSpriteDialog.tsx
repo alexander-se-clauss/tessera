@@ -33,7 +33,6 @@ export function ImportSpriteDialog({
   const isEditing = Boolean(editingSprite)
   const [step, setStep] = useState(0)
   const [error, setError] = useState<string | null>(null)
-  const [isAdvancing, setIsAdvancing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
 
   const [draft, dispatch] = useReducer(spriteDraftReducer, undefined, initialDraft)
@@ -43,7 +42,7 @@ export function ImportSpriteDialog({
     () => open && editingSprite ? readSpriteDraft(editingSprite) : null,
     [open, editingSprite],
   )
-  const { file, setFile, imageUrl, imageSize } = useSpriteImage(open, editingSprite, editingDraft, setError)
+  const { file, chooseFile, imageUrl, imageSize, isLoading } = useSpriteImage(open, editingSprite, editingDraft, setError)
   const { columns, rows } = spriteGrid(draft, imageSize)
   const [selectionMode, setSelectionMode] = useState<SelectionMode>('single')
   const [pickerAnchorEl, setPickerAnchorEl] = useState<HTMLElement | null>(null)
@@ -60,7 +59,6 @@ export function ImportSpriteDialog({
       dispatch({ type: 'load', name: editingSprite.name, draft: editingDraft })
     } else {
       setStep(0)
-      setIsAdvancing(false)
       setIsSaving(false)
       dispatch({ type: 'reset', draft: initialDraft() })
     }
@@ -69,12 +67,10 @@ export function ImportSpriteDialog({
   const canAdvanceStep1 = canUpload(draft, !!file || isEditing)
   const { validationErrors, canAdvanceStep2 } = useMemo(() => validateStates(states), [states])
 
-  const handleAdvanceFromStep1 = async () => {
+  const handleAdvanceFromStep1 = () => {
     if (!canAdvanceStep1 || !imageUrl) return
-    setIsAdvancing(true)
     setError(null)
-    try { setStep(1) } catch { setError('Failed to load image. Make sure it is a valid PNG.') }
-    finally { setIsAdvancing(false) }
+    setStep(1)
   }
 
   const handleSave = async () => {
@@ -117,8 +113,8 @@ export function ImportSpriteDialog({
               <Button onClick={() => setStep((s) => s - 1)} sx={dialogSecondaryButtonSx}>Back</Button>
             )}
             {step === 0 && (
-              <Button onClick={() => void handleAdvanceFromStep1()} disabled={!canAdvanceStep1 || isAdvancing} sx={dialogPrimaryButtonSx}>
-                {isAdvancing ? 'Loading…' : 'Next'}
+              <Button onClick={handleAdvanceFromStep1} disabled={!canAdvanceStep1 || isLoading} sx={dialogPrimaryButtonSx}>
+                {isLoading ? 'Loading…' : 'Next'}
               </Button>
             )}
             {step === 1 && (
@@ -146,7 +142,7 @@ export function ImportSpriteDialog({
             projectName={projectName} spriteName={spriteName} setSpriteName={(value) => dispatch({ type: 'change', fields: { spriteName: value } })}
             baseFrameWidth={baseFrameWidth} setBaseFrameWidth={(value) => dispatch({ type: 'change', fields: { baseFrameWidth: value } })}
             baseFrameHeight={baseFrameHeight} setBaseFrameHeight={(value) => dispatch({ type: 'change', fields: { baseFrameHeight: value } })}
-            file={file} setFile={setFile} imageUrl={imageUrl}
+            file={file} onChooseFile={chooseFile} imageUrl={imageUrl}
             imageNaturalWidth={imageSize.width} imageNaturalHeight={imageSize.height}
           />
         )}

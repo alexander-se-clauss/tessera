@@ -160,14 +160,45 @@ describe('importing a sprite', () => {
     expect(dialog.states()).toEqual(['idle 0f'])
   })
 
-  it('TESS-172: keeps the message about a damaged image after a valid one was chosen', async () => {
-    const { editor, dialog } = await openImport({ damaged: ['blob:damaged.png'] })
+  it('rejects a damaged image until a valid one is chosen', async () => {
+    const { api, editor, dialog } = await openImport({ damaged: ['blob:damaged.png'] })
+    await editor.typeInto('Sprite name', 'Knight')
     await dialog.chooseFile(makePng('damaged.png'))
     expect(dialog.error()).toBe('Failed to load image. Make sure it is a valid PNG.')
-    await dialog.chooseFile(SHEET)
+    expect(editor.hasText('Choose PNG')).toBe(true)
+    expect(dialog.isEnabled('Next')).toBe(false)
 
+    await dialog.chooseFile(SHEET)
+    expect(dialog.error()).toBeNull()
     expect(editor.hasText('Sheet: 64×32px')).toBe(true)
+    await editor.clickButton('Next')
+    await dialog.clickSheet([0, 0])
+    await save({ editor })
+    expect(api.requests<TilesetRequest>(CREATE)[0].imageUrl).toBe(SHEET_DATA_URL)
+  })
+
+  it('keeps the chosen file when a damaged one is chosen after it', async () => {
+    const { editor, dialog } = await openImport({ damaged: ['blob:damaged.png'] })
+    await dialog.chooseFile(SHEET)
+    await dialog.chooseFile(makePng('damaged.png'))
     expect(dialog.error()).toBe('Failed to load image. Make sure it is a valid PNG.')
+    expect(editor.hasText('sheet.png')).toBe(true)
+    expect(editor.hasText('Sheet: 64×32px')).toBe(true)
+  })
+
+  it('cannot continue while an image is loading, and uses only the latest file', async () => {
+    const { canvas, editor, dialog } = await openImport({ sizes: { 'blob:slow.png': { width: 32, height: 32 } } })
+    canvas.hold('blob:slow.png')
+    await editor.typeInto('Sprite name', 'Knight')
+    await dialog.chooseFile(makePng('slow.png'))
+    expect(dialog.isEnabled('Loading…')).toBe(false)
+
+    await dialog.chooseFile(SHEET)
+    canvas.release('blob:slow.png')
+    await editor.wait(50)
+    expect(editor.hasText('sheet.png')).toBe(true)
+    expect(editor.hasText('Sheet: 64×32px')).toBe(true)
+    expect(dialog.isEnabled('Next')).toBe(true)
   })
 
   it.each(['Frame width', 'Frame height'])('TESS-182: turns an empty "%s" into 1', async (label) => {
@@ -230,16 +261,17 @@ describe('editing a sprite', () => {
     expect(api.requests(UPDATE)[0]).toMatchObject({ imageUrl: SHEET_DATA_URL, columns: 8, rows: 4 })
   })
 
-  it('TESS-172: saves a damaged image while the previous one is shown', async () => {
+  it('keeps the previous image when the chosen one is damaged', async () => {
     const { api, editor, dialog } = await openEdit(undefined, { damaged: ['blob:damaged.png'] })
     await editor.clickButton('Back')
     await dialog.chooseFile(makePng('damaged.png'))
+    expect(dialog.error()).toBe('Failed to load image. Make sure it is a valid PNG.')
+    expect(editor.hasText('Choose PNG')).toBe(true)
     await editor.clickButton('Next')
-    expect(dialog.error()).toBeNull()
     expect(document.querySelector('img[alt="sprite sheet"]')?.getAttribute('src')).toBe(HERO_IMAGE)
     await save({ editor })
 
-    expect(api.requests<TilesetRequest>(UPDATE)[0].imageUrl).toBe(`data:image/png;base64,${btoa('content of damaged.png')}`)
+    expect(api.requests<TilesetRequest>(UPDATE)[0].imageUrl).toBe(HERO_IMAGE)
   })
 
   it('TESS-173: shows only the complete columns of the image', async () => {
