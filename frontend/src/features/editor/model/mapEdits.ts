@@ -6,6 +6,9 @@ export function cellArea(x: number, y: number): SelectedArea {
   return { start: { x, y }, end: { x, y } }
 }
 
+/** The content of a cell in the `collision` layer. It blocks the whole cell. */
+export const SOLID_CELL: Pick<TileCell, 'tilesetId' | 'tileIndex'> = { tilesetId: null, tileIndex: 0 }
+
 function editTilesInArea(
   map: GameMap,
   layerType: LayerType,

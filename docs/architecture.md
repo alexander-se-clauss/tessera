@@ -257,7 +257,6 @@ A pending save is sent early when the user leaves the map:
 - There is no version check. If a map is open twice, the last save wins.
 - Undo does not exist.
 - The `foreground` layer is saved and shown in the preview, but the editor has no tab to paint it and does not draw it.
-- The Collision tab says "Click to mark solid". From the code, a click only removes a collision cell because no tile is selected in this tab. Not tested.
 
 ## Preview engine
 
@@ -342,7 +341,7 @@ An action can fire a trigger ID. The engine then looks for objects on the curren
 | Data | `map_event.object_type_id` is never filled | |
 | Assets | Files are never deleted | |
 | Assets | The reset script leaves composed tileset images behind | |
-| Map editing | Foreground and collision cells cannot be painted | |
+| Map editing | Foreground cells cannot be painted | |
 | Preview | Several editor settings have no effect | |
 | Preview | Transitions draw maps differently from normal play | |
 

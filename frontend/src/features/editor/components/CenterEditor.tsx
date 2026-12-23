@@ -146,7 +146,7 @@ export function CenterEditor(props: CenterEditorProps) {
         ) : null}
         {props.activeTab === 'collision' ? (
           <Box sx={{ px: 1.5, py: 1, display: 'flex', alignItems: 'center' }}>
-            <Typography sx={{ fontSize: 11, color: 'text.disabled' }}>Click to mark solid · Right-click to clear</Typography>
+            <Typography sx={{ fontSize: 11, color: 'text.disabled' }}>Click or drag to mark solid · Right-click and choose “Erase tile” to clear</Typography>
           </Box>
         ) : null}
       </Box>

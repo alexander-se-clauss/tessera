@@ -26,6 +26,7 @@ import {
   makeMapObject,
   paintTiles,
   placeObject,
+  SOLID_CELL,
 } from '../model/mapEdits'
 import { createSaveQueue } from '../model/saveQueue'
 import { findEventAt, findObjectAtCell, getLayerByType, normalizeSelectedArea, objectTypeForTile } from '../model/utils'
@@ -78,7 +79,7 @@ export function useMapPainter({
   const [localObjectTypes, setLocalObjectTypes] = useState<ObjectType[]>([])
 
   const drawModeRef = useRef(drawMode)
-  const eraseAreaRef = useRef<SelectedArea | null>(null)
+  const dragAreaRef = useRef<SelectedArea | null>(null)
   const draftMapRef = useRef(draftMap)
   const activeTabRef = useRef(activeTab)
   const isPaintDraggingRef = useRef(false)
@@ -112,7 +113,7 @@ export function useMapPainter({
   const resetSelectedArea = () => {
     setSelectedArea(null)
     setIsAreaDragging(false)
-    eraseAreaRef.current = null
+    dragAreaRef.current = null
   }
 
   useEffect(() => {
@@ -129,7 +130,7 @@ export function useMapPainter({
 
     const handlePointerUp = () => {
       if (drawModeRef.current === 'erase') {
-        const area = eraseAreaRef.current
+        const area = dragAreaRef.current
         const map = draftMapRef.current
         const layerType = layerTypeForTab(activeTabRef.current)
         if (area && activeTabRef.current === 'events') {
@@ -147,9 +148,13 @@ export function useMapPainter({
         } else if (area && map && layerType !== 'event' && layerType !== 'object') {
           if (getLayerByType(map, layerType)) setDraftMap(eraseTiles(map, layerType, area))
         }
-        eraseAreaRef.current = null
+        setSelectedArea(null)
+      } else if (drawModeRef.current === 'area' && activeTabRef.current === 'collision') {
+        const area = dragAreaRef.current
+        if (area) setDraftMap((current) => (current ? paintTiles(current, 'collision', area, SOLID_CELL) : current))
         setSelectedArea(null)
       }
+      dragAreaRef.current = null
       setIsAreaDragging(false)
     }
 
@@ -354,8 +359,10 @@ export function useMapPainter({
 
     dispatch(setSelectedCell({ x, y }))
     const paintLayerType = layerTypeForTab(activeTab)
-    if (!getLayerByType(draftMap, paintLayerType) || selectedTileIndex === null || !activeTilesetId) return
-    setDraftMap(paintTiles(draftMap, paintLayerType, cellArea(x, y), { tilesetId: activeTilesetId, tileIndex: selectedTileIndex }))
+    const selectedTile = selectedTileIndex !== null && activeTilesetId ? { tilesetId: activeTilesetId, tileIndex: selectedTileIndex } : null
+    const tile = activeTab === 'collision' ? SOLID_CELL : selectedTile
+    if (!tile) return
+    setDraftMap(paintTiles(draftMap, paintLayerType, cellArea(x, y), tile))
   }
 
   const handlePaintSelectedArea = (tileIndex: number) => {
@@ -401,7 +408,7 @@ export function useMapPainter({
     const startArea = { start: { x, y }, end: { x, y } }
     setSelectedArea(startArea)
     setIsAreaDragging(true)
-    if (drawMode === 'erase') eraseAreaRef.current = startArea
+    dragAreaRef.current = startArea
   }
 
   const handleCellHover = (x: number, y: number) => {
@@ -412,19 +419,14 @@ export function useMapPainter({
     }
     if ((drawMode !== 'area' && drawMode !== 'erase') || !isAreaDragging) return
     setSelectedArea((current) => (current ? { ...current, end: { x, y } } : current))
-    if (drawMode === 'erase' && eraseAreaRef.current) {
-      eraseAreaRef.current = { ...eraseAreaRef.current, end: { x, y } }
-    }
+    if (dragAreaRef.current) dragAreaRef.current = { ...dragAreaRef.current, end: { x, y } }
   }
 
+  /** Only sets the last cell. The `mouseup` listener of the window ends the drag, also outside the map. */
   const handleAreaSelectionEnd = (x: number, y: number) => {
     if ((drawMode !== 'area' && drawMode !== 'erase') || !isAreaDragging) return
     setSelectedArea((current) => (current ? { ...current, end: { x, y } } : current))
-    if (drawMode === 'erase') {
-      if (eraseAreaRef.current) eraseAreaRef.current = { ...eraseAreaRef.current, end: { x, y } }
-      return
-    }
-    setIsAreaDragging(false)
+    if (dragAreaRef.current) dragAreaRef.current = { ...dragAreaRef.current, end: { x, y } }
   }
 
   const handleSetTemporaryEntryPoint = (x: number, y: number) => {
