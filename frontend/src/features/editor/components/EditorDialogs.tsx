@@ -1,0 +1,310 @@
+import { Button, Typography } from '@mui/material'
+import { useNavigate } from 'react-router-dom'
+import { useAppDispatch } from '../../../app/hooks'
+import {
+  useCreateMapGroupMutation,
+  useCreateMapMutation,
+  useCreateProjectMutation,
+  useCreateTilesetMutation,
+  useDeleteMapMutation,
+  useUpdateProjectMutation,
+} from '../api/editorApi'
+import { CreateTilesetDialog } from '../assets/components/CreateTilesetDialog'
+import { EditTilesetDialog } from '../assets/components/EditTilesetDialog'
+import { TilesetImportDialog } from '../assets/components/TilesetImportDialog'
+import type { EditorDialogsState } from '../hooks/useEditorDialogs'
+import {
+  setActiveGroupId,
+  setActiveMapId,
+  setActiveProjectId,
+  setActiveTilesetId,
+  setSelectedCell,
+  setSelectedEventId,
+} from '../model/editorSlice'
+import { STANDARD_MAP_COLUMNS, STANDARD_MAP_ROWS } from '../model/mapConstants'
+import { buildProjectRequest } from '../model/projectRequest'
+import { recordRecentProject } from '../model/recentProjectsSlice'
+import type { EntryPoint, GameMap, MapGroup, MapGroupType, PlayerConfig, Project, Tileset } from '../model/types'
+import { ImportSpriteDialog } from '../sprites/components/ImportSpriteDialog'
+import { AppDialog } from './AppDialog'
+import { ConfigurePlayerDialog } from './configure-player/ConfigurePlayerDialog'
+import { dialogCancelButtonSx, dialogPrimaryButtonSx } from './dialogButtonStyles'
+import { AssetChooserDialog } from './dialogs/AssetChooserDialog'
+import { CreateGroupDialog } from './dialogs/CreateGroupDialog'
+import { CreateMapDialog } from './dialogs/CreateMapDialog'
+import { CreateProjectDialog } from './dialogs/CreateProjectDialog'
+import { LoadProjectDialog } from './dialogs/LoadProjectDialog'
+import { MapPropertiesDialog } from './dialogs/MapPropertiesDialog'
+import { ProjectPropertiesDialog } from './dialogs/ProjectPropertiesDialog'
+
+type EditorDialogsProps = {
+  dialogs: EditorDialogsState
+  projects: Project[]
+  activeProject: Project | null
+  activeProjectId: number | null
+  maps: GameMap[]
+  mapGroups: MapGroup[]
+  draftMap: GameMap | null
+  tilesets: Tileset[]
+  environmentTilesets: Tileset[]
+  sprites: Tileset[]
+  activeTilesetId: number | null
+  playerConfig: PlayerConfig | null
+  saveMap: (map: GameMap) => Promise<void>
+  onMapDeleted: () => void
+  onPlayerConfigSaved: (config: PlayerConfig) => void
+}
+
+/** Renders all dialogs of the editor and sends their changes to the API. */
+export function EditorDialogs({
+  dialogs,
+  projects,
+  activeProject,
+  activeProjectId,
+  maps,
+  mapGroups,
+  draftMap,
+  tilesets,
+  environmentTilesets,
+  sprites,
+  activeTilesetId,
+  playerConfig,
+  saveMap,
+  onMapDeleted,
+  onPlayerConfigSaved,
+}: EditorDialogsProps) {
+  const dispatch = useAppDispatch()
+  const navigate = useNavigate()
+  const [createProject, { isLoading: isCreatingProject }] = useCreateProjectMutation()
+  const [updateProject] = useUpdateProjectMutation()
+  const [createMap] = useCreateMapMutation()
+  const [deleteMap] = useDeleteMapMutation()
+  const [createMapGroup] = useCreateMapGroupMutation()
+  const [createTileset] = useCreateTilesetMutation()
+
+  const createMapGroupId = dialogs.data.createMap?.groupId ?? null
+  const editingTileset = dialogs.data.tileset?.editing ?? null
+  const editingSprite = dialogs.data.sprite?.editing ?? null
+
+  const openProject = (id: number, name: string) => {
+    dispatch(setActiveProjectId(id))
+    dispatch(recordRecentProject({ id, name }))
+    navigate('/dashboard', { replace: true })
+  }
+
+  const handleCreateProject = async (name: string, description: string) => {
+    const project = await createProject({ name, description: description || undefined }).unwrap()
+    openProject(project.id, project.name)
+  }
+
+  const handleSaveProjectProperties = async (entryPoint: EntryPoint | null) => {
+    if (!activeProject) return
+    try {
+      await updateProject({
+        projectId: activeProject.id,
+        body: buildProjectRequest(activeProject, { entryPoint, playerConfig }),
+      }).unwrap()
+      dialogs.close('projectProperties')
+    } catch {
+      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
+    }
+  }
+
+  const handleSavePlayerConfig = async (config: PlayerConfig) => {
+    if (!activeProject) return
+    try {
+      const saved = await updateProject({
+        projectId: activeProject.id,
+        body: buildProjectRequest(activeProject, { entryPoint: activeProject.entryPoint, playerConfig: config }),
+      }).unwrap()
+      onPlayerConfigSaved(saved.playerConfig ?? config)
+      dialogs.close('playerConfig')
+    } catch {
+      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
+    }
+  }
+
+  const handleCreateMap = async (name: string) => {
+    if (!activeProjectId) return
+    const map = await createMap({
+      projectId: activeProjectId,
+      body: { name, width: STANDARD_MAP_COLUMNS, height: STANDARD_MAP_ROWS, mapGroupId: createMapGroupId ?? undefined },
+    }).unwrap()
+    if (createMapGroupId != null) {
+      dispatch(setActiveMapId(null))
+      dispatch(setActiveGroupId(createMapGroupId))
+    } else {
+      dispatch(setActiveGroupId(null))
+      dispatch(setActiveMapId(map.id))
+    }
+  }
+
+  const handleSaveMapProperties = async (name: string) => {
+    if (!draftMap) return
+    try {
+      await saveMap({ ...draftMap, name })
+      dialogs.close('mapProperties')
+    } catch {
+      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
+    }
+  }
+
+  const handleDeleteMap = async () => {
+    if (!activeProjectId || !draftMap) return
+    try {
+      await deleteMap({ mapId: draftMap.id, projectId: activeProjectId }).unwrap()
+      dispatch(setActiveMapId(null))
+      dispatch(setSelectedCell(null))
+      dispatch(setSelectedEventId(null))
+      onMapDeleted()
+      dialogs.close('mapProperties')
+      dialogs.close('deleteMap')
+    } catch {
+      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
+    }
+  }
+
+  const handleCreateGroup = async (name: string, type: MapGroupType) => {
+    if (!activeProjectId) return
+    const group = await createMapGroup({
+      projectId: activeProjectId,
+      body: { name, type, isOverworld: type === 'world' && !mapGroups.some((candidate) => candidate.isOverworld) },
+    }).unwrap()
+    dispatch(setActiveMapId(null))
+    dispatch(setActiveGroupId(group.id))
+  }
+
+  const handleCreateTileset = async (body: { name: string; type: 'background' | 'object'; tileWidth: number; tileHeight: number }) => {
+    if (!activeProjectId) return
+    const tileset = await createTileset({ projectId: activeProjectId, body }).unwrap()
+    dispatch(setActiveTilesetId(tileset.id))
+    dialogs.open('tileset', { editing: null })
+  }
+
+  return (
+    <>
+      <CreateMapDialog
+        open={dialogs.isOpen('createMap')}
+        maps={maps}
+        mapGroups={mapGroups}
+        targetGroupId={createMapGroupId}
+        onClose={() => dialogs.close('createMap')}
+        onCreate={handleCreateMap}
+      />
+
+      <MapPropertiesDialog
+        open={dialogs.isOpen('mapProperties')}
+        map={draftMap}
+        onClose={() => dialogs.close('mapProperties')}
+        onSave={handleSaveMapProperties}
+        onDelete={async () => { if (draftMap) dialogs.open('deleteMap') }}
+      />
+
+      <AppDialog
+        open={dialogs.isOpen('deleteMap')}
+        onClose={() => dialogs.close('deleteMap')}
+        title="Delete map?"
+        maxWidth="xs"
+        actions={
+          <>
+            <Button onClick={() => dialogs.close('deleteMap')} sx={dialogCancelButtonSx}>Cancel</Button>
+            <Button color="error" variant="contained" onClick={() => void handleDeleteMap()} sx={dialogPrimaryButtonSx}>
+              Delete map
+            </Button>
+          </>
+        }
+      >
+        <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.5 }}>
+          Delete "{draftMap?.name ?? 'this map'}"? This cannot be undone.
+        </Typography>
+      </AppDialog>
+
+      <CreateGroupDialog
+        open={dialogs.isOpen('createGroup')}
+        mapGroups={mapGroups}
+        onClose={() => dialogs.close('createGroup')}
+        onCreate={handleCreateGroup}
+      />
+
+      <TilesetImportDialog
+        open={dialogs.isOpen('tileset') && !editingTileset}
+        projectId={activeProject?.id ?? 0}
+        projectName={activeProject?.name ?? ''}
+        availableTilesets={tilesets}
+        editingTileset={null}
+        onClose={() => dialogs.close('tileset')}
+        onImported={(tilesetId) => {
+          dispatch(setActiveTilesetId(tilesetId))
+          dialogs.close('tileset')
+        }}
+      />
+
+      <EditTilesetDialog
+        open={dialogs.isOpen('tileset') && Boolean(editingTileset)}
+        projectId={activeProject?.id ?? 0}
+        tileset={editingTileset}
+        onClose={() => dialogs.close('tileset')}
+      />
+
+      <CreateTilesetDialog
+        open={dialogs.isOpen('createTileset')}
+        onClose={() => dialogs.close('createTileset')}
+        onCreate={handleCreateTileset}
+      />
+
+      <ImportSpriteDialog
+        open={dialogs.isOpen('sprite')}
+        projectId={activeProject?.id ?? 0}
+        projectName={activeProject?.name ?? ''}
+        editingSprite={editingSprite}
+        onClose={() => dialogs.close('sprite')}
+        onImported={(spriteId) => {
+          dispatch(setActiveTilesetId(spriteId))
+          dialogs.close('sprite')
+        }}
+      />
+
+      <AssetChooserDialog
+        open={dialogs.isOpen('assetChooser')}
+        assetType={dialogs.data.assetChooser?.assetType ?? null}
+        environmentTilesets={environmentTilesets}
+        sprites={sprites}
+        activeTilesetId={activeTilesetId}
+        onClose={() => dialogs.close('assetChooser')}
+        onEditTileset={(tileset) => dialogs.open('tileset', { editing: tileset })}
+        onEditSprite={(sprite) => dialogs.open('sprite', { editing: sprite })}
+      />
+
+      <CreateProjectDialog
+        open={dialogs.isOpen('createProject')}
+        isCreating={isCreatingProject}
+        onClose={() => dialogs.close('createProject')}
+        onCreate={handleCreateProject}
+      />
+
+      <LoadProjectDialog
+        open={dialogs.isOpen('loadProject')}
+        projects={projects}
+        activeProjectId={activeProjectId}
+        onClose={() => dialogs.close('loadProject')}
+        onLoad={openProject}
+      />
+
+      <ProjectPropertiesDialog
+        open={dialogs.isOpen('projectProperties')}
+        activeProject={activeProject}
+        maps={maps}
+        onClose={() => dialogs.close('projectProperties')}
+        onSave={handleSaveProjectProperties}
+      />
+
+      <ConfigurePlayerDialog
+        open={dialogs.isOpen('playerConfig')}
+        sprites={sprites}
+        currentConfig={playerConfig}
+        onClose={() => dialogs.close('playerConfig')}
+        onSave={(config) => void handleSavePlayerConfig(config)}
+      />
+    </>
+  )
+}

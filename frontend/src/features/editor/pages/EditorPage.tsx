@@ -1,7 +1,5 @@
-import { Box, Button, Typography } from '@mui/material'
-import { ConfigurePlayerDialog } from '../components/configure-player/ConfigurePlayerDialog'
+import { Box } from '@mui/material'
 import { GameOverlay } from '../preview/components/GameOverlay'
-import { tilesetToSpriteDefinition } from '../sprites/utils/spriteDefinition'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
@@ -20,56 +18,30 @@ import {
   selectSelectedEventTypeForPlacement,
   selectSelectedObjectId,
   selectSelectedTileIndex,
-  selectTemporaryEntryPoint,
   setActiveGroupId,
   setActiveMapId,
-  setActiveProjectId,
   setActiveTilesetId,
   setActiveTab,
-  setSelectedCell,
-  setSelectedEventId,
   setSelectedEventTypeForPlacement,
   setSelectedTileIndex,
 } from '../model/editorSlice'
-import type { DrawMode, EventType, MapGroup, PlayerConfig, Tileset } from '../model/types'
+import type { DrawMode, EventType, MapGroup, PlayerConfig } from '../model/types'
 import {
-  useCreateMapGroupMutation,
-  useCreateMapMutation,
-  useCreateProjectMutation,
-  useCreateTilesetMutation,
-  useDeleteMapMutation,
   useListEventsQuery,
   useListMapGroupsQuery,
   useListMapsQuery,
   useListObjectTypesQuery,
   useListProjectsQuery,
   useListTilesetsQuery,
-  useUpdateProjectMutation,
 } from '../api/editorApi'
-import {
-  STANDARD_MAP_COLUMNS,
-  STANDARD_MAP_ROWS,
-} from '../model/mapConstants'
-import { buildProjectRequest } from '../model/projectRequest'
 import { EditorBody } from '../components/EditorBody'
+import { EditorDialogs } from '../components/EditorDialogs'
 import { EditorTopBar } from '../components/EditorTopBar'
 import { MapContextMenu } from '../components/MapContextMenu'
-import { TilesetImportDialog } from '../assets/components/TilesetImportDialog'
-import { EditTilesetDialog } from '../assets/components/EditTilesetDialog'
-import { CreateTilesetDialog } from '../assets/components/CreateTilesetDialog'
-import { ImportSpriteDialog } from '../sprites/components/ImportSpriteDialog'
-import { CreateMapDialog } from '../components/dialogs/CreateMapDialog'
-import { MapPropertiesDialog } from '../components/dialogs/MapPropertiesDialog'
-import { CreateGroupDialog } from '../components/dialogs/CreateGroupDialog'
-import { AssetChooserDialog } from '../components/dialogs/AssetChooserDialog'
-import { CreateProjectDialog } from '../components/dialogs/CreateProjectDialog'
-import { LoadProjectDialog } from '../components/dialogs/LoadProjectDialog'
-import { ProjectPropertiesDialog } from '../components/dialogs/ProjectPropertiesDialog'
-import { AppDialog } from '../components/AppDialog'
-import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../components/dialogButtonStyles'
+import { useEditorDialogs } from '../hooks/useEditorDialogs'
 import { useMapAutosave } from '../hooks/useMapAutosave'
 import { useMapPainter } from '../hooks/useMapPainter'
-import { recordRecentProject } from '../model/recentProjectsSlice'
+import { usePreviewLauncher } from '../hooks/usePreviewLauncher'
 
 export function EditorPage() {
   const dispatch = useAppDispatch()
@@ -85,41 +57,18 @@ export function EditorPage() {
   const selectedEventId = useAppSelector(selectSelectedEventId)
   const selectedObjectId = useAppSelector(selectSelectedObjectId)
   const selectedEventTypeForPlacement = useAppSelector(selectSelectedEventTypeForPlacement)
-  const temporaryEntryPoint = useAppSelector(selectTemporaryEntryPoint)
 
-  const [assetImportOpen, setAssetImportOpen] = useState(false)
-  const [createTilesetOpen, setCreateTilesetOpen] = useState(false)
-  const [spriteImportOpen, setSpriteImportOpen] = useState(false)
-  const [editingTileset, setEditingTileset] = useState<Tileset | null>(null)
-  const [editingSprite, setEditingSprite] = useState<Tileset | null>(null)
-  const [assetChooser, setAssetChooser] = useState<null | { assetType: 'environment' | 'character' }>(null)
-  const [createProjectDialogOpen, setCreateProjectDialogOpen] = useState(false)
-  const [loadProjectDialogOpen, setLoadProjectDialogOpen] = useState(false)
-  const [createMapDialogOpen, setCreateMapDialogOpen] = useState(false)
-  const [createMapTargetGroupId, setCreateMapTargetGroupId] = useState<number | null>(null)
-  const [mapPropertiesOpen, setMapPropertiesOpen] = useState(false)
-  const [deleteMapConfirmOpen, setDeleteMapConfirmOpen] = useState(false)
-  const [createGroupDialogOpen, setCreateGroupDialogOpen] = useState(false)
-  const [projectPropertiesOpen, setProjectPropertiesOpen] = useState(false)
-  const [playerConfigOpen, setPlayerConfigOpen] = useState(false)
-  const [gameRunning, setGameRunning] = useState(false)
-  const [gamePaused, setGamePaused] = useState(false)
-  const [pendingPlayAfterMapLoad, setPendingPlayAfterMapLoad] = useState(false)
   const [savedPlayerConfig, setSavedPlayerConfig] = useState<PlayerConfig | null>(null)
 
+  const dialogs = useEditorDialogs()
+
   const { data: projects = [], isLoading: isProjectsLoading } = useListProjectsQuery()
-  const [createProject, { isLoading: isCreatingProject }] = useCreateProjectMutation()
   const { data: maps = [] } = useListMapsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: tilesets = [] } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: mapGroups = [] as MapGroup[] } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
   const { draftMap, setDraftMap, flushDraft, saveMap } = useMapAutosave(activeMapId)
   const { data: events = [] } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
-  const [createMap] = useCreateMapMutation()
-  const [createMapGroup] = useCreateMapGroupMutation()
-  const [deleteMap] = useDeleteMapMutation()
-  const [updateProject] = useUpdateProjectMutation()
-  const [createTileset] = useCreateTilesetMutation()
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null
   const effectivePlayerConfig = savedPlayerConfig ?? activeProject?.playerConfig ?? null
@@ -129,26 +78,6 @@ export function EditorPage() {
   const activeTileset = environmentTilesets.find((t) => t.id === activeTilesetId) ?? null
   const selectedEvent = events.find((e) => e.id === selectedEventId) ?? null
   const selectedObject = draftMap?.objects.find((o) => o.id === selectedObjectId) ?? null
-
-  const currentMapEntryPoint = activeProject?.entryPoint && draftMap && activeProject.entryPoint.mapId === draftMap.id
-    ? { x: activeProject.entryPoint.x, y: activeProject.entryPoint.y }
-    : null
-  const currentMapTemporaryEntryPoint = draftMap?.spawnPoint
-    ? { mapId: draftMap.id, x: draftMap.spawnPoint.x, y: draftMap.spawnPoint.y }
-    : temporaryEntryPoint && draftMap && temporaryEntryPoint.mapId === draftMap.id
-      ? temporaryEntryPoint
-      : null
-  const requestedEntryPoint = currentMapTemporaryEntryPoint ?? activeProject?.entryPoint ?? null
-  const gameSpawnPoint = requestedEntryPoint && draftMap?.id === requestedEntryPoint.mapId
-    ? { x: requestedEntryPoint.x, y: requestedEntryPoint.y }
-    : null
-
-  const playerSpriteTileset = effectivePlayerConfig
-    ? sprites.find((s) => s.id === effectivePlayerConfig.spriteId) ?? null
-    : null
-  const playerSpriteDefinition = playerSpriteTileset ? tilesetToSpriteDefinition(playerSpriteTileset) : null
-  const canPlay = Boolean(requestedEntryPoint && activeProject)
-  const canStartPreview = Boolean(gameSpawnPoint && playerSpriteDefinition && effectivePlayerConfig && draftMap && environmentTilesets.length > 0)
 
   const painter = useMapPainter({
     draftMap,
@@ -195,188 +124,25 @@ export function EditorPage() {
     }
   }, [activeProject, activeProjectId, dispatch, isProjectsLoading, navigate])
 
+  const preview = usePreviewLauncher({
+    project: activeProject,
+    draftMap,
+    sprites,
+    environmentTilesets,
+    playerConfig: effectivePlayerConfig,
+    onPlayerConfigMissing: () => dialogs.open('playerConfig'),
+    onTilesetMissing: () => dialogs.open('assetChooser', { assetType: 'environment' }),
+  })
+
   const handleLogout = () => {
     clearStoredToken()
     dispatch(clearSession())
     dispatch(clearProjectSelection())
   }
 
-  const handleCreateProject = async (name: string, description: string) => {
-    const project = await createProject({ name, description: description || undefined }).unwrap()
-    dispatch(setActiveProjectId(project.id))
-    dispatch(recordRecentProject({ id: project.id, name: project.name }))
-    navigate('/dashboard', { replace: true })
-  }
-
-  const handleCreateMap = async (name: string) => {
-    if (!activeProjectId) return
-    const targetGroupId = createMapTargetGroupId
-    const map = await createMap({
-      projectId: activeProjectId,
-      body: { name, width: STANDARD_MAP_COLUMNS, height: STANDARD_MAP_ROWS, mapGroupId: targetGroupId ?? undefined },
-    }).unwrap()
-    if (targetGroupId != null) {
-      dispatch(setActiveMapId(null))
-      dispatch(setActiveGroupId(targetGroupId))
-    } else {
-      dispatch(setActiveGroupId(null))
-      dispatch(setActiveMapId(map.id))
-    }
-  }
-
-  const handleAddMapToGroup = (groupId: number) => {
-    setCreateMapTargetGroupId(groupId)
-    setCreateMapDialogOpen(true)
-  }
-
-  const handleCreateGroup = async (name: string, type: import('../model/types').MapGroupType) => {
-    if (!activeProjectId) return
-    const group = await createMapGroup({
-      projectId: activeProjectId,
-      body: {
-        name,
-        type,
-        isOverworld: type === 'world' && !mapGroups.some((g) => g.isOverworld),
-      },
-    }).unwrap()
-    dispatch(setActiveMapId(null))
-    dispatch(setActiveGroupId(group.id))
-  }
-
-  const handleSaveMapProperties = async (name: string) => {
-    if (!draftMap) return
-    try {
-      await saveMap({ ...draftMap, name })
-      setMapPropertiesOpen(false)
-    } catch {
-      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
-    }
-  }
-
-  const handleRequestDeleteMap = () => {
-    if (!draftMap) return
-    setDeleteMapConfirmOpen(true)
-  }
-
-  const handleDeleteMap = async () => {
-    if (!activeProjectId || !draftMap) return
-    try {
-      await deleteMap({ mapId: draftMap.id, projectId: activeProjectId }).unwrap()
-      dispatch(setActiveMapId(null))
-      dispatch(setSelectedCell(null))
-      dispatch(setSelectedEventId(null))
-      setDraftMap(null)
-      setMapPropertiesOpen(false)
-      setDeleteMapConfirmOpen(false)
-    } catch {
-      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
-    }
-  }
-
-  const handleSaveProjectProperties = async (entryPoint: { mapId: number; x: number; y: number } | null) => {
-    if (!activeProject) return
-    try {
-      await updateProject({
-        projectId: activeProject.id,
-        body: buildProjectRequest(activeProject, { entryPoint, playerConfig: effectivePlayerConfig }),
-      }).unwrap()
-      setProjectPropertiesOpen(false)
-    } catch {
-      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
-    }
-  }
-
-  const handleSavePlayerConfig = async (config: PlayerConfig) => {
-    if (!activeProject) return
-    try {
-      const saved = await updateProject({
-        projectId: activeProject.id,
-        body: buildProjectRequest(activeProject, { entryPoint: activeProject.entryPoint, playerConfig: config }),
-      }).unwrap()
-      setSavedPlayerConfig(saved.playerConfig ?? config)
-      if (gameRunning) { setGameRunning(false); setGamePaused(false) }
-      setPlayerConfigOpen(false)
-    } catch {
-      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
-    }
-  }
-
   const handleGoToPlayerSprite = () => {
     const spriteId = activeProject?.playerConfig?.spriteId
     if (spriteId) dispatch(setActiveTilesetId(spriteId))
-  }
-
-  const handlePlayPause = () => {
-    if (!gameRunning) {
-      if (!requestedEntryPoint) return
-      if (draftMap?.id !== requestedEntryPoint.mapId) {
-        setPendingPlayAfterMapLoad(true)
-        dispatch(setActiveGroupId(null))
-        dispatch(setActiveMapId(requestedEntryPoint.mapId))
-        return
-      }
-      if (!effectivePlayerConfig || !playerSpriteDefinition) {
-        setPlayerConfigOpen(true)
-        return
-      }
-      if (environmentTilesets.length === 0) {
-        setAssetChooser({ assetType: 'environment' })
-        return
-      }
-      setGameRunning(true)
-      setGamePaused(false)
-    } else {
-      setGamePaused((prev) => !prev)
-    }
-  }
-
-  useEffect(() => {
-    if (!pendingPlayAfterMapLoad) return
-    if (!requestedEntryPoint || draftMap?.id !== requestedEntryPoint.mapId) return
-    setPendingPlayAfterMapLoad(false)
-    if (!effectivePlayerConfig || !playerSpriteDefinition) {
-      setPlayerConfigOpen(true)
-      return
-    }
-    if (environmentTilesets.length === 0) {
-      setAssetChooser({ assetType: 'environment' })
-      return
-    }
-    setGameRunning(true)
-    setGamePaused(false)
-  }, [draftMap?.id, effectivePlayerConfig, environmentTilesets.length, pendingPlayAfterMapLoad, playerSpriteDefinition, requestedEntryPoint])
-
-  useEffect(() => {
-    const handleShortcut = (event: KeyboardEvent) => {
-      if (event.key !== 'F10') return
-      event.preventDefault()
-      handlePlayPause()
-    }
-    window.addEventListener('keydown', handleShortcut)
-    return () => window.removeEventListener('keydown', handleShortcut)
-  })
-
-  const handleImportedSprite = (spriteId: number) => {
-    dispatch(setActiveTilesetId(spriteId))
-    setSpriteImportOpen(false)
-    setEditingSprite(null)
-  }
-
-  const handleImportedTileset = (tilesetId: number) => {
-    dispatch(setActiveTilesetId(tilesetId))
-    setAssetImportOpen(false)
-    setEditingTileset(null)
-  }
-
-  const handleCreateEditorTileset = async (payload: { name: string; type: 'background' | 'object'; tileWidth: number; tileHeight: number }) => {
-    if (!activeProjectId) return
-    const tileset = await createTileset({
-      projectId: activeProjectId,
-      body: { name: payload.name, type: payload.type, tileWidth: payload.tileWidth, tileHeight: payload.tileHeight },
-    }).unwrap()
-    dispatch(setActiveTilesetId(tileset.id))
-    setEditingTileset(null)
-    setAssetImportOpen(true)
   }
 
   const handleCloseProject = () => {
@@ -413,24 +179,24 @@ export function EditorPage() {
           hasActiveProject={Boolean(activeProject)}
           hasActiveMap={Boolean(draftMap)}
           playerConfig={effectivePlayerConfig}
-          spawnPoint={currentMapEntryPoint}
-          temporaryEntryPoint={currentMapTemporaryEntryPoint}
-          gameRunning={gameRunning}
-          gamePaused={gamePaused}
+          spawnPoint={preview.mapEntryPoint}
+          temporaryEntryPoint={preview.mapTemporaryEntryPoint}
+          gameRunning={preview.running}
+          gamePaused={preview.paused}
           onLogout={handleLogout}
-          onOpenCreateProject={() => setCreateProjectDialogOpen(true)}
-          onOpenLoadProject={() => setLoadProjectDialogOpen(true)}
-          onOpenProjectProperties={() => setProjectPropertiesOpen(true)}
+          onOpenCreateProject={() => dialogs.open('createProject')}
+          onOpenLoadProject={() => dialogs.open('loadProject')}
+          onOpenProjectProperties={() => dialogs.open('projectProperties')}
           onCloseProject={handleCloseProject}
-          onOpenCreateMap={() => setCreateMapDialogOpen(true)}
-          onOpenMapProperties={() => { if (draftMap) setMapPropertiesOpen(true) }}
-          onDeleteMap={handleRequestDeleteMap}
-          onOpenCreateTileset={() => setCreateTilesetOpen(true)}
-          onOpenImportTiles={() => { setEditingTileset(null); setAssetImportOpen(true) }}
-          onEditExistingTileset={() => setAssetChooser({ assetType: 'environment' })}
-          onOpenImportSprite={() => setSpriteImportOpen(true)}
-          onEditExistingSprite={() => setAssetChooser({ assetType: 'character' })}
-          onOpenPlayerConfig={() => setPlayerConfigOpen(true)}
+          onOpenCreateMap={() => dialogs.open('createMap', { groupId: null })}
+          onOpenMapProperties={() => { if (draftMap) dialogs.open('mapProperties') }}
+          onDeleteMap={() => { if (draftMap) dialogs.open('deleteMap') }}
+          onOpenCreateTileset={() => dialogs.open('createTileset')}
+          onOpenImportTiles={() => dialogs.open('tileset', { editing: null })}
+          onEditExistingTileset={() => dialogs.open('assetChooser', { assetType: 'environment' })}
+          onOpenImportSprite={() => dialogs.open('sprite', { editing: null })}
+          onEditExistingSprite={() => dialogs.open('assetChooser', { assetType: 'character' })}
+          onOpenPlayerConfig={() => dialogs.open('playerConfig')}
           onGoToPlayerSprite={handleGoToPlayerSprite}
         />
         <EditorBody
@@ -453,18 +219,18 @@ export function EditorPage() {
           selectedEvent={selectedEvent}
           selectedObject={selectedObject}
           events={events}
-          gameRunning={gameRunning}
-          gamePaused={gamePaused}
-          canPlay={canPlay}
+          gameRunning={preview.running}
+          gamePaused={preview.paused}
+          canPlay={preview.canPlay}
           objectTypes={painter.objectTypes}
           onUpdateEvent={painter.handleUpdateEventProperties}
           onDeleteEvent={painter.handleDeleteEvent}
           onSelectMap={handleSelectMap}
           onSelectGroup={handleSelectGroup}
           onSelectTileset={(tilesetId) => dispatch(setActiveTilesetId(tilesetId))}
-          onAddMap={() => setCreateMapDialogOpen(true)}
-          onCreateGroup={() => setCreateGroupDialogOpen(true)}
-          onAddMapToGroup={handleAddMapToGroup}
+          onAddMap={() => dialogs.open('createMap', { groupId: null })}
+          onCreateGroup={() => dialogs.open('createGroup')}
+          onAddMapToGroup={(groupId) => dialogs.open('createMap', { groupId })}
           onSelectTab={painter.handleSelectTab}
           onSelectDrawMode={(mode: DrawMode) => painter.setDrawMode(mode)}
           onSelectTile={(tileIndex) => {
@@ -484,32 +250,32 @@ export function EditorPage() {
           selectedEventTypeForPlacement={selectedEventTypeForPlacement}
           onSelectEventType={(eventType: EventType | null) => dispatch(setSelectedEventTypeForPlacement(eventType))}
           onUpdateObject={painter.handleUpdateObject}
-          spawnPoint={currentMapEntryPoint}
-          temporaryEntryPoint={currentMapTemporaryEntryPoint}
+          spawnPoint={preview.mapEntryPoint}
+          temporaryEntryPoint={preview.mapTemporaryEntryPoint}
           onCellClick={painter.handlePaintCell}
           onCellMouseDown={painter.handleAreaSelectionStart}
           onCellHover={painter.handleCellHover}
           onCellMouseUp={painter.handleAreaSelectionEnd}
           onCellContextMenu={painter.handleCellContextMenu}
-          onPlayPause={handlePlayPause}
+          onPlayPause={preview.playPause}
           activeMapId={activeMapId}
           activeGroupId={activeGroupId}
         />
       </Box>
 
-      {gameRunning && canStartPreview && draftMap && playerSpriteDefinition && gameSpawnPoint && effectivePlayerConfig ? (
+      {preview.game ? (
         <GameOverlay
-          key={`${effectivePlayerConfig.spriteId}:${effectivePlayerConfig.mirrorMovements?.leftToRight ?? false}:${effectivePlayerConfig.mirrorMovements?.rightToLeft ?? false}`}
-          map={draftMap}
+          key={`${preview.game.playerConfig.spriteId}:${preview.game.playerConfig.mirrorMovements?.leftToRight ?? false}:${preview.game.playerConfig.mirrorMovements?.rightToLeft ?? false}`}
+          map={preview.game.map}
           events={events}
           tilesets={environmentTilesets}
           objectTypes={painter.objectTypes}
-          sprite={playerSpriteDefinition}
-          spriteImageSrc={playerSpriteDefinition.imageUrl}
-          spawnPoint={gameSpawnPoint}
-          playerConfig={effectivePlayerConfig}
-          paused={gamePaused}
-          onClose={() => { setGameRunning(false); setGamePaused(false) }}
+          sprite={preview.game.sprite}
+          spriteImageSrc={preview.game.sprite.imageUrl}
+          spawnPoint={preview.game.spawnPoint}
+          playerConfig={preview.game.playerConfig}
+          paused={preview.paused}
+          onClose={preview.stop}
         />
       ) : null}
 
@@ -522,125 +288,25 @@ export function EditorPage() {
         />
       ) : null}
 
-      <CreateMapDialog
-        open={createMapDialogOpen}
+      <EditorDialogs
+        dialogs={dialogs}
+        projects={projects}
+        activeProject={activeProject}
+        activeProjectId={activeProjectId}
         maps={maps}
-        mapGroups={mapGroups as MapGroup[]}
-        targetGroupId={createMapTargetGroupId}
-        onClose={() => { setCreateMapDialogOpen(false); setCreateMapTargetGroupId(null) }}
-        onCreate={handleCreateMap}
-      />
-
-      <MapPropertiesDialog
-        open={mapPropertiesOpen}
-        map={draftMap}
-        onClose={() => setMapPropertiesOpen(false)}
-        onSave={handleSaveMapProperties}
-        onDelete={async () => handleRequestDeleteMap()}
-      />
-
-      <AppDialog
-        open={deleteMapConfirmOpen}
-        onClose={() => setDeleteMapConfirmOpen(false)}
-        title="Delete map?"
-        maxWidth="xs"
-        actions={
-          <>
-            <Button onClick={() => setDeleteMapConfirmOpen(false)} sx={dialogCancelButtonSx}>Cancel</Button>
-            <Button color="error" variant="contained" onClick={() => void handleDeleteMap()} sx={dialogPrimaryButtonSx}>
-              Delete map
-            </Button>
-          </>
-        }
-      >
-        <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.5 }}>
-          Delete "{draftMap?.name ?? 'this map'}"? This cannot be undone.
-        </Typography>
-      </AppDialog>
-
-      <CreateGroupDialog
-        open={createGroupDialogOpen}
-        mapGroups={mapGroups as MapGroup[]}
-        onClose={() => setCreateGroupDialogOpen(false)}
-        onCreate={handleCreateGroup}
-      />
-
-      <TilesetImportDialog
-        open={assetImportOpen && !editingTileset}
-        projectId={activeProject?.id ?? 0}
-        projectName={activeProject?.name ?? ''}
-        availableTilesets={tilesets}
-        editingTileset={null}
-        onClose={() => { setAssetImportOpen(false); setEditingTileset(null) }}
-        onImported={handleImportedTileset}
-      />
-
-      <EditTilesetDialog
-        open={assetImportOpen && Boolean(editingTileset)}
-        projectId={activeProject?.id ?? 0}
-        tileset={editingTileset}
-        onClose={() => { setAssetImportOpen(false); setEditingTileset(null) }}
-      />
-
-      <CreateTilesetDialog
-        open={createTilesetOpen}
-        onClose={() => setCreateTilesetOpen(false)}
-        onCreate={handleCreateEditorTileset}
-      />
-
-      <ImportSpriteDialog
-        open={spriteImportOpen}
-        projectId={activeProject?.id ?? 0}
-        projectName={activeProject?.name ?? ''}
-        editingSprite={editingSprite}
-        onClose={() => { setSpriteImportOpen(false); setEditingSprite(null) }}
-        onImported={handleImportedSprite}
-      />
-
-      <AssetChooserDialog
-        open={Boolean(assetChooser)}
-        assetType={assetChooser?.assetType ?? null}
+        mapGroups={mapGroups}
+        draftMap={draftMap}
+        tilesets={tilesets}
         environmentTilesets={environmentTilesets}
         sprites={sprites}
         activeTilesetId={activeTilesetId}
-        onClose={() => setAssetChooser(null)}
-        onEditTileset={(asset) => { setEditingTileset(asset); setAssetImportOpen(true) }}
-        onEditSprite={(asset) => { setEditingSprite(asset); setSpriteImportOpen(true) }}
-      />
-
-      <CreateProjectDialog
-        open={createProjectDialogOpen}
-        isCreating={isCreatingProject}
-        onClose={() => setCreateProjectDialogOpen(false)}
-        onCreate={handleCreateProject}
-      />
-
-      <LoadProjectDialog
-        open={loadProjectDialogOpen}
-        projects={projects}
-        activeProjectId={activeProjectId}
-        onClose={() => setLoadProjectDialogOpen(false)}
-        onLoad={(projectId, projectName) => {
-          dispatch(setActiveProjectId(projectId))
-          dispatch(recordRecentProject({ id: projectId, name: projectName }))
-          navigate('/dashboard', { replace: true })
+        playerConfig={effectivePlayerConfig}
+        saveMap={saveMap}
+        onMapDeleted={() => setDraftMap(null)}
+        onPlayerConfigSaved={(config) => {
+          setSavedPlayerConfig(config)
+          preview.stop()
         }}
-      />
-
-      <ProjectPropertiesDialog
-        open={projectPropertiesOpen}
-        activeProject={activeProject}
-        maps={maps}
-        onClose={() => setProjectPropertiesOpen(false)}
-        onSave={handleSaveProjectProperties}
-      />
-
-      <ConfigurePlayerDialog
-        open={playerConfigOpen}
-        sprites={sprites}
-        currentConfig={effectivePlayerConfig}
-        onClose={() => setPlayerConfigOpen(false)}
-        onSave={(config) => void handleSavePlayerConfig(config)}
       />
     </>
   )
