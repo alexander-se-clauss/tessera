@@ -1,6 +1,7 @@
 import type { PlayerConfig } from '../../model/types'
 
 export const speedLimits = { min: 0.1, max: 20 }
+/** The same limits as `CollisionBoxRequest` in the backend. */
 const maxPixels = 256
 const defaultWidth = 12
 const defaultHeight = 10
@@ -52,8 +53,8 @@ export function formToConfig(form: PlayerConfigForm, spriteId: number) {
     collisionBox: {
       width: pixels(form.collisionWidth, defaultWidth, 1),
       height: pixels(form.collisionHeight, defaultHeight, 1),
-      offsetX: pixels(form.collisionOffsetX, 0, -maxPixels),
-      offsetY: pixels(form.collisionOffsetY, 0, -maxPixels),
+      offsetX: pixels(form.collisionOffsetX, 0, 0),
+      offsetY: pixels(form.collisionOffsetY, 0, 0),
     },
     mirrorMovements: { leftToRight: form.mirrorLeftToRight, rightToLeft: form.mirrorRightToLeft },
   } satisfies PlayerConfig
