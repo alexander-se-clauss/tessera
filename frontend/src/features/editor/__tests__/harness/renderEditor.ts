@@ -16,8 +16,8 @@ import { createMockApi, TEST_TOKEN, TEST_USER, type MockApi } from './mockApi'
 
 export const AUTOSAVE_DELAY = 800
 
-/** Long enough for loading, the save after opening a map (TESS-56) and the refetch after that save. */
-const IDLE_TIME = 3000
+/** Long enough for loading and for an autosave that should not happen. */
+const IDLE_TIME = 1000
 const TIME_STEP = 10
 const PALETTE_TILE_SELECTOR = 'canvas[width="42"]'
 
@@ -26,8 +26,6 @@ type RenderEditorOptions = {
   data?: (data: EditorData) => void
   /** Configures delays and errors before the editor loads. */
   api?: (api: MockApi) => void
-  /** Returns right after the map is shown, before the save after opening it (TESS-56). */
-  stopAfterLoad?: boolean
   /** Start of a console error that a known bug causes. The test fails if the error does not appear. */
   knownError?: string
 }
@@ -48,9 +46,9 @@ export function createTestStore() {
 
 /**
  * Opens the app on the editor with a project loaded. Uses fake timers, and cleans up when the test ends.
- * Unless `stopAfterLoad` is set, the editor is idle afterwards and `api.calls` is empty.
+ * The editor is idle afterwards. Requests from loading are not in `api.calls`.
  */
-export async function renderEditor({ data: changeData, api: configureApi, stopAfterLoad = false, knownError }: RenderEditorOptions = {}) {
+export async function renderEditor({ data: changeData, api: configureApi, knownError }: RenderEditorOptions = {}) {
   vi.useFakeTimers()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const consoleError = vi.spyOn(console, 'error')
@@ -93,12 +91,9 @@ export async function renderEditor({ data: changeData, api: configureApi, stopAf
   })
 
   const editor = createEditorDriver(container)
-  if (stopAfterLoad) {
-    await editor.wait(200)
-  } else {
-    await editor.wait(IDLE_TIME)
-    api.calls.length = 0
-  }
+  await editor.wait(IDLE_TIME)
+  expect(api.calls.filter((call) => call.method !== 'GET'), 'changes without an edit').toEqual([])
+  api.calls.length = 0
   return { api, store, editor }
 }
 

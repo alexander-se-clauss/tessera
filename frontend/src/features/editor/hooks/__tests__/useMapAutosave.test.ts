@@ -106,6 +106,26 @@ describe('useMapAutosave', () => {
     expect(api.saves(VILLAGE_ID)).toHaveLength(1)
   })
 
+  it('sends nothing on flush or unmount without an unsaved edit', async () => {
+    const { api, edit, flushDraft, unmount, wait } = await renderAutosave()
+    await flushDraft()
+    expect(api.saves(VILLAGE_ID)).toEqual([])
+    await edit({ name: 'A' })
+    await wait(3000)
+    await flushDraft()
+    await unmount()
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+  })
+
+  it('sends an edit again on flush when saving it failed', async () => {
+    const { api, edit, flushDraft, wait } = await renderAutosave()
+    api.when('PUT /api/maps/1', { status: 500 })
+    await edit({ name: 'A' })
+    await wait(AUTOSAVE_DELAY)
+    await flushDraft()
+    expect(api.saves(VILLAGE_ID)).toHaveLength(2)
+  })
+
   it('saves a pending edit on unmount', async () => {
     const { api, edit, unmount } = await renderAutosave()
     await edit({ name: 'A' })

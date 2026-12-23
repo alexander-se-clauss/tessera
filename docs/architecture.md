@@ -229,9 +229,9 @@ getMap response ──▶ draftMap ◀── paint, erase, place object
 2. Tiles, objects and the map spawn point are changed in `draftMap` only.
 3. Each change restarts an 800 ms timer. Then the whole map is sent, including all layers and objects.
 4. `MapService.updateMap` validates the map and replaces the stored version.
-5. The refetch returns a new `updatedAt`, which replaces `draftMap` and triggers one more save without changes. That save does not change `updatedAt`, so the cycle ends.
+5. The refetch returns a new `updatedAt`, which replaces `draftMap`.
 
-Opening a map also triggers one save without changes.
+Only a draft with unsaved changes is sent. `useMapAutosave` remembers the version that was loaded or sent last. Every edit creates a new object, so comparing the two is enough.
 
 Not everything goes through the draft:
 
