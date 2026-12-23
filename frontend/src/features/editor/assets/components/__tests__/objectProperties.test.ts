@@ -85,3 +85,21 @@ describe('TESS-154: properties without a control', () => {
     expect(inspector.updated()).toMatchObject(legacy)
   })
 })
+
+describe('TESS-28: interaction "Trigger"', () => {
+  it('shows a saved trigger and changes its ID', async () => {
+    const inspector = await renderObjectInspector({ properties: { interaction: { type: 'trigger', triggerId: 'x' } } })
+    expect(inspector.value('Interaction', 'Type')).toBe('trigger')
+    expect(await inspector.options('Interaction', 'Type')).toContain('Trigger')
+    expect(inspector.value('Interaction', 'Fire trigger ID')).toBe('x')
+    await inspector.type('Interaction', 'Fire trigger ID', 'gate')
+    expect(inspector.updated().interaction).toEqual({ type: 'trigger', triggerId: 'gate' })
+  })
+
+  it('can be chosen for any object', async () => {
+    const inspector = await renderObjectInspector()
+    await inspector.choose('Interaction', 'Type', 'Trigger')
+    expect(inspector.updated().interaction).toEqual({ type: 'trigger', triggerId: '' })
+    expect(inspector.fields('Interaction')).toEqual(['Type', 'Fire trigger ID'])
+  })
+})

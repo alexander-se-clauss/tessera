@@ -27,10 +27,10 @@ const composedTileset = (overrides: Parameters<typeof makeTileset>[3] = {}) => m
 describe('door', () => {
   it('is only offered as a type if the object already is a door', async () => {
     const door = await renderDoor()
-    expect(await door.options(DOOR, 'Type')).toEqual(['None', 'Collect', 'Talk', 'Toggle state', 'Door (legacy)'])
+    expect(await door.options(DOOR, 'Type')).toEqual(['None', 'Collect', 'Talk', 'Toggle state', 'Trigger', 'Door (legacy)'])
     await door.choose(DOOR, 'Type', 'Talk')
     expect(door.updated().interaction).toEqual({ type: 'talk' })
-    expect(await door.options(DOOR, 'Type')).toEqual(['None', 'Collect', 'Talk', 'Toggle state'])
+    expect(await door.options(DOOR, 'Type')).toEqual(['None', 'Collect', 'Talk', 'Toggle state', 'Trigger'])
   })
 
   it('keeps the door properties when the type changes', async () => {
