@@ -132,6 +132,7 @@ export class GameEngine {
 
   resume(): void {
     if (!this.running) return
+    this.input.discardPressed()
     this.paused = false
     this.lastTimestamp = performance.now()
   }
@@ -156,9 +157,11 @@ export class GameEngine {
   }
 
   private update(dt: number): void {
+    const menuWasOpen = this.menuOpen
     if (this.input.isMenuPressed()) {
       this.menuOpen = !this.menuOpen
     }
+    if (menuWasOpen || this.menuOpen) this.input.discardPressed()
 
     if (this.activeTransition) {
       this.animatedTileTracker.update(dt * 1000)
