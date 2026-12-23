@@ -153,6 +153,26 @@ describe('Objects tab', () => {
     expect(app.editor.property('Name')).toBe('Crate')
   })
 
+  it('TESS-62: does not convert a tile on another map when the map is switched before its type is created', async () => {
+    const tile = { x: 2, y: 0, tilesetId: PROPS_ID, tileIndex: TILE_WITHOUT_OBJECT_TYPE }
+    const app = await openTab('Objects', {
+      data: (data) => {
+        for (const map of data.maps) map.layers.find((layer) => layer.type === 'object')!.tiles = [{ ...tile }]
+      },
+      api: (api) => api.when('POST /api/projects/1/object-types', { delay: 500 }),
+    })
+    await app.editor.selectTool('Select')
+    await app.editor.press([2, 0])
+    await app.editor.clickText('Forest')
+    await app.editor.wait(5000)
+
+    expect(app.api.requests('POST /api/projects/1/object-types')).toHaveLength(1)
+    expect(app.api.saves(FOREST_ID)).toHaveLength(0)
+    expect(tilesOf(app.api.storedMap(FOREST_ID), 'object')).toEqual([`2,0:${PROPS_ID}/${TILE_WITHOUT_OBJECT_TYPE}`])
+    expect(app.api.storedMap(FOREST_ID).objects).toEqual([])
+    expect(describeObjects(app.api.storedMap(VILLAGE_ID).objects)).toEqual(VILLAGE_OBJECTS)
+  })
+
   it('erases an object with the eraser', async () => {
     const app = await openTab('Objects')
     await app.editor.selectTool('Eraser')
