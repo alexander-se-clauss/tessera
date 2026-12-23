@@ -328,7 +328,7 @@ describe('thumbnails', () => {
     expect([thumbnail.width, thumbnail.height]).toEqual([96, 77])
     expect(canvas.drawnOn(thumbnail)).toEqual([
       { image: '/assets/10.png', source: [0, 0, 16, 16], target: [0, 0, 10, 10] },
-      { image: '/assets/10.png', source: [16, 16, 16, 16], target: [10, 0, 10, 10] },
+      { image: '/assets/10.png', source: [16, 16, 16, 16], target: [10, 0, 9, 10] },
       { image: '/assets/10.png', source: [48, 0, 16, 16], target: [86, 67, 10, 10] },
     ])
   })
@@ -341,11 +341,9 @@ describe('thumbnails', () => {
     ])
   })
 
-  it('TESS-128: leaves gaps between tiles for some map sizes', async () => {
+  it('draws tiles without gaps when the scale is not a whole number', async () => {
     const { editor, canvas } = await showThumbnail([18, 16], [[1, 0, 0], [2, 0, 0]], { composed: true })
-
-    // The first tile ends at 10, the second one starts at 11.
-    expect(canvas.drawnOn(editor.thumbnail('Village')).map((call) => call.target)).toEqual([[5, 0, 5, 5], [11, 0, 5, 5]])
+    expect(canvas.drawnOn(editor.thumbnail('Village')).map((call) => call.target)).toEqual([[5, 0, 6, 5], [11, 0, 5, 5]])
   })
 
   it('TESS-129: draws an outdated version when its image arrives last', async () => {

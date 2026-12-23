@@ -44,13 +44,18 @@ export async function drawMapThumbnail(canvas: HTMLCanvasElement, layers: MapLay
   const images = new Map(await Promise.all(urls.map(async (url) => [url, await loadImage(url)] as const)))
 
   clear()
-  const tileSize = Math.max(1, Math.round(scale))
+  // A tile ends where the next one starts. Otherwise rounding would leave gaps between tiles.
+  const spanOf = (position: number) => {
+    const start = Math.round(position * scale)
+    return { start, size: Math.max(1, Math.round((position + 1) * scale) - start) }
+  }
   for (const { tile, source } of tiles) {
     const image = images.get(source.imageUrl)
     if (!image || !image.complete || image.naturalWidth === 0) continue
     const section = sectionOf(source, image)
     if (!section) continue
-    ctx.drawImage(image, section.x, section.y, section.width, section.height, Math.round(tile.x * scale), Math.round(tile.y * scale), tileSize, tileSize)
+    const [x, y] = [spanOf(tile.x), spanOf(tile.y)]
+    ctx.drawImage(image, section.x, section.y, section.width, section.height, x.start, y.start, x.size, y.size)
   }
 }
 
