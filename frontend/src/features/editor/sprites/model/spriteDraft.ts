@@ -127,8 +127,11 @@ export function uploadProblems(fields: Fields, imageSize: ImageSize, imageCharac
   return problems
 }
 
-export function canUpload({ spriteName, baseFrameWidth, baseFrameHeight }: Fields, hasImage: boolean) {
-  return spriteName.trim() !== '' && baseFrameWidth > 0 && baseFrameHeight > 0 && hasImage
+/** Why the upload step is not complete, or null if it is. */
+export function uploadBlocker({ spriteName }: Fields, hasImage: boolean, problems: UploadProblems) {
+  if (Object.keys(problems).length > 0) return 'Correct the marked values.'
+  if (!spriteName.trim()) return 'Enter a sprite name.'
+  return hasImage ? null : 'Choose a PNG.'
 }
 
 /** Numbers of the frames that show nothing, because no part of them lies on the image. */
@@ -139,27 +142,27 @@ function framesOutside(frames: SpriteFrame[], { baseFrameWidth, baseFrameHeight 
   })
 }
 
+/** Problems of each state by its ID, and the first reason why the states step is not complete. */
 export function validateStates(states: SpriteState[], frameSize: Omit<Fields, 'spriteName'>, imageSize: ImageSize) {
   const validationErrors = new Map<string, string>()
   const names = new Set<string>()
   for (const state of states) {
     if (!state.name.trim()) { validationErrors.set(state.id, 'Name is empty'); continue }
-    if (names.has(state.name)) { validationErrors.set(state.id, 'Duplicate name') } else { names.add(state.name) }
-    if (state.frames.length === 0) { validationErrors.set(state.id, (validationErrors.get(state.id) ?? '') + ' No frames') }
+    const errors: string[] = []
+    if (names.has(state.name)) errors.push('Duplicate name')
+    names.add(state.name)
+    if (state.frames.length === 0) errors.push('No frames')
     const outside = framesOutside(state.frames, frameSize, imageSize)
-    if (outside.length > 0 && !validationErrors.has(state.id)) {
-      validationErrors.set(state.id, outside.length === 1
-        ? `Frame ${outside[0]} is outside the image`
-        : `Frames ${outside.join(', ')} are outside the image`)
-    }
+    if (outside.length === 1) errors.push(`Frame ${outside[0]} is outside the image`)
+    if (outside.length > 1) errors.push(`Frames ${outside.join(', ')} are outside the image`)
+    if (errors.length > 0) validationErrors.set(state.id, errors.join(', '))
   }
-  const idleState = states.find((s) => s.name === 'idle')
-  const canAdvanceStep2 =
-    idleState !== undefined && idleState.frames.length > 0 &&
-    states.every((s) => s.frames.length > 0 && s.name.trim() !== '') &&
-    validationErrors.size === 0
+  const invalid = states.find((state) => validationErrors.has(state.id))
+  let blocker: string | null = null
+  if (!names.has('idle')) blocker = 'A state named "idle" is required.'
+  else if (invalid) blocker = `${invalid.name.trim() || 'State without a name'}: ${validationErrors.get(invalid.id)}`
 
-  return { validationErrors, canAdvanceStep2 }
+  return { validationErrors, blocker }
 }
 
 export function spriteRequest(draft: Draft, imageUrl: string, size: ImageSize): TilesetRequest {

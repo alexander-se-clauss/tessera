@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { SpriteState } from '../../types/sprite'
-import { canUpload, initialDraft, spriteDraftReducer as reduce, spriteRequest, validateStates } from '../spriteDraft'
+import { initialDraft, spriteDraftReducer as reduce, spriteRequest, uploadBlocker, validateStates } from '../spriteDraft'
 
 const frame = { col: 0, row: 1, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 80 }
 const idle = { id: 'a', name: 'idle', tag: 'idle' as const, frames: [frame] }
@@ -50,17 +50,23 @@ it('deduplicates and removes blocked colors', () => {
   expect(reduce(added, { type: 'removeColor', color })).toEqual(loaded)
 })
 
-it('requires an image, name, positive dimensions and populated unique states including idle', () => {
-  expect(canUpload(loaded, true)).toBe(true)
-  expect(canUpload(loaded, false)).toBe(false)
-  expect(canUpload({ ...loaded, spriteName: ' ' }, true)).toBe(false)
-  expect(canUpload({ ...loaded, baseFrameHeight: 0 }, true)).toBe(false)
-  expect(validate([idle, walk]).canAdvanceStep2).toBe(true)
-  expect(validate([walk]).canAdvanceStep2).toBe(false)
+it('names what is missing in the upload step', () => {
+  expect(uploadBlocker(loaded, true, {})).toBeNull()
+  expect(uploadBlocker(loaded, false, {})).toBe('Choose a PNG.')
+  expect(uploadBlocker({ ...loaded, spriteName: ' ' }, false, {})).toBe('Enter a sprite name.')
+  expect(uploadBlocker(loaded, true, { image: 'Too large' })).toBe('Correct the marked values.')
+})
+
+it('requires populated unique states including idle, and names the first problem', () => {
+  expect(validate([idle, walk]).blocker).toBeNull()
+  expect(validate([walk]).blocker).toBe('A state named "idle" is required.')
+  expect(validate([{ ...idle, frames: [] }, walk]).blocker).toBe('idle: No frames')
   const result = validate([idle, { ...walk, name: 'idle', frames: [] }])
-  expect(result.canAdvanceStep2).toBe(false)
-  expect(result.validationErrors.get('b')).toBe('Duplicate name No frames')
-  expect(validate([{ ...idle, name: ' ' }]).validationErrors.get('a')).toBe('Name is empty')
+  expect(result.blocker).toBe('idle: Duplicate name, No frames')
+  expect(result.validationErrors.get('b')).toBe('Duplicate name, No frames')
+  const unnamed = validate([idle, { ...walk, name: ' ' }])
+  expect(unnamed.validationErrors.get('b')).toBe('Name is empty')
+  expect(unnamed.blocker).toBe('State without a name: Name is empty')
 })
 
 it('builds a character request with whole columns and at least one row', () => {
@@ -82,7 +88,7 @@ it.each([
   const placed = { ...frame, row: 0, pixelW: 10, pixelH: 20, ...position }
   const result = validate([{ ...idle, frames: [{ ...frame, row: 0 }, placed] }], { width: 40, height: 30 })
   expect(result.validationErrors.get('a')).toBe(message)
-  expect(result.canAdvanceStep2).toBe(message === undefined)
+  expect(result.blocker).toBe(message ? `idle: ${message}` : null)
 })
 
 it('names all frames outside the image', () => {

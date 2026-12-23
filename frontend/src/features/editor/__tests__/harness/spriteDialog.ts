@@ -133,7 +133,11 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
     },
     error: () => dialog().querySelector('[role="alert"]')?.textContent ?? null,
 
+    /** The reason beside "Next" why it is disabled. */
+    blocker: () => dialog().querySelector('[role="status"]')?.textContent ?? null,
+
     // States
+    stateMessage: (name: string) => stateRow(name).querySelector('span.MuiTypography-root')?.textContent ?? null,
     /** Name and number of frames of each state, e.g. "idle 2f". */
     states: () => stateRows().map((row) => [...row.querySelectorAll('p')].map((text) => text.textContent).join(' ')),
     activeState: () => caption('State preview').parentElement!.previousElementSibling!.textContent,
