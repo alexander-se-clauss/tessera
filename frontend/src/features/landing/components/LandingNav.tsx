@@ -6,6 +6,8 @@ const navLinkSx = {
   fontSize: '11px',
   color: auth.text.muted,
   padding: '4px 10px',
+  textDecoration: 'none',
+  '&:focus-visible': { outline: `2px solid ${auth.accent}`, outlineOffset: 4 },
   cursor: 'pointer',
   transition: 'color 120ms ease',
   '&:hover': {
@@ -71,9 +73,7 @@ export function LandingNav() {
         TileCraft
       </Typography>
 
-      <Box component="span" sx={navLinkSx}>Features</Box>
-      <Box component="span" sx={navLinkSx}>Docs</Box>
-      <Box component="span" sx={navLinkSx}>Changelog</Box>
+      <Box component="a" href="#features" sx={navLinkSx}>Features</Box>
 
       <Box sx={{ flex: 1 }} />
 
