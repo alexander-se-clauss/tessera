@@ -2,6 +2,7 @@ package tessera.tile.backend.security;
 
 import tessera.tile.backend.auth.UserAccount;
 import tessera.tile.backend.auth.UserAccountRepository;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
@@ -51,6 +52,8 @@ public class SecurityConfig {
                 .authenticationProvider(authenticationProvider)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(authorize -> authorize
+                        // The request was already checked. Without this, its error would be reported as 401.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
                         .requestMatchers("/assets/**").permitAll()
                         .requestMatchers("/actuator/health").permitAll()

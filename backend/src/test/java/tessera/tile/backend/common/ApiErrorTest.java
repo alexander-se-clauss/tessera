@@ -1,0 +1,233 @@
+package tessera.tile.backend.common;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublishers;
+import java.net.http.HttpResponse;
+import java.net.http.HttpResponse.BodyHandlers;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.server.ResponseStatusException;
+import tessera.tile.backend.auth.AuthController;
+import tessera.tile.backend.auth.AuthService;
+import tessera.tile.backend.auth.UserAccountRepository;
+import tessera.tile.backend.editor.AssetImportService;
+import tessera.tile.backend.editor.EditorController;
+import tessera.tile.backend.editor.MapEventService;
+import tessera.tile.backend.editor.MapGroupService;
+import tessera.tile.backend.editor.MapService;
+import tessera.tile.backend.editor.ObjectTypeService;
+import tessera.tile.backend.editor.ProjectService;
+import tessera.tile.backend.editor.TilesetService;
+import tessera.tile.backend.security.JwtAuthenticationFilter;
+import tessera.tile.backend.security.JwtService;
+import tessera.tile.backend.security.SecurityConfig;
+
+/** Sends requests over a real port, because MockMvc does not forward errors to {@code /error}. */
+@ExtendWith(OutputCaptureExtension.class)
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = {
+        "app.jwt.secret=only-for-tests-only-for-tests-only-for-tests",
+        "spring.autoconfigure.exclude="
+                + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
+                + "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration"
+})
+class ApiErrorTest {
+    private static final String TILE = "{\"clientId\":\"a\",\"sourceX\":16,\"sourceY\":0,\"width\":16,\"height\":16}";
+
+    @Configuration
+    @EnableAutoConfiguration
+    @Import({ApiExceptionHandler.class, SecurityConfig.class, JwtAuthenticationFilter.class, JwtService.class,
+            AuthController.class, EditorController.class})
+    static class TestApplication {
+    }
+
+    @Value("${local.server.port}") private int port;
+    @Autowired private JwtService jwtService;
+    @MockitoBean private UserAccountRepository userAccountRepository;
+    @MockitoBean private AuthService authService;
+    @MockitoBean private ProjectService projectService;
+    @MockitoBean private MapService mapService;
+    @MockitoBean private MapGroupService mapGroupService;
+    @MockitoBean private MapEventService mapEventService;
+    @MockitoBean private ObjectTypeService objectTypeService;
+    @MockitoBean private TilesetService tilesetService;
+    @MockitoBean private AssetImportService assetImportService;
+
+    @Test
+    void returnsConflictWithItsMessage() throws Exception {
+        when(mapGroupService.createMapGroup(anyLong(), anyString(), any()))
+                .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Only one overworld is allowed."));
+
+        var response = send(authorized("/api/projects/1/map-groups")
+                .header("Content-Type", "application/json")
+                .POST(BodyPublishers.ofString("{\"name\":\"World\",\"type\":\"overworld\",\"isOverworld\":true,\"minCols\":1,\"minRows\":1}")));
+
+        assertError(response, 409, "Only one overworld is allowed.");
+    }
+
+    @Test
+    void returnsNotFoundForUnknownPaths() throws Exception {
+        var response = send(authorized("/api/unknown").GET());
+
+        assertThat(response.statusCode()).isEqualTo(404);
+        assertThat(response.body()).startsWith("{\"message\":\"");
+    }
+
+    @Test
+    void keepsTheStatusOfOtherRequestErrors() throws Exception {
+        assertThat(send(authorized("/api/maps/abc").GET()).statusCode()).isEqualTo(400);
+        assertThat(send(authorized("/api/projects").DELETE()).statusCode()).isEqualTo(405);
+        assertThat(send(authorized("/api/map-groups/1/neighbors").GET()).statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void hidesAndLogsUnexpectedErrors(CapturedOutput output) throws Exception {
+        when(mapService.getMap(anyLong(), anyString())).thenThrow(new IllegalStateException("internal detail"));
+
+        var response = send(authorized("/api/maps/1").GET());
+
+        assertError(response, 500, "An unexpected error occurred.");
+        assertThat(output.getAll()).contains("internal detail");
+    }
+
+    @Test
+    void keepsValidationAndMalformedBodyMessages() throws Exception {
+        var malformed = send(authorized("/api/projects")
+                .header("Content-Type", "application/json").POST(BodyPublishers.ofString("{")));
+        assertError(malformed, 400, "Malformed request body.");
+
+        var invalid = send(authorized("/api/projects")
+                .header("Content-Type", "application/json").POST(BodyPublishers.ofString("{\"name\":\"\"}")));
+        assertThat(invalid.statusCode()).isEqualTo(400);
+        assertThat(invalid.body()).startsWith("{\"message\":\"");
+        verifyNoInteractions(projectService);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "POST, /api/tilesets/1/tiles, tiles",
+            "PUT, /api/tilesets/1/tiles/0/0, tile",
+            "POST, /api/tilesets/1/groups/g/tiles, tile"
+    })
+    void rejectsMalformedTileJson(String method, String path, String field) throws Exception {
+        for (String json : List.of("{", "null", "[null]", "")) {
+            assertError(send(multipart(method, path, field, json)), 400, "Malformed request body.");
+        }
+        verifyNoInteractions(tilesetService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"[", "{}", "null", "[null]"})
+    void rejectsMalformedGroupJson(String json) throws Exception {
+        var response = send(authorized("/api/tilesets/1/groups")
+                .header("Content-Type", "application/json").PUT(BodyPublishers.ofString(json)));
+
+        assertError(response, 400, "Malformed request body.");
+        verifyNoInteractions(tilesetService);
+    }
+
+    @Test
+    void acceptsValidTileAndGroupJson() throws Exception {
+        assertThat(send(multipart("POST", "/api/tilesets/1/tiles", "tiles", "[" + TILE + "]")).statusCode())
+                .isEqualTo(200);
+        assertThat(send(multipart("PUT", "/api/tilesets/1/tiles/2/3", "tile", TILE)).statusCode()).isEqualTo(200);
+        assertThat(send(multipart("POST", "/api/tilesets/1/groups/g/tiles", "tile", TILE)).statusCode())
+                .isEqualTo(200);
+        assertThat(send(authorized("/api/tilesets/1/groups").header("Content-Type", "application/json")
+                .PUT(BodyPublishers.ofString("[{\"id\":\"g\"}]"))).statusCode()).isEqualTo(200);
+
+        verify(tilesetService).addTiles(
+                eq(1L), eq("alex"), any(), argThat(tiles -> tiles.size() == 1 && tiles.get(0).sourceX() == 16));
+        verify(tilesetService).restitchTile(
+                eq(1L), eq(2), eq(3), eq("alex"), any(), argThat(tile -> tile.sourceX() == 16));
+        verify(tilesetService).assignTileToTilesetGroup(
+                eq(1L), eq("g"), eq("alex"), any(), argThat(tile -> tile.sourceX() == 16));
+        verify(tilesetService).updateTilesetGroups(1L, "alex", List.of(Map.of("id", "g")));
+    }
+
+    @Test
+    void stillRequiresAValidToken() throws Exception {
+        assertError(send(request("/api/projects").GET()), 401, "Unauthorized.");
+        assertError(send(request("/api/unknown").GET()), 401, "Unauthorized.");
+        assertError(send(request("/error").GET()), 401, "Unauthorized.");
+        assertError(send(request("/api/projects").header("Authorization", "Bearer invalid").GET()),
+                401, "Unauthorized.");
+        verifyNoInteractions(projectService);
+    }
+
+    @Test
+    void returnsUnauthorizedForWrongLoginData() throws Exception {
+        when(authService.login(any())).thenThrow(new BadCredentialsException("Bad credentials"));
+
+        var response = send(request("/api/auth/login").header("Content-Type", "application/json")
+                .POST(BodyPublishers.ofString("{\"username\":\"alex\",\"password\":\"wrong-password\"}")));
+
+        assertError(response, 401, "Unauthorized.");
+    }
+
+    private static void assertError(HttpResponse<String> response, int status, String message) {
+        assertThat(response.statusCode()).isEqualTo(status);
+        assertThat(response.body()).isEqualTo("{\"message\":\"" + message + "\"}");
+    }
+
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path));
+    }
+
+    private HttpRequest.Builder authorized(String path) {
+        return request(path).header("Authorization", "Bearer " + jwtService.generateToken("alex", "USER"));
+    }
+
+    private HttpRequest.Builder multipart(String method, String path, String field, String json) {
+        String body = """
+                --part\r
+                Content-Disposition: form-data; name="sourceImage"; filename="a.png"\r
+                Content-Type: image/png\r
+                \r
+                png\r
+                --part\r
+                Content-Disposition: form-data; name="%s"\r
+                \r
+                %s\r
+                --part--\r
+                """.formatted(field, json);
+        return authorized(path)
+                .header("Content-Type", "multipart/form-data; boundary=part")
+                .method(method, BodyPublishers.ofString(body));
+    }
+
+    private static HttpResponse<String> send(HttpRequest.Builder request) throws IOException, InterruptedException {
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            return client.send(request.build(), BodyHandlers.ofString());
+        }
+    }
+}

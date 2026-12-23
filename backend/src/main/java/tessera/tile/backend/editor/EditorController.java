@@ -29,6 +29,7 @@ import jakarta.validation.Valid;
 import java.security.Principal;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -48,6 +49,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api")
 public class EditorController {
     private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().findAndAddModules().build();
+    private static final TypeReference<TileRegionRequest> TILE_REGION = new TypeReference<>() {};
     private static final TypeReference<List<TileRegionRequest>> TILE_REGION_LIST = new TypeReference<>() {};
     private static final TypeReference<List<Map<String, Object>>> GROUP_LIST = new TypeReference<>() {};
 
@@ -221,8 +223,8 @@ public class EditorController {
             Principal principal,
             @RequestParam("sourceImage") MultipartFile sourceImage,
             @RequestParam("tiles") String tiles
-    ) throws JsonProcessingException {
-        return tilesetService.addTiles(tilesetId, principal.getName(), sourceImage, OBJECT_MAPPER.readValue(tiles, TILE_REGION_LIST));
+    ) {
+        return tilesetService.addTiles(tilesetId, principal.getName(), sourceImage, parseJson(tiles, TILE_REGION_LIST));
     }
 
     @DeleteMapping("/tilesets/{tilesetId}/tiles/{col}/{row}")
@@ -238,13 +240,13 @@ public class EditorController {
             Principal principal,
             @RequestParam("sourceImage") MultipartFile sourceImage,
             @RequestParam("tile") String tile
-    ) throws JsonProcessingException {
-        return tilesetService.restitchTile(tilesetId, col, row, principal.getName(), sourceImage, OBJECT_MAPPER.readValue(tile, TileRegionRequest.class));
+    ) {
+        return tilesetService.restitchTile(tilesetId, col, row, principal.getName(), sourceImage, parseJson(tile, TILE_REGION));
     }
 
     @PutMapping("/tilesets/{tilesetId}/groups")
-    public TilesetResponse updateTilesetGroups(@PathVariable Long tilesetId, Principal principal, @RequestBody String body) throws JsonProcessingException {
-        return tilesetService.updateTilesetGroups(tilesetId, principal.getName(), OBJECT_MAPPER.readValue(body, GROUP_LIST));
+    public TilesetResponse updateTilesetGroups(@PathVariable Long tilesetId, Principal principal, @RequestBody String body) {
+        return tilesetService.updateTilesetGroups(tilesetId, principal.getName(), parseJson(body, GROUP_LIST));
     }
 
     @PostMapping("/tilesets/{tilesetId}/groups")
@@ -270,8 +272,8 @@ public class EditorController {
             Principal principal,
             @RequestParam("sourceImage") MultipartFile sourceImage,
             @RequestParam("tile") String tile
-    ) throws JsonProcessingException {
-        return tilesetService.assignTileToTilesetGroup(tilesetId, groupId, principal.getName(), sourceImage, OBJECT_MAPPER.readValue(tile, TileRegionRequest.class));
+    ) {
+        return tilesetService.assignTileToTilesetGroup(tilesetId, groupId, principal.getName(), sourceImage, parseJson(tile, TILE_REGION));
     }
 
     @DeleteMapping("/tilesets/{tilesetId}/groups/{groupId}/tiles/{col}/{row}")
@@ -386,5 +388,19 @@ public class EditorController {
             @Valid @RequestBody SaveTilesetRequest request
     ) {
         return assetImportService.saveImportAsTileset(importId, principal.getName(), request);
+    }
+
+    /** Reads JSON that Spring does not convert itself. {@code null} is rejected too, also inside a list. */
+    private static <T> T parseJson(String json, TypeReference<T> type) {
+        T value;
+        try {
+            value = OBJECT_MAPPER.readValue(json, type);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalArgumentException("Malformed request body.", exception);
+        }
+        if (value == null || (value instanceof List<?> list && list.stream().anyMatch(Objects::isNull))) {
+            throw new IllegalArgumentException("Malformed request body.");
+        }
+        return value;
     }
 }
