@@ -43,6 +43,27 @@ async function openProject(changes: Partial<Project> = {}) {
 }
 
 describe('saving the entry point', () => {
+  it('validates cells against the selected map and still allows clearing', async () => {
+    const { editor, api } = await renderEditor({ data(data) {
+      Object.assign(data.maps.find(map => map.id === FOREST_ID)!, { width: 3, height: 2 })
+    } })
+    await editor.openMenu('Project', 'Project Properties…')
+    for (const [x, y, disabled] of [
+      ['-1', '0', true], ['0', '-1', true], ['1.5', '0', true], ['0', '1.5', true],
+      ['5', '0', true], ['0', '4', true], ['', '1', true], ['0', '0', false], ['4', '3', false],
+    ] as const) {
+      await editor.typeInto('X', x)
+      await editor.typeInto('Y', y)
+      expect(editor.isButtonDisabled('Save')).toBe(disabled)
+    }
+    await editor.chooseInDialog('Forest')
+    expect(editor.isButtonDisabled('Save')).toBe(true)
+    expect(editor.hasText('Enter a whole number from 0 to 2.')).toBe(true)
+    await editor.clickButton('Clear')
+    await editor.wait(500)
+    expect(api.requests('DELETE /api/projects/1/entry-point')).toHaveLength(1)
+  })
+
   it('sends only the entry point', async () => {
     const project = await openProject()
     await project.saveEntryPoint('3', '2', 'Forest')

@@ -27,6 +27,12 @@ export function ProjectPropertiesDialog({ open, error, activeProject, maps, onCl
     }
   }, [open, activeProject?.entryPoint])
 
+  const map = maps.find(candidate => candidate.id === entryPointMapId)
+  const x = Number(entryPointX)
+  const y = Number(entryPointY)
+  const validX = map && entryPointX !== '' && Number.isInteger(x) && x >= 0 && x < map.width
+  const validY = map && entryPointY !== '' && Number.isInteger(y) && y >= 0 && y < map.height
+
   return (
     <AppDialog
       open={open}
@@ -41,10 +47,10 @@ export function ProjectPropertiesDialog({ open, error, activeProject, maps, onCl
             <Button onClick={onClose} sx={dialogCancelButtonSx}>Cancel</Button>
             <Button
               variant="contained"
-              disabled={!entryPointMapId || entryPointX === '' || entryPointY === ''}
+              disabled={!validX || !validY}
               onClick={() => {
-                if (!entryPointMapId) return
-                void onSave({ mapId: entryPointMapId as number, x: Number(entryPointX), y: Number(entryPointY) })
+                if (!map || !validX || !validY) return
+                void onSave({ mapId: map.id, x, y })
               }}
               sx={dialogPrimaryButtonSx}
             >
@@ -68,8 +74,22 @@ export function ProjectPropertiesDialog({ open, error, activeProject, maps, onCl
         </Select>
       </FormControl>
       <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
-        <TextField label="X" size="small" type="number" fullWidth value={entryPointX} onChange={(e) => setEntryPointX(e.target.value)} slotProps={{ htmlInput: { min: 0 } }} />
-        <TextField label="Y" size="small" type="number" fullWidth value={entryPointY} onChange={(e) => setEntryPointY(e.target.value)} slotProps={{ htmlInput: { min: 0 } }} />
+        <TextField
+          label="X" size="small" type="number" fullWidth
+          value={entryPointX}
+          onChange={(e) => setEntryPointX(e.target.value)}
+          error={Boolean(map && !validX)}
+          helperText={map && !validX ? `Enter a whole number from 0 to ${map.width - 1}.` : undefined}
+          slotProps={{ htmlInput: { min: 0, max: map ? map.width - 1 : undefined, step: 1 } }}
+        />
+        <TextField
+          label="Y" size="small" type="number" fullWidth
+          value={entryPointY}
+          onChange={(e) => setEntryPointY(e.target.value)}
+          error={Boolean(map && !validY)}
+          helperText={map && !validY ? `Enter a whole number from 0 to ${map.height - 1}.` : undefined}
+          slotProps={{ htmlInput: { min: 0, max: map ? map.height - 1 : undefined, step: 1 } }}
+        />
       </Box>
       {activeProject?.entryPoint ? (
         <Typography sx={{ mt: 2, fontSize: 12, color: 'text.secondary' }}>
