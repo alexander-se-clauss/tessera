@@ -166,6 +166,67 @@ describe('placing maps', () => {
   })
 })
 
+describe('unplaced maps', () => {
+  const HINT = 'Select an empty cell to place a map.'
+  const REMOVE_VILLAGE = 'Remove "Village" from group'
+
+  it('are listed unless an empty cell offers them for placing', async () => {
+    const { editor } = await openGroup((data) => { place(data, VILLAGE_ID, null, null); place(data, FOREST_ID, 0, 0) })
+    expect(editor.hasText(HINT)).toBe(true)
+    expect(editor.hasButton(REMOVE_VILLAGE)).toBe(true)
+    expect(editor.hasButton('Remove "Forest" from group')).toBe(false)
+
+    await editor.clickGroupCell('Forest')
+    expect(editor.hasButton(REMOVE_VILLAGE)).toBe(true)
+    await editor.clickGroupCell('1,0')
+    expect(editor.hasText(HINT)).toBe(false)
+    await editor.clickButton('Village')
+    await editor.wait(100)
+    expect(editor.hasText(HINT)).toBe(false)
+    expect(editor.groupGrid()[0]).toBe('Forest | Village')
+  })
+
+  it('are not listed when they belong to no group or another one', async () => {
+    const { editor } = await openGroup((data) => {
+      data.mapGroups.push(makeGroup(6, 'Crypt', 'dungeon'))
+      place(data, VILLAGE_ID, null, null, 6)
+    })
+    expect(editor.hasText(HINT)).toBe(false)
+  })
+
+  it('shows a new map at once, also while a placed map is selected, and removes it without placing it', async () => {
+    const { api, editor } = await openGroup((data) => place(data, FOREST_ID, 0, 0))
+    await editor.clickGroupCell('Forest')
+    await editor.addMapToGroup('Overworld')
+    await editor.typeInto('Map name', 'Cave')
+    await editor.clickButton('Create')
+    await editor.wait(1000)
+    expect(editor.hasButton('Remove "Cave" from group')).toBe(true)
+
+    await editor.clickButton('Remove "Cave" from group')
+    await editor.wait(100)
+    expect(api.data.maps.at(-1)).toMatchObject({ name: 'Cave', mapGroupId: null, gridCol: null, gridRow: null })
+    expect(editor.hasButton('Remove "Cave" from group')).toBe(false)
+    // The selected map stays selected.
+    expect(editor.hasButton('Open map')).toBe(true)
+  })
+
+  it('stay listed with an error when removing fails, and can be removed again', async () => {
+    const { api, editor } = await openGroup((data) => place(data, VILLAGE_ID, null, null))
+    api.when(ASSIGN_VILLAGE, { status: 500 })
+    await editor.clickButton(REMOVE_VILLAGE)
+    await editor.wait(100)
+    expect(errors()).toEqual([`Could not remove the map from the group. ${CHECK_CONNECTION}`])
+
+    api.when(ASSIGN_VILLAGE, {})
+    await editor.clickButton(REMOVE_VILLAGE)
+    await editor.wait(100)
+    expect(errors()).toEqual([])
+    expect(editor.hasText(HINT)).toBe(false)
+    expect(api.storedMap(VILLAGE_ID).mapGroupId).toBeNull()
+  })
+})
+
 describe('renaming', () => {
   it.each([
     ['Enter', (editor: Editor) => editor.pressKeyIn('Rename', 'Enter')],

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
-import { Alert, Box, Button, Divider, IconButton, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Divider, IconButton, TextField, Tooltip, Typography } from '@mui/material'
 import EditIcon from '@mui/icons-material/Edit'
 import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
 import MapIcon from '@mui/icons-material/Map'
+import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlined'
 import { GroupTypeIcon } from '../components/GroupTypeIcon'
-import { gridSizeOf, placeableMaps, placedMapsOf, toMapGroupRequest } from '../model/mapGroups'
+import { gridSizeOf, placeableMaps, placedMapsOf, toMapGroupRequest, unplacedMapsOf } from '../model/mapGroups'
 import type { GameMap, MapGroup } from '../model/types'
 import { useAssignMapToGroupMutation, useDeleteMapGroupMutation, useUpdateMapGroupMutation } from '../api/editorApi'
 import { useAppDispatch } from '../../../app/hooks'
@@ -55,10 +56,14 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
     ? placedMapsOf(group, maps).find((m) => m.gridCol === selectedCell.col && m.gridRow === selectedCell.row) ?? null
     : null
 
+  const isEmptyCell = selectedCell !== null && !selectedMap
+  // An empty cell already offers these maps for placing.
+  const listedMaps = isEmptyCell ? [] : unplacedMapsOf(group, maps)
+
   const renameAction = useDialogAction(editingName, 'Could not rename the group.')
   const resizeAction = useDialogAction(group.id, 'Could not save the grid size.')
   const deleteAction = useDialogAction(deleteDialogOpen, 'Could not delete the group.')
-  const cellAction = useDialogAction(selectedCell, selectedMap ? 'Could not remove the map from the group.' : 'Could not place the map.')
+  const cellAction = useDialogAction(selectedCell, isEmptyCell ? 'Could not place the map.' : 'Could not remove the map from the group.')
 
   const groupIcon = <GroupTypeIcon type={group.type} size={14} />
 
@@ -118,7 +123,7 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
         projectId,
         body: { mapGroupId: null, gridCol: null, gridRow: null },
       }).unwrap()
-      onCellDeselect()
+      if (mapId === selectedMap?.id) onCellDeselect()
     })
   }
 
@@ -230,6 +235,34 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
           <Typography sx={{ fontSize: 12, color: tok.text.faint }}>
             Click a cell to see details.
           </Typography>
+        )}
+        {listedMaps.length > 0 && (
+          <Box sx={{ mt: 1.5 }}>
+            <Typography sx={{ fontSize: 10, fontWeight: 700, color: '#9aa6b5', letterSpacing: '0.08em', textTransform: 'uppercase', mb: 0.5 }}>
+              Not placed
+            </Typography>
+            <Typography sx={{ fontSize: 12, color: tok.text.muted, mb: 0.5 }}>
+              Select an empty cell to place a map.
+            </Typography>
+            {listedMaps.map((m) => (
+              <Box key={m.id} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <MapIcon sx={{ fontSize: 14, color: tok.text.muted, flexShrink: 0 }} />
+                <Typography sx={{ fontSize: 13, color: tok.text.primary, flex: 1, minWidth: 0 }} noWrap>
+                  {m.name}
+                </Typography>
+                <Tooltip title="Remove from group">
+                  <IconButton
+                    size="small"
+                    aria-label={`Remove "${m.name}" from group`}
+                    onClick={() => void handleRemoveMap(m.id)}
+                    sx={{ opacity: 0.5, '&:hover': { opacity: 1 } }}
+                  >
+                    <RemoveCircleOutlineIcon sx={{ fontSize: 14 }} />
+                  </IconButton>
+                </Tooltip>
+              </Box>
+            ))}
+          </Box>
         )}
         <ActionError message={cellAction.error} />
       </Box>
