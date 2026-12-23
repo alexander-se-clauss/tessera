@@ -6,13 +6,14 @@ type ApiMessage = {
 }
 
 export function useAuthErrorMessage() {
+  /** True if the error also ended the session. The user is then on the login page, so no message is needed. */
   const isAuthFailure = (error: unknown) => {
     if (typeof error !== 'object' || error === null || !('status' in error)) {
       return false
     }
 
     const queryError = error as FetchBaseQueryError
-    return queryError.status === 401 || queryError.status === 403
+    return queryError.status === 401
   }
 
   const getMessage = (error: unknown) => {

@@ -26,9 +26,13 @@ export function createApiBaseQuery({ baseUrl }: ApiBaseQueryOptions): BaseQueryF
   return async (args, api, extraOptions) => {
     const result = await rawBaseQuery(args, api, extraOptions)
 
-    if (result.error && (result.error.status === 401 || result.error.status === 403)) {
+    const status = result.error?.status
+    if (status === 401) {
       clearStoredToken()
       api.dispatch(clearSession())
+    }
+    // 403 means that the project belongs to another user. The session is still valid, so only the project is closed.
+    if (status === 401 || status === 403) {
       api.dispatch(clearProjectSelection())
     }
 
