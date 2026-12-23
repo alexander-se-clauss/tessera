@@ -1,14 +1,10 @@
-import { Box, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Switch, TextField, Typography } from '@mui/material'
+import { Box, FormControl, InputLabel, MenuItem, Select, TextField, Typography } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type {
-  DoorPersistence,
-  DoorSpriteRef,
-  DoorStates,
-  DoorTrigger,
   MapObject,
   MovementDirection,
   MovementPattern,
@@ -20,7 +16,9 @@ import type {
   Tileset,
 } from '../../model/types'
 import { ObjectTypeThumbnail } from '../../components/ObjectTypeThumbnail'
+import { defaultDoorProperties } from './doorProperties'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount } from './gameplayItems'
+import { LegacyDoorControls } from './LegacyDoorControls'
 import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
 import { ObjectTriggerControls } from './ObjectTriggerControls'
 
@@ -55,11 +53,6 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
   const solidValue = draft.solidOverride ?? objectType.config.defaultSolid
   const movementKind: MovementKind = draft.movement?.pattern ?? 'fixed'
   const interactionKind: InteractionKind = draft.interaction?.type ?? 'none'
-  const objectTileset = tilesets.find((tileset) => tileset.id === objectType.tilesetId) ?? null
-  const doorStates = normalizeDoorStates(draft, objectType)
-  const doorTrigger = normalizeDoorTrigger(draft.trigger)
-  const doorPersistence = draft.persistence ?? 'one_shot'
-  const tileOptions = objectTileset ? tileIndicesForTileset(objectTileset) : [objectType.config.visual.tileIndex]
 
   const isStateful = Boolean(objectType.config.isStateful)
   const stateDefs: ObjectStateDef[] = objectType.config.stateDefs ?? []
@@ -275,65 +268,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
           </>
         ) : null}
         {draft.interaction?.type === 'door' ? (
-          <>
-            <DoorSpriteControl
-              label="Closed sprite"
-              value={doorStates.closed.sprite}
-              tileset={objectTileset}
-              tileOptions={tileOptions}
-              onChange={(sprite) => updateDoorState(sprite)}
-            />
-
-            <FormControl size="small" fullWidth sx={ctrlSx}>
-              <InputLabel>Trigger</InputLabel>
-              <Select label="Trigger" value={doorTrigger.type} onChange={(event) => setDoorTriggerType(event.target.value as DoorTrigger['type'])}>
-                <MenuItem value="key">Key</MenuItem>
-                <MenuItem value="signal">Signal</MenuItem>
-              </Select>
-            </FormControl>
-
-            {doorTrigger.type === 'key' ? (
-              <>
-                <FormControl size="small" fullWidth sx={ctrlSx}>
-                  <InputLabel>Required item</InputLabel>
-                  <Select label="Required item" value={doorTrigger.requiredItem} onChange={(event) => updateDoorTrigger({ requiredItem: event.target.value })}>
-                    {GAMEPLAY_ITEM_OPTIONS.map((option) => (
-                      <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                <FormControlLabel
-                  control={<Switch size="small" checked={doorTrigger.consume} onChange={(event) => updateDoorTrigger({ consume: event.target.checked })} />}
-                  label="Consume"
-                  sx={{
-                    minHeight: 40,
-                    mx: 0,
-                    color: '#8f9baa',
-                    '& .MuiFormControlLabel-label': { fontSize: 12 },
-                  }}
-                />
-              </>
-            ) : (
-              <TextField
-                size="small"
-                label="Signal"
-                sx={ctrlSx}
-                value={doorTrigger.signalId}
-                disabled
-                helperText="Signal triggers coming soon"
-                onChange={() => {}}
-              />
-            )}
-
-            <Box>
-              <Typography sx={sectionLabelSx}>Persistence</Typography>
-              <PersistenceToggle
-                value={doorPersistence}
-                disableHeld={doorTrigger.type === 'key'}
-                onChange={(persistence) => updateProperties({ ...draft, persistence })}
-              />
-            </Box>
-          </>
+          <LegacyDoorControls draft={draft} objectType={objectType} tilesets={tilesets} onChange={updateProperties} />
         ) : null}
       </Box>
     </Box>
@@ -377,31 +312,6 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
     if (!draft) return
     updateProperties({ ...draft, interaction: draft.interaction ? { ...draft.interaction, ...updates } as ObjectInteraction : draft.interaction })
   }
-
-  function updateDoorState(sprite: DoorSpriteRef) {
-    if (!draft) return
-    const nextStates = normalizeDoorStates(draft, objectType!)
-    updateProperties({
-      ...draft,
-      states: { closed: { ...nextStates.closed, sprite } },
-    })
-  }
-
-  function setDoorTriggerType(type: DoorTrigger['type']) {
-    if (!draft) return
-    updateProperties({
-      ...draft,
-      trigger: type === 'key'
-        ? { type: 'key', requiredItem: 'small_key', consume: true }
-        : { type: 'signal', signalId: '' },
-      persistence: type === 'key' ? 'one_shot' : draft.persistence ?? 'one_shot',
-    })
-  }
-
-  function updateDoorTrigger(updates: Record<string, unknown>) {
-    if (!draft) return
-    updateProperties({ ...draft, trigger: { ...normalizeDoorTrigger(draft.trigger), ...updates } as DoorTrigger })
-  }
 }
 
 function CollisionToggle({ value, onChange }: { value: 'solid' | 'passable'; onChange: (v: 'solid' | 'passable') => void }) {
@@ -435,141 +345,6 @@ function CollisionToggle({ value, onChange }: { value: 'solid' | 'passable'; onC
           </Box>
         )
       })}
-    </Box>
-  )
-}
-
-function PersistenceToggle({
-  value,
-  disableHeld,
-  onChange,
-}: {
-  value: DoorPersistence
-  disableHeld: boolean
-  onChange: (value: DoorPersistence) => void
-}) {
-  return (
-    <Box sx={{ display: 'flex', bgcolor: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '6px', p: '3px', gap: '3px' }}>
-      {(['one_shot', 'held'] as const).map((option) => {
-        const active = value === option
-        const disabled = option === 'held' && disableHeld
-        return (
-          <Box
-            key={option}
-            component="button"
-            disabled={disabled}
-            onClick={() => {
-              if (!disabled) onChange(option)
-            }}
-            sx={{
-              flex: 1,
-              py: 0.75,
-              borderRadius: '4px',
-              fontSize: 12,
-              fontWeight: 500,
-              lineHeight: 1.4,
-              cursor: disabled ? 'not-allowed' : 'pointer',
-              border: 'none',
-              outline: 'none',
-              userSelect: 'none',
-              color: disabled ? '#4d5866' : active ? '#d6dee8' : '#667383',
-              bgcolor: active ? '#1d2b3a' : 'transparent',
-              '&:hover': disabled || active ? {} : { color: '#9aa6b5', bgcolor: 'rgba(255,255,255,0.04)' },
-            }}
-          >
-            {option === 'one_shot' ? 'One shot' : 'Held'}
-          </Box>
-        )
-      })}
-    </Box>
-  )
-}
-
-function DoorSpriteControl({
-  label,
-  value,
-  tileset,
-  tileOptions,
-  onChange,
-}: {
-  label: string
-  value: DoorSpriteRef
-  tileset: Tileset | null
-  tileOptions: number[]
-  onChange: (sprite: DoorSpriteRef) => void
-}) {
-  return (
-    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-      <DoorSpritePreview sprite={value} tileset={tileset} />
-      <FormControl size="small" fullWidth sx={ctrlSx}>
-        <InputLabel>{label}</InputLabel>
-        <Select
-          label={label}
-          value={value.tileIndex}
-          onChange={(event) => onChange({ tilesetId: tileset?.id ?? value.tilesetId ?? null, tileIndex: Number(event.target.value) })}
-        >
-          {tileOptions.map((tileIndex) => (
-            <MenuItem key={tileIndex} value={tileIndex}>Tile {tileIndex}</MenuItem>
-          ))}
-        </Select>
-      </FormControl>
-    </Box>
-  )
-}
-
-function DoorSpritePreview({ sprite, tileset }: { sprite: DoorSpriteRef; tileset: Tileset | null }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const tile = tileset?.tiles.find((candidate) => candidate.index === sprite.tileIndex)
-  const composedColumns = tileset ? Math.max(1, tileset.columns) : 1
-  const composedCol = sprite.tileIndex % composedColumns
-  const composedRow = Math.floor(sprite.tileIndex / composedColumns)
-  const hasComposedTile = Boolean(tileset?.tileMap?.[`${composedCol},${composedRow}`])
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas || !tileset || !hasComposedTile || tile) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    const image = new Image()
-    image.onload = () => {
-      ctx.clearRect(0, 0, 32, 32)
-      ctx.imageSmoothingEnabled = false
-      ctx.drawImage(
-        image,
-        composedCol * tileset.tileWidth,
-        composedRow * tileset.tileHeight,
-        tileset.tileWidth,
-        tileset.tileHeight,
-        0,
-        0,
-        32,
-        32,
-      )
-    }
-    image.src = tileset.imageUrl
-  }, [composedCol, composedRow, hasComposedTile, tile, tileset])
-
-  return (
-    <Box
-      sx={{
-        width: 40,
-        height: 40,
-        borderRadius: '6px',
-        bgcolor: 'rgba(255,255,255,0.035)',
-        border: '1px solid rgba(255,255,255,0.08)',
-        display: 'grid',
-        placeItems: 'center',
-        overflow: 'hidden',
-        flexShrink: 0,
-      }}
-    >
-      {tile ? (
-        <Box component="img" src={tile.imageUrl} alt="" sx={{ width: 32, height: 32, display: 'block', imageRendering: 'pixelated' }} />
-      ) : hasComposedTile ? (
-        <Box component="canvas" ref={canvasRef} width={32} height={32} sx={{ width: 32, height: 32, display: 'block', imageRendering: 'pixelated' }} />
-      ) : (
-        <Typography sx={{ fontSize: 10, color: '#667383' }}>?</Typography>
-      )}
     </Box>
   )
 }
@@ -637,55 +412,4 @@ function defaultInteraction(kind: Exclude<InteractionKind, 'none'>): ObjectInter
   if (kind === 'trigger') return { type: 'trigger', triggerId: '' }
   if (kind === 'talk') return { type: 'talk' }
   return { type: 'door' }
-}
-
-function defaultDoorProperties(draft: ObjectInstanceProperties, objectType: ObjectType): Partial<ObjectInstanceProperties> {
-  const states = normalizeDoorStates(draft, objectType)
-  const initialState = draft.initialState ?? 'closed'
-  return {
-    states,
-    initialState,
-    currentState: draft.currentState === 'open' || draft.currentState === 'closed' ? draft.currentState : initialState,
-    trigger: normalizeDoorTrigger(draft.trigger),
-    persistence: draft.persistence ?? 'one_shot',
-  }
-}
-
-function normalizeDoorStates(draft: ObjectInstanceProperties, objectType: ObjectType): DoorStates {
-  const fallbackSprite = { tilesetId: objectType.tilesetId, tileIndex: objectType.config.visual.tileIndex }
-  return {
-    closed: {
-      sprite: normalizeSpriteRef(draft.states?.closed.sprite, fallbackSprite),
-      collision: 'solid',
-    },
-  }
-}
-
-function normalizeSpriteRef(value: DoorSpriteRef | undefined, fallback: DoorSpriteRef): DoorSpriteRef {
-  const tileIndex = value?.tileIndex
-  return {
-    tilesetId: value?.tilesetId ?? fallback.tilesetId ?? null,
-    tileIndex: typeof tileIndex === 'number' && Number.isFinite(tileIndex) ? tileIndex : fallback.tileIndex,
-  }
-}
-
-function normalizeDoorTrigger(value: DoorTrigger | undefined): DoorTrigger {
-  if (value?.type === 'signal') return { type: 'signal', signalId: value.signalId ?? '' }
-  return {
-    type: 'key',
-    requiredItem: value?.type === 'key' ? value.requiredItem || 'small_key' : 'small_key',
-    consume: value?.type === 'key' ? value.consume !== false : true,
-  }
-}
-
-function tileIndicesForTileset(tileset: Tileset): number[] {
-  const indices = new Set<number>()
-  for (const tile of tileset.tiles) indices.add(tile.index)
-  for (const key of Object.keys(tileset.tileMap ?? {})) {
-    const [colRaw, rowRaw] = key.split(',')
-    const col = Number(colRaw)
-    const row = Number(rowRaw)
-    if (Number.isFinite(col) && Number.isFinite(row)) indices.add(row * tileset.columns + col)
-  }
-  return [...indices].sort((a, b) => a - b)
 }
