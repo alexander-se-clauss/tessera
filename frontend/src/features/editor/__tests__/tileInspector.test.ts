@@ -13,9 +13,8 @@ type Tab = 'Pixels' | 'Collision' | 'Animation' | 'States'
 type Upload = { sourceImage: string; tile: Record<string, unknown> }
 
 /** Opens "Outdoor" with the first tile of a group selected. */
-async function openTile({ group = 'Ground', tab = 'Pixels' as Tab, settings = {} as Record<string, unknown>, metadata = {} as Record<string, unknown>, knownError = undefined as string | undefined } = {}) {
+async function openTile({ group = 'Ground', tab = 'Pixels' as Tab, settings = {} as Record<string, unknown>, metadata = {} as Record<string, unknown> } = {}) {
   const app = await setupTilesets({
-    knownError,
     outdoorGroups: [
       makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '1,0'], { tileOverrides: settings }),
       makeTileGroup('walls', 'Walls', 'wall', 1, 1, ['2,0']),
@@ -412,12 +411,23 @@ describe('switching tabs and tiles', () => {
     expect(dialog.preview()).toBe('0,0')
   })
 
-  it('TESS-242: shows an empty tab for a tile without states after the tab "States" was open', async () => {
-    const { dialog } = await openTile({ group: 'Objects', tab: 'States', knownError: 'MUI: The `value` provided to the Tabs component is invalid' })
+  it('shows the tab "Pixels" for a tile without states after the tab "States" was open', async () => {
+    const { dialog } = await openTile({ group: 'Objects', tab: 'States' })
     await dialog.choose('Target group', 'Ground')
     await dialog.selectTile([0, 0])
     expect(dialog.tabs()).toEqual(['Pixels', 'Collision', 'Animation'])
-    expect(dialog.hasSelectedTab()).toBe(false)
+    expect(dialog.selectedTab()).toBe('Pixels')
+    await dialog.clickPixel([3, 4])
+    expect(dialog.isMarked([3, 4])).toBe(true)
+  })
+
+  it('opens "States" again when going back to a tile with states', async () => {
+    const { dialog } = await openTile({ group: 'Objects', tab: 'States' })
+    await dialog.choose('Target group', 'Ground')
+    await dialog.selectTile([0, 0])
+    await dialog.choose('Target group', 'Objects')
+    await dialog.selectTile([0, 0])
+    expect(dialog.selectedTab()).toBe('States')
   })
 })
 
