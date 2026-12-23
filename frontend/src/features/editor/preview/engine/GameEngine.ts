@@ -658,7 +658,7 @@ export class GameEngine {
 
   private handleGameOver(): void {
     const spawn = this.map.spawnPoint ?? this.respawnPoint
-    this.player.setCollisionPosition(spawn.x * this.map.tileWidth, spawn.y * this.map.tileHeight)
+    this.player.placeOnTile(spawn.x, spawn.y, this.map.tileWidth, this.map.tileHeight)
     this.playerState.heal(this.playerState.health.maxHalfHearts)
     this.player.invincibleTimer = 0
   }
