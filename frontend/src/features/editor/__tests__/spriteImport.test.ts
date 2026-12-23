@@ -30,7 +30,7 @@ async function openEdit(states: SpriteState[] = [IDLE, WALK], options?: Options,
   const app = await renderEditor({
     data: (data) => setHero(data, makeSprite(HERO_ID, 'Hero', states, sprite), makeSprite(31, 'Villain', [makeState('idle', [makeFrame(48, 0)])])),
   })
-  const canvas = stubCanvas({ ...options, sizes: { 'blob:sheet.png': { width: 64, height: 32 }, ...options?.sizes } })
+  const canvas = stubCanvas({ ...options, sizes: { [HERO_IMAGE]: { width: 64, height: 32 }, 'blob:sheet.png': { width: 64, height: 32 }, ...options?.sizes } })
   const dialog = createSpriteDialogDriver(app.editor)
   await dialog.openEdit('Hero')
   return { ...app, canvas, dialog }
@@ -338,15 +338,42 @@ describe('editing a sprite', () => {
     expect(api.requests<TilesetRequest>(UPDATE)[0].imageUrl).toBe(HERO_IMAGE)
   })
 
-  it('TESS-173: shows only the complete columns of the image', async () => {
-    const { editor, dialog } = await openEdit([makeState('idle', [])], { sizes: { [HERO_IMAGE]: { width: 100, height: 32 } } }, { columns: 6 })
-    await dialog.clickSheet([98, 0])
-    expect(dialog.frames()).toEqual([])
-    await dialog.clickSheet([95, 0])
-    expect(dialog.frames()).toEqual(['80,0 16x16'])
+  it.each([
+    ['only complete columns and rows', { width: 64, height: 32 }, { columns: 4, rows: 2 }],
+    ['an incomplete column', { width: 100, height: 32 }, { columns: 6, rows: 2 }],
+    ['an incomplete row', { width: 64, height: 40 }, { columns: 4, rows: 2 }],
+    ['less than one frame', { width: 10, height: 12 }, { columns: 1, rows: 1 }],
+  ])('uses the real size of an image with %s', async (_name, size, grid) => {
+    const { editor, dialog } = await openEdit([makeState('idle', [])], { sizes: { [HERO_IMAGE]: size } }, grid)
+    const { width, height } = size
+    await editor.clickButton('Drag region')
+    await dialog.drag([0, 0], [width, height])
+    expect(dialog.frames()).toEqual([`0,0 ${width}x${height}`])
 
     await editor.clickButton('Back')
-    expect(editor.hasText('Sheet: 96×32px')).toBe(true)
+    expect(editor.hasText(`Sheet: ${width}×${height}px`)).toBe(true)
+  })
+
+  it('keeps the real size after the frame size was changed and saved', async () => {
+    const { api, editor, dialog } = await openEdit([IDLE], { sizes: { [HERO_IMAGE]: { width: 100, height: 40 } } }, { columns: 6, rows: 2 })
+    await editor.clickButton('Back')
+    await editor.typeInto('Frame width', '30')
+    await editor.typeInto('Frame height', '30')
+    await editor.clickButton('Next')
+    await save({ editor })
+    expect(api.requests(UPDATE)[0]).toMatchObject({ tileWidth: 30, tileHeight: 30, columns: 3, rows: 1 })
+
+    await dialog.openEdit('Hero')
+    await editor.clickButton('Back')
+    expect(editor.hasText('Sheet: 100×40px')).toBe(true)
+  })
+
+  it('does not apply the size of the stored image to a chosen one', async () => {
+    const { editor, dialog } = await openEdit(undefined, { sizes: { 'blob:sheet.png': { width: 128, height: 64 } } })
+    await editor.clickButton('Back')
+    await dialog.chooseFile(SHEET)
+    await editor.wait(500)
+    expect(editor.hasText('Sheet: 128×64px')).toBe(true)
   })
 
   it('TESS-174: saves frames outside a smaller image', async () => {
