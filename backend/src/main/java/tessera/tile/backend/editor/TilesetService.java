@@ -1,6 +1,7 @@
 package tessera.tile.backend.editor;
 
 import static tessera.tile.backend.editor.ComposedTilesetSlots.animationFrameSlots;
+import static tessera.tile.backend.editor.ComposedTilesetSlots.ownedSlots;
 import static tessera.tile.backend.editor.ComposedTilesetSlots.reserveSlots;
 import static tessera.tile.backend.editor.EditorValidation.normalizeName;
 
@@ -182,14 +183,23 @@ public class TilesetService {
     public TilesetResponse removeTile(Long tilesetId, int col, int row, String username) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
         BufferedImage composed = tilesetImageStorage.read(tileset.getImageUrl());
-        clearTilePixels(composed, tileset, col, row);
         Map<String, Object> tileMap = new LinkedHashMap<>(tileset.getTileMap());
-        String slot = col + "," + row;
-        tileMap.remove(slot);
-        removeGroupSlot(tileset, slot);
+        clearSlots(composed, tileset, tileMap, col, row).forEach(slot -> removeGroupSlot(tileset, slot));
         tileset.setTileMap(tileMap);
         replaceImage(tileset, composed);
         return toTilesetResponse(tilesetRepository.save(tileset));
+    }
+
+    /** Clears a tile with all its animation frames and returns the freed slots. */
+    private List<String> clearSlots(BufferedImage image, TilesetEntity tileset, Map<String, Object> tileMap, int col, int row) {
+        int columns = Math.max(1, tileset.getComposedWidth() / tileset.getTileWidth());
+        List<String> freed = new ArrayList<>();
+        for (int[] slot : ownedSlots(tileMap, col, row, columns)) {
+            clearTilePixels(image, tileset, slot[0], slot[1]);
+            freed.add(slot[0] + "," + slot[1]);
+        }
+        freed.forEach(tileMap::remove);
+        return freed;
     }
 
     @Transactional
