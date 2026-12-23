@@ -6,13 +6,14 @@ import type { GameMap } from '../../model/types'
 
 type MapPropertiesDialogProps = {
   open: boolean
+  error: string | null
   map: GameMap | null
   onClose: () => void
   onSave: (name: string) => Promise<void>
   onDelete: () => Promise<void>
 }
 
-export function MapPropertiesDialog({ open, map, onClose, onSave, onDelete }: MapPropertiesDialogProps) {
+export function MapPropertiesDialog({ open, error, map, onClose, onSave, onDelete }: MapPropertiesDialogProps) {
   const [name, setName] = useState(map?.name ?? '')
 
   useEffect(() => {
@@ -23,6 +24,7 @@ export function MapPropertiesDialog({ open, map, onClose, onSave, onDelete }: Ma
     <AppDialog
       open={open}
       onClose={onClose}
+      error={error}
       title="Map Properties"
       maxWidth="xs"
       actions={

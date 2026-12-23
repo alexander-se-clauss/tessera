@@ -6,13 +6,14 @@ import type { GameMap, Project } from '../../model/types'
 
 type ProjectPropertiesDialogProps = {
   open: boolean
+  error: string | null
   activeProject: Project | null
   maps: GameMap[]
   onClose: () => void
   onSave: (entryPoint: { mapId: number; x: number; y: number } | null) => Promise<void>
 }
 
-export function ProjectPropertiesDialog({ open, activeProject, maps, onClose, onSave }: ProjectPropertiesDialogProps) {
+export function ProjectPropertiesDialog({ open, error, activeProject, maps, onClose, onSave }: ProjectPropertiesDialogProps) {
   const [entryPointMapId, setEntryPointMapId] = useState<number | ''>(activeProject?.entryPoint?.mapId ?? '')
   const [entryPointX, setEntryPointX] = useState(activeProject?.entryPoint ? String(activeProject.entryPoint.x) : '')
   const [entryPointY, setEntryPointY] = useState(activeProject?.entryPoint ? String(activeProject.entryPoint.y) : '')
@@ -30,6 +31,7 @@ export function ProjectPropertiesDialog({ open, activeProject, maps, onClose, on
     <AppDialog
       open={open}
       onClose={onClose}
+      error={error}
       title="Project Properties"
       maxWidth="sm"
       actions={

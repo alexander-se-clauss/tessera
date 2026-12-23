@@ -12,6 +12,7 @@ import {
 import { CreateTilesetDialog } from '../assets/components/CreateTilesetDialog'
 import { EditTilesetDialog } from '../assets/components/EditTilesetDialog'
 import { TilesetImportDialog } from '../assets/components/TilesetImportDialog'
+import { useDialogAction } from '../hooks/useDialogAction'
 import type { EditorDialogsState } from '../hooks/useEditorDialogs'
 import {
   setActiveGroupId,
@@ -83,6 +84,11 @@ export function EditorDialogs({
   const [createMapGroup] = useCreateMapGroupMutation()
   const [createTileset] = useCreateTilesetMutation()
 
+  const projectAction = useDialogAction(dialogs.isOpen('projectProperties'), 'Could not save the project properties.')
+  const playerAction = useDialogAction(dialogs.isOpen('playerConfig'), 'Could not save the player configuration.')
+  const renameAction = useDialogAction(dialogs.isOpen('mapProperties'), 'Could not save the map properties.')
+  const deleteAction = useDialogAction(dialogs.isOpen('deleteMap'), 'Could not delete the map.')
+
   const createMapGroupId = dialogs.data.createMap?.groupId ?? null
   const editingTileset = dialogs.data.tileset?.editing ?? null
   const editingSprite = dialogs.data.sprite?.editing ?? null
@@ -100,29 +106,25 @@ export function EditorDialogs({
 
   const handleSaveProjectProperties = async (entryPoint: EntryPoint | null) => {
     if (!activeProject) return
-    try {
+    await projectAction.run(async () => {
       await updateProject({
         projectId: activeProject.id,
         body: buildProjectRequest(activeProject, { entryPoint, playerConfig }),
       }).unwrap()
       dialogs.close('projectProperties')
-    } catch {
-      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
-    }
+    })
   }
 
   const handleSavePlayerConfig = async (config: PlayerConfig) => {
     if (!activeProject) return
-    try {
+    await playerAction.run(async () => {
       const saved = await updateProject({
         projectId: activeProject.id,
         body: buildProjectRequest(activeProject, { entryPoint: activeProject.entryPoint, playerConfig: config }),
       }).unwrap()
       onPlayerConfigSaved(saved.playerConfig ?? config)
       dialogs.close('playerConfig')
-    } catch {
-      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
-    }
+    })
   }
 
   const handleCreateMap = async (name: string) => {
@@ -142,17 +144,15 @@ export function EditorDialogs({
 
   const handleSaveMapProperties = async (name: string) => {
     if (!draftMap) return
-    try {
+    await renameAction.run(async () => {
       await renameMap(name)
       dialogs.close('mapProperties')
-    } catch {
-      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
-    }
+    })
   }
 
   const handleDeleteMap = async () => {
     if (!activeProjectId || !draftMap) return
-    try {
+    await deleteAction.run(async () => {
       await deleteMap({ mapId: draftMap.id, projectId: activeProjectId }).unwrap()
       onMapDeleted()
       dispatch(setActiveMapId(null))
@@ -160,9 +160,7 @@ export function EditorDialogs({
       dispatch(setSelectedEventId(null))
       dialogs.close('mapProperties')
       dialogs.close('deleteMap')
-    } catch {
-      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
-    }
+    })
   }
 
   const handleCreateGroup = async (name: string, type: MapGroupType) => {
@@ -195,6 +193,7 @@ export function EditorDialogs({
 
       <MapPropertiesDialog
         open={dialogs.isOpen('mapProperties')}
+        error={renameAction.error}
         map={draftMap}
         onClose={() => dialogs.close('mapProperties')}
         onSave={handleSaveMapProperties}
@@ -203,6 +202,7 @@ export function EditorDialogs({
 
       <AppDialog
         open={dialogs.isOpen('deleteMap')}
+        error={deleteAction.error}
         onClose={() => dialogs.close('deleteMap')}
         title="Delete map?"
         maxWidth="xs"
@@ -287,6 +287,7 @@ export function EditorDialogs({
 
       <ProjectPropertiesDialog
         open={dialogs.isOpen('projectProperties')}
+        error={projectAction.error}
         activeProject={activeProject}
         maps={maps}
         onClose={() => dialogs.close('projectProperties')}
@@ -295,6 +296,7 @@ export function EditorDialogs({
 
       <ConfigurePlayerDialog
         open={dialogs.isOpen('playerConfig')}
+        error={playerAction.error}
         sprites={sprites}
         currentConfig={playerConfig}
         onClose={() => dialogs.close('playerConfig')}

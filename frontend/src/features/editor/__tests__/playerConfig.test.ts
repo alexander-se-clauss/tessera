@@ -3,6 +3,7 @@ import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { PlayerConfig, ProjectRequest } from '../model/types'
 import type { EditorData } from './harness/fixtures'
+import { editorApi } from '../api/editorApi'
 import { HERO_ID } from './harness/fixtures'
 import { stubCanvas } from './harness/canvasStub'
 import { renderEditor } from './harness/renderEditor'
@@ -226,13 +227,35 @@ describe('changing the configuration', () => {
     expect(player.savedConfig()?.collisionBox).toEqual({ width, height, offsetX, offsetY })
   })
 
-  it('TESS-165: resets the changes when saving fails', async () => {
+  it('keeps the changes when saving fails', async () => {
     const player = await openPlayerDialog(CONFIG)
     player.api.when(SAVE, { status: 500 })
     await player.changeField('Width (px)', '9')
     await player.save()
 
     expect(player.editor.openDialogs()).toEqual(['Configure Player'])
-    expect(player.fields()).toEqual(['8', '6', '4', '-3'])
+    expect(player.fields()).toEqual(['9', '6', '4', '-3'])
+  })
+
+  it('keeps the changes when the sprites are loaded again', async () => {
+    const player = await openPlayerDialog(CONFIG)
+    await player.changeField('Width (px)', '9')
+    player.api.data.tilesets = player.api.data.tilesets.map((tileset) => ({ ...tileset, name: `${tileset.name} 2` }))
+    await act(async () => { player.store.dispatch(editorApi.util.invalidateTags(['Tileset'])) })
+    await player.editor.wait(500)
+
+    expect(player.selectedSprite()).toBe('Villain 2')
+    expect(player.fields()).toEqual(['9', '6', '4', '-3'])
+  })
+
+  it('selects the first sprite when the sprites arrive after opening', async () => {
+    const player = await openPlayerDialog(null, (data) => { data.tilesets = data.tilesets.filter((tileset) => tileset.assetType !== 'character') })
+    expect(player.canSave()).toBe(false)
+    player.api.data.tilesets.push(makeSprite(VILLAIN_ID, 'Villain', [makeState('idle', [makeFrame(16, 0)])]))
+    await act(async () => { player.store.dispatch(editorApi.util.invalidateTags(['Tileset'])) })
+    await player.editor.wait(500)
+
+    expect(player.selectedSprite()).toBe('Villain')
+    expect(player.canSave()).toBe(true)
   })
 })

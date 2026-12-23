@@ -110,17 +110,43 @@ describe('map properties', () => {
     expect(editor.hasText('Harbor')).toBe(true)
   })
 
-  it('TESS-29: keeps the dialog open without a message when saving fails', async () => {
+  it('TESS-29: shows why saving failed, keeps the input and can try again', async () => {
+    const { api, editor } = await renderEditor()
+    api.when('PUT /api/maps/1', { status: 500 })
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.openMenu('Maps', 'Map Properties…')
+    await editor.typeInto('Map name', 'Harbor')
+    await editor.clickButton('Save')
+    await editor.wait(500)
+
+    expect(editor.openDialogs()).toEqual(['Map Properties'])
+    expect(editor.hasText('Could not save the map properties. Check your connection and try again.')).toBe(true)
+    expect(editor.fieldValue('Map name')).toBe('Harbor')
+    expect(editor.shownTile([2, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
+    expect(api.storedMap(VILLAGE_ID).name).toBe('Village')
+
+    api.when('PUT /api/maps/1', {})
+    await editor.clickButton('Save')
+    await editor.wait(5000)
+    expect(editor.openDialogs()).toEqual([])
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+    expect(api.storedMap(VILLAGE_ID).name).toBe('Harbor')
+    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toContain('2,0:10/1')
+  })
+
+  it('TESS-29: does not show an old error when the dialog is opened again', async () => {
     const { api, editor } = await renderEditor()
     api.when('PUT /api/maps/1', { status: 500 })
     await editor.openMenu('Maps', 'Map Properties…')
     await editor.typeInto('Map name', 'Harbor')
     await editor.clickButton('Save')
-    await editor.wait(1000)
-
-    expect(editor.openDialogs()).toEqual(['Map Properties'])
+    await editor.wait(500)
+    await editor.clickButton('Cancel')
+    await editor.wait(500)
+    await editor.openMenu('Maps', 'Map Properties…')
+    await editor.wait(500)
     expect(document.querySelector('[role="alert"]')).toBeNull()
-    expect(api.storedMap(VILLAGE_ID).name).toBe('Village')
   })
 })
 
@@ -170,7 +196,7 @@ describe('deleting a map', () => {
     expect(editor.hasText('Select or create a map')).toBe(true)
   })
 
-  it('TESS-29: keeps the dialog open without a message when the deletion fails', async () => {
+  it('TESS-29: shows that the deletion failed, keeps the map and can try again', async () => {
     const { api, editor } = await renderEditor()
     api.when('DELETE /api/maps/1', { status: 500 })
     await editor.openMenu('Maps', 'Delete Map')
@@ -178,7 +204,14 @@ describe('deleting a map', () => {
     await editor.wait(1000)
 
     expect(editor.openDialogs()).toEqual(['Delete map?'])
-    expect(document.querySelector('[role="alert"]')).toBeNull()
+    expect(editor.hasText('Could not delete the map. Check your connection and try again.')).toBe(true)
     expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 0))
+
+    api.when('DELETE /api/maps/1', {})
+    await editor.clickButton('Delete map')
+    await editor.wait(1000)
+    expect(editor.openDialogs()).toEqual([])
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+    expect(editor.shownTile([0, 0])).toBe(FOREST_TILE)
   })
 })

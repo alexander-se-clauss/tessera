@@ -14,6 +14,7 @@ import { PlayerPreviewPanel } from './PlayerPreviewPanel'
 
 type ConfigurePlayerDialogProps = {
   open: boolean
+  error: string | null
   sprites: Tileset[]
   currentConfig: PlayerConfig | null
   onClose: () => void
@@ -22,6 +23,7 @@ type ConfigurePlayerDialogProps = {
 
 export function ConfigurePlayerDialog({
   open,
+  error,
   sprites,
   currentConfig,
   onClose,
@@ -38,6 +40,7 @@ export function ConfigurePlayerDialog({
     <AppDialog
       open={open}
       onClose={onClose}
+      error={error}
       title="Configure Player"
       maxWidth={false}
       paperSx={{ width: 'min(1200px, calc(100vw - 48px))', maxWidth: 'none', maxHeight: '90vh' }}
