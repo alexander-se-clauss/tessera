@@ -184,7 +184,7 @@ export function FramePicker({
           <FrameOverlays
             states={states} activeStateId={activeStateId} onRemoveFrame={onRemoveFrame}
             baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
-            dragRect={dragRect} free={selectionMode === 'free'}
+            dragRect={dragRect}
             removable={selectionMode !== 'pan' && selectionMode !== 'eyedropper'}
           />
         </Box>
