@@ -362,6 +362,8 @@ export const editorApi = createApi({
         method: 'DELETE',
       }),
       invalidatesTags: (_result, _error, { tilesetId, projectId }) => [
+        { type: 'Project', id: projectId },
+        { type: 'Project', id: 'LIST' },
         { type: 'Tileset', id: tilesetId },
         { type: 'Tileset', id: `PROJECT-${projectId}` },
       ],

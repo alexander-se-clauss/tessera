@@ -32,6 +32,7 @@ class ProjectSettingsPostgresTest {
     @Container
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
 
+    @Autowired private TilesetService tilesets;
     @Autowired private ProjectService service;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private PlatformTransactionManager transactions;
@@ -56,12 +57,46 @@ class ProjectSettingsPostgresTest {
                 INSERT INTO game_map (project_id, name, width, height, tile_width, tile_height, layers)
                 VALUES (?, 'Map', 5, 4, 16, 16, '[]') RETURNING id
                 """, projectId);
-        spriteId = insert("""
+        spriteId = createSprite();
+        service.updateEntryPoint(projectId, "alex", entryPoint(1));
+        service.updatePlayerConfig(projectId, "alex", player(1));
+    }
+
+    private long createSprite() {
+        return insert("""
                 INSERT INTO tileset (project_id, name, image_url, tile_width, tile_height, columns, rows, margin, spacing, asset_type)
                 VALUES (?, 'Hero', '', 16, 16, 1, 1, 0, 0, 'CHARACTER') RETURNING id
                 """, projectId);
-        service.updateEntryPoint(projectId, "alex", entryPoint(1));
-        service.updatePlayerConfig(projectId, "alex", player(1));
+    }
+
+    @Test
+    void repairsMissingSpritesAndPreservesValidPlayers() throws java.io.IOException {
+        var migration = new org.springframework.core.io.ClassPathResource(
+                "db/migration/V17__clear_missing_player_sprites.sql");
+        String sql = migration.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        jdbc.execute(sql);
+        assertStored(1, 1);
+
+        jdbc.update("DELETE FROM tileset WHERE id = ?", spriteId);
+        jdbc.execute(sql);
+        var project = service.getProject(projectId, "alex");
+        assertThat(project.playerConfig()).isNull();
+        assertThat(project.entryPoint()).isEqualTo(new EntryPointData(mapId, 1, 0));
+    }
+
+    @Test
+    void deletingSpritesOnlyClearsTheMatchingPlayerAndKeepsEntryEdits() {
+        tilesets.deleteTileset(createSprite(), "alex");
+        assertStored(1, 1);
+        tilesets.deleteTileset(spriteId, "alex");
+
+        var reloaded = service.getProject(projectId, "alex");
+        assertThat(reloaded.entryPoint()).isEqualTo(new EntryPointData(mapId, 1, 0));
+        assertThat(reloaded.playerConfig()).isNull();
+        service.updateEntryPoint(projectId, "alex", entryPoint(2));
+        var edited = service.getProject(projectId, "alex");
+        assertThat(edited.entryPoint()).isEqualTo(new EntryPointData(mapId, 2, 0));
+        assertThat(edited.playerConfig()).isNull();
     }
 
     @Test
