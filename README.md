@@ -85,6 +85,19 @@ To rotate the secret, generate a fresh value with `openssl rand -hex 32`,
 update all backend instances together and restart them. Tokens signed with
 the previous secret will fail verification. Users must sign in again.
 
+#### Optional bootstrap account
+
+To create a local account at startup, set both `APP_BOOTSTRAP_USERNAME` and
+`APP_BOOTSTRAP_PASSWORD` in `backend/.env` before starting the backend. Use a
+unique password. If either setting is missing or blank, startup skips account
+creation. You can clear both settings after the first successful login.
+
+On upgrade, check for the former default account (`testuser`) and any old
+bootstrap settings in your deployment. Remove unused settings and reset the
+password of any account that used the shared credentials through your account
+administration process. Changing or clearing these settings never updates or
+removes an existing account.
+
 ### 2. Start the backend
 
 Run Maven in Docker. The URL override lets the container reach PostgreSQL
@@ -126,7 +139,6 @@ npm ci
 npm run dev
 ```
 
-Open [the editor](http://localhost:5173) and sign in with
-`APP_BOOTSTRAP_USERNAME` and `APP_BOOTSTRAP_PASSWORD` from `backend/.env`.
-The backend creates the account on startup if it does not already exist.
+Open [the editor](http://localhost:5173) and register or sign in with an
+existing account. If you enabled bootstrap, use the credentials you configured.
 Vite proxies `/api` and `/assets` to `http://localhost:8080`.
