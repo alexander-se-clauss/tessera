@@ -56,6 +56,15 @@ class MapServiceTest {
         verify(access).requireOwnedProject(1L, "alex");
     }
 
+    @ParameterizedTest
+    @CsvSource({"7, true", "8, false"})
+    void clearsOnlyAnEntryPointOnTheDeletedMap(long entryMapId, boolean cleared) {
+        var entry = new EntryPointData(entryMapId, 1, 2);
+        project.setEntryPoint(entry);
+        service.deleteMap(7L, "alex");
+        assertThat(project.getEntryPoint()).isEqualTo(cleared ? null : entry);
+    }
+
     @Test
     void getsAndDeletesTheOwnedMap() {
         assertThat(service.getMap(7L, "alex").id()).isEqualTo(7L);

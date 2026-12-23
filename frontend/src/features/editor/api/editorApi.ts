@@ -115,6 +115,8 @@ export const editorApi = createApi({
         method: 'DELETE',
       }),
       invalidatesTags: (_result, _error, { mapId, projectId }) => [
+        { type: 'Project', id: projectId },
+        { type: 'Project', id: 'LIST' },
         { type: 'Map', id: mapId },
         { type: 'Map', id: `PROJECT-${projectId}` },
         { type: 'Event', id: `MAP-${mapId}` },
