@@ -172,6 +172,22 @@ class TilesetServiceTest {
         assertThat(root.resolve(original.imageUrl().substring("/assets/".length()))).isRegularFile();
     }
 
+    @Test
+    void reusedSlotDoesNotInheritDeletedCollisionSettings() {
+        create();
+        service.addTiles(1L, "owner", png, List.of(red, red));
+        service.updateTilesetGroups(1L, "owner", List.of(Map.of(
+                "id", "objects", "tiles", List.of("0,0", "1,0"),
+                "tileRefs", List.of(Map.of("tileId", 1), Map.of("tileId", 2)),
+                "metadata", Map.of("tileOverrides", Map.of("1", Map.of("solid", true), "2", Map.of("solid", false))))));
+        service.removeTile(1L, 0, 0, "owner");
+        var group = service.assignTileToTilesetGroup(1L, "objects", "owner", png, red).groups().getFirst();
+        assertThat(group).containsEntry("tiles", List.of("1,0", "0,0"))
+                .containsEntry("tileRefSlots", List.of("1,0"))
+                .containsEntry("tileRefs", List.of(Map.of("tileId", 2)))
+                .containsEntry("metadata", Map.of("tileOverrides", Map.of("2", Map.of("solid", false))));
+    }
+
     @Test // TESS-136
     void removalLeavesSecondFrame() {
         create();

@@ -513,7 +513,7 @@ describe('tiles of a group', () => {
     expect(dialog.layout()).toEqual(['0,0 | 1,0'])
   })
 
-  it('TESS-142: loses the settings of a tile when a tile before it is moved to another tileset', async () => {
+  it('keeps the settings of a tile when a tile before it is moved to another tileset', async () => {
     const { api, dialog } = await openImport({
       outdoorGroups: [
         makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '1,0']),
@@ -530,7 +530,7 @@ describe('tiles of a group', () => {
     await reopen({ dialog })
     await dialog.choose('Target group', 'Walls')
     expect(dialog.layout()).toEqual(['2,0'])
-    expect(dialog.hasSettings([0, 0])).toBe(false)
+    expect(dialog.hasSettings([0, 0])).toBe(true)
     expect(api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.groups[1].metadata!.tileOverrides).toEqual({ 3: { solid: false } })
   })
 })
