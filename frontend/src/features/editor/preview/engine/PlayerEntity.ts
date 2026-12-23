@@ -236,29 +236,23 @@ export class PlayerEntity {
     }
   }
 
-  private collidesCorner(cx: number, cy: number, collision: CollisionMap): boolean {
-    const tileX = Math.floor(cx / this.tileW)
-    const tileY = Math.floor(cy / this.tileH)
-    if (collision.isOutOfBounds(tileX, tileY)) return false
-    const hitbox = collision.getHitbox(tileX, tileY)
-    if (!hitbox) return false
-    const left = tileX * this.tileW + hitbox.offsetX
-    const top = tileY * this.tileH + hitbox.offsetY
-    return cx >= left && cx < left + hitbox.width && cy >= top && cy < top + hitbox.height
-  }
-
   private collidesAt(px: number, py: number, collision: CollisionMap): boolean {
+    // The last pixel of the box counts, so that a box of 16 px fits through a gap of 16 px at every position.
     const boxLeft = px + this.boxOffsetX
     const boxTop = py + this.boxOffsetY
     const boxRight = boxLeft + this.collisionW - 1
     const boxBottom = boxTop + this.collisionH - 1
 
-    return (
-      this.collidesCorner(boxLeft, boxTop, collision) ||
-      this.collidesCorner(boxRight, boxTop, collision) ||
-      this.collidesCorner(boxLeft, boxBottom, collision) ||
-      this.collidesCorner(boxRight, boxBottom, collision)
-    )
+    for (let tileY = Math.floor(boxTop / this.tileH); tileY <= Math.floor(boxBottom / this.tileH); tileY += 1) {
+      for (let tileX = Math.floor(boxLeft / this.tileW); tileX <= Math.floor(boxRight / this.tileW); tileX += 1) {
+        const hitbox = collision.isOutOfBounds(tileX, tileY) ? null : collision.getHitbox(tileX, tileY)
+        if (!hitbox) continue
+        const left = tileX * this.tileW + hitbox.offsetX
+        const top = tileY * this.tileH + hitbox.offsetY
+        if (boxLeft < left + hitbox.width && boxRight >= left && boxTop < top + hitbox.height && boxBottom >= top) return true
+      }
+    }
+    return false
   }
 
   private findState(name: string): SpriteState | undefined {

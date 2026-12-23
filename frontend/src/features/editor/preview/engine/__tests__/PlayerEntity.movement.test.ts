@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest'
+import { makeMap } from '../../../__tests__/harness/fixtures'
+import type { TileHitbox } from '../../../model/types'
+import type { Direction } from '../PlayerEntity'
+import { createEngine, TILE } from './harness/createEngine'
+
+const KEYS: Record<Direction, string> = { up: 'w', down: 's', left: 'a', right: 'd' }
+const DIRECTIONS = Object.keys(KEYS) as Direction[]
+const FULL_TILE: TileHitbox = { offsetX: 0, offsetY: 0, width: TILE, height: TILE }
+const SMALL_HITBOX: TileHitbox = { offsetX: 6, offsetY: 6, width: 4, height: 4 }
+
+type Box = { width: number; height: number }
+
+/** A map with 15x15 tiles and solid tiles. The top left corner of the collision box starts at the given pixel. */
+function setup({ box, at, solid, hitbox = FULL_TILE }: { box: Box; at: [number, number]; solid: Array<[number, number]>; hitbox?: TileHitbox }) {
+  const map = makeMap(1, 'Test', { width: 15, height: 15 }, { background: solid.map(([x, y]) => ({ x, y, tilesetId: 1, tileIndex: 0 })) })
+  const { player, press, release, advance } = createEngine({
+    map, hitboxes: new Map([['1:0', hitbox]]), player: { collisionBox: { ...box, offsetX: 2, offsetY: 6 } },
+  })
+  player.setCollisionPosition(...at)
+  return {
+    walk: (direction: Direction, seconds: number) => {
+      press(KEYS[direction])
+      advance(seconds)
+      release(KEYS[direction])
+      return [player.collisionX, player.collisionY]
+    },
+  }
+}
+
+/** Free pixels between the box and the hitbox in tile (7, 7) after walking towards it. */
+function gapAfterWalking(direction: Direction, box: Box, hitbox: TileHitbox) {
+  const centered = (size: number) => 7 * TILE + (TILE - size) / 2
+  const away = 60
+  const start: Record<Direction, [number, number]> = {
+    right: [centered(box.width) - away, centered(box.height)],
+    left: [centered(box.width) + away, centered(box.height)],
+    down: [centered(box.width), centered(box.height) - away],
+    up: [centered(box.width), centered(box.height) + away],
+  }
+  const [x, y] = setup({ box, at: start[direction], solid: [[7, 7]], hitbox }).walk(direction, 2)
+  const left = 7 * TILE + hitbox.offsetX
+  const top = 7 * TILE + hitbox.offsetY
+  return { right: left - (x + box.width), left: x - (left + hitbox.width), down: top - (y + box.height), up: y - (top + hitbox.height) }[direction]
+}
+
+describe.each(DIRECTIONS)('walking %s', (direction) => {
+  it.each([
+    ['a box larger than the tile', { width: 40, height: 40 }, FULL_TILE],
+    ['a hitbox smaller than the box', { width: 12, height: 10 }, SMALL_HITBOX],
+    ['a full tile', { width: 12, height: 10 }, FULL_TILE],
+  ])('stops at %s', (_name, box, hitbox) => {
+    const gap = gapAfterWalking(direction, box, hitbox)
+    expect(gap).toBeGreaterThan(-1)
+    expect(gap).toBeLessThan(2)
+  })
+})
+
+it('walks along a wall', () => {
+  const wall = Array.from({ length: 15 }, (_, x): [number, number] => [x, 5])
+  const { walk } = setup({ box: { width: 12, height: 10 }, at: [20, 5 * TILE - 10], solid: wall })
+  const [x, y] = walk('right', 1)
+  expect(x).toBeCloseTo(20 + 4 * TILE)
+  expect(y).toBe(5 * TILE - 10)
+})
+
+it.each([0, 0.5])('walks through a gap of one tile with a box of one tile, %s px off', (offset) => {
+  const wall = Array.from({ length: 15 }, (_, x): [number, number] => [x, 5]).filter(([x]) => x !== 7)
+  const { walk } = setup({ box: { width: TILE, height: TILE }, at: [7 * TILE + offset, 3 * TILE], solid: wall })
+  const [, y] = walk('down', 1)
+  expect(y).toBeCloseTo(7 * TILE)
+})

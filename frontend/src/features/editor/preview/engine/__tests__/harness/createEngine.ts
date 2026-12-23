@@ -1,0 +1,134 @@
+import { onTestFinished, vi } from 'vitest'
+import { makeMap } from '../../../../__tests__/harness/fixtures'
+import type { GameMap, MapEvent, ObjectType, PlayerConfig, Tileset } from '../../../../model/types'
+import type { SpriteDefinition } from '../../../../sprites/types/sprite'
+import { GameEngine } from '../../GameEngine'
+import type { GameEngineApi, TileHitboxMap, TileImageMap } from '../../types'
+
+export const TILE = 16
+
+type Drawn = { name: string; x: number; y: number }
+type NamedImage = { name: string; width: number; height: number }
+
+type EngineOptions = {
+  map?: GameMap
+  /** Saved maps of the group. Their grid position decides which ones are neighbors. */
+  maps?: GameMap[]
+  events?: MapEvent[]
+  objectTypes?: ObjectType[]
+  tilesets?: Tileset[]
+  /** Names of tile images by key, e.g. { '1:0': 'grass' }. The names appear in `drawn`. */
+  images?: Record<string, string>
+  hitboxes?: TileHitboxMap
+  spawn?: { x: number; y: number }
+  player?: Partial<PlayerConfig>
+  frame?: { width: number; height: number }
+  api?: Partial<GameEngineApi>
+}
+
+/** A map of the group 1 at the given grid position. */
+export function groupMap(id: number, gridCol: number, gridRow: number, overrides: Partial<GameMap> = {}, tiles: Parameters<typeof makeMap>[3] = {}): GameMap {
+  return makeMap(id, `Map ${id}`, { mapGroupId: 1, gridCol, gridRow, ...overrides }, tiles)
+}
+
+/** An engine that is not started: `advance` and `render` replace the animation frames. */
+export function createEngine({
+  map = makeMap(1, 'Test'), maps = [], events = [], objectTypes = [], tilesets = [], images = {}, hitboxes = new Map(),
+  spawn = { x: 0, y: 0 }, player = {}, frame = { width: TILE, height: TILE }, api = {},
+}: EngineOptions = {}) {
+  const drawnOn = recordDrawing()
+  const request = vi.fn(async (url: string, init?: RequestInit) => {
+    void init
+    return { ok: true, json: async () => structuredClone(respond(url, maps)) }
+  })
+  vi.stubGlobal('fetch', request)
+
+  const image = (name: string): NamedImage => ({ name, width: TILE, height: TILE })
+  const tileImages = new Map(Object.entries(images).map(([key, name]) => [key, image(name)])) as unknown as TileImageMap
+  const sprite: SpriteDefinition = {
+    id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], baseFrameWidth: frame.width, baseFrameHeight: frame.height,
+    columns: 1, rows: 1, createdAt: '', updatedAt: '',
+    states: [{ id: 'idle', name: 'idle', tag: 'idle', frames: [{ row: 0, col: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 100 }] }],
+  }
+  const canvas = document.createElement('canvas')
+  canvas.width = 160
+  canvas.height = 144
+  const engine = new GameEngine(
+    canvas, map, events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes }, { authToken: 'token', ...api },
+    sprite, image('player') as unknown as HTMLCanvasElement, spawn,
+    { spriteId: 1, moveSpeed: 4, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE }, ...player },
+  )
+  onTestFinished(() => {
+    engine.stop()
+    vi.unstubAllGlobals()
+  })
+
+  const key = (type: 'keydown' | 'keyup') => (name: string) => { window.dispatchEvent(new KeyboardEvent(type, { key: name })) }
+  const press = key('keydown')
+  const release = key('keyup')
+  return {
+    engine,
+    request,
+    player: engine['player'],
+    state: engine['playerState'],
+    press,
+    release,
+    tap: (name: string) => { press(name); release(name) },
+    /** Runs the game for some time, in frames of at most 20 ms. */
+    advance: (seconds: number) => {
+      for (let rest = seconds; rest > 1e-9; rest -= 0.02) engine['update'](Math.min(rest, 0.02))
+    },
+    /** Waits until all requests are answered. */
+    settle: () => new Promise((resolve) => setTimeout(resolve, 0)),
+    mapId: () => engine['map'].id,
+    find: (id: string) => engine['map'].objects.find((object) => object.id === id)!,
+    /** Everything visible on the canvas below the HUD, in drawing order. */
+    drawn: (): Drawn[] => {
+      engine['render']()
+      return drawnOn(canvas).map((item) => ({ ...item, y: item.y - 16 }))
+    },
+  }
+}
+
+function respond(url: string, maps: GameMap[]) {
+  const { pathname, searchParams } = new URL(url, 'http://localhost')
+  if (pathname.endsWith('/events')) return []
+  if (pathname.startsWith('/api/maps/')) return maps.find((map) => pathname === `/api/maps/${map.id}`)
+  const col = Number(searchParams.get('col'))
+  const row = Number(searchParams.get('row'))
+  const at = (x: number, y: number) => {
+    const map = maps.find((candidate) => candidate.gridCol === x && candidate.gridRow === y)
+    return map ? { mapId: map.id } : null
+  }
+  return { north: at(col, row - 1), south: at(col, row + 1), west: at(col - 1, row), east: at(col + 1, row) }
+}
+
+/** Replaces the 2D context until the test ends. Records which images are drawn where. */
+function recordDrawing() {
+  const contents = new Map<unknown, Drawn[]>()
+  const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+    const items: Drawn[] = []
+    contents.set(this, items)
+    let offset = { x: 0, y: 0 }
+    const saved: Array<typeof offset> = []
+    const context = {
+      fillStyle: '',
+      save: () => { saved.push(offset) },
+      restore: () => { offset = saved.pop() ?? offset },
+      translate: (x: number, y: number) => { offset = { x: offset.x + x, y: offset.y + y } },
+      clearRect: () => { items.length = 0 },
+      fillRect: (_x: number, _y: number, width: number, height: number) => {
+        if (width === this.width && height === this.height && !context.fillStyle.startsWith('rgba')) items.length = 0
+      },
+      strokeRect: () => {}, beginPath: () => {}, moveTo: () => {}, lineTo: () => {}, stroke: () => {}, fillText: () => {},
+      measureText: (text: string) => ({ width: text.length * 4 }),
+      drawImage: (image: NamedImage, ...numbers: number[]) => {
+        const [x, y] = numbers.slice(4)
+        items.push({ name: image.name, x: x + offset.x, y: y + offset.y })
+      },
+    }
+    return context as unknown as RenderingContext
+  } as typeof HTMLCanvasElement.prototype.getContext)
+  onTestFinished(() => spy.mockRestore())
+  return (canvas: HTMLCanvasElement) => contents.get(canvas) ?? []
+}
