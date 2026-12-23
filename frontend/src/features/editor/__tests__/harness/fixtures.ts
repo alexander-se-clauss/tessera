@@ -1,8 +1,9 @@
-import type { GameMap, LayerType, MapEvent, MapGroup, MapObject, ObjectType, Project, TileCell, Tileset } from '../../model/types'
+import type { GameMap, LayerType, MapEvent, MapGroup, MapGroupType, MapObject, ObjectType, Project, TileCell, Tileset } from '../../model/types'
 
 export const PROJECT_ID = 1
 export const VILLAGE_ID = 1
 export const FOREST_ID = 2
+export const OVERWORLD_ID = 5
 export const TERRAIN_ID = 10
 export const PROPS_ID = 20
 export const HERO_ID = 30
@@ -46,6 +47,10 @@ export function makeMap(id: number, name: string, overrides: Partial<GameMap> = 
     ...timestamps,
     ...overrides,
   }
+}
+
+export function makeGroup(id: number, name: string, type: MapGroupType = 'world', overrides: Partial<MapGroup> = {}): MapGroup {
+  return { id, projectId: PROJECT_ID, name, type, isOverworld: false, minCols: 2, minRows: 2, ...timestamps, ...overrides }
 }
 
 export function makeTileset(id: number, name: string, tileCount: number, overrides: Partial<Tileset> = {}): Tileset {
@@ -154,16 +159,7 @@ export function makeEditorData(): EditorData {
       }),
       makeMap(FOREST_ID, 'Forest', {}, { background: [{ x: 0, y: 0, tilesetId: TERRAIN_ID, tileIndex: 1 }] }),
     ],
-    mapGroups: [{
-      id: 5,
-      projectId: PROJECT_ID,
-      name: 'Overworld',
-      type: 'world',
-      isOverworld: true,
-      minCols: 2,
-      minRows: 2,
-      ...timestamps,
-    }],
+    mapGroups: [makeGroup(OVERWORLD_ID, 'Overworld', 'world', { isOverworld: true })],
     tilesets: [
       makeTileset(TERRAIN_ID, 'Terrain', 3),
       makeTileset(PROPS_ID, 'Props', 3, { type: 'object' }),

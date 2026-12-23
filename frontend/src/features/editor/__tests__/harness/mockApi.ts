@@ -1,5 +1,8 @@
-import type { EventRequest, GameMap, MapUpdateRequest, ObjectTypeRequest, ProjectRequest } from '../../model/types'
-import type { EditorData } from './fixtures'
+import type { AssignMapToGroupRequest, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, ProjectRequest } from '../../model/types'
+import { makeMap, type EditorData } from './fixtures'
+
+/** The backend answers conflicts with 409, but the client receives 401 (TESS-31). */
+const CONFLICT_STATUS = 401
 
 export const TEST_TOKEN = 'test-token'
 export const TEST_USER = { id: 1, username: 'tester', role: 'USER', createdAt: '2026-01-01T00:00:00.000Z' }
@@ -57,8 +60,34 @@ export function createMockApi(data: EditorData) {
       case 'GET projects': return { status: 200, body: data.projects }
       case 'PUT projects/:id':
         return found(data.projects.find((project) => project.id === id), (project) => update(project, body as ProjectRequest))
-      case 'GET projects/:id/maps': return { status: 200, body: data.maps }
+      case 'GET projects/:id/maps':
+        return { status: 200, body: data.maps.toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt)) }
+      case 'POST projects/:id/maps': {
+        const request = body as MapCreateRequest
+        const now = nextTimestamp()
+        return created(data.maps, makeMap(nextId++, request.name, {
+          projectId: id,
+          width: request.width ?? 20,
+          height: request.height ?? 16,
+          mapGroupId: request.mapGroupId ?? null,
+          createdAt: now,
+          updatedAt: now,
+        }))
+      }
       case 'GET projects/:id/map-groups': return { status: 200, body: data.mapGroups }
+      case 'POST projects/:id/map-groups': {
+        const request = body as MapGroupRequest
+        if (request.isOverworld && data.mapGroups.some((group) => group.isOverworld)) return { status: CONFLICT_STATUS }
+        const now = nextTimestamp()
+        return created(data.mapGroups, { minCols: 4, minRows: 4, ...request, id: nextId++, projectId: id, createdAt: now, updatedAt: now })
+      }
+      case 'PUT map-groups/:id':
+        return found(data.mapGroups.find((group) => group.id === id), (group) => update(group, body as MapGroupRequest))
+      case 'DELETE map-groups/:id':
+        for (const map of data.maps.filter((candidate) => candidate.mapGroupId === id)) {
+          update(map, { mapGroupId: null, gridCol: null, gridRow: null })
+        }
+        return remove(data.mapGroups, id)
       case 'GET projects/:id/tilesets': return { status: 200, body: data.tilesets }
       case 'GET projects/:id/object-types': return { status: 200, body: data.objectTypes }
       case 'POST projects/:id/object-types': {
@@ -69,6 +98,14 @@ export function createMockApi(data: EditorData) {
       case 'GET maps/:id': return found(data.maps.find((map) => map.id === id))
       case 'PUT maps/:id':
         return found(data.maps.find((map) => map.id === id), (map) => update<GameMap>(map, body as MapUpdateRequest))
+      case 'PUT maps/:id/group': {
+        const request = body as AssignMapToGroupRequest
+        const occupied = request.gridCol != null && data.maps.some((map) => (
+          map.id !== id && map.mapGroupId === request.mapGroupId && map.gridCol === request.gridCol && map.gridRow === request.gridRow
+        ))
+        if (occupied) return { status: CONFLICT_STATUS }
+        return found(data.maps.find((map) => map.id === id), (map) => update<GameMap>(map, request))
+      }
       case 'DELETE maps/:id': return remove(data.maps, id)
       case 'GET maps/:id/events': return { status: 200, body: data.events.filter((event) => event.mapId === id) }
       case 'POST maps/:id/events': {
