@@ -290,15 +290,34 @@ class TilesetServiceTest {
         assertThat(pixels(source.imageUrl()).getRGB(16, 0)).isEqualTo(BLUE);
     }
 
-    @Test // TESS-138
-    void sameSheetMoveOverwritesDestination() {
+    @Test
+    void moveWithinOneTilesetChangesOnlyTheGroups() {
         create();
         service.updateTilesetGroups(1L, "owner", List.of(Map.of("id", "other", "tiles", List.of())));
+        var before = service.assignTileToTilesetGroup(1L, "objects", "owner", png, animation());
+
+        service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(1L, "other", false));
+        var moved = service.getTileset(1L, "owner");
+        assertThat(moved.groups().getFirst()).containsEntry("id", "other").containsEntry("tiles", List.of("0,0"));
+        assertThat(moved.groups().getLast()).containsEntry("id", "objects").containsEntry("tiles", List.of());
+        assertThat(moved.tileMap()).isEqualTo(before.tileMap());
+        assertThat(moved.imageUrl()).isEqualTo(before.imageUrl());
+        assertThat(pixels(moved.imageUrl()).getRGB(0, 0)).isEqualTo(RED);
+        assertThat(pixels(moved.imageUrl()).getRGB(16, 0)).isEqualTo(BLUE);
+
+        var unchanged = service.moveTileToTilesetGroup(1L, "other", 0, 0, "owner", new MoveTileRequest(1L, "other", false));
+        assertThat(unchanged.groups()).isEqualTo(moved.groups());
+    }
+
+    @Test
+    void duplicateWithinOneTilesetUsesASecondSlot() {
+        create();
         service.assignTileToTilesetGroup(1L, "objects", "owner", png, red);
-        var result = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(1L, "other", false));
-        assertThat(result.tileMap()).isEmpty();
-        assertThat(result.groups().getFirst()).containsEntry("tiles", List.of("1,0"));
-        assertThat(pixels(result.imageUrl()).getRGB(16, 0)).isZero();
+        var result = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(1L, "objects", true));
+        assertThat(result.tileMap()).containsOnlyKeys("0,0", "1,0");
+        assertThat(result.groups().getFirst()).containsEntry("tiles", List.of("0,0", "1,0"));
+        assertThat(pixels(result.imageUrl()).getRGB(0, 0)).isEqualTo(RED);
+        assertThat(pixels(result.imageUrl()).getRGB(16, 0)).isEqualTo(RED);
     }
 
     @Test
