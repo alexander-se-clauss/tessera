@@ -1,0 +1,221 @@
+package tessera.tile.backend.editor;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.util.ReflectionTestUtils;
+import tessera.tile.backend.assets.AssetStorageConfig;
+import tessera.tile.backend.assets.AssetStorageProperties;
+import tessera.tile.backend.editor.EditorDtos.*;
+import tessera.tile.backend.editor.model.AssetType;
+import tessera.tile.backend.editor.model.ProjectEntity;
+import tessera.tile.backend.editor.model.TilesetEntity;
+
+class TilesetServiceTest {
+    private static final int RED = 0xffff0000;
+    private static final int BLUE = 0xff0000ff;
+    private final EditorAccessService access = mock(EditorAccessService.class);
+    private final TilesetRepository repository = mock(TilesetRepository.class);
+    private final TilesetRequest defaults = new TilesetRequest(" Sheet ", null, null, null,
+            null, null, null, null, null, null, null);
+    private final TileRegionRequest red = region(0);
+    private EditorService service;
+    private TilesetImageStorage storage;
+    private MockMultipartFile png;
+    private long nextId;
+    @TempDir Path root;
+
+    @BeforeEach
+    void setup() throws IOException {
+        var properties = new AssetStorageProperties();
+        properties.setBasePath(root.toString());
+        storage = new TilesetImageStorage(new AssetStorageConfig(properties));
+        service = new EditorService(repository, mock(TilesetTileRepository.class),
+                mock(TileGroupRepository.class), mock(MapEventRepository.class), mock(ObjectTypeRepository.class),
+                access, storage);
+        var project = new ProjectEntity();
+        ReflectionTestUtils.setField(project, "id", 7L);
+        when(access.requireOwnedProject(7L, "owner")).thenReturn(project);
+        when(repository.save(any(TilesetEntity.class))).thenAnswer(call -> {
+            TilesetEntity sheet = call.getArgument(0);
+            if (sheet.getId() == null) {
+                ReflectionTestUtils.setField(sheet, "id", ++nextId);
+                when(access.requireOwnedTileset(sheet.getId(), "owner")).thenReturn(sheet);
+            }
+            return sheet;
+        });
+        var image = new BufferedImage(2, 1, BufferedImage.TYPE_INT_ARGB);
+        image.setRGB(0, 0, RED);
+        image.setRGB(1, 0, BLUE);
+        var bytes = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", bytes);
+        png = new MockMultipartFile("source", bytes.toByteArray());
+    }
+
+    private TileRegionRequest region(int x) {
+        return new TileRegionRequest("tile", x, 0, 1, 1, null, null, false, null, null);
+    }
+
+    private TileRegionRequest animation() {
+        return new TileRegionRequest("anim", 0, 0, 1, 1, null, null, true, 100, List.of(
+                new TileFrameRequest(0, 0, 1, 1, null, null),
+                new TileFrameRequest(1, 0, 1, 1, null, null)));
+    }
+
+    private TilesetResponse create() {
+        return service.createTileset(7L, "owner", defaults);
+    }
+
+    private BufferedImage pixels(String url) {
+        return storage.readOrBlank(url, 256, 16);
+    }
+
+    @Test
+    void createAndUpdate() {
+        var sheet = create();
+        assertThat(sheet.name()).isEqualTo("Sheet");
+        assertThat(sheet.assetType()).isEqualTo(AssetType.ENVIRONMENT);
+        assertThat(sheet.type()).isEqualTo("background");
+        assertThat(sheet.metadata()).isEmpty();
+        assertThat(List.of(sheet.tileWidth(), sheet.tileHeight(), sheet.columns(), sheet.rows(),
+                sheet.composedWidth(), sheet.composedHeight(), sheet.margin(), sheet.spacing()))
+                .containsExactly(16, 16, 16, 1, 256, 16, 0, 0);
+        var updated = service.updateTileset(1L, "owner", new TilesetRequest("New", null, null,
+                "OBJECT", 8, 8, null, 3, null, null, Map.of("key", 42)));
+        assertThat(updated.type()).isEqualTo("object");
+        assertThat(updated.metadata()).containsEntry("key", 42);
+        assertThat(updated.imageUrl()).isEqualTo(sheet.imageUrl());
+        assertThat(updated.composedHeight()).isEqualTo(24);
+    }
+
+    @Test
+    void addClipsInvalidRegionsAndRestitchReplacesPixels() {
+        create();
+        var blocked = new TileRegionRequest("masked", 0, 0, 2, 1, List.of(" FF0000 "), null, false, null, null);
+        var result = service.addTiles(1L, "owner", png, List.of(blocked, region(99)));
+        var sheet = service.getTileset(1L, "owner");
+        assertThat(result.addedTiles().getLast().col()).isOne();
+        assertThat(sheet.tileMap()).containsOnlyKeys("0,0", "1,0");
+        var image = pixels(sheet.imageUrl());
+        assertThat(image.getRGB(0, 0)).isZero();
+        assertThat(image.getRGB(15, 0)).isEqualTo(BLUE);
+        assertThat(image.getRGB(16, 0)).isZero();
+        var replaced = service.restitchTile(1L, 0, 0, "owner", png, red);
+        assertThat(pixels(replaced.imageUrl()).getRGB(15, 0)).isEqualTo(RED);
+        var outside = service.restitchTile(1L, 0, 0, "owner", png, region(-1));
+        assertThat(pixels(outside.imageUrl()).getRGB(0, 0)).isZero();
+    }
+
+    @Test // TESS-134
+    void oldFilesSurviveEditAndDeletion() {
+        var original = create();
+        service.addTiles(1L, "owner", png, List.of(red));
+        var sheet = access.requireOwnedTileset(1L, "owner");
+        service.deleteTileset(1L, "owner");
+        verify(repository).delete(sheet);
+        assertThat(sheet.getImageUrl()).isNotEqualTo(original.imageUrl());
+        assertThat(pixels(sheet.getImageUrl()).getRGB(0, 0)).isEqualTo(RED);
+        assertThat(root.resolve(original.imageUrl().substring("/assets/".length()))).isRegularFile();
+    }
+
+    @Test // TESS-136
+    void removalLeavesSecondFrame() {
+        create();
+        service.addTiles(1L, "owner", png, List.of(animation()));
+        var sheet = service.removeTile(1L, 0, 0, "owner");
+        assertThat(sheet.tileMap()).containsOnlyKeys("1,0");
+        assertThat(pixels(sheet.imageUrl()).getRGB(0, 0)).isZero();
+        assertThat(pixels(sheet.imageUrl()).getRGB(16, 0)).isEqualTo(BLUE);
+    }
+
+    @Test
+    void groupLifecyclePreservesObjects() {
+        create();
+        var reset = service.updateTilesetGroups(1L, "owner", List.of());
+        assertThat(reset.groups()).singleElement().satisfies(g -> assertThat(g).containsEntry("id", "objects"));
+        var group = service.createTilesetGroup(1L, "owner",
+                new TilesetGroupRequest("Grass", null, null, null, null, null)).groups().getLast();
+        var id = (String) group.get("id");
+        assertThat(group).containsEntry("name", "Grass");
+        var assigned = service.assignTileToTilesetGroup(1L, id, "owner", png, red);
+        assertThat(assigned.groups().getLast()).containsEntry("tiles", List.of("0,0"));
+        var updated = service.updateTilesetGroup(1L, id, "owner",
+                new TilesetGroupRequest("Water", null, null, null, null, null));
+        assertThat(updated.groups().getLast()).containsEntry("name", "Water").containsEntry("tiles", List.of("0,0"));
+        var removed = service.removeTileFromTilesetGroup(1L, id, 0, 0, "owner");
+        assertThat(removed.groups().getLast()).containsEntry("tiles", List.of());
+        assertThat(removed.tileMap()).isEmpty();
+        service.deleteTilesetGroup(1L, id, "owner");
+        assertThat(service.deleteTilesetGroup(1L, "objects", "owner").groups()).isEqualTo(reset.groups());
+    }
+
+    @Test // TESS-139
+    void absentGroupStillMutatesTiles() {
+        create();
+        var assigned = service.assignTileToTilesetGroup(1L, "missing", "owner", png, red);
+        assertThat(assigned.tileMap()).containsKey("0,0");
+        assertThat(service.removeTileFromTilesetGroup(1L, "missing", 0, 0, "owner").tileMap()).isEmpty();
+    }
+
+    @Test // TESS-137
+    void moveTransfersOnlyBaseFrame() {
+        create();
+        create();
+        service.assignTileToTilesetGroup(1L, "objects", "owner", png, animation());
+        var target = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(2L, "objects", false));
+        var source = service.getTileset(1L, "owner");
+        assertThat(source.tileMap()).containsOnlyKeys("1,0");
+        assertThat(source.groups().getFirst()).containsEntry("tiles", List.of());
+        assertThat(target.tileMap()).containsOnlyKeys("0,0");
+        assertThat(target.groups().getFirst()).containsEntry("tiles", List.of("0,0"));
+        assertThat(pixels(target.imageUrl()).getRGB(0, 0)).isEqualTo(RED);
+        assertThat(pixels(source.imageUrl()).getRGB(16, 0)).isEqualTo(BLUE);
+    }
+
+    @Test // TESS-138
+    void sameSheetMoveOverwritesDestination() {
+        create();
+        service.updateTilesetGroups(1L, "owner", List.of(Map.of("id", "other", "tiles", List.of())));
+        service.assignTileToTilesetGroup(1L, "objects", "owner", png, red);
+        var result = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(1L, "other", false));
+        assertThat(result.tileMap()).isEmpty();
+        assertThat(result.groups().getFirst()).containsEntry("tiles", List.of("1,0"));
+        assertThat(pixels(result.imageUrl()).getRGB(16, 0)).isZero();
+    }
+
+    @Test
+    void everyOperationPropagatesOwnershipDenial() {
+        var denial = new SecurityException();
+        when(access.requireOwnedProject(7L, "x")).thenThrow(denial);
+        when(access.requireOwnedTileset(1L, "x")).thenThrow(denial);
+        List<org.assertj.core.api.ThrowableAssert.ThrowingCallable> calls = List.of(
+                () -> service.listTilesets(7L, "x"),
+                () -> service.createTileset(7L, "x", defaults),
+                () -> service.getTileset(1L, "x"),
+                () -> service.updateTileset(1L, "x", defaults),
+                () -> service.deleteTileset(1L, "x"),
+                () -> service.addTiles(1L, "x", png, List.of(red)),
+                () -> service.removeTile(1L, 0, 0, "x"),
+                () -> service.restitchTile(1L, 0, 0, "x", png, red),
+                () -> service.updateTilesetGroups(1L, "x", List.of()),
+                () -> service.createTilesetGroup(1L, "x", null),
+                () -> service.updateTilesetGroup(1L, "g", "x", null),
+                () -> service.deleteTilesetGroup(1L, "g", "x"),
+                () -> service.assignTileToTilesetGroup(1L, "g", "x", png, red),
+                () -> service.removeTileFromTilesetGroup(1L, "g", 0, 0, "x"),
+                () -> service.moveTileToTilesetGroup(1L, "g", 0, 0, "x", new MoveTileRequest(2L, "g", false)));
+        calls.forEach(call -> assertThatThrownBy(call).isSameAs(denial));
+        verifyNoInteractions(repository);
+    }
+}
