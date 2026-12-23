@@ -126,6 +126,11 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
       `button "${button}"`,
     ) as HTMLButtonElement).disabled,
     pressEscape: () => dispatch(dialog(), new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })),
+    async clickBeside() {
+      const container = required(dialog().closest('.MuiDialog-container'), 'area beside the dialog')
+      await mouse(container, 'mousedown')
+      await mouse(container, 'click')
+    },
     error: () => dialog().querySelector('[role="alert"]')?.textContent ?? null,
 
     // States

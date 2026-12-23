@@ -8,8 +8,9 @@ import { dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } 
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import type { Tileset } from '../../model/types'
 import { readSpriteDraft } from '../utils/spriteDefinition'
-import { initialDraft, spriteDraftReducer, spriteGrid, spriteRequest, validateStates, canUpload } from '../model/spriteDraft'
+import { draftContent, initialDraft, spriteDraftReducer, spriteGrid, spriteRequest, validateStates, canUpload } from '../model/spriteDraft'
 import { fileToDataUrl, useSpriteImage } from '../hooks/useSpriteImage'
+import { DiscardChangesDialog } from './DiscardChangesDialog'
 import { StepIndicator } from './StepIndicator'
 import type { SelectionMode } from '../hooks/useFrameSelection'
 import { useCreateTilesetMutation, useUpdateTilesetMutation } from '../../api/editorApi'
@@ -34,6 +35,7 @@ export function ImportSpriteDialog({
   const [step, setStep] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [isAskingToDiscard, setIsAskingToDiscard] = useState(false)
 
   const [draft, dispatch] = useReducer(spriteDraftReducer, undefined, initialDraft)
   const { spriteName, baseFrameWidth, baseFrameHeight, states, activeStateId,
@@ -54,6 +56,7 @@ export function ImportSpriteDialog({
     setSelectionMode('single')
     setPickerAnchorEl(null)
     setError(null)
+    setIsAskingToDiscard(false)
     if (editingDraft && editingSprite) {
       setStep(1)
       dispatch({ type: 'load', name: editingSprite.name, draft: editingDraft })
@@ -63,6 +66,18 @@ export function ImportSpriteDialog({
       dispatch({ type: 'reset', draft: initialDraft() })
     }
   }, [editingDraft, editingSprite, open])
+
+  const originalContent = useMemo(
+    () => draftContent(editingDraft && editingSprite ? { ...editingDraft, spriteName: editingSprite.name } : initialDraft()),
+    [editingDraft, editingSprite],
+  )
+
+  const handleClose = () => {
+    // The response of a running save would otherwise reach the dialog that is open by then.
+    if (isSaving) return
+    if (file || draftContent(draft) !== originalContent) setIsAskingToDiscard(true)
+    else onClose()
+  }
 
   const canAdvanceStep1 = canUpload(draft, !!file || isEditing)
   const { validationErrors, canAdvanceStep2 } = useMemo(() => validateStates(states), [states])
@@ -100,17 +115,17 @@ export function ImportSpriteDialog({
   return (
     <AppDialog
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       title={isEditing ? 'Edit sprite' : 'Import sprite'}
       titleAdornment={<StepIndicator step={step} />}
       height="min(860px, calc(100vh - 40px))"
       contentSx={{ p: 0, pt: '0 !important', overflow: 'hidden' }}
       actions={
         <>
-          <Button onClick={onClose} sx={dialogCancelButtonSx}>Cancel</Button>
+          <Button onClick={handleClose} disabled={isSaving} sx={dialogCancelButtonSx}>Cancel</Button>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
             {step > 0 && (
-              <Button onClick={() => setStep((s) => s - 1)} sx={dialogSecondaryButtonSx}>Back</Button>
+              <Button onClick={() => setStep((s) => s - 1)} disabled={isSaving} sx={dialogSecondaryButtonSx}>Back</Button>
             )}
             {step === 0 && (
               <Button onClick={handleAdvanceFromStep1} disabled={!canAdvanceStep1 || isLoading} sx={dialogPrimaryButtonSx}>
@@ -177,6 +192,7 @@ export function ImportSpriteDialog({
         onAdd={(states) => dispatch({ type: 'addStates', states })}
         onClose={() => setPickerAnchorEl(null)}
       />
+      <DiscardChangesDialog open={isAskingToDiscard} onKeep={() => setIsAskingToDiscard(false)} onDiscard={onClose} />
     </AppDialog>
   )
 }

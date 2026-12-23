@@ -17,6 +17,14 @@ export function initialDraft(): Draft {
   }
 }
 
+/** What the user can change, for comparing two drafts. New states get random IDs, so IDs do not count. */
+export function draftContent({ spriteName, baseFrameWidth, baseFrameHeight, blockedColors, states }: SpriteDraft & Fields) {
+  return JSON.stringify([
+    spriteName, baseFrameWidth, baseFrameHeight, blockedColors,
+    states.map(({ name, tag, frames }) => [name, tag, frames]),
+  ])
+}
+
 type Action =
   | { type: 'reset'; draft: Draft }
   | { type: 'load'; name: string; draft: SpriteDraft }
