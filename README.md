@@ -130,7 +130,7 @@ migrations from both `src/main/resources/db/migration` and the classpath.
 
 ### 3. Start the frontend and verify sign-in
 
-Wait for `Started TileBackendApplication` in the backend logs. Then, in another
+Wait until `curl -fs http://localhost:8080/actuator/health` answers `{"status":"UP"}`. Then, in another
 terminal:
 
 ```bash

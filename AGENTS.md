@@ -35,7 +35,7 @@ Database:
 docker compose up -d postgres
 ```
 
-Backend on `http://localhost:8080`, no local Maven needed. It is ready when the log shows `Started TileBackendApplication`:
+Backend on `http://localhost:8080`, no local Maven needed. It is ready when `curl -fs http://localhost:8080/actuator/health` answers `{"status":"UP"}`:
 
 ```bash
 docker run --rm -p 127.0.0.1:8080:8080 --env-file backend/.env \
