@@ -21,6 +21,8 @@ function toMapUpdateRequest(map: GameMap): MapUpdateRequest {
 export function useMapAutosave(activeMapId: number | null) {
   const [draftMap, setDraftMap] = useState<GameMap | null>(null)
   const draftMapRef = useRef(draftMap)
+  /** The version of the draft that was loaded or sent last. Edits always create a new object. */
+  const savedMapRef = useRef<GameMap | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const { data: response } = useGetMapQuery(activeMapId as number, { skip: !activeMapId })
@@ -29,17 +31,29 @@ export function useMapAutosave(activeMapId: number | null) {
   const responseUpdatedAt = response?.updatedAt ?? null
   const [updateMap] = useUpdateMapMutation()
 
-  const persist = (map: GameMap) => updateMap({ mapId: map.id, body: toMapUpdateRequest(map) })
+  const persist = async (map: GameMap) => {
+    savedMapRef.current = map
+    try {
+      return await updateMap({ mapId: map.id, body: toMapUpdateRequest(map) }).unwrap()
+    } catch (error) {
+      if (savedMapRef.current === map) savedMapRef.current = null
+      throw error
+    }
+  }
+
+  const showServerMap = (map: GameMap) => {
+    savedMapRef.current = map
+    setDraftMap(map)
+  }
 
   useEffect(() => {
     draftMapRef.current = draftMap
   }, [draftMap])
 
   useEffect(() => {
-    if (!draftMap) return
-    if (timerRef.current) clearTimeout(timerRef.current)
+    if (!draftMap || draftMap === savedMapRef.current) return
     timerRef.current = setTimeout(() => {
-      void persist(draftMap)
+      void persist(draftMap).catch(() => {})
     }, AUTOSAVE_DELAY_MS)
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current)
@@ -49,34 +63,29 @@ export function useMapAutosave(activeMapId: number | null) {
   // Save immediately on unmount
   useEffect(() => {
     return () => {
-      if (timerRef.current !== null && draftMapRef.current) {
-        clearTimeout(timerRef.current)
-        void persist(draftMapRef.current)
-      }
+      const map = draftMapRef.current
+      if (map && map !== savedMapRef.current) void persist(map).catch(() => {})
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const loaded = readResponse()
     if (loaded && loaded.id === activeMapId) {
-      setDraftMap({ ...loaded, objects: loaded.objects ?? [] })
+      showServerMap({ ...loaded, objects: loaded.objects ?? [] })
     } else if (!activeMapId) {
       setDraftMap(null)
     }
   }, [activeMapId, responseId, responseUpdatedAt])
 
-  /** Saves the draft at once instead of waiting for the timer. Call it before another map is opened. */
+  /** Saves unsaved changes at once instead of waiting for the timer. Call it before another map is opened. */
   const flushDraft = () => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current)
-      timerRef.current = null
-    }
-    if (draftMap) void persist(draftMap).unwrap().catch(() => {})
+    if (timerRef.current) clearTimeout(timerRef.current)
+    if (draftMap && draftMap !== savedMapRef.current) void persist(draftMap).catch(() => {})
   }
 
   /** Saves this version of the map at once and replaces the draft with the response. Rejects if saving fails. */
   const saveMap = async (map: GameMap) => {
-    setDraftMap(await persist(map).unwrap())
+    showServerMap(await persist(map))
   }
 
   return { draftMap, setDraftMap, flushDraft, saveMap }
