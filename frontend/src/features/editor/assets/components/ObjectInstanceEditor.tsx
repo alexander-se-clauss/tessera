@@ -109,7 +109,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
             <Select
               label="Initial state"
               value={draft.initialStateId ?? stateDefs[0]?.id ?? ''}
-              onChange={(event) => updateProperties({ ...draft, initialStateId: event.target.value })}
+              onChange={(event) => updateProperties({ ...draft, initialStateId: event.target.value, currentState: event.target.value })}
             >
               {stateDefs.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
             </Select>
@@ -386,10 +386,17 @@ function DisabledShell() {
 }
 
 function normalizeProperties(object: MapObject, objectType: ObjectType): ObjectInstanceProperties {
-  const firstStateId = objectType.config.stateDefs?.[0]?.id
+  const { isStateful, stateDefs = [] } = objectType.config
+  const saved = object.properties
+  const stateIdOf = (state: string | null | undefined) => stateDefs.find(({ id, name }) => id === state || name === state)?.id
+  const initialStateId = saved.initialStateId ?? stateIdOf(saved.currentState) ?? stateDefs[0]?.id
+  // The preview starts with the current state, so it must not differ from the initial state shown here.
+  const startsWithInitialState = isStateful && stateIdOf(initialStateId) && (saved.currentState == null || stateIdOf(saved.currentState))
   return {
     objectTypeId: objectType.id,
-    currentState: object.properties.currentState ?? (objectType.config.isStateful ? (object.properties.initialStateId ?? firstStateId ?? null) : (objectType.config.defaultState ?? null)),
+    currentState: startsWithInitialState
+      ? initialStateId
+      : saved.currentState ?? (isStateful ? (initialStateId ?? null) : (objectType.config.defaultState ?? null)),
     visible: object.properties.visible ?? null,
     states: object.properties.states,
     initialState: object.properties.initialState,
@@ -401,7 +408,7 @@ function normalizeProperties(object: MapObject, objectType: ObjectType): ObjectI
     pushDirections: object.properties.pushDirections,
     emitter: object.properties.emitter,
     listener: object.properties.listener,
-    initialStateId: object.properties.initialStateId ?? firstStateId,
+    initialStateId,
     resetBehavior: object.properties.resetBehavior ?? 'never',
   }
 }
