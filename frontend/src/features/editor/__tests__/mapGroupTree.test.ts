@@ -179,6 +179,37 @@ describe('creating a group', () => {
 })
 
 describe('creating a map', () => {
+  it('submits only once when Create is clicked twice during a delayed request', async () => {
+    const { api, editor } = await renderEditor()
+    api.when(CREATE_MAP, { delay: 300 })
+    await editor.clickButton('Add map')
+    await editor.clickButton('Create')
+    expect(editor.isButtonDisabled('Create')).toBe(true)
+    const create = [...document.querySelectorAll('button')].find((button) => button.textContent === 'Create')!
+    create.click()
+    await editor.wait(1000)
+    expect(api.requests(CREATE_MAP)).toHaveLength(1)
+    expect(editor.openDialogs()).toEqual([])
+  })
+
+  it('keeps the name and allows retry after creation fails', async () => {
+    const { api, editor } = await renderEditor()
+    api.when(CREATE_MAP, { status: 500 })
+    await editor.clickButton('Add map')
+    await editor.typeInto('Map name', 'Harbor')
+    await editor.clickButton('Create')
+    await editor.wait(1000)
+    expect(editor.hasText('Could not create the map. Check your connection and try again.')).toBe(true)
+    expect(editor.fieldValue('Map name')).toBe('Harbor')
+    expect(editor.isButtonDisabled('Create')).toBe(false)
+
+    api.when(CREATE_MAP, {})
+    await editor.clickButton('Create')
+    await editor.wait(1000)
+    expect(editor.openDialogs()).toEqual([])
+    expect(editor.tree()).toContain('Harbor')
+  })
+
   it('creates a map in a group and opens the group', async () => {
     const { api, editor } = await renderEditor()
     await editor.addMapToGroup('Overworld')

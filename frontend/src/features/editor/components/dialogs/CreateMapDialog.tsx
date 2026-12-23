@@ -1,5 +1,6 @@
 import { Button, TextField, Typography } from '@mui/material'
 import { useEffect, useState } from 'react'
+import { useDialogAction } from '../../hooks/useDialogAction'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../dialogButtonStyles'
 import type { GameMap, MapGroup } from '../../model/types'
@@ -13,6 +14,7 @@ import {
 
 type CreateMapDialogProps = {
   open: boolean
+  isCreating: boolean
   maps: GameMap[]
   mapGroups: MapGroup[]
   targetGroupId: number | null
@@ -20,7 +22,8 @@ type CreateMapDialogProps = {
   onCreate: (name: string) => Promise<void>
 }
 
-export function CreateMapDialog({ open, maps, mapGroups, targetGroupId, onClose, onCreate }: CreateMapDialogProps) {
+export function CreateMapDialog({ open, isCreating, maps, mapGroups, targetGroupId, onClose, onCreate }: CreateMapDialogProps) {
+  const { error, run } = useDialogAction(open, 'Could not create the map.')
   const [name, setName] = useState(`map_${maps.length + 1}`)
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -34,6 +37,7 @@ export function CreateMapDialog({ open, maps, mapGroups, targetGroupId, onClose,
   return (
     <AppDialog
       open={open}
+      error={error}
       onClose={handleClose}
       title="Create map"
       maxWidth="xs"
@@ -43,8 +47,11 @@ export function CreateMapDialog({ open, maps, mapGroups, targetGroupId, onClose,
           <Button onClick={handleClose} sx={dialogCancelButtonSx}>Cancel</Button>
           <Button
             variant="contained"
-            onClick={() => void onCreate(name.trim()).then(handleClose)}
-            disabled={!name.trim()}
+            onClick={() => void run(async () => {
+              await onCreate(name.trim())
+              handleClose()
+            })}
+            disabled={isCreating || !name.trim()}
             sx={dialogPrimaryButtonSx}
           >
             Create
@@ -52,7 +59,7 @@ export function CreateMapDialog({ open, maps, mapGroups, targetGroupId, onClose,
         </>
       }
     >
-      <TextField autoFocus margin="dense" fullWidth label="Map name" value={name} onChange={(e) => setName(e.target.value)} />
+      <TextField autoFocus margin="dense" fullWidth label="Map name" slotProps={{ htmlInput: { maxLength: 120 } }} value={name} onChange={(e) => setName(e.target.value)} />
       <Typography sx={{ mt: 1, fontSize: 12, color: 'text.secondary' }}>
         Fixed map size: {STANDARD_MAP_COLUMNS} × {STANDARD_MAP_ROWS} tiles · {STANDARD_MAP_PIXEL_WIDTH} × {STANDARD_MAP_PIXEL_HEIGHT} px at {STANDARD_TILE_SIZE}px tiles
       </Typography>
