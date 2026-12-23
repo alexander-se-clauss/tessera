@@ -249,10 +249,7 @@ export function EditorDialogs({
         projectName={activeProject?.name ?? ''}
         editingSprite={editingSprite}
         onClose={() => dialogs.close('sprite')}
-        onImported={(spriteId) => {
-          dispatch(setActiveTilesetId(spriteId))
-          dialogs.close('sprite')
-        }}
+        onImported={() => dialogs.close('sprite')}
       />
 
       <AssetChooserDialog

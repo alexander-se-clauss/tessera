@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { selectActiveProjectId, selectActiveTilesetId } from '../model/editorSlice'
-import { HERO_ID, TERRAIN_ID, tileImageUrl } from './harness/fixtures'
+import { TERRAIN_ID, tileImageUrl } from './harness/fixtures'
 import { renderEditor, type EditorDriver } from './harness/renderEditor'
 
 const TRANSITION = 500
@@ -37,13 +37,15 @@ describe('menu entries', () => {
     expect(api.calls.filter((call) => call.method !== 'GET')).toEqual([])
   })
 
-  it('TESS-73: selects the player sprite with "Go to player sprite…" only for a moment', async () => {
-    const { editor, store } = await renderEditor()
-    const selected: unknown[] = []
-    store.subscribe(() => selected.push(selectActiveTilesetId(store.getState())))
-    await editor.openMenu('Player', 'Go to player sprite…')
-    expect(selected).toContain(HERO_ID)
-    expect(selected.at(-1)).toBe(TERRAIN_ID)
+  it.each([true, false])('omits the sprite shortcut when a player sprite is configured: %s', async (configured) => {
+    const { editor } = await renderEditor({
+      data(data) {
+        if (!configured) data.projects[0].playerConfig = null
+      },
+    })
+    await editor.clickButton('Player')
+    expect(editor.hasText('Configure player…')).toBe(true)
+    expect(editor.hasText('Go to player sprite…')).toBe(false)
   })
 })
 

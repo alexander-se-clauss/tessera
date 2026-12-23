@@ -36,7 +36,6 @@ type EditorTopBarProps = {
   onOpenImportSprite?: () => void
   onEditExistingSprite?: () => void
   onOpenPlayerConfig?: () => void
-  onGoToPlayerSprite?: () => void
   showMenuBar?: boolean
 }
 
@@ -65,7 +64,6 @@ export function EditorTopBar({
   onOpenImportSprite,
   onEditExistingSprite,
   onOpenPlayerConfig,
-  onGoToPlayerSprite,
   showMenuBar = true,
 }: EditorTopBarProps) {
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
@@ -121,7 +119,6 @@ export function EditorTopBar({
                 onOpenImportSprite={onOpenImportSprite ?? (() => {})}
                 onEditExistingSprite={onEditExistingSprite ?? (() => {})}
                 onOpenPlayerConfig={onOpenPlayerConfig ?? (() => {})}
-                onGoToPlayerSprite={onGoToPlayerSprite ?? (() => {})}
               />
             </Box>
           ) : (

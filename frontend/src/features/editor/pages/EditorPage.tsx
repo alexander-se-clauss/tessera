@@ -128,11 +128,6 @@ export function EditorPage() {
     onTilesetMissing: () => dialogs.open('assetChooser', { assetType: 'environment' }),
   })
 
-  const handleGoToPlayerSprite = () => {
-    const spriteId = activeProject?.playerConfig?.spriteId
-    if (spriteId) dispatch(setActiveTilesetId(spriteId))
-  }
-
   const handleCloseProject = () => {
     dispatch(clearProjectSelection())
     navigate('/projects')
@@ -192,7 +187,6 @@ export function EditorPage() {
           onOpenImportSprite={() => dialogs.open('sprite', { editing: null })}
           onEditExistingSprite={() => dialogs.open('assetChooser', { assetType: 'character' })}
           onOpenPlayerConfig={() => dialogs.open('playerConfig')}
-          onGoToPlayerSprite={handleGoToPlayerSprite}
         />
         <EditorBody
           activeProject={activeProject}
