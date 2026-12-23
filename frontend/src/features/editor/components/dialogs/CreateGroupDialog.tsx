@@ -1,5 +1,6 @@
 import { Button, FormControl, InputLabel, MenuItem, Select, TextField, Typography } from '@mui/material'
 import { useState } from 'react'
+import { useDialogAction } from '../../hooks/useDialogAction'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../dialogButtonStyles'
 import type { MapGroup, MapGroupType } from '../../model/types'
@@ -17,6 +18,7 @@ type CreateGroupDialogProps = {
 }
 
 export function CreateGroupDialog({ open, isCreating, mapGroups, onClose, onCreate }: CreateGroupDialogProps) {
+  const { error, run } = useDialogAction(open, 'Could not create the group.')
   const [name, setName] = useState('')
   const [type, setType] = useState<MapGroupType>('world')
 
@@ -29,6 +31,7 @@ export function CreateGroupDialog({ open, isCreating, mapGroups, onClose, onCrea
   return (
     <AppDialog
       open={open}
+      error={error}
       onClose={handleClose}
       title="Create map group"
       maxWidth="xs"
@@ -38,7 +41,10 @@ export function CreateGroupDialog({ open, isCreating, mapGroups, onClose, onCrea
           <Button onClick={handleClose} sx={dialogCancelButtonSx}>Cancel</Button>
           <Button
             variant="contained"
-            onClick={() => void onCreate(name.trim(), type).then(handleClose)}
+            onClick={() => void run(async () => {
+              await onCreate(name.trim(), type)
+              handleClose()
+            })}
             disabled={isCreating || !name.trim()}
             sx={dialogPrimaryButtonSx}
           >
@@ -47,7 +53,7 @@ export function CreateGroupDialog({ open, isCreating, mapGroups, onClose, onCrea
         </>
       }
     >
-      <TextField autoFocus margin="dense" fullWidth label="Group name" value={name} onChange={(e) => setName(e.target.value)} />
+      <TextField autoFocus margin="dense" fullWidth label="Group name" slotProps={{ htmlInput: { maxLength: 120 } }} value={name} onChange={(e) => setName(e.target.value)} />
       <FormControl fullWidth margin="dense" size="small" sx={dialogSelectSx}>
         <InputLabel>Type</InputLabel>
         <Select label="Type" value={type} onChange={(e) => setType(e.target.value as MapGroupType)}>

@@ -12,6 +12,9 @@ const ASSIGN_VILLAGE = 'PUT /api/maps/1/group'
 const EMPTY_GRID = ['0,0 | 1,0', '0,1 | 1,1']
 const GROUP = { name: 'Overworld', type: 'world', isOverworld: true, minCols: 2, minRows: 2 }
 
+const CHECK_CONNECTION = 'Check your connection and try again.'
+const errors = () => [...document.querySelectorAll('[role="alert"]')].map((alert) => alert.textContent)
+
 function place(data: EditorData, mapId: number, gridCol: number | null, gridRow: number | null, mapGroupId = OVERWORLD_ID) {
   Object.assign(data.maps.find((map) => map.id === mapId)!, { mapGroupId, gridCol, gridRow })
 }
@@ -61,7 +64,7 @@ describe('placing maps', () => {
     expect(editor.tree()).toEqual(['Overworld 1', 'Village', 'Ungrouped 1', 'Forest'])
   })
 
-  it('TESS-117: takes the map back without a message when placing it fails', async () => {
+  it('takes the map back with an error when placing it fails, and can place it again', async () => {
     const { api, store, editor } = await openGroup()
     api.when(ASSIGN_VILLAGE, { delay: 500, status: 500 })
     api.when('GET /api/projects/1/maps', { delay: 500 })
@@ -81,7 +84,42 @@ describe('placing maps', () => {
 
     await editor.wait(500)
     expect(editor.groupGrid()).toEqual(EMPTY_GRID)
-    expect(document.querySelector('[role="alert"]')).toBeNull()
+    expect(errors()).toEqual([`Could not place the map. ${CHECK_CONNECTION}`])
+
+    api.when(ASSIGN_VILLAGE, {})
+    await editor.clickButton('Village')
+    await editor.wait(1000)
+    expect(errors()).toEqual([])
+    expect(editor.groupGrid()).toEqual(['0,0 | Village', '0,1 | 1,1'])
+    expect(api.storedMap(VILLAGE_ID)).toMatchObject({ mapGroupId: OVERWORLD_ID, gridCol: 1, gridRow: 0 })
+  })
+
+  it('keeps the map selected with an error when removing it fails, and can remove it again', async () => {
+    const { api, editor } = await openGroup((data) => place(data, VILLAGE_ID, 0, 0))
+    api.when(ASSIGN_VILLAGE, { status: 500 })
+    await editor.clickGroupCell('Village')
+    await editor.clickButton('Remove from group')
+    await editor.wait(100)
+    expect(errors()).toEqual([`Could not remove the map from the group. ${CHECK_CONNECTION}`])
+    expect(editor.groupGrid()[0]).toBe('Village | 1,0')
+
+    api.when(ASSIGN_VILLAGE, {})
+    await editor.clickButton('Remove from group')
+    await editor.wait(100)
+    expect(errors()).toEqual([])
+    expect(editor.groupGrid()).toEqual(EMPTY_GRID)
+  })
+
+  it('removes the error of a cell when another cell is selected', async () => {
+    const { api, editor } = await openGroup()
+    api.when(ASSIGN_VILLAGE, { status: 500 })
+    await editor.clickGroupCell('1,0')
+    await editor.clickButton('Village')
+    await editor.wait(100)
+    expect(errors()).toHaveLength(1)
+
+    await editor.clickGroupCell('0,0')
+    expect(errors()).toEqual([])
   })
 
   it('removes a map from the group', async () => {
@@ -158,16 +196,48 @@ describe('renaming', () => {
     expect(editor.fieldValue('Rename')).toBe('Overworld')
   })
 
-  it('TESS-117: shows the old name again without a message when saving fails', async () => {
+  it('keeps the typed name with an error when saving fails, and can save it again', async () => {
     const { api, editor } = await openGroup()
     api.when(UPDATE_GROUP, { status: 500 })
     await editor.clickIcon('EditIcon')
     await editor.typeInto('Rename', 'Kingdom')
     await editor.pressKeyIn('Rename', 'Enter')
     await editor.wait(100)
+    expect(errors()).toEqual([`Could not rename the group. ${CHECK_CONNECTION}`])
+    expect(editor.fieldValue('Rename')).toBe('Kingdom')
+    expect(editor.tree()[0]).toBe('Overworld 0')
 
+    api.when(UPDATE_GROUP, {})
+    await editor.pressKeyIn('Rename', 'Enter')
+    await editor.wait(100)
+    expect(errors()).toEqual([])
+    expect(editor.tree()[0]).toBe('Kingdom 0')
+    expect(document.querySelector('input[maxlength="120"]')).toBeNull()
+  })
+
+  it('returns to the saved name when a failed change is cancelled', async () => {
+    const { api, editor } = await openGroup()
+    api.when(UPDATE_GROUP, { status: 500 })
+    await editor.clickIcon('EditIcon')
+    await editor.typeInto('Rename', 'Kingdom')
+    await editor.pressKeyIn('Rename', 'Enter')
+    await editor.wait(100)
+    await editor.pressKeyIn('Rename', 'Escape')
+
+    expect(errors()).toEqual([])
     expect(editor.hasText('Kingdom')).toBe(false)
-    expect(document.querySelector('[role="alert"]')).toBeNull()
+  })
+
+  it('sends one request when the field is left while saving', async () => {
+    const { api, editor } = await openGroup()
+    api.when(UPDATE_GROUP, { delay: 200 })
+    await editor.clickIcon('EditIcon')
+    await editor.typeInto('Rename', 'Kingdom')
+    await editor.pressKeyIn('Rename', 'Enter')
+    await editor.leaveField('Rename')
+    await editor.wait(500)
+
+    expect(api.requests(UPDATE_GROUP)).toHaveLength(1)
   })
 })
 
@@ -203,16 +273,23 @@ describe('grid size', () => {
     expect(editor.fieldValue('Columns')).toBe(String(minCols))
   })
 
-  it('TESS-117: looks saved when saving fails', async () => {
+  it('stays unsaved with an error when saving fails, and can be saved again', async () => {
     const { api, editor } = await openGroup()
     api.when(UPDATE_GROUP, { status: 500 })
     await editor.typeInto('Columns', '3')
     await editor.clickButton('Apply')
     await editor.wait(100)
-
+    expect(errors()).toEqual([`Could not save the grid size. ${CHECK_CONNECTION}`])
     expect(editor.fieldValue('Columns')).toBe('3')
-    expect(editor.isButtonDisabled('Apply')).toBe(true)
+    expect(editor.isButtonDisabled('Apply')).toBe(false)
     expect(editor.groupGrid()).toEqual(EMPTY_GRID)
+
+    api.when(UPDATE_GROUP, {})
+    await editor.clickButton('Apply')
+    await editor.wait(100)
+    expect(errors()).toEqual([])
+    expect(editor.isButtonDisabled('Apply')).toBe(true)
+    expect(editor.groupGrid()[0]).toBe('0,0 | 1,0 | 2,0')
   })
 
   it('TESS-122: discards a typed size when the group is renamed', async () => {
@@ -273,16 +350,23 @@ describe('deleting a group', () => {
     expect(api.calls).toEqual([])
   })
 
-  it('TESS-117: closes the group editor when the deletion fails', async () => {
+  it('keeps the dialog open with an error when the deletion fails, and can delete again', async () => {
     const { api, editor } = await openGroup()
     api.when(DELETE_GROUP, { status: 500 })
     await editor.clickButton('Delete group')
     await editor.clickButton('Delete')
     await editor.wait(1000)
+    expect(errors()).toEqual([`Could not delete the group. ${CHECK_CONNECTION}`])
+    expect(editor.openDialogs()).toEqual(['Delete "Overworld"?'])
+    expect(editor.hasButton('Delete group')).toBe(true)
 
+    api.when(DELETE_GROUP, { delay: 200 })
+    await editor.clickButton('Delete')
+    expect(editor.isButtonDisabled('Delete')).toBe(true)
+    await editor.wait(1000)
+    expect(editor.openDialogs()).toEqual([])
     expect(editor.hasButton('Delete group')).toBe(false)
-    expect(editor.tree()[0]).toBe('Overworld 0')
-    expect(document.querySelector('[role="alert"]')).toBeNull()
+    expect(editor.tree()[0]).toBe('Ungrouped 2')
   })
 
   it('TESS-130: opens a map that still refers to the deleted group', async () => {

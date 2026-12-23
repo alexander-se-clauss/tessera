@@ -186,6 +186,30 @@ describe('creating a group', () => {
     expect(store.getState().auth.token).not.toBeNull()
   })
 
+  it('keeps the input with an error when creating fails, and can create it again', async () => {
+    const { api, editor } = await renderEditor()
+    api.when(CREATE_GROUP, { status: 500 })
+    await editor.clickButton('Add group')
+    await editor.typeInto('Group name', 'Crypt')
+    await editor.chooseInDialog('Dungeon')
+    await editor.clickButton('Create')
+    await editor.wait(1000)
+    expect(editor.hasText('Could not create the group. Check your connection and try again.')).toBe(true)
+    expect(editor.fieldValue('Group name')).toBe('Crypt')
+
+    api.when(CREATE_GROUP, {})
+    await editor.clickButton('Create')
+    await editor.wait(1000)
+    expect(editor.openDialogs()).toEqual([])
+    expect(editor.tree()).toContain('Crypt 0')
+  })
+
+  it('limits the name to the length the server accepts', async () => {
+    const { editor } = await renderEditor()
+    await editor.clickButton('Add group')
+    expect(document.querySelector('[role="dialog"] input')?.getAttribute('maxlength')).toBe('120')
+  })
+
   it.each([
     ['is loading', { delay: 5000 }],
     ['could not be loaded', { status: 500 }],

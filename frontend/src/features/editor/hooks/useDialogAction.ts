@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 import { requestErrorMessage } from '../model/requestErrorMessage'
 
-/** Runs the action of a dialog and keeps its error until the next attempt or until the dialog is closed. */
-export function useDialogAction(isOpen: boolean, failure: string) {
+/**
+ * Runs an action and keeps its error until the next attempt or until `scope` changes.
+ * The scope is what the error belongs to: usually whether the dialog is open, or e.g. the selected cell.
+ */
+export function useDialogAction(scope: unknown, failure: string) {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     setError(null)
-  }, [isOpen])
+  }, [scope])
 
   const run = async (action: () => Promise<void>) => {
     setError(null)

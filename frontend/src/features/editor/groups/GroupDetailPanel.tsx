@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
-import { Box, Button, Divider, IconButton, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Divider, IconButton, TextField, Typography } from '@mui/material'
 import EditIcon from '@mui/icons-material/Edit'
 import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
@@ -10,6 +10,7 @@ import { gridSizeOf, placedMapsOf, toMapGroupRequest, unplacedMaps } from '../mo
 import type { GameMap, MapGroup } from '../model/types'
 import { useAssignMapToGroupMutation, useDeleteMapGroupMutation, useUpdateMapGroupMutation } from '../api/editorApi'
 import { useAppDispatch } from '../../../app/hooks'
+import { useDialogAction } from '../hooks/useDialogAction'
 import { setActiveGroupId } from '../model/editorSlice'
 import { DeleteGroupDialog } from './DeleteGroupDialog'
 
@@ -32,8 +33,9 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const nameInputRef = useRef<HTMLInputElement>(null)
 
-  const [updateMapGroup, { isLoading: isSaving }] = useUpdateMapGroupMutation()
-  const [deleteMapGroup] = useDeleteMapGroupMutation()
+  const [renameGroup, { isLoading: isRenaming }] = useUpdateMapGroupMutation()
+  const [resizeGroup, { isLoading: isResizing }] = useUpdateMapGroupMutation()
+  const [deleteMapGroup, { isLoading: isDeleting }] = useDeleteMapGroupMutation()
   const [assignMapToGroup] = useAssignMapToGroupMutation()
 
   useEffect(() => {
@@ -52,19 +54,33 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
   const selectedMap = selectedCell
     ? placedMapsOf(group, maps).find((m) => m.gridCol === selectedCell.col && m.gridRow === selectedCell.row) ?? null
     : null
+
+  const renameAction = useDialogAction(editingName, 'Could not rename the group.')
+  const resizeAction = useDialogAction(group.id, 'Could not save the grid size.')
+  const deleteAction = useDialogAction(deleteDialogOpen, 'Could not delete the group.')
+  const cellAction = useDialogAction(selectedCell, selectedMap ? 'Could not remove the map from the group.' : 'Could not place the map.')
+
   const groupIcon = <GroupTypeIcon type={group.type} size={14} />
 
-  const saveName = async () => {
-    const trimmed = nameValue.trim()
+  const cancelRename = () => {
     setEditingName(false)
+    setNameValue(group.name)
+  }
+
+  const saveName = async () => {
+    if (isRenaming) return
+    const trimmed = nameValue.trim()
     if (!trimmed || trimmed === group.name) {
-      setNameValue(group.name)
+      cancelRename()
       return
     }
-    await updateMapGroup({
-      groupId: group.id,
-      projectId,
-      body: toMapGroupRequest(group, { name: trimmed }),
+    await renameAction.run(async () => {
+      await renameGroup({
+        groupId: group.id,
+        projectId,
+        body: toMapGroupRequest(group, { name: trimmed }),
+      }).unwrap()
+      setEditingName(false)
     })
   }
 
@@ -74,36 +90,43 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
     const rows = Math.max(1, Math.min(64, parseInt(rowsValue) || current.rows))
     setColsValue(String(cols))
     setRowsValue(String(rows))
-    setGridDirty(false)
-    await updateMapGroup({
-      groupId: group.id,
-      projectId,
-      body: toMapGroupRequest(group, { minCols: cols, minRows: rows }),
+    await resizeAction.run(async () => {
+      await resizeGroup({
+        groupId: group.id,
+        projectId,
+        body: toMapGroupRequest(group, { minCols: cols, minRows: rows }),
+      }).unwrap()
+      setGridDirty(false)
     })
   }
 
   const handleAssignMap = async (mapId: number) => {
     if (!selectedCell) return
-    await assignMapToGroup({
-      mapId,
-      projectId,
-      body: { mapGroupId: group.id, gridCol: selectedCell.col, gridRow: selectedCell.row },
+    await cellAction.run(async () => {
+      await assignMapToGroup({
+        mapId,
+        projectId,
+        body: { mapGroupId: group.id, gridCol: selectedCell.col, gridRow: selectedCell.row },
+      }).unwrap()
     })
   }
 
   const handleRemoveMap = async (mapId: number) => {
-    await assignMapToGroup({
-      mapId,
-      projectId,
-      body: { mapGroupId: null, gridCol: null, gridRow: null },
+    await cellAction.run(async () => {
+      await assignMapToGroup({
+        mapId,
+        projectId,
+        body: { mapGroupId: null, gridCol: null, gridRow: null },
+      }).unwrap()
+      onCellDeselect()
     })
-    onCellDeselect()
   }
 
   const handleDelete = async () => {
-    setDeleteDialogOpen(false)
-    await deleteMapGroup({ groupId: group.id, projectId })
-    dispatch(setActiveGroupId(null))
+    await deleteAction.run(async () => {
+      await deleteMapGroup({ groupId: group.id, projectId }).unwrap()
+      dispatch(setActiveGroupId(null))
+    })
   }
 
   return (
@@ -129,7 +152,7 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
               onChange={(e) => setNameValue(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void saveName()
-                if (e.key === 'Escape') { setEditingName(false); setNameValue(group.name) }
+                if (e.key === 'Escape') cancelRename()
               }}
               onBlur={() => void saveName()}
               size="small"
@@ -140,7 +163,7 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
             <IconButton size="small" onMouseDown={(e) => e.preventDefault()} onClick={() => void saveName()}>
               <CheckIcon sx={{ fontSize: 14 }} />
             </IconButton>
-            <IconButton size="small" onMouseDown={(e) => e.preventDefault()} onClick={() => { setEditingName(false); setNameValue(group.name) }}>
+            <IconButton size="small" onMouseDown={(e) => e.preventDefault()} onClick={cancelRename}>
               <CloseIcon sx={{ fontSize: 14 }} />
             </IconButton>
           </Box>
@@ -155,6 +178,7 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
             </IconButton>
           </Box>
         )}
+        <ActionError message={renameAction.error} />
       </Box>
 
       <Divider sx={{ borderColor: 'rgba(255,255,255,0.07)' }} />
@@ -207,6 +231,7 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
             Click a cell to see details.
           </Typography>
         )}
+        <ActionError message={cellAction.error} />
       </Box>
 
       <Divider sx={{ borderColor: 'rgba(255,255,255,0.07)' }} />
@@ -247,13 +272,14 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
         <Button
           size="small"
           variant="contained"
-          disabled={!gridDirty || isSaving}
+          disabled={!gridDirty || isResizing}
           onClick={() => void saveGridSize()}
           sx={{ mt: 1, fontSize: 12 }}
           fullWidth
         >
-          {isSaving ? 'Saving…' : 'Apply'}
+          {isResizing ? 'Saving…' : 'Apply'}
         </Button>
+        <ActionError message={resizeAction.error} />
       </Box>
 
       <Divider sx={{ borderColor: 'rgba(255,255,255,0.07)' }} />
@@ -267,6 +293,8 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
 
       <DeleteGroupDialog
         open={deleteDialogOpen}
+        error={deleteAction.error}
+        isDeleting={isDeleting}
         group={group}
         maps={maps}
         onConfirm={() => void handleDelete()}
@@ -274,4 +302,8 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
       />
     </Box>
   )
+}
+
+function ActionError({ message }: { message: string | null }) {
+  return message ? <Alert severity="error" sx={{ mt: 1, fontSize: 12 }}>{message}</Alert> : null
 }
