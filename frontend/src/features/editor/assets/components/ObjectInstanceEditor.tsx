@@ -5,6 +5,7 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
 import { useEffect, useMemo, useState } from 'react'
 import type {
+  MapEvent,
   MapObject,
   MovementDirection,
   MovementPattern,
@@ -27,6 +28,7 @@ type ObjectInstanceEditorProps = {
   objectType: ObjectType | null
   tilesets: Tileset[]
   mapObjects?: MapObject[]
+  mapEvents?: MapEvent[]
   hideHeader?: boolean
   onUpdate: (objectId: string, updates: Partial<MapObject>) => void
 }
@@ -34,7 +36,7 @@ type ObjectInstanceEditorProps = {
 type InteractionKind = 'none' | 'collect' | 'talk' | 'toggle_state' | 'trigger' | 'door'
 type MovementKind = 'fixed' | MovementPattern
 
-export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects = [], hideHeader = false, onUpdate }: ObjectInstanceEditorProps) {
+export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects = [], mapEvents = [], hideHeader = false, onUpdate }: ObjectInstanceEditorProps) {
   const initial = useMemo(
     () => object && objectType ? normalizeProperties(object, objectType) : null,
     [object, objectType],
@@ -210,6 +212,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         objectId={object.id}
         draft={draft}
         mapObjects={mapObjects}
+        mapEvents={mapEvents}
         isPushable={isPushable}
         isStateful={isStateful}
         stateDefs={stateDefs}
@@ -282,8 +285,13 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
 
   function setMovementKind(kind: MovementKind) {
     if (!draft) return
+    const canBePushed = kind === 'push_once' || kind === 'push_infinite'
     updateProperties({
       ...draft,
+      // "On pushed" is only offered for objects that can be pushed.
+      ...(!canBePushed && draft.emitter?.condition === 'on_pushed'
+        ? { emitter: { ...draft.emitter, condition: 'on_touched' as const } }
+        : {}),
       movement: kind === 'fixed'
         ? null
         : {

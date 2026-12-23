@@ -1,11 +1,13 @@
 import { Box, FormControl, InputLabel, MenuItem, Select, Switch, TextField, Typography } from '@mui/material'
-import type { MapObject, ObjectInstanceProperties, ObjectStateDef, TriggerCondition } from '../../model/types'
+import type { MapEvent, MapObject, ObjectInstanceProperties, ObjectStateDef, TriggerCondition } from '../../model/types'
+import { firedTriggerIds, unusedTriggerId } from '../../model/triggerIds'
 import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
 
 type ObjectTriggerControlsProps = {
   objectId: string
   draft: ObjectInstanceProperties
   mapObjects: MapObject[]
+  mapEvents: MapEvent[]
   isPushable: boolean
   isStateful: boolean
   stateDefs: ObjectStateDef[]
@@ -14,14 +16,12 @@ type ObjectTriggerControlsProps = {
 }
 
 /** The sections "Emits trigger" and "Listens for trigger" of the object inspector. */
-export function ObjectTriggerControls({ objectId, draft, mapObjects, isPushable, isStateful, stateDefs, onChange }: ObjectTriggerControlsProps) {
+export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, isPushable, isStateful, stateDefs, onChange }: ObjectTriggerControlsProps) {
   const emitterEnabled = Boolean(draft.emitter)
   const listenerEnabled = Boolean(draft.listener)
-  const mapEmitterTriggerIds = mapObjects
-    .filter(o => o.id !== objectId && o.properties.emitter?.triggerId)
-    .map(o => o.properties.emitter!.triggerId)
+  const availableTriggerIds = firedTriggerIds(mapObjects.filter((object) => object.id !== objectId), mapEvents)
   const listenerTriggerBroken = listenerEnabled && Boolean(draft.listener?.triggerId) &&
-    !mapEmitterTriggerIds.includes(draft.listener!.triggerId)
+    !availableTriggerIds.includes(draft.listener!.triggerId)
   const availableConditions: Array<{ value: TriggerCondition; label: string }> = [
     ...(isPushable ? [{ value: 'on_pushed' as const, label: 'On pushed' }] : []),
     { value: 'on_touched' as const, label: 'On touched' },
@@ -40,7 +40,7 @@ export function ObjectTriggerControls({ objectId, draft, mapObjects, isPushable,
             checked={emitterEnabled}
             onChange={(event) => {
               if (event.target.checked) {
-                const nextId = `trigger_${mapObjects.filter(o => o.properties.emitter).length + 1}`
+                const nextId = unusedTriggerId(mapObjects, mapEvents)
                 onChange({ ...draft, emitter: { triggerId: nextId, condition: availableConditions[0]?.value ?? 'on_touched' } })
               } else {
                 const rest = { ...draft }
@@ -95,7 +95,7 @@ export function ObjectTriggerControls({ objectId, draft, mapObjects, isPushable,
               checked={listenerEnabled}
               onChange={(event) => {
                 if (event.target.checked) {
-                  onChange({ ...draft, listener: { triggerId: mapEmitterTriggerIds[0] ?? '', targetStateId: stateDefs[0]?.id } })
+                  onChange({ ...draft, listener: { triggerId: availableTriggerIds[0] ?? '', targetStateId: stateDefs[0]?.id } })
                 } else {
                   const rest = { ...draft }
                   delete rest.listener
@@ -118,16 +118,16 @@ export function ObjectTriggerControls({ objectId, draft, mapObjects, isPushable,
                 <Select
                   label="Trigger ID"
                   value={draft.listener.triggerId}
-                  disabled={mapEmitterTriggerIds.length === 0 && !listenerTriggerBroken}
+                  disabled={availableTriggerIds.length === 0 && !listenerTriggerBroken}
                   onChange={(event) => onChange({ ...draft, listener: { ...draft.listener!, triggerId: event.target.value } })}
                 >
-                  {mapEmitterTriggerIds.length === 0 && !listenerTriggerBroken ? (
+                  {availableTriggerIds.length === 0 && !listenerTriggerBroken ? (
                     <MenuItem value="" disabled>No triggers defined on this map</MenuItem>
                   ) : null}
                   {listenerTriggerBroken ? (
                     <MenuItem value={draft.listener.triggerId} sx={{ color: '#f44336' }}>{draft.listener.triggerId}</MenuItem>
                   ) : null}
-                  {mapEmitterTriggerIds.map(id => (
+                  {availableTriggerIds.map(id => (
                     <MenuItem key={id} value={id}>{id}</MenuItem>
                   ))}
                 </Select>

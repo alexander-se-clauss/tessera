@@ -227,6 +227,47 @@ describe('Objects tab', () => {
   })
 })
 
+describe('TESS-159: listening for the trigger of an event', () => {
+  const MISSING = 'Trigger no longer exists'
+  const gateEvent = (id: number, mapId: number) => makeEvent(id, 2, 2, { mapId, properties: { interaction: { type: 'trigger', triggerId: 'gate' } } })
+
+  /** Selects the crate, which listens for the trigger "gate". */
+  async function openListener(events: ReturnType<typeof makeEvent>[]) {
+    const app = await openTab('Objects', {
+      data: (data) => {
+        data.events = events
+        Object.assign(data.objectTypes.find((type) => type.id === '100')!.config, {
+          isStateful: true, stateDefs: [{ id: 'closed', name: 'Closed', sprite: { tileIndex: 0 }, collision: 'solid' }],
+        })
+        data.maps[0].objects.find((object) => object.id === 'crate-1')!.properties.listener = { triggerId: 'gate', targetStateId: 'closed' }
+      },
+    })
+    await app.editor.selectTool('Select')
+    await app.editor.click([3, 1])
+    return app
+  }
+
+  it('reports the trigger as missing only after its last event is deleted', async () => {
+    const { editor } = await openListener([gateEvent(500, VILLAGE_ID)])
+    expect(editor.hasText('Listens for trigger')).toBe(true)
+    expect(editor.hasText(MISSING)).toBe(false)
+
+    await editor.selectTab('Events')
+    await editor.selectTool('Eraser')
+    await editor.click([2, 2])
+    await editor.wait(100)
+    await editor.selectTab('Objects')
+    await editor.selectTool('Select')
+    await editor.click([3, 1])
+    expect(editor.hasText(MISSING)).toBe(true)
+  })
+
+  it('ignores the events of another map', async () => {
+    const { editor } = await openListener([gateEvent(500, FOREST_ID)])
+    expect(editor.hasText(MISSING)).toBe(true)
+  })
+})
+
 describe('Events tab', () => {
   it('TESS-48: places one event with one click of the brush', async () => {
     const app = await openTab('Events')

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
+import { makeEvent } from '../../../__tests__/harness/fixtures'
 import type { ObjectStateDef } from '../../../model/types'
 import { makeEmitter, renderObjectInspector } from './objectInspectorHarness'
 
@@ -53,13 +54,27 @@ describe('emitting a trigger', () => {
     expect(inspector.updated().emitter?.condition).toBe('on_touched')
   })
 
-  it('TESS-157: keeps the push condition when the object can no longer be pushed', async () => {
+  it.each([
+    ['push_once', 'Fixed'], ['push_once', 'Patrol'], ['push_once', 'Bounce'],
+    ['push_infinite', 'Fixed'], ['push_infinite', 'Patrol'], ['push_infinite', 'Bounce'],
+  ] as const)('TESS-157: replaces the push condition when the movement changes from %s to %s', async (pattern, next) => {
     const inspector = await renderObjectInspector({
-      properties: { movement: { pattern: 'push_once' }, emitter: { triggerId: 'a', condition: 'on_pushed' } },
+      properties: { movement: { pattern }, emitter: { triggerId: 'a', condition: 'on_pushed' } },
     })
-    await inspector.choose('Movement', 'Pattern', 'Fixed')
-    expect(inspector.updated()).toMatchObject({ movement: null, emitter: { triggerId: 'a', condition: 'on_pushed' } })
+    await inspector.choose('Movement', 'Pattern', next)
+    expect(inspector.updated().emitter).toEqual({ triggerId: 'a', condition: 'on_touched' })
     expect(await inspector.options(EMITS, 'Condition')).toEqual(['On touched', 'On interact', 'On state change'])
+  })
+
+  it.each([
+    ['push_once', 'Push infinite', 'on_pushed'],
+    ['push_infinite', 'Push once', 'on_pushed'],
+    ['push_once', 'Fixed', 'on_interact'],
+    ['push_once', 'Patrol', 'on_state_change'],
+  ] as const)('keeps the condition when the movement changes from %s to %s with %s', async (pattern, next, condition) => {
+    const inspector = await renderObjectInspector({ properties: { movement: { pattern }, emitter: { triggerId: 'a', condition } } })
+    await inspector.choose('Movement', 'Pattern', next)
+    expect(inspector.updated().emitter).toEqual({ triggerId: 'a', condition })
   })
 
   it('changes the condition and the ID', async () => {
@@ -79,10 +94,12 @@ describe('emitting a trigger', () => {
     expect(inspector.hasText('Trigger ID already in use on this map')).toBe(false)
   })
 
-  it('TESS-156: generates an ID that is already in use, and warns about it', async () => {
+  it('TESS-156: generates an unused ID, and warns when a used one is entered', async () => {
     const inspector = await renderObjectInspector({ others: [makeEmitter('a', 'trigger_2')] })
     await inspector.toggle(EMITS)
-    expect(inspector.updated().emitter?.triggerId).toBe('trigger_2')
+    expect(inspector.updated().emitter?.triggerId).toBe('trigger_3')
+    expect(inspector.hasText('Trigger ID already in use on this map')).toBe(false)
+    await inspector.type(EMITS, 'Trigger ID', 'trigger_2')
     expect(inspector.hasText('Trigger ID already in use on this map')).toBe(true)
     await inspector.type(EMITS, 'Trigger ID', 'trigger_20')
     expect(inspector.hasText('Trigger ID already in use on this map')).toBe(false)
@@ -165,6 +182,18 @@ describe('listening for a trigger', () => {
     expect(inspector.isDisabled(LISTENS, 'Trigger ID')).toBe(false)
     expect(inspector.value(LISTENS, 'Trigger ID')).toBe('gone')
     expect(await inspector.options(LISTENS, 'Trigger ID')).toEqual(options)
+  })
+
+  it('TESS-159: offers the triggers of events, each ID once', async () => {
+    const trigger = (id: number, triggerId: string) => makeEvent(id, 0, 0, { properties: { interaction: { type: 'trigger', triggerId } } })
+    const inspector = await renderObjectInspector({
+      config: STATEFUL,
+      properties: { listener: { triggerId: 'gate' } },
+      others: [makeEmitter('a', 'lever')],
+      events: [trigger(1, 'gate'), trigger(2, 'lever'), trigger(3, 'gate')],
+    })
+    expect(inspector.hasText('Trigger no longer exists')).toBe(false)
+    expect(await inspector.options(LISTENS, 'Trigger ID')).toEqual(['lever', 'gate'])
   })
 
   it('has no target state when the type has no states', async () => {
