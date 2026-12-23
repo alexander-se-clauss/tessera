@@ -129,7 +129,7 @@ An object type cannot be deleted while a map contains such an object, neither di
 
 **Gap:** Deleting a tileset through the API leaves the references of tile cells behind. Every later save of a map that uses it then fails with 404. The UI does not offer this deletion.
 
-**Gap:** `map_event.object_type_id` is always set to null by `MapEventService`, although the API accepts a value.
+`map_event.object_type_id` is no longer used, because objects are stored in the map. The API rejects a value with 400. Events from before that keep their stored value.
 
 ### Map layers
 
@@ -342,7 +342,6 @@ An action can fire a trigger ID. The engine then looks for objects on the curren
 | Area | Gap | Ticket |
 |---|---|---|
 | Data | JSON references can point to deleted entities | |
-| Data | `map_event.object_type_id` is never filled | |
 | Assets | Files are never deleted | |
 | Assets | The reset script leaves composed tileset images behind | |
 | Map editing | Foreground cells cannot be painted | |

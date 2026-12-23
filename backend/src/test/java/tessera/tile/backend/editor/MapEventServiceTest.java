@@ -32,11 +32,25 @@ class MapEventServiceTest {
     }
 
     private EventRequest request(int x, int y, IconTileRequest icon) {
-        return new EventRequest(" Door ", x, y, null, icon, null, UUID.randomUUID());
+        return new EventRequest(" Door ", x, y, null, icon, null, null);
     }
 
-    @Test // TESS-161
-    void createIgnoresObjectTypeAndAppliesDefaults() {
+    @Test
+    void rejectsObjectTypesWithoutChangingTheEvent() {
+        var legacy = UUID.randomUUID();
+        event.setName("Old");
+        event.setObjectTypeId(legacy);
+        var request = new EventRequest("New", 0, 0, null, null, null, legacy);
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(2L, "owner", request))
+                .withMessageContaining("objectTypeId");
+        assertThatIllegalArgumentException().isThrownBy(() -> service.updateEvent(3L, "owner", request))
+                .withMessageContaining("objectTypeId");
+        assertThat(event.getName()).isEqualTo("Old");
+        verifyNoInteractions(events);
+    }
+
+    @Test
+    void createAppliesDefaults() {
         var result = service.createEvent(2L, "owner", request(4, 2, null));
         assertThat(result.name()).isEqualTo("Door");
         assertThat(result.x()).isEqualTo(4);
@@ -46,16 +60,17 @@ class MapEventServiceTest {
         assertThat(result.objectTypeId()).isNull();
     }
 
-    @Test // TESS-161
-    void updateClearsExistingObjectTypeAndStoresIcon() {
-        event.setObjectTypeId(UUID.randomUUID());
+    @Test
+    void updateKeepsLegacyObjectTypeAndStoresIcon() {
+        var legacy = UUID.randomUUID();
+        event.setObjectTypeId(legacy);
         var tileset = new TilesetEntity();
         tileset.setProject(map.getProject());
         when(access.requireOwnedTileset(4L, "owner")).thenReturn(tileset);
         var result = service.updateEvent(3L, "owner", new EventRequest("Exit", 1, 2, MapEventType.TRIGGER,
-                new IconTileRequest(4L, 6), Map.of("open", true), UUID.randomUUID()));
+                new IconTileRequest(4L, 6), Map.of("open", true), null));
         verify(events).save(event);
-        assertThat(result.objectTypeId()).isNull();
+        assertThat(result.objectTypeId()).isEqualTo(legacy);
         assertThat(result.iconTile().tilesetId()).isEqualTo(4L);
         assertThat(result.iconTile().tileIndex()).isEqualTo(6);
         assertThat(result.properties()).containsEntry("open", true);

@@ -1,0 +1,106 @@
+package tessera.tile.backend.editor;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import tessera.tile.backend.editor.EditorDtos.EventRequest;
+import tessera.tile.backend.editor.model.MapEventType;
+
+/** Events do not support object types, but old rows can have one. Skipped when Docker is not available. */
+@Testcontainers(disabledWithoutDocker = true)
+@SpringBootTest(properties = {
+        "app.jwt.secret=only-for-tests-only-for-tests-only-for-tests",
+        "app.bootstrap.username=",
+        "app.bootstrap.password=",
+        "asset.storage.base-path=target/test-assets"
+})
+class MapEventPostgresTest {
+    @Container
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+
+    @Autowired private MapEventService service;
+    @Autowired private JdbcTemplate jdbc;
+
+    private long mapId;
+    private UUID ownType;
+    private UUID foreignType;
+
+    @DynamicPropertySource
+    static void database(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.username", POSTGRES::getUsername);
+        registry.add("spring.datasource.password", POSTGRES::getPassword);
+    }
+
+    @BeforeEach
+    void setUp() {
+        jdbc.update("TRUNCATE user_account CASCADE");
+        long userId = insert("INSERT INTO user_account (username, password_hash, role) VALUES ('alex', '-', 'USER') RETURNING id");
+        long projectId = insert("INSERT INTO project (owner_id, name) VALUES (?, 'Project') RETURNING id", userId);
+        long otherId = insert("INSERT INTO project (owner_id, name) VALUES (?, 'Other') RETURNING id", userId);
+        mapId = insert("""
+                INSERT INTO game_map (project_id, name, width, height, tile_width, tile_height, layers)
+                VALUES (?, 'Map', 5, 4, 16, 16, '[]') RETURNING id
+                """, projectId);
+        ownType = createType(projectId);
+        foreignType = createType(otherId);
+    }
+
+    @Test
+    void rejectsEveryObjectTypeOnCreateAndUpdate() {
+        long eventId = service.createEvent(mapId, "alex", request("Sign", null)).id();
+        for (UUID typeId : new UUID[] {ownType, foreignType, UUID.randomUUID()}) {
+            assertThatIllegalArgumentException().isThrownBy(
+                    () -> service.createEvent(mapId, "alex", request("New", typeId)));
+            assertThatIllegalArgumentException().isThrownBy(
+                    () -> service.updateEvent(eventId, "alex", request("Changed", typeId)));
+        }
+        assertThat(service.listEvents(mapId, "alex")).singleElement().satisfies(event -> {
+            assertThat(event.name()).isEqualTo("Sign");
+            assertThat(event.objectTypeId()).isNull();
+        });
+    }
+
+    @Test
+    void updatesKeepTheTypeOfOldEvents() {
+        long eventId = service.createEvent(mapId, "alex", request("Sign", null)).id();
+        jdbc.update("UPDATE map_event SET object_type_id = ? WHERE id = ?", ownType, eventId);
+
+        service.updateEvent(eventId, "alex", request("Renamed", null));
+        assertThat(service.listEvents(mapId, "alex")).singleElement().satisfies(event -> {
+            assertThat(event.name()).isEqualTo("Renamed");
+            assertThat(event.objectTypeId()).isEqualTo(ownType);
+        });
+    }
+
+    private EventRequest request(String name, UUID objectTypeId) {
+        return new EventRequest(name, 1, 2, MapEventType.TRIGGER, null, Map.of(), objectTypeId);
+    }
+
+    private UUID createType(long projectId) {
+        long tilesetId = insert("""
+                INSERT INTO tileset (project_id, name, image_url, tile_width, tile_height, columns, rows, margin, spacing, asset_type)
+                VALUES (?, 'Props', '', 16, 16, 1, 1, 0, 0, 'ENVIRONMENT') RETURNING id
+                """, projectId);
+        return jdbc.queryForObject("""
+                INSERT INTO object_type (project_id, tileset_id, name, category)
+                VALUES (?, ?, 'Crate', 'decoration') RETURNING id
+                """, UUID.class, projectId, tilesetId);
+    }
+
+    private long insert(String sql, Object... values) {
+        return jdbc.queryForObject(sql, Long.class, values);
+    }
+}
