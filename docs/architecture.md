@@ -160,7 +160,7 @@ Browsers do not cache them because of Spring Security's default `no-store` heade
 
 - **Composed tilesets** are what the UI creates today. The backend copies selected regions of an uploaded PNG into one image that is 256 px wide and grows in height (`TilesetImageStorage`, `TilesetService.addTiles`). `tile_map` describes each used slot by its `"col,row"` key, including animation frames. `editor_groups` assigns slots to groups with collision settings. The tile index is `row * columns + col`. An edit starts from the stored image. If that cannot be read, the edit fails with 409 and changes nothing.
 - **Character sprites** are not stored as files. `ImportSpriteDialog` sends the PNG as a data URL, which is saved in `tileset.image_url`. Animation states are in `tileset.metadata`.
-- **Asset imports** split a PNG into unique 16×16 tiles, each stored as a file (`AssetImportService`). The API and the read paths still exist, but no UI component calls this import anymore.
+- **Asset imports** split a PNG into unique 16×16 tiles, each stored as a file (`AssetImportService`). If an import fails, its files are deleted after the rollback. The API and the read paths still exist, but no UI component calls this import anymore.
 
 `EditorMapper` returns `editor_groups` as the tileset's groups. If they are empty, it falls back to the `tile_group` rows of the asset import.
 
