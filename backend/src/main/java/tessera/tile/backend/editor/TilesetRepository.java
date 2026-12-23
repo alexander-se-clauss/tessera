@@ -9,5 +9,7 @@ public interface TilesetRepository extends JpaRepository<TilesetEntity, Long> {
 
     List<TilesetEntity> findByProjectIdOrderByUpdatedAtDesc(Long projectId);
 
+    boolean existsByImageUrl(String imageUrl);
+
     Optional<TilesetEntity> findBySourceImportId(Long sourceImportId);
 }
