@@ -1,4 +1,3 @@
-import CropFreeRoundedIcon from '@mui/icons-material/CropFreeRounded'
 import GridOnRoundedIcon from '@mui/icons-material/GridOnRounded'
 import RadioButtonCheckedRoundedIcon from '@mui/icons-material/RadioButtonCheckedRounded'
 import { Box, IconButton, Typography } from '@mui/material'
@@ -15,25 +14,6 @@ type PlayerPreviewPanelProps = {
   }
   showGrid: boolean
   onToggleGrid: () => void
-}
-
-function Handle({ left, top }: { left: string; top: string }) {
-  return (
-    <Box
-      sx={{
-        position: 'absolute',
-        left,
-        top,
-        width: 10,
-        height: 10,
-        borderRadius: 0.5,
-        bgcolor: '#5d9eff',
-        border: '2px solid rgba(13,18,26,0.9)',
-        transform: 'translate(-50%, -50%)',
-        boxShadow: '0 0 0 1px rgba(93,158,255,0.25)',
-      }}
-    />
-  )
 }
 
 export function PlayerPreviewPanel({ frame, collisionBox, showGrid, onToggleGrid }: PlayerPreviewPanelProps) {
@@ -86,18 +66,6 @@ export function PlayerPreviewPanel({ frame, collisionBox, showGrid, onToggleGrid
             }}
           >
             <GridOnRoundedIcon sx={{ fontSize: 18 }} />
-          </IconButton>
-          <IconButton
-            size="small"
-            sx={{
-              width: 34,
-              height: 34,
-              color: 'rgba(220,230,245,0.72)',
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px solid rgba(255,255,255,0.05)',
-            }}
-          >
-            <CropFreeRoundedIcon sx={{ fontSize: 18 }} />
           </IconButton>
         </Box>
       </Box>
@@ -206,14 +174,6 @@ export function PlayerPreviewPanel({ frame, collisionBox, showGrid, onToggleGrid
                 <Box sx={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, bgcolor: '#5d9eff', transform: 'translateX(-50%)' }} />
                 <Box sx={{ position: 'absolute', top: '50%', left: 0, right: 0, height: 1, bgcolor: '#5d9eff', transform: 'translateY(-50%)' }} />
               </Box>
-              <Handle left="0%" top="0%" />
-              <Handle left="50%" top="0%" />
-              <Handle left="100%" top="0%" />
-              <Handle left="0%" top="50%" />
-              <Handle left="100%" top="50%" />
-              <Handle left="0%" top="100%" />
-              <Handle left="50%" top="100%" />
-              <Handle left="100%" top="100%" />
             </Box>
           </Box>
         </Box>

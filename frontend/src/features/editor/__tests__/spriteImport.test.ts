@@ -542,6 +542,11 @@ describe('states', () => {
     expect(dialog.blocker()).toBe(reason)
   })
 
+  it('shows no button beside the name of the active state', async () => {
+    await openEdit()
+    expect(document.querySelector('[data-testid="MoreHorizIcon"]')).toBeNull()
+  })
+
   it('activates the first state when the active one is deleted', async () => {
     const { dialog } = await openEdit([IDLE, WALK, makeState('jump', [makeFrame(48, 0)])])
     await dialog.selectState('jump')

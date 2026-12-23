@@ -83,6 +83,8 @@ async function openPlayerDialog(playerConfig: PlayerConfig | null, changeData?: 
       await editor.clickButton('Save Changes')
       await editor.wait(1000)
     },
+    /** Icons of all buttons in the dialog. */
+    icons: () => [...dialog().querySelectorAll('button svg')].map((icon) => icon.getAttribute('data-testid')),
     savedConfig: () => api.requests<PlayerConfig>(SAVE).at(-1),
     /** The large preview, followed by the four movement frames. */
     previews: () => [...dialog().querySelectorAll('canvas')].slice(0, 5).map(canvas.sectionsOn),
@@ -113,6 +115,11 @@ describe('showing the configuration', () => {
 
     expect(player.savedConfig()).toEqual(CONFIG)
     expect(player.editor.openDialogs()).toEqual([])
+  })
+
+  it('has no buttons without a function', async () => {
+    const player = await openPlayerDialog(CONFIG)
+    expect(player.icons()).toEqual(['CloseIcon', 'GridOnRoundedIcon', 'SaveRoundedIcon'])
   })
 
   it('treats missing mirror settings as off', async () => {

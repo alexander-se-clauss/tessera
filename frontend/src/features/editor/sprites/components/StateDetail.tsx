@@ -1,5 +1,4 @@
-import { Box, IconButton, Typography } from '@mui/material'
-import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
+import { Box, Typography } from '@mui/material'
 import { useEffect, useMemo, useRef } from 'react'
 import type { SpriteFrame, SpriteState } from '../types/sprite'
 import { useAnimationPlayer } from '../hooks/useAnimationPlayer'
@@ -130,16 +129,12 @@ export function StateDetail({
           minHeight: 24,
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'space-between',
           mb: 0.5,
         }}
       >
         <Typography sx={{ fontSize: 13, fontWeight: 600, lineHeight: 1.3, color: '#c9d1d9', letterSpacing: '0.01em' }}>
           {activeState.name ?? '—'}
         </Typography>
-        <IconButton size="small" sx={{ color: '#6a737d', '&:hover': { color: '#e6edf3', background: 'transparent' } }}>
-          <MoreHorizIcon sx={{ fontSize: 18 }} />
-        </IconButton>
       </Box>
 
       <StatePreview previewCanvasRef={previewCanvasRef} {...playback} />
