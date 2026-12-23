@@ -1,4 +1,4 @@
-import type { EventType, GameMap, LayerType, MapObject, ObjectInstanceProperties, ObjectType, SelectedArea, TileCell, Tileset } from './types'
+import type { EventType, GameMap, LayerType, MapObject, ObjectInstanceProperties, ObjectType, SelectedArea, SelectedCell, TileCell, Tileset } from './types'
 import { findObjectAtCell, getLayerByType, normalizeSelectedArea, removeTileCell, updateLayerTiles, upsertTileCell } from './utils'
 
 /** The area that covers a single cell. */
@@ -32,6 +32,18 @@ export function paintTiles(map: GameMap, layerType: LayerType, area: SelectedAre
   return editTilesInArea(map, layerType, area, (tiles, x, y) => (
     upsertTileCell(tiles, { x, y, tilesetId: tile.tilesetId, tileIndex: tile.tileIndex })
   ))
+}
+
+/** Sets every cell on the straight line between two cells to the tile, including both ends. */
+export function paintTileLine(map: GameMap, layerType: LayerType, from: SelectedCell, to: SelectedCell, tile: Pick<TileCell, 'tilesetId' | 'tileIndex'>): GameMap {
+  const steps = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y), 1)
+  let next = map
+  for (let step = 0; step <= steps; step += 1) {
+    const x = Math.round(from.x + ((to.x - from.x) * step) / steps)
+    const y = Math.round(from.y + ((to.y - from.y) * step) / steps)
+    next = paintTiles(next, layerType, cellArea(x, y), tile)
+  }
+  return next
 }
 
 export function eraseTiles(map: GameMap, layerType: LayerType, area: SelectedArea): GameMap {

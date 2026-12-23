@@ -40,12 +40,34 @@ describe('Background tab', () => {
     expect((await savedTiles(app)).background).toEqual([...VILLAGE_TILES, '1,1:10/1', '2,1:10/1', '2,2:10/1'])
   })
 
-  it('TESS-60: skips the cells between two pointer positions of a fast drag', async () => {
+  it.each([
+    ['straight', [0, 1], [3, 1], ['0,1', '1,1', '2,1', '3,1']],
+    ['diagonal', [4, 3], [2, 1], ['2,1', '3,2', '4,3']],
+  ] as const)('TESS-60: paints the cells that a fast %s drag jumps over', async (_name, from, to, cells) => {
     const app = await renderEditor()
     await app.editor.selectTile(1)
-    await app.editor.drag([0, 1], [3, 1])
+    await app.editor.drag(from, to)
 
-    expect((await savedTiles(app)).background).toEqual(['0,0:10/0', '0,1:10/1', '1,0:10/0', '3,1:10/1'])
+    expect((await savedTiles(app)).background).toEqual([...VILLAGE_TILES, ...cells.map((cell) => `${cell}:10/1`)].sort())
+  })
+
+  it('TESS-60: paints all cells that are entered before the next render', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTile(1)
+    await app.editor.press([1, 1])
+    await app.editor.moveQuicklyTo([2, 1], [2, 2], [2, 3])
+    await app.editor.release()
+
+    expect((await savedTiles(app)).background).toEqual([...VILLAGE_TILES, '1,1:10/1', '2,1:10/1', '2,2:10/1', '2,3:10/1'])
+  })
+
+  it('TESS-60: starts each stroke without a line to the previous one', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTile(1)
+    await app.editor.click([0, 2])
+    await app.editor.click([4, 2])
+
+    expect((await savedTiles(app)).background).toEqual(['0,0:10/0', '0,2:10/1', '1,0:10/0', '4,2:10/1'])
   })
 
   it('TESS-58: only selects the cell with the brush when no tile is selected', async () => {
@@ -122,6 +144,45 @@ describe('Background tab', () => {
     expect(app.editor.property('Type')).toBe('Floor')
     await app.editor.wait(AUTOSAVE_DELAY)
     expect(app.api.calls).toEqual([])
+  })
+})
+
+describe('TESS-76: hover highlight', () => {
+  it('follows the mouse and disappears when it leaves the map', async () => {
+    const { editor } = await renderEditor()
+    await editor.moveTo([2, 1])
+    expect(editor.isHighlighted([2, 1])).toBe(true)
+    await editor.moveTo([3, 1])
+    expect(editor.isHighlighted([2, 1])).toBe(false)
+    expect(editor.isHighlighted([3, 1])).toBe(true)
+
+    await editor.leaveMap()
+    expect(editor.isHighlighted([3, 1])).toBe(false)
+  })
+
+  it('disappears when another map is opened', async () => {
+    const { editor } = await renderEditor()
+    await editor.moveTo([2, 1])
+    await editor.clickText('Forest')
+    await editor.wait(100)
+    expect(editor.isHighlighted([2, 1])).toBe(false)
+  })
+
+  it('does not end a drag when the mouse leaves the map and returns', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTile(1)
+    await app.editor.press([2, 1])
+    await app.editor.leaveMap()
+    await app.editor.moveTo([2, 3])
+    await app.editor.release()
+    expect((await savedTiles(app)).background).toEqual([...VILLAGE_TILES, '2,1:10/1', '2,3:10/1'])
+
+    await app.editor.selectTool('Eraser')
+    await app.editor.press([2, 1])
+    await app.editor.leaveMap()
+    await app.editor.moveTo([2, 3])
+    await app.editor.release()
+    expect((await savedTiles(app)).background).toEqual(VILLAGE_TILES)
   })
 })
 

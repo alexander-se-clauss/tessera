@@ -145,6 +145,16 @@ function createEditorDriver(container: HTMLElement) {
     pointerTarget = target
   }
 
+  /** Enters several cells before React renders again. */
+  const moveQuicklyTo = (...points: Point[]) => act(async () => {
+    for (const point of points) {
+      const target = cell(point)
+      pointerTarget?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: target }))
+      target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: pointerTarget }))
+      pointerTarget = target
+    }
+  })
+
   async function leaveMap() {
     if (pointerTarget) await mouse(pointerTarget, 'mouseout', { relatedTarget: document.body })
     pointerTarget = null
@@ -209,6 +219,7 @@ function createEditorDriver(container: HTMLElement) {
     wait,
     // Mouse on the map
     moveTo,
+    moveQuicklyTo,
     /** Moves the pointer out of the map. A pressed button stays pressed. */
     leaveMap,
     press,
@@ -290,6 +301,8 @@ function createEditorDriver(container: HTMLElement) {
     openDialogs: () => all('[role="dialog"] h2').map((title) => title.textContent?.trim()),
     /** Image of the background tile shown in a cell. */
     shownTile: (point: Point) => cell(point).querySelector(`img[alt="cell-${point[0]}-${point[1]}"]`)?.getAttribute('src') ?? null,
+    /** Whether the cell has the outline of the cell under the mouse. */
+    isHighlighted: (point: Point) => getComputedStyle(cell(point)).outline.endsWith(' 1px'),
     /** Whether the Collision tab shows the cell as solid. */
     isShownSolid: (point: Point) => [...cell(point).children].some((child) => getComputedStyle(child).backgroundColor.replaceAll(' ', '') === 'rgba(220,50,50,0.46)'),
     /** Text shown in a cell: "S" marks the entry point, "T" the temporary one. */

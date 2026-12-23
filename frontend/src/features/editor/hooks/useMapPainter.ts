@@ -14,7 +14,7 @@ import {
   setSelectedTileIndex,
   setTemporaryEntryPoint,
 } from '../model/editorSlice'
-import type { DrawMode, EditorTab, GameMap, MapEvent, MapObject, ObjectType, SelectedArea, Tileset } from '../model/types'
+import type { DrawMode, EditorTab, GameMap, MapEvent, MapObject, ObjectType, SelectedArea, SelectedCell, Tileset } from '../model/types'
 import {
   cellArea,
   composedTileDefaultSolid,
@@ -24,6 +24,7 @@ import {
   eraseObjectsInArea,
   eraseTiles,
   makeMapObject,
+  paintTileLine,
   paintTiles,
   placeObject,
   SOLID_CELL,
@@ -80,9 +81,10 @@ export function useMapPainter({
 
   const drawModeRef = useRef(drawMode)
   const dragAreaRef = useRef<SelectedArea | null>(null)
-  const draftMapRef = useRef(draftMap)
   const activeTabRef = useRef(activeTab)
   const isPaintDraggingRef = useRef(false)
+  /** Where the brush was last during a drag over the map. */
+  const lastPaintedCellRef = useRef<SelectedCell | null>(null)
 
   const [createObjectType] = useCreateObjectTypeMutation()
   const [createEvent] = useCreateEventMutation()
@@ -106,9 +108,8 @@ export function useMapPainter({
 
   useEffect(() => {
     drawModeRef.current = drawMode
-    draftMapRef.current = draftMap
     activeTabRef.current = activeTab
-  }, [activeTab, draftMap, drawMode])
+  }, [activeTab, drawMode])
 
   const resetSelectedArea = () => {
     setSelectedArea(null)
@@ -121,6 +122,10 @@ export function useMapPainter({
   }, [activeMapId, activeTilesetId, drawMode])
 
   useEffect(() => {
+    setHoveredCell(null)
+  }, [activeMapId])
+
+  useEffect(() => {
     if (!isAreaDragging) return
 
     const previousUserSelect = document.body.style.userSelect
@@ -131,7 +136,6 @@ export function useMapPainter({
     const handlePointerUp = () => {
       if (drawModeRef.current === 'erase') {
         const area = dragAreaRef.current
-        const map = draftMapRef.current
         const layerType = layerTypeForTab(activeTabRef.current)
         if (area && activeTabRef.current === 'events') {
           const norm = normalizeSelectedArea(area)
@@ -142,11 +146,11 @@ export function useMapPainter({
             void deleteEvent({ eventId: event.id, mapId: event.mapId }).unwrap().catch(() => {})
           }
           dispatch(setSelectedEventId(null))
-        } else if (area && map && activeTabRef.current === 'objects') {
-          setDraftMap(eraseTiles(eraseObjectsInArea(map, objectTypes, area), 'object', area))
+        } else if (area && activeTabRef.current === 'objects') {
+          setDraftMap((current) => (current ? eraseTiles(eraseObjectsInArea(current, objectTypes, area), 'object', area) : current))
           dispatch(setSelectedObjectId(null))
-        } else if (area && map && layerType !== 'event' && layerType !== 'object') {
-          if (getLayerByType(map, layerType)) setDraftMap(eraseTiles(map, layerType, area))
+        } else if (area && layerType !== 'event' && layerType !== 'object') {
+          setDraftMap((current) => (current ? eraseTiles(current, layerType, area) : current))
         }
         setSelectedArea(null)
       } else if (drawModeRef.current === 'area' && activeTabRef.current === 'collision') {
@@ -197,16 +201,13 @@ export function useMapPainter({
         setDraftMap(eraseObjectAtCell(draftMap, x, y))
         return
       }
-      if (getLayerByType(draftMap, 'object')) {
-        setDraftMap(eraseTiles(draftMap, 'object', cellArea(x, y)))
-      }
+      setDraftMap((current) => (current ? eraseTiles(current, 'object', cellArea(x, y)) : current))
       return
     }
 
     dispatch(setSelectedCell({ x, y }))
     const layerType = layerTypeForTab(activeTab)
-    if (!getLayerByType(draftMap, layerType)) return
-    setDraftMap(eraseTiles(draftMap, layerType, cellArea(x, y)))
+    setDraftMap((current) => (current ? eraseTiles(current, layerType, cellArea(x, y)) : current))
   }
 
   const placeObjectAtCell = (objectType: ObjectType, x: number, y: number) => {
@@ -362,7 +363,10 @@ export function useMapPainter({
     const selectedTile = selectedTileIndex !== null && activeTilesetId ? { tilesetId: activeTilesetId, tileIndex: selectedTileIndex } : null
     const tile = activeTab === 'collision' ? SOLID_CELL : selectedTile
     if (!tile) return
-    setDraftMap(paintTiles(draftMap, paintLayerType, cellArea(x, y), tile))
+    const cell = { x, y }
+    const from = lastPaintedCellRef.current ?? cell
+    lastPaintedCellRef.current = cell
+    setDraftMap((current) => (current ? paintTileLine(current, paintLayerType, from, cell, tile) : current))
   }
 
   const handlePaintSelectedArea = (tileIndex: number) => {
@@ -391,6 +395,7 @@ export function useMapPainter({
     if (drawMode !== 'area' && drawMode !== 'erase') {
       if (drawMode === 'single') {
         isPaintDraggingRef.current = true
+        lastPaintedCellRef.current = null
         handlePaintCell(x, y)
         const onUp = () => {
           isPaintDraggingRef.current = false
@@ -420,6 +425,12 @@ export function useMapPainter({
     if ((drawMode !== 'area' && drawMode !== 'erase') || !isAreaDragging) return
     setSelectedArea((current) => (current ? { ...current, end: { x, y } } : current))
     if (dragAreaRef.current) dragAreaRef.current = { ...dragAreaRef.current, end: { x, y } }
+  }
+
+  /** A running drag continues when the mouse returns, but without a line to where it left. */
+  const handleMapLeave = () => {
+    setHoveredCell(null)
+    lastPaintedCellRef.current = null
   }
 
   /** Only sets the last cell. The `mouseup` listener of the window ends the drag, also outside the map. */
@@ -503,6 +514,7 @@ export function useMapPainter({
     handleAreaSelectionStart,
     handleAreaSelectionEnd,
     handleCellHover,
+    handleMapLeave,
     handleEraseCell,
     handleCellContextMenu,
     handleCloseContextMenu,

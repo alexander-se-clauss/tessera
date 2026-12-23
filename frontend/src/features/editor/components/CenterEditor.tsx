@@ -41,6 +41,7 @@ type CenterEditorProps = {
   onSelectEventType: (eventType: EventType | null) => void
   onCellMouseDown: (x: number, y: number) => void
   onCellHover: (x: number, y: number) => void
+  onMapLeave: () => void
   onCellMouseUp: (x: number, y: number) => void
   onCellContextMenu: (mouseX: number, mouseY: number, cellX: number, cellY: number) => void
   onSelectMap?: (mapId: number) => void
@@ -171,6 +172,7 @@ export function CenterEditor(props: CenterEditorProps) {
           temporaryEntryPoint={props.temporaryEntryPoint}
           onCellMouseDown={props.onCellMouseDown}
           onCellHover={props.onCellHover}
+          onMapLeave={props.onMapLeave}
           onCellMouseUp={props.onCellMouseUp}
           onCellContextMenu={props.onCellContextMenu}
           onSelectMap={props.onSelectMap}
