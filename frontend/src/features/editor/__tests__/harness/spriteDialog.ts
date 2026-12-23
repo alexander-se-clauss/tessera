@@ -153,6 +153,12 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(setting(name), value)
       await dispatch(setting(name), new Event('input', { bubbles: true }))
     },
+    /** Clears the focus of a setting. */
+    leaveSetting: (name: Setting) => dispatch(setting(name), new FocusEvent('focusout', { bubbles: true })),
+    leaveField: (label: string) => {
+      const element = required([...dialog().querySelectorAll('label')].find((candidate) => candidate.textContent === label), label)
+      return dispatch(document.getElementById(element.htmlFor)!, new FocusEvent('focusout', { bubbles: true }))
+    },
     stepSetting: async (name: Setting, direction: 'Up' | 'Down') => {
       const buttons = dialog().querySelectorAll(`button:has([data-testid="KeyboardArrow${direction}Icon"])`)
       await mouse(required(buttons[settingIndex(name)], `${direction} button of ${name}`), 'click')

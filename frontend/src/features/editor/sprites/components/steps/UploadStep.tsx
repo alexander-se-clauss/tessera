@@ -2,6 +2,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import ImageIcon from '@mui/icons-material/Image'
 import { Box, Button, TextField, Typography } from '@mui/material'
 import { useEffect, useRef, useState } from 'react'
+import { useNumberField } from '../../hooks/useNumberField'
 import type { UploadProblems } from '../../model/spriteDraft'
 
 type UploadStepProps = {
@@ -36,6 +37,9 @@ export function UploadStep({
   problems,
 }: UploadStepProps) {
   const previewRef = useRef<HTMLDivElement | null>(null)
+  // `problems` reports values above the maximum, so they are not changed here.
+  const widthField = useNumberField({ value: baseFrameWidth, min: 1, onChange: setBaseFrameWidth })
+  const heightField = useNumberField({ value: baseFrameHeight, min: 1, onChange: setBaseFrameHeight })
   const [previewScale, setPreviewScale] = useState(1)
   const inputSx = {
     '& .MuiInputLabel-root': {
@@ -128,8 +132,7 @@ export function UploadStep({
               label="Frame width"
               type="number"
               variant="standard"
-              value={baseFrameWidth}
-              onChange={(event) => setBaseFrameWidth(Math.max(1, Number(event.target.value) || 1))}
+              {...widthField.inputProps}
               error={Boolean(problems.baseFrameWidth)}
               helperText={problems.baseFrameWidth}
               slotProps={{ htmlInput: { min: 1 } }}
@@ -139,8 +142,7 @@ export function UploadStep({
               label="Frame height"
               type="number"
               variant="standard"
-              value={baseFrameHeight}
-              onChange={(event) => setBaseFrameHeight(Math.max(1, Number(event.target.value) || 1))}
+              {...heightField.inputProps}
               error={Boolean(problems.baseFrameHeight)}
               helperText={problems.baseFrameHeight}
               slotProps={{ htmlInput: { min: 1 } }}

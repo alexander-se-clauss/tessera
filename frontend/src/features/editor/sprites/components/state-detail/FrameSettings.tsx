@@ -9,10 +9,6 @@ type Props = {
   onUpdate: (updates: Partial<SpriteFrame>) => void
 }
 
-function clampOffset(value: number) {
-  return Math.max(-15, Math.min(15, value))
-}
-
 export function FrameSettings({ selectedFrame, onRemove, onUpdate }: Props) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, mt: 0.5 }}>
@@ -37,7 +33,7 @@ export function FrameSettings({ selectedFrame, onRemove, onUpdate }: Props) {
           <Typography sx={{ fontSize: 13, color: 'rgba(220,230,245,0.68)' }}>Duration</Typography>
           <StepperField
             value={selectedFrame.duration} min={1} max={9999}
-            onChange={value => onUpdate({ duration: Math.max(1, value) })}
+            onChange={value => onUpdate({ duration: value })}
           />
           <Typography sx={{ fontSize: 13, color: 'rgba(220,230,245,0.52)' }}>ms</Typography>
 
@@ -45,11 +41,11 @@ export function FrameSettings({ selectedFrame, onRemove, onUpdate }: Props) {
           <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1.25, alignItems: 'end' }}>
             <StepperField
               value={selectedFrame.offsetX} min={-15} max={15}
-              onChange={value => onUpdate({ offsetX: clampOffset(value) })}
+              onChange={value => onUpdate({ offsetX: value })}
             />
             <StepperField
               value={selectedFrame.offsetY} min={-15} max={15}
-              onChange={value => onUpdate({ offsetY: clampOffset(value) })}
+              onChange={value => onUpdate({ offsetY: value })}
             />
           </Box>
           <Box />

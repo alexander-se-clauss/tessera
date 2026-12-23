@@ -252,10 +252,27 @@ describe('importing a sprite', () => {
     expect(dialog.isEnabled('Next')).toBe(true)
   })
 
-  it.each(['Frame width', 'Frame height'])('TESS-182: turns an empty "%s" into 1', async (label) => {
+  it.each(['Frame width', 'Frame height'])('can clear and retype "%s"', async (label) => {
     const { editor, dialog } = await openImport()
     await editor.typeInto(label, '')
-    expect(dialog.fieldValue(label)).toBe('1')
+    expect(dialog.fieldValue(label)).toBe('')
+    await editor.typeInto(label, '3')
+    await editor.typeInto(label, '32')
+    await dialog.leaveField(label)
+    expect(dialog.fieldValue(label)).toBe('32')
+  })
+
+  it.each([
+    ['', '16'],
+    ['0', '1'],
+    ['-4', '1'],
+    ['20.7', '20'],
+  ])('corrects the frame width "%s" to %s when the field loses focus', async (typed, corrected) => {
+    const { editor, dialog } = await openImport()
+    await editor.typeInto('Frame width', typed)
+    expect(dialog.fieldValue('Frame width')).toBe(typed)
+    await dialog.leaveField('Frame width')
+    expect(dialog.fieldValue('Frame width')).toBe(corrected)
   })
 })
 
@@ -615,6 +632,7 @@ describe('frames', () => {
   it.each([
     ['Duration', '0', '1'],
     ['Duration', '-5', '1'],
+    ['Duration', '10000', '9999'],
     ['Offset X', '20', '15'],
     ['Offset X', '-20', '-15'],
     ['Offset Y', '20', '15'],
@@ -622,16 +640,27 @@ describe('frames', () => {
   ] as const)('limits "%s" %s to %s', async (name, value, limited) => {
     const { dialog } = await openEdit()
     await dialog.changeSetting(name, value)
+    await dialog.leaveSetting(name)
     expect(dialog.setting(name)).toBe(limited)
-    await dialog.stepSetting(name, limited === '15' ? 'Up' : 'Down')
+    await dialog.stepSetting(name, limited === '15' || limited === '9999' ? 'Up' : 'Down')
     expect(dialog.setting(name)).toBe(limited)
   })
 
-  it('TESS-182: turns an empty duration into 1 and ignores its maximum', async () => {
+  it.each([
+    ['Duration', '150', '80'],
+    ['Offset X', '0', '-7'],
+    ['Offset Y', '0', '-7'],
+  ] as const)('can clear and retype "%s"', async (name, previous, typed) => {
     const { dialog } = await openEdit()
-    await dialog.changeSetting('Duration', '')
-    expect(dialog.setting('Duration')).toBe('1')
-    await dialog.changeSetting('Duration', '10000')
-    expect(dialog.setting('Duration')).toBe('10000')
+    await dialog.changeSetting(name, '')
+    expect(dialog.setting(name)).toBe('')
+    await dialog.leaveSetting(name)
+    expect(dialog.setting(name)).toBe(previous)
+
+    await dialog.changeSetting(name, '')
+    await dialog.changeSetting(name, typed)
+    expect(dialog.setting(name)).toBe(typed)
+    await dialog.leaveSetting(name)
+    expect(dialog.setting(name)).toBe(typed)
   })
 })
