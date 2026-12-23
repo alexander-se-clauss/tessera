@@ -85,6 +85,8 @@ export function useMapPainter({
   const isPaintDraggingRef = useRef(false)
   /** Where the brush was last during a drag over the map. */
   const lastPaintedCellRef = useRef<SelectedCell | null>(null)
+  /** Running and successful requests by project, tileset and tile, so that a tile gets only one object type. */
+  const objectTypeRequestsRef = useRef(new Map<string, Promise<ObjectType>>())
 
   const [createObjectType] = useCreateObjectTypeMutation()
   const [createEvent] = useCreateEventMutation()
@@ -217,10 +219,7 @@ export function useMapPainter({
     dispatch(setSelectedCell(null))
   }
 
-  const ensureObjectTypeForTile = async (tilesetId: number | null, tileIndex: number | null) => {
-    if (!activeProjectId || tilesetId == null || tileIndex == null) return null
-    const existingObjectType = objectTypeForTile(objectTypes, tilesetId, tileIndex)
-    if (existingObjectType) return existingObjectType
+  const createObjectTypeForTile = async (projectId: number, tilesetId: number, tileIndex: number) => {
     const sourceTileset = environmentTilesets.find((tileset) => tileset.id === tilesetId)
     const sourceTile = sourceTileset?.tiles.find((tile) => tile.index === tileIndex)
     const tileName = sourceTile?.metadata.groupName
@@ -232,7 +231,7 @@ export function useMapPainter({
         : composedTileDefaultSolid(sourceTileset, tileIndex)),
     )
     const created = await createObjectType({
-      projectId: activeProjectId,
+      projectId,
       body: {
         name: typeof tileName === 'string' && tileName.trim() ? tileName : `Object ${tileIndex}`,
         category: 'decoration',
@@ -249,6 +248,24 @@ export function useMapPainter({
       current.some((objectType) => String(objectType.id) === String(created.id)) ? current : [...current, created]
     ))
     return created
+  }
+
+  const ensureObjectTypeForTile = async (tilesetId: number | null, tileIndex: number | null) => {
+    if (!activeProjectId || tilesetId == null || tileIndex == null) return null
+    const existingObjectType = objectTypeForTile(objectTypes, tilesetId, tileIndex)
+    if (existingObjectType) return existingObjectType
+    const requests = objectTypeRequestsRef.current
+    const key = `${activeProjectId}:${tilesetId}:${tileIndex}`
+    const sharedRequest = requests.get(key)
+    if (sharedRequest) return sharedRequest
+    const request = createObjectTypeForTile(activeProjectId, tilesetId, tileIndex)
+    requests.set(key, request)
+    try {
+      return await request
+    } catch (error) {
+      requests.delete(key)
+      throw error
+    }
   }
 
   const ensureObjectTypeForSelectedTile = () => ensureObjectTypeForTile(activeTilesetId, selectedTileIndex)
