@@ -6,6 +6,8 @@ type EditorState = {
   activeProjectId: number | null
   activeMapId: number | null
   activeTilesetId: number | null
+  /** The user chose "No tileset", so none is selected automatically. */
+  tilesetCleared: boolean
   activeTab: EditorTab
   selectedTileIndex: number | null
   selectedCell: SelectedCell | null
@@ -20,6 +22,7 @@ const initialState: EditorState = {
   activeProjectId: null,
   activeMapId: null,
   activeTilesetId: null,
+  tilesetCleared: false,
   activeTab: 'background',
   selectedTileIndex: null,
   selectedCell: null,
@@ -38,6 +41,7 @@ const editorSlice = createSlice({
       state.activeProjectId = action.payload
       state.activeMapId = null
       state.activeTilesetId = null
+      state.tilesetCleared = false
       state.selectedTileIndex = null
       state.selectedCell = null
       state.selectedEventId = null
@@ -52,9 +56,16 @@ const editorSlice = createSlice({
     },
     setActiveTilesetId(state, action: PayloadAction<number | null>) {
       state.activeTilesetId = action.payload
+      state.tilesetCleared = false
+      state.selectedTileIndex = null
+    },
+    clearActiveTileset(state) {
+      state.activeTilesetId = null
+      state.tilesetCleared = true
       state.selectedTileIndex = null
     },
     setActiveTab(state, action: PayloadAction<EditorTab>) {
+      if (action.payload !== state.activeTab) state.tilesetCleared = false
       state.activeTab = action.payload
       state.selectedEventId = action.payload === 'events' ? state.selectedEventId : null
       state.selectedObjectId = action.payload === 'objects' ? state.selectedObjectId : null
@@ -87,6 +98,7 @@ const editorSlice = createSlice({
       state.activeProjectId = null
       state.activeMapId = null
       state.activeTilesetId = null
+      state.tilesetCleared = false
       state.selectedTileIndex = null
       state.selectedCell = null
       state.selectedEventId = null
@@ -102,6 +114,7 @@ export const {
   setActiveProjectId,
   setActiveMapId,
   setActiveTilesetId,
+  clearActiveTileset,
   setActiveTab,
   setSelectedTileIndex,
   setSelectedCell,
@@ -118,6 +131,7 @@ export const editorReducer = editorSlice.reducer
 export const selectActiveProjectId = (state: RootState) => state.editor.activeProjectId
 export const selectActiveMapId = (state: RootState) => state.editor.activeMapId
 export const selectActiveTilesetId = (state: RootState) => state.editor.activeTilesetId
+export const selectTilesetCleared = (state: RootState) => state.editor.tilesetCleared
 export const selectActiveTab = (state: RootState) => state.editor.activeTab
 export const selectSelectedTileIndex = (state: RootState) => state.editor.selectedTileIndex
 export const selectSelectedCell = (state: RootState) => state.editor.selectedCell

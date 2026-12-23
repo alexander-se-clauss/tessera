@@ -7,6 +7,7 @@ import { editorTokens } from '../../../app/theme'
 import { useLogout } from '../../auth/hooks/useLogout'
 import { selectCurrentUser } from '../../auth/model/authSlice'
 import {
+  clearActiveTileset,
   clearProjectSelection,
   selectActiveGroupId,
   selectActiveTab,
@@ -38,6 +39,7 @@ import { EditorBody } from '../components/EditorBody'
 import { EditorDialogs } from '../components/EditorDialogs'
 import { EditorTopBar } from '../components/EditorTopBar'
 import { MapContextMenu } from '../components/MapContextMenu'
+import { useActiveTileset } from '../hooks/useActiveTileset'
 import { useEditorDialogs } from '../hooks/useEditorDialogs'
 import { useMapAutosave } from '../hooks/useMapAutosave'
 import { useMapPainter } from '../hooks/useMapPainter'
@@ -105,18 +107,7 @@ export function EditorPage() {
     }
   }, [activeGroupId, activeMapId, activeProjectId, dispatch, maps])
 
-  useEffect(() => {
-    if (!activeProjectId || environmentTilesets.length === 0) {
-      if (activeProjectId && environmentTilesets.length === 0) dispatch(setActiveTilesetId(null))
-      return
-    }
-    if (activeTilesetId && environmentTilesets.some((t) => t.id === activeTilesetId)) return
-    const usedIds = new Set(
-      draftMap?.layers.flatMap((l) => l.tiles.map((t) => t.tilesetId).filter((id): id is number => id !== null)) ?? [],
-    )
-    const used = environmentTilesets.find((t) => usedIds.has(t.id))
-    dispatch(setActiveTilesetId((used ?? environmentTilesets[0]).id))
-  }, [activeProjectId, activeTilesetId, dispatch, draftMap, environmentTilesets])
+  useActiveTileset(environmentTilesets, draftMap)
 
   useEffect(() => {
     if (activeProjectId && !isProjectsLoading && !activeProject) {
@@ -231,7 +222,7 @@ export function EditorPage() {
           onDeleteEvent={painter.handleDeleteEvent}
           onSelectMap={handleSelectMap}
           onSelectGroup={handleSelectGroup}
-          onSelectTileset={(tilesetId) => dispatch(setActiveTilesetId(tilesetId))}
+          onSelectTileset={(tilesetId) => dispatch(tilesetId === null ? clearActiveTileset() : setActiveTilesetId(tilesetId))}
           onAddMap={() => dialogs.open('createMap', { groupId: null })}
           onCreateGroup={() => dialogs.open('createGroup')}
           onAddMapToGroup={(groupId) => dialogs.open('createMap', { groupId })}

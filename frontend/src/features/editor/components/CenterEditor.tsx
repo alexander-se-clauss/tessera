@@ -1,6 +1,5 @@
 import { Box, Tab, Tabs, Typography } from '@mui/material'
 import { editorTokens as tok } from '../../../app/theme'
-import { useEffect, useMemo } from 'react'
 import type { DrawMode, EditorTab, EntryPoint, EventType, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model/types'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { MapEditorArea } from './MapEditorArea'
@@ -8,7 +7,7 @@ import { BackgroundPalette } from './palette/BackgroundPalette'
 import { ObjectsPalette } from './palette/ObjectsPalette'
 import { EventsPalette } from './palette/EventsPalette'
 import { TilesetSelector } from './palette/TilesetSelector'
-import { tilesetMode } from './palette/tiles'
+import { tilesetsForTab } from './palette/tiles'
 
 const submenuHeight = 160
 
@@ -48,26 +47,7 @@ type CenterEditorProps = {
 }
 
 export function CenterEditor(props: CenterEditorProps) {
-  const backgroundTilesets = useMemo(
-    () => props.tilesets.filter((tileset) => tileset.assetType === 'environment' && tilesetMode(tileset) === 'background'),
-    [props.tilesets],
-  )
-  const objectTilesets = useMemo(
-    () => props.tilesets.filter((tileset) => tileset.assetType === 'environment' && tilesetMode(tileset) === 'object'),
-    [props.tilesets],
-  )
-  const tilesetOptions = props.activeTab === 'background'
-    ? backgroundTilesets
-    : props.activeTab === 'objects'
-      ? objectTilesets
-      : null
-
-  const { activeTilesetId, onSelectTileset } = props
-  useEffect(() => {
-    if (!tilesetOptions) return
-    if (tilesetOptions.some((tileset) => tileset.id === activeTilesetId)) return
-    onSelectTileset(tilesetOptions[0]?.id ?? null)
-  }, [activeTilesetId, onSelectTileset, tilesetOptions])
+  const tilesetOptions = tilesetsForTab(props.tilesets, props.activeTab)
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', width: '100%', height: '100%', minWidth: 0, minHeight: 0, background: tok.surface.canvas }}>

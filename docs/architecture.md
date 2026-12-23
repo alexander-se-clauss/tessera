@@ -206,6 +206,8 @@ Unknown paths redirect to `/`. The active project is not part of the URL, so rel
 
 On startup, `AppShell` loads the current user if a token is stored. If that fails with anything but a 401, it keeps the token and offers to try again or to sign in.
 
+`useActiveTileset` is the only place that selects a tileset automatically. It does so when the active one does not fit the open tab, and selects none if the project has no matching tileset.
+
 Mutations in `editorApi` invalidate tags, which refetches the affected queries. `assignMapToGroup` is the only optimistic update. Uploads use `fetch` directly instead of the shared base query.
 
 `createApiBaseQuery` adds the token to each request. On 401, it clears the session and the project selection, which logs the user out. On 403, it clears only the project selection, which leads back to the project list.

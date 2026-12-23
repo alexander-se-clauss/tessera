@@ -215,6 +215,12 @@ function createEditorDriver(container: HTMLElement) {
     await clickElement(button)
   }
 
+  function tilesetSelect() {
+    let bar = container.querySelector('[role="tablist"]')?.parentElement
+    while (bar && !bar.querySelector('[role="combobox"]')) bar = bar.parentElement
+    return required(bar?.querySelector('[role="combobox"]'), 'tileset selector')
+  }
+
   return {
     wait,
     // Mouse on the map
@@ -245,6 +251,11 @@ function createEditorDriver(container: HTMLElement) {
     selectTab: async (name: 'Background' | 'Objects' | 'Events' | 'Collision') => clickElement(required(withText(name, '[role="tab"]')[0], `tab "${name}"`)),
     /** Selects the tile at this position of the palette. */
     selectTile: async (index: number) => clickElement(required(all(PALETTE_TILE_SELECTOR)[index], `palette tile ${index}`)),
+    /** Chooses an entry of the tileset selector next to the tabs. */
+    async chooseTileset(name: string) {
+      await mouse(tilesetSelect(), 'mousedown')
+      await clickElement(required(withText(name, '[role="option"]')[0], `tileset "${name}"`))
+    },
     /** Clicks the only element with exactly this text. */
     async clickText(text: string) {
       const matches = withText(text)
@@ -298,6 +309,8 @@ function createEditorDriver(container: HTMLElement) {
     hasText: (text: string) => withText(text).length > 0,
     hasButton: (name: string) => all('button').some((button) => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === name),
     isButtonDisabled: (name: string) => (required(all('button').find((button) => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === name), `button "${name}"`) as HTMLButtonElement).disabled,
+    chosenTileset: () => tilesetSelect().textContent,
+    paletteSize: () => all(PALETTE_TILE_SELECTOR).length,
     openDialogs: () => all('[role="dialog"] h2').map((title) => title.textContent?.trim()),
     /** Image of the background tile shown in a cell. */
     shownTile: (point: Point) => cell(point).querySelector(`img[alt="cell-${point[0]}-${point[1]}"]`)?.getAttribute('src') ?? null,
