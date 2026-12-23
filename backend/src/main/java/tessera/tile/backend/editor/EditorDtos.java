@@ -157,11 +157,11 @@ public final class EditorDtos {
             @NotBlank(message = "Map name is required.")
             @Size(max = 120, message = "Map name must be at most 120 characters.")
             String name,
-            @Min(value = 4, message = "Map width must be at least 4.")
-            @Max(value = 128, message = "Map width must be at most 128.")
+            @Min(value = 1, message = "Map width must be at least 1.")
+            @Max(value = 512, message = "Map width must be at most 512.")
             Integer width,
-            @Min(value = 4, message = "Map height must be at least 4.")
-            @Max(value = 128, message = "Map height must be at most 128.")
+            @Min(value = 1, message = "Map height must be at least 1.")
+            @Max(value = 512, message = "Map height must be at most 512.")
             Integer height,
             @Min(value = 1, message = "Tile width must be at least 1.")
             @Max(value = 256, message = "Tile width must be at most 256.")
