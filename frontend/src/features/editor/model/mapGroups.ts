@@ -63,6 +63,11 @@ export function sortGroups(groups: MapGroup[]): MapGroup[] {
   return [...groups].sort((a, b) => GROUP_TYPE_ORDER[a.type] - GROUP_TYPE_ORDER[b.type] || a.name.localeCompare(b.name))
 }
 
+/** By name, with numbers in natural order: `map_2` before `map_10`. */
+export function sortMaps(maps: GameMap[]): GameMap[] {
+  return [...maps].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }) || a.id - b.id)
+}
+
 export function toMapGroupRequest(group: MapGroup, changes: Partial<MapGroupRequest>): MapGroupRequest {
   const { cols, rows } = gridSizeOf(group)
   return { name: group.name, type: group.type, isOverworld: group.isOverworld, minCols: cols, minRows: rows, ...changes }
