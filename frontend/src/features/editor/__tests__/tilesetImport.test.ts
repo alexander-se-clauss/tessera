@@ -345,12 +345,12 @@ describe('groups', () => {
     expect(savedGroups()).toEqual(['Ground floor 1x2: 0,0>0,0 1,0>0,1'])
   })
 
-  it('TESS-141: loses tiles when a group gets too small for them', async () => {
+  it('keeps both tiles after shrinking and reopening', async () => {
     const { dialog, savedGroups } = await openImport()
     await dialog.type('W', '1')
-    expect(savedGroups()[0]).toBe('Ground floor 1x1: 0,0>0,0')
-    await dialog.type('W', '2')
-    expect(dialog.layout()).toEqual(['0,0 | -'])
+    expect(savedGroups()[0]).toBe('Ground floor 1x2: 0,0>0,0 1,0>0,1')
+    await reopen({ dialog })
+    expect(dialog.layout()).toEqual(['0,0', '1,0'])
   })
 
   it.each([

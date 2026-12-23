@@ -313,8 +313,8 @@ export function applyTilesToLayout<T extends { tileRefs: TileRef[]; metadata: Re
 
 export function normalizeLayout<T extends { tileRefs: TileRef[]; metadata: Record<string, unknown> }>(target: T) {
   const width = Math.max(1, Number(target.metadata.width ?? 1))
-  const height = Math.max(1, Number(target.metadata.height ?? 1))
   const orderedTileIds = Array.from(new Set(target.tileRefs.map((ref) => ref.tileId)))
+  const height = Math.max(1, Number(target.metadata.height ?? 1), Math.ceil(orderedTileIds.length / width))
   const used = new Set<string>()
   const preserved: TileRef[] = []
   const overflowTileIds: number[] = []
