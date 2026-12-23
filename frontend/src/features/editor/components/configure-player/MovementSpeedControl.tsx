@@ -1,3 +1,4 @@
+import { speedLimits } from './playerConfigForm'
 import { Box, Slider, Typography } from '@mui/material'
 
 type MovementSpeedControlProps = {
@@ -21,8 +22,8 @@ export function MovementSpeedControl({ value, onChange, speedLabel }: MovementSp
         </Typography>
       </Box>
       <Slider
-        min={0.1}
-        max={20}
+        min={speedLimits.min}
+        max={speedLimits.max}
         step={0.1}
         value={value}
         onChange={(_event, nextValue) => onChange(Number(nextValue))}

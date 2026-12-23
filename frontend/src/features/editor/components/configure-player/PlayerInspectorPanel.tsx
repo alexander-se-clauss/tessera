@@ -4,29 +4,22 @@ import { MovementSpeedControl } from './MovementSpeedControl'
 import { CollisionBoxControls } from './CollisionBoxControls'
 import { MirrorMovementControls } from './MirrorMovementControls'
 import type { SpriteOption } from './types'
+import { playerSpeed, type PlayerConfigForm } from './playerConfigForm'
+
+function getSpeedLabel(speed: number) {
+  if (speed < 2.5) return 'Slow'
+  if (speed > 6) return 'Fast'
+  return 'Normal'
+}
 
 type PlayerInspectorPanelProps = {
   sprites: SpriteOption[]
-  spriteId: number | ''
-  moveSpeed: number
-  speedLabel: string
-  collisionWidth: string
-  collisionHeight: string
-  collisionOffsetX: string
-  collisionOffsetY: string
-  mirrorLeftToRight: boolean
-  mirrorRightToLeft: boolean
-  onSpriteChange: (value: number | '') => void
-  onMoveSpeedChange: (value: number) => void
-  onCollisionWidthChange: (value: string) => void
-  onCollisionHeightChange: (value: string) => void
-  onCollisionOffsetXChange: (value: string) => void
-  onCollisionOffsetYChange: (value: string) => void
-  onMirrorLeftToRightChange: (value: boolean) => void
-  onMirrorRightToLeftChange: (value: boolean) => void
+  form: PlayerConfigForm
+  onChange: (changes: Partial<PlayerConfigForm>) => void
 }
 
-export function PlayerInspectorPanel(props: PlayerInspectorPanelProps) {
+export function PlayerInspectorPanel({ sprites, form, onChange }: PlayerInspectorPanelProps) {
+  const speed = playerSpeed(form.moveSpeed)
   return (
     <Box
       sx={{
@@ -36,33 +29,33 @@ export function PlayerInspectorPanel(props: PlayerInspectorPanelProps) {
       }}
     >
       <SpriteSelectControl
-        sprites={props.sprites}
-        value={props.spriteId}
-        onChange={props.onSpriteChange}
+        sprites={sprites}
+        value={form.spriteId}
+        onChange={value => onChange({ spriteId: value })}
       />
 
       <MovementSpeedControl
-        value={props.moveSpeed}
-        onChange={props.onMoveSpeedChange}
-        speedLabel={props.speedLabel}
+        value={speed}
+        onChange={value => onChange({ moveSpeed: String(value) })}
+        speedLabel={getSpeedLabel(speed)}
       />
 
       <CollisionBoxControls
-        width={props.collisionWidth}
-        height={props.collisionHeight}
-        offsetX={props.collisionOffsetX}
-        offsetY={props.collisionOffsetY}
-        onWidthChange={props.onCollisionWidthChange}
-        onHeightChange={props.onCollisionHeightChange}
-        onOffsetXChange={props.onCollisionOffsetXChange}
-        onOffsetYChange={props.onCollisionOffsetYChange}
+        width={form.collisionWidth}
+        height={form.collisionHeight}
+        offsetX={form.collisionOffsetX}
+        offsetY={form.collisionOffsetY}
+        onWidthChange={value => onChange({ collisionWidth: value })}
+        onHeightChange={value => onChange({ collisionHeight: value })}
+        onOffsetXChange={value => onChange({ collisionOffsetX: value })}
+        onOffsetYChange={value => onChange({ collisionOffsetY: value })}
       />
 
       <MirrorMovementControls
-        leftToRight={props.mirrorLeftToRight}
-        rightToLeft={props.mirrorRightToLeft}
-        onLeftToRightChange={props.onMirrorLeftToRightChange}
-        onRightToLeftChange={props.onMirrorRightToLeftChange}
+        leftToRight={form.mirrorLeftToRight}
+        rightToLeft={form.mirrorRightToLeft}
+        onLeftToRightChange={value => onChange({ mirrorLeftToRight: value })}
+        onRightToLeftChange={value => onChange({ mirrorRightToLeft: value })}
       />
     </Box>
   )
