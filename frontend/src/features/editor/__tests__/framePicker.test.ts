@@ -1,0 +1,178 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest'
+import type { SpriteFrame } from '../sprites/types/sprite'
+import { HERO_ID } from './harness/fixtures'
+import { pixelColor, stubCanvas } from './harness/canvasStub'
+import { renderEditor } from './harness/renderEditor'
+import { createSpriteDialogDriver, makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
+
+/** Opens a 64x32 sheet with 16x16 frames. The state "idle" is active. */
+async function openPicker(idle: SpriteFrame[] = [], walk: SpriteFrame[] = []) {
+  const { editor } = await renderEditor({
+    data: (data) => setHero(data, makeSprite(HERO_ID, 'Hero', [makeState('idle', idle), makeState('walk_down', walk)])),
+  })
+  stubCanvas()
+  const dialog = createSpriteDialogDriver(editor)
+  await dialog.openEdit('Hero')
+  return { editor, dialog }
+}
+
+describe('selecting frames', () => {
+  // The free position is wanted for now, see the comment in TESS-169.
+  it('TESS-169: "Single cell" starts at the clicked pixel', async () => {
+    const { dialog } = await openPicker()
+    await dialog.clickSheet([41, 13])
+    expect(dialog.frames()).toEqual(['41,13 16x16'])
+  })
+
+  it('"Single cell" stays inside the image', async () => {
+    const { dialog } = await openPicker()
+    await dialog.clickSheet([63, 31])
+    expect(dialog.frames()).toEqual(['48,16 16x16'])
+  })
+
+  it('"Single cell" uses the position where the button is released', async () => {
+    const { dialog } = await openPicker()
+    await dialog.drag([0, 0], [20, 8])
+    expect(dialog.frames()).toEqual(['20,8 16x16'])
+  })
+
+  it.each(['Drag region', 'Free draw'])('TESS-169: "%s" selects exactly the dragged pixels', async (tool) => {
+    const { editor, dialog } = await openPicker()
+    await editor.clickButton(tool)
+    await dialog.drag([4, 5], [10, 10], [24, 12])
+    await dialog.drag([60, 30], [40, 20])
+    expect(dialog.frames()).toEqual(['4,5 20x7', '40,20 20x10'])
+  })
+
+  it('shows the selection while dragging', async () => {
+    const { editor, dialog } = await openPicker()
+    await editor.clickButton('Drag region')
+    expect(dialog.selection()).toBeNull()
+    await dialog.sheetMouse('mousedown', [4, 4])
+    await dialog.sheetMouse('mousemove', [12, 20])
+    expect(dialog.selection()).toBe('4,4 8x16')
+    await dialog.sheetMouse('mouseup', [12, 20])
+    expect(dialog.selection()).toBeNull()
+  })
+
+  it('removes a frame of the active state on click', async () => {
+    const { dialog } = await openPicker([makeFrame(0, 0), makeFrame(16, 0)])
+    await dialog.clickSheet([20, 4])
+    expect(dialog.frames()).toEqual(['0,0 16x16'])
+  })
+
+  it('removes a frame when exactly the same one is selected again', async () => {
+    const { editor, dialog } = await openPicker([makeFrame(4, 4, { pixelW: 20, pixelH: 10 })])
+    await editor.clickButton('Drag region')
+    // Both ends lie just outside the frame, because its right and bottom borders do not belong to it.
+    await dialog.drag([4, 14], [24, 4])
+    expect(dialog.frames()).toEqual([])
+  })
+
+  it('ignores frames of other states', async () => {
+    const { dialog } = await openPicker([], [makeFrame(16, 0)])
+    await dialog.clickSheet([16, 0])
+    expect(dialog.frames()).toEqual(['16,0 16x16'])
+    expect(dialog.framesOfOtherStates()).toEqual(['16,0 16x16'])
+  })
+
+  it('ignores clicks beside the image', async () => {
+    const { dialog } = await openPicker()
+    await dialog.clickSheet([-1, 5])
+    await dialog.clickSheet([5, 33])
+    expect(dialog.frames()).toEqual([])
+  })
+
+  it('TESS-171: does not end a drag over an existing frame', async () => {
+    const { editor, dialog } = await openPicker([makeFrame(32, 0)])
+    await editor.clickButton('Drag region')
+    await dialog.drag([4, 4], [36, 8])
+    expect(dialog.frames()).toEqual(['32,0 16x16'])
+    expect(dialog.selection()).toBe('4,4 32x4')
+
+    // No button is pressed any more.
+    await dialog.sheetMouse('mousemove', [20, 20])
+    expect(dialog.selection()).toBe('4,4 16x16')
+    await dialog.sheetMouse('mouseup', [20, 20])
+    expect(dialog.frames()).toEqual(['32,0 16x16', '4,4 16x16'])
+  })
+
+  it('TESS-171: ends a region at the last position inside the image', async () => {
+    const { editor, dialog } = await openPicker()
+    await editor.clickButton('Drag region')
+    await dialog.drag([30, 5], [40, 10], [100, 40])
+    expect(dialog.frames()).toEqual(['30,5 10x5'])
+  })
+})
+
+describe('"Remove color"', () => {
+  it('adds the color of the clicked pixel once and removes it again', async () => {
+    const { editor, dialog } = await openPicker()
+    await editor.clickButton('Remove color')
+    await dialog.clickSheet([5, 3])
+    await dialog.clickSheet([5, 3])
+    await dialog.clickSheet([40, 20])
+    expect(editor.hasText(pixelColor(40, 20))).toBe(true)
+    expect(dialog.frames()).toEqual([])
+
+    // `clickText` also checks that the color is listed only once.
+    await editor.clickText(pixelColor(5, 3))
+    await editor.clickText(pixelColor(40, 20))
+    expect(editor.hasText('No colors removed.')).toBe(true)
+  })
+})
+
+describe('moving and zooming', () => {
+  it('"Pan" moves the sheet and selects nothing', async () => {
+    const { editor, dialog } = await openPicker()
+    await editor.clickButton('Pan')
+    expect(dialog.view()).toBe('-8,-4 25%')
+    await dialog.drag([0, 0], [16, 8])
+    expect(dialog.view()).toBe('-4,-2 25%')
+    expect(dialog.frames()).toEqual([])
+  })
+
+  it('moves the sheet with the right button in every mode', async () => {
+    const { dialog } = await openPicker()
+    await dialog.sheetMouse('mousedown', [0, 0], { button: 2 })
+    await dialog.sheetMouse('mousemove', [16, 8])
+    await dialog.sheetMouse('mouseup', [16, 8])
+    expect(dialog.view()).toBe('-4,-2 25%')
+    expect(dialog.frames()).toEqual([])
+  })
+
+  it('selects the right pixels at every zoom level', async () => {
+    const { editor, dialog } = await openPicker()
+    await editor.clickButton('Zoom out')
+    expect(dialog.view()).toBe('-8,-4 25%')
+    await editor.clickButton('Zoom in')
+    expect(dialog.view()).toBe('-16,-8 50%')
+    await dialog.clickSheet([20, 10])
+    await dialog.wheel(-1)
+    expect(dialog.view()).toBe('-24,-12 75%')
+    await dialog.clickSheet([0, 0])
+    expect(dialog.frames()).toEqual(['20,10 16x16', '0,0 16x16'])
+
+    await dialog.wheel(1)
+    expect(dialog.view()).toBe('-16,-8 50%')
+    await editor.clickButton('Fit to view')
+    expect(dialog.view()).toBe('-8,-4 25%')
+  })
+
+  it('hides and shows the grid', async () => {
+    const { editor } = await openPicker()
+    await editor.clickButton('Hide grid')
+    await editor.clickButton('Show grid')
+    expect(editor.hasButton('Hide grid')).toBe(true)
+  })
+})
+
+it.each(['Pan', 'Remove color'])('TESS-170: "%s" deletes a frame on click', async (tool) => {
+  const { editor, dialog } = await openPicker([makeFrame(0, 0), makeFrame(16, 0)])
+  await editor.clickButton(tool)
+  await dialog.clickSheet([20, 4])
+
+  expect(dialog.frames()).toEqual(['0,0 16x16'])
+  expect(editor.hasText('No colors removed.')).toBe(true)
+})

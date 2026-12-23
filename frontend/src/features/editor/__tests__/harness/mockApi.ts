@@ -1,5 +1,5 @@
-import type { AssignMapToGroupRequest, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, ProjectRequest } from '../../model/types'
-import { makeMap, type EditorData } from './fixtures'
+import type { AssignMapToGroupRequest, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, ProjectRequest, Tileset, TilesetRequest } from '../../model/types'
+import { makeMap, makeTileset, type EditorData } from './fixtures'
 
 /** The backend answers conflicts with 409, but the client receives 401 (TESS-31). */
 const CONFLICT_STATUS = 401
@@ -115,6 +115,12 @@ export function createMockApi(data: EditorData) {
       case 'PUT events/:id':
         return found(data.events.find((event) => event.id === id), (event) => update(event, body as EventRequest))
       case 'DELETE events/:id': return remove(data.events, id)
+      case 'POST projects/:id/tilesets': {
+        const now = nextTimestamp()
+        return created(data.tilesets, makeTileset(nextId++, '', 0, { ...(body as TilesetRequest), createdAt: now, updatedAt: now }))
+      }
+      case 'PUT tilesets/:id':
+        return found(data.tilesets.find((tileset) => tileset.id === id), (tileset) => update<Tileset>(tileset, body as TilesetRequest))
       default:
         unhandled.push(`${method} ${path}`)
         return { status: 501 }

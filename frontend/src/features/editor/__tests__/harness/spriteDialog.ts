@@ -1,0 +1,176 @@
+import { act } from 'react'
+import type { SpriteFrame, SpriteState } from '../../sprites/types/sprite'
+import type { Tileset } from '../../model/types'
+import { HERO_ID, makeTileset, type EditorData } from './fixtures'
+import type { EditorDriver } from './renderEditor'
+
+type Point = readonly [x: number, y: number]
+
+export const HERO_IMAGE = `/assets/${HERO_ID}.png`
+
+export function makeFrame(x: number, y: number, overrides: Partial<SpriteFrame> = {}): SpriteFrame {
+  return {
+    col: 0, row: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0,
+    pixelX: x, pixelY: y, pixelW: 16, pixelH: 16, duration: 150,
+    ...overrides,
+  }
+}
+
+export function makeState(name: string, frames: SpriteFrame[], tag = name.split('_')[0]): SpriteState {
+  return { id: `state-${name}`, name, tag: tag as SpriteState['tag'], frames }
+}
+
+/** Replaces the default sprite "Hero" of the project. */
+export function setHero(data: EditorData, hero: Tileset, ...others: Tileset[]) {
+  data.tilesets = [...data.tilesets.filter((tileset) => tileset.id !== HERO_ID), hero, ...others]
+}
+
+/** A sprite sheet with 16x16 px frames, by default 4 columns and 2 rows. */
+export function makeSprite(id: number, name: string, states: SpriteState[], { columns = 4, rows = 2, blockedColors = [] as string[] } = {}) {
+  return makeTileset(id, name, 0, {
+    assetType: 'character',
+    columns,
+    rows,
+    metadata: { kind: 'sprite', states, blockedColors, baseFrameWidth: 16, baseFrameHeight: 16 },
+  })
+}
+
+/** Controls the sprite dialog. Points on the sheet are pixels of the image. */
+export function createSpriteDialogDriver(editor: EditorDriver) {
+  const dialog = () => required([...document.querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1), 'open dialog')
+
+  function required<T>(element: T | null | undefined, description: string): T {
+    if (!element) throw new Error(`Not found: ${description}`)
+    return element
+  }
+
+  const dispatch = (target: Element, event: Event) => act(async () => { target.dispatchEvent(event) })
+  const mouse = (target: Element, type: string, init: MouseEventInit = {}) =>
+    dispatch(target, new MouseEvent(type, { bubbles: true, cancelable: true, ...init }))
+
+  const caption = (text: string) => required(
+    [...dialog().querySelectorAll('p')].find((element) => element.textContent === text),
+    `caption "${text}"`,
+  )
+
+  // ── States ─────────────────────────────────────────────────────────────
+  const stateRows = () => [...caption('States').parentElement!.nextElementSibling!.children]
+  const stateRow = (name: string) => required(stateRows().find((row) => row.querySelector('p')?.textContent === name), `state "${name}"`)
+
+  // ── Frame settings ─────────────────────────────────────────────────────
+  type Setting = 'Duration' | 'Offset X' | 'Offset Y'
+  const settingIndex = (name: Setting) => ['Duration', 'Offset X', 'Offset Y'].indexOf(name)
+  const setting = (name: Setting) => required(dialog().querySelectorAll<HTMLInputElement>('input[type="number"]')[settingIndex(name)], name)
+  const timeline = () => [...caption('Play').parentElement!.parentElement!.children].slice(1)
+
+  // ── Sheet ──────────────────────────────────────────────────────────────
+  const sheetImage = () => required(dialog().querySelector('img[alt="sprite sheet"]'), 'sprite sheet')
+  const viewport = () => sheetImage().parentElement!.parentElement!
+  const overlays = () => [...viewport().lastElementChild!.children].map((element) => {
+    const style = getComputedStyle(element)
+    const [x, y, width, height] = [style.left, style.top, style.width, style.height].map(parseFloat)
+    // Only frames show their number.
+    return { element, x, y, width, height, isFrame: element.textContent !== '', clickable: style.pointerEvents !== 'none' }
+  })
+
+  /** Mouse position of an image pixel with the current zoom and pan. */
+  function toClient([x, y]: Point): MouseEventInit {
+    const style = getComputedStyle(sheetImage().parentElement!)
+    const zoom = Number(/scale\((.+)\)/.exec(style.transform)?.[1])
+    return { clientX: parseFloat(style.left) + x * zoom, clientY: parseFloat(style.top) + y * zoom }
+  }
+
+  /** The element that receives the mouse there: a frame of the active state, or the sheet. */
+  const elementAt = ([x, y]: Point) => overlays().findLast((overlay) => (
+    overlay.clickable && x >= overlay.x && x < overlay.x + overlay.width && y >= overlay.y && y < overlay.y + overlay.height
+  ))?.element ?? viewport()
+
+  const format = ({ x, y, width, height }: { x: number; y: number; width: number; height: number }) => `${x},${y} ${width}x${height}`
+
+  async function sheetMouse(type: string, point: Point, init: MouseEventInit = {}) {
+    await mouse(elementAt(point), type, { ...toClient(point), ...init })
+  }
+
+  async function drag(...points: Point[]) {
+    // Positions are fixed before the drag, because panning moves the sheet.
+    const positions = points.map(toClient)
+    const pressed = elementAt(points[0])
+    await mouse(pressed, 'mousedown', positions[0])
+    for (const [index, point] of points.entries()) {
+      if (index > 0) await mouse(elementAt(point), 'mousemove', positions[index])
+    }
+    const released = elementAt(points.at(-1)!)
+    await mouse(released, 'mouseup', positions.at(-1))
+    await mouse(pressed === released ? pressed : viewport(), 'click', positions.at(-1))
+  }
+
+  return {
+    openImport: async () => { await editor.openMenu('Assets', 'Import Sprite…'); await editor.wait(500) },
+    openEdit: async (name: string) => {
+      await editor.openMenu('Assets', 'Edit Sprite…')
+      await editor.clickText(name)
+      await editor.wait(500)
+    },
+    async chooseFile(file: File) {
+      const input = required(dialog().querySelector<HTMLInputElement>('input[type="file"]'), 'file field')
+      Object.defineProperty(input, 'files', { configurable: true, value: [file] })
+      await dispatch(input, new Event('change', { bubbles: true }))
+      await editor.wait(50)
+    },
+    fieldValue(label: string) {
+      const element = required([...dialog().querySelectorAll('label')].find((candidate) => candidate.textContent === label), label)
+      return (document.getElementById(element.htmlFor) as HTMLInputElement).value
+    },
+    isEnabled: (button: string) => !(required(
+      [...document.querySelectorAll('button')].findLast((candidate) => candidate.textContent === button),
+      `button "${button}"`,
+    ) as HTMLButtonElement).disabled,
+    pressEscape: () => dispatch(dialog(), new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })),
+    error: () => dialog().querySelector('[role="alert"]')?.textContent ?? null,
+
+    // States
+    /** Name and number of frames of each state, e.g. "idle 2f". */
+    states: () => stateRows().map((row) => [...row.querySelectorAll('p')].map((text) => text.textContent).join(' ')),
+    activeState: () => caption('State preview').parentElement!.previousElementSibling!.textContent,
+    selectState: async (name: string) => { await mouse(stateRow(name), 'click') },
+    canDeleteState: (name: string) => stateRow(name).querySelector('button') !== null,
+    deleteState: async (name: string) => { await mouse(required(stateRow(name).querySelector('button'), `delete button of "${name}"`), 'click') },
+    rightClickState: async (name: string) => { await mouse(stateRow(name), 'contextmenu', { button: 2 }) },
+    async typeStateName(name: string) {
+      const input = required(document.querySelector<HTMLInputElement>('input[placeholder="State name"]'), 'state name')
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, name)
+      await dispatch(input, new Event('input', { bubbles: true }))
+    },
+
+    // Frame settings
+    setting: (name: Setting) => setting(name).value,
+    async changeSetting(name: Setting, value: string) {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(setting(name), value)
+      await dispatch(setting(name), new Event('input', { bubbles: true }))
+    },
+    stepSetting: async (name: Setting, direction: 'Up' | 'Down') => {
+      const buttons = dialog().querySelectorAll(`button:has([data-testid="KeyboardArrow${direction}Icon"])`)
+      await mouse(required(buttons[settingIndex(name)], `${direction} button of ${name}`), 'click')
+    },
+    selectFrame: async (number: number) => { await mouse(required(timeline()[number - 1], `frame ${number}`).firstElementChild!, 'click') },
+    /** Number of the frame that is highlighted in the timeline. */
+    selectedFrame: () => timeline().findIndex((item) => getComputedStyle(item.querySelector('p')!).color === '#5d9eff') + 1,
+    timelineCanvases: () => timeline().map((item) => item.querySelector('canvas')!),
+
+    // Sheet
+    /** Frames of the active state on the sheet, e.g. "16,0 16x16". */
+    frames: () => overlays().filter((overlay) => overlay.isFrame && overlay.clickable).map(format),
+    framesOfOtherStates: () => overlays().filter((overlay) => overlay.isFrame && !overlay.clickable).map(format),
+    /** The rectangle shown while dragging. */
+    selection: () => overlays().filter((overlay) => !overlay.isFrame).map(format)[0] ?? null,
+    sheetMouse,
+    drag,
+    clickSheet: (point: Point) => drag(point),
+    /** Position of the image in the dialog, e.g. "-8,-4 25%". */
+    view() {
+      const style = getComputedStyle(sheetImage().parentElement!)
+      return `${parseFloat(style.left)},${parseFloat(style.top)} ${Number(/scale\((.+)\)/.exec(style.transform)?.[1]) * 100}%`
+    },
+    wheel: async (deltaY: number) => { await dispatch(viewport(), new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true })) },
+  }
+}
