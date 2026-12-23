@@ -50,6 +50,7 @@ class ImportIdentityTest {
     @MockitoBean MapService maps;
     @MockitoBean MapGroupService groups;
     @MockitoBean EditorService editor;
+    @MockitoBean TilesetService tilesets;
     @MockitoBean AssetImportService imports;
 
     private MockMvc mvc;

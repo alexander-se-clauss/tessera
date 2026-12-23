@@ -48,7 +48,7 @@ The preview engine runs entirely in the browser. The backend stores data and com
 1. `JwtAuthenticationFilter` reads the `Authorization: Bearer` header. For a valid token, it sets the username and role from the token without a database lookup. An invalid token is ignored, so the request continues as anonymous.
 2. `SecurityConfig` allows login, registration, `/assets/**` and `/actuator/health` without a token. Everything else needs authentication. There are no server sessions.
 3. `EditorController` validates the request body and passes the username to a service.
-4. `ProjectService` handles projects, `MapService` handles maps, and `MapGroupService` handles map groups, including the group of a map. `EditorService` handles tilesets, events and object types. `AssetImportService` handles the asset import endpoints. Their public methods are transactional.
+4. `ProjectService` handles projects, `MapService` handles maps, and `MapGroupService` handles map groups, including the group of a map. `TilesetService` handles tilesets and tile groups. `EditorService` handles events and object types. `AssetImportService` handles the asset import endpoints. Their public methods are transactional.
 5. `EditorMapper` turns entities into the response records in `EditorDtos`.
 
 Tokens are signed with HS256 and expire after 8 hours (`app.jwt.expiration`). There is no refresh or revocation. All accounts get the role `USER`, and no endpoint checks roles.
@@ -148,7 +148,7 @@ Assets are public: anyone who knows a URL can load the image without a token. Br
 
 ### Three ways to store images
 
-- **Composed tilesets** are what the UI creates today. The backend copies selected regions of an uploaded PNG into one image that is 256 px wide and grows in height (`TilesetImageStorage`, `EditorService.addTiles`). `tile_map` describes each used slot by its `"col,row"` key, including animation frames. `editor_groups` assigns slots to groups with collision settings. The tile index is `row * columns + col`.
+- **Composed tilesets** are what the UI creates today. The backend copies selected regions of an uploaded PNG into one image that is 256 px wide and grows in height (`TilesetImageStorage`, `TilesetService.addTiles`). `tile_map` describes each used slot by its `"col,row"` key, including animation frames. `editor_groups` assigns slots to groups with collision settings. The tile index is `row * columns + col`.
 - **Character sprites** are not stored as files. `ImportSpriteDialog` sends the PNG as a data URL, which is saved in `tileset.image_url`. Animation states are in `tileset.metadata`.
 - **Asset imports** split a PNG into unique 16×16 tiles, each stored as a file (`AssetImportService`). The API and the read paths still exist, but no UI component calls this import anymore.
 
