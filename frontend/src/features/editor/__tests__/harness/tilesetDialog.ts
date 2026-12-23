@@ -300,6 +300,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
 
     // Tile inspector
     openTab: async (name: 'Pixels' | 'Collision' | 'Animation' | 'States') => { await click(required(all('[role="tab"]').find((tab) => tab.textContent === name), `tab "${name}"`)) },
+    hasSelectedTab: () => dialog().querySelector('[role="tab"][aria-selected="true"]') !== null,
     tabs: () => all('[role="tab"]').map((tab) => tab.textContent),
     clickPixel: async (point: Point) => { await click(pixel(point)) },
     /** The pixel is deleted, or it is solid in the collision mask. */

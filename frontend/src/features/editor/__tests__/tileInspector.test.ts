@@ -13,8 +13,9 @@ type Tab = 'Pixels' | 'Collision' | 'Animation' | 'States'
 type Upload = { sourceImage: string; tile: Record<string, unknown> }
 
 /** Opens "Outdoor" with the first tile of a group selected. */
-async function openTile({ group = 'Ground', tab = 'Pixels' as Tab, settings = {} as Record<string, unknown>, metadata = {} as Record<string, unknown> } = {}) {
+async function openTile({ group = 'Ground', tab = 'Pixels' as Tab, settings = {} as Record<string, unknown>, metadata = {} as Record<string, unknown>, knownError = undefined as string | undefined } = {}) {
   const app = await setupTilesets({
+    knownError,
     outdoorGroups: [
       makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '1,0'], { tileOverrides: settings }),
       makeTileGroup('walls', 'Walls', 'wall', 1, 1, ['2,0']),
@@ -364,6 +365,59 @@ describe('animation', () => {
     await dialog.click('Stop preview')
     await editor.wait(200)
     expect(dialog.preview()).toBe('0,0')
+  })
+})
+
+describe('switching tabs and tiles', () => {
+  const FRAMES = {
+    animationFrames: [{ tileId: 1, tileIndex: 0, x: 0, y: 0 }, { tileId: 2, tileIndex: 1, x: 0, y: 0 }],
+    animationFrameTileIds: [1, 2],
+  }
+
+  it('keeps the pixel mode', async () => {
+    const { dialog, savedSettings } = await openTile()
+    await dialog.click('Block color')
+    await dialog.openTab('Collision')
+    await dialog.selectTile([1, 0])
+    await dialog.openTab('Pixels')
+    await dialog.clickPixel([5, 6])
+    expect(savedSettings('ground', 2)).toEqual({ blockedColors: [pixelColor(5, 6)] })
+  })
+
+  it('keeps the selected frame, and selects a new one', async () => {
+    const { dialog } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
+    expect(dialog.preview()).toBe('1,0')
+    await dialog.selectFrame(1)
+    await dialog.openTab('Pixels')
+    await dialog.openTab('Animation')
+    expect(dialog.preview()).toBe('0,0')
+    await dialog.click('Add frame')
+    await dialog.clickSource([32, 16])
+    expect(dialog.preview()).toBe('tiles.png@32,16')
+  })
+
+  it('keeps playing the animation', async () => {
+    const { dialog } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
+    await dialog.startPreview()
+    await dialog.openTab('Collision')
+    await dialog.openTab('Animation')
+    expect(dialog.isEnabled('Stop preview')).toBe(true)
+  })
+
+  it('stops playing when a frame is deleted', async () => {
+    const { dialog } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
+    await dialog.startPreview()
+    await dialog.deleteFrame(2)
+    expect(dialog.isEnabled('Preview animation')).toBe(true)
+    expect(dialog.preview()).toBe('0,0')
+  })
+
+  it('TESS-242: shows an empty tab for a tile without states after the tab "States" was open', async () => {
+    const { dialog } = await openTile({ group: 'Objects', tab: 'States', knownError: 'MUI: The `value` provided to the Tabs component is invalid' })
+    await dialog.choose('Target group', 'Ground')
+    await dialog.selectTile([0, 0])
+    expect(dialog.tabs()).toEqual(['Pixels', 'Collision', 'Animation'])
+    expect(dialog.hasSelectedTab()).toBe(false)
   })
 })
 
