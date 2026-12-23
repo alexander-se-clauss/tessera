@@ -271,7 +271,7 @@ function createEditorDriver(container: HTMLElement) {
     },
     async typeInto(label: string, value: string) {
       const input = field(label)
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')!.set!.call(input, value)
       await dispatch(input, new Event('input', { bubbles: true }))
     },
     fieldValue: (label: string) => field(label).value,
