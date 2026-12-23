@@ -25,11 +25,10 @@ class MapGroupServiceTest {
     private static final long OTHER_GROUP_ID = 10L;
     private static final String OVERWORLD_CONFLICT = "This project already has a group marked as overworld.";
 
-    private final ProjectRepository projects = mock();
     private final GameMapRepository maps = mock();
     private final MapGroupRepository groups = mock();
     private final EditorAccessService access = mock();
-    private final MapGroupService service = new MapGroupService(projects, maps, groups, access);
+    private final MapGroupService service = new MapGroupService(maps, groups, access);
     private final ProjectEntity project = project(1L);
     private final MapGroupEntity group = group(GROUP_ID, project);
     private final GameMapEntity map = map(7L, "Town", null, null, null);
@@ -72,7 +71,7 @@ class MapGroupServiceTest {
         assertThatThrownBy(() -> service.deleteMapGroup(GROUP_ID, "other")).isSameAs(denied);
         assertThatThrownBy(() -> service.assignMapToGroup(7L, "other", assign(GROUP_ID, 0, 0))).isSameAs(denied);
         assertThatThrownBy(() -> service.getGroupNeighbors(GROUP_ID, "other", 0, 0)).isSameAs(denied);
-        verifyNoInteractions(projects, maps, groups);
+        verifyNoInteractions(maps, groups);
     }
 
     // ── Create ──────────────────────────────────────────────────────────────
@@ -82,7 +81,6 @@ class MapGroupServiceTest {
         var result = service.createMapGroup(1L, "alex", new MapGroupRequest(" Caves ", "dungeon", false, null, null));
 
         assertThat(result).isEqualTo(new MapGroupResponse(20L, 1L, "Caves", "dungeon", false, 4, 4, null, null));
-        verifyNoInteractions(projects);
     }
 
     @ParameterizedTest
@@ -103,11 +101,8 @@ class MapGroupServiceTest {
     }
 
     @Test
-    void createStoresTheOverworldInTheProject() {
+    void createMarksTheGroupAsOverworld() {
         assertThat(service.createMapGroup(1L, "alex", request(true)).isOverworld()).isTrue();
-
-        assertThat(project.getOverworldGroupId()).isEqualTo(20L);
-        verify(projects).save(project);
     }
 
     @Test
@@ -130,15 +125,11 @@ class MapGroupServiceTest {
                 .isEqualTo(new MapGroupResponse(GROUP_ID, 1L, "Caves", "world", false, 6, 7, null, null));
         assertThat(service.updateMapGroup(GROUP_ID, "alex", new MapGroupRequest("Caves", "area", false, 2, null)))
                 .isEqualTo(new MapGroupResponse(GROUP_ID, 1L, "Caves", "area", false, 2, 7, null, null));
-        verifyNoInteractions(projects);
     }
 
     @Test
     void updateSetsTheOverworld() {
         assertThat(service.updateMapGroup(GROUP_ID, "alex", request(true)).isOverworld()).isTrue();
-
-        assertThat(project.getOverworldGroupId()).isEqualTo(GROUP_ID);
-        verify(projects).save(project);
     }
 
     @Test
@@ -149,27 +140,13 @@ class MapGroupServiceTest {
 
         group.setOverworld(true);
         assertThat(service.updateMapGroup(GROUP_ID, "alex", request(true)).isOverworld()).isTrue();
-        verifyNoInteractions(projects);
     }
 
     @Test
-    void updateRemovesTheOverworldFromTheProject() {
+    void updateUnmarksTheOverworld() {
         group.setOverworld(true);
-        project.setOverworldGroupId(GROUP_ID);
 
         assertThat(service.updateMapGroup(GROUP_ID, "alex", request(false)).isOverworld()).isFalse();
-        assertThat(project.getOverworldGroupId()).isNull();
-        verify(projects).save(project);
-    }
-
-    @Test
-    void updateKeepsAProjectReferenceToAnotherGroup() {
-        group.setOverworld(true);
-        project.setOverworldGroupId(OTHER_GROUP_ID);
-
-        service.updateMapGroup(GROUP_ID, "alex", request(false));
-        assertThat(project.getOverworldGroupId()).isEqualTo(OTHER_GROUP_ID);
-        verifyNoInteractions(projects);
     }
 
     // ── Delete ──────────────────────────────────────────────────────────────
@@ -179,7 +156,6 @@ class MapGroupServiceTest {
         var placed = map(1L, "Placed", GROUP_ID, 1, 2);
         var unplaced = map(2L, "Unplaced", GROUP_ID, null, null);
         when(maps.findByMapGroupIdOrderByUpdatedAtDesc(GROUP_ID)).thenReturn(List.of(placed, unplaced));
-        project.setOverworldGroupId(OTHER_GROUP_ID);
 
         service.deleteMapGroup(GROUP_ID, "alex");
 
@@ -189,18 +165,13 @@ class MapGroupServiceTest {
         verify(maps).save(unplaced);
         verify(maps, times(2)).save(any());
         verify(groups).delete(group);
-        assertThat(project.getOverworldGroupId()).isEqualTo(OTHER_GROUP_ID);
-        verifyNoInteractions(projects);
     }
 
     @Test
-    void deleteClearsTheOverworldOfTheProject() {
+    void deletesTheOverworldGroup() {
         group.setOverworld(true);
-        project.setOverworldGroupId(GROUP_ID);
 
         service.deleteMapGroup(GROUP_ID, "alex");
-        assertThat(project.getOverworldGroupId()).isNull();
-        verify(projects).save(project);
         verify(groups).delete(group);
     }
 

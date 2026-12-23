@@ -33,12 +33,11 @@ import tessera.tile.backend.editor.model.*;
 class ProjectServiceTest {
     private final ProjectRepository projects = mock();
     private final GameMapRepository maps = mock();
-    private final MapGroupRepository groups = mock();
     private final TilesetRepository sprites = mock();
     private final EditorAccessService access = mock();
     private final AssetStorageConfig storage = mock();
     private final ProjectService service = new ProjectService(
-            projects, maps, groups, sprites, access, storage);
+            projects, maps, sprites, access, storage);
     private final UserAccount owner = mock();
     private final ProjectEntity project = new ProjectEntity();
     private final EntryPointRequest entry = new EntryPointRequest(7L, 3, 2);
@@ -75,7 +74,7 @@ class ProjectServiceTest {
         assertThatThrownBy(() -> service.updateEntryPoint(1L, "other", entry)).isSameAs(denied);
         assertThatThrownBy(() -> service.updatePlayerConfig(1L, "other", player(null))).isSameAs(denied);
         assertThatThrownBy(() -> service.deleteProject(1L, "other")).isSameAs(denied);
-        verifyNoInteractions(projects, maps, sprites, groups);
+        verifyNoInteractions(projects, maps, sprites);
     }
 
     @Test
@@ -83,7 +82,7 @@ class ProjectServiceTest {
         var result = service.createProject("alex", request(entry, player(null), 9L));
         assertThat(result).isEqualTo(new ProjectResponse(null, 2L, "Game", "Info", null, null, null, null, null));
         verify(projects).save(argThat(p -> p.getOwner() == owner));
-        verifyNoInteractions(maps, sprites, groups);
+        verifyNoInteractions(maps, sprites);
     }
 
     @ParameterizedTest
@@ -115,7 +114,7 @@ class ProjectServiceTest {
         configureProject();
         project.setDescription("Details");
         var result = service.updateProject(1L, "alex", new ProjectRequest(" Game ", "  ", null, null, null));
-        assertThat(result).isEqualTo(new ProjectResponse(1L, 2L, "Game", null, null, null, null, null, null));
+        assertThat(result).isEqualTo(new ProjectResponse(1L, 2L, "Game", null, null, null, 9L, null, null));
         verify(projects).save(project);
     }
 
@@ -123,7 +122,7 @@ class ProjectServiceTest {
     void putAcceptsLastCellAndDefaultsMissingMirrorFlagsToFalse() {
         map(project);
         sprite(project, AssetType.CHARACTER);
-        group(project, true);
+        setField(project, "overworldGroupId", 9L);
         var result = service.updateProject(1L, "alex", request(entry, player(null), 9L));
         assertThat(result).isEqualTo(new ProjectResponse(
                 1L, 2L, "Game", "Info", new EntryPointData(7L, 3, 2), config(false, false), 9L, null, null));
@@ -192,16 +191,6 @@ class ProjectServiceTest {
         reject(update, message);
     }
 
-    @Test
-    void rejectsMissingForeignAndNonOverworldGroups() {
-        var update = request(null, null, 9L);
-        reject(update, "Group must belong");
-        group(otherProject(), true);
-        reject(update, "Group must belong");
-        group(project, false);
-        reject(update, "Group must belong");
-    }
-
     private Path createImage(Path root, long id) {
         when(storage.ensureBasePath()).thenReturn(root);
         String url = new TilesetImageStorage(storage).createBlankImage(id, 8, 8);
@@ -223,7 +212,7 @@ class ProjectServiceTest {
         service.deleteProject(1L, "alex");
         verify(access).requireOwnedProject(1L, "alex");
         verify(projects).delete(project);
-        verifyNoMoreInteractions(access, projects, maps, groups, sprites);
+        verifyNoMoreInteractions(access, projects, maps, sprites);
         assertThat(first).exists();
         TransactionSynchronizationUtils.triggerAfterCommit();
         assertThat(root.resolve("projects/1")).doesNotExist();
@@ -289,7 +278,7 @@ class ProjectServiceTest {
     private void configureProject() {
         project.setEntryPoint(new EntryPointData(7L, 3, 2));
         project.setPlayerConfig(config(true, false));
-        project.setOverworldGroupId(9L);
+        setField(project, "overworldGroupId", 9L);
     }
 
     private ProjectEntity otherProject() {
@@ -311,12 +300,5 @@ class ProjectServiceTest {
         sprite.setProject(parent);
         sprite.setAssetType(type);
         when(sprites.findById(8L)).thenReturn(Optional.of(sprite));
-    }
-
-    private void group(ProjectEntity parent, boolean overworld) {
-        var group = new MapGroupEntity();
-        group.setProject(parent);
-        group.setOverworld(overworld);
-        when(groups.findById(9L)).thenReturn(Optional.of(group));
     }
 }

@@ -18,6 +18,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import tessera.tile.backend.editor.EditorDtos.CollisionBoxRequest;
 import tessera.tile.backend.editor.EditorDtos.EntryPointRequest;
 import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
+import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
 import tessera.tile.backend.editor.model.EntryPointData;
 
 /** Two clients change different settings of one project. Skipped when Docker is not available. */
@@ -60,6 +61,30 @@ class ProjectSettingsPostgresTest {
         spriteId = createSprite();
         service.updateEntryPoint(projectId, "alex", entryPoint(1));
         service.updatePlayerConfig(projectId, "alex", player(1));
+    }
+
+    @Test
+    void settingsIgnoreMissingAndStaleOverworldIds() {
+        long previous = overworld("First");
+        var omitted = new ProjectRequest("World", null, null, null, null);
+        assertThat(service.updateProject(projectId, "alex", omitted).overworldGroupId()).isEqualTo(previous);
+        assertThat(service.listProjects("alex")).singleElement().satisfies(project ->
+                assertThat(project.overworldGroupId()).isEqualTo(previous));
+
+        jdbc.update("DELETE FROM map_groups WHERE id = ?", previous);
+        var stale = new ProjectRequest("World", null, null, null, previous);
+        assertThat(service.updateProject(projectId, "alex", stale).overworldGroupId()).isNull();
+
+        long current = overworld("Second");
+        assertThat(service.updateProject(projectId, "alex", stale).overworldGroupId()).isEqualTo(current);
+        assertThat(service.getProject(projectId, "alex").overworldGroupId()).isEqualTo(current);
+    }
+
+    private long overworld(String name) {
+        return insert("""
+                INSERT INTO map_groups (project_id, name, type, is_overworld)
+                VALUES (?, ?, 'world', TRUE) RETURNING id
+                """, projectId, name);
     }
 
     private long createSprite() {

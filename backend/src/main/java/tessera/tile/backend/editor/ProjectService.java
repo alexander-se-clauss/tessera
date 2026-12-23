@@ -34,14 +34,12 @@ public class ProjectService {
     private final AssetStorageConfig storage;
     private final ProjectRepository projectRepository;
     private final GameMapRepository gameMapRepository;
-    private final MapGroupRepository mapGroupRepository;
     private final TilesetRepository tilesetRepository;
     private final EditorAccessService editorAccessService;
 
     public ProjectService(
             ProjectRepository projectRepository,
             GameMapRepository gameMapRepository,
-            MapGroupRepository mapGroupRepository,
             TilesetRepository tilesetRepository,
             EditorAccessService editorAccessService,
             AssetStorageConfig storage
@@ -49,7 +47,6 @@ public class ProjectService {
         this.storage = storage;
         this.projectRepository = projectRepository;
         this.gameMapRepository = gameMapRepository;
-        this.mapGroupRepository = mapGroupRepository;
         this.tilesetRepository = tilesetRepository;
         this.editorAccessService = editorAccessService;
     }
@@ -83,16 +80,6 @@ public class ProjectService {
         project.setDescription(normalizeDescription(request.description()));
         project.setEntryPoint(validateAndMapEntryPoint(projectId, request.entryPoint()));
         project.setPlayerConfig(validateAndMapPlayerConfig(projectId, request.playerConfig()));
-        if (request.overworldGroupId() != null) {
-            mapGroupRepository.findById(request.overworldGroupId())
-                    .filter(g -> g.getProject().getId().equals(projectId))
-                    .filter(MapGroupEntity::isOverworld)
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "Group must belong to this project and have isOverworld=true."));
-            project.setOverworldGroupId(request.overworldGroupId());
-        } else {
-            project.setOverworldGroupId(null);
-        }
         return EditorMapper.toProjectResponse(projectRepository.save(project));
     }
 

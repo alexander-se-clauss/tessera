@@ -21,18 +21,15 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class MapGroupService {
 
-    private final ProjectRepository projectRepository;
     private final GameMapRepository gameMapRepository;
     private final MapGroupRepository mapGroupRepository;
     private final EditorAccessService editorAccessService;
 
     public MapGroupService(
-            ProjectRepository projectRepository,
             GameMapRepository gameMapRepository,
             MapGroupRepository mapGroupRepository,
             EditorAccessService editorAccessService
     ) {
-        this.projectRepository = projectRepository;
         this.gameMapRepository = gameMapRepository;
         this.mapGroupRepository = mapGroupRepository;
         this.editorAccessService = editorAccessService;
@@ -62,10 +59,6 @@ public class MapGroupService {
         group.setMinCols(request.minCols() != null ? request.minCols() : 4);
         group.setMinRows(request.minRows() != null ? request.minRows() : 4);
         MapGroupEntity saved = mapGroupRepository.save(group);
-        if (request.isOverworld()) {
-            project.setOverworldGroupId(saved.getId());
-            projectRepository.save(project);
-        }
         return EditorMapper.toMapGroupResponse(saved);
     }
 
@@ -88,20 +81,8 @@ public class MapGroupService {
         group.setType(type.getValue());
         if (request.minCols() != null) group.setMinCols(request.minCols());
         if (request.minRows() != null) group.setMinRows(request.minRows());
-        boolean wasOverworld = group.isOverworld();
         group.setOverworld(request.isOverworld());
         MapGroupEntity saved = mapGroupRepository.save(group);
-        if (!wasOverworld && request.isOverworld()) {
-            ProjectEntity project = group.getProject();
-            project.setOverworldGroupId(saved.getId());
-            projectRepository.save(project);
-        } else if (wasOverworld && !request.isOverworld()) {
-            ProjectEntity project = group.getProject();
-            if (groupId.equals(project.getOverworldGroupId())) {
-                project.setOverworldGroupId(null);
-                projectRepository.save(project);
-            }
-        }
         return EditorMapper.toMapGroupResponse(saved);
     }
 
@@ -114,11 +95,6 @@ public class MapGroupService {
             m.setGridRow(null);
             gameMapRepository.save(m);
         });
-        if (group.isOverworld()) {
-            ProjectEntity project = group.getProject();
-            project.setOverworldGroupId(null);
-            projectRepository.save(project);
-        }
         mapGroupRepository.delete(group);
     }
 
