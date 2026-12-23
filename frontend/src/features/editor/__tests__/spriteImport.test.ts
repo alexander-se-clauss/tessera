@@ -410,6 +410,23 @@ describe('frames', () => {
     expect(dialog.selectedFrame()).toBe(3)
   })
 
+  it('stops playback when switching to another playable state', async () => {
+    const walk = makeState('walk_down', [makeFrame(0, 16), makeFrame(16, 16)])
+    const { editor, dialog } = await openEdit([IDLE, walk])
+    await editor.clickButton('Play animation')
+    expect(document.querySelector('[data-testid="PauseIcon"]')).toBeTruthy()
+    await dialog.selectState('walk_down')
+    expect(document.querySelector('[data-testid="PauseIcon"]')).toBeNull()
+    expect(dialog.selectedFrame()).toBe(1)
+  })
+
+  it('saves the remaining colors after unblocking one', async () => {
+    const { editor, api } = await openEdit([IDLE], undefined, { blockedColors: ['#ff00ff', '#112233'] })
+    await editor.clickText('#ff00ff')
+    await save({ editor })
+    expect(api.requests<TilesetRequest>(UPDATE)[0].metadata?.blockedColors).toEqual(['#112233'])
+  })
+
   it('changes duration and offset of the selected frame only', async () => {
     const { api, editor, dialog } = await openEdit([IDLE])
     await dialog.selectFrame(2)
