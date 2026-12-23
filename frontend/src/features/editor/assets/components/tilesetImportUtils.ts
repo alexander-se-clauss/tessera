@@ -61,13 +61,13 @@ export function tilesFromTileset(tileset: Tileset): ExtractedTile[] {
 
   const hiddenFrameSlots = buildHiddenFrameSlots(tileset)
 
-  return Object.keys(tileset.tileMap ?? {}).sort(compareTileSlots).map((slot, index) => {
+  return Object.keys(tileset.tileMap ?? {}).sort(compareTileSlots).map((slot) => {
     const [colRaw, rowRaw] = slot.split(',')
     const col = Number(colRaw) || 0
     const row = Number(rowRaw) || 0
     const tileIndex = row * Math.max(1, tileset.columns) + col
     return {
-      id: index + 1,
+      id: tileIndex + 1,
       index: tileIndex,
       hash: hiddenFrameSlots.has(slot) ? `existing-frame-${tileIndex}` : `existing-${tileIndex}`,
       imageUrl: tileset.imageUrl,
@@ -94,6 +94,50 @@ function buildBaseSlotByFrameSlot(tileset: Tileset): Map<string, string> {
   return baseSlotByFrameSlot
 }
 
+// Older composed sheets numbered occupied slots consecutively. A saved reference
+// and its parallel slot identify the original tile even after the sheet changes.
+function resolveOverrides(group: TileGroup, draft: GroupDraft, idsBySlot: Map<string, number>, orderedIds: number[]) {
+  const saved = draft.metadata.tileOverrides as Record<string, TileOverride>
+  const unresolved = { ...group.metadata?.unresolvedTileOverrides as Record<string, TileOverride> }
+  const resolved: Record<string, TileOverride> = {}
+  const owners = new Map<number, string>()
+  const slots = group.tileRefSlots ?? group.tiles ?? []
+  const refs = group.tileRefs ?? []
+  const visible = new Set(draft.tileRefs.map((ref) => ref.tileId))
+  const mapping = new Map<number, number | undefined>()
+  if (refs.length === slots.length) {
+    refs.forEach(({ tileId }, index) => {
+      mapping.set(tileId, mapping.has(tileId) ? undefined : idsBySlot.get(slots[index]))
+    })
+  }
+  for (const [key, override] of Object.entries(saved)) {
+    const id = Number(key)
+    let target = mapping.get(id)
+    if (!refs.length) {
+      // Without references the old ordinal and the slot ID may disagree.
+      const candidates = new Set([id, orderedIds[id - 1]].filter((candidate) => visible.has(candidate)))
+      if (candidates.size === 1) target = [...candidates][0]
+    }
+    if (target == null || !visible.has(target)) {
+      unresolved[key] = override
+      continue
+    }
+    const previous = owners.get(target)
+    if (previous != null) {
+      unresolved[previous] = saved[previous]
+      unresolved[key] = override
+      delete resolved[target]
+    } else {
+      owners.set(target, key)
+      resolved[target] = override
+    }
+  }
+  return {
+    tileOverrides: resolved,
+    ...(Object.keys(unresolved).length ? { unresolvedTileOverrides: unresolved } : {}),
+  }
+}
+
 export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): GroupDraft[] {
   const tileIdBySlot = new Map<string, number>()
   for (const tile of tiles) {
@@ -102,6 +146,7 @@ export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): Gro
   const animationOverrides = buildAnimationOverrides(tileset, tileIdBySlot)
   const baseSlotByFrameSlot = buildBaseSlotByFrameSlot(tileset)
 
+  const orderedIds = [...tileIdBySlot.values()]
   const existingGroups = tileset.groups
     .map((group) => {
       const layoutWidth = Math.max(1, Number(group.metadata?.width ?? 1))
@@ -117,7 +162,11 @@ export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): Gro
         })
         .filter((ref): ref is TileRef => ref.tileId != null)
       const fallbackRefs = (group.tileRefs ?? []).filter((ref) => tiles.some((tile) => tile.id === ref.tileId))
-      const draft = mapExistingGroupToDraft({ ...group, tileRefs: refs.length > 0 ? refs : fallbackRefs })
+      const hasSlots = tileset.tileMap && group.tiles
+      const draft = mapExistingGroupToDraft({ ...group, tileRefs: hasSlots || refs.length ? refs : fallbackRefs })
+      if (hasSlots) {
+        Object.assign(draft.metadata, resolveOverrides(group, draft, tileIdBySlot, orderedIds))
+      }
       const requiredWidth = Math.max(
         Number(draft.metadata.width ?? 1),
         ...draft.tileRefs.map((ref) => ref.x + 1),
@@ -141,7 +190,6 @@ export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): Gro
         },
       }
     })
-    .filter((group) => group.tileRefs.length > 0)
 
   if (existingGroups.length > 0) {
     return normalizeGroupList(existingGroups)
@@ -313,8 +361,8 @@ export function applyTilesToLayout<T extends { tileRefs: TileRef[]; metadata: Re
 
 export function normalizeLayout<T extends { tileRefs: TileRef[]; metadata: Record<string, unknown> }>(target: T) {
   const width = Math.max(1, Number(target.metadata.width ?? 1))
-  const height = Math.max(1, Number(target.metadata.height ?? 1))
   const orderedTileIds = Array.from(new Set(target.tileRefs.map((ref) => ref.tileId)))
+  const height = Math.max(1, Number(target.metadata.height ?? 1), Math.ceil(orderedTileIds.length / width))
   const used = new Set<string>()
   const preserved: TileRef[] = []
   const overflowTileIds: number[] = []

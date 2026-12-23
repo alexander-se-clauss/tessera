@@ -19,13 +19,16 @@ public class ObjectTypeService {
 
     private final ObjectTypeRepository objectTypeRepository;
     private final EditorAccessService editorAccessService;
+    private final ObjectTypeUsage objectTypeUsage;
 
     public ObjectTypeService(
             ObjectTypeRepository objectTypeRepository,
-            EditorAccessService editorAccessService
+            EditorAccessService editorAccessService,
+            ObjectTypeUsage objectTypeUsage
     ) {
         this.objectTypeRepository = objectTypeRepository;
         this.editorAccessService = editorAccessService;
+        this.objectTypeUsage = objectTypeUsage;
     }
 
     @Transactional(readOnly = true)
@@ -71,6 +74,7 @@ public class ObjectTypeService {
     @Transactional
     public void deleteObjectType(UUID id, String username) {
         ObjectTypeEntity objectType = editorAccessService.requireOwnedObjectType(id, username);
+        objectTypeUsage.requireUnused(objectType);
         objectTypeRepository.delete(objectType);
     }
 
