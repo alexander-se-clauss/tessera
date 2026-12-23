@@ -141,7 +141,6 @@ export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): Gro
         },
       }
     })
-    .filter((group) => group.tileRefs.length > 0)
 
   if (existingGroups.length > 0) {
     return normalizeGroupList(existingGroups)
