@@ -23,6 +23,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 import tessera.tile.backend.assets.AssetStorageConfig;
 import tessera.tile.backend.assets.AssetStorageProperties;
+import tessera.tile.backend.common.NotFoundException;
 import tessera.tile.backend.editor.EditorDtos.*;
 import tessera.tile.backend.editor.model.AssetType;
 import tessera.tile.backend.editor.model.ProjectEntity;
@@ -297,12 +298,44 @@ class TilesetServiceTest {
         assertThat(service.deleteTilesetGroup(1L, "objects", "owner").groups()).isEqualTo(reset.groups());
     }
 
-    @Test // TESS-139
-    void absentGroupStillMutatesTiles() {
+    @Test
+    void outdatedReferencesChangeNothing() throws IOException {
         create();
-        var assigned = service.assignTileToTilesetGroup(1L, "missing", "owner", png, red);
-        assertThat(assigned.tileMap()).containsKey("0,0");
-        assertThat(service.removeTileFromTilesetGroup(1L, "missing", 0, 0, "owner").tileMap()).isEmpty();
+        create();
+        service.updateTilesetGroups(1L, "owner", List.of(
+                Map.of("id", "objects", "name", "Objects", "tiles", List.of()),
+                Map.of("id", "empty", "name", "Empty", "tiles", List.of())));
+        service.assignTileToTilesetGroup(1L, "objects", "owner", png, red);
+        service.assignTileToTilesetGroup(2L, "objects", "owner", png, red);
+        var source = service.getTileset(1L, "owner");
+        var target = service.getTileset(2L, "owner");
+        var filesBefore = storedFiles();
+
+        Map<String, List<org.assertj.core.api.ThrowableAssert.ThrowingCallable>> changes = Map.of(
+                "group no longer exists", List.of(
+                        () -> service.assignTileToTilesetGroup(1L, "missing", "owner", png, red),
+                        () -> service.removeTileFromTilesetGroup(1L, "missing", 0, 0, "owner"),
+                        () -> move("missing", 0, 2L, "objects", false),
+                        () -> move("objects", 0, 2L, "missing", false),
+                        () -> move("objects", 0, 2L, "missing", true),
+                        () -> move("objects", 0, 1L, "missing", false)),
+                "no longer belongs to the group \"Empty\"", List.of(
+                        () -> service.removeTileFromTilesetGroup(1L, "empty", 0, 0, "owner"),
+                        () -> move("empty", 0, 2L, "objects", false),
+                        () -> move("empty", 0, 1L, "objects", false)),
+                "tile no longer exists", List.of(
+                        () -> service.removeTileFromTilesetGroup(1L, "objects", 5, 0, "owner"),
+                        () -> move("objects", 5, 2L, "objects", false)));
+        changes.forEach((message, calls) -> calls.forEach(call -> assertThatThrownBy(call)
+                .isInstanceOf(NotFoundException.class).hasMessageContaining(message)));
+
+        assertThat(service.getTileset(1L, "owner")).isEqualTo(source);
+        assertThat(service.getTileset(2L, "owner")).isEqualTo(target);
+        assertThat(storedFiles()).isEqualTo(filesBefore);
+    }
+
+    private TilesetResponse move(String sourceGroup, int col, Long targetId, String targetGroup, boolean duplicate) {
+        return service.moveTileToTilesetGroup(1L, sourceGroup, col, 0, "owner", new MoveTileRequest(targetId, targetGroup, duplicate));
     }
 
     @ParameterizedTest
@@ -359,6 +392,7 @@ class TilesetServiceTest {
         service.addTiles(1L, "owner", png, List.of(red, region(1)));
         access.requireOwnedTileset(1L, "owner").setTileMap(Map.of(
                 "0,0", Map.of("animated", true, "frameCount", 2, "frameDuration", 80), "1,0", Map.of()));
+        service.updateTilesetGroups(1L, "owner", List.of(Map.of("id", "objects", "tiles", List.of("0,0"))));
         create();
         service.addTiles(2L, "owner", png, java.util.Collections.nCopies(15, red));
 
@@ -380,6 +414,7 @@ class TilesetServiceTest {
                 "0,0", Map.of("animated", true, "frameCount", 2, "sourceRef", "moved/9/1,0",
                         "frameSlots", List.of(Map.of("col", 1, "row", 0), Map.of("col", 2, "row", 0))),
                 "1,0", Map.of("sourceRef", "upload/a/0"), "2,0", Map.of("sourceRef", "upload/b/0")));
+        service.updateTilesetGroups(1L, "owner", List.of(Map.of("id", "objects", "tiles", List.of("0,0"))));
         create();
 
         var target = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(2L, "objects", false));
