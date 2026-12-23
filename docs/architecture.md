@@ -332,7 +332,7 @@ An action can fire a trigger ID. The engine then looks for objects on the curren
 
 - Event types: only the interactions `item` and `trigger` have an effect. For example, `warp` and `npc` events do nothing.
 - Movement patterns `patrol` and `bounce`
-- Allowed push directions and the reset behavior
+- The reset behavior
 - Emitter conditions other than "pushed" and "state changed"
 - Doors opened by a signal, which only log a warning
 - "Talk", which writes the text to the browser console
