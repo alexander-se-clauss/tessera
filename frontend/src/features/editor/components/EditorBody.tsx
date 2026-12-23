@@ -157,6 +157,7 @@ export function EditorBody(props: EditorBodyProps) {
             onSelectCell={(col, row) => setSelectedGroupCell({ col, row })}
           />
           <GroupDetailPanel
+            key={activeGroup.id}
             group={activeGroup}
             projectId={activeProject.id}
             maps={maps}

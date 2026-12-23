@@ -6,18 +6,21 @@ import { dialogCancelButtonSx } from '../components/dialogButtonStyles'
 
 type DeleteGroupDialogProps = {
   open: boolean
+  error: string | null
+  isDeleting: boolean
   group: MapGroup
   maps: GameMap[]
   onConfirm: () => void
   onCancel: () => void
 }
 
-export function DeleteGroupDialog({ open, group, maps, onConfirm, onCancel }: DeleteGroupDialogProps) {
+export function DeleteGroupDialog({ open, error, isDeleting, group, maps, onConfirm, onCancel }: DeleteGroupDialogProps) {
   const assignedMaps = maps.filter((m) => m.mapGroupId === group.id)
 
   return (
     <AppDialog
       open={open}
+      error={error}
       onClose={onCancel}
       title={`Delete "${group.name}"?`}
       maxWidth="xs"
@@ -26,7 +29,7 @@ export function DeleteGroupDialog({ open, group, maps, onConfirm, onCancel }: De
       actions={
         <>
           <Button onClick={onCancel} sx={dialogCancelButtonSx}>Cancel</Button>
-          <Button onClick={onConfirm} size="small" variant="contained" color="error">Delete</Button>
+          <Button onClick={onConfirm} disabled={isDeleting} size="small" variant="contained" color="error">Delete</Button>
         </>
       }
     >
