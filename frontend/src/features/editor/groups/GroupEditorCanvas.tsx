@@ -1,8 +1,9 @@
 import { Box, Typography } from '@mui/material'
 import GridOnIcon from '@mui/icons-material/GridOn'
 import { editorTokens as tok } from '../../../app/theme'
+import { gridBounds, gridCellSize, placedMapsOf } from '../model/mapGroups'
 import type { GameMap, MapGroup, Tileset } from '../model/types'
-import { GroupEditorCell, CELL_MAX_PX } from './GroupEditorCell'
+import { GroupEditorCell } from './GroupEditorCell'
 import { rectangleCanvasPatternSx } from '../theme/canvasPattern'
 
 const CELL_GAP = 2
@@ -16,29 +17,12 @@ type GroupEditorCanvasProps = {
 }
 
 export function GroupEditorCanvas({ group, maps, tilesets, selectedCell, onSelectCell }: GroupEditorCanvasProps) {
-  const groupMaps = maps.filter((m) => m.mapGroupId === group.id && m.gridCol != null && m.gridRow != null)
-
-  const maxMapW = groupMaps.length > 0 ? Math.max(...groupMaps.map((m) => m.width)) : 10
-  const maxMapH = groupMaps.length > 0 ? Math.max(...groupMaps.map((m) => m.height)) : 8
-  const thumbScale = CELL_MAX_PX / Math.max(maxMapW, maxMapH)
-  const cellW = Math.max(60, Math.round(maxMapW * thumbScale))
-  const cellH = Math.max(48, Math.round(maxMapH * thumbScale))
-
-  const minColsEff = group.minCols ?? 4
-  const minRowsEff = group.minRows ?? 4
-  let minCol = 0, maxCol = minColsEff - 1
-  let minRow = 0, maxRow = minRowsEff - 1
-  for (const m of groupMaps) {
-    minCol = Math.min(minCol, m.gridCol!)
-    maxCol = Math.max(maxCol, m.gridCol!)
-    minRow = Math.min(minRow, m.gridRow!)
-    maxRow = Math.max(maxRow, m.gridRow!)
-  }
-  if (maxCol - minCol + 1 < minColsEff) maxCol = minCol + minColsEff - 1
-  if (maxRow - minRow + 1 < minRowsEff) maxRow = minRow + minRowsEff - 1
+  const placedMaps = placedMapsOf(group, maps)
+  const { scale, width: cellW, height: cellH } = gridCellSize(placedMaps)
+  const { minCol, maxCol, minRow, maxRow } = gridBounds(group, placedMaps)
 
   const mapByPos = new Map<string, GameMap>()
-  for (const m of groupMaps) {
+  for (const m of placedMaps) {
     mapByPos.set(`${m.gridCol},${m.gridRow}`, m)
   }
 
@@ -98,7 +82,7 @@ export function GroupEditorCanvas({ group, maps, tilesets, selectedCell, onSelec
                     key={`${col},${row}`}
                     map={map}
                     tilesets={tilesets}
-                    scale={thumbScale}
+                    scale={scale}
                     selected={isSelected}
                     cellW={cellW}
                     cellH={cellH}
