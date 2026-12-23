@@ -1,4 +1,4 @@
-import type { GameMap, LayerType, MapEvent, MapGroup, MapGroupType, MapObject, ObjectType, Project, TileCell, Tileset } from '../../model/types'
+import type { GameMap, LayerType, MapEvent, MapGroup, MapGroupType, MapObject, ObjectType, Project, TileCell, TileGroup, Tileset } from '../../model/types'
 
 export const PROJECT_ID = 1
 export const VILLAGE_ID = 1
@@ -78,6 +78,32 @@ export function makeTileset(id: number, name: string, tileCount: number, overrid
     groups: [],
     ...timestamps,
     ...overrides,
+  }
+}
+
+/** A tileset made of single tiles, like the backend creates it. Its slots ("column,row") are 16 columns wide. */
+export function makeComposedTileset(id: number, name: string, slots: string[], groups: TileGroup[], overrides: Partial<Tileset> = {}): Tileset {
+  return makeTileset(id, name, 0, {
+    columns: 16,
+    rows: 1,
+    composedWidth: 256,
+    composedHeight: 16,
+    tileMap: Object.fromEntries(slots.map((slot) => [slot, { animated: false }])),
+    groups,
+    ...overrides,
+  })
+}
+
+/** A tile group. The tiles are slots of the sheet and fill the group row by row. */
+export function makeTileGroup(id: string, name: string, tileType: string, width: number, height: number, tiles: string[], metadata: Record<string, unknown> = {}): TileGroup {
+  const solid = tileType === 'wall' || tileType === 'object'
+  return {
+    id,
+    name,
+    type: tileType,
+    system: id === 'objects',
+    tiles,
+    metadata: { width, height, tileType, solid, defaultCollision: solid ? 'solid' : 'none', collisionBehavior: 'group', ...metadata },
   }
 }
 

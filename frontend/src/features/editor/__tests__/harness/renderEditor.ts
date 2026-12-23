@@ -28,6 +28,8 @@ type RenderEditorOptions = {
   api?: (api: MockApi) => void
   /** Returns right after the map is shown, before the save after opening it (TESS-56). */
   stopAfterLoad?: boolean
+  /** Start of a console error that a known bug causes. The test fails if the error does not appear. */
+  knownError?: string
 }
 
 // Same reducers and middleware as `app/store.ts`, which only exports a shared instance.
@@ -48,7 +50,7 @@ export function createTestStore() {
  * Opens the app on the editor with a project loaded. Uses fake timers, and cleans up when the test ends.
  * Unless `stopAfterLoad` is set, the editor is idle afterwards and `api.calls` is empty.
  */
-export async function renderEditor({ data: changeData, api: configureApi, stopAfterLoad = false }: RenderEditorOptions = {}) {
+export async function renderEditor({ data: changeData, api: configureApi, stopAfterLoad = false, knownError }: RenderEditorOptions = {}) {
   vi.useFakeTimers()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const consoleError = vi.spyOn(console, 'error')
@@ -79,7 +81,8 @@ export async function renderEditor({ data: changeData, api: configureApi, stopAf
     document.body.replaceChildren()
     localStorage.clear()
     expect(api.unhandled, 'requests without a mock').toEqual([])
-    expect(errors, 'console errors').toEqual([])
+    expect(errors.filter((error) => !knownError || !error.startsWith(knownError)), 'console errors').toEqual([])
+    if (knownError) expect(errors, 'known console error').not.toEqual([])
   })
 
   await act(async () => {

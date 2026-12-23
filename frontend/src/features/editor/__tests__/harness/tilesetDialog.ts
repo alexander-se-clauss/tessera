@@ -1,0 +1,354 @@
+import { act } from 'react'
+import type { TileGroup, TileRef, Tileset } from '../../model/types'
+import { stubCanvas, type CanvasStub } from './canvasStub'
+import { makeComposedTileset, makeTileGroup, type EditorData } from './fixtures'
+import type { MockApi } from './mockApi'
+import { renderEditor, type EditorDriver } from './renderEditor'
+
+type Point = readonly [x: number, y: number]
+
+/** Long enough for menu and dialog transitions, requests and the reload after them. */
+export const SETTLE_TIME = 500
+
+export const OUTDOOR_ID = 40
+export const CAVE_ID = 41
+export const FURNITURE_ID = 42
+export const PUT_GROUPS = `PUT /api/tilesets/${OUTDOOR_ID}/groups`
+
+/**
+ * Three tilesets made of single tiles:
+ * - Outdoor: "Ground" (2x1, floor) with two tiles, "Walls" (1x1, wall) with one, and one tile in "Objects"
+ * - Cave: "Rocks" (1x1, wall) with one tile
+ * - Furniture, an object tileset: "Chairs" (1x1) with one tile
+ *
+ * Tile IDs count the slots of a tileset from 1.
+ */
+export function addTilesets(data: EditorData, { outdoorGroups, outdoor }: { outdoorGroups?: TileGroup[]; outdoor?: Partial<Tileset> } = {}) {
+  data.tilesets.push(
+    makeComposedTileset(OUTDOOR_ID, 'Outdoor', ['0,0', '1,0', '2,0', '3,0'], outdoorGroups ?? [
+      makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '1,0']),
+      makeTileGroup('walls', 'Walls', 'wall', 1, 1, ['2,0']),
+      makeTileGroup('objects', 'Objects', 'object', 1, 1, ['3,0']),
+    ], outdoor),
+    makeComposedTileset(CAVE_ID, 'Cave', ['0,0'], [makeTileGroup('rocks', 'Rocks', 'wall', 1, 1, ['0,0'])]),
+    makeComposedTileset(FURNITURE_ID, 'Furniture', ['0,0'], [makeTileGroup('chairs', 'Chairs', 'object', 1, 1, ['0,0'])], { type: 'object' }),
+  )
+}
+
+type SetupOptions = Parameters<typeof addTilesets>[1] & { api?: (api: MockApi) => void; damaged?: string[]; knownError?: string }
+
+/** Opens the editor with these tilesets. The source images "tiles.png" and "other.png" have 64x32 px. */
+export async function setupTilesets({ api: configureApi, damaged, knownError, ...tilesets }: SetupOptions = {}) {
+  const app = await renderEditor({ data: (data) => addTilesets(data, tilesets), api: configureApi, knownError })
+  const size = { width: 64, height: 32 }
+  const canvas = stubCanvas({ damaged, sizes: { 'blob:tiles.png': size, 'blob:other.png': size } })
+  return { ...app, canvas, dialog: createTilesetDialogDriver(app.editor, canvas), ...readRequests(app.api) }
+}
+
+type SavedGroup = Required<Pick<TileGroup, 'id' | 'name' | 'type' | 'solid' | 'tiles'>> & {
+  tileRefs: TileRef[]
+  metadata: Record<string, unknown> & { tileOverrides?: Record<string, Record<string, unknown>> }
+}
+
+function readRequests(api: MockApi) {
+  const lastSave = () => {
+    const groups = api.requests<SavedGroup[]>(PUT_GROUPS).at(-1)
+    if (!groups) throw new Error('The groups were not saved')
+    return groups
+  }
+  const savedGroup = (id: string) => {
+    const group = lastSave().find((candidate) => candidate.id === id)
+    if (!group) throw new Error(`Group "${id}" was not saved`)
+    return group
+  }
+  return {
+    /** Method and path of all requests that change data, oldest first. */
+    changes: () => api.calls.filter((call) => call.method !== 'GET').map((call) => `${call.method} ${call.path}`),
+    /** Groups of the last save with the slot and the position of each tile, e.g. "Ground floor 2x1: 0,0>0,0 1,0>1,0". */
+    savedGroups: () => lastSave().map(({ name, type, metadata, tiles, tileRefs }) => (
+      `${name} ${type} ${metadata.width}x${metadata.height}: ${tiles.map((slot, index) => `${slot}>${tileRefs[index].x},${tileRefs[index].y}`).join(' ')}`.trim()
+    )),
+    savedGroup,
+    /** Settings of one tile in the last save. */
+    savedSettings: (groupId: string, tileId: number) => savedGroup(groupId).metadata.tileOverrides?.[tileId],
+  }
+}
+
+/** Controls the dialogs "Import tiles" and "Edit tileset". Points on the source image are its pixels. */
+export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasStub) {
+  function required<T>(element: T | null | undefined, description: string): T {
+    if (!element) throw new Error(`Not found: ${description}`)
+    return element
+  }
+
+  const dialog = () => required([...document.querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1), 'open dialog')
+  const all = (selector: string, root: Element = dialog()) => [...root.querySelectorAll<HTMLElement>(selector)]
+  const caption = (text: string) => required(all('p').find((element) => element.textContent === text), `caption "${text}"`)
+
+  const dispatch = (target: Element | Window, event: Event) => act(async () => { target.dispatchEvent(event) })
+  const mouse = (target: Element | Window, type: string, init: MouseEventInit = {}) =>
+    dispatch(target, new MouseEvent(type, { bubbles: true, cancelable: true, ...init }))
+
+  async function click(target: Element) {
+    await mouse(target, 'click')
+    await editor.wait(SETTLE_TIME)
+  }
+
+  // ── Controls ───────────────────────────────────────────────────────────
+  /** Tooltips label the button itself, or an element around a button that can be disabled. */
+  function labeledButton(label: string, index = 0) {
+    const element = required(all(`[aria-label="${label}"]`)[index], `button "${label}"`)
+    return (element.matches('button') ? element : required(element.querySelector('button'), `button in "${label}"`)) as HTMLButtonElement
+  }
+
+  /** The index is needed when several controls have the same label. They are counted from top to bottom. */
+  const control = (label: string, index = 0) => required(
+    all('label').filter((element) => element.textContent === label)[index],
+    `control "${label}" ${index}`,
+  ).parentElement!
+  const input = (label: string, index?: number) => required(control(label, index).querySelector('input'), `input "${label}"`)
+
+  async function type(target: HTMLInputElement, value: string) {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(target, value)
+    await dispatch(target, new Event('input', { bubbles: true }))
+    await editor.wait(SETTLE_TIME)
+  }
+
+  const combobox = (root: Element) => required(root.querySelector<HTMLElement>('[role="combobox"]'), 'select')
+  const options = () => all('[role="option"]', required([...document.querySelectorAll('[role="listbox"]')].at(-1), 'open list'))
+
+  async function choose(root: Element, option: string) {
+    await mouse(combobox(root), 'mousedown')
+    await click(required(options().find((element) => element.textContent === option), `option "${option}"`))
+  }
+
+  // ── Source image ───────────────────────────────────────────────────────
+  const fileField = () => required(dialog().querySelector<HTMLInputElement>('input[type="file"]'), 'file field')
+  // The select for the tileset is next to the file field and has no label.
+  const tilesetSelect = () => {
+    let element: HTMLElement = fileField()
+    while (!element.querySelector('[role="combobox"]')) element = required(element.parentElement, 'tileset select')
+    return element
+  }
+  const sheet = () => required(dialog().querySelector('img'), 'source image').parentElement!
+  const matrixFields = () => all('input[type="number"]', required(caption('Matrix').parentElement, 'matrix')) as HTMLInputElement[]
+
+  function toClient([x, y]: Point): MouseEventInit {
+    const style = getComputedStyle(sheet())
+    const zoom = Number(/scale\((.+)\)/.exec(style.transform)?.[1])
+    return { clientX: parseFloat(style.left) + x * zoom, clientY: parseFloat(style.top) + y * zoom }
+  }
+
+  /** Rectangles above the image: the selected regions, and the one below the pointer. */
+  const overlays = (outline: string) => [...sheet().children].slice(1).flatMap((element) => {
+    const style = getComputedStyle(element)
+    if (!style.outline.includes(outline)) return []
+    return [`${[style.left, style.top].map(parseFloat).join()} ${[style.width, style.height].map(parseFloat).join('x')}`]
+  })
+
+  // ── Layout ─────────────────────────────────────────────────────────────
+  /** Slot of a tile on the tileset, or the position on a source image, e.g. "1,0" or "tiles.png@16,0". */
+  function tileOn(element: Element | null) {
+    if (!element) return '-'
+    if (element.matches('img')) return element.getAttribute('src')
+    const [image, position] = canvas.sectionsOn(element as HTMLCanvasElement).split(' ')
+    if (image.startsWith('blob:')) return `${image.slice('blob:'.length)}@${position}`
+    return position.split(',').map((value) => Number(value) / 16).join()
+  }
+
+  const layoutGrid = () => required(caption('Layout preview').parentElement!.nextElementSibling?.firstElementChild, 'layout')
+  const layoutColumns = () => Number(/repeat\((\d+)/.exec(getComputedStyle(layoutGrid()).gridTemplateColumns)?.[1])
+  const layoutCell = ([x, y]: Point) => required(layoutGrid().children[y * layoutColumns() + x], `layout cell ${x},${y}`)
+  const layoutTile = (point: Point) => required(layoutCell(point).querySelector('canvas'), `tile at ${point}`)
+
+  // ── Context menu ───────────────────────────────────────────────────────
+  const menu = () => [...document.body.children].find((element) => getComputedStyle(element).zIndex === '5000') ?? null
+  const menuEntries = () => [...menu()?.children ?? []].filter((element) => element.textContent !== '')
+
+  // ── Tile inspector ─────────────────────────────────────────────────────
+  /** Both the pixel editor and the collision mask cover the tile with one element per pixel. */
+  const pixel = ([x, y]: Point) => required(all('div').find((element) => element.childElementCount === 256), 'pixel grid').children[y * 16 + x]
+  const isTinted = (element: Element) => !['', 'transparent', 'rgba(0, 0, 0, 0)'].includes(getComputedStyle(element).backgroundColor)
+
+  const frames = () => [...required(dialog().querySelector('[aria-label="Add frame"], [aria-label="Click a tile on canvas"]'), 'frame button').nextElementSibling!.children]
+  const stateRows = () => all('p').filter((element) => /^(Default state|State \d+)$/.test(element.textContent ?? '')).map((element) => element.parentElement!)
+  const stateField = (state: number, field: 'name' | 'x' | 'y') => {
+    const inputs = [...stateRows()[state].querySelectorAll<HTMLInputElement>('input:not([aria-hidden])')]
+    return inputs[['name', 'x', 'y'].indexOf(field)]
+  }
+  /** Buttons "Add" of the lists "States" and "Transitions". */
+  const addButton = (list: 'States' | 'Transitions') => required(caption(list).parentElement!.querySelector('button'), `add button of ${list}`)
+
+  return {
+    async openImport(tileset?: string) {
+      await editor.openMenu('Assets', 'Import Tiles…')
+      await editor.wait(SETTLE_TIME)
+      if (tileset) await choose(tilesetSelect(), tileset)
+    },
+    async openEdit(tileset: string) {
+      await editor.openMenu('Assets', 'Edit Tileset…')
+      await click(caption(tileset))
+    },
+    /** Selects a group in the list of "Edit tileset". */
+    selectGroup: (name: string) => click(caption(name)),
+    async close() {
+      await click(labeledButton('Close'))
+    },
+    hasText: (text: string) => all('*').some((element) => element.textContent === text),
+    error: () => dialog().querySelector('[role="alert"]')?.textContent ?? null,
+
+    // Controls
+    click: (label: string, index?: number) => click(labeledButton(label, index)),
+    isEnabled: (label: string) => !labeledButton(label).disabled,
+    isFieldEnabled: (label: string) => !input(label).disabled,
+    hasControl: (label: string) => all('label').some((element) => element.textContent === label),
+    value: (label: string, index?: number) => {
+      const select = control(label, index).querySelector('[role="combobox"]')
+      return select ? select.textContent : input(label, index).value
+    },
+    type: (label: string, value: string, index?: number) => type(input(label, index), value),
+    choose: (label: string, option: string, index?: number) => choose(control(label, index), option),
+    /** Opens the list, reads it and closes it again. */
+    async options(label: string, index?: number) {
+      await mouse(combobox(control(label, index)), 'mousedown')
+      const names = options().map((element) => element.textContent)
+      await dispatch(required(document.activeElement, 'focused option'), new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      await editor.wait(SETTLE_TIME)
+      return names
+    },
+    pressKeyIn: async (label: string, key: string) => {
+      await dispatch(input(label), new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      await editor.wait(SETTLE_TIME)
+    },
+    async leave(label: string) {
+      // Only a focused field sends the event.
+      await act(async () => { input(label).focus() })
+      await act(async () => { input(label).blur() })
+      await editor.wait(SETTLE_TIME)
+    },
+
+    // Source image
+    async chooseFile(...files: File[]) {
+      const field = fileField()
+      Object.defineProperty(field, 'files', { configurable: true, value: files })
+      await dispatch(field, new Event('change', { bubbles: true }))
+      await editor.wait(SETTLE_TIME)
+    },
+    selectedTileset: () => combobox(tilesetSelect()).textContent,
+    selectTileset: (name: string) => choose(tilesetSelect(), name),
+    async setMatrix(columns: number, rows: number) {
+      await type(matrixFields()[0], String(columns))
+      await type(matrixFields()[1], String(rows))
+    },
+    matrix: () => matrixFields().map((field) => field.value).join('x'),
+    hoverSource: (point: Point) => mouse(sheet(), 'mousemove', toClient(point)),
+    async clickSource(point: Point) {
+      const position = toClient(point)
+      await mouse(sheet(), 'mousedown', position)
+      await mouse(sheet(), 'mouseup', position)
+      await mouse(sheet(), 'click', position)
+      await editor.wait(SETTLE_TIME)
+    },
+    async dragSource(from: Point, to: Point) {
+      // Positions are fixed before the drag, because panning moves the image.
+      const [start, end] = [toClient(from), toClient(to)]
+      await mouse(sheet(), 'mousedown', start)
+      await mouse(sheet(), 'mousemove', end)
+      await mouse(sheet(), 'mouseup', end)
+      await mouse(sheet(), 'click', end)
+      await editor.wait(SETTLE_TIME)
+    },
+    /** Selected regions of the source image, e.g. "16,0 16x16". */
+    selectedRegions: () => overlays('#4d9cff'),
+    hoveredRegion: () => overlays('rgba')[0] ?? null,
+    /** Position of the source image, e.g. "-8,-4 25%". */
+    view() {
+      const style = getComputedStyle(sheet())
+      return `${parseFloat(style.left)},${parseFloat(style.top)} ${Number(/scale\((.+)\)/.exec(style.transform)?.[1]) * 100}%`
+    },
+
+    // Layout of the group
+    /** Rows of the group: slots on the tileset, e.g. "0,0 | 1,0". "-" is an empty cell. */
+    layout() {
+      const cells = [...layoutGrid().children].map((cell) => tileOn(cell.querySelector('canvas, img')))
+      const columns = layoutColumns()
+      return Array.from({ length: cells.length / columns }, (_, row) => cells.slice(row * columns, (row + 1) * columns).join(' | '))
+    },
+    layoutTile,
+    selectTile: async (point: Point) => { await click(layoutCell(point)) },
+    removeTile: async (point: Point) => { await click(required(layoutCell(point).querySelector('button'), 'remove button')) },
+    /** Tiles with their own settings have a dot. */
+    hasSettings: (point: Point) => layoutCell(point).lastElementChild!.matches('div'),
+    async dragTile(from: Point, to: Point) {
+      await dispatch(layoutTile(from), new Event('dragstart', { bubbles: true }))
+      await dispatch(layoutCell(to), new Event('drop', { bubbles: true }))
+      await editor.wait(SETTLE_TIME)
+    },
+
+    // Context menu of a tile
+    openTileMenu: (point: Point) => mouse(layoutCell(point), 'contextmenu', { button: 2 }),
+    async longPress(point: Point, duration: number) {
+      await dispatch(layoutCell(point), new Event('touchstart', { bubbles: true }))
+      await editor.wait(duration)
+      await dispatch(layoutCell(point), new Event('touchend', { bubbles: true }))
+    },
+    menu: () => menuEntries().map((element) => element.textContent),
+    activeMenuEntry: () => menuEntries().findIndex(isTinted),
+    clickMenu: async (entry: string) => { await click(required(menuEntries().find((element) => element.textContent === entry), `menu entry "${entry}"`)) },
+    pressKey: (key: string) => dispatch(window, new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })),
+    pressOutside: () => dispatch(document.body, new Event('pointerdown', { bubbles: true })),
+
+    // Tile inspector
+    openTab: async (name: 'Pixels' | 'Collision' | 'Animation' | 'States') => { await click(required(all('[role="tab"]').find((tab) => tab.textContent === name), `tab "${name}"`)) },
+    tabs: () => all('[role="tab"]').map((tab) => tab.textContent),
+    clickPixel: async (point: Point) => { await click(pixel(point)) },
+    /** The pixel is deleted, or it is solid in the collision mask. */
+    isMarked: (point: Point) => isTinted(pixel(point)),
+    async paintMask(first: Point, ...others: Point[]) {
+      await mouse(pixel(first), 'mousedown')
+      let previous = first
+      for (const point of others) {
+        // React derives `mouseenter` from this event.
+        await mouse(pixel(previous), 'mouseout', { relatedTarget: pixel(point) })
+        previous = point
+      }
+      await mouse(window, 'mouseup')
+      await editor.wait(SETTLE_TIME)
+    },
+    blockedColors: () => all('button').map((button) => button.textContent).filter((text) => /^#[0-9a-f]{6}$/.test(text ?? '')),
+    clickText: async (text: string) => { await click(required(all('button').find((button) => button.textContent === text), `button "${text}"`)) },
+    /** The large picture above the settings. */
+    preview: () => tileOn(required(dialog().querySelector('.MuiTabs-root')?.nextElementSibling, 'tab content').querySelector('canvas')),
+
+    // Animation
+    frames: () => frames().map((frame) => tileOn(frame.querySelector('canvas, img'))),
+    selectFrame: async (number: number) => { await click(frames()[number - 1]) },
+    canDeleteFrame: (number: number) => frames()[number - 1].querySelector('button') !== null,
+    deleteFrame: async (number: number) => { await click(required(frames()[number - 1].querySelector('button'), `delete button of frame ${number}`)) },
+
+    /** Returns while the first frame is shown. `click` would wait too long. */
+    startPreview: () => mouse(labeledButton('Preview animation'), 'click'),
+
+    // States
+    async toggleStateful() {
+      await mouse(required(dialog().querySelector('input[type="checkbox"]'), 'checkbox'), 'click')
+      await editor.wait(SETTLE_TIME)
+    },
+    /** Name, sprite, offset and collision of each state, e.g. "Closed 3,0 +0+0 Solid". */
+    states: () => stateRows().map((row, index) => [
+      stateField(index, 'name').value,
+      tileOn(row.querySelector('canvas, img')),
+      `+${stateField(index, 'x').value}+${stateField(index, 'y').value}`,
+      combobox(row).textContent,
+    ].join(' ')),
+    addState: () => click(addButton('States')),
+    typeInState: (state: number, field: 'name' | 'x' | 'y', value: string) => type(stateField(state - 1, field), value),
+    chooseStateCollision: (state: number, option: string) => choose(stateRows()[state - 1], option),
+    pickStateSprite: async (state: number) => { await click(required(stateRows()[state - 1].querySelector('[aria-label="Assign tile"], [aria-label="Replace tile"]'), 'sprite slot')) },
+    addTransition: () => click(addButton('Transitions')),
+    canAddTransition: () => !addButton('Transitions').disabled,
+    deleteTransition: async (number: number) => { await click(required(control('From', number - 1).parentElement!.parentElement!.querySelector('button'), `delete button of transition ${number}`)) },
+  }
+}
+
+export type TilesetDialogDriver = ReturnType<typeof createTilesetDialogDriver>

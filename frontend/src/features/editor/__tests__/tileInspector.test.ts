@@ -1,0 +1,433 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest'
+import { makePng, pixelColor } from './harness/canvasStub'
+import { makeTileGroup } from './harness/fixtures'
+import { OUTDOOR_ID, PUT_GROUPS, setupTilesets } from './harness/tilesetDialog'
+
+/** Replaces the pixels of the first tile. */
+const UPLOAD = `PUT /api/tilesets/${OUTDOOR_ID}/tiles/0/0`
+const NO_HITBOX = { offsetX: 0, offsetY: 0, width: 0, height: 0 }
+const FULL_HITBOX = { offsetX: 0, offsetY: 0, width: 16, height: 16 }
+
+type Tab = 'Pixels' | 'Collision' | 'Animation' | 'States'
+type Upload = { sourceImage: string; tile: Record<string, unknown> }
+
+/** Opens "Outdoor" with the first tile of a group selected. */
+async function openTile({ group = 'Ground', tab = 'Pixels' as Tab, settings = {} as Record<string, unknown>, metadata = {} as Record<string, unknown> } = {}) {
+  const app = await setupTilesets({
+    outdoorGroups: [
+      makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '1,0'], { tileOverrides: settings }),
+      makeTileGroup('walls', 'Walls', 'wall', 1, 1, ['2,0']),
+      makeTileGroup('objects', 'Objects', 'object', 1, 1, ['3,0'], metadata),
+    ],
+  })
+  await app.dialog.openImport('Outdoor')
+  await app.dialog.chooseFile(makePng('tiles.png'))
+  if (group !== 'Ground') await app.dialog.choose('Target group', group)
+  await app.dialog.selectTile([0, 0])
+  if (tab !== 'Pixels') await app.dialog.openTab(tab)
+  app.api.calls.length = 0
+  return app
+}
+
+const maskWith = (isSolid: (x: number, y: number) => boolean) => (
+  Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => isSolid(x, y)))
+)
+
+describe('selecting a tile', () => {
+  it('shows its settings, and nothing for an empty cell', async () => {
+    const { dialog } = await openTile()
+    expect(dialog.tabs()).toEqual(['Pixels', 'Collision', 'Animation'])
+    expect(dialog.preview()).toBe('0,0')
+    await dialog.type('W', '3')
+    await dialog.selectTile([2, 0])
+    expect(dialog.hasText('Select a tile in the layout preview to edit its properties.')).toBe(true)
+  })
+
+  it('has states only in object groups', async () => {
+    const { dialog } = await openTile({ group: 'Objects' })
+    expect(dialog.tabs()).toEqual(['Pixels', 'Collision', 'Animation', 'States'])
+  })
+})
+
+describe('collision', () => {
+  it('starts with the collision of the group', async () => {
+    const { dialog } = await openTile({ tab: 'Collision' })
+    expect(dialog.value('Collision')).toBe('Non-solid')
+    expect(dialog.isMarked([0, 0])).toBe(false)
+    await dialog.choose('Target group', 'Walls')
+    await dialog.selectTile([0, 0])
+    expect(dialog.value('Collision')).toBe('Solid')
+    expect(dialog.isMarked([0, 0])).toBe(true)
+  })
+
+  it('changes a tile to solid and back, without uploading pixels', async () => {
+    const { changes, dialog, savedSettings } = await openTile({ tab: 'Collision' })
+    await dialog.choose('Collision', 'Solid')
+    expect(savedSettings('ground', 1)).toEqual({ solid: true, hitbox: FULL_HITBOX })
+    expect(dialog.isMarked([0, 0])).toBe(true)
+    expect(dialog.hasSettings([0, 0])).toBe(true)
+    await dialog.choose('Collision', 'Non-solid')
+    expect(savedSettings('ground', 1)).toEqual({ solid: false, hitbox: NO_HITBOX })
+    expect(changes()).toEqual([PUT_GROUPS, PUT_GROUPS])
+  })
+
+  it.each([
+    ['Water', 'water', { offsetX: 0, offsetY: 12, width: 16, height: 4 }],
+    ['Wall', 'wall', FULL_HITBOX],
+  ])('changes the type to %s, which decides the hitbox of a solid tile', async (option, tileType, hitbox) => {
+    const { dialog, savedGroup, savedSettings } = await openTile({ tab: 'Collision' })
+    await dialog.choose('Type', option, 1)
+    expect(savedSettings('ground', 1)).toEqual({ tileType })
+    expect(savedGroup('ground').type).toBe('floor')
+    await dialog.choose('Collision', 'Solid')
+    expect(savedSettings('ground', 1)).toEqual({ tileType, solid: true, hitbox })
+  })
+
+  it('paints a rectangle on an empty mask, and erases starting from a solid pixel', async () => {
+    const { dialog, savedSettings } = await openTile({ tab: 'Collision' })
+    await dialog.choose('Collision', 'Custom')
+    expect(savedSettings('ground', 1)).toEqual({ solid: false, collisionMask: maskWith(() => false), hitbox: NO_HITBOX })
+    expect(dialog.value('Preset')).toBe('Custom')
+
+    await dialog.paintMask([4, 5], [6, 5], [6, 8])
+    expect(savedSettings('ground', 1)).toEqual({
+      solid: true,
+      collisionMask: maskWith((x, y) => x >= 4 && x <= 6 && y >= 5 && y <= 8),
+      hitbox: { offsetX: 4, offsetY: 5, width: 3, height: 4 },
+    })
+    expect([dialog.isMarked([5, 7]), dialog.isMarked([7, 7])]).toEqual([true, false])
+
+    await dialog.paintMask([6, 8], [4, 8])
+    expect(savedSettings('ground', 1)).toMatchObject({ hitbox: { offsetX: 4, offsetY: 5, width: 3, height: 3 } })
+  })
+
+  it('keeps pixels painted on the way when the pointer moves back', async () => {
+    const { dialog, savedSettings } = await openTile({ tab: 'Collision' })
+    await dialog.choose('Collision', 'Custom')
+    await dialog.paintMask([0, 0], [3, 0], [1, 0])
+    expect(savedSettings('ground', 1)).toMatchObject({ hitbox: { offsetX: 0, offsetY: 0, width: 4, height: 1 } })
+  })
+
+  it('does not paint unless the collision is custom', async () => {
+    const { changes, dialog } = await openTile({ tab: 'Collision' })
+    await dialog.paintMask([4, 5], [6, 5])
+    expect(changes()).toEqual([])
+  })
+
+  it.each<[string, (x: number, y: number) => boolean, number[]]>([
+    ['Full', () => true, [0, 0, 16, 16]],
+    ['Top half', (_x, y) => y < 8, [0, 0, 16, 8]],
+    ['Bottom half', (_x, y) => y >= 8, [0, 8, 16, 8]],
+    ['Left half', (x) => x < 8, [0, 0, 8, 16]],
+    ['Right half', (x) => x >= 8, [8, 0, 8, 16]],
+    ['Center block', (x, y) => x >= 2 && x < 14 && y >= 2 && y < 14, [2, 2, 12, 12]],
+    ['Corner top left', (x, y) => x < 8 && y < 8, [0, 0, 8, 8]],
+    ['Corner top right', (x, y) => x >= 8 && y < 8, [8, 0, 8, 8]],
+    ['Corner bottom left', (x, y) => x < 8 && y >= 8, [0, 8, 8, 8]],
+    ['Corner bottom right', (x, y) => x >= 8 && y >= 8, [8, 8, 8, 8]],
+    ['Without top left corner', (x, y) => x >= 8 || y >= 8, [0, 0, 16, 16]],
+    ['Without top right corner', (x, y) => x < 8 || y >= 8, [0, 0, 16, 16]],
+    ['Without bottom left corner', (x, y) => x >= 8 || y < 8, [0, 0, 16, 16]],
+    ['Without bottom right corner', (x, y) => x < 8 || y < 8, [0, 0, 16, 16]],
+  ])('applies the preset "%s" and recognizes it later', async (preset, isSolid, [offsetX, offsetY, width, height]) => {
+    const { dialog, savedSettings } = await openTile({ tab: 'Collision' })
+    await dialog.choose('Collision', 'Custom')
+    await dialog.choose('Preset', preset)
+    expect(savedSettings('ground', 1)).toEqual({ solid: true, collisionMask: maskWith(isSolid), hitbox: { offsetX, offsetY, width, height } })
+
+    await dialog.selectTile([1, 0])
+    await dialog.selectTile([0, 0])
+    expect(dialog.value('Collision')).toBe('Custom')
+    expect(dialog.value('Preset')).toBe(preset)
+  })
+
+  it('clears the mask with the preset "Custom"', async () => {
+    const { dialog, savedSettings } = await openTile({ tab: 'Collision' })
+    await dialog.choose('Collision', 'Custom')
+    await dialog.choose('Preset', 'Full')
+    await dialog.choose('Preset', 'Custom')
+    expect(savedSettings('ground', 1)).toEqual({ solid: false, collisionMask: maskWith(() => false), hitbox: NO_HITBOX })
+  })
+
+  it('turns an object into a door, which is always solid', async () => {
+    const { dialog, savedSettings } = await openTile({ group: 'Objects', tab: 'Collision' })
+    expect(dialog.value('Kind')).toBe('Object')
+    await dialog.choose('Collision', 'Non-solid')
+    await dialog.choose('Kind', 'Door')
+    expect(savedSettings('objects', 4)).toEqual({ objectKind: 'door', objectCategory: 'interactive', solid: true, hitbox: NO_HITBOX })
+    expect(dialog.hasText('Door instances start closed, solid, and use a key trigger by default. Set open sprite and required item after placing.')).toBe(true)
+    await dialog.choose('Kind', 'Object')
+    expect(savedSettings('objects', 4)).toEqual({ objectKind: 'object', objectCategory: 'interactive', solid: true, hitbox: NO_HITBOX })
+  })
+
+  it('has a smaller hitbox for solid objects', async () => {
+    const { dialog, savedSettings } = await openTile({ group: 'Objects', tab: 'Collision' })
+    await dialog.choose('Collision', 'Non-solid')
+    await dialog.choose('Collision', 'Solid')
+    expect(savedSettings('objects', 4)).toMatchObject({ hitbox: { offsetX: 2, offsetY: 6, width: 12, height: 10 } })
+  })
+})
+
+describe('pixels', () => {
+  it('TESS-239: deletes a pixel, saves it and uploads the changed tile twice', async () => {
+    const { api, changes, dialog, savedSettings } = await openTile()
+    await dialog.clickPixel([3, 2])
+    expect(dialog.isMarked([3, 2])).toBe(true)
+    expect(savedSettings('ground', 1)).toEqual({ deletedPixels: ['3,2'] })
+    expect(changes()).toEqual([PUT_GROUPS, UPLOAD, UPLOAD])
+    const upload = {
+      sourceImage: '/assets/40.png 0,0 16x16 -3,2',
+      tile: { clientId: '1', sourceX: 0, sourceY: 0, width: 16, height: 16, blockedColors: [], deletedPixels: [], animated: false, frameDuration: 120, frames: null },
+    }
+    expect(api.requests(UPLOAD)).toEqual([upload, upload])
+  })
+
+  it('shows the tile without the deleted pixels', async () => {
+    const { canvas, dialog } = await openTile()
+    await dialog.clickPixel([3, 2])
+    await dialog.clickPixel([4, 2])
+    expect(canvas.transparentOn(dialog.layoutTile([0, 0]))).toEqual(['3,2', '4,2'])
+  })
+
+  it('blocks the color of a pixel, and allows it again', async () => {
+    const { api, canvas, dialog, savedSettings } = await openTile()
+    expect(dialog.hasText('No blocked colors.')).toBe(true)
+    await dialog.click('Block color')
+    await dialog.clickPixel([5, 6])
+    expect(dialog.blockedColors()).toEqual([pixelColor(5, 6)])
+    expect(savedSettings('ground', 1)).toEqual({ blockedColors: [pixelColor(5, 6)] })
+    expect(canvas.transparentOn(dialog.layoutTile([0, 0]))).toEqual(['5,6'])
+    expect(api.requests<Upload>(UPLOAD)[0].sourceImage).toBe('/assets/40.png 0,0 16x16 -5,6')
+
+    await dialog.clickPixel([5, 6])
+    expect(api.requests(PUT_GROUPS)).toHaveLength(1)
+
+    await dialog.clickText(pixelColor(5, 6))
+    expect(dialog.blockedColors()).toEqual([])
+    expect(savedSettings('ground', 1)).toEqual({ blockedColors: [] })
+  })
+
+  it('TESS-237: brings a deleted pixel back in the settings, but uploads the image it is missing in', async () => {
+    const { api, dialog, savedSettings } = await openTile()
+    await dialog.clickPixel([3, 2])
+    const { imageUrl } = api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!
+    api.calls.length = 0
+    await dialog.clickPixel([3, 2])
+    expect(savedSettings('ground', 1)).toEqual({ deletedPixels: [] })
+    expect(api.requests<Upload>(UPLOAD).map((upload) => upload.sourceImage)).toEqual([`${imageUrl} 0,0 16x16`])
+  })
+
+  it('TESS-239: uploads a tile with deleted pixels again whenever its tileset is opened', async () => {
+    const { api, dialog } = await openTile({ settings: { 1: { deletedPixels: ['3,2'] } } })
+    await dialog.close()
+    api.calls.length = 0
+    await dialog.openImport('Outdoor')
+    expect(api.requests(UPLOAD)).toHaveLength(1)
+    expect(api.requests(PUT_GROUPS)).toEqual([])
+  })
+
+  it('reports a failed upload', async () => {
+    const { api, dialog } = await openTile()
+    api.when(UPLOAD, { status: 500 })
+    await dialog.clickPixel([3, 2])
+    expect(dialog.error()).toBe('Request failed.')
+    expect(dialog.isMarked([3, 2])).toBe(true)
+  })
+
+  it('moves the region of a tile that was just imported', async () => {
+    const { api, dialog, savedSettings } = await openTile()
+    await dialog.clickSource([16, 0])
+    await dialog.click('Assign selected')
+    await dialog.selectTile([0, 1])
+    await dialog.type('X', '4')
+    await dialog.type('Y', '-2')
+    expect(dialog.preview()).toBe('tiles.png@20,-2')
+    expect(savedSettings('ground', 5)).toEqual({})
+    expect(api.requests<Upload>(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/4/0`).at(-1)!.sourceImage).toBe('blob:tiles.png 20,-2 16x16')
+  })
+
+  it('TESS-238: moves the region of an existing tile only on the screen', async () => {
+    const { api, dialog, savedSettings } = await openTile()
+    await dialog.type('X', '16')
+    expect(dialog.preview()).toBe('1,0')
+    expect(savedSettings('ground', 1)).toEqual({})
+    expect(api.requests<Upload>(UPLOAD).map((upload) => upload.sourceImage)).toEqual(['/assets/40.png 0,0 16x16'])
+  })
+})
+
+describe('animation', () => {
+  const FRAMES = {
+    animationFrames: [{ tileId: 1, tileIndex: 0, x: 0, y: 0 }, { tileId: 2, tileIndex: 1, x: 0, y: 0 }],
+    animationFrameTileIds: [1, 2],
+    animationFrameDuration: 200,
+    animationLoop: true,
+  }
+
+  it('starts with the tile itself, which cannot be deleted', async () => {
+    const { dialog } = await openTile({ tab: 'Animation' })
+    expect(dialog.frames()).toEqual(['0,0'])
+    expect(dialog.canDeleteFrame(1)).toBe(false)
+    expect(dialog.value('Frame duration (ms)')).toBe('120')
+  })
+
+  it('adds a region of the image as a frame and uploads all frames', async () => {
+    const { api, changes, dialog, savedSettings } = await openTile({ tab: 'Animation' })
+    await dialog.click('Add frame')
+    expect(dialog.hasText('Click a tile to add to animation sequence')).toBe(true)
+    await dialog.clickSource([32, 16])
+
+    expect(dialog.hasText('Click a tile to add to animation sequence')).toBe(false)
+    expect(dialog.frames()).toEqual(['0,0', 'tiles.png@32,16'])
+    expect(savedSettings('ground', 1)).toEqual({
+      animationFrames: [{ tileId: 1, tileIndex: 0, x: 0, y: 0 }, { tileId: 5, tileIndex: 4, x: 0, y: 0 }],
+      animationFrameTileIds: [1, 5],
+      animationFrameDuration: 120,
+      animationLoop: true,
+    })
+    expect(changes()).toEqual([PUT_GROUPS, UPLOAD])
+    const frame = { sourceY: 0, width: 16, height: 16, blockedColors: [], deletedPixels: [] }
+    expect(api.requests(UPLOAD)).toEqual([{
+      sourceImage: '/assets/40.png 0,0 16x16 | blob:tiles.png 32,16 16x16',
+      tile: {
+        clientId: '1', sourceX: 0, sourceY: 0, width: 16, height: 16, blockedColors: [], deletedPixels: [],
+        animated: true, frameDuration: 120, frames: [{ ...frame, sourceX: 0 }, { ...frame, sourceX: 16 }],
+      },
+    }])
+  })
+
+  it('shows a saved animation after reopening, without its frames as tiles', async () => {
+    const { dialog } = await openTile({ tab: 'Animation' })
+    await dialog.click('Add frame')
+    await dialog.clickSource([32, 16])
+    await dialog.close()
+    await dialog.openImport('Outdoor')
+    expect(dialog.layout()).toEqual(['0,0 | 1,0'])
+    await dialog.selectTile([0, 0])
+    await dialog.openTab('Animation')
+    expect(dialog.frames()).toEqual(['0,0', '4,0'])
+  })
+
+  it('moves the region of the selected frame', async () => {
+    const { api, dialog, savedSettings } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
+    await dialog.selectFrame(2)
+    expect(dialog.preview()).toBe('1,0')
+    await dialog.type('X', '8')
+    expect(dialog.preview()).toBe('1.5,0')
+    // The offset is part of the uploaded pixels and not saved.
+    expect(savedSettings('ground', 1)).toEqual(FRAMES)
+    expect(api.requests<Upload>(UPLOAD).at(-1)!.sourceImage).toBe('/assets/40.png 0,0 16x16 | /assets/40.png 24,0 16x16')
+  })
+
+  it.each([['300', 300], ['5', 20], ['', 120]])('changes the duration to "%s"', async (value, duration) => {
+    const { api, dialog, savedSettings } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
+    await dialog.type('Frame duration (ms)', value)
+    expect(savedSettings('ground', 1)).toEqual({ ...FRAMES, animationFrameDuration: duration })
+    expect(api.requests<Upload>(UPLOAD).at(-1)!.tile).toMatchObject({ frameDuration: duration })
+  })
+
+  it('deletes a frame', async () => {
+    const { api, dialog, savedSettings } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
+    await dialog.deleteFrame(2)
+    expect(dialog.frames()).toEqual(['0,0'])
+    expect(savedSettings('ground', 1)).toMatchObject({ animationFrames: [FRAMES.animationFrames[0]], animationFrameTileIds: [1] })
+    expect(api.requests<Upload>(UPLOAD).at(-1)!.tile).toMatchObject({ animated: false, frames: null })
+  })
+
+  it('plays the frames', async () => {
+    const { dialog, editor } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
+    await dialog.selectFrame(1)
+    const start = dialog.preview()
+    await dialog.startPreview()
+    const shown = [dialog.preview()]
+    await editor.wait(200)
+    shown.push(dialog.preview())
+    await editor.wait(200)
+    shown.push(dialog.preview())
+    expect(start).toBe('0,0')
+    expect(shown).toEqual(['0,0', '1,0', '0,0'])
+    await dialog.click('Stop preview')
+    await editor.wait(200)
+    expect(dialog.preview()).toBe('0,0')
+  })
+})
+
+describe('object states', () => {
+  const CLOSED = { id: 'closed', name: 'Closed', sprite: { tileIndex: 3, x: 0, y: 0 }, collision: 'solid' }
+  const OPEN = { id: 'open', name: 'Open', sprite: { tileIndex: 0, x: 0, y: 0 }, collision: 'passable' }
+  const TRANSITION = { id: 'unlock', fromStateId: 'closed', toStateId: 'open', condition: 'on_interact' }
+  const openStates = (metadata: Record<string, unknown> = { isStateful: true, stateDefs: [CLOSED, OPEN], stateTransitions: [TRANSITION] }) => (
+    openTile({ group: 'Objects', tab: 'States', metadata })
+  )
+
+  it('starts with a default state when states are turned on', async () => {
+    const { dialog, savedGroup } = await openStates({})
+    expect(dialog.states()).toEqual([])
+    await dialog.toggleStateful()
+    expect(dialog.states()).toEqual(['Default 3,0 +0+0 Solid'])
+    expect(dialog.hasText('No transitions defined.')).toBe(true)
+    expect(dialog.canAddTransition()).toBe(false)
+    expect(savedGroup('objects').metadata).toMatchObject({
+      isStateful: true,
+      stateDefs: [{ id: expect.stringMatching(/^state-/), name: 'Default', sprite: { tileIndex: 3, x: 0, y: 0 }, collision: 'solid' }],
+    })
+  })
+
+  it('keeps the states when they are turned off', async () => {
+    const { dialog, savedGroup } = await openStates()
+    await dialog.toggleStateful()
+    expect(dialog.states()).toEqual([])
+    expect(savedGroup('objects').metadata).toMatchObject({ isStateful: false, stateDefs: [CLOSED, OPEN] })
+  })
+
+  it('adds a state without a sprite', async () => {
+    const { dialog, savedGroup } = await openStates()
+    await dialog.addState()
+    expect(dialog.states()).toEqual(['Closed 3,0 +0+0 Solid', 'Open 0,0 +0+0 Passable', 'State 3 - +0+0 Solid'])
+    expect(savedGroup('objects').metadata.stateDefs).toEqual([CLOSED, OPEN, { id: expect.any(String), name: 'State 3', sprite: { tileIndex: -1, x: 0, y: 0 }, collision: 'solid' }])
+  })
+
+  it('changes the name, the offset and the collision of a state', async () => {
+    const { dialog, savedGroup } = await openStates()
+    await dialog.typeInState(2, 'name', 'Ajar')
+    await dialog.typeInState(2, 'x', '16')
+    await dialog.typeInState(2, 'y', '3')
+    await dialog.chooseStateCollision(2, 'Solid')
+    expect(savedGroup('objects').metadata.stateDefs).toEqual([CLOSED, { id: 'open', name: 'Ajar', sprite: { tileIndex: 0, x: 16, y: 3 }, collision: 'solid' }])
+    expect(dialog.states()[1]).toBe('Ajar 1,0.1875 +16+3 Solid')
+  })
+
+  it('TESS-145: saves the sprite of a state with an index the tileset does not have', async () => {
+    const { api, changes, dialog, savedGroup } = await openStates()
+    await dialog.pickStateSprite(2)
+    await dialog.clickSource([48, 0])
+    expect(dialog.states()[1]).toBe('Open tiles.png@48,0 +0+0 Passable')
+    expect(savedGroup('objects').metadata.stateDefs).toMatchObject([{ id: 'closed' }, { id: 'open', sprite: { tileIndex: 4 } }])
+    expect(changes()).toEqual([PUT_GROUPS])
+    expect(api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.tileMap).not.toHaveProperty('4,0')
+  })
+
+  it('deletes a state with its transitions, but not the default state', async () => {
+    const { changes, dialog, savedGroup } = await openStates()
+    await dialog.click('Delete state')
+    expect(dialog.states()).toEqual(['Closed 3,0 +0+0 Solid'])
+    expect(savedGroup('objects').metadata).toMatchObject({ stateDefs: [CLOSED], stateTransitions: [] })
+    expect(changes()).toEqual([PUT_GROUPS, PUT_GROUPS])
+    expect(() => dialog.isEnabled('Delete state')).toThrow('Not found')
+  })
+
+  it('adds, changes and deletes transitions', async () => {
+    const { dialog, savedGroup } = await openStates()
+    expect(['From', 'To', 'Condition'].map((label) => dialog.value(label))).toEqual(['Closed', 'Open', 'On Interact'])
+    await dialog.addTransition()
+    await dialog.choose('From', 'Open', 1)
+    await dialog.choose('To', 'Closed', 1)
+    await dialog.choose('Condition', 'On Touched', 1)
+    expect(savedGroup('objects').metadata.stateTransitions).toEqual([
+      TRANSITION,
+      { id: expect.stringMatching(/^tr-/), fromStateId: 'open', toStateId: 'closed', condition: 'on_touched' },
+    ])
+    await dialog.deleteTransition(1)
+    expect(savedGroup('objects').metadata.stateTransitions).toMatchObject([{ fromStateId: 'open' }])
+  })
+})

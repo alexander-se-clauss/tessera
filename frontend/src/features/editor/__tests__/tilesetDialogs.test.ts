@@ -1,0 +1,230 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest'
+import type { TilesetRequest } from '../model/types'
+import { makeTileGroup } from './harness/fixtures'
+import { renderEditor } from './harness/renderEditor'
+import { OUTDOOR_ID, PUT_GROUPS, setupTilesets } from './harness/tilesetDialog'
+
+const CREATE = 'POST /api/projects/1/tilesets'
+const UPDATE = `PUT /api/tilesets/${OUTDOOR_ID}`
+
+async function openEdit(options?: Parameters<typeof setupTilesets>[0], tileset = 'Outdoor') {
+  const app = await setupTilesets(options)
+  await app.dialog.openEdit(tileset)
+  app.api.calls.length = 0
+  return app
+}
+
+// The name and the dialog that follows are tested in `editorDialogs.test.ts`.
+describe('creating a tileset', () => {
+  async function openCreate() {
+    const app = await renderEditor()
+    await app.editor.openMenu('Assets', 'New Tileset…')
+    return app
+  }
+
+  it('sends the trimmed name, the type and the tile size', async () => {
+    const { api, editor } = await openCreate()
+    await editor.typeInto('Name', '  Chairs ')
+    await editor.chooseInDialog('Object')
+    await editor.typeInto('Tile width', '32')
+    await editor.typeInto('Tile height', '24')
+    await editor.clickButton('Create')
+    await editor.wait(1000)
+
+    expect(api.requests(CREATE)).toEqual([{ name: 'Chairs', type: 'object', tileWidth: 32, tileHeight: 24 }])
+  })
+
+  it.each([
+    ['4', '100', 8, 64],
+    ['', '0', 16, 16],
+  ])('limits the tile size "%s" x "%s" to %i x %i', async (width, height, tileWidth, tileHeight) => {
+    const { api, editor } = await openCreate()
+    await editor.typeInto('Name', 'Chairs')
+    await editor.typeInto('Tile width', width)
+    await editor.typeInto('Tile height', height)
+    await editor.clickButton('Create')
+    await editor.wait(1000)
+
+    expect(api.requests(CREATE)).toMatchObject([{ tileWidth, tileHeight }])
+  })
+
+  it('needs a name that is not blank', async () => {
+    const { editor } = await openCreate()
+    expect(editor.isButtonDisabled('Create')).toBe(true)
+    await editor.typeInto('Name', '  ')
+    expect(editor.isButtonDisabled('Create')).toBe(true)
+  })
+
+  it('is empty again after a tileset was created', async () => {
+    const { editor } = await openCreate()
+    await editor.typeInto('Name', 'Chairs')
+    await editor.typeInto('Tile width', '32')
+    await editor.clickButton('Create')
+    await editor.wait(1000)
+    await editor.clickButton('Close')
+    await editor.wait(1000)
+
+    await editor.openMenu('Assets', 'New Tileset…')
+    expect(['Name', 'Tile width', 'Tile height'].map(editor.fieldValue)).toEqual(['', '16', '16'])
+  })
+})
+
+describe('editing a tileset', () => {
+  it('shows the groups and the layout of the selected group', async () => {
+    const { dialog } = await openEdit()
+    expect(dialog.value('Tileset name')).toBe('Outdoor')
+    expect(dialog.value('Type')).toBe('Background')
+    expect(['2x1 · 2 tiles', '1x1 · 1 tiles'].map(dialog.hasText)).toEqual([true, true])
+    expect(['Name', 'Cols', 'Rows'].map((label) => dialog.value(label))).toEqual(['Ground', '2', '1'])
+    expect(dialog.value('Type', 1)).toBe('Floor')
+    expect(dialog.layout()).toEqual(['0,0 | 1,0'])
+
+    await dialog.selectGroup('Walls')
+    expect(['Name', 'Cols', 'Rows'].map((label) => dialog.value(label))).toEqual(['Walls', '1', '1'])
+    expect(dialog.value('Type', 1)).toBe('Wall')
+    expect(dialog.layout()).toEqual(['2,0'])
+  })
+
+  it('saves a new name when leaving the field', async () => {
+    const { api, dialog } = await openEdit()
+    await dialog.type('Tileset name', ' Meadow ')
+    expect(api.requests(UPDATE)).toEqual([])
+    await dialog.leave('Tileset name')
+
+    expect(api.requests(UPDATE)).toEqual([{
+      name: 'Meadow',
+      type: 'background',
+      assetType: 'environment',
+      tileWidth: 16,
+      tileHeight: 16,
+      columns: 16,
+      rows: 1,
+      margin: 0,
+      spacing: 0,
+      metadata: { type: 'background' },
+    }])
+    expect(dialog.value('Tileset name')).toBe('Meadow')
+  })
+
+  it.each(['Outdoor', '  '])('does not save the name "%s"', async (name) => {
+    const { changes, dialog } = await openEdit()
+    await dialog.type('Tileset name', name)
+    await dialog.leave('Tileset name')
+    expect(changes()).toEqual([])
+    expect(dialog.value('Tileset name')).toBe(name)
+  })
+
+  it('changes the type of the tileset, after which all groups are object groups', async () => {
+    const { api, changes, dialog, savedGroups } = await openEdit()
+    await dialog.choose('Type', 'Object')
+    expect(api.requests<TilesetRequest>(UPDATE)).toMatchObject([{ name: 'Outdoor', type: 'object', metadata: { type: 'object' } }])
+    expect(changes()).toEqual([UPDATE])
+    expect(dialog.value('Type')).toBe('Object')
+
+    await dialog.type('Rows', '2')
+    expect(savedGroups()).toEqual(['Ground object 2x2: 0,0>0,0 1,0>1,0', 'Walls object 1x1: 2,0>0,0', 'Objects object 1x1: 3,0>0,0'])
+  })
+
+  it('saves all groups with every letter of a new group name', async () => {
+    const { api, dialog, savedGroups } = await openEdit()
+    await dialog.type('Name', 'Gras')
+    await dialog.type('Name', 'Grass')
+    expect(api.requests(PUT_GROUPS)).toHaveLength(2)
+    expect(savedGroups()).toEqual(['Grass floor 2x1: 0,0>0,0 1,0>1,0', 'Walls wall 1x1: 2,0>0,0', 'Objects object 1x1: 3,0>0,0'])
+    expect(api.requests<unknown[]>(PUT_GROUPS)[1][0]).toEqual({
+      id: 'ground',
+      name: 'Grass',
+      type: 'floor',
+      system: false,
+      orderIndex: 0,
+      solid: false,
+      metadata: { width: 2, height: 1, tileType: 'floor', solid: false, defaultCollision: 'none', collisionBehavior: 'group', tileOverrides: {} },
+      tileRefs: [{ tileId: 1, x: 0, y: 0 }, { tileId: 2, x: 1, y: 0 }],
+      tiles: ['0,0', '1,0'],
+    })
+    expect(dialog.value('Name')).toBe('Grass')
+  })
+
+  it.each([
+    ['Wall', 'wall', true, 'solid'],
+    ['Water', 'water', false, 'none'],
+  ])('changes the type of a group to %s', async (option, tileType, solid, defaultCollision) => {
+    const { dialog, savedGroup } = await openEdit()
+    await dialog.choose('Type', option, 1)
+    expect(savedGroup('ground')).toMatchObject({ type: tileType, solid, metadata: { tileType, solid, defaultCollision } })
+    expect(dialog.value('Type', 1)).toBe(option)
+  })
+
+  it('enlarges a group', async () => {
+    const { dialog } = await openEdit()
+    await dialog.type('Cols', '3')
+    await dialog.type('Rows', '2')
+    expect(dialog.layout()).toEqual(['0,0 | 1,0 | -', '- | - | -'])
+  })
+
+  // Unlike in the import dialog, no tile gets lost (TESS-141).
+  it('enlarges a group again that is too small for its tiles', async () => {
+    const { dialog, savedGroups } = await openEdit()
+    await dialog.type('Cols', '1')
+    expect(savedGroups()[0]).toBe('Ground floor 1x1: 0,0>0,0 1,0>1,0')
+    expect(dialog.value('Cols')).toBe('2')
+    expect(dialog.layout()).toEqual(['0,0 | 1,0'])
+  })
+
+  it('TESS-140: saves a new group, but does not show it because it is empty', async () => {
+    const { dialog, savedGroups, savedGroup, api } = await openEdit()
+    await dialog.click('Add group')
+    expect(savedGroups()).toEqual([
+      'Ground floor 2x1: 0,0>0,0 1,0>1,0',
+      'Walls wall 1x1: 2,0>0,0',
+      'Objects object 1x1: 3,0>0,0',
+      'Group 3 floor 1x1:',
+    ])
+    expect(dialog.hasText('Group 3')).toBe(false)
+    expect(dialog.value('Name')).toBe('Ground')
+
+    // The next change of any group deletes it.
+    const id = api.requests<Array<{ id: string }>>(PUT_GROUPS)[0][3].id
+    await dialog.type('Rows', '2')
+    expect(() => savedGroup(id)).toThrow()
+  })
+
+  it('deletes a group and selects the first one', async () => {
+    const { dialog, savedGroups } = await openEdit()
+    await dialog.selectGroup('Walls')
+    await dialog.clickText('Delete group')
+    expect(savedGroups()).toEqual(['Ground floor 2x1: 0,0>0,0 1,0>1,0', 'Objects object 1x1: 3,0>0,0'])
+    expect(dialog.hasText('Walls')).toBe(false)
+    expect(dialog.value('Name')).toBe('Ground')
+  })
+
+  it('does not rename or delete the group "Objects"', async () => {
+    const { dialog, editor } = await openEdit()
+    await dialog.selectGroup('Objects')
+    expect(dialog.value('Name')).toBe('Objects')
+    expect(dialog.isFieldEnabled('Name')).toBe(false)
+    expect(editor.isButtonDisabled('Delete group')).toBe(true)
+  })
+
+  it('moves tiles, also onto each other', async () => {
+    const { dialog, savedGroups } = await openEdit({ outdoorGroups: [makeTileGroup('ground', 'Ground', 'floor', 3, 1, ['0,0', '1,0'])] })
+    await dialog.dragTile([0, 0], [2, 0])
+    expect(savedGroups()).toEqual(['Ground floor 3x1: 0,0>2,0 1,0>1,0'])
+    await dialog.dragTile([2, 0], [1, 0])
+    expect(savedGroups()).toEqual(['Ground floor 3x1: 0,0>1,0 1,0>2,0'])
+  })
+
+  it('removes a tile from the group, but not from the tileset', async () => {
+    const { api, dialog, savedGroups } = await openEdit()
+    await dialog.removeTile([0, 0])
+    expect(savedGroups()[0]).toBe('Ground floor 2x1: 1,0>1,0')
+    expect(Object.keys(api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.tileMap!)).toEqual(['0,0', '1,0', '2,0', '3,0'])
+  })
+
+  it('shows the groups of a tileset without its own groups', async () => {
+    const { dialog } = await openEdit({}, 'Terrain')
+    expect(dialog.value('Name')).toBe('Imported')
+    expect(dialog.hasText('3x1 · 3 tiles')).toBe(true)
+  })
+})
