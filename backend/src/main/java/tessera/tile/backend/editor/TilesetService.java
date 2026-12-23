@@ -5,6 +5,7 @@ import static tessera.tile.backend.editor.ComposedTilesetSlots.ownedSlots;
 import static tessera.tile.backend.editor.ComposedTilesetSlots.reserveSlots;
 import static tessera.tile.backend.editor.EditorValidation.normalizeName;
 
+import tessera.tile.backend.common.NotFoundException;
 import tessera.tile.backend.editor.EditorDtos.AddTilesResponse;
 import tessera.tile.backend.editor.EditorDtos.AddedTileResponse;
 import tessera.tile.backend.editor.EditorDtos.MoveTileRequest;
@@ -327,8 +328,9 @@ public class TilesetService {
 
     @Transactional
     public TilesetResponse assignTileToTilesetGroup(Long tilesetId, String groupId, String username, MultipartFile sourceImage, TileRegionRequest region) {
-        AddTilesResponse response = addTiles(tilesetId, username, sourceImage, List.of(region));
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
+        requireGroup(tileset, groupId);
+        AddTilesResponse response = addTiles(tilesetId, username, sourceImage, List.of(region));
         AddedTileResponse added = response.addedTiles().isEmpty() ? null : response.addedTiles().get(0);
         if (added == null) return toTilesetResponse(tileset);
         String slot = added.col() + "," + added.row();
@@ -342,6 +344,7 @@ public class TilesetService {
     @Transactional
     public TilesetResponse removeTileFromTilesetGroup(Long tilesetId, String groupId, int col, int row, String username) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
+        requireTileInGroup(tileset, groupId, col + "," + row);
         List<String> freed = clearTile(tileset, col, row);
         List<Map<String, Object>> groups = new ArrayList<>(tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups());
         tileset.setEditorGroups(groups.stream().map(group -> groupId.equals(String.valueOf(group.get("id")))
@@ -366,9 +369,8 @@ public class TilesetService {
         Map<String, Object> sourceMeta = sourceTileMap.get(sourceSlot) instanceof Map<?, ?> rawMeta
                 ? new LinkedHashMap<>((Map<String, Object>) rawMeta)
                 : new LinkedHashMap<>();
-        if (!sourceTileMap.containsKey(sourceSlot)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Source tile does not exist.");
-        }
+        requireTileInGroup(sourceTileset, sourceGroupId, sourceSlot);
+        requireGroup(targetTileset, request.targetGroupId());
         if (sourceTileset.getId().equals(targetTileset.getId()) && !Boolean.TRUE.equals(request.duplicate())) {
             return moveBetweenGroups(sourceTileset, sourceGroupId, request.targetGroupId(), sourceSlot);
         }
@@ -436,6 +438,25 @@ public class TilesetService {
         }
 
         return toTilesetResponse(tilesetRepository.save(targetTileset));
+    }
+
+    private static Map<String, Object> requireGroup(TilesetEntity tileset, String groupId) {
+        List<Map<String, Object>> groups = tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups();
+        return groups.stream()
+                .filter(group -> groupId.equals(String.valueOf(group.get("id"))))
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException(
+                        "The tile group no longer exists in tileset \"%s\".".formatted(tileset.getName())));
+    }
+
+    private static void requireTileInGroup(TilesetEntity tileset, String groupId, String slot) {
+        if (tileset.getTileMap() == null || !tileset.getTileMap().containsKey(slot)) {
+            throw new NotFoundException("The tile no longer exists in tileset \"%s\".".formatted(tileset.getName()));
+        }
+        Map<String, Object> group = requireGroup(tileset, groupId);
+        if (!(group.get("tiles") instanceof List<?> tiles) || !tiles.contains(slot)) {
+            throw new NotFoundException("The tile no longer belongs to the group \"%s\".".formatted(group.get("name")));
+        }
     }
 
     /** The tile keeps its slot, so that its pixels and the map cells that use it stay valid. */
