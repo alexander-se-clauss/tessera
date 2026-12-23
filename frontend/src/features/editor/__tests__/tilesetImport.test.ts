@@ -305,7 +305,7 @@ describe('groups', () => {
     expect(changes()).toEqual([])
   })
 
-  it('TESS-140: loses an empty group when the tileset is opened again', async () => {
+  it('keeps an empty group selectable across reopen and save', async () => {
     const { api, dialog, savedGroups } = await openImport()
     await dialog.click('New group')
     await dialog.type('New group', 'Lake')
@@ -314,10 +314,11 @@ describe('groups', () => {
     expect(storedGroups()).toEqual(['Ground', 'Walls', 'Objects', 'Lake'])
 
     await reopen({ dialog })
-    expect(await dialog.options('Target group')).toEqual(['Choose group', 'Ground', 'Walls', 'Objects'])
+    expect(await dialog.options('Target group')).toEqual(['Choose group', 'Ground', 'Walls', 'Objects', 'Lake'])
+    await dialog.choose('Target group', 'Lake')
     await dialog.type('H', '2')
-    expect(savedGroups()).toHaveLength(3)
-    expect(storedGroups()).toEqual(['Ground', 'Walls', 'Objects'])
+    expect(savedGroups()).toHaveLength(4)
+    expect(storedGroups()).toEqual(['Ground', 'Walls', 'Objects', 'Lake'])
   })
 
   it('saves all groups when a group is enlarged', async () => {
@@ -345,12 +346,12 @@ describe('groups', () => {
     expect(savedGroups()).toEqual(['Ground floor 1x2: 0,0>0,0 1,0>0,1'])
   })
 
-  it('TESS-141: loses tiles when a group gets too small for them', async () => {
+  it('keeps both tiles after shrinking and reopening', async () => {
     const { dialog, savedGroups } = await openImport()
     await dialog.type('W', '1')
-    expect(savedGroups()[0]).toBe('Ground floor 1x1: 0,0>0,0')
-    await dialog.type('W', '2')
-    expect(dialog.layout()).toEqual(['0,0 | -'])
+    expect(savedGroups()[0]).toBe('Ground floor 1x2: 0,0>0,0 1,0>0,1')
+    await reopen({ dialog })
+    expect(dialog.layout()).toEqual(['0,0', '1,0'])
   })
 
   it.each([
@@ -512,7 +513,7 @@ describe('tiles of a group', () => {
     expect(dialog.layout()).toEqual(['0,0 | 1,0'])
   })
 
-  it('TESS-142: loses the settings of a tile when a tile before it is moved to another tileset', async () => {
+  it('keeps the settings of a tile when a tile before it is moved to another tileset', async () => {
     const { api, dialog } = await openImport({
       outdoorGroups: [
         makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '1,0']),
@@ -529,7 +530,7 @@ describe('tiles of a group', () => {
     await reopen({ dialog })
     await dialog.choose('Target group', 'Walls')
     expect(dialog.layout()).toEqual(['2,0'])
-    expect(dialog.hasSettings([0, 0])).toBe(false)
+    expect(dialog.hasSettings([0, 0])).toBe(true)
     expect(api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.groups[1].metadata!.tileOverrides).toEqual({ 3: { solid: false } })
   })
 })
