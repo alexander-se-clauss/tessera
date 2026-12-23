@@ -15,6 +15,7 @@ function setup(authToken: string | null = 'token') {
     load: (id: number) => loader.loadMap(id),
     eventsFor: (id: number) => loader.eventsFor(id),
     neighbor: (direction: 'east' | 'west') => loader.resolveNeighborId(loader.initialMap, direction),
+    cancel: () => loader.cancel(),
     collect: (id: number, item: string) => loader.markCollected(id, item),
   }
 }
@@ -65,7 +66,7 @@ it('loads map then events with auth, filters collected ids by map and caches res
   expect(eventsFor(2)).toEqual(events)
   expect(eventsFor(2)?.[0]).not.toBe(events[0])
   expect(await load(2)).toBe(loaded)
-  const options = { headers: { Authorization: 'Bearer token' } }
+  const options = { headers: { Authorization: 'Bearer token' }, signal: expect.any(AbortSignal) }
   expect(request.mock.calls).toEqual([['/api/maps/2', options], ['/api/maps/2/events', options]])
 })
 
@@ -78,7 +79,7 @@ it('retries missing maps and caches empty events after HTTP failure without auth
   expect(await load(2)).toBe(map)
   expect(eventsFor(2)).toEqual([])
   expect(request).toHaveBeenCalledTimes(3)
-  expect(request).toHaveBeenCalledWith('/api/maps/2', { headers: undefined })
+  expect(request).toHaveBeenCalledWith('/api/maps/2', { headers: undefined, signal: expect.any(AbortSignal) })
 })
 
 it('propagates rejected requests and retries the map when events reject', async () => {
@@ -92,4 +93,16 @@ it('propagates rejected requests and retries the map when events reject', async 
   request.mockResolvedValueOnce({ ok: false })
   expect(await load(2)).toBeNull()
   expect(request.mock.calls.at(-1)?.[0]).toBe('/api/maps/2')
+})
+
+it('cancels running requests and sends no new ones', async () => {
+  const { request, neighbor, load, cancel } = setup()
+  request.mockImplementation((_url: string, { signal }: RequestInit) => new Promise((_resolve, reject) => {
+    signal!.addEventListener('abort', () => reject(signal!.reason))
+  }))
+  const pending = [neighbor('east'), load(2)]
+  cancel()
+  for (const result of await Promise.allSettled(pending)) expect(result).toMatchObject({ status: 'rejected', reason: { name: 'AbortError' } })
+  await expect(load(3)).rejects.toMatchObject({ name: 'AbortError' })
+  expect(request).toHaveBeenCalledTimes(2)
 })
