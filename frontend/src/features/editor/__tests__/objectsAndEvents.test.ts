@@ -78,7 +78,7 @@ describe('Objects tab', () => {
     expect(objects.filter((object) => object.x === 1 && object.y === 2)).toHaveLength(1)
   })
 
-  it('TESS-62: places the object on another map when the map is switched before its type is created', async () => {
+  it('TESS-52: does not place the object on another map when the map is switched before its type is created', async () => {
     const app = await openTab('Objects', { api: (api) => api.when('POST /api/projects/1/object-types', { delay: 500 }) })
     await app.editor.selectTile(TILE_WITHOUT_OBJECT_TYPE)
     await app.editor.click([1, 2])
@@ -86,7 +86,7 @@ describe('Objects tab', () => {
     await app.editor.wait(5000)
 
     expect(describeObjects(app.api.storedMap(VILLAGE_ID).objects)).toEqual(VILLAGE_OBJECTS)
-    expect(app.api.storedMap(FOREST_ID).objects).toEqual([expect.objectContaining({ x: 1, y: 2 })])
+    expect(app.api.storedMap(FOREST_ID).objects).toEqual([])
   })
 
   it.each(['Brush', 'Select'] as const)('selects an existing object with the %s tool', async (tool) => {

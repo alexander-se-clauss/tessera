@@ -455,7 +455,7 @@ export function useMapPainter({
         )),
       }
     })
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [setDraftMap])
 
   const handleUpdateEventProperties = async (event: MapEvent, properties: Record<string, unknown>, objectTypeId?: string | null) => {
     if (!activeMapId) return

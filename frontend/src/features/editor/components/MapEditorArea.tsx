@@ -1,17 +1,23 @@
-import { Box, Typography } from '@mui/material'
+import { Box, Button, Typography } from '@mui/material'
 import type { GameMap, SelectedArea } from '../model/types'
 import { findObjectAtCell, normalizeSelectedArea } from '../model/utils'
 import { findLinkedObjectIds } from '../model/linkedObjects'
 import { findNeighborMaps } from '../model/mapNeighbors'
+import type { MapLoadState } from '../hooks/useMapAutosave'
+import { dialogPrimaryButtonSx } from './dialogButtonStyles'
 import { MapCell, type MapCellInputs } from './MapCell'
 import { NeighborMapPreview, NEIGHBOR_PREVIEW_TILES } from './NeighborMapPreview'
 import { MAP_CELL_DISPLAY_SIZE as MAP_CELL_SIZE } from '../model/mapConstants'
 import { rectangleCanvasPatternSx } from '../theme/canvasPattern'
 
 const NEIGHBOR_PREVIEW_GAP = 16
+const titleSx = { fontSize: 14, fontWeight: 600, color: 'text.primary', mb: 0.75 }
 
 type MapEditorAreaProps = MapCellInputs & {
   activeMap: GameMap | null
+  /** Why there is no `activeMap` although one is selected. */
+  loadState: MapLoadState | null
+  onRetryLoad: () => void
   maps: GameMap[]
   selectedArea: SelectedArea | null
   onCellContextMenu: (mouseX: number, mouseY: number, cellX: number, cellY: number) => void
@@ -19,7 +25,7 @@ type MapEditorAreaProps = MapCellInputs & {
 }
 
 export function MapEditorArea({
-  activeMap, maps, selectedArea, onCellContextMenu, onSelectMap, ...cellInputs
+  activeMap, loadState, onRetryLoad, maps, selectedArea, onCellContextMenu, onSelectMap, ...cellInputs
 }: MapEditorAreaProps) {
   const { activeTab, tilesets, hoveredCell, objectTypes, selectedObjectId } = cellInputs
   if (!activeMap) {
@@ -27,33 +33,33 @@ export function MapEditorArea({
       <Box
         sx={{
           flex: 1,
-          overflow: 'hidden',
+          minHeight: 0,
+          ...rectangleCanvasPatternSx,
           display: 'flex',
-          flexDirection: 'column',
-          borderRadius: 0,
+          alignItems: 'center',
+          justifyContent: 'center',
+          px: 3,
+          textAlign: 'center',
         }}
       >
-        <Box
-          sx={{
-            flex: 1,
-            minHeight: 0,
-            ...rectangleCanvasPatternSx,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            px: 3,
-            textAlign: 'center',
-          }}
-        >
-          <Box>
-            <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.primary', mb: 0.75 }}>
-              Select or create a map
+        {loadState === 'loading' ? (
+          <Typography role="status" sx={{ fontSize: 14, color: 'text.secondary' }}>Loading map…</Typography>
+        ) : loadState === 'failed' ? (
+          <Box role="alert">
+            <Typography sx={titleSx}>Could not load the map</Typography>
+            <Typography sx={{ fontSize: 12, color: 'text.secondary', mb: 2 }}>
+              Check your connection and try again, or select another map.
             </Typography>
+            <Button variant="contained" onClick={onRetryLoad} sx={dialogPrimaryButtonSx}>Try again</Button>
+          </Box>
+        ) : (
+          <Box>
+            <Typography sx={titleSx}>Select or create a map</Typography>
             <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
               The editor canvas will appear here once a map is loaded.
             </Typography>
           </Box>
-        </Box>
+        )}
       </Box>
     )
   }

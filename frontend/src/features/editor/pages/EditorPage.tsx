@@ -68,7 +68,7 @@ export function EditorPage() {
   const { data: tilesets = [] } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: mapGroups = [] as MapGroup[] } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
-  const { draftMap, setDraftMap, flushDraft, renameMap } = useMapAutosave(activeMapId)
+  const { draftMap, loadState, retryLoad, setDraftMap, flushDraft, renameMap } = useMapAutosave(activeMapId)
   const { data: events = [] } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null
@@ -199,6 +199,8 @@ export function EditorPage() {
           maps={maps}
           mapGroups={mapGroups as MapGroup[]}
           activeMap={draftMap}
+          mapLoadState={loadState}
+          onRetryLoadMap={() => void retryLoad()}
           activeGroup={activeGroup}
           tilesets={environmentTilesets}
           activeTileset={activeTileset}
