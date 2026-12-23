@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   useMoveTileToTilesetGroupMutation,
   useUpdateTilesetGroupsMutation,
@@ -55,16 +55,18 @@ export function useTilesetImport({
   const [gridH, setGridH] = useState(16)
   const [selectedDestinationTilesetId, setSelectedDestinationTilesetId] = useState<number | ''>('')
   const [syntheticTiles, setSyntheticTiles] = useState<ExtractedTile[]>([])
-  const imageUrlRef = useRef('')
-
-  useEffect(() => {
-    imageUrlRef.current = imageUrl
-  }, [imageUrl])
+  const selectFile = (next: File | null) => {
+    if (next === file) return
+    setOrganizeSelectedTileIds([])
+    setImageUrl('')
+    setImageSize({ width: 0, height: 0 })
+    setError(null)
+    setFile(next)
+  }
 
   const resetDialog = useCallback(() => {
     setStep(0)
     setFile(null)
-    if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current)
     setImageUrl('')
     setImageSize({ width: 0, height: 0 })
     setApprovedTileIds([])
@@ -85,28 +87,20 @@ export function useTilesetImport({
   }, [open, resetDialog])
 
   useEffect(() => {
-    if (!open) return
-    if (!file) {
-      if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current)
-      setImageUrl('')
-      setImageSize({ width: 0, height: 0 })
-      return
-    }
-
-    let cancelled = false
+    if (!open || !file) return
     const objectUrl = URL.createObjectURL(file)
     const image = new Image()
     image.onload = () => {
-      if (cancelled) { URL.revokeObjectURL(objectUrl); return }
-      if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current)
       setImageSize({ width: image.naturalWidth, height: image.naturalHeight })
       setImageUrl(objectUrl)
     }
-    image.onerror = () => {
-      if (!cancelled) { URL.revokeObjectURL(objectUrl); setError('Failed to load image. Make sure it is a valid PNG.') }
-    }
+    image.onerror = () => setError('Failed to load image. Make sure it is a valid PNG.')
     image.src = objectUrl
-    return () => { cancelled = true }
+    return () => {
+      image.onload = null
+      image.onerror = null
+      URL.revokeObjectURL(objectUrl)
+    }
   }, [file, open])
 
   const allTiles = useMemo(() => syntheticTiles, [syntheticTiles])
@@ -176,6 +170,7 @@ export function useTilesetImport({
     setError,
   })
   const sourceRegionTiles = useSourceRegionTiles({
+    imageUrl,
     setSyntheticTiles,
     setApprovedTileIds,
     setOrganizeSelectedTileIds,
@@ -335,7 +330,7 @@ export function useTilesetImport({
     error,
     handleUpload,
     file,
-    setFile,
+    setFile: selectFile,
     imageUrl,
     imageSize,
     selectedDestinationTilesetId,

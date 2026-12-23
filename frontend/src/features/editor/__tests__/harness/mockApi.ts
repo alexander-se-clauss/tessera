@@ -238,8 +238,11 @@ export function createMockApi(data: EditorData) {
     }
   }
 
+  const sourceImages: Blob[] = []
   async function mockFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const form = init?.body instanceof FormData ? init.body : null
+    const sourceImage = form?.get('sourceImage')
+    if (sourceImage instanceof Blob) sourceImages.push(sourceImage)
     const request = new Request(input, form ? { ...init, body: null } : init)
     const method = request.method
     const path = new URL(request.url).pathname
@@ -266,6 +269,7 @@ export function createMockApi(data: EditorData) {
     calls,
     unhandled,
     fetch: mockFetch,
+    sourceImages,
     /** Sets the delay (ms) or an error status for one route, e.g. `when('PUT /api/maps/1', { status: 500 })`. */
     when: (route: string, rule: ApiRule) => { rules.set(route, rule) },
     /** Bodies of all requests to one route, oldest first. */
