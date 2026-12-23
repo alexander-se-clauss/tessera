@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { makePng } from './harness/canvasStub'
 import { makeTileGroup } from './harness/fixtures'
@@ -250,13 +251,34 @@ describe('assigning regions', () => {
     expect(dialog.layout()).toEqual(['0,0 | 1,0', '4,0 | -'])
   })
 
-  it('TESS-146: cuts a region selected on the previous image out of the new one', async () => {
-    const { api, dialog } = await openWithImage()
+  it('discards the previous selection until a different-sized replacement loads', async () => {
+    const { api, dialog, canvas, editor } = await openWithImage()
     await dialog.clickSource([16, 0])
-    await dialog.chooseFile(makePng('other.png'))
-    expect(dialog.selectedRegions()).toEqual(['16,0 16x16'])
+    canvas.hold('blob:larger.png')
+    const replacement = makePng('larger.png')
+    await dialog.chooseFile(replacement)
+    expect(dialog.hasText('Assign selected')).toBe(false)
+    expect(api.requests(ASSIGN)).toEqual([])
+    await act(async () => canvas.release('blob:larger.png'))
+    await editor.wait(1)
+    expect(dialog.selectedRegions()).toEqual([])
+    expect(dialog.isEnabled('Assign selected')).toBe(false)
+    await dialog.clickSource([0, 48])
     await dialog.click('Assign selected')
-    expect(api.requests(ASSIGN)).toMatchObject([{ sourceImage: 'other.png', tile: { sourceX: 16, sourceY: 0 } }])
+    expect(api.requests(ASSIGN)).toMatchObject([{ sourceImage: 'larger.png', tile: { sourceX: 0, sourceY: 48 } }])
+    expect(await api.sourceImages[0].arrayBuffer()).toEqual(await replacement.arrayBuffer())
+  })
+
+  it('keeps assignment unavailable after a broken replacement and recovers on a valid PNG', async () => {
+    const { api, dialog } = await openWithImage({ damaged: ['blob:broken.png'] })
+    await dialog.clickSource([16, 0])
+    await dialog.chooseFile(makePng('broken.png'))
+    expect(dialog.error()).toBe('Failed to load image. Make sure it is a valid PNG.')
+    expect(dialog.hasText('Assign selected')).toBe(false)
+    await dialog.chooseFile(makePng('other.png'))
+    expect(dialog.error()).toBeNull()
+    expect(dialog.selectedRegions()).toEqual([])
+    expect(api.requests(ASSIGN)).toEqual([])
   })
 })
 

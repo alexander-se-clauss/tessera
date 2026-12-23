@@ -340,19 +340,24 @@ class TilesetServiceTest {
     }
 
     @Test
-    void moveWithinOneTilesetRemovesTheOldCollisionSettings() {
+    void moveWithinOneTilesetCleansOnlyTheSourceReference() {
         create();
-        service.addTiles(1L, "owner", png, List.of(red, red));
+        service.addTiles(1L, "owner", png, List.of(red));
+        var refs = List.of(Map.of("tileId", 1, "x", 0, "y", 0));
+        var metadata = Map.of("tileOverrides", Map.of("1", Map.of("solid", true)));
+        Map<String, Object> shared = Map.of("id", "shared", "tiles", List.of("0,0"),
+                "tileRefs", refs, "metadata", metadata);
         service.updateTilesetGroups(1L, "owner", List.of(
-                Map.of("id", "objects", "tiles", List.of("0,0", "1,0"),
-                        "tileRefs", List.of(Map.of("tileId", 1), Map.of("tileId", 2)),
-                        "metadata", Map.of("tileOverrides", Map.of("1", Map.of("solid", true), "2", Map.of("solid", false)))),
-                Map.of("id", "other", "tiles", List.of())));
-        var groups = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(1L, "other", false)).groups();
-        assertThat(groups.getFirst()).containsEntry("tiles", List.of("1,0"))
-                .containsEntry("tileRefs", List.of(Map.of("tileId", 2)))
-                .containsEntry("metadata", Map.of("tileOverrides", Map.of("2", Map.of("solid", false))));
-        assertThat(groups.getLast()).containsEntry("tiles", List.of("0,0"));
+                Map.of("id", "objects", "tiles", List.of("0,0"), "tileRefs", refs, "metadata", metadata),
+                Map.of("id", "target", "tiles", List.of()), shared));
+
+        var moved = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(1L, "target", false));
+
+        assertThat(moved.groups().getFirst()).containsEntry("tiles", List.of())
+                .containsEntry("tileRefs", List.of())
+                .containsEntry("metadata", Map.of("tileOverrides", Map.of()));
+        assertThat(moved.groups().get(1)).containsEntry("tiles", List.of("0,0"));
+        assertThat(moved.groups().getLast()).isEqualTo(shared);
     }
 
     @Test
