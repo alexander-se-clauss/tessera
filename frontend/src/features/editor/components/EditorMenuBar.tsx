@@ -25,7 +25,6 @@ type EditorMenuBarProps = {
   onOpenImportSprite: () => void
   onEditExistingSprite: () => void
   onOpenPlayerConfig: () => void
-  onGoToPlayerSprite: () => void
 }
 
 const menuItemTriggerSx = {
@@ -108,7 +107,6 @@ export function EditorMenuBar(props: EditorMenuBarProps) {
     onOpenImportSprite,
     onEditExistingSprite,
     onOpenPlayerConfig,
-    onGoToPlayerSprite,
   } = props
 
   const [projectAnchor, setProjectAnchor] = useState<null | HTMLElement>(null)
@@ -197,10 +195,6 @@ export function EditorMenuBar(props: EditorMenuBarProps) {
       >
         <MenuItem dense onClick={() => { setPlayerAnchor(null); onOpenPlayerConfig() }}>
           Configure player…
-        </MenuItem>
-        <Box component="li" sx={{ borderTop: '1px solid', borderColor: 'divider', my: 0.5, listStyle: 'none' }} />
-        <MenuItem dense onClick={() => { setPlayerAnchor(null); onGoToPlayerSprite() }}>
-          Go to player sprite…
         </MenuItem>
       </Menu>
     </Box>
