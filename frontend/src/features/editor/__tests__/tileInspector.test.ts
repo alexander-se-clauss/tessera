@@ -142,6 +142,21 @@ describe('collision', () => {
     expect(dialog.value('Preset')).toBe(preset)
   })
 
+  it.each([
+    ['smaller', [[true]]],
+    ['larger', Array.from({ length: 20 }, (_, y) => Array.from({ length: 20 }, (_, x) => x === y && (x === 0 || x === 18)))],
+  ])('reads a saved mask that is %s than 16x16, and spans the hitbox over separate parts', async (_name, collisionMask) => {
+    const { dialog, savedSettings } = await openTile({ tab: 'Collision', settings: { 1: { solid: true, collisionMask } } })
+    expect(dialog.value('Collision')).toBe('Custom')
+    expect([dialog.isMarked([0, 0]), dialog.isMarked([15, 15])]).toEqual([true, false])
+    await dialog.paintMask([14, 12])
+    expect(savedSettings('ground', 1)).toEqual({
+      solid: true,
+      collisionMask: maskWith((x, y) => (x === 0 && y === 0) || (x === 14 && y === 12)),
+      hitbox: { offsetX: 0, offsetY: 0, width: 15, height: 13 },
+    })
+  })
+
   it('clears the mask with the preset "Custom"', async () => {
     const { dialog, savedSettings } = await openTile({ tab: 'Collision' })
     await dialog.choose('Collision', 'Custom')
