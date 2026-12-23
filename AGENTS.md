@@ -22,6 +22,7 @@ Tessera is a browser-based 2D tile game editor with a built-in canvas game engin
 | `frontend/src/features/editor/assets`, `sprites` | Tileset and sprite import |
 | `frontend/src/features/editor/preview/engine` | The game engine |
 | `scripts/reset_editor_data.sh` | Deletes ALL local projects and imported assets. Run it only when explicitly asked. |
+| `scripts/snapshot.sh` | Saves and restores the local database and `data/assets` as named snapshots. `restore` replaces ALL current local data. Run it only when explicitly asked. |
 
 ## Run locally
 
