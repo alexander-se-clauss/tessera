@@ -393,23 +393,18 @@ function normalizeProperties(object: MapObject, objectType: ObjectType): ObjectI
   // The preview starts with the current state, so it must not differ from the initial state shown here.
   const startsWithInitialState = isStateful && stateIdOf(initialStateId) && (saved.currentState == null || stateIdOf(saved.currentState))
   return {
+    // Keeps properties without a control, such as the legacy fields "firesTriggerId" and "respondsToTriggerId".
+    ...saved,
     objectTypeId: objectType.id,
     currentState: startsWithInitialState
       ? initialStateId
       : saved.currentState ?? (isStateful ? (initialStateId ?? null) : (objectType.config.defaultState ?? null)),
-    visible: object.properties.visible ?? null,
-    states: object.properties.states,
-    initialState: object.properties.initialState,
-    trigger: object.properties.trigger,
-    persistence: object.properties.persistence,
-    movement: object.properties.movement ?? null,
-    interaction: object.properties.interaction ?? null,
-    solidOverride: object.properties.solidOverride ?? null,
-    pushDirections: object.properties.pushDirections,
-    emitter: object.properties.emitter,
-    listener: object.properties.listener,
+    visible: saved.visible ?? null,
+    movement: saved.movement ?? null,
+    interaction: saved.interaction ?? null,
+    solidOverride: saved.solidOverride ?? null,
     initialStateId,
-    resetBehavior: object.properties.resetBehavior ?? 'never',
+    resetBehavior: saved.resetBehavior ?? 'never',
   }
 }
 

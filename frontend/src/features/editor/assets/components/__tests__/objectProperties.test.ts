@@ -58,3 +58,30 @@ describe('TESS-153: initial state', () => {
     expect(inspector.updated()).toMatchObject({ initialStateId: 'open', currentState: 'broken' })
   })
 })
+
+describe('TESS-154: properties without a control', () => {
+  const legacy = { firesTriggerId: 'bell', respondsToTriggerId: 'gate', dialogue: 'Hello' } as Partial<ObjectInstanceProperties>
+
+  it('are kept when the collision, the state and the movement change', async () => {
+    const inspector = await renderObjectInspector({ config: STATEFUL, properties: legacy })
+    await inspector.click('Collision', 'Solid')
+    expect(inspector.updated()).toMatchObject({ ...legacy, solidOverride: true })
+    await inspector.choose('State', 'Initial state', 'Open')
+    expect(inspector.updated()).toMatchObject({ ...legacy, initialStateId: 'open' })
+    await inspector.choose('Movement', 'Pattern', 'Patrol')
+    expect(inspector.updated()).toMatchObject(legacy)
+  })
+
+  it('do not bring back a removed emitter or listener', async () => {
+    const inspector = await renderObjectInspector({
+      config: STATEFUL,
+      properties: { ...legacy, emitter: { triggerId: 'a', condition: 'on_touched' }, listener: { triggerId: 'b' } },
+    })
+    await inspector.toggle('Emits trigger')
+    await inspector.toggle('Listens for trigger')
+    await inspector.click('Collision', 'Solid')
+    expect(inspector.updated()).not.toHaveProperty('emitter')
+    expect(inspector.updated()).not.toHaveProperty('listener')
+    expect(inspector.updated()).toMatchObject(legacy)
+  })
+})
