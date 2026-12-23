@@ -170,7 +170,7 @@ public final class EditorDtos {
             @Max(value = 256, message = "Tile height must be at most 256.")
             Integer tileHeight,
             List<@Valid LayerRequest> layers,
-            List<MapObjectRequest> objects,
+            List<@Valid MapObjectRequest> objects,
             Long mapGroupId
     ) {
     }
@@ -193,7 +193,7 @@ public final class EditorDtos {
             int tileHeight,
             @NotNull(message = "Map layers are required.")
             List<@Valid LayerRequest> layers,
-            List<MapObjectRequest> objects,
+            List<@Valid MapObjectRequest> objects,
             @Valid
             SpawnPointRequest spawnPoint
     ) {
