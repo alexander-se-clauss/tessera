@@ -30,7 +30,7 @@ class TilesetServiceTest {
     private final TilesetRequest defaults = new TilesetRequest(" Sheet ", null, null, null,
             null, null, null, null, null, null, null);
     private final TileRegionRequest red = region(0);
-    private EditorService service;
+    private TilesetService service;
     private TilesetImageStorage storage;
     private MockMultipartFile png;
     private long nextId;
@@ -41,8 +41,8 @@ class TilesetServiceTest {
         var properties = new AssetStorageProperties();
         properties.setBasePath(root.toString());
         storage = new TilesetImageStorage(new AssetStorageConfig(properties));
-        service = new EditorService(repository, mock(TilesetTileRepository.class),
-                mock(TileGroupRepository.class), mock(MapEventRepository.class), mock(ObjectTypeRepository.class),
+        service = new TilesetService(repository, mock(TilesetTileRepository.class),
+                mock(TileGroupRepository.class),
                 access, storage);
         var project = new ProjectEntity();
         ReflectionTestUtils.setField(project, "id", 7L);

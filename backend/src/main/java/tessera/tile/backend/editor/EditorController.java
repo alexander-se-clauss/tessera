@@ -55,6 +55,7 @@ public class EditorController {
     private final MapService mapService;
     private final MapGroupService mapGroupService;
     private final EditorService editorService;
+    private final TilesetService tilesetService;
     private final AssetImportService assetImportService;
 
     public EditorController(
@@ -62,12 +63,14 @@ public class EditorController {
             MapService mapService,
             MapGroupService mapGroupService,
             EditorService editorService,
+            TilesetService tilesetService,
             AssetImportService assetImportService
     ) {
         this.projectService = projectService;
         this.mapService = mapService;
         this.mapGroupService = mapGroupService;
         this.editorService = editorService;
+        this.tilesetService = tilesetService;
         this.assetImportService = assetImportService;
     }
 
@@ -182,31 +185,31 @@ public class EditorController {
 
     @GetMapping("/projects/{projectId}/tilesets")
     public List<TilesetResponse> listTilesets(@PathVariable Long projectId, Principal principal) {
-        return editorService.listTilesets(projectId, principal.getName());
+        return tilesetService.listTilesets(projectId, principal.getName());
     }
 
     @PostMapping("/projects/{projectId}/tilesets")
     @ResponseStatus(HttpStatus.CREATED)
     public TilesetResponse createTileset(
             @PathVariable Long projectId, Principal principal, @Valid @RequestBody TilesetRequest request) {
-        return editorService.createTileset(projectId, principal.getName(), request);
+        return tilesetService.createTileset(projectId, principal.getName(), request);
     }
 
     @GetMapping("/tilesets/{tilesetId}")
     public TilesetResponse getTileset(@PathVariable Long tilesetId, Principal principal) {
-        return editorService.getTileset(tilesetId, principal.getName());
+        return tilesetService.getTileset(tilesetId, principal.getName());
     }
 
     @PutMapping("/tilesets/{tilesetId}")
     public TilesetResponse updateTileset(
             @PathVariable Long tilesetId, Principal principal, @Valid @RequestBody TilesetRequest request) {
-        return editorService.updateTileset(tilesetId, principal.getName(), request);
+        return tilesetService.updateTileset(tilesetId, principal.getName(), request);
     }
 
     @DeleteMapping("/tilesets/{tilesetId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteTileset(@PathVariable Long tilesetId, Principal principal) {
-        editorService.deleteTileset(tilesetId, principal.getName());
+        tilesetService.deleteTileset(tilesetId, principal.getName());
     }
 
     @PostMapping(value = "/tilesets/{tilesetId}/tiles", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -216,12 +219,12 @@ public class EditorController {
             @RequestParam("sourceImage") MultipartFile sourceImage,
             @RequestParam("tiles") String tiles
     ) throws JsonProcessingException {
-        return editorService.addTiles(tilesetId, principal.getName(), sourceImage, OBJECT_MAPPER.readValue(tiles, TILE_REGION_LIST));
+        return tilesetService.addTiles(tilesetId, principal.getName(), sourceImage, OBJECT_MAPPER.readValue(tiles, TILE_REGION_LIST));
     }
 
     @DeleteMapping("/tilesets/{tilesetId}/tiles/{col}/{row}")
     public TilesetResponse removeTile(@PathVariable Long tilesetId, @PathVariable int col, @PathVariable int row, Principal principal) {
-        return editorService.removeTile(tilesetId, col, row, principal.getName());
+        return tilesetService.removeTile(tilesetId, col, row, principal.getName());
     }
 
     @PutMapping(value = "/tilesets/{tilesetId}/tiles/{col}/{row}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -233,28 +236,28 @@ public class EditorController {
             @RequestParam("sourceImage") MultipartFile sourceImage,
             @RequestParam("tile") String tile
     ) throws JsonProcessingException {
-        return editorService.restitchTile(tilesetId, col, row, principal.getName(), sourceImage, OBJECT_MAPPER.readValue(tile, TileRegionRequest.class));
+        return tilesetService.restitchTile(tilesetId, col, row, principal.getName(), sourceImage, OBJECT_MAPPER.readValue(tile, TileRegionRequest.class));
     }
 
     @PutMapping("/tilesets/{tilesetId}/groups")
     public TilesetResponse updateTilesetGroups(@PathVariable Long tilesetId, Principal principal, @RequestBody String body) throws JsonProcessingException {
-        return editorService.updateTilesetGroups(tilesetId, principal.getName(), OBJECT_MAPPER.readValue(body, GROUP_LIST));
+        return tilesetService.updateTilesetGroups(tilesetId, principal.getName(), OBJECT_MAPPER.readValue(body, GROUP_LIST));
     }
 
     @PostMapping("/tilesets/{tilesetId}/groups")
     @ResponseStatus(HttpStatus.CREATED)
     public TilesetResponse createTilesetGroup(@PathVariable Long tilesetId, Principal principal, @RequestBody TilesetGroupRequest request) {
-        return editorService.createTilesetGroup(tilesetId, principal.getName(), request);
+        return tilesetService.createTilesetGroup(tilesetId, principal.getName(), request);
     }
 
     @PutMapping("/tilesets/{tilesetId}/groups/{groupId}")
     public TilesetResponse updateTilesetGroup(@PathVariable Long tilesetId, @PathVariable String groupId, Principal principal, @RequestBody TilesetGroupRequest request) {
-        return editorService.updateTilesetGroup(tilesetId, groupId, principal.getName(), request);
+        return tilesetService.updateTilesetGroup(tilesetId, groupId, principal.getName(), request);
     }
 
     @DeleteMapping("/tilesets/{tilesetId}/groups/{groupId}")
     public TilesetResponse deleteTilesetGroup(@PathVariable Long tilesetId, @PathVariable String groupId, Principal principal) {
-        return editorService.deleteTilesetGroup(tilesetId, groupId, principal.getName());
+        return tilesetService.deleteTilesetGroup(tilesetId, groupId, principal.getName());
     }
 
     @PostMapping(value = "/tilesets/{tilesetId}/groups/{groupId}/tiles", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -265,12 +268,12 @@ public class EditorController {
             @RequestParam("sourceImage") MultipartFile sourceImage,
             @RequestParam("tile") String tile
     ) throws JsonProcessingException {
-        return editorService.assignTileToTilesetGroup(tilesetId, groupId, principal.getName(), sourceImage, OBJECT_MAPPER.readValue(tile, TileRegionRequest.class));
+        return tilesetService.assignTileToTilesetGroup(tilesetId, groupId, principal.getName(), sourceImage, OBJECT_MAPPER.readValue(tile, TileRegionRequest.class));
     }
 
     @DeleteMapping("/tilesets/{tilesetId}/groups/{groupId}/tiles/{col}/{row}")
     public TilesetResponse removeTileFromTilesetGroup(@PathVariable Long tilesetId, @PathVariable String groupId, @PathVariable int col, @PathVariable int row, Principal principal) {
-        return editorService.removeTileFromTilesetGroup(tilesetId, groupId, col, row, principal.getName());
+        return tilesetService.removeTileFromTilesetGroup(tilesetId, groupId, col, row, principal.getName());
     }
 
     @PostMapping("/tilesets/{tilesetId}/groups/{groupId}/tiles/{col}/{row}/move")
@@ -282,7 +285,7 @@ public class EditorController {
             Principal principal,
             @RequestBody MoveTileRequest request
     ) {
-        return editorService.moveTileToTilesetGroup(tilesetId, groupId, col, row, principal.getName(), request);
+        return tilesetService.moveTileToTilesetGroup(tilesetId, groupId, col, row, principal.getName(), request);
     }
 
     // ── Events ────────────────────────────────────────────────────────────────
