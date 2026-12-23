@@ -28,7 +28,8 @@ class MapServiceTest {
     private final GameMapRepository maps = mock();
     private final MapGroupRepository groups = mock();
     private final EditorAccessService access = mock();
-    private final MapService service = new MapService(maps, groups, access);
+    private final MapEventRepository events = mock();
+    private final MapService service = new MapService(maps, groups, events, access);
     private final ProjectEntity project = project(1L);
     private final GameMapEntity map = new GameMapEntity();
 
@@ -186,12 +187,39 @@ class MapServiceTest {
                 "Spawn point (%d, %d) is out of bounds for map size 4x3.".formatted(x, y));
     }
 
-    /** TESS-66: the project entry point is not checked when its map shrinks. */
     @Test
-    void shrinkingAMapKeepsAnEntryPointOutsideOfIt() {
+    void rejectsShrinkingPastTheEntryPoint() {
+        project.setEntryPoint(new EntryPointData(7L, 4, 2));
+        reject(update(layers(), null, null), "Entry point coordinates are outside the map bounds.");
+    }
+
+    @Test
+    void rejectsShrinkingPastAnEvent() {
+        var event = new MapEventEntity();
+        event.setY(3);
+        when(events.findByMapIdOrderByUpdatedAtDesc(7L)).thenReturn(List.of(event));
+        reject(update(layers(), null, null), "Event coordinates are outside the map bounds.");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"7,3,2", "8,19,15"})
+    void allowsAnEntryInsideOrOnAnotherMapAndAnEventOnTheEdge(long id, int x, int y) {
+        project.setEntryPoint(new EntryPointData(id, x, y));
+        var event = new MapEventEntity();
+        event.setX(3);
+        event.setY(2);
+        when(events.findByMapIdOrderByUpdatedAtDesc(7L)).thenReturn(List.of(event));
+        service.updateMap(7L, "alex", update(layers(), null, null));
+        verify(maps).save(map);
+    }
+
+    @Test
+    void unchangedSizeSkipsExistingReferences() {
+        map.setWidth(4);
+        map.setHeight(3);
         project.setEntryPoint(new EntryPointData(7L, 19, 15));
         service.updateMap(7L, "alex", update(layers(), null, null));
-        assertThat(project.getEntryPoint()).isEqualTo(new EntryPointData(7L, 19, 15));
+        verifyNoInteractions(events);
     }
 
     // ── Layers ──────────────────────────────────────────────────────────────

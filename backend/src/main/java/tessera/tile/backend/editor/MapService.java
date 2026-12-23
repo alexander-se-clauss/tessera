@@ -29,15 +29,18 @@ public class MapService {
 
     private final GameMapRepository gameMapRepository;
     private final MapGroupRepository mapGroupRepository;
+    private final MapEventRepository events;
     private final EditorAccessService editorAccessService;
 
     public MapService(
             GameMapRepository gameMapRepository,
             MapGroupRepository mapGroupRepository,
+            MapEventRepository events,
             EditorAccessService editorAccessService
     ) {
         this.gameMapRepository = gameMapRepository;
         this.mapGroupRepository = mapGroupRepository;
+        this.events = events;
         this.editorAccessService = editorAccessService;
     }
 
@@ -80,6 +83,15 @@ public class MapService {
     @Transactional
     public MapResponse updateMap(Long mapId, String username, MapUpdateRequest request) {
         GameMapEntity map = editorAccessService.requireOwnedMap(mapId, username);
+        if (map.getWidth() != request.width() || map.getHeight() != request.height()) {
+            var entry = map.getProject().getEntryPoint();
+            if (entry != null && mapId.equals(entry.mapId())) {
+                validateCoordinates(entry.x(), entry.y(), request.width(), request.height(), "Entry point");
+            }
+            for (var event : events.findByMapIdOrderByUpdatedAtDesc(mapId)) {
+                validateCoordinates(event.getX(), event.getY(), request.width(), request.height(), "Event");
+            }
+        }
         map.setName(normalizeName(request.name()));
         map.setWidth(request.width());
         map.setHeight(request.height());
