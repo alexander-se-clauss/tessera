@@ -9,5 +9,7 @@ public interface ObjectTypeRepository extends JpaRepository<ObjectTypeEntity, UU
 
     List<ObjectTypeEntity> findByProjectIdOrderByCreatedAtAsc(Long projectId);
 
+    List<ObjectTypeEntity> findByTilesetIdOrderByCreatedAtAsc(Long tilesetId);
+
     void deleteByTilesetId(Long tilesetId);
 }

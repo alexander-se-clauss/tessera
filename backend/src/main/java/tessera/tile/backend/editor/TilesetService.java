@@ -40,6 +40,8 @@ public class TilesetService {
     private final EditorAccessService editorAccessService;
     private final TilesetImageStorage tilesetImageStorage;
     private final AssetAccessService assetAccessService;
+    private final ObjectTypeRepository objectTypeRepository;
+    private final ObjectTypeUsage objectTypeUsage;
 
     public TilesetService(
             TilesetRepository tilesetRepository,
@@ -47,7 +49,9 @@ public class TilesetService {
             TileGroupRepository tileGroupRepository,
             EditorAccessService editorAccessService,
             TilesetImageStorage tilesetImageStorage,
-            AssetAccessService assetAccessService
+            AssetAccessService assetAccessService,
+            ObjectTypeRepository objectTypeRepository,
+            ObjectTypeUsage objectTypeUsage
     ) {
         this.tilesetRepository = tilesetRepository;
         this.tilesetTileRepository = tilesetTileRepository;
@@ -55,6 +59,8 @@ public class TilesetService {
         this.editorAccessService = editorAccessService;
         this.tilesetImageStorage = tilesetImageStorage;
         this.assetAccessService = assetAccessService;
+        this.objectTypeRepository = objectTypeRepository;
+        this.objectTypeUsage = objectTypeUsage;
     }
 
     // ── Tilesets ─────────────────────────────────────────────────────────────
@@ -103,6 +109,8 @@ public class TilesetService {
     @Transactional
     public void deleteTileset(Long tilesetId, String username) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
+        // The database deletes the object types of a tileset together with it.
+        objectTypeRepository.findByTilesetIdOrderByCreatedAtAsc(tilesetId).forEach(objectTypeUsage::requireUnused);
         ProjectEntity project = tileset.getProject();
         if (project.getPlayerConfig() != null && tilesetId.equals(project.getPlayerConfig().spriteId())) {
             project.setPlayerConfig(null);
