@@ -9,6 +9,7 @@ import { dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Tileset, TilesetRequest } from '../../model/types'
 import type { SpriteFrame, SpriteState } from '../types/sprite'
+import { makeInitialStates, readSpriteDraft } from '../utils/spriteDefinition'
 import type { SelectionMode } from '../hooks/useFrameSelection'
 import { useCreateTilesetMutation, useUpdateTilesetMutation } from '../../api/editorApi'
 import PresetPicker from './PresetPicker'
@@ -91,10 +92,6 @@ type ImportSpriteDialogProps = {
   onImported: (spriteId: number) => void
 }
 
-function makeInitialStates(): SpriteState[] {
-  return [{ id: crypto.randomUUID(), name: 'idle', tag: 'idle', frames: [] }]
-}
-
 export function ImportSpriteDialog({
   open, projectId, projectName, editingSprite = null, onClose, onImported,
 }: ImportSpriteDialogProps) {
@@ -164,32 +161,24 @@ export function ImportSpriteDialog({
       return
     }
 
-    const metadata = (editingSprite.metadata ?? {}) as Record<string, unknown>
-    const nextStates = Array.isArray(metadata.states) && metadata.states.length > 0
-      ? metadata.states as SpriteState[]
-      : makeInitialStates()
-    const nextBaseFrameWidth = Number(metadata.baseFrameWidth ?? editingSprite.tileWidth ?? 16)
-    const nextBaseFrameHeight = Number(metadata.baseFrameHeight ?? editingSprite.tileHeight ?? 16)
-    const nextBlockedColors = Array.isArray(metadata.blockedColors)
-      ? metadata.blockedColors.filter((value): value is string => typeof value === 'string')
-      : []
+    const draft = readSpriteDraft(editingSprite)
 
     setStep(1)
     setError(null)
     setSpriteName(editingSprite.name)
-    setBaseFrameWidth(nextBaseFrameWidth)
-    setBaseFrameHeight(nextBaseFrameHeight)
+    setBaseFrameWidth(draft.baseFrameWidth)
+    setBaseFrameHeight(draft.baseFrameHeight)
     setFile(null)
     setImageUrl(editingSprite.imageUrl)
     setImageSize({
-      width: editingSprite.columns * nextBaseFrameWidth,
-      height: editingSprite.rows * nextBaseFrameHeight,
+      width: editingSprite.columns * draft.baseFrameWidth,
+      height: editingSprite.rows * draft.baseFrameHeight,
     })
-    setStates(nextStates)
-    setActiveStateId(nextStates[0]?.id ?? '')
+    setStates(draft.states)
+    setActiveStateId(draft.states[0]?.id ?? '')
     setSelectionMode('single')
     setPickerAnchorEl(null)
-    setBlockedColors(nextBlockedColors)
+    setBlockedColors(draft.blockedColors)
     setCurrentFrameIndexByState({})
     setFrameIndexSnapshot({})
   }, [editingSprite, open])
