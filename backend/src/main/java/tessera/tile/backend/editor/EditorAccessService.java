@@ -54,63 +54,55 @@ public class EditorAccessService {
     public ProjectEntity requireOwnedProject(Long projectId, String username) {
         ProjectEntity project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new NotFoundException("Project was not found."));
-        if (!project.getOwner().getUsername().equals(username)) {
-            throw new AccessDeniedException("You do not have access to this project.");
-        }
+        requireProjectOwner(project, username, "You do not have access to this project.");
         return project;
     }
 
     public GameMapEntity requireOwnedMap(Long mapId, String username) {
         GameMapEntity map = gameMapRepository.findById(mapId)
                 .orElseThrow(() -> new NotFoundException("Map was not found."));
-        if (!map.getProject().getOwner().getUsername().equals(username)) {
-            throw new AccessDeniedException("You do not have access to this map.");
-        }
+        requireProjectOwner(map.getProject(), username, "You do not have access to this map.");
         return map;
     }
 
     public MapGroupEntity requireOwnedMapGroup(Long groupId, String username) {
         MapGroupEntity group = mapGroupRepository.findById(groupId)
                 .orElseThrow(() -> new NotFoundException("Map group was not found."));
-        if (!group.getProject().getOwner().getUsername().equals(username)) {
-            throw new AccessDeniedException("You do not have access to this map group.");
-        }
+        requireProjectOwner(group.getProject(), username, "You do not have access to this map group.");
         return group;
     }
 
     public TilesetEntity requireOwnedTileset(Long tilesetId, String username) {
         TilesetEntity tileset = tilesetRepository.findById(tilesetId)
                 .orElseThrow(() -> new NotFoundException("Tileset was not found."));
-        if (!tileset.getProject().getOwner().getUsername().equals(username)) {
-            throw new AccessDeniedException("You do not have access to this tileset.");
-        }
+        requireProjectOwner(tileset.getProject(), username, "You do not have access to this tileset.");
         return tileset;
     }
 
     public MapEventEntity requireOwnedEvent(Long eventId, String username) {
         MapEventEntity event = mapEventRepository.findById(eventId)
                 .orElseThrow(() -> new NotFoundException("Event was not found."));
-        if (!event.getMap().getProject().getOwner().getUsername().equals(username)) {
-            throw new AccessDeniedException("You do not have access to this event.");
-        }
+        requireProjectOwner(event.getMap().getProject(), username, "You do not have access to this event.");
         return event;
     }
 
     public AssetImportEntity requireOwnedAssetImport(Long importId, String username) {
         AssetImportEntity assetImport = assetImportRepository.findById(importId)
                 .orElseThrow(() -> new NotFoundException("Asset import was not found."));
-        if (!assetImport.getProject().getOwner().getUsername().equals(username)) {
-            throw new AccessDeniedException("You do not have access to this asset import.");
-        }
+        requireProjectOwner(assetImport.getProject(), username, "You do not have access to this asset import.");
         return assetImport;
     }
 
     public ObjectTypeEntity requireOwnedObjectType(UUID id, String username) {
         ObjectTypeEntity objectType = objectTypeRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Object type was not found."));
-        if (!objectType.getProject().getOwner().getUsername().equals(username)) {
-            throw new AccessDeniedException("You do not have access to this object type.");
-        }
+        requireProjectOwner(objectType.getProject(), username, "You do not have access to this object type.");
         return objectType;
+    }
+
+    private void requireProjectOwner(ProjectEntity project, String username, String deniedMessage) {
+        if (!project.getOwner().getUsername().equals(username)) {
+            throw new AccessDeniedException(deniedMessage);
+        }
     }
 }
