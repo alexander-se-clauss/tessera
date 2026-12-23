@@ -165,7 +165,7 @@ Assets are public: anyone who knows a URL can load the image without a token. Br
 | `frontend/src/app` | Store, router, theme, API base query, route guards |
 | `frontend/src/features/auth`, `landing` | Login, registration, landing page |
 | `editor:pages` | `ProjectsStartPage` and `EditorPage` |
-| `editor:hooks` | `useMapPainter` (editing and autosave), `useCanvasViewport` (zoom and pan) |
+| `editor:hooks` | `useMapAutosave` (draft and saving), `useMapPainter` (editing), `useCanvasViewport` (zoom and pan) |
 | `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor |
 | `editor:assets`, `sprites` | Tileset import and editing, sprite import |
 | `editor:model` | Editor types, slices and helper functions |
@@ -192,7 +192,8 @@ Unknown paths redirect to `/`. The active project is not part of the URL, so rel
 | Selection: project, map, group, tileset, tab, tile, cell, event, object | `editorSlice` | No |
 | Recent projects | `recentProjectsSlice` | Yes, in `localStorage` |
 | Server data | RTK Query: `authApi`, `editorApi` | No |
-| Map being edited (`draftMap`), open dialogs, preview status | `EditorPage` component state | No |
+| Map being edited (`draftMap`) | `useMapAutosave`, used by `EditorPage` | No |
+| Open dialogs, preview status | `EditorPage` component state | No |
 
 On startup, `AppShell` loads the current user if a token is stored.
 
@@ -202,7 +203,7 @@ Mutations in `editorApi` invalidate tags, which refetches the affected queries. 
 
 ## Map editing and autosave
 
-`EditorPage` holds the map being edited as `draftMap`. `useMapPainter` changes it and saves it.
+`useMapAutosave` loads the active map, holds it as `draftMap` and is the only place that saves it. `EditorPage` passes the draft to `useMapPainter`, which changes it.
 
 ```text
 getMap response ──▶ draftMap ◀── paint, erase, place object
@@ -216,7 +217,7 @@ getMap response ──▶ draftMap ◀── paint, erase, place object
                  getMap and listMaps are refetched
 ```
 
-1. `EditorPage` copies the `getMap` response into `draftMap` when the map ID or `updatedAt` changes.
+1. `useMapAutosave` copies the `getMap` response into `draftMap` when the map ID or `updatedAt` changes.
 2. Tiles, objects and the map spawn point are changed in `draftMap` only.
 3. Each change restarts an 800 ms timer. Then the whole map is sent, including all layers and objects.
 4. `MapService.updateMap` validates the map and replaces the stored version.
@@ -228,7 +229,7 @@ Not everything goes through the draft:
 
 - **Events** are created, changed and deleted immediately through their own endpoints. Property edits wait 500 ms (`EventInstanceEditor`).
 - **Object types** are created on the server when a tile without a matching type is placed as an object.
-- **Spawn point and map name** are saved immediately, together with the rest of the draft.
+- **Spawn point and map name** are saved immediately with `saveMap`, together with the rest of the draft. The response replaces `draftMap`.
 
 A pending save is sent early when another map is selected or the editor is closed.
 

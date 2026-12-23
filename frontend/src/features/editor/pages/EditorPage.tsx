@@ -2,7 +2,7 @@ import { Box, Button, Typography } from '@mui/material'
 import { ConfigurePlayerDialog } from '../components/configure-player/ConfigurePlayerDialog'
 import { GameOverlay } from '../preview/components/GameOverlay'
 import type { SpriteDefinition } from '../sprites/types/sprite'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import { editorTokens } from '../../../app/theme'
@@ -31,21 +31,19 @@ import {
   setSelectedEventTypeForPlacement,
   setSelectedTileIndex,
 } from '../model/editorSlice'
-import type { DrawMode, EventType, GameMap, MapGroup, PlayerConfig, Tileset } from '../model/types'
+import type { DrawMode, EventType, MapGroup, PlayerConfig, Tileset } from '../model/types'
 import {
   useCreateMapGroupMutation,
   useCreateMapMutation,
   useCreateProjectMutation,
   useCreateTilesetMutation,
   useDeleteMapMutation,
-  useGetMapQuery,
   useListEventsQuery,
   useListMapGroupsQuery,
   useListMapsQuery,
   useListObjectTypesQuery,
   useListProjectsQuery,
   useListTilesetsQuery,
-  useUpdateMapMutation,
   useUpdateProjectMutation,
 } from '../api/editorApi'
 import {
@@ -68,6 +66,7 @@ import { LoadProjectDialog } from '../components/dialogs/LoadProjectDialog'
 import { ProjectPropertiesDialog } from '../components/dialogs/ProjectPropertiesDialog'
 import { AppDialog } from '../components/AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../components/dialogButtonStyles'
+import { useMapAutosave } from '../hooks/useMapAutosave'
 import { useMapPainter } from '../hooks/useMapPainter'
 import { recordRecentProject } from '../model/recentProjectsSlice'
 
@@ -87,7 +86,6 @@ export function EditorPage() {
   const selectedEventTypeForPlacement = useAppSelector(selectSelectedEventTypeForPlacement)
   const temporaryEntryPoint = useAppSelector(selectTemporaryEntryPoint)
 
-  const [draftMap, setDraftMap] = useState<GameMap | null>(null)
   const [assetImportOpen, setAssetImportOpen] = useState(false)
   const [createTilesetOpen, setCreateTilesetOpen] = useState(false)
   const [spriteImportOpen, setSpriteImportOpen] = useState(false)
@@ -114,14 +112,10 @@ export function EditorPage() {
   const { data: tilesets = [] } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: mapGroups = [] as MapGroup[] } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
-  const { data: activeMapResponse } = useGetMapQuery(activeMapId as number, { skip: !activeMapId })
-  const readMapResponse = useEffectEvent(() => activeMapResponse)
-  const activeMapResponseId = activeMapResponse?.id ?? null
-  const activeMapResponseUpdatedAt = activeMapResponse?.updatedAt ?? null
+  const { draftMap, setDraftMap, flushDraft, saveMap } = useMapAutosave(activeMapId)
   const { data: events = [] } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
   const [createMap] = useCreateMapMutation()
   const [createMapGroup] = useCreateMapGroupMutation()
-  const [updateMap] = useUpdateMapMutation()
   const [deleteMap] = useDeleteMapMutation()
   const [updateProject] = useUpdateProjectMutation()
   const [createTileset] = useCreateTilesetMutation()
@@ -158,6 +152,7 @@ export function EditorPage() {
   const painter = useMapPainter({
     draftMap,
     onUpdateDraftMap: setDraftMap,
+    saveMap,
     events,
     serverObjectTypes,
     environmentTilesets,
@@ -198,15 +193,6 @@ export function EditorPage() {
       navigate('/projects', { replace: true })
     }
   }, [activeProject, activeProjectId, dispatch, isProjectsLoading, navigate])
-
-  useEffect(() => {
-    const response = readMapResponse()
-    if (response && response.id === activeMapId) {
-      setDraftMap({ ...response, objects: response.objects ?? [] })
-    } else if (!activeMapId) {
-      setDraftMap(null)
-    }
-  }, [activeMapId, activeMapResponseId, activeMapResponseUpdatedAt])
 
   const handleLogout = () => {
     clearStoredToken()
@@ -259,20 +245,7 @@ export function EditorPage() {
   const handleSaveMapProperties = async (name: string) => {
     if (!draftMap) return
     try {
-      const updated = await updateMap({
-        mapId: draftMap.id,
-        body: {
-          name,
-          width: draftMap.width,
-          height: draftMap.height,
-          tileWidth: draftMap.tileWidth,
-          tileHeight: draftMap.tileHeight,
-          layers: draftMap.layers,
-          objects: draftMap.objects ?? [],
-          spawnPoint: draftMap.spawnPoint ?? null,
-        },
-      }).unwrap()
-      setDraftMap(updated)
+      await saveMap({ ...draftMap, name })
       setMapPropertiesOpen(false)
     } catch {
       // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
@@ -423,7 +396,7 @@ export function EditorPage() {
   }
 
   const handleSelectMap = (mapId: number) => {
-    painter.handleSelectMap(mapId)
+    flushDraft()
     dispatch(setActiveGroupId(null))
     dispatch(setActiveMapId(mapId))
   }
