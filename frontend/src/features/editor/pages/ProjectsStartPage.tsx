@@ -30,7 +30,8 @@ export function ProjectsStartPage() {
   const user = useAppSelector(selectCurrentUser)
   const recentProjects = useAppSelector(selectRecentProjects)
   const { getMessage, isAuthFailure } = useAuthErrorMessage()
-  const { data: projects = [] } = useListProjectsQuery()
+  const projectQuery = useListProjectsQuery()
+  const { data: projects = [] } = projectQuery
   const [createProject, { isLoading: isCreatingProject }] = useCreateProjectMutation()
   const [createProjectDialogOpen, setCreateProjectDialogOpen] = useState(false)
   const [loadProjectDialogOpen, setLoadProjectDialogOpen] = useState(false)
@@ -236,7 +237,7 @@ export function ProjectsStartPage() {
         contentSx={{ overflowY: 'auto' }}
       >
         <ProjectList
-          projects={projects}
+          projectQuery={projectQuery}
           onSelect={(project) => {
             setLoadProjectDialogOpen(false)
             activateProject(project)
