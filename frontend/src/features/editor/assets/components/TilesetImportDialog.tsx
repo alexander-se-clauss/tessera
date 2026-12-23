@@ -59,7 +59,8 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
   }, [handleUpload, props.open, selectedDestinationTilesetId, step])
 
   const handleAssignSelectedTiles = async () => {
-    if (!activeGroup || !selectedDestinationTilesetId || !file || organizeSelectedTileIds.length === 0) {
+    if (!imageUrl || !file || !organizeSelectedTileIds.length) return
+    if (!activeGroup || !selectedDestinationTilesetId) {
       handleAssignSelectedToGroup()
       return
     }

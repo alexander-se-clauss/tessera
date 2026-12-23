@@ -1,10 +1,11 @@
-import { useCallback, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 import type { ExtractedTile, Tileset } from '../../model/types'
 import { addSourceRegionTiles, type SourceRegion } from './sourceRegionTiles'
 import { clearImportOffsets } from './tileOverrideEdits'
 import type { GroupDraft } from './types'
 
 type SourceRegionTilesOptions = {
+  imageUrl: string
   setSyntheticTiles: Dispatch<SetStateAction<ExtractedTile[]>>
   setApprovedTileIds: Dispatch<SetStateAction<number[]>>
   setOrganizeSelectedTileIds: Dispatch<SetStateAction<number[]>>
@@ -13,12 +14,17 @@ type SourceRegionTilesOptions = {
 
 /** Tiles from regions of the source image: selecting them and their slot after the upload. */
 export function useSourceRegionTiles({
+  imageUrl,
   setSyntheticTiles,
   setApprovedTileIds,
   setOrganizeSelectedTileIds,
   setGroups,
 }: SourceRegionTilesOptions) {
+  const sourceVersion = useRef(0)
+  useEffect(() => { sourceVersion.current++ }, [imageUrl])
+
   const handleToggleSourceRegion = useCallback((regions: SourceRegion[]) => {
+    const version = sourceVersion.current
     const tileIds: number[] = []
     setSyntheticTiles((current) => {
       const { tiles, regionTiles } = addSourceRegionTiles(current, regions)
@@ -26,6 +32,7 @@ export function useSourceRegionTiles({
       return tiles
     })
     window.setTimeout(() => {
+      if (version !== sourceVersion.current) return
       setApprovedTileIds((current) => Array.from(new Set([...current, ...tileIds])))
       setOrganizeSelectedTileIds((current) => arraysEqual(current, tileIds) ? [] : tileIds)
     }, 0)
