@@ -7,7 +7,8 @@ import {
   useCreateProjectMutation,
   useCreateTilesetMutation,
   useDeleteMapMutation,
-  useUpdateProjectMutation,
+  useUpdateEntryPointMutation,
+  useUpdatePlayerConfigMutation,
 } from '../api/editorApi'
 import { CreateTilesetDialog } from '../assets/components/CreateTilesetDialog'
 import { EditTilesetDialog } from '../assets/components/EditTilesetDialog'
@@ -23,7 +24,6 @@ import {
   setSelectedEventId,
 } from '../model/editorSlice'
 import { STANDARD_MAP_COLUMNS, STANDARD_MAP_ROWS } from '../model/mapConstants'
-import { buildProjectRequest } from '../model/projectRequest'
 import { recordRecentProject } from '../model/recentProjectsSlice'
 import type { EntryPoint, GameMap, MapGroup, MapGroupType, PlayerConfig, Project, Tileset } from '../model/types'
 import { ImportSpriteDialog } from '../sprites/components/ImportSpriteDialog'
@@ -78,7 +78,8 @@ export function EditorDialogs({
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const [createProject, { isLoading: isCreatingProject }] = useCreateProjectMutation()
-  const [updateProject] = useUpdateProjectMutation()
+  const [updateEntryPoint] = useUpdateEntryPointMutation()
+  const [updatePlayerConfig] = useUpdatePlayerConfigMutation()
   const [createMap] = useCreateMapMutation()
   const [deleteMap] = useDeleteMapMutation()
   const [createMapGroup] = useCreateMapGroupMutation()
@@ -107,10 +108,7 @@ export function EditorDialogs({
   const handleSaveProjectProperties = async (entryPoint: EntryPoint | null) => {
     if (!activeProject) return
     await projectAction.run(async () => {
-      await updateProject({
-        projectId: activeProject.id,
-        body: buildProjectRequest(activeProject, { entryPoint, playerConfig }),
-      }).unwrap()
+      await updateEntryPoint({ projectId: activeProject.id, entryPoint }).unwrap()
       dialogs.close('projectProperties')
     })
   }
@@ -118,10 +116,7 @@ export function EditorDialogs({
   const handleSavePlayerConfig = async (config: PlayerConfig) => {
     if (!activeProject) return
     await playerAction.run(async () => {
-      const saved = await updateProject({
-        projectId: activeProject.id,
-        body: buildProjectRequest(activeProject, { entryPoint: activeProject.entryPoint, playerConfig: config }),
-      }).unwrap()
+      const saved = await updatePlayerConfig({ projectId: activeProject.id, playerConfig: config }).unwrap()
       onPlayerConfigSaved(saved.playerConfig ?? config)
       dialogs.close('playerConfig')
     })

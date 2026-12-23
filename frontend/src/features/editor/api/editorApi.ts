@@ -14,6 +14,8 @@ import type {
   ObjectType,
   ObjectTypeRequest,
   Project,
+  EntryPoint,
+  PlayerConfig,
   ProjectRequest,
   RestitchTilesetTileRequest,
   Tileset,
@@ -46,11 +48,21 @@ export const editorApi = createApi({
       query: (projectId) => `/projects/${projectId}`,
       providesTags: (_result, _error, projectId) => [{ type: 'Project', id: projectId }],
     }),
-    updateProject: builder.mutation<Project, { projectId: number; body: ProjectRequest }>({
-      query: ({ projectId, body }) => ({
-        url: `/projects/${projectId}`,
+    updateEntryPoint: builder.mutation<Project, { projectId: number; entryPoint: EntryPoint | null }>({
+      query: ({ projectId, entryPoint }) => ({
+        url: `/projects/${projectId}/entry-point`,
+        ...(entryPoint ? { method: 'PUT', body: entryPoint } : { method: 'DELETE' }),
+      }),
+      invalidatesTags: (_result, _error, { projectId }) => [
+        { type: 'Project', id: projectId },
+        { type: 'Project', id: 'LIST' },
+      ],
+    }),
+    updatePlayerConfig: builder.mutation<Project, { projectId: number; playerConfig: PlayerConfig }>({
+      query: ({ projectId, playerConfig }) => ({
+        url: `/projects/${projectId}/player-config`,
         method: 'PUT',
-        body,
+        body: playerConfig,
       }),
       invalidatesTags: (_result, _error, { projectId }) => [
         { type: 'Project', id: projectId },
@@ -422,7 +434,8 @@ export const {
   useListProjectsQuery,
   useCreateProjectMutation,
   useGetProjectQuery,
-  useUpdateProjectMutation,
+  useUpdateEntryPointMutation,
+  useUpdatePlayerConfigMutation,
   useDeleteProjectMutation,
   useListMapsQuery,
   useCreateMapMutation,

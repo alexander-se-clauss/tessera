@@ -389,9 +389,6 @@ export type SelectedArea = {
 export type ProjectRequest = {
   name: string
   description?: string
-  entryPoint?: EntryPoint | null
-  playerConfig?: PlayerConfig | null
-  overworldGroupId?: number | null
 }
 
 export type MapGroupRequest = {

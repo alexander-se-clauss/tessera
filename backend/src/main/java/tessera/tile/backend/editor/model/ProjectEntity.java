@@ -12,8 +12,11 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.ColumnTransformer;
+import org.hibernate.annotations.DynamicUpdate;
 
+/** Updates only changed columns, so that parallel changes of different settings do not overwrite each other. */
 @Entity
+@DynamicUpdate
 @Table(name = "project")
 public class ProjectEntity extends TimestampedEntity {
 

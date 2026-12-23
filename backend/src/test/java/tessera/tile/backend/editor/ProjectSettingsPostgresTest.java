@@ -1,0 +1,121 @@
+package tessera.tile.backend.editor;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import tessera.tile.backend.editor.EditorDtos.CollisionBoxRequest;
+import tessera.tile.backend.editor.EditorDtos.EntryPointRequest;
+import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
+import tessera.tile.backend.editor.model.EntryPointData;
+
+/** Two clients change different settings of one project. Skipped when Docker is not available. */
+@Testcontainers(disabledWithoutDocker = true)
+@SpringBootTest(properties = {
+        "app.jwt.secret=only-for-tests-only-for-tests-only-for-tests",
+        "app.bootstrap.username=",
+        "app.bootstrap.password=",
+        "asset.storage.base-path=target/test-assets"
+})
+class ProjectSettingsPostgresTest {
+    @Container
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+
+    @Autowired private ProjectService service;
+    @Autowired private JdbcTemplate jdbc;
+    @Autowired private PlatformTransactionManager transactions;
+
+    private long projectId;
+    private long mapId;
+    private long spriteId;
+
+    @DynamicPropertySource
+    static void database(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.username", POSTGRES::getUsername);
+        registry.add("spring.datasource.password", POSTGRES::getPassword);
+    }
+
+    @BeforeEach
+    void setUp() {
+        jdbc.update("TRUNCATE user_account CASCADE");
+        long userId = insert("INSERT INTO user_account (username, password_hash, role) VALUES ('alex', '-', 'USER') RETURNING id");
+        projectId = insert("INSERT INTO project (owner_id, name) VALUES (?, 'Project') RETURNING id", userId);
+        mapId = insert("""
+                INSERT INTO game_map (project_id, name, width, height, tile_width, tile_height, layers)
+                VALUES (?, 'Map', 5, 4, 16, 16, '[]') RETURNING id
+                """, projectId);
+        spriteId = insert("""
+                INSERT INTO tileset (project_id, name, image_url, tile_width, tile_height, columns, rows, margin, spacing, asset_type)
+                VALUES (?, 'Hero', '', 16, 16, 1, 1, 0, 0, 'CHARACTER') RETURNING id
+                """, projectId);
+        service.updateEntryPoint(projectId, "alex", entryPoint(1));
+        service.updatePlayerConfig(projectId, "alex", player(1));
+    }
+
+    @Test
+    void keepsBothSettingsInBothOrders() {
+        service.updateEntryPoint(projectId, "alex", entryPoint(2));
+        service.updatePlayerConfig(projectId, "alex", player(2));
+        assertStored(2, 2);
+
+        service.updatePlayerConfig(projectId, "alex", player(3));
+        service.updateEntryPoint(projectId, "alex", entryPoint(3));
+        assertStored(3, 3);
+    }
+
+    @Test
+    void keepsAnEntryPointThatWasCleared() {
+        service.updateEntryPoint(projectId, "alex", null);
+        service.updatePlayerConfig(projectId, "alex", player(2));
+
+        var project = service.getProject(projectId, "alex");
+        assertThat(project.entryPoint()).isNull();
+        assertThat(project.playerConfig().moveSpeed()).isEqualTo(2);
+    }
+
+    @Test
+    void keepsBothSettingsWhenTheRequestsOverlap() {
+        var outer = new TransactionTemplate(transactions);
+        var parallel = new TransactionTemplate(transactions);
+        parallel.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+        outer.executeWithoutResult(status -> {
+            // Loads the project before the other request changes it.
+            service.getProject(projectId, "alex");
+            parallel.executeWithoutResult(other -> service.updateEntryPoint(projectId, "alex", entryPoint(2)));
+            service.updatePlayerConfig(projectId, "alex", player(2));
+        });
+
+        assertStored(2, 2);
+    }
+
+    private void assertStored(int entryPointX, double moveSpeed) {
+        var project = service.getProject(projectId, "alex");
+        assertThat(project.entryPoint()).isEqualTo(new EntryPointData(mapId, entryPointX, 0));
+        assertThat(project.playerConfig().moveSpeed()).isEqualTo(moveSpeed);
+    }
+
+    private EntryPointRequest entryPoint(int x) {
+        return new EntryPointRequest(mapId, x, 0);
+    }
+
+    private PlayerConfigRequest player(double moveSpeed) {
+        return new PlayerConfigRequest(spriteId, moveSpeed, new CollisionBoxRequest(8, 6, 1, 2), null);
+    }
+
+    private long insert(String sql, Object... values) {
+        return jdbc.queryForObject(sql, Long.class, values);
+    }
+}

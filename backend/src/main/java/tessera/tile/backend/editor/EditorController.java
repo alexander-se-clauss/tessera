@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import tessera.tile.backend.editor.EditorDtos.AddTilesResponse;
 import tessera.tile.backend.editor.EditorDtos.AssignMapToGroupRequest;
+import tessera.tile.backend.editor.EditorDtos.EntryPointRequest;
 import tessera.tile.backend.editor.EditorDtos.EventRequest;
 import tessera.tile.backend.editor.EditorDtos.EventResponse;
 import tessera.tile.backend.editor.EditorDtos.GroupNeighborsResponse;
@@ -17,6 +18,7 @@ import tessera.tile.backend.editor.EditorDtos.MapUpdateRequest;
 import tessera.tile.backend.editor.EditorDtos.MoveTileRequest;
 import tessera.tile.backend.editor.EditorDtos.ObjectTypeRequest;
 import tessera.tile.backend.editor.EditorDtos.ObjectTypeResponse;
+import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectResponse;
 import tessera.tile.backend.editor.EditorDtos.SaveTilesetRequest;
@@ -101,6 +103,23 @@ public class EditorController {
     public ProjectResponse updateProject(
             @PathVariable Long projectId, Principal principal, @Valid @RequestBody ProjectRequest request) {
         return projectService.updateProject(projectId, principal.getName(), request);
+    }
+
+    @PutMapping("/projects/{projectId}/entry-point")
+    public ProjectResponse updateEntryPoint(
+            @PathVariable Long projectId, Principal principal, @Valid @RequestBody EntryPointRequest request) {
+        return projectService.updateEntryPoint(projectId, principal.getName(), request);
+    }
+
+    @DeleteMapping("/projects/{projectId}/entry-point")
+    public ProjectResponse clearEntryPoint(@PathVariable Long projectId, Principal principal) {
+        return projectService.updateEntryPoint(projectId, principal.getName(), null);
+    }
+
+    @PutMapping("/projects/{projectId}/player-config")
+    public ProjectResponse updatePlayerConfig(
+            @PathVariable Long projectId, Principal principal, @Valid @RequestBody PlayerConfigRequest request) {
+        return projectService.updatePlayerConfig(projectId, principal.getName(), request);
     }
 
     @DeleteMapping("/projects/{projectId}")
