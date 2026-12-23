@@ -36,13 +36,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import javax.imageio.ImageIO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.util.FileSystemUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class AssetImportService {
 
+    private static final Logger log = LoggerFactory.getLogger(AssetImportService.class);
     private static final int TILE_SIZE = 16;
 
     private final AssetImportRepository assetImportRepository;
@@ -84,10 +90,15 @@ public class AssetImportService {
 
         byte[] bytes = readFileBytes(file);
         BufferedImage sourceImage = PngReader.read(bytes);
+        if (sourceImage.getWidth() < TILE_SIZE || sourceImage.getHeight() < TILE_SIZE) {
+            throw new IllegalArgumentException("PNG must contain at least one complete 16x16 tile.");
+        }
+        String importName = normalizeName(name);
 
         String folderKey = UUID.randomUUID().toString();
         Path importDirectory = storageBasePath().resolve("imports").resolve(folderKey);
         Path tilesDirectory = importDirectory.resolve("tiles");
+        deleteAfterRollback(importDirectory);
         createDirectories(tilesDirectory);
 
         String sourceRelativePath = "imports/" + folderKey + "/source.png";
@@ -95,7 +106,7 @@ public class AssetImportService {
 
         AssetImportEntity assetImport = new AssetImportEntity();
         assetImport.setProject(project);
-        assetImport.setName(normalizeName(name));
+        assetImport.setName(importName);
         assetImport.setAssetType(assetType);
         assetImport.setStatus(AssetImportStatus.DRAFT);
         assetImport.setTileWidth(TILE_SIZE);
@@ -293,9 +304,6 @@ public class AssetImportService {
     private List<ExtractedTileEntity> extractUniqueTiles(AssetImportEntity assetImport, BufferedImage sourceImage, String folderKey) {
         int columns = sourceImage.getWidth() / TILE_SIZE;
         int rows = sourceImage.getHeight() / TILE_SIZE;
-        if (columns <= 0 || rows <= 0) {
-            throw new IllegalArgumentException("PNG must contain at least one complete 16x16 tile.");
-        }
 
         Map<String, TileAccumulator> tilesByHash = new LinkedHashMap<>();
 
@@ -352,6 +360,21 @@ public class AssetImportService {
         } catch (IOException exception) {
             throw new UncheckedIOException("Failed to read the uploaded PNG file.", exception);
         }
+    }
+
+    /** Every error in {@link #createImport} rolls its transaction back, also one while saving to the database. */
+    private void deleteAfterRollback(Path importDirectory) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != STATUS_ROLLED_BACK) return;
+                try {
+                    FileSystemUtils.deleteRecursively(importDirectory);
+                } catch (IOException | RuntimeException exception) {
+                    log.warn("Failed to remove the files of a failed import in {}", importDirectory, exception);
+                }
+            }
+        });
     }
 
     private void createDirectories(Path path) {

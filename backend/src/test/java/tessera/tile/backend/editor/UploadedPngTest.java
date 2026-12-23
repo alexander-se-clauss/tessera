@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -23,6 +24,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tessera.tile.backend.assets.AssetStorageConfig;
 import tessera.tile.backend.assets.AssetStorageProperties;
 import tessera.tile.backend.editor.EditorDtos.TileRegionRequest;
@@ -45,6 +47,7 @@ class UploadedPngTest {
 
     @BeforeEach
     void setUp() {
+        TransactionSynchronizationManager.initSynchronization();
         var properties = new AssetStorageProperties();
         properties.setBasePath(root.toString());
         var project = new ProjectEntity();
@@ -63,6 +66,11 @@ class UploadedPngTest {
         tilesetService.createTileset(1L, "alex",
                 new TilesetRequest("Sheet", null, null, null, null, null, null, null, null, null, null));
         when(access.requireOwnedTileset(2L, "alex")).thenReturn(sheet);
+    }
+
+    @AfterEach
+    void endTransaction() {
+        TransactionSynchronizationManager.clearSynchronization();
     }
 
     static Stream<MockMultipartFile> unsupported() throws IOException {
