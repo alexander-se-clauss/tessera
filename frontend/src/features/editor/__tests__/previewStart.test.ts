@@ -88,6 +88,22 @@ describe('starting the preview', () => {
     expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 0))
   })
 
+  it('TESS-74: starts from the entry point of the project after the test position is cleared', async () => {
+    const { editor } = await renderEditor({
+      data: (data) => {
+        data.projects[0].entryPoint = { mapId: FOREST_ID, x: 1, y: 1 }
+        data.maps[0].spawnPoint = { x: 2, y: 2 }
+      },
+    })
+    await editor.rightClick([0, 1])
+    await editor.clickMenuItem('Clear test position')
+    await editor.clickButton('Play')
+    await editor.wait(500)
+
+    expect(editor.hasButton(CLOSE_PREVIEW)).toBe(true)
+    expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
+  })
+
   it('cannot start without an entry point', async () => {
     const { editor } = await renderEditor({ data: (data) => { data.projects[0].entryPoint = null } })
     expect(editor.isButtonDisabled('Play')).toBe(true)

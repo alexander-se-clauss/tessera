@@ -464,6 +464,13 @@ export function useMapPainter({
     flushDraft()
   }
 
+  const handleClearTemporaryEntryPoint = () => {
+    if (!draftMap) return
+    dispatch(setTemporaryEntryPoint(null))
+    setDraftMap({ ...draftMap, spawnPoint: null })
+    flushDraft()
+  }
+
   const handleEraseCell = (x: number, y: number) => {
     eraseActiveLayerCell(x, y)
   }
@@ -536,6 +543,7 @@ export function useMapPainter({
     handleCellContextMenu,
     handleCloseContextMenu,
     handleSetTemporaryEntryPoint,
+    handleClearTemporaryEntryPoint,
     handleUpdateObject,
     handleUpdateEventProperties,
     handleDeleteEvent,

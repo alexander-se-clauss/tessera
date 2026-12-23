@@ -11,14 +11,19 @@ export type MapContextMenuState = {
 type MapContextMenuProps = {
   menu: MapContextMenuState
   onClose: () => void
+  /** Whether the map has a "Test from here" cell. */
+  hasTemporaryEntryPoint: boolean
   onSetTemporaryEntryPoint: (x: number, y: number) => void
+  onClearTemporaryEntryPoint: () => void
   onEraseCell: (x: number, y: number) => void
 }
 
 export function MapContextMenu({
   menu,
   onClose,
+  hasTemporaryEntryPoint,
   onSetTemporaryEntryPoint,
+  onClearTemporaryEntryPoint,
   onEraseCell,
 }: MapContextMenuProps) {
   return (
@@ -57,6 +62,18 @@ export function MapContextMenu({
           >
             Test from here
           </MenuItem>
+          {hasTemporaryEntryPoint ? (
+            <MenuItem
+              dense
+              onClick={() => {
+                onClearTemporaryEntryPoint()
+                onClose()
+              }}
+              sx={{ fontSize: 13, color: 'rgba(220,230,245,0.88)' }}
+            >
+              Clear test position
+            </MenuItem>
+          ) : null}
           <Divider sx={{ my: 0.5 }} />
           <MenuItem
             dense
