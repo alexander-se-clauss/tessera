@@ -54,7 +54,8 @@ public class EditorController {
     private final ProjectService projectService;
     private final MapService mapService;
     private final MapGroupService mapGroupService;
-    private final EditorService editorService;
+    private final MapEventService mapEventService;
+    private final ObjectTypeService objectTypeService;
     private final TilesetService tilesetService;
     private final AssetImportService assetImportService;
 
@@ -62,14 +63,16 @@ public class EditorController {
             ProjectService projectService,
             MapService mapService,
             MapGroupService mapGroupService,
-            EditorService editorService,
+            MapEventService mapEventService,
+            ObjectTypeService objectTypeService,
             TilesetService tilesetService,
             AssetImportService assetImportService
     ) {
         this.projectService = projectService;
         this.mapService = mapService;
         this.mapGroupService = mapGroupService;
-        this.editorService = editorService;
+        this.mapEventService = mapEventService;
+        this.objectTypeService = objectTypeService;
         this.tilesetService = tilesetService;
         this.assetImportService = assetImportService;
     }
@@ -292,26 +295,26 @@ public class EditorController {
 
     @GetMapping("/maps/{mapId}/events")
     public List<EventResponse> listEvents(@PathVariable Long mapId, Principal principal) {
-        return editorService.listEvents(mapId, principal.getName());
+        return mapEventService.listEvents(mapId, principal.getName());
     }
 
     @PostMapping("/maps/{mapId}/events")
     @ResponseStatus(HttpStatus.CREATED)
     public EventResponse createEvent(
             @PathVariable Long mapId, Principal principal, @Valid @RequestBody EventRequest request) {
-        return editorService.createEvent(mapId, principal.getName(), request);
+        return mapEventService.createEvent(mapId, principal.getName(), request);
     }
 
     @PutMapping("/events/{eventId}")
     public EventResponse updateEvent(
             @PathVariable Long eventId, Principal principal, @Valid @RequestBody EventRequest request) {
-        return editorService.updateEvent(eventId, principal.getName(), request);
+        return mapEventService.updateEvent(eventId, principal.getName(), request);
     }
 
     @DeleteMapping("/events/{eventId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteEvent(@PathVariable Long eventId, Principal principal) {
-        editorService.deleteEvent(eventId, principal.getName());
+        mapEventService.deleteEvent(eventId, principal.getName());
     }
 
     // ── Object types ─────────────────────────────────────────────────────────
@@ -321,31 +324,31 @@ public class EditorController {
             @PathVariable Long projectId,
             @RequestParam(required = false) Long tilesetId,
             Principal principal) {
-        return editorService.listObjectTypes(projectId, tilesetId, principal.getName());
+        return objectTypeService.listObjectTypes(projectId, tilesetId, principal.getName());
     }
 
     @PostMapping("/projects/{projectId}/object-types")
     @ResponseStatus(HttpStatus.CREATED)
     public ObjectTypeResponse createObjectType(
             @PathVariable Long projectId, Principal principal, @Valid @RequestBody ObjectTypeRequest request) {
-        return editorService.createObjectType(projectId, principal.getName(), request);
+        return objectTypeService.createObjectType(projectId, principal.getName(), request);
     }
 
     @GetMapping("/object-types/{id}")
     public ObjectTypeResponse getObjectType(@PathVariable UUID id, Principal principal) {
-        return editorService.getObjectType(id, principal.getName());
+        return objectTypeService.getObjectType(id, principal.getName());
     }
 
     @PutMapping("/object-types/{id}")
     public ObjectTypeResponse updateObjectType(
             @PathVariable UUID id, Principal principal, @Valid @RequestBody ObjectTypeRequest request) {
-        return editorService.updateObjectType(id, principal.getName(), request);
+        return objectTypeService.updateObjectType(id, principal.getName(), request);
     }
 
     @DeleteMapping("/object-types/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteObjectType(@PathVariable UUID id, Principal principal) {
-        editorService.deleteObjectType(id, principal.getName());
+        objectTypeService.deleteObjectType(id, principal.getName());
     }
 
     // ── Asset imports ─────────────────────────────────────────────────────────

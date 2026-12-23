@@ -49,7 +49,8 @@ class ImportIdentityTest {
     @MockitoBean ProjectService projects;
     @MockitoBean MapService maps;
     @MockitoBean MapGroupService groups;
-    @MockitoBean EditorService editor;
+    @MockitoBean MapEventService events;
+    @MockitoBean ObjectTypeService objectTypes;
     @MockitoBean TilesetService tilesets;
     @MockitoBean AssetImportService imports;
 
