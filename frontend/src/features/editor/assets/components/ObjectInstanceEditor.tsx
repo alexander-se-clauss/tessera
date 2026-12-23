@@ -282,8 +282,13 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
 
   function setMovementKind(kind: MovementKind) {
     if (!draft) return
+    const canBePushed = kind === 'push_once' || kind === 'push_infinite'
     updateProperties({
       ...draft,
+      // "On pushed" is only offered for objects that can be pushed.
+      ...(!canBePushed && draft.emitter?.condition === 'on_pushed'
+        ? { emitter: { ...draft.emitter, condition: 'on_touched' as const } }
+        : {}),
       movement: kind === 'fixed'
         ? null
         : {

@@ -53,13 +53,27 @@ describe('emitting a trigger', () => {
     expect(inspector.updated().emitter?.condition).toBe('on_touched')
   })
 
-  it('TESS-157: keeps the push condition when the object can no longer be pushed', async () => {
+  it.each([
+    ['push_once', 'Fixed'], ['push_once', 'Patrol'], ['push_once', 'Bounce'],
+    ['push_infinite', 'Fixed'], ['push_infinite', 'Patrol'], ['push_infinite', 'Bounce'],
+  ] as const)('TESS-157: replaces the push condition when the movement changes from %s to %s', async (pattern, next) => {
     const inspector = await renderObjectInspector({
-      properties: { movement: { pattern: 'push_once' }, emitter: { triggerId: 'a', condition: 'on_pushed' } },
+      properties: { movement: { pattern }, emitter: { triggerId: 'a', condition: 'on_pushed' } },
     })
-    await inspector.choose('Movement', 'Pattern', 'Fixed')
-    expect(inspector.updated()).toMatchObject({ movement: null, emitter: { triggerId: 'a', condition: 'on_pushed' } })
+    await inspector.choose('Movement', 'Pattern', next)
+    expect(inspector.updated().emitter).toEqual({ triggerId: 'a', condition: 'on_touched' })
     expect(await inspector.options(EMITS, 'Condition')).toEqual(['On touched', 'On interact', 'On state change'])
+  })
+
+  it.each([
+    ['push_once', 'Push infinite', 'on_pushed'],
+    ['push_infinite', 'Push once', 'on_pushed'],
+    ['push_once', 'Fixed', 'on_interact'],
+    ['push_once', 'Patrol', 'on_state_change'],
+  ] as const)('keeps the condition when the movement changes from %s to %s with %s', async (pattern, next, condition) => {
+    const inspector = await renderObjectInspector({ properties: { movement: { pattern }, emitter: { triggerId: 'a', condition } } })
+    await inspector.choose('Movement', 'Pattern', next)
+    expect(inspector.updated().emitter).toEqual({ triggerId: 'a', condition })
   })
 
   it('changes the condition and the ID', async () => {
