@@ -16,7 +16,7 @@ import tessera.tile.backend.editor.model.*;
 class ObjectTypeServiceTest {
     private final EditorAccessService access = mock(EditorAccessService.class);
     private final ObjectTypeRepository types = mock(ObjectTypeRepository.class);
-    private final EditorService service = new EditorService(mock(MapEventRepository.class), types, access);
+    private final ObjectTypeService service = new ObjectTypeService(types, access);
     private final UUID id = UUID.randomUUID();
     private final ObjectTypeEntity type = new ObjectTypeEntity();
     private final ObjectTypeRequest defaults = new ObjectTypeRequest(" Door ", " Exit ", 2L, null, null, null);
