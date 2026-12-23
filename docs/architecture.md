@@ -68,12 +68,15 @@ Errors have the form `{"message": "..."}`.
 
 | Cause | Status | Handled in |
 |---|---|---|
-| Missing or invalid token, wrong login data | 401 | `SecurityConfig` |
+| Missing or invalid token | 401 | `SecurityConfig` |
+| Wrong login data | 401 | `ApiExceptionHandler` |
 | Entity of another user | 403 | `ApiExceptionHandler` |
 | `NotFoundException` | 404 | `ApiExceptionHandler` |
 | Validation error, `IllegalArgumentException`, unreadable body | 400 | `ApiExceptionHandler`, `AuthController` |
+| `ResponseStatusException` and Spring MVC exceptions, such as an unknown path | Their own status | `ApiExceptionHandler` |
+| Any other exception | 500 with a generic message, and logged | `ApiExceptionHandler` |
 
-**Gap (TESS-31):** Other errors reach the client as 401, including the 409 conflicts thrown by `MapGroupService`, unexpected exceptions and unknown paths. They are forwarded to `/error`, which requires authentication, but the JWT filter does not run for that forward.
+Errors outside of controllers are forwarded to `/error`. `SecurityConfig` permits this forward, because the original request was already checked.
 
 ## Data model
 
@@ -200,7 +203,7 @@ On startup, `AppShell` loads the current user if a token is stored.
 
 Mutations in `editorApi` invalidate tags, which refetches the affected queries. `assignMapToGroup` is the only optimistic update. Uploads use `fetch` directly instead of the shared base query.
 
-`createApiBaseQuery` adds the token to each request. On 401 **and** 403, it clears the session and the project selection, which logs the user out. Together with TESS-31, this also happens for conflicts and server errors.
+`createApiBaseQuery` adds the token to each request. On 401 **and** 403, it clears the session and the project selection, which logs the user out.
 
 ## Map editing and autosave
 
@@ -323,13 +326,12 @@ An action can fire a trigger ID. The engine then looks for objects on the curren
 
 | Area | Gap | Ticket |
 |---|---|---|
-| Backend | Unhandled errors and conflicts are returned as 401 | TESS-31 |
 | Backend | `/actuator/health` is allowed but not available | TESS-26 |
 | Data | JSON references can point to deleted entities | |
 | Data | `map_event.object_type_id` is never filled | |
 | Assets | Files are never deleted | |
 | Assets | The reset script leaves composed tileset images behind | |
-| Frontend | Every 403 logs the user out | TESS-31 |
+| Frontend | Every 403 logs the user out | TESS-42 |
 | Map editing | Edits made during the refetch after a save are lost | TESS-30 |
 | Map editing | Some actions drop changes from the last 800 ms; failed saves are not shown | |
 | Map editing | Foreground and collision cells cannot be painted | |
