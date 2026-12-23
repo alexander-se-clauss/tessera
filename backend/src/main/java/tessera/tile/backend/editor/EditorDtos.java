@@ -101,6 +101,7 @@ public final class EditorDtos {
             EntryPointRequest entryPoint,
             @Valid
             PlayerConfigRequest playerConfig,
+            // Accepted for older clients only. The group flag determines the response.
             Long overworldGroupId
     ) {
     }

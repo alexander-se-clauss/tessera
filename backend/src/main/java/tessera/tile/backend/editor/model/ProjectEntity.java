@@ -13,6 +13,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.Formula;
 
 /** Updates only changed columns, so that parallel changes of different settings do not overwrite each other. */
 @Entity
@@ -44,7 +45,7 @@ public class ProjectEntity extends TimestampedEntity {
     @ColumnTransformer(write = "?::jsonb")
     private PlayerConfigData playerConfig;
 
-    @Column(name = "overworld_group_id", nullable = true)
+    @Formula("(select min(g.id) from map_groups g where g.project_id = id and g.is_overworld)")
     private Long overworldGroupId;
 
     public Long getId() { return id; }
@@ -65,5 +66,4 @@ public class ProjectEntity extends TimestampedEntity {
     public void setPlayerConfig(PlayerConfigData playerConfig) { this.playerConfig = playerConfig; }
 
     public Long getOverworldGroupId() { return overworldGroupId; }
-    public void setOverworldGroupId(Long overworldGroupId) { this.overworldGroupId = overworldGroupId; }
 }
