@@ -1,7 +1,7 @@
 import { Box, Button, Typography } from '@mui/material'
 import { ConfigurePlayerDialog } from '../components/configure-player/ConfigurePlayerDialog'
 import { GameOverlay } from '../preview/components/GameOverlay'
-import type { SpriteDefinition } from '../sprites/types/sprite'
+import { tilesetToSpriteDefinition } from '../sprites/utils/spriteDefinition'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
@@ -644,27 +644,4 @@ export function EditorPage() {
       />
     </>
   )
-}
-
-function tilesetToSpriteDefinition(tileset: Tileset): SpriteDefinition {
-  const meta = tileset.metadata as {
-    states?: SpriteDefinition['states']
-    blockedColors?: string[]
-    baseFrameWidth?: number
-    baseFrameHeight?: number
-  }
-  return {
-    id: String(tileset.id),
-    projectId: String(tileset.id),
-    name: tileset.name,
-    imageUrl: tileset.imageUrl,
-    blockedColors: meta.blockedColors ?? [],
-    baseFrameWidth: meta.baseFrameWidth ?? tileset.tileWidth,
-    baseFrameHeight: meta.baseFrameHeight ?? tileset.tileHeight,
-    columns: tileset.columns,
-    rows: tileset.rows,
-    states: meta.states ?? [],
-    createdAt: tileset.createdAt,
-    updatedAt: tileset.updatedAt,
-  }
 }

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { PlayerConfig, Tileset } from '../../model/types'
 import type { SpriteDefinition, SpriteFrame } from '../../sprites/types/sprite'
 import { getSpriteFrameSourceRect } from '../../sprites/types/sprite'
+import { tilesetToSpriteDefinition } from '../../sprites/utils/spriteDefinition'
 import { MovementPreviewStrip } from './MovementPreviewStrip'
 import { PlayerInspectorPanel } from './PlayerInspectorPanel'
 import { PlayerPreviewPanel } from './PlayerPreviewPanel'
@@ -18,30 +19,6 @@ type ConfigurePlayerDialogProps = {
   currentConfig: PlayerConfig | null
   onClose: () => void
   onSave: (config: PlayerConfig) => void
-}
-
-function tilesetToSpriteDefinition(tileset: Tileset): SpriteDefinition {
-  const meta = tileset.metadata as {
-    states?: SpriteDefinition['states']
-    blockedColors?: string[]
-    baseFrameWidth?: number
-    baseFrameHeight?: number
-  }
-
-  return {
-    id: String(tileset.id),
-    projectId: String(tileset.projectId),
-    name: tileset.name,
-    imageUrl: tileset.imageUrl,
-    blockedColors: meta.blockedColors ?? [],
-    baseFrameWidth: meta.baseFrameWidth ?? tileset.tileWidth,
-    baseFrameHeight: meta.baseFrameHeight ?? tileset.tileHeight,
-    columns: tileset.columns,
-    rows: tileset.rows,
-    states: meta.states ?? [],
-    createdAt: tileset.createdAt,
-    updatedAt: tileset.updatedAt,
-  }
 }
 
 function resolveFrameSource(sprite: SpriteDefinition, frame: SpriteFrame | null | undefined): SpriteFrameSource {
