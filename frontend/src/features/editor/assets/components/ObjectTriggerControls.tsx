@@ -67,6 +67,7 @@ export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, 
                   ? 'Trigger ID already in use on this map'
                   : undefined
               }
+              slotProps={{ formHelperText: { sx: { color: '#f44336', mt: 0.25, mx: 0 } } }}
               onChange={(event) => onChange({ ...draft, emitter: { ...draft.emitter!, triggerId: event.target.value } })}
             />
             <FormControl size="small" fullWidth sx={ctrlSx}>
