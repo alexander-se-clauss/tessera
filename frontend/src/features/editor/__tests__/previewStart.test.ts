@@ -104,4 +104,33 @@ describe('starting the preview', () => {
 
     expect(editor.openDialogs()).toEqual(['Configure Player'])
   })
+
+  it.each([VILLAGE_ID, FOREST_ID])('asks for a tileset when the project has none (entry point on map %i)', async (mapId) => {
+    const { editor } = await renderEditor({
+      data: (data) => {
+        data.projects[0].entryPoint = { mapId, x: 1, y: 1 }
+        data.tilesets = data.tilesets.filter((tileset) => tileset.assetType === 'character')
+      },
+    })
+    await editor.clickButton('Play')
+    await editor.wait(500)
+
+    expect(editor.openDialogs()).toEqual(['Edit tileset'])
+    expect(editor.hasText('No assets available yet.')).toBe(true)
+    expect(editor.hasButton(CLOSE_PREVIEW)).toBe(false)
+  })
+
+  it('stops when a new player configuration is saved', async () => {
+    const { editor } = await renderEditor()
+    await editor.clickButton('Play')
+    await editor.openMenu('Player', 'Configure player…')
+    await editor.wait(500)
+    expect(editor.hasButton(CLOSE_PREVIEW)).toBe(true)
+    await editor.clickButton('Save Changes')
+    await editor.wait(500)
+
+    expect(editor.openDialogs()).toEqual([])
+    expect(editor.hasButton(CLOSE_PREVIEW)).toBe(false)
+    expect(editor.hasButton('Play')).toBe(true)
+  })
 })

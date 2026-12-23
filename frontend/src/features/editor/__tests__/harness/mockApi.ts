@@ -58,6 +58,21 @@ export function createMockApi(data: EditorData) {
     switch (`${method} ${resource}${idText ? '/:id' : ''}${child ? `/${child}` : ''}`) {
       case 'GET auth/:id': return { status: 200, body: TEST_USER }
       case 'GET projects': return { status: 200, body: data.projects }
+      case 'POST projects': {
+        const request = body as ProjectRequest
+        const now = nextTimestamp()
+        return created(data.projects, {
+          id: nextId++,
+          ownerId: TEST_USER.id,
+          name: request.name,
+          description: request.description ?? null,
+          entryPoint: null,
+          playerConfig: null,
+          overworldGroupId: null,
+          createdAt: now,
+          updatedAt: now,
+        })
+      }
       case 'PUT projects/:id':
         return found(data.projects.find((project) => project.id === id), (project) => update(project, body as ProjectRequest))
       case 'GET projects/:id/maps':
@@ -119,6 +134,7 @@ export function createMockApi(data: EditorData) {
         const now = nextTimestamp()
         return created(data.tilesets, makeTileset(nextId++, '', 0, { ...(body as TilesetRequest), createdAt: now, updatedAt: now }))
       }
+      case 'GET tilesets/:id': return found(data.tilesets.find((tileset) => tileset.id === id))
       case 'PUT tilesets/:id':
         return found(data.tilesets.find((tileset) => tileset.id === id), (tileset) => update<Tileset>(tileset, body as TilesetRequest))
       default:
