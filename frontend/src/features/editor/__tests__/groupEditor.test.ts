@@ -285,7 +285,7 @@ describe('deleting a group', () => {
     expect(document.querySelector('[role="alert"]')).toBeNull()
   })
 
-  it('TESS-130: opens a map that still refers to the deleted group', async () => {
+  it('loads the open map again, so that it no longer refers to the deleted group', async () => {
     const { api, store, editor } = await openGroup((data) => place(data, VILLAGE_ID, 0, 0))
     await editor.clickButton('Delete group')
     await editor.clickButton('Delete')
@@ -293,9 +293,10 @@ describe('deleting a group', () => {
 
     expect(api.storedMap(VILLAGE_ID).mapGroupId).toBeNull()
     expect(store.getState().editor.activeMapId).toBe(VILLAGE_ID)
-    expect(api.requests('GET /api/maps/1')).toHaveLength(0)
-    const cachedMap = Object.values(store.getState().editorApi.queries).find((query) => query?.endpointName === 'getMap')
-    expect(cachedMap?.data).toMatchObject({ id: VILLAGE_ID, mapGroupId: OVERWORLD_ID })
+    expect(api.requests('GET /api/maps/1')).toHaveLength(1)
+    const cachedMaps = Object.values(store.getState().editorApi.queries).filter((query) => query?.endpointName === 'getMap')
+    expect(cachedMaps.map((query) => query?.data)).toEqual([expect.objectContaining({ id: VILLAGE_ID, mapGroupId: null, gridCol: null })])
+    expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 0))
   })
 })
 
