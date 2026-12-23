@@ -8,6 +8,8 @@ const CRATE_TILE = 0
 const TILE_WITHOUT_OBJECT_TYPE = 2
 const VILLAGE_OBJECTS = ['0,3:101', '3,1:100']
 
+type Editor = Awaited<ReturnType<typeof renderEditor>>['editor']
+
 const describeObjects = (objects: MapObject[]) => objects.map((object) => `${object.x},${object.y}:${object.objectTypeId}`).sort()
 
 async function openTab(tab: 'Objects' | 'Events', options?: Parameters<typeof renderEditor>[0]) {
@@ -70,23 +72,46 @@ describe('Objects tab', () => {
     expect((await savedMap(app)).objects.at(-1)?.id).toBe(placed)
   })
 
-  it('TESS-61: creates two object types when the first one is not created before the next cell is entered', async () => {
+  it.each([
+    ['a drag', (editor: Editor) => editor.drag([1, 2], [2, 2])],
+    ['two quick clicks', async (editor: Editor) => {
+      await editor.click([1, 2])
+      await editor.click([2, 2])
+    }],
+  ])('TESS-61: creates one object type for %s before the response arrives', async (_name, place) => {
     const app = await openTab('Objects', { api: (api) => api.when('POST /api/projects/1/object-types', { delay: 100 }) })
     await app.editor.selectTile(TILE_WITHOUT_OBJECT_TYPE)
-    await app.editor.drag([1, 2], [2, 2])
+    await place(app.editor)
     await app.editor.wait(100)
     const { objects } = await savedMap(app)
 
-    const objectType = {
+    expect(app.api.requests('POST /api/projects/1/object-types')).toEqual([{
       name: 'Object 2',
       category: 'decoration',
       tilesetId: PROPS_ID,
       spanX: 1,
       spanY: 1,
       config: { visual: { tileIndex: 2, spanX: 1, spanY: 1 }, defaultSolid: false },
-    }
-    expect(app.api.requests('POST /api/projects/1/object-types')).toEqual([objectType, objectType])
-    expect(objects.filter((object) => object.y === 2)).toHaveLength(2)
+    }])
+    const placed = objects.filter((object) => object.y === 2)
+    expect(placed.map((object) => object.x).sort()).toEqual([1, 2])
+    expect(new Set(placed.map((object) => object.objectTypeId)).size).toBe(1)
+  })
+
+  it('TESS-61: creates the object type with the next click after a failed request', async () => {
+    const app = await openTab('Objects', { api: (api) => api.when('POST /api/projects/1/object-types', { status: 500 }) })
+    await app.editor.selectTile(TILE_WITHOUT_OBJECT_TYPE)
+    await app.editor.click([1, 2])
+    await app.editor.wait(100)
+    expect(app.api.requests('POST /api/projects/1/object-types')).toHaveLength(1)
+
+    app.api.when('POST /api/projects/1/object-types', {})
+    await app.editor.click([2, 2])
+    await app.editor.wait(100)
+
+    const { objects } = await savedMap(app)
+    expect(app.api.requests('POST /api/projects/1/object-types')).toHaveLength(2)
+    expect(objects.filter((object) => object.y === 2).map((object) => object.x)).toEqual([2])
   })
 
   it('TESS-52: does not place the object on another map when the map is switched before its type is created', async () => {
