@@ -1,0 +1,60 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest'
+import { makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
+import { objectIsSolid } from '../../../model/objectSolidity'
+import type { ObjectInstanceProperties, ObjectStateDef } from '../../../model/types'
+import { GameEngine } from '../../../preview/engine/GameEngine'
+import { renderObjectInspector } from './objectInspectorHarness'
+
+const CLOSED: ObjectStateDef = { id: 'closed', name: 'Closed', sprite: { tileIndex: 1 }, collision: 'solid' }
+const OPEN: ObjectStateDef = { id: 'open', name: 'Open', sprite: { tileIndex: 2 }, collision: 'passable' }
+const STATEFUL = { isStateful: true, stateDefs: [CLOSED, OPEN] }
+
+/** What the preview shows for the properties after saving and loading them. */
+function previewOf(properties: ObjectInstanceProperties) {
+  const type = makeObjectType('100', 'Gate', 0)
+  const objectType = { ...type, config: { ...type.config, ...STATEFUL } }
+  const object = { ...makeObject('gate', '100', 0, 0), properties: JSON.parse(JSON.stringify(properties)) as ObjectInstanceProperties }
+  return {
+    tileIndex: GameEngine.prototype['objectBaseTileIndex'](object, objectType),
+    solid: objectIsSolid(object, objectType),
+  }
+}
+
+describe('TESS-153: initial state', () => {
+  it('decides the sprite and the collision in the preview, also after another edit', async () => {
+    const inspector = await renderObjectInspector({ config: STATEFUL })
+    await inspector.choose('State', 'Initial state', 'Open')
+    expect(inspector.updated()).toMatchObject({ initialStateId: 'open', currentState: 'open' })
+    expect(previewOf(inspector.updated())).toEqual({ tileIndex: 2, solid: false })
+
+    await inspector.choose('State', 'Reset behavior', 'On respawn')
+    expect(previewOf(inspector.updated())).toEqual({ tileIndex: 2, solid: false })
+
+    await inspector.choose('State', 'Initial state', 'Closed')
+    expect(previewOf(inspector.updated())).toEqual({ tileIndex: 1, solid: true })
+  })
+
+  it('replaces a different current state with the next edit', async () => {
+    const inspector = await renderObjectInspector({ config: STATEFUL, properties: { initialStateId: 'open', currentState: 'closed' } })
+    expect(inspector.value('State', 'Initial state')).toBe('open')
+    await inspector.click('Collision', 'Solid')
+    expect(inspector.updated().currentState).toBe('open')
+  })
+
+  it.each(['open', 'Open'])('shows the saved current state "%s" if there is no initial state', async (currentState) => {
+    const inspector = await renderObjectInspector({ config: STATEFUL, properties: { currentState } })
+    expect(inspector.value('State', 'Initial state')).toBe('open')
+    await inspector.click('Collision', 'Solid')
+    expect(previewOf(inspector.updated())).toEqual({ tileIndex: 2, solid: false })
+  })
+
+  it('keeps a visual state that is not one of the states', async () => {
+    const inspector = await renderObjectInspector({
+      config: { ...STATEFUL, states: [{ name: 'broken', tileIndex: 0 }] },
+      properties: { initialStateId: 'open', currentState: 'broken' },
+    })
+    await inspector.click('Collision', 'Solid')
+    expect(inspector.updated()).toMatchObject({ initialStateId: 'open', currentState: 'broken' })
+  })
+})
