@@ -164,7 +164,9 @@ Browsers do not cache them because of Spring Security's default `no-store` heade
 
 `EditorMapper` returns `editor_groups` as the tileset's groups. If they are empty, it falls back to the `tile_group` rows of the asset import.
 
-**Gap:** Files are never deleted. Most changes to a composed tileset write a new file, and deleting a tileset or project leaves its files behind. `scripts/reset_editor_data.sh` removes only `imports/`, not `projects/`.
+Every edit of a composed tileset writes a new file. After the commit, `TilesetService` deletes the previous file, unless another tileset uses it. Deleting a tileset or a project also deletes its composed images. After a rollback, the previous files are still there.
+
+**Gap:** Files below `imports/` are never deleted, and a file written before a rollback stays behind. `scripts/reset_editor_data.sh` removes only `imports/`, not `projects/`.
 
 ## Frontend
 
@@ -342,7 +344,7 @@ An action can fire a trigger ID. The engine then looks for objects on the curren
 | Area | Gap | Ticket |
 |---|---|---|
 | Data | JSON references can point to deleted entities | |
-| Assets | Files are never deleted | |
+| Assets | Imported files, and files written before a rollback, are never deleted | |
 | Assets | The reset script leaves composed tileset images behind | |
 | Map editing | Foreground cells cannot be painted | |
 | Preview | Several editor settings have no effect | |

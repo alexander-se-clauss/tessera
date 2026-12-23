@@ -208,18 +208,6 @@ class TilesetServiceTest {
         assertThat(pixels(outside.imageUrl()).getRGB(0, 0)).isZero();
     }
 
-    @Test // TESS-134
-    void oldFilesSurviveEditAndDeletion() {
-        var original = create();
-        service.addTiles(1L, "owner", png, List.of(red));
-        var sheet = access.requireOwnedTileset(1L, "owner");
-        service.deleteTileset(1L, "owner");
-        verify(repository).delete(sheet);
-        assertThat(sheet.getImageUrl()).isNotEqualTo(original.imageUrl());
-        assertThat(pixels(sheet.getImageUrl()).getRGB(0, 0)).isEqualTo(RED);
-        assertThat(root.resolve(original.imageUrl().substring("/assets/".length()))).isRegularFile();
-    }
-
     @Test
     void reusedSlotDoesNotInheritDeletedCollisionSettings() {
         create();

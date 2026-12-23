@@ -7,12 +7,16 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.imageio.ImageIO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
 @Component
 public class TilesetImageStorage {
+
+    private static final Logger log = LoggerFactory.getLogger(TilesetImageStorage.class);
 
     private final AssetStorageConfig assetStorageConfig;
 
@@ -61,6 +65,22 @@ public class TilesetImageStorage {
             return "/assets/" + relative.toString().replace('\\', '/');
         } catch (IOException exception) {
             throw new IllegalStateException("Failed to write composed tileset image.", exception);
+        }
+    }
+
+    /** Whether the image was composed for this project. Imported images and data URLs are not. */
+    public boolean isComposedImage(Long projectId, String imageUrl) {
+        Path path = pathForUrl(imageUrl);
+        return path != null && path.getParent().equals(
+                assetStorageConfig.ensureBasePath().resolve(Path.of("projects", String.valueOf(projectId), "tilesets")));
+    }
+
+    /** A file that cannot be deleted is only logged, because the change it belongs to is already committed. */
+    public void delete(String imageUrl) {
+        try {
+            Files.deleteIfExists(pathForUrl(imageUrl));
+        } catch (IOException | RuntimeException exception) {
+            log.warn("Failed to remove the unused tileset image {}", imageUrl, exception);
         }
     }
 
