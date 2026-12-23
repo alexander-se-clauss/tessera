@@ -165,16 +165,35 @@ describe('creating a group', () => {
     expect(api.requests(CREATE_GROUP)).toEqual([{ name: 'Crypt', type: 'dungeon', isOverworld: false }])
   })
 
-  it('TESS-116: creates two groups when "Create" is clicked twice', async () => {
-    const { api, editor } = await renderEditor()
+  it.each([
+    ['World', { name: 'Sky', type: 'world', isOverworld: true }],
+    ['Dungeon', { name: 'Sky', type: 'dungeon', isOverworld: false }],
+  ])('creates one group of the type "%s" when "Create" is clicked twice', async (type, request) => {
+    const { api, store, editor } = await renderEditor({ data: (data) => { data.mapGroups = [] } })
     api.when(CREATE_GROUP, { delay: 200 })
     await editor.clickButton('Add group')
     await editor.typeInto('Group name', 'Sky')
+    if (type !== 'World') await editor.chooseInDialog(type)
     await editor.clickButton('Create')
-    await editor.clickButton('Create')
+    expect(editor.isButtonDisabled('Create')).toBe(true)
+    const create = [...document.querySelectorAll('button')].find((button) => button.textContent === 'Create')!
+    create.click()
     await editor.wait(1000)
 
-    expect(editor.tree().filter((entry) => entry === 'Sky 0')).toHaveLength(2)
+    expect(api.requests(CREATE_GROUP)).toEqual([request])
+    expect(editor.openDialogs()).toEqual([])
+    expect(editor.tree().filter((entry) => entry === 'Sky 0')).toHaveLength(1)
+    expect(store.getState().auth.token).not.toBeNull()
+  })
+
+  it.each([
+    ['is loading', { delay: 5000 }],
+    ['could not be loaded', { status: 500 }],
+  ])('is not offered while the group list %s', async (_name, rule) => {
+    const { editor } = await renderEditor({ api: (api) => api.when('GET /api/projects/1/map-groups', rule) })
+    expect(editor.isButtonDisabled('Add group')).toBe(true)
+    await editor.wait(5000)
+    expect(editor.isButtonDisabled('Add group')).toBe('status' in rule)
   })
 })
 

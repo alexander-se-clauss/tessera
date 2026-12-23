@@ -10,12 +10,13 @@ const dialogSelectSx = {
 
 type CreateGroupDialogProps = {
   open: boolean
+  isCreating: boolean
   mapGroups: MapGroup[]
   onClose: () => void
   onCreate: (name: string, type: MapGroupType) => Promise<void>
 }
 
-export function CreateGroupDialog({ open, mapGroups, onClose, onCreate }: CreateGroupDialogProps) {
+export function CreateGroupDialog({ open, isCreating, mapGroups, onClose, onCreate }: CreateGroupDialogProps) {
   const [name, setName] = useState('')
   const [type, setType] = useState<MapGroupType>('world')
 
@@ -38,7 +39,7 @@ export function CreateGroupDialog({ open, mapGroups, onClose, onCreate }: Create
           <Button
             variant="contained"
             onClick={() => void onCreate(name.trim(), type).then(handleClose)}
-            disabled={!name.trim()}
+            disabled={isCreating || !name.trim()}
             sx={dialogPrimaryButtonSx}
           >
             Create

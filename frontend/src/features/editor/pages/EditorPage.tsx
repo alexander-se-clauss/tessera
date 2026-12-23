@@ -68,7 +68,7 @@ export function EditorPage() {
   const { data: projects = [], isLoading: isProjectsLoading } = useListProjectsQuery()
   const { data: maps = [], isFetching: isFetchingMaps } = useListMapsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: tilesets = [] } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
-  const { data: mapGroups = [] as MapGroup[] } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
+  const { data: mapGroups = [] as MapGroup[], currentData: loadedMapGroups } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
   const { draftMap, saveState, retrySaves, loadState, retryLoad, setDraftMap, flushDraft, finishSaves, discardDraft, renameMap } = useMapAutosave(activeMapId)
   const { data: events = [] } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
@@ -192,6 +192,7 @@ export function EditorPage() {
           activeProject={activeProject}
           maps={maps}
           mapGroups={mapGroups as MapGroup[]}
+          canCreateGroup={loadedMapGroups !== undefined}
           activeMap={draftMap}
           mapLoadState={loadState}
           onRetryLoadMap={() => void retryLoad()}

@@ -194,7 +194,7 @@ function createEditorDriver(container: HTMLElement) {
 
   // The project tree has no roles (TESS-89), so it is found by the button in its header.
   const treeTexts = () => {
-    const panel = required(all('button[aria-label="Add group"]')[0], 'project tree').parentElement!.parentElement!.parentElement!
+    const panel = required(all('button[aria-label="Add group"]')[0], 'project tree').closest('div')!.parentElement!.parentElement!
     return [...panel.lastElementChild!.querySelectorAll('p')]
   }
   const treeRow = (name: string) => required(treeTexts().find((element) => element.textContent === name), `tree entry "${name}"`).parentElement!

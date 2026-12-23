@@ -14,6 +14,8 @@ type EditorBodyProps = {
   activeProject: Project | null
   maps: GameMap[]
   mapGroups: MapGroup[]
+  /** False until the groups of the project are loaded. */
+  canCreateGroup: boolean
   activeMap: GameMap | null
   mapLoadState: MapLoadState | null
   onRetryLoadMap: () => void
@@ -136,6 +138,7 @@ export function EditorBody(props: EditorBodyProps) {
         project={activeProject}
         maps={maps}
         mapGroups={mapGroups}
+        canCreateGroup={props.canCreateGroup}
         activeMapId={activeMapId}
         activeGroupId={activeGroupId}
         onSelectMap={onSelectMap}
