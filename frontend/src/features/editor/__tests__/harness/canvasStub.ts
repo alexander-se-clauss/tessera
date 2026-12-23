@@ -27,8 +27,16 @@ export function pixelColor(x: number, y: number) {
  */
 export function stubCanvas({ sizes = {}, damaged = [] }: CanvasStubOptions = {}) {
   const drawCalls = new Map<HTMLCanvasElement, DrawCall[]>()
+  const transparentPixels = new Map<HTMLCanvasElement, Set<string>>()
   const held = new Set<string>()
   const waiting: Array<{ path: string; load: () => void }> = []
+
+  const drawnOn = (canvas: HTMLCanvasElement) => drawCalls.get(canvas) ?? []
+  const transparentOn = (canvas: HTMLCanvasElement) => [...transparentPixels.get(canvas) ?? []]
+  const sectionsOn = (canvas: HTMLCanvasElement) => drawnOn(canvas)
+    .map(({ image, source: [x, y, width, height] }) => `${image} ${x},${y} ${width}x${height}`)
+    .join(' | ')
+  const describe = (canvas: HTMLCanvasElement) => [sectionsOn(canvas), ...transparentOn(canvas)].join(' -')
 
   class ImageStub {
     onload: (() => void) | null = null
@@ -78,31 +86,49 @@ export function stubCanvas({ sizes = {}, damaged = [] }: CanvasStubOptions = {})
       const calls = drawCalls.get(this) ?? []
       drawCalls.set(this, calls)
       // Both are only used for the whole canvas, which removes everything drawn before.
-      const clear = () => { calls.length = 0 }
+      const clear = () => {
+        calls.length = 0
+        transparentPixels.delete(this)
+      }
       return {
         clearRect: clear,
         fillRect: clear,
-        drawImage: (image: ImageStub, ...numbers: number[]) => {
-          calls.push({ image: image.path, source: numbers.slice(0, 4), target: numbers.slice(4) })
+        drawImage: (image: ImageStub | HTMLImageElement, ...numbers: number[]) => {
+          const path = 'path' in image ? image.path : image.getAttribute('src') ?? ''
+          // Some images are loaded with a timestamp to avoid the browser cache.
+          calls.push({ image: path.replace(/\?v=\d+$/, ''), source: numbers.slice(0, 4), target: numbers.slice(4) })
         },
         getImageData: (x: number, y: number, width: number, height: number) => ({
-          data: Uint8ClampedArray.from(Array.from({ length: width * height }, () => [x, y, 255, 255]).flat()),
+          data: Uint8ClampedArray.from(Array.from({ length: width * height }, (_, index) => [x + (index % width), y + Math.floor(index / width), 255, 255]).flat()),
+          width,
+          height,
         }),
-        putImageData: () => {},
+        putImageData: ({ data, width }: ImageData, x: number, y: number) => {
+          const transparent = transparentPixels.get(this) ?? new Set()
+          transparentPixels.set(this, transparent)
+          for (let index = 0; index * 4 < data.length; index += 1) {
+            if (data[index * 4 + 3] === 0) transparent.add(`${x + (index % width)},${y + Math.floor(index / width)}`)
+          }
+        },
       } as unknown as RenderingContext
     } as typeof HTMLCanvasElement.prototype.getContext),
+    // The content of an exported image is readable: what was drawn, and which pixels were made transparent.
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function (this: HTMLCanvasElement) {
+      return `data:${describe(this)}`
+    }),
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (this: HTMLCanvasElement, callback: BlobCallback) {
+      callback(new File([], describe(this)))
+    }),
   ]
   onTestFinished(() => { for (const spy of spies) spy.mockRestore() })
-
-  const drawnOn = (canvas: HTMLCanvasElement) => drawCalls.get(canvas) ?? []
 
   return {
     /** What is visible on the canvas, in drawing order. */
     drawnOn,
     /** Image sections visible on the canvas, e.g. "/assets/30.png 16,0 16x16". */
-    sectionsOn: (canvas: HTMLCanvasElement) => drawnOn(canvas)
-      .map(({ image, source: [x, y, width, height] }) => `${image} ${x},${y} ${width}x${height}`)
-      .join(' | '),
+    sectionsOn,
+    /** Pixels of the canvas that were made transparent, e.g. "3,2". */
+    transparentOn,
     /** Keeps an image loading until `release`. Use a URL no other test loads: thumbnails cache images. */
     hold: (path: string) => { held.add(path) },
     release: (path: string) => {
@@ -111,3 +137,5 @@ export function stubCanvas({ sizes = {}, damaged = [] }: CanvasStubOptions = {})
     },
   }
 }
+
+export type CanvasStub = ReturnType<typeof stubCanvas>

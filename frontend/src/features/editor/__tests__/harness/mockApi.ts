@@ -1,5 +1,5 @@
-import type { AssignMapToGroupRequest, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, ProjectRequest, Tileset, TilesetRequest } from '../../model/types'
-import { makeMap, makeTileset, type EditorData } from './fixtures'
+import type { AssignMapToGroupRequest, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, ProjectRequest, TileGroup, Tileset, TilesetGroupRequest, TilesetRequest } from '../../model/types'
+import { makeComposedTileset, makeMap, makeTileset, type EditorData } from './fixtures'
 
 /** The backend answers conflicts with 409, but the client receives 401 (TESS-31). */
 const CONFLICT_STATUS = 401
@@ -10,6 +10,13 @@ export const TEST_USER = { id: 1, username: 'tester', role: 'USER', createdAt: '
 export type ApiCall = { method: string; path: string; body: unknown }
 type ApiRule = { delay?: number; status?: number }
 type ApiResult = { status: number; body?: unknown }
+type Slot = { col: number; row: number }
+type TileRegion = { clientId: string; animated?: boolean; frameDuration?: number; frames?: unknown[] | null }
+
+/** Multipart requests are recorded as an object: files by their name, everything else as parsed JSON. */
+function readForm(form: FormData) {
+  return Object.fromEntries([...form.entries()].map(([key, value]) => [key, typeof value === 'string' ? JSON.parse(value) : value.name]))
+}
 
 /**
  * In-memory replacement for the backend.
@@ -51,9 +58,93 @@ export function createMockApi(data: EditorData) {
     return item ? { status: 200, body: respond(item) } : { status: 404 }
   }
 
+  // ── Composed tilesets, like `TilesetService` ─────────────────────────────
+
+  const slotKey = ({ col, row }: Slot) => `${col},${row}`
+
+  /** The first free slots of the sheet, row by row. */
+  function reserveSlots(tileMap: NonNullable<Tileset['tileMap']>, columns: number, count: number) {
+    const slots: Slot[] = []
+    for (let index = 0; slots.length < count; index += 1) {
+      const slot = { col: index % columns, row: Math.floor(index / columns) }
+      if (!(slotKey(slot) in tileMap)) slots.push(slot)
+    }
+    return slots
+  }
+
+  /** Every change of the pixels creates a new image file. */
+  const nextImage = (tileset: Tileset) => ({ imageUrl: `/assets/${tileset.id}-v${revision + 1}.png` })
+
+  const withObjectsGroup = (groups: TileGroup[]) => (
+    groups.some((group) => group.system || group.id === 'objects') ? groups : [...groups, { id: 'objects', name: 'Objects', type: 'object', system: true, tiles: [] }]
+  )
+
+  const changeSlots = (tileset: Tileset, groupId: string, change: (slots: string[]) => string[]) => tileset.groups.map((group) => (
+    String(group.id) === groupId ? { ...group, tiles: change(group.tiles ?? []) } : group
+  ))
+
+  function putTile(tileMap: NonNullable<Tileset['tileMap']>, slots: Slot[], { frameDuration }: TileRegion) {
+    slots.forEach((slot, index) => {
+      tileMap[slotKey(slot)] = slots.length > 1 && index === 0
+        ? { animated: true, frameCount: slots.length, frameDuration: frameDuration ?? 120, frameSlots: slots }
+        : { animated: false }
+    })
+  }
+
+  const frameCount = (tile: TileRegion) => (tile.animated && tile.frames?.length ? tile.frames.length : 1)
+
+  function handleComposedTileset(method: string, tileset: Tileset, path: string[], body: unknown): ApiResult | null {
+    const respond = (changes: Partial<Tileset>) => ({ status: 200, body: update(tileset, changes) })
+    const tileMap = { ...tileset.tileMap }
+    const [child, first, second, col, row, action] = path
+
+    if (child === 'groups' && !first) {
+      if (method === 'PUT') return respond({ groups: withObjectsGroup(body as TileGroup[]) })
+      if (method === 'POST') {
+        const { name, type, width, height, metadata } = body as TilesetGroupRequest
+        const group = { id: `group-${nextId++}`, name: name!, type: type!, orderIndex: tileset.groups.length, metadata: { ...metadata, width, height, tileType: type }, tiles: [] }
+        return respond({ groups: withObjectsGroup([...tileset.groups, group]) })
+      }
+    }
+    if (method === 'POST' && child === 'groups' && second === 'tiles' && !col) {
+      const { tile } = body as { tile: TileRegion }
+      const slots = reserveSlots(tileMap, tileset.columns, frameCount(tile))
+      putTile(tileMap, slots, tile)
+      return respond({ tileMap, groups: changeSlots(tileset, first, (tiles) => [...tiles, slotKey(slots[0])]), ...nextImage(tileset) })
+    }
+    if (method === 'PUT' && child === 'tiles' && second) {
+      const { tile } = body as { tile: TileRegion }
+      const base = { col: Number(first), row: Number(second) }
+      for (const slot of tileMap[slotKey(base)]?.frameSlots ?? []) delete tileMap[slotKey(slot)]
+      tileMap[slotKey(base)] = {}
+      putTile(tileMap, [base, ...reserveSlots(tileMap, tileset.columns, frameCount(tile) - 1)], tile)
+      return respond({ tileMap, ...nextImage(tileset) })
+    }
+    if (method === 'POST' && child === 'groups' && second === 'tiles' && action === 'move') {
+      const { targetTilesetId, targetGroupId } = body as { targetTilesetId: number; targetGroupId: string }
+      const target = data.tilesets.find((candidate) => candidate.id === targetTilesetId)
+      const source = `${col},${row}`
+      if (!target || !(source in tileMap)) return { status: 404 }
+      const targetMap = { ...target.tileMap }
+      const [slot] = reserveSlots(targetMap, target.columns, 1)
+      targetMap[slotKey(slot)] = tileMap[source]
+      delete tileMap[source]
+      update(tileset, { tileMap, groups: changeSlots(tileset, first, (tiles) => tiles.filter((tile) => tile !== source)), ...nextImage(tileset) })
+      return { status: 200, body: update(target, { tileMap: targetMap, groups: changeSlots(target, targetGroupId, (tiles) => [...tiles, slotKey(slot)]), ...nextImage(target) }) }
+    }
+    return null
+  }
+
   function handle(method: string, path: string, body: unknown): ApiResult {
-    const [, resource, idText, child] = path.replace(/^\/api/, '').split('/')
+    const [, resource, idText, child, ...rest] = path.replace(/^\/api/, '').split('/')
     const id = Number(idText)
+
+    if (resource === 'tilesets' && child) {
+      const tileset = data.tilesets.find((candidate) => candidate.id === id)
+      if (!tileset) return { status: 404 }
+      const result = handleComposedTileset(method, tileset, [child, ...rest], body)
+      if (result) return result
+    }
 
     switch (`${method} ${resource}${idText ? '/:id' : ''}${child ? `/${child}` : ''}`) {
       case 'GET auth/:id': return { status: 200, body: TEST_USER }
@@ -132,7 +223,11 @@ export function createMockApi(data: EditorData) {
       case 'DELETE events/:id': return remove(data.events, id)
       case 'POST projects/:id/tilesets': {
         const now = nextTimestamp()
-        return created(data.tilesets, makeTileset(nextId++, '', 0, { ...(body as TilesetRequest), createdAt: now, updatedAt: now }))
+        const request = { ...(body as TilesetRequest), createdAt: now, updatedAt: now }
+        // Without an image, the backend creates an empty sheet that tiles are added to.
+        return created(data.tilesets, request.imageUrl
+          ? makeTileset(nextId++, '', 0, request)
+          : makeComposedTileset(nextId++, '', [], withObjectsGroup([]), request))
       }
       case 'GET tilesets/:id': return found(data.tilesets.find((tileset) => tileset.id === id))
       case 'PUT tilesets/:id':
@@ -144,11 +239,12 @@ export function createMockApi(data: EditorData) {
   }
 
   async function mockFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-    const request = new Request(input, init)
+    const form = init?.body instanceof FormData ? init.body : null
+    const request = new Request(input, form ? { ...init, body: null } : init)
     const method = request.method
     const path = new URL(request.url).pathname
     const text = await request.text()
-    const body: unknown = text ? JSON.parse(text) : undefined
+    const body: unknown = form ? readForm(form) : text ? JSON.parse(text) : undefined
     calls.push({ method, path, body })
 
     const rule = rules.get(`${method} ${path}`)
