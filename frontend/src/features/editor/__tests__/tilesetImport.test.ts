@@ -305,7 +305,7 @@ describe('groups', () => {
     expect(changes()).toEqual([])
   })
 
-  it('TESS-140: loses an empty group when the tileset is opened again', async () => {
+  it('keeps an empty group selectable across reopen and save', async () => {
     const { api, dialog, savedGroups } = await openImport()
     await dialog.click('New group')
     await dialog.type('New group', 'Lake')
@@ -314,10 +314,11 @@ describe('groups', () => {
     expect(storedGroups()).toEqual(['Ground', 'Walls', 'Objects', 'Lake'])
 
     await reopen({ dialog })
-    expect(await dialog.options('Target group')).toEqual(['Choose group', 'Ground', 'Walls', 'Objects'])
+    expect(await dialog.options('Target group')).toEqual(['Choose group', 'Ground', 'Walls', 'Objects', 'Lake'])
+    await dialog.choose('Target group', 'Lake')
     await dialog.type('H', '2')
-    expect(savedGroups()).toHaveLength(3)
-    expect(storedGroups()).toEqual(['Ground', 'Walls', 'Objects'])
+    expect(savedGroups()).toHaveLength(4)
+    expect(storedGroups()).toEqual(['Ground', 'Walls', 'Objects', 'Lake'])
   })
 
   it('saves all groups when a group is enlarged', async () => {
