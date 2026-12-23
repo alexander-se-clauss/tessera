@@ -185,6 +185,7 @@ export function FramePicker({
             states={states} activeStateId={activeStateId} onRemoveFrame={onRemoveFrame}
             baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
             dragRect={dragRect} free={selectionMode === 'free'}
+            removable={selectionMode !== 'pan' && selectionMode !== 'eyedropper'}
           />
         </Box>
       </Box>
