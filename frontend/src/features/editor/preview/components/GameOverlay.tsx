@@ -1,9 +1,11 @@
+import { Box, Button, Typography } from '@mui/material'
 import { useEffect, useRef, useState } from 'react'
 import type { GameMap, MapEvent, ObjectType, PlayerConfig, Tileset } from '../../model/types'
 import type { SpriteDefinition } from '../../sprites/types/sprite'
 import { applyColorRemoval } from '../../sprites/utils/colorRemoval'
 import { useAppSelector } from '../../../../app/hooks'
 import { selectAuthToken } from '../../../auth/model/authSlice'
+import { dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
 import { resolveObjectTypeSolidity } from '../../model/objectSolidity'
 import { buildTileHitboxMap } from '../collisionMetadata'
 import { GameEngine } from '../engine/GameEngine'
@@ -26,11 +28,14 @@ function computeScale(): number {
   return Math.max(1, Math.floor(Math.min(window.innerWidth / 160, (window.innerHeight - 32) / 144)))
 }
 
-function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve) => {
+class ImageLoadError extends Error {}
+
+/** `name` says in the error message which image is missing. */
+function loadImage(src: string, name: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
     const img = new Image()
     img.onload = () => resolve(img)
-    img.onerror = () => resolve(img)
+    img.onerror = () => reject(new ImageLoadError(`The image of "${name}" could not be loaded.`))
     img.src = src
   })
 }
@@ -42,6 +47,13 @@ export function GameOverlay(props: GameOverlayProps) {
   const engineRef = useRef<GameEngine | null>(null)
   const authToken = useAppSelector(selectAuthToken)
   const [scale, setScale] = useState(computeScale)
+  const [failure, setFailure] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
+
+  const retry = () => {
+    setFailure(null)
+    setAttempt((current) => current + 1)
+  }
 
   useEffect(() => {
     const handleResize = () => setScale(computeScale())
@@ -55,7 +67,7 @@ export function GameOverlay(props: GameOverlayProps) {
 
     const run = async () => {
       // Load sprite sheet and apply background color removal
-      const spriteImg = await loadImage(spriteImageSrc)
+      const spriteImg = await loadImage(spriteImageSrc, sprite.name)
       const processedSprite = document.createElement('canvas')
       processedSprite.width = spriteImg.naturalWidth
       processedSprite.height = spriteImg.naturalHeight
@@ -70,7 +82,7 @@ export function GameOverlay(props: GameOverlayProps) {
       await Promise.all(
         tilesets.flatMap((tileset) => {
           if (tileset.tileMap && Object.keys(tileset.tileMap).length > 0) {
-            return [loadImage(tileset.imageUrl).then((image) => {
+            return [loadImage(tileset.imageUrl, tileset.name).then((image) => {
               for (const key of Object.keys(tileset.tileMap ?? {})) {
                 const [col, row] = key.split(',').map(Number)
                 const tileIndex = row * tileset.columns + col
@@ -87,8 +99,9 @@ export function GameOverlay(props: GameOverlayProps) {
           return tileset.tiles.map(async (tile) => {
             const key = tileAssetKey(tileset.id, tile.index)
             if (!key) return
-            const img = await loadImage(tile.imageUrl)
-            tileImages.set(key, img)
+            // The game also works without a single tile, which is then not drawn.
+            const img = await loadImage(tile.imageUrl, tileset.name).catch(() => null)
+            if (img) tileImages.set(key, img)
           })
         }),
       )
@@ -121,16 +134,21 @@ export function GameOverlay(props: GameOverlayProps) {
       engine.start()
     }
 
-    void run()
+    run().catch((error: unknown) => {
+      if (cancelled) return
+      const isImageError = error instanceof ImageLoadError
+      if (!isImageError) console.error('Could not start the preview', error)
+      setFailure(isImageError ? error.message : 'An unexpected error occurred.')
+    })
 
     return () => {
       cancelled = true
       engine?.stop()
       engineRef.current = null
     }
-    // Props are captured at mount time — engine is not rebuilt on prop changes
+    // Props are captured at mount time or on a retry — engine is not rebuilt on prop changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [attempt])
 
   useEffect(() => {
     const engine = engineRef.current
@@ -209,7 +227,13 @@ export function GameOverlay(props: GameOverlayProps) {
           overflow: 'hidden',
         }}
       >
-        <canvas
+        {failure ? (
+          <Box role="alert" sx={{ px: 3, textAlign: 'center' }}>
+            <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.primary', mb: 0.75 }}>Could not start the preview</Typography>
+            <Typography sx={{ fontSize: 12, color: 'text.secondary', mb: 2 }}>{failure}</Typography>
+            <Button variant="contained" onClick={retry} sx={dialogPrimaryButtonSx}>Try again</Button>
+          </Box>
+        ) : <canvas
           ref={canvasRef}
           width={160}
           height={144}
@@ -222,7 +246,7 @@ export function GameOverlay(props: GameOverlayProps) {
             height: 144 * scale,
             outline: 'none',
           }}
-        />
+        />}
       </div>
     </div>
   )

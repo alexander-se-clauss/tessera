@@ -1,0 +1,149 @@
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { Provider } from 'react-redux'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { stubCanvas } from '../../../__tests__/harness/canvasStub'
+import { makeComposedTileset, makeMap, makeTileset, tileImageUrl } from '../../../__tests__/harness/fixtures'
+import { createTestStore } from '../../../__tests__/harness/renderEditor'
+import type { SpriteDefinition } from '../../../sprites/types/sprite'
+import type { GameEngine } from '../../engine/GameEngine'
+import { GameOverlay } from '../GameOverlay'
+
+type EngineArguments = ConstructorParameters<typeof GameEngine>
+
+const { engines, engineError } = vi.hoisted(() => ({
+  engines: [] as Array<{ args: EngineArguments; calls: string[] }>,
+  engineError: { current: null as Error | null },
+}))
+
+vi.mock('../../engine/GameEngine', () => ({
+  GameEngine: class {
+    calls: string[] = []
+    args: EngineArguments
+    constructor(...args: EngineArguments) {
+      if (engineError.current) throw engineError.current
+      this.args = args
+      engines.push(this)
+    }
+    start() { this.calls.push('start') }
+    pause() { this.calls.push('pause') }
+    resume() { this.calls.push('resume') }
+    stop() { this.calls.push('stop') }
+  },
+}))
+
+const SPRITE_URL = '/assets/hero.png'
+const SHEET_URL = '/assets/10.png'
+const sprite: SpriteDefinition = {
+  id: '1', projectId: '1', name: 'Hero', imageUrl: SPRITE_URL, blockedColors: [], baseFrameWidth: 16, baseFrameHeight: 16,
+  columns: 1, rows: 1, states: [], createdAt: '', updatedAt: '',
+}
+
+beforeEach(() => {
+  engines.length = 0
+  engineError.current = null
+})
+
+async function openPreview({ damaged = [], hold }: { damaged?: string[]; hold?: string } = {}) {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const images = stubCanvas({ damaged })
+  if (hold) images.hold(hold)
+  const onClose = vi.fn()
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  const store = createTestStore()
+  const render = (paused = false) => act(async () => root.render(
+    <Provider store={store}>
+      <GameOverlay
+        map={makeMap(1, 'Village')}
+        events={[]}
+        tilesets={[makeComposedTileset(10, 'Terrain', ['0,0'], []), makeTileset(11, 'Old tiles', 2)]}
+        objectTypes={[]}
+        sprite={sprite}
+        spriteImageSrc={SPRITE_URL}
+        spawnPoint={{ x: 0, y: 0 }}
+        playerConfig={{ spriteId: 1, moveSpeed: 3, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 } }}
+        paused={paused}
+        onClose={onClose}
+      />
+    </Provider>,
+  ))
+  const unmount = () => act(async () => root.unmount())
+  onTestFinished(async () => {
+    await unmount()
+    container.remove()
+    vi.unstubAllGlobals()
+  })
+  await render()
+  return {
+    images,
+    onClose,
+    render,
+    unmount,
+    alert: () => container.querySelector('[role="alert"]')?.textContent ?? null,
+    header: () => container.querySelector('span')?.textContent,
+    hasCanvas: () => container.querySelector('canvas') !== null,
+    click: (name: string) => act(async () => { [...container.querySelectorAll('button')].find((button) => button.textContent === name)!.click() }),
+    release: (path: string) => act(async () => { images.release(path) }),
+  }
+}
+
+describe('images that cannot be loaded', () => {
+  it.each([
+    ['sprite', SPRITE_URL, 'Hero'],
+    ['tilesheet', SHEET_URL, 'Terrain'],
+  ])('shows an error for the %s, and starts after a successful retry', async (_name, url, name) => {
+    const damaged = [url]
+    const { alert, click, hasCanvas, onClose } = await openPreview({ damaged })
+    expect(alert()).toContain(`The image of "${name}" could not be loaded.`)
+    expect(engines).toHaveLength(0)
+
+    await click('Try again')
+    expect(alert()).toContain(name)
+
+    damaged.length = 0
+    await click('Try again')
+    expect(alert()).toBeNull()
+    expect(hasCanvas()).toBe(true)
+    expect(engines.map(({ calls }) => calls)).toEqual([['start']])
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('can be closed after an error', async () => {
+    const { click, onClose } = await openPreview({ damaged: [SPRITE_URL] })
+    await click('×')
+    expect(onClose).toHaveBeenCalledOnce()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('starts without a single tile image of an old tileset', async () => {
+    const { alert } = await openPreview({ damaged: [tileImageUrl(11, 0)] })
+    expect(alert()).toBeNull()
+    expect([...engines[0].args[3].tileImages.keys()].sort()).toEqual(['10:0', '11:1'])
+  })
+})
+
+it('shows an error when the engine does not start', async () => {
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+  engineError.current = new Error('no context')
+  const { alert, click } = await openPreview()
+  expect(alert()).toContain('An unexpected error occurred.')
+  expect(consoleError).toHaveBeenCalledWith('Could not start the preview', engineError.current)
+
+  engineError.current = null
+  await click('Try again')
+  expect(engines).toHaveLength(1)
+  consoleError.mockRestore()
+})
+
+it.each([
+  ['loads', []],
+  ['fails', [SPRITE_URL]],
+])('does nothing when it is closed before the sprite %s', async (_name, damaged) => {
+  const { unmount, release } = await openPreview({ damaged, hold: SPRITE_URL })
+  await unmount()
+  await release(SPRITE_URL)
+  expect(engines).toHaveLength(0)
+})
