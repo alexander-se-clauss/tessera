@@ -57,7 +57,6 @@ export function SourceRegionPanel({
     startPan,
     movePan,
     stopPan,
-    handleWheelZoom,
   } = useCanvasViewport({ contentWidth: imageWidth, contentHeight: imageHeight })
   const matrixW = Math.max(1, matrixCols) * gridW
   const matrixH = Math.max(1, matrixRows) * gridH
@@ -229,7 +228,6 @@ export function SourceRegionPanel({
       </Box>
       <Box
         ref={viewportRef}
-        onWheel={handleWheelZoom}
         onContextMenu={(event) => event.preventDefault()}
         onMouseUp={handleMouseUp}
         onMouseLeave={() => {
