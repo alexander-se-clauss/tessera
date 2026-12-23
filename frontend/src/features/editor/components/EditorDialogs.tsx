@@ -82,7 +82,7 @@ export function EditorDialogs({
   const [updatePlayerConfig] = useUpdatePlayerConfigMutation()
   const [createMap, { isLoading: isCreatingMap }] = useCreateMapMutation()
   const [deleteMap] = useDeleteMapMutation()
-  const [createMapGroup] = useCreateMapGroupMutation()
+  const [createMapGroup, { isLoading: isCreatingGroup }] = useCreateMapGroupMutation()
   const [createTileset] = useCreateTilesetMutation()
 
   const projectAction = useDialogAction(dialogs.isOpen('projectProperties'), 'Could not save the project properties.')
@@ -218,6 +218,7 @@ export function EditorDialogs({
 
       <CreateGroupDialog
         open={dialogs.isOpen('createGroup')}
+        isCreating={isCreatingGroup}
         mapGroups={mapGroups}
         onClose={() => dialogs.close('createGroup')}
         onCreate={handleCreateGroup}

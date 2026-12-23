@@ -16,6 +16,8 @@ type ProjectTreePanelProps = {
   project: Project | null
   maps: GameMap[]
   mapGroups: MapGroup[]
+  /** False until the groups are loaded: only then is it known whether there is an overworld. */
+  canCreateGroup: boolean
   activeMapId: number | null
   activeGroupId: number | null
   onSelectMap: (mapId: number) => void
@@ -29,6 +31,7 @@ export function ProjectTreePanel({
   project,
   maps,
   mapGroups,
+  canCreateGroup,
   activeMapId,
   activeGroupId,
   onSelectMap,
@@ -82,18 +85,23 @@ export function ProjectTreePanel({
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
             <Tooltip title="Add group">
-              <IconButton
-                size="small"
-                sx={{
-                  p: 0.5,
-                  borderRadius: 1,
-                  color: '#8f9baa',
-                  '&:hover': { background: 'rgba(255,255,255,0.045)', color: '#d6dee8' },
-                }}
-                onClick={onCreateGroup}
-              >
-                <CreateNewFolderIcon sx={{ fontSize: 14 }} />
-              </IconButton>
+              {/* A disabled button has no events for the tooltip. */}
+              <span>
+                <IconButton
+                  aria-label="Add group"
+                  disabled={!canCreateGroup}
+                  size="small"
+                  sx={{
+                    p: 0.5,
+                    borderRadius: 1,
+                    color: '#8f9baa',
+                    '&:hover': { background: 'rgba(255,255,255,0.045)', color: '#d6dee8' },
+                  }}
+                  onClick={onCreateGroup}
+                >
+                  <CreateNewFolderIcon sx={{ fontSize: 14 }} />
+                </IconButton>
+              </span>
             </Tooltip>
             <Tooltip title="Add map">
               <IconButton
