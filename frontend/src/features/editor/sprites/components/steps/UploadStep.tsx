@@ -12,7 +12,7 @@ type UploadStepProps = {
   baseFrameHeight: number
   setBaseFrameHeight: (h: number) => void
   file: File | null
-  setFile: (file: File | null) => void
+  onChooseFile: (file: File | null) => void
   imageUrl: string
   imageNaturalWidth: number
   imageNaturalHeight: number
@@ -27,7 +27,7 @@ export function UploadStep({
   baseFrameHeight,
   setBaseFrameHeight,
   file,
-  setFile,
+  onChooseFile,
   imageUrl,
   imageNaturalWidth,
   imageNaturalHeight,
@@ -169,7 +169,7 @@ export function UploadStep({
             hidden
             type="file"
             accept=".png,image/png"
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            onChange={(event) => onChooseFile(event.target.files?.[0] ?? null)}
           />
         </Button>
       </Box>
