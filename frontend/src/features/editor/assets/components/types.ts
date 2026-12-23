@@ -1,3 +1,4 @@
+import type { SourceRegion } from './sourceRegionTiles'
 import type { ReactNode } from 'react'
 import type { AssetType, ExtractedTile, TileRef, TileType, Tileset } from '../../model/types'
 
@@ -63,6 +64,7 @@ export type TilesetOrganizeCollisionStepProps = {
   targetSelector?: ReactNode
   crossTilesetTargets?: Array<{ tilesetId: number; tilesetName: string; groups: Array<{ id: string; name: string; width: number; height: number }> }>
   onToggleSourceRegion?: (regions: Array<{ sourceX: number; sourceY: number; width: number; height: number; imageUrl: string }>) => void
+  onPickStateSprite: (region: SourceRegion, stateIndex: number) => void
   onCreateSourceRegionTile?: (region: { sourceX: number; sourceY: number; width: number; height: number; imageUrl: string }) => ExtractedTile
   activeGroup: GroupDraft | null
   groups: GroupDraft[]

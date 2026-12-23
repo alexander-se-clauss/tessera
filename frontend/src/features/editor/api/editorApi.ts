@@ -257,6 +257,21 @@ export const editorApi = createApi({
         { type: 'Tileset', id: `PROJECT-${projectId}` },
       ],
     }),
+    uploadStateSprite: builder.mutation<
+      { composedImageUrl: string; addedTiles: { col: number; row: number }[] },
+      Omit<AssignTileToGroupRequest, 'groupId'>
+    >({
+      query: ({ tilesetId, sourceImage, tile }) => {
+        const body = new FormData()
+        body.append('sourceImage', sourceImage)
+        body.append('tiles', JSON.stringify([tile]))
+        return { url: `/tilesets/${tilesetId}/tiles`, method: 'POST', body }
+      },
+      invalidatesTags: (_result, _error, { tilesetId, projectId }) => [
+        { type: 'Tileset', id: tilesetId },
+        { type: 'Tileset', id: `PROJECT-${projectId}` },
+      ],
+    }),
     assignTileToTilesetGroup: builder.mutation<Tileset, AssignTileToGroupRequest>({
       async queryFn({ tilesetId, groupId, sourceImage, tile }, api) {
         const token = (api.getState() as RootState).auth.token
@@ -458,6 +473,7 @@ export const {
   useCreateTilesetGroupMutation,
   useUpdateTilesetGroupMutation,
   useDeleteTilesetGroupMutation,
+  useUploadStateSpriteMutation,
   useAssignTileToTilesetGroupMutation,
   useRestitchTilesetTileMutation,
   useRemoveTileFromTilesetGroupMutation,
