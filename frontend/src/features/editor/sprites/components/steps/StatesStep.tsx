@@ -88,7 +88,6 @@ export function StatesStep({
         selectionMode={selectionMode}
         blockedColors={blockedColors}
         onSetSelectionMode={onSetSelectionMode}
-        onSetActiveState={onSetActiveState}
         onAddFrame={onAddFrame}
         onRemoveFrame={onRemoveFrame}
         onAddBlockedColor={onAddBlockedColor}
