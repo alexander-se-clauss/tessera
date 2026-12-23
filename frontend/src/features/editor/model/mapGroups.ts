@@ -16,9 +16,14 @@ export function placedMapsOf(group: MapGroup, maps: GameMap[]): PlacedMap[] {
   return maps.filter((map): map is PlacedMap => map.mapGroupId === group.id && map.gridCol != null && map.gridRow != null)
 }
 
-/** Maps without a position. This includes maps that belong to another group (TESS-119). */
-export function unplacedMaps(maps: GameMap[]): GameMap[] {
-  return maps.filter((map) => map.gridCol == null && map.gridRow == null)
+/** Maps of the group that have no position yet. */
+export function unplacedMapsOf(group: MapGroup, maps: GameMap[]): GameMap[] {
+  return maps.filter((map) => map.mapGroupId === group.id && map.gridCol == null && map.gridRow == null)
+}
+
+/** Maps that can be placed without changing another group: unplaced maps of this group first, then maps without a group. */
+export function placeableMaps(group: MapGroup, maps: GameMap[]): GameMap[] {
+  return [...unplacedMapsOf(group, maps), ...maps.filter((map) => map.mapGroupId == null)]
 }
 
 /** The minimum size of the grid. */

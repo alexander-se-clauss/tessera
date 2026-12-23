@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeGroup, makeMap } from '../../__tests__/harness/fixtures'
-import { gridBounds, gridCellSize, gridSizeOf, placedMapsOf, sortGroups, toMapGroupRequest, unplacedMaps } from '../mapGroups'
+import { gridBounds, gridCellSize, gridSizeOf, placeableMaps, placedMapsOf, sortGroups, toMapGroupRequest, unplacedMapsOf } from '../mapGroups'
 import type { MapGroup } from '../types'
 
 const group = makeGroup(5, 'Overworld', 'world', { minCols: 3, minRows: 2 })
@@ -21,14 +21,18 @@ describe('placed and unplaced maps', () => {
     expect(placedMapsOf(group, [])).toEqual([])
   })
 
-  it('TESS-119: treats maps of every group as unplaced when they have no position', () => {
-    expect(unplacedMaps(maps).map((map) => map.id)).toEqual([2, 4, 5])
+  it('finds the maps of the group that have no position', () => {
+    expect(unplacedMapsOf(group, maps).map((map) => map.id)).toEqual([2])
+  })
+
+  it('offers unplaced maps of the group first, then maps without a group, but none of other groups', () => {
+    expect(placeableMaps(group, maps.toReversed()).map((map) => map.id)).toEqual([2, 5])
   })
 
   it('treats a map with only a column or a row as neither', () => {
     const partial = [mapAt(1, 0, null), mapAt(2, null, 0)]
     expect(placedMapsOf(group, partial)).toEqual([])
-    expect(unplacedMaps(partial)).toEqual([])
+    expect(unplacedMapsOf(group, partial)).toEqual([])
   })
 })
 

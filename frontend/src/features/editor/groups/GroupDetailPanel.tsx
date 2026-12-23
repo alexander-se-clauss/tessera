@@ -6,7 +6,7 @@ import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
 import MapIcon from '@mui/icons-material/Map'
 import { GroupTypeIcon } from '../components/GroupTypeIcon'
-import { gridSizeOf, placedMapsOf, toMapGroupRequest, unplacedMaps } from '../model/mapGroups'
+import { gridSizeOf, placeableMaps, placedMapsOf, toMapGroupRequest } from '../model/mapGroups'
 import type { GameMap, MapGroup } from '../model/types'
 import { useAssignMapToGroupMutation, useDeleteMapGroupMutation, useUpdateMapGroupMutation } from '../api/editorApi'
 import { useAppDispatch } from '../../../app/hooks'
@@ -50,7 +50,7 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
     if (editingName) nameInputRef.current?.focus()
   }, [editingName])
 
-  const availableMaps = unplacedMaps(maps)
+  const availableMaps = placeableMaps(group, maps)
   const selectedMap = selectedCell
     ? placedMapsOf(group, maps).find((m) => m.gridCol === selectedCell.col && m.gridRow === selectedCell.row) ?? null
     : null

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { editorApi } from '../api/editorApi'
 import type { EditorData } from './harness/fixtures'
-import { FOREST_ID, makeGroup, makeTileset, OVERWORLD_ID, PROJECT_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
+import { FOREST_ID, makeGroup, makeMap, makeTileset, OVERWORLD_ID, PROJECT_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
 import { stubCanvas } from './harness/canvasStub'
 import { renderEditor } from './harness/renderEditor'
 
@@ -148,17 +148,21 @@ describe('placing maps', () => {
     expect(editor.hasText('No unplaced maps available.')).toBe(true)
   })
 
-  it('TESS-119: offers an unplaced map of another group and moves it', async () => {
+  it('offers unplaced maps of this group first and none of another group', async () => {
     const { api, editor } = await openGroup((data) => {
       data.mapGroups.push(makeGroup(6, 'Crypt', 'dungeon'))
+      data.maps.push(makeMap(3, 'Cave'), makeMap(4, 'Harbor'))
       place(data, VILLAGE_ID, null, null, 6)
+      place(data, 4, null, null)
     })
     await editor.clickGroupCell('0,0')
-    await editor.clickButton('Village')
-    await editor.wait(100)
+    const offered = [...document.querySelectorAll('button')].map((button) => button.textContent ?? '')
+    expect(offered.filter((name) => ['Village', 'Forest', 'Cave', 'Harbor'].includes(name))).toEqual(['Harbor', 'Forest', 'Cave'])
 
-    expect(api.storedMap(VILLAGE_ID).mapGroupId).toBe(OVERWORLD_ID)
-    expect(editor.tree()).toEqual(['Overworld 1', 'Village', 'Crypt 0', 'No maps', 'Ungrouped 1', 'Forest'])
+    await editor.clickButton('Harbor')
+    await editor.wait(100)
+    expect(api.storedMap(4)).toMatchObject({ mapGroupId: OVERWORLD_ID, gridCol: 0, gridRow: 0 })
+    expect(api.storedMap(VILLAGE_ID).mapGroupId).toBe(6)
   })
 })
 
