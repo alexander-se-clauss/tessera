@@ -4,7 +4,6 @@ import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch } from '../../../app/hooks'
 import { AuthErrorBox } from '../components/AuthErrorBox'
-import { AuthInfoBox } from '../components/AuthInfoBox'
 import { AuthShell } from '../components/AuthShell'
 import { AuthTabStrip } from '../components/AuthTabStrip'
 import { FieldError, FieldInput, FieldLabel, PasswordField } from '../components/PasswordField'
@@ -16,16 +15,11 @@ import { writeStoredToken } from '../model/authStorage'
 import { useLoginMutation } from '../../../features/auth/api/authApi'
 import { authTokens as auth } from '../../../app/theme'
 
-const demoCredentials = {
-  username: 'testuser',
-  password: 'pass123',
-}
-
 export function LoginPage() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
-  const [username, setUsername] = useState(demoCredentials.username)
-  const [password, setPassword] = useState(demoCredentials.password)
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
   const [submitAttempted, setSubmitAttempted] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [login, { isLoading }] = useLoginMutation()
@@ -104,8 +98,6 @@ export function LoginPage() {
           </Box>
         </Box>
       </Box>
-
-      <AuthInfoBox text="Login is ready. The demo account is prefilled." />
 
       <FooterLink
         prefix="No account?"
