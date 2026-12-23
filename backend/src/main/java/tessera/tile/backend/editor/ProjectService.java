@@ -2,6 +2,18 @@ package tessera.tile.backend.editor;
 
 import static tessera.tile.backend.editor.EditorValidation.normalizeName;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.util.FileSystemUtils;
+import tessera.tile.backend.assets.AssetStorageConfig;
 import tessera.tile.backend.auth.UserAccount;
 import tessera.tile.backend.editor.EditorDtos.EntryPointRequest;
 import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
@@ -13,13 +25,13 @@ import tessera.tile.backend.editor.model.GameMapEntity;
 import tessera.tile.backend.editor.model.MapGroupEntity;
 import tessera.tile.backend.editor.model.PlayerConfigData;
 import tessera.tile.backend.editor.model.ProjectEntity;
-import java.util.List;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ProjectService {
 
+    private static final Logger log = LoggerFactory.getLogger(ProjectService.class);
+
+    private final AssetStorageConfig storage;
     private final ProjectRepository projectRepository;
     private final GameMapRepository gameMapRepository;
     private final MapGroupRepository mapGroupRepository;
@@ -31,8 +43,10 @@ public class ProjectService {
             GameMapRepository gameMapRepository,
             MapGroupRepository mapGroupRepository,
             TilesetRepository tilesetRepository,
-            EditorAccessService editorAccessService
+            EditorAccessService editorAccessService,
+            AssetStorageConfig storage
     ) {
+        this.storage = storage;
         this.projectRepository = projectRepository;
         this.gameMapRepository = gameMapRepository;
         this.mapGroupRepository = mapGroupRepository;
@@ -102,6 +116,24 @@ public class ProjectService {
     public void deleteProject(Long projectId, String username) {
         ProjectEntity project = editorAccessService.requireOwnedProject(projectId, username);
         projectRepository.delete(project);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                deleteProjectFiles(projectId);
+            }
+        });
+    }
+
+    private void deleteProjectFiles(Long projectId) {
+        try {
+            Path projects = storage.ensureBasePath().resolve("projects");
+            if (Files.isSymbolicLink(projects)) {
+                throw new IOException("Refusing to follow symbolic link " + projects);
+            }
+            FileSystemUtils.deleteRecursively(projects.resolve(projectId.toString()));
+        } catch (IOException | RuntimeException exception) {
+            log.warn("Failed to remove files for deleted project {}", projectId, exception);
+        }
     }
 
     private EntryPointData validateAndMapEntryPoint(Long projectId, EntryPointRequest request) {
