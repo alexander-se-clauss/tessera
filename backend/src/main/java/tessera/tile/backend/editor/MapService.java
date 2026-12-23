@@ -57,8 +57,8 @@ public class MapService {
         map.setName(normalizeName(request.name()));
         map.setWidth(request.width() != null ? request.width() : 20);
         map.setHeight(request.height() != null ? request.height() : 16);
-        map.setTileWidth(16);
-        map.setTileHeight(16);
+        map.setTileWidth(request.tileWidth() != null ? request.tileWidth() : 16);
+        map.setTileHeight(request.tileHeight() != null ? request.tileHeight() : 16);
         map.setLayers(request.layers() == null || request.layers().isEmpty()
                 ? createDefaultLayers()
                 : validateAndMapLayers(request.layers(), map.getWidth(), map.getHeight(), project.getId(), username));

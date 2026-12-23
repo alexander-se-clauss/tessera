@@ -102,11 +102,23 @@ class MapServiceTest {
     }
 
     @Test
-    void createKeepsTheRequestedSizeButIgnoresTheTileSize() {
+    void createUsesTheRequestedMapAndTileSizes() {
         var result = service.createMap(1L, "alex", new MapCreateRequest("Town", 5, 6, 32, 48, null, null, null));
 
         assertThat(List.of(result.width(), result.height(), result.tileWidth(), result.tileHeight()))
-                .containsExactly(5, 6, 16, 16);
+                .containsExactly(5, 6, 32, 48);
+    }
+
+    @Test
+    void creationAcceptsTheUpdateBoundsAndRejectsSizesBeyondThem() {
+        try (var factory = jakarta.validation.Validation.buildDefaultValidatorFactory()) {
+            var validator = factory.getValidator();
+            assertThat(validator.validate(new MapCreateRequest("Town", 1, 512, null, null, null, null, null)))
+                    .isEmpty();
+            assertThat(validator.validate(new MapCreateRequest("Town", 0, 513, null, null, null, null, null)))
+                    .extracting(error -> error.getPropertyPath().toString())
+                    .containsExactlyInAnyOrder("width", "height");
+        }
     }
 
     @Test
