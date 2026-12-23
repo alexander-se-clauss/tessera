@@ -8,7 +8,7 @@ import PublicIcon from '@mui/icons-material/Public'
 import FolderOpenIcon from '@mui/icons-material/FolderOpen'
 import CreateNewFolderIcon from '@mui/icons-material/CreateNewFolder'
 import { useState } from 'react'
-import { sortGroups } from '../model/mapGroups'
+import { sortGroups, sortMaps } from '../model/mapGroups'
 import type { GameMap, MapGroup, Project } from '../model/types'
 import { GroupTypeIcon } from './GroupTypeIcon'
 
@@ -52,7 +52,9 @@ export function ProjectTreePanel({
     })
   }
 
-  const ungroupedMaps = maps.filter((m) => m.mapGroupId == null)
+  // The list starts with the most recently changed map, so its order changes while editing.
+  const sortedMaps = sortMaps(maps)
+  const ungroupedMaps = sortedMaps.filter((m) => m.mapGroupId == null)
   const totalMaps = maps.length
 
   return (
@@ -121,7 +123,7 @@ export function ProjectTreePanel({
         ) : (
           <>
             {sortGroups(mapGroups).map((group) => {
-              const groupMaps = maps.filter((m) => m.mapGroupId === group.id)
+              const groupMaps = sortedMaps.filter((m) => m.mapGroupId === group.id)
               const isExpanded = !collapsedGroups.has(group.id)
               const isActiveGroup = activeGroupId === group.id
               return (

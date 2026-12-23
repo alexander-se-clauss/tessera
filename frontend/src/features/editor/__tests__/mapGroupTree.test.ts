@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { appTheme } from '../../../app/theme'
-import { makeGroup, OVERWORLD_ID, TERRAIN_ID, tileImageUrl } from './harness/fixtures'
+import { makeGroup, makeMap, OVERWORLD_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
 import { renderEditor } from './harness/renderEditor'
 
 const CREATE_GROUP = 'POST /api/projects/1/map-groups'
@@ -29,7 +29,7 @@ describe('project tree', () => {
 
   it('shows "Ungrouped" only for maps without a group, or when there are no maps', async () => {
     const grouped = await renderEditor({ data: (data) => { for (const map of data.maps) map.mapGroupId = OVERWORLD_ID } })
-    expect(grouped.editor.tree()).toEqual(['Overworld 2', 'Village', 'Forest'])
+    expect(grouped.editor.tree()).toEqual(['Overworld 2', 'Forest', 'Village'])
   })
 
   it.each([
@@ -52,15 +52,23 @@ describe('project tree', () => {
     expect(editor.tree()).toEqual(['Overworld 1', 'Village', 'Ungrouped 1', 'Forest'])
   })
 
-  it('TESS-126: moves a map to the top when it is saved', async () => {
-    const { editor } = await renderEditor()
-    expect(editor.tree().slice(-2)).toEqual(['Village', 'Forest'])
-    await editor.clickTree('Forest')
-    await editor.wait(100)
+  it('sorts maps by name with numbers in natural order', async () => {
+    const { editor } = await renderEditor({
+      data: (data) => {
+        data.maps.push(makeMap(3, 'map_10', { mapGroupId: OVERWORLD_ID }), makeMap(4, 'map_2', { mapGroupId: OVERWORLD_ID }))
+      },
+    })
+    expect(editor.tree()).toEqual(['Overworld 2', 'map_2', 'map_10', 'Ungrouped 2', 'Forest', 'Village'])
+  })
+
+  it('keeps the order when a map is saved, and still opens the most recently changed map', async () => {
+    const { api, store, editor } = await renderEditor({ data: (data) => { data.maps[0].updatedAt = '2026-01-02T00:00:00.000Z' } })
+    expect(editor.tree().slice(-2)).toEqual(['Forest', 'Village'])
+    expect(store.getState().editor.activeMapId).toBe(VILLAGE_ID)
     await editor.selectTile(1)
     await editor.click([2, 0])
     await editor.wait(1000)
-
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
     expect(editor.tree().slice(-2)).toEqual(['Forest', 'Village'])
   })
 
@@ -228,7 +236,7 @@ describe('creating a map', () => {
 
     expect(api.requests(CREATE_MAP)).toEqual([{ name: 'map_3', width: 10, height: 8, mapGroupId: OVERWORLD_ID }])
     expect(editor.openDialogs()).toEqual([])
-    expect(editor.tree()).toEqual(['Overworld 1', 'map_3', 'Ungrouped 2', 'Village', 'Forest'])
+    expect(editor.tree()).toEqual(['Overworld 1', 'map_3', 'Ungrouped 2', 'Forest', 'Village'])
     expect(editor.hasButton('Delete group')).toBe(true)
   })
 

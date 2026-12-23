@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeGroup, makeMap } from '../../__tests__/harness/fixtures'
-import { gridBounds, gridCellSize, gridSizeOf, placedMapsOf, sortGroups, toMapGroupRequest, unplacedMaps } from '../mapGroups'
+import { gridBounds, gridCellSize, gridSizeOf, placedMapsOf, sortGroups, sortMaps, toMapGroupRequest, unplacedMaps } from '../mapGroups'
 import type { MapGroup } from '../types'
 
 const group = makeGroup(5, 'Overworld', 'world', { minCols: 3, minRows: 2 })
@@ -81,6 +81,14 @@ describe('sortGroups', () => {
     const groups = [makeGroup(1, 'B', 'area'), makeGroup(2, 'A', 'area'), makeGroup(3, 'Z', 'world'), makeGroup(4, 'M', 'dungeon')]
     expect(sortGroups(groups).map((item) => item.name)).toEqual(['Z', 'M', 'A', 'B'])
     expect(groups.map((item) => item.name)).toEqual(['B', 'A', 'Z', 'M'])
+  })
+})
+
+describe('sortMaps', () => {
+  it('sorts by name with numbers in natural order, then by id, without changing the input', () => {
+    const maps = [makeMap(1, 'map_10'), makeMap(4, 'Cave'), makeMap(2, 'map_2'), makeMap(3, 'Cave'), makeMap(5, 'map_1')]
+    expect(sortMaps(maps).map((map) => map.id)).toEqual([3, 4, 5, 2, 1])
+    expect(maps.map((map) => map.id)).toEqual([1, 4, 2, 3, 5])
   })
 })
 
