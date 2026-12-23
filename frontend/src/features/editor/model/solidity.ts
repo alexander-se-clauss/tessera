@@ -1,36 +1,19 @@
+import { objectIsSolid, resolveObjectTypeSolidity } from './objectSolidity'
 import type { MapObject, ObjectType, TileHitbox, Tileset } from './types'
 import type { getCellDisplay } from './utils'
 
+/** The object that blocks the cell in the preview. The last one wins, like in `ObjectCollisionMap`. */
 export const findSolidObjectAtCell = (objects: MapObject[], objectTypes: ObjectType[], tilesets: Tileset[], x: number, y: number) => (
   [...objects].reverse().find((object) => {
+    if (object.properties.visible === false) return false
     const objectType = objectTypes.find((candidate) => String(candidate.id) === String(object.objectTypeId))
     if (!objectType) return false
-    const solid = objectIsSolid(object, objectType) || (
-      object.properties.solidOverride == null &&
-      composedTileSolidFallback(tilesets, objectType.tilesetId, objectType.config.visual.tileIndex)
-    )
-    if (!solid) return false
     const spanX = objectType.config.visual.spanX ?? objectType.spanX ?? 1
     const spanY = objectType.config.visual.spanY ?? objectType.spanY ?? 1
-    return x >= object.x && x < object.x + spanX && y >= object.y && y < object.y + spanY
+    if (x < object.x || x >= object.x + spanX || y < object.y || y >= object.y + spanY) return false
+    return objectIsSolid(object, resolveObjectTypeSolidity([objectType], tilesets)[0])
   }) ?? null
 )
-
-function objectIsSolid(object: MapObject, objectType: ObjectType): boolean {
-  if (object.properties.interaction?.type === 'door') {
-    const stateName = object.properties.currentState === 'open' ? 'open' : 'closed'
-    const collision = object.properties.states?.[stateName]?.collision
-    if (collision) return collision === 'solid'
-    return stateName === 'closed'
-  }
-  return object.properties.solidOverride ?? objectType.config.defaultSolid
-}
-
-function composedTileSolidFallback(tilesets: Tileset[], tilesetId: number, tileIndex: number): boolean {
-  const tileset = tilesets.find((candidate) => candidate.id === tilesetId)
-  const solid = solidTileResult(tilesets, tilesetId, tileIndex)
-  return Boolean(solid || tileset?.type === 'object')
-}
 
 type SolidTileResult = { tile: { metadata?: { hitbox?: TileHitbox } } | null; tileset: Tileset | null }
 

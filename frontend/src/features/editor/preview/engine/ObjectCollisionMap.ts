@@ -1,3 +1,4 @@
+import { objectIsSolid } from '../../model/objectSolidity'
 import type { MapObject, ObjectType } from '../../model/types'
 
 type ObjectTypeLookup = Map<string, ObjectType>
@@ -61,20 +62,4 @@ export class ObjectCollisionMap {
     }
     return null
   }
-}
-
-function objectIsSolid(obj: MapObject, objectType: ObjectType): boolean {
-  // New stateful model: use current state's collision flag
-  if (objectType.config.isStateful && objectType.config.stateDefs?.length) {
-    const currentId = obj.properties.currentState ?? obj.properties.initialStateId ?? objectType.config.stateDefs[0].id
-    const stateDef = objectType.config.stateDefs.find((s) => s.id === currentId || s.name === currentId)
-    if (stateDef) return stateDef.collision === 'solid'
-  }
-
-  // Legacy door model
-  if (obj.properties.interaction?.type === 'door') {
-    return obj.properties.currentState !== 'open'
-  }
-
-  return obj.properties.solidOverride ?? objectType.config.defaultSolid
 }

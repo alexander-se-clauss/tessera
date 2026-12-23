@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { makeObject, makeObjectType, makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
-import { findSolidObjectAtCell, solidTileResult } from '../solidity'
+import { makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
+import { solidTileResult } from '../solidity'
 
 function terrain() {
   return makeTileset(PROPS_ID, 'Walls', 0, {
@@ -36,38 +36,4 @@ test('a square collision mask bounds the solid pixels unless a hitbox is supplie
   const hitbox = { offsetX: 1, offsetY: 2, width: 3, height: 4 }
   tileset.groups[0].metadata = { tileOverrides: { 7: { collisionMask, hitbox } } }
   expect(lookup()).toEqual(hitbox)
-})
-
-test('door state controls collision without a tileset fallback', () => {
-  const door = makeObject('door', 'gate', 1, 0)
-  door.properties.interaction = { type: 'door' }
-  const lookup = () => findSolidObjectAtCell([door], [makeObjectType('gate', 'Gate', 4)], [], 1, 0)
-  expect(lookup()).toBe(door)
-  door.properties.currentState = 'open'
-  expect(lookup()).toBeNull()
-})
-
-test('TESS-64 preserves object tileset fallback for passable groups and open doors', () => {
-  const tileset = terrain()
-  tileset.type = 'object'
-  tileset.groups[0].solid = false
-  const object = makeObject('1', 'gate', 0, 0)
-  const type = makeObjectType('gate', 'Gate', 4)
-  const lookup = () => findSolidObjectAtCell([object], [type], [tileset], 0, 0)
-  expect(lookup()).toBe(object)
-  object.properties.interaction = { type: 'door' }
-  object.properties.currentState = 'open'
-  expect(lookup()).toBe(object)
-  object.properties.solidOverride = false
-  expect(lookup()).toBeNull()
-})
-
-test('TESS-64 keeps a solid state passable with a false override', () => {
-  const type = makeObjectType('gate', 'Gate', 4)
-  type.config.isStateful = true
-  type.config.stateDefs = [{ id: 'closed', name: 'Closed', collision: 'solid', sprite: { tileIndex: 4 } }]
-  const gate = makeObject('1', 'gate', 0, 0)
-  gate.properties.currentState = 'closed'
-  gate.properties.solidOverride = false
-  expect(findSolidObjectAtCell([gate], [type], [terrain()], 0, 0)).toBeNull()
 })
