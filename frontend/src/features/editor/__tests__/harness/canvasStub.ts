@@ -22,7 +22,7 @@ export function pixelColor(x: number, y: number) {
 }
 
 /**
- * Replaces image loading, object URLs and the 2D context, which happy-dom does not have, until the test ends.
+ * Replaces image loading, object URLs, `FileReader` and the 2D context until the test ends.
  * Call it after `renderEditor` and before the canvas is shown.
  */
 export function stubCanvas({ sizes = {}, damaged = [] }: CanvasStubOptions = {}) {
@@ -55,6 +55,21 @@ export function stubCanvas({ sizes = {}, damaged = [] }: CanvasStubOptions = {})
     }
   }
   vi.stubGlobal('Image', ImageStub)
+
+  // The FileReader of happy-dom uses real timers, so its result would arrive at a random time of the fake clock.
+  class FileReaderStub {
+    onload: (() => void) | null = null
+    onerror: (() => void) | null = null
+    result: string | null = null
+
+    readAsDataURL(file: File) {
+      void file.text().then((content) => {
+        this.result = `data:${file.type};base64,${btoa(content)}`
+        this.onload?.()
+      })
+    }
+  }
+  vi.stubGlobal('FileReader', FileReaderStub)
 
   const spies = [
     vi.spyOn(URL, 'createObjectURL').mockImplementation((file) => `blob:${(file as File).name}`),
