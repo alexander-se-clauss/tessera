@@ -1,12 +1,9 @@
 import AddIcon from '@mui/icons-material/Add'
 import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
-import { Box, FormControl, IconButton, InputLabel, MenuItem, Select, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
-import { useMemo, useState } from 'react'
-import {
-  useCreateTilesetGroupMutation,
-  useCreateTilesetMutation,
-} from '../../api/editorApi'
+import { Box, FormControl, IconButton, InputLabel, MenuItem, Select, TextField, Tooltip, Typography } from '@mui/material'
+import { useState } from 'react'
+import { useCreateTilesetGroupMutation } from '../../api/editorApi'
 import type { TileType, Tileset } from '../../model/types'
 import type { GroupDraft } from './types'
 
@@ -18,8 +15,6 @@ type Props = {
   selectedTilesetId: number | ''
   selectedGroupId: string | null
   groups: GroupDraft[]
-  hideTilesetSelector?: boolean
-  onSelectTileset: (tilesetId: number | '') => void
   onSelectGroup: (groupId: string | null) => void
   onLocalGroupCreated: (id: string, name: string, tileType: TileType | 'object', width: number, height: number) => void
 }
@@ -30,61 +25,17 @@ export function TargetSelector({
   selectedTilesetId,
   selectedGroupId,
   groups,
-  hideTilesetSelector = false,
-  onSelectTileset,
   onSelectGroup,
   onLocalGroupCreated,
 }: Props) {
-  const [createTileset] = useCreateTilesetMutation()
   const [createGroup] = useCreateTilesetGroupMutation()
-  const [creatingTileset, setCreatingTileset] = useState(false)
   const [creatingGroup, setCreatingGroup] = useState(false)
-  const [tilesetName, setTilesetName] = useState('')
-  const [tilesetKind, setTilesetKind] = useState<TilesetKind>('background')
   const [groupName, setGroupName] = useState('')
   const [groupType, setGroupType] = useState<TileType | 'object'>('floor')
   const [groupW, setGroupW] = useState(1)
   const [groupH, setGroupH] = useState(1)
-  const [createdTilesets, setCreatedTilesets] = useState<Tileset[]>([])
 
-  const allTilesets = useMemo(() => {
-    const editorTilesets = tilesets.filter(isEditorTileset)
-    const ids = new Set(editorTilesets.map((tileset) => tileset.id))
-    return [...editorTilesets, ...createdTilesets.filter((tileset) => !ids.has(tileset.id))]
-  }, [createdTilesets, tilesets])
-  const selectedTileset = allTilesets.find((tileset) => tileset.id === selectedTilesetId) ?? null
-  const backgroundTilesets = useMemo(() => allTilesets.filter((tileset) => tilesetType(tileset) === 'background'), [allTilesets])
-  const objectTilesets = useMemo(() => allTilesets.filter((tileset) => tilesetType(tileset) === 'object'), [allTilesets])
-
-  const handleCreateTileset = async () => {
-    const name = tilesetName.trim()
-    if (!name) return
-    const created = await createTileset({
-      projectId,
-      body: {
-        name,
-        type: tilesetKind,
-        assetType: 'environment',
-        tileWidth: 16,
-        tileHeight: 16,
-        columns: 16,
-        rows: 1,
-        margin: 0,
-        spacing: 0,
-        metadata: { type: tilesetKind },
-      },
-    }).unwrap()
-    setCreatedTilesets((current) => [...current, created])
-    setTilesetName('')
-    setCreatingTileset(false)
-    onSelectTileset(created.id)
-  }
-
-  const cancelCreateTileset = () => {
-    setCreatingTileset(false)
-    setTilesetName('')
-    setTilesetKind('background')
-  }
+  const selectedTileset = tilesets.find((tileset) => isEditorTileset(tileset) && tileset.id === selectedTilesetId) ?? null
 
   const handleCreateGroup = async () => {
     if (!selectedTileset) return
@@ -133,75 +84,6 @@ export function TargetSelector({
       <Typography sx={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9aa6b5' }}>
         Assignment target
       </Typography>
-      {!hideTilesetSelector ? (
-        <Box sx={selectorRowSx}>
-          {creatingTileset ? (
-            <TextField
-              variant="standard"
-              size="small"
-              label="New tileset"
-              value={tilesetName}
-              autoFocus
-              onChange={(event) => setTilesetName(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') cancelCreateTileset()
-                if (event.key === 'Enter') void handleCreateTileset()
-              }}
-              sx={selectorControlSx}
-            />
-          ) : (
-            <FormControl variant="standard" size="small" sx={selectorControlSx}>
-              <InputLabel>Target tileset</InputLabel>
-              <Select
-                value={selectedTilesetId === '' ? '' : String(selectedTilesetId)}
-                onChange={(event) => {
-                  const value = event.target.value
-                  onSelectTileset(value === '' ? '' : Number(value))
-                }}
-              >
-                <MenuItem value="">Choose tileset</MenuItem>
-                <MenuItem disabled sx={{ fontSize: 11, color: '#667383' }}>Background tilesets</MenuItem>
-                {backgroundTilesets.map((tileset) => <MenuItem key={tileset.id} value={String(tileset.id)}>{tileset.name}</MenuItem>)}
-                <MenuItem disabled sx={{ fontSize: 11, color: '#667383' }}>Object tilesets</MenuItem>
-                {objectTilesets.map((tileset) => <MenuItem key={tileset.id} value={String(tileset.id)}>{tileset.name}</MenuItem>)}
-              </Select>
-            </FormControl>
-          )}
-          <Tooltip title={creatingTileset ? 'Create tileset' : 'New tileset'}>
-            <span>
-              <IconButton
-                size="small"
-                disabled={creatingTileset && !tilesetName.trim()}
-                onClick={() => creatingTileset ? void handleCreateTileset() : setCreatingTileset(true)}
-                sx={iconButtonSx}
-              >
-                {creatingTileset ? <CheckIcon sx={{ fontSize: 17 }} /> : <AddIcon sx={{ fontSize: 17 }} />}
-              </IconButton>
-            </span>
-          </Tooltip>
-          {creatingTileset ? (
-            <Tooltip title="Cancel">
-              <IconButton size="small" onClick={cancelCreateTileset} sx={iconButtonSx}>
-                <CloseIcon sx={{ fontSize: 17 }} />
-              </IconButton>
-            </Tooltip>
-          ) : null}
-        </Box>
-      ) : null}
-      {creatingTileset && !hideTilesetSelector ? (
-        <Box sx={{ display: 'flex', justifyContent: 'flex-start', minHeight: 30 }}>
-          <ToggleButtonGroup
-            exclusive
-            size="small"
-            value={tilesetKind}
-            onChange={(_event, value) => { if (value) setTilesetKind(value) }}
-            sx={{ '& .MuiToggleButton-root': { height: 30, px: 1.5, fontSize: 11, textTransform: 'none' } }}
-          >
-            <ToggleButton value="background">Background</ToggleButton>
-            <ToggleButton value="object">Object</ToggleButton>
-          </ToggleButtonGroup>
-        </Box>
-      ) : null}
       <Box sx={selectorRowSx}>
         {creatingGroup ? (
           <TextField

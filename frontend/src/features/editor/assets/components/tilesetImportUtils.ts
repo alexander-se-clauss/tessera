@@ -1,26 +1,8 @@
-import type { ExtractedTile, TileGroup, TileRef, TileType, Tileset } from '../../model/types'
+import type { ExtractedTile, TileGroup, TileRef, Tileset } from '../../model/types'
 import type { AssetType } from '../../model/types'
 import type { GroupDraft, TileOverride } from './types'
 
 export const OBJECTS_GROUP_ID = 'system-objects'
-
-export function createObjectsGroup(tileRefs: TileRef[] = []): GroupDraft {
-  return {
-    id: OBJECTS_GROUP_ID,
-    name: 'Objects',
-    type: 'environment',
-    tileRefs,
-    metadata: {
-      width: 1,
-      height: 1,
-      tileType: 'object',
-      solid: true,
-      defaultCollision: 'solid',
-      collisionBehavior: 'group',
-      systemRole: 'objects',
-    },
-  }
-}
 
 export function normalizeGroupList(groups: GroupDraft[]): GroupDraft[] {
   return groups
@@ -92,10 +74,6 @@ export function tilesFromTileset(tileset: Tileset): ExtractedTile[] {
       sourceOccurrences: [{ x: col * tileset.tileWidth, y: row * tileset.tileHeight }],
     }
   })
-}
-
-export function isExistingFrameTile(tile: ExtractedTile) {
-  return String(tile.hash).startsWith('existing-frame-')
 }
 
 function buildHiddenFrameSlots(tileset: Tileset): Set<string> {
@@ -406,8 +384,4 @@ function findNextEmptySlot(occupied: Set<string>, width: number, height: number)
     }
   }
   return null
-}
-
-export function tileTypeFromGroupId(groups: GroupDraft[], groupId: string): TileType | undefined {
-  return groups.find((g) => g.id === groupId)?.metadata.tileType as TileType | undefined
 }

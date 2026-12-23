@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ExtractedTile, Tileset } from '../../../model/types'
-import { appendAnimationFrame, changesTileImage, cleanAnimationRefs, clearImportOffsets, clearTileOverride, tileOverridesOf, updateTileOverride } from '../tileOverrideEdits'
+import { appendAnimationFrame, changesTileImage, cleanAnimationRefs, clearImportOffsets, tileOverridesOf, updateTileOverride } from '../tileOverrideEdits'
 import { groupsFromTileset, tilesFromTileset } from '../tilesetImportUtils'
 import type { GroupDraft, TileOverride } from '../types'
 
@@ -71,14 +71,6 @@ describe('appendAnimationFrame', () => {
 
   it('has only the new frame when the tile does not exist', () => {
     expect(tileOverridesOf(appendAnimationFrame([group('a')], 'a', 8, frame(2), tiles)[0])['8'].animationFrames).toEqual([frame(2)])
-  })
-})
-
-describe('clearTileOverride', () => {
-  it('removes only the settings of the tile', () => {
-    const [next, untouched] = clearTileOverride([group('a', { 1: { solid: true }, 2: { solid: false } }), other], 'a', 1)
-    expect(tileOverridesOf(next)).toEqual({ 2: { solid: false } })
-    expect(untouched).toBe(other)
   })
 })
 

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  useListObjectTypesQuery,
   useMoveTileToTilesetGroupMutation,
   useUpdateTilesetGroupsMutation,
 } from '../../api/editorApi'
@@ -21,15 +20,14 @@ import {
   updateGroupTileType,
   type LayoutItem,
 } from './groupEdits'
-import { appendAnimationFrame, changesTileImage, clearTileOverride, updateTileOverride } from './tileOverrideEdits'
-import type { AnimationFrameRef, GroupDraft, ObjectTypeDraft, TileOverride, TilesetImportDialogProps } from './types'
+import { appendAnimationFrame, changesTileImage, updateTileOverride } from './tileOverrideEdits'
+import type { AnimationFrameRef, GroupDraft, TileOverride, TilesetImportDialogProps } from './types'
 import {
   OBJECTS_GROUP_ID,
   groupsFromTileset,
   slotForTileIndex,
   tilesFromTileset,
 } from './tilesetImportUtils'
-import { useSaveImport } from './useSaveImport'
 import { useSourceRegionTiles } from './useSourceRegionTiles'
 import { useTileRestitch } from './useTileRestitch'
 
@@ -37,38 +35,22 @@ export function useTilesetImport({
   open,
   projectId,
   availableTilesets = [],
-  editingTileset = null,
-  onClose,
-  onImported,
 }: TilesetImportDialogProps) {
-  const isEditing = Boolean(editingTileset)
-  const targetTileset = editingTileset
   const { getMessage, isAuthFailure } = useAuthErrorMessage()
-  const [updateTilesetGroups, { isLoading: isUpdatingGroups }] = useUpdateTilesetGroupsMutation()
+  const [updateTilesetGroups] = useUpdateTilesetGroupsMutation()
   const [moveTileToTilesetGroup] = useMoveTileToTilesetGroupMutation()
-  const { data: existingObjectTypes = [] } = useListObjectTypesQuery(
-    { projectId, tilesetId: editingTileset?.id ?? 0 },
-    { skip: !open || !editingTileset },
-  )
 
   const [step, setStep] = useState(0)
-  const [savedTilesetId, setSavedTilesetId] = useState<number | null>(null)
-  const [objectDrafts, setObjectDrafts] = useState<ObjectTypeDraft[]>([])
-
-  const [assetName, setAssetName] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [imageUrl, setImageUrl] = useState('')
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 })
-  const [importSession, setImportSession] = useState<null | { importId: number; name: string; tiles: ExtractedTile[] }>(null)
   const [approvedTileIds, setApprovedTileIds] = useState<number[]>([])
   const [organizeSelectedTileIds, setOrganizeSelectedTileIds] = useState<number[]>([])
   const [groups, setGroups] = useState<GroupDraft[]>([])
-  const [newGroupName, setNewGroupName] = useState('Ground')
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null)
   const [draggedLayoutItem, setDraggedLayoutItem] = useState<{ tileId: number | null; x: number; y: number } | null>(null)
   const [selectedLayoutTileId, setSelectedLayoutTileId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [, setIsCreatingGroup] = useState(false)
   const [gridW, setGridW] = useState(16)
   const [gridH, setGridH] = useState(16)
   const [selectedDestinationTilesetId, setSelectedDestinationTilesetId] = useState<number | ''>('')
@@ -81,22 +63,16 @@ export function useTilesetImport({
 
   const resetDialog = useCallback(() => {
     setStep(0)
-    setSavedTilesetId(null)
-    setAssetName('')
     setFile(null)
     if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current)
     setImageUrl('')
     setImageSize({ width: 0, height: 0 })
-    setImportSession(null)
     setApprovedTileIds([])
     setOrganizeSelectedTileIds([])
     setGroups([])
-    setNewGroupName('Ground')
     setActiveGroupId(null)
     setDraggedLayoutItem(null)
     setSelectedLayoutTileId(null)
-    setIsCreatingGroup(false)
-    setObjectDrafts([])
     setGridW(16)
     setGridH(16)
     setSelectedDestinationTilesetId('')
@@ -109,37 +85,11 @@ export function useTilesetImport({
   }, [open, resetDialog])
 
   useEffect(() => {
-    if (!open || !targetTileset || savedTilesetId !== null) return
-    setStep(0)
-    setError(null)
-    setAssetName(targetTileset.name)
-    setSelectedDestinationTilesetId(targetTileset.id)
-  }, [open, savedTilesetId, targetTileset])
-
-  useEffect(() => {
-    if (!open || !isEditing || existingObjectTypes.length === 0) return
-    setObjectDrafts(
-      existingObjectTypes.map((ot) => ({
-        id: ot.id,
-        serverId: ot.id,
-        name: ot.name,
-        category: ot.category as ObjectTypeDraft['category'],
-        tilesetId: ot.tilesetId,
-        spanX: ot.spanX,
-        spanY: ot.spanY,
-        config: ot.config as ObjectTypeDraft['config'],
-      })),
-    )
-  }, [open, isEditing, existingObjectTypes])
-
-  useEffect(() => {
     if (!open) return
     if (!file) {
-      if (!editingTileset) {
-        if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current)
-        setImageUrl('')
-        setImageSize({ width: 0, height: 0 })
-      }
+      if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current)
+      setImageUrl('')
+      setImageSize({ width: 0, height: 0 })
       return
     }
 
@@ -151,14 +101,13 @@ export function useTilesetImport({
       if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current)
       setImageSize({ width: image.naturalWidth, height: image.naturalHeight })
       setImageUrl(objectUrl)
-      setAssetName((current) => current || file.name.replace(/\.png$/i, ''))
     }
     image.onerror = () => {
       if (!cancelled) { URL.revokeObjectURL(objectUrl); setError('Failed to load image. Make sure it is a valid PNG.') }
     }
     image.src = objectUrl
     return () => { cancelled = true }
-  }, [editingTileset, file, open])
+  }, [file, open])
 
   const allTiles = useMemo(() => syntheticTiles, [syntheticTiles])
   const approvedTiles = useMemo(
@@ -166,7 +115,7 @@ export function useTilesetImport({
     [allTiles, approvedTileIds],
   )
   const activeGroup = groups.find((group) => group.id === activeGroupId) ?? null
-  const selectedDestinationTileset = targetTileset ?? availableTilesets.find((tileset) => tileset.id === selectedDestinationTilesetId) ?? null
+  const selectedDestinationTileset = availableTilesets.find((tileset) => tileset.id === selectedDestinationTilesetId) ?? null
   const selectedDestinationIsObjectTileset = selectedDestinationTileset
     ? tilesetKind(selectedDestinationTileset) === 'object'
     : false
@@ -227,19 +176,11 @@ export function useTilesetImport({
     setError,
   })
   const sourceRegionTiles = useSourceRegionTiles({
-    activeGroupId,
     setSyntheticTiles,
     setApprovedTileIds,
     setOrganizeSelectedTileIds,
     setGroups,
-    setSelectedLayoutTileId,
   })
-
-  const canAdvanceFromExtract = Boolean(selectedDestinationTileset) && (!!file || Boolean(targetTileset))
-  const canAdvanceFromOrganize = groups.some((group) => group.tileRefs.length > 0)
-  const canFinishComposedImport = targetTileset || selectedDestinationTilesetId
-    ? groups.some((group) => group.tileRefs.length > 0)
-    : false
 
   const handleUpload = async () => {
     setError(null)
@@ -261,41 +202,6 @@ export function useTilesetImport({
     setActiveGroupId(seededGroups[0]?.id ?? null)
     setSelectedLayoutTileId(null)
     setStep(1)
-  }
-
-  const handleSave = async () => {
-    setError(null)
-    setStep(2)
-  }
-
-  const { handleDone, isAddingTiles } = useSaveImport({
-    projectId,
-    availableTilesets,
-    targetTileset,
-    selectedDestinationTilesetId,
-    file,
-    gridW,
-    gridH,
-    groups,
-    syntheticTiles,
-    objectDrafts,
-    existingObjectTypes,
-    updateTilesetGroups,
-    setError,
-    onClose,
-    onImported,
-  })
-
-  const handleAddGroup = () => {
-    const normalizedName = newGroupName.trim()
-    if (!normalizedName) return
-    const nextGroup = createGroupDraft(crypto.randomUUID(), normalizedName, 'floor', 1, 1)
-    setGroups((current) => {
-      return [...current, nextGroup]
-    })
-    setActiveGroupId(nextGroup.id)
-    setNewGroupName('')
-    setIsCreatingGroup(false)
   }
 
   const handleCreateLocalGroup = useCallback((id: string, name: string, tileType: TileType | 'object', width: number, height: number) => {
@@ -418,67 +324,34 @@ export function useTilesetImport({
     requestRestitch(baseTileId)
   }
 
-  const handleClearTileOverride = (tileId: number, groupId: string) => {
-    editGroups((current) => clearTileOverride(current, groupId, tileId))
-  }
-
   const handleSetActiveGroupId = (groupId: string | null) => {
     setActiveGroupId(groupId)
     setSelectedLayoutTileId(null)
     setOrganizeSelectedTileIds([])
   }
 
-  const handleToggleTile = (tileId: number) => {
-    setOrganizeSelectedTileIds((current) => (current.length === 1 && current[0] === tileId ? [] : [tileId]))
-  }
-
-  const goBack = () => setStep((current) => Math.max(0, current - 1))
-
   return {
-    // Navigation
     step,
-    goBack,
-    // Error
     error,
-    // Loading
-    isAddingTiles,
-    isUpdatingGroups,
-    // Can-advance
-    canAdvanceFromExtract,
-    canAdvanceFromOrganize,
-    canFinishComposedImport,
-    // Step actions
     handleUpload,
-    handleSave,
-    handleDone,
-    // Extract step (step 0)
-    assetName,
-    setAssetName,
     file,
     setFile,
     imageUrl,
     imageSize,
     selectedDestinationTilesetId,
     setSelectedDestinationTilesetId: handleSelectDestinationTileset,
-    targetTileset,
-    // Organize step (step 1)
     allTiles,
     approvedTiles,
     gridW,
     gridH,
     activeGroup,
     groups,
-    newGroupName,
-    setNewGroupName,
     organizeSelectedTileIds,
     selectedLayoutTileId,
     setSelectedLayoutTileId,
     draggedLayoutItem,
     setDraggedLayoutItem,
-    setOrganizeSelectedTileIds,
     handleSetActiveGroupId,
-    handleToggleTile,
-    handleAddGroup,
     handleCreateLocalGroup,
     handleDeleteGroup,
     handleAssignSelectedToGroup,
@@ -487,7 +360,6 @@ export function useTilesetImport({
     handleUpdateGroupMeta,
     handleUpdateTileOverride,
     handleAppendAnimationFrame,
-    handleClearTileOverride,
     handleMoveLayoutItem,
     handleRemoveTileFromGroup,
     handleMoveTileToGroup,
@@ -495,8 +367,5 @@ export function useTilesetImport({
     handleDuplicateTileToGroup,
     handleRemoveTileFromSpecificGroup,
     ...sourceRegionTiles,
-    // Review step (step 2)
-    objectDrafts,
-    importSession,
   }
 }

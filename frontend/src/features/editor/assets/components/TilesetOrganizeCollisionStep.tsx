@@ -1,12 +1,10 @@
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, Typography } from '@mui/material'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import type { ExtractedTile, TileType } from '../../model/types'
-import type { AnimationFrameRef, GroupDraft, ObjectStateDraftDef, TileOverride, TilesetOrganizeCollisionStepProps } from './types'
+import type { GroupDraft, ObjectStateDraftDef, TileOverride, TilesetOrganizeCollisionStepProps } from './types'
 import { EmptySourceCanvas } from './tileset-editor/EmptySourceCanvas'
 import { LayoutTileContextMenu, type LayoutTileContextMenuState, type LayoutTileMenuMode } from './tileset-editor/LayoutTileContextMenu'
 import { SourceRegionPanel } from './tileset-editor/SourceRegionPanel'
-import { TileGridPanel } from './tileset-editor/TileGridPanel'
-import { TileGroupList } from './tileset-editor/TileGroupList'
 import { TileLayoutPreview } from './tileset-editor/TileLayoutPreview'
 import { miniActionSx } from './tileset-editor/tilesetEditorStyles'
 import { GroupPropertiesPanel } from './tileset-editor/GroupPropertiesPanel'
@@ -22,7 +20,6 @@ export function TilesetOrganizeCollisionStep({
   sourceImageHeight = 0,
   sourceGridW = TILE_SIZE,
   sourceGridH = TILE_SIZE,
-  importWorkspace = false,
   hasTargetTileset = true,
   sourceToolbarContent,
   targetSelector,
@@ -31,16 +28,11 @@ export function TilesetOrganizeCollisionStep({
   onCreateSourceRegionTile,
   activeGroup,
   groups,
-  newGroupName,
-  setNewGroupName,
   organizeSelectedTileIds,
   selectedLayoutTileId,
   draggedLayoutItem,
-  onSetActiveGroupId,
   onSetSelectedLayoutTileId,
   onSetDraggedLayoutItem,
-  onToggleTile,
-  onAddGroup,
   onDeleteGroup,
   onAssignSelectedToGroup,
   onUpdateGroupDimension,
@@ -55,18 +47,6 @@ export function TilesetOrganizeCollisionStep({
   onDuplicateTileToGroup,
   onRemoveTileFromSpecificGroup,
 }: TilesetOrganizeCollisionStepProps) {
-  const [isCreatingGroup, setIsCreatingGroup] = useState(false)
-  const assignedTileIds = useMemo(
-    () => new Set(groups.flatMap((group) => group.tileRefs.map((ref) => ref.tileId))),
-    [groups],
-  )
-
-  const unassignedTiles = useMemo(
-    () => approvedTiles.filter((tile) => !assignedTileIds.has(tile.id)),
-    [approvedTiles, assignedTileIds],
-  )
-  const sourceTiles = unassignedTiles
-
   const selectedTile = selectedLayoutTileId != null ? allTiles.find((tile) => tile.id === selectedLayoutTileId) ?? null : null
   const tileOverrides = ((activeGroup?.metadata.tileOverrides ?? {}) as Record<string, TileOverride>)
   const tileOverride = selectedLayoutTileId != null ? tileOverrides[String(selectedLayoutTileId)] ?? {} : {}
@@ -82,44 +62,9 @@ export function TilesetOrganizeCollisionStep({
   const [flashGroupId, setFlashGroupId] = useState<string | null>(null)
   const [fadingTileId, setFadingTileId] = useState<number | null>(null)
 
-  const framesForOverride = (override: TileOverride | undefined, baseTile: ExtractedTile | null): AnimationFrameRef[] => {
-    const baseFrame = baseTile ? { tileId: baseTile.id, tileIndex: baseTile.index, x: 0, y: 0 } : null
-    if (override?.animationFrames?.length) {
-      return baseFrame && override.animationFrames[0]?.tileId !== baseFrame.tileId
-        ? [baseFrame, ...override.animationFrames.filter((frame) => frame.tileId !== baseFrame.tileId)]
-        : override.animationFrames
-    }
-    const legacyFrameIds = override?.animationFrameTileIds ?? []
-    const frameIds = baseTile
-      ? [baseTile.id, ...legacyFrameIds.filter((tileId) => tileId !== baseTile.id)]
-      : legacyFrameIds
-    return frameIds
-      .map((tileId) => {
-        const tile = allTiles.find((candidate) => candidate.id === tileId)
-        return tile ? { tileId, tileIndex: tile.index, x: 0, y: 0 } : null
-      })
-      .filter((frame): frame is AnimationFrameRef => frame != null)
-  }
-
   const appendAnimationFrameTile = (frameTile: ExtractedTile) => {
     if (animationFramePickerTileId == null || !activeGroup) return
-    const baseTile = allTiles.find((tile) => tile.id === animationFramePickerTileId) ?? null
-    const override = tileOverrides[String(animationFramePickerTileId)] ?? {}
-    const frame = { tileId: frameTile.id, tileIndex: frameTile.index, x: 0, y: 0 }
-    if (onAppendAnimationFrame) {
-      onAppendAnimationFrame(animationFramePickerTileId, activeGroup.id, frame)
-      return
-    }
-    const frames = [
-      ...framesForOverride(override, baseTile),
-      frame,
-    ]
-    onUpdateTileOverride(animationFramePickerTileId, activeGroup.id, {
-      animationFrames: frames,
-      animationFrameTileIds: frames.map((frame) => frame.tileId),
-      animationFrameDuration: Number(override.animationFrameDuration ?? 120),
-      animationLoop: true,
-    })
+    onAppendAnimationFrame(animationFramePickerTileId, activeGroup.id, { tileId: frameTile.id, tileIndex: frameTile.index, x: 0, y: 0 })
   }
 
   const pickStateSpriteTile = (tile: ExtractedTile) => {
@@ -211,7 +156,7 @@ export function TilesetOrganizeCollisionStep({
         display: 'grid',
         gridTemplateColumns: {
           xs: 'minmax(0, 1fr)',
-          lg: importWorkspace ? 'minmax(0, 1fr) minmax(0, 350px)' : '280px minmax(0, 1fr) minmax(0, 350px)',
+          lg: 'minmax(0, 1fr) minmax(0, 350px)',
         },
         gap: 0,
         flex: 1,
@@ -220,26 +165,6 @@ export function TilesetOrganizeCollisionStep({
         overflow: 'hidden',
       }}
     >
-      {!importWorkspace ? (
-        <Box sx={{ minWidth: 0, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', pb: 4, borderRight: '1px solid rgba(255,255,255,0.06)', pl: 1.5, pr: 1, pt: 1.5 }}>
-          <TileGroupList
-            groups={groups}
-            activeGroupId={activeGroup?.id ?? null}
-            unassignedCount={unassignedTiles.length}
-            newGroupName={newGroupName}
-            isCreatingGroup={isCreatingGroup}
-            onSetIsCreatingGroup={setIsCreatingGroup}
-            onSetNewGroupName={setNewGroupName}
-            onSetActiveGroupId={onSetActiveGroupId}
-            onAddGroup={() => {
-              onAddGroup()
-              setIsCreatingGroup(false)
-            }}
-            onDeleteGroup={onDeleteGroup}
-          />
-        </Box>
-      ) : null}
-
       <Box
         sx={{
           minWidth: 0,
@@ -249,7 +174,7 @@ export function TilesetOrganizeCollisionStep({
           flexDirection: 'column',
           alignItems: 'flex-start',
           gap: 2,
-          overflowY: importWorkspace ? 'hidden' : 'auto',
+          overflowY: 'hidden',
           overflowX: 'hidden',
           borderRight: '1px solid rgba(255,255,255,0.06)',
           p: 2,
@@ -278,27 +203,7 @@ export function TilesetOrganizeCollisionStep({
             assignDisabled={!activeGroup || organizeSelectedTileIds.length === 0}
           />
         ) : (
-          importWorkspace ? (
-            <EmptySourceCanvas toolbarContent={sourceToolbarContent} />
-          ) : (
-            <TileGridPanel
-              tiles={sourceTiles}
-              selectedTileIds={organizeSelectedTileIds}
-              tileWidth={sourceGridW}
-              tileHeight={sourceGridH}
-              isPickingAnimationFrame={animationFramePickerTileId != null || stateSpritePickerIdx != null}
-              onToggleTile={onToggleTile}
-              onPickAnimationFrameTile={(tileId) => {
-                const tile = allTiles.find((candidate) => candidate.id === tileId)
-                if (!tile) return
-                if (stateSpritePickerIdx != null) { pickStateSpriteTile(tile); return }
-                appendAnimationFrameTile(tile)
-                setAnimationFramePickerTileId(null)
-              }}
-              onAssignSelected={onAssignSelectedToGroup}
-              assignDisabled={!activeGroup || organizeSelectedTileIds.length === 0}
-            />
-          )
+          <EmptySourceCanvas toolbarContent={sourceToolbarContent} />
         )}
 
       </Box>
@@ -327,7 +232,7 @@ export function TilesetOrganizeCollisionStep({
           },
         }}
       >
-        {importWorkspace && !hasTargetTileset ? (
+        {!hasTargetTileset ? (
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             Select a tileset to edit.
           </Typography>

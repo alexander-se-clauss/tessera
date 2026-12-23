@@ -4,7 +4,6 @@ export type TileType = 'floor' | 'wall' | 'water' | 'object'
 export type EventType = 'npc' | 'door' | 'teleport' | 'trigger' | 'item' | 'script' | 'warp' | 'checkpoint' | 'custom'
 export type AssetType = 'environment' | 'character'
 export type MapGroupType = 'world' | 'dungeon' | 'area'
-export type AssetImportStatus = 'DRAFT' | 'SAVED' | 'CANCELLED'
 export type TileGroupCategory = 'GROUP' | 'CHARACTER_STATE'
 export type DrawMode = 'select' | 'single' | 'area' | 'erase'
 
@@ -209,20 +208,6 @@ export type ExtractedTile = {
   hash: string
   imageUrl: string
   sourceOccurrences: SourceOccurrence[]
-}
-
-export type AssetImport = {
-  importId: number
-  projectId: number
-  name: string
-  assetType: AssetType
-  status: AssetImportStatus
-  tileWidth: number
-  tileHeight: number
-  sourceImageUrl: string
-  metadata: Record<string, unknown>
-  tiles: ExtractedTile[]
-  groups: TileGroup[]
 }
 
 export type IconTile = {
@@ -473,7 +458,7 @@ export type AssignTileToGroupRequest = {
   groupId: string
   projectId: number
   sourceImage: File | Blob
-  tile: AddTilesRequest['tiles'][number]
+  tile: TileInstruction
 }
 
 export type RestitchTilesetTileRequest = {
@@ -482,7 +467,7 @@ export type RestitchTilesetTileRequest = {
   col: number
   row: number
   sourceImage: File | Blob
-  tile: AddTilesRequest['tiles'][number]
+  tile: TileInstruction
 }
 
 export type MoveTileToTilesetGroupRequest = {
@@ -496,51 +481,18 @@ export type MoveTileToTilesetGroupRequest = {
   duplicate?: boolean
 }
 
-export type AddTilesRequest = {
-  tilesetId: number
-  sourceImage: File | Blob
-  tiles: Array<{
-    clientId: string
-    sourceX: number
-    sourceY: number
-    width: number
-    height: number
-    blockedColors?: string[]
-    deletedPixels?: string[]
-    animated?: boolean
-    frameDuration?: number
-    frames?: Array<{ sourceX: number; sourceY: number; width: number; height: number; blockedColors?: string[]; deletedPixels?: string[] }> | null
-  }>
-}
-
-export type AddTilesResponse = {
-  tilesetId: number
-  composedImageUrl: string
-  addedTiles: Array<{ clientId: string; col: number; row: number; frameSlots?: Array<{ col: number; row: number }> }>
-  newComposedHeight: number
-  newRows: number
-}
-
-export type AssetImportUploadRequest = {
-  projectId: number
-  name: string
-  assetType: AssetType
-  file: File
-}
-
-export type SaveTilesetRequest = {
-  tilesetName: string
-  groups: {
-    name: string
-    type: AssetType
-    tileRefs: TileRef[]
-    metadata: Record<string, unknown>
-  }[]
-  characterStates: {
-    state: string
-    tileRefs: TileRef[]
-    metadata: Record<string, unknown>
-  }[]
+/** Where the image of a tile is in the uploaded source image, and how it is changed. */
+export type TileInstruction = {
+  clientId: string
+  sourceX: number
+  sourceY: number
+  width: number
+  height: number
+  blockedColors?: string[]
+  deletedPixels?: string[]
+  animated?: boolean
+  frameDuration?: number
+  frames?: Array<{ sourceX: number; sourceY: number; width: number; height: number; blockedColors?: string[]; deletedPixels?: string[] }> | null
 }
 
 export type EventRequest = {

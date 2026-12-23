@@ -35,7 +35,7 @@ See [docs/architecture.md](docs/architecture.md) for how the parts work together
 - Projects with create / load / delete
 - Maps with configurable dimensions and tile layers (stored as JSON)
 - Map groups — arrange maps on an overworld grid with neighbor traversal
-- Tileset import wizard: upload an image → extract tiles → assign collision boxes → review
+- Tile import: choose an image → select regions → assign them to tile groups → edit pixels, collision and animation
 - Tileset group organizer for categorizing tiles
 - Object types with custom sprites and collision data
 - Map events placed on tiles (triggers, transitions)

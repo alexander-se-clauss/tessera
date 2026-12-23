@@ -76,15 +76,6 @@ export function appendAnimationFrame(
   })
 }
 
-export function clearTileOverride(groups: GroupDraft[], groupId: string, tileId: number): GroupDraft[] {
-  return groups.map((group) => {
-    if (group.id !== groupId) return group
-    const rest = { ...tileOverridesOf(group) }
-    delete rest[String(tileId)]
-    return { ...group, metadata: { ...group.metadata, tileOverrides: rest } }
-  })
-}
-
 /** Removes the offsets of a tile in the source image, because its uploaded image already contains them. */
 export function clearImportOffsets(groups: GroupDraft[], tileId: number): GroupDraft[] {
   return groups.map((group) => {
