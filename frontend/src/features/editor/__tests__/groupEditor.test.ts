@@ -346,7 +346,7 @@ describe('thumbnails', () => {
     expect(canvas.drawnOn(editor.thumbnail('Village')).map((call) => call.target)).toEqual([[5, 0, 6, 5], [11, 0, 5, 5]])
   })
 
-  it('TESS-129: draws an outdated version when its image arrives last', async () => {
+  it('keeps the current version when the image of an outdated one arrives last', async () => {
     const { api, editor } = await renderEditor({
       data: (data) => {
         place(data, VILLAGE_ID, 0, 0)
@@ -367,7 +367,7 @@ describe('thumbnails', () => {
 
     canvas.release('/assets/slow.png')
     await editor.wait(10)
-    expect(drawnImages()).toEqual(['/assets/slow.png'])
+    expect(drawnImages()).toEqual(['/assets/fast.png'])
   })
 })
 

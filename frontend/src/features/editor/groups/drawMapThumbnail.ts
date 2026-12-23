@@ -20,8 +20,9 @@ function loadImage(url: string): Promise<HTMLImageElement> {
 /**
  * Draws the background layer on the whole canvas, with `scale` pixels per tile and the same images as the map editor.
  * The canvas is empty until all images are loaded. Images that cannot be loaded are skipped.
+ * Abort the signal when the drawing is outdated: images that arrive later are then ignored.
  */
-export async function drawMapThumbnail(canvas: HTMLCanvasElement, layers: MapLayer[], tilesets: Tileset[], scale: number) {
+export async function drawMapThumbnail(canvas: HTMLCanvasElement, layers: MapLayer[], tilesets: Tileset[], scale: number, signal?: AbortSignal) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   // Read before loading: the canvas can have another size afterwards.
@@ -42,6 +43,7 @@ export async function drawMapThumbnail(canvas: HTMLCanvasElement, layers: MapLay
 
   const urls = [...new Set(tiles.map(({ source }) => source.imageUrl))]
   const images = new Map(await Promise.all(urls.map(async (url) => [url, await loadImage(url)] as const)))
+  if (signal?.aborted) return
 
   clear()
   // A tile ends where the next one starts. Otherwise rounding would leave gaps between tiles.

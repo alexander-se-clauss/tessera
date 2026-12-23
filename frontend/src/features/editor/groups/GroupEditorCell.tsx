@@ -20,7 +20,10 @@ export function GroupEditorCell({ map, tilesets, scale, selected, cellW, cellH, 
   const canvasH = Math.round(map.height * scale)
 
   useEffect(() => {
-    if (canvasRef.current) void drawMapThumbnail(canvasRef.current, map.layers, tilesets, scale)
+    if (!canvasRef.current) return
+    const drawing = new AbortController()
+    void drawMapThumbnail(canvasRef.current, map.layers, tilesets, scale, drawing.signal)
+    return () => drawing.abort()
   }, [map.layers, map.width, map.height, tilesets, scale, canvasW, canvasH])
 
   return (
