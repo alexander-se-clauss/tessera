@@ -1,7 +1,7 @@
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, Typography } from '@mui/material'
 import { useState } from 'react'
 import type { ExtractedTile, TileType } from '../../model/types'
-import type { GroupDraft, ObjectStateDraftDef, TileOverride, TilesetOrganizeCollisionStepProps } from './types'
+import type { GroupDraft, TileOverride, TilesetOrganizeCollisionStepProps } from './types'
 import { EmptySourceCanvas } from './tileset-editor/EmptySourceCanvas'
 import { LayoutTileContextMenu, type LayoutTileContextMenuState, type LayoutTileMenuMode } from './tileset-editor/LayoutTileContextMenu'
 import { SourceRegionPanel } from './tileset-editor/SourceRegionPanel'
@@ -25,6 +25,7 @@ export function TilesetOrganizeCollisionStep({
   targetSelector,
   crossTilesetTargets = [],
   onToggleSourceRegion,
+  onPickStateSprite,
   onCreateSourceRegionTile,
   activeGroup,
   groups,
@@ -65,13 +66,6 @@ export function TilesetOrganizeCollisionStep({
   const appendAnimationFrameTile = (frameTile: ExtractedTile) => {
     if (animationFramePickerTileId == null || !activeGroup) return
     onAppendAnimationFrame(animationFramePickerTileId, activeGroup.id, { tileId: frameTile.id, tileIndex: frameTile.index, x: 0, y: 0 })
-  }
-
-  const pickStateSpriteTile = (tile: ExtractedTile) => {
-    if (stateSpritePickerIdx == null || !activeGroup) return
-    const defs = (activeGroup.metadata.stateDefs ?? []) as ObjectStateDraftDef[]
-    onUpdateGroupMeta(activeGroup.id, 'stateDefs', defs.map((s, i) => i === stateSpritePickerIdx ? { ...s, sprite: { ...s.sprite, tileIndex: tile.index, x: s.sprite.x ?? 0, y: s.sprite.y ?? 0 } } : s))
-    setStateSpritePickerIdx(null)
   }
 
   const handleLayoutTileSelect = (tileId: number | null) => {
@@ -193,9 +187,13 @@ export function TilesetOrganizeCollisionStep({
             isPickingAnimationFrame={animationFramePickerTileId != null || stateSpritePickerIdx != null}
             onToggleSourceRegion={onToggleSourceRegion}
             onPickAnimationFrameRegion={(region) => {
+              if (stateSpritePickerIdx != null) {
+                onPickStateSprite(region, stateSpritePickerIdx)
+                setStateSpritePickerIdx(null)
+                return
+              }
               const tile = onCreateSourceRegionTile?.(region)
               if (!tile) return
-              if (stateSpritePickerIdx != null) { pickStateSpriteTile(tile); return }
               appendAnimationFrameTile(tile)
               setAnimationFramePickerTileId(null)
             }}
