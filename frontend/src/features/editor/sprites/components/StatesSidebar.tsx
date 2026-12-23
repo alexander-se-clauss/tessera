@@ -78,7 +78,7 @@ export function StatesSidebar({
         {states.map((state, index) => {
           const active = state.id === activeStateId
           const deletable = !(state.tag === 'idle' && index === 0)
-          const hasError = validationErrors.has(state.id)
+          const error = validationErrors.get(state.id)
 
           return (
             <Box
@@ -97,9 +97,16 @@ export function StatesSidebar({
               }}
             >
               <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: active ? '#388bfd' : TAG_COLORS[state.tag], flexShrink: 0 }} />
-              <Typography sx={{ fontSize: 15, fontWeight: 500, lineHeight: 1.35, color: active ? '#e6edf3' : hasError ? '#ff9080' : '#8b949e', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {state.name}
-              </Typography>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography sx={{ fontSize: 15, fontWeight: 500, lineHeight: 1.35, color: active ? '#e6edf3' : error ? '#ff9080' : '#8b949e', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {state.name}
+                </Typography>
+                {error && (
+                  <Typography component="span" sx={{ display: 'block', fontSize: 12, lineHeight: 1.35, color: '#ff9080' }}>
+                    {error}
+                  </Typography>
+                )}
+              </Box>
               <Typography sx={{ fontSize: 13, lineHeight: 1.35, color: '#6a737d', flexShrink: 0, minWidth: 32, textAlign: 'right' }}>
                 {state.frames.length}f
               </Typography>

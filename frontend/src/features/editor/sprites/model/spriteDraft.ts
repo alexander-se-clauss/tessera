@@ -1,5 +1,5 @@
 import type { TilesetRequest } from '../../model/types'
-import type { SpriteFrame, SpriteState } from '../types/sprite'
+import { getSpriteFrameSourceRect, type SpriteFrame, type SpriteState } from '../types/sprite'
 import { makeInitialStates, type SpriteDraft } from '../utils/spriteDefinition'
 
 type Fields = { spriteName: string; baseFrameWidth: number; baseFrameHeight: number }
@@ -111,13 +111,27 @@ export function canUpload({ spriteName, baseFrameWidth, baseFrameHeight }: Field
   return spriteName.trim() !== '' && baseFrameWidth > 0 && baseFrameHeight > 0 && hasImage
 }
 
-export function validateStates(states: SpriteState[]) {
+/** Numbers of the frames that show nothing, because no part of them lies on the image. */
+function framesOutside(frames: SpriteFrame[], { baseFrameWidth, baseFrameHeight }: Omit<Fields, 'spriteName'>, size: ImageSize) {
+  return frames.flatMap((frame, index) => {
+    const { x, y, width, height } = getSpriteFrameSourceRect(frame, baseFrameWidth, baseFrameHeight)
+    return x >= size.width || y >= size.height || x + width <= 0 || y + height <= 0 ? [index + 1] : []
+  })
+}
+
+export function validateStates(states: SpriteState[], frameSize: Omit<Fields, 'spriteName'>, imageSize: ImageSize) {
   const validationErrors = new Map<string, string>()
   const names = new Set<string>()
   for (const state of states) {
     if (!state.name.trim()) { validationErrors.set(state.id, 'Name is empty'); continue }
     if (names.has(state.name)) { validationErrors.set(state.id, 'Duplicate name') } else { names.add(state.name) }
     if (state.frames.length === 0) { validationErrors.set(state.id, (validationErrors.get(state.id) ?? '') + ' No frames') }
+    const outside = framesOutside(state.frames, frameSize, imageSize)
+    if (outside.length > 0 && !validationErrors.has(state.id)) {
+      validationErrors.set(state.id, outside.length === 1
+        ? `Frame ${outside[0]} is outside the image`
+        : `Frames ${outside.join(', ')} are outside the image`)
+    }
   }
   const idleState = states.find((s) => s.name === 'idle')
   const canAdvanceStep2 =
