@@ -17,7 +17,6 @@ import tessera.tile.backend.editor.model.TileGroupEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
 import tessera.tile.backend.editor.model.TilesetTileEntity;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,7 +28,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
-import javax.imageio.ImageIO;
 
 @Service
 public class TilesetService {
@@ -125,15 +123,7 @@ public class TilesetService {
             return new AddTilesResponse(tileset.getId(), tileset.getImageUrl(), List.of(), tileset.getComposedHeight(), tileset.getRows());
         }
 
-        BufferedImage source;
-        try {
-            source = ImageIO.read(sourceImage.getInputStream());
-        } catch (IOException exception) {
-            throw new IllegalArgumentException("Could not read source PNG.", exception);
-        }
-        if (source == null) {
-            throw new IllegalArgumentException("Could not read source PNG.");
-        }
+        BufferedImage source = PngReader.read(sourceImage);
 
         int columns = Math.max(1, tileset.getComposedWidth() / tileset.getTileWidth());
         Map<String, Object> tileMap = new LinkedHashMap<>(tileset.getTileMap() == null ? Map.of() : tileset.getTileMap());
@@ -199,15 +189,7 @@ public class TilesetService {
     @Transactional
     public TilesetResponse restitchTile(Long tilesetId, int col, int row, String username, MultipartFile sourceImage, TileRegionRequest region) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        BufferedImage source;
-        try {
-            source = ImageIO.read(sourceImage.getInputStream());
-        } catch (IOException exception) {
-            throw new IllegalArgumentException("Could not read source PNG.", exception);
-        }
-        if (source == null) {
-            throw new IllegalArgumentException("Could not read source PNG.");
-        }
+        BufferedImage source = PngReader.read(sourceImage);
         int columns = Math.max(1, tileset.getComposedWidth() / tileset.getTileWidth());
         BufferedImage composed = tilesetImageStorage.readOrBlank(tileset.getImageUrl(), tileset.getComposedWidth(), tileset.getComposedHeight());
         Map<String, Object> tileMap = new LinkedHashMap<>(tileset.getTileMap() == null ? Map.of() : tileset.getTileMap());
