@@ -7,6 +7,8 @@ import { useState } from 'react'
 import type { UserView } from '../../auth/model/types'
 import type { EntryPoint, PlayerConfig, SpawnPoint } from '../model/types'
 import { EditorMenuBar } from './EditorMenuBar'
+import { SaveStatus } from './SaveStatus'
+import type { MapSaveState } from '../hooks/useMapAutosave'
 
 type EditorTopBarProps = {
   user: UserView | null
@@ -17,6 +19,9 @@ type EditorTopBarProps = {
   temporaryEntryPoint?: EntryPoint | null
   gameRunning?: boolean
   gamePaused?: boolean
+  /** `null` when no map is open. */
+  saveState?: MapSaveState | null
+  onRetrySaves?: () => void
   onLogout: () => void
   onOpenCreateProject?: () => void
   onOpenLoadProject?: () => void
@@ -44,6 +49,8 @@ export function EditorTopBar({
   temporaryEntryPoint = null,
   gameRunning = false,
   gamePaused = false,
+  saveState = null,
+  onRetrySaves = () => {},
   onLogout,
   onOpenCreateProject,
   onOpenLoadProject,
@@ -121,7 +128,9 @@ export function EditorTopBar({
             <Box sx={{ flex: 1 }} />
           )}
 
-          <Box sx={{ flex: 1, minWidth: 0 }} />
+          <Box sx={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'flex-end', px: '16px' }}>
+            {saveState ? <SaveStatus state={saveState} onRetry={onRetrySaves} /> : null}
+          </Box>
 
           <IconButton sx={{ p: 0 }} onClick={(event) => setMenuAnchor(event.currentTarget)}>
             <Avatar
