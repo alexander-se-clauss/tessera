@@ -44,8 +44,8 @@ function layerTypeForTab(tab: EditorTab) {
 export type UseMapPainterParams = {
   draftMap: GameMap | null
   onUpdateDraftMap: React.Dispatch<React.SetStateAction<GameMap | null>>
-  /** Saves the map at once and replaces the draft with the response. */
-  saveMap: (map: GameMap) => Promise<void>
+  /** Saves the changes of the draft at once. */
+  flushDraft: () => void
   events: MapEvent[]
   serverObjectTypes: ObjectType[]
   environmentTilesets: Tileset[]
@@ -55,7 +55,7 @@ export type UseMapPainterParams = {
 export function useMapPainter({
   draftMap,
   onUpdateDraftMap: setDraftMap,
-  saveMap,
+  flushDraft,
   events,
   serverObjectTypes,
   environmentTilesets,
@@ -437,9 +437,8 @@ export function useMapPainter({
   const handleSetTemporaryEntryPoint = (x: number, y: number) => {
     if (!activeMapId || !draftMap) return
     dispatch(setTemporaryEntryPoint({ mapId: activeMapId, x, y }))
-    const nextMap = { ...draftMap, spawnPoint: { x, y } }
-    setDraftMap(nextMap)
-    void saveMap(nextMap).catch(() => {})
+    setDraftMap({ ...draftMap, spawnPoint: { x, y } })
+    flushDraft()
   }
 
   const handleEraseCell = (x: number, y: number) => {

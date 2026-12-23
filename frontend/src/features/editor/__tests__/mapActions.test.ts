@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
+import { FOREST_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 
 const FOREST_TILE = tileImageUrl(TERRAIN_ID, 1)
@@ -51,7 +51,7 @@ describe('context menu', () => {
     expect(api.storedMap(VILLAGE_ID).spawnPoint).toEqual({ x: 3, y: 2 })
   })
 
-  it('TESS-53: shows the previous map again when its save finishes after another map was opened', async () => {
+  it('TESS-53: keeps the opened map when a save of the previous one finishes later', async () => {
     const { api, editor } = await renderEditor()
     api.when('PUT /api/maps/1', { delay: 500 })
     await editor.rightClick([3, 2])
@@ -61,8 +61,13 @@ describe('context menu', () => {
     expect(editor.shownTile([0, 0])).toBe(FOREST_TILE)
 
     await editor.wait(400)
-    expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 0))
-    expect(editor.cellText([3, 2])).toBe('T')
+    expect(editor.shownTile([0, 0])).toBe(FOREST_TILE)
+    expect(editor.cellText([3, 2])).not.toBe('T')
+    await editor.selectTile(0)
+    await editor.click([2, 0])
+    await editor.wait(5000)
+    expect(tilesOf(api.storedMap(FOREST_ID), 'background')).toContain('2,0:10/0')
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
   })
 })
 

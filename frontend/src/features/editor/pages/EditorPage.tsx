@@ -68,7 +68,7 @@ export function EditorPage() {
   const { data: tilesets = [] } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: mapGroups = [] as MapGroup[] } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
-  const { draftMap, setDraftMap, flushDraft, saveMap } = useMapAutosave(activeMapId)
+  const { draftMap, setDraftMap, flushDraft, renameMap } = useMapAutosave(activeMapId)
   const { data: events = [] } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null
@@ -83,7 +83,7 @@ export function EditorPage() {
   const painter = useMapPainter({
     draftMap,
     onUpdateDraftMap: setDraftMap,
-    saveMap,
+    flushDraft,
     events,
     serverObjectTypes,
     environmentTilesets,
@@ -296,7 +296,7 @@ export function EditorPage() {
         sprites={sprites}
         activeTilesetId={activeTilesetId}
         playerConfig={effectivePlayerConfig}
-        saveMap={saveMap}
+        renameMap={renameMap}
         onMapDeleted={() => setDraftMap(null)}
         onPlayerConfigSaved={(config) => {
           setSavedPlayerConfig(config)

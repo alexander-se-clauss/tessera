@@ -58,10 +58,12 @@ async function renderAutosave() {
       current.setDraftMap((map) => (map ? { ...map, ...changes } : map))
     }),
     flushDraft: () => act(async () => current.flushDraft()),
+    /** Does not wait for the response. */
+    startRename: (name: string) => act(async () => { void current.renameMap(name) }),
     /** Resolves to the error if saving fails. */
-    saveMap: async (map: GameMap) => {
+    renameMap: async (name: string) => {
       let error: unknown = null
-      await act(async () => { await current.saveMap(map).catch((reason: unknown) => { error = reason }) })
+      await act(async () => { await current.renameMap(name).catch((reason: unknown) => { error = reason }) })
       return error
     },
   }
@@ -133,16 +135,55 @@ describe('useMapAutosave', () => {
     expect(api.saves(VILLAGE_ID).map((map) => map.name)).toEqual(['A'])
   })
 
-  it('replaces the draft with the response of an immediate save', async () => {
-    const { draft, saveMap } = await renderAutosave()
-    expect(await saveMap({ ...draft()!, name: 'Harbor' })).toBeNull()
-    expect(draft()?.name).toBe('Harbor')
+  it('renames the map at once, together with unsaved edits', async () => {
+    const { api, draft, edit, renameMap, wait } = await renderAutosave()
+    await edit({ spawnPoint: { x: 1, y: 2 } })
+    expect(await renameMap('Harbor')).toBeNull()
+    expect(draft()).toMatchObject({ name: 'Harbor', spawnPoint: { x: 1, y: 2 } })
+    await wait(3000)
+    expect(api.saves(VILLAGE_ID)).toEqual([expect.objectContaining({ name: 'Harbor', spawnPoint: { x: 1, y: 2 } })])
   })
 
-  it('rejects and keeps the draft when an immediate save fails', async () => {
-    const { api, draft, saveMap } = await renderAutosave()
+  it('keeps the old name and saves the other edits when renaming fails', async () => {
+    const { api, draft, edit, renameMap, wait } = await renderAutosave()
     api.when('PUT /api/maps/1', { status: 500 })
-    expect(await saveMap({ ...draft()!, name: 'Harbor' })).toMatchObject({ status: 500 })
+    await edit({ spawnPoint: { x: 1, y: 2 } })
+    expect(await renameMap('Harbor')).toMatchObject({ status: 500 })
     expect(draft()?.name).toBe('Village')
+    api.when('PUT /api/maps/1', {})
+    await wait(3000)
+    expect(api.storedMap(VILLAGE_ID)).toMatchObject({ name: 'Village', spawnPoint: { x: 1, y: 2 } })
+  })
+
+  it('keeps edits made while the map is renamed', async () => {
+    const { api, draft, edit, startRename, wait } = await renderAutosave()
+    api.when('PUT /api/maps/1', { delay: 300 })
+    await startRename('Harbor')
+    await edit({ spawnPoint: { x: 1, y: 2 } })
+    await wait(5000)
+    expect(draft()).toMatchObject({ name: 'Harbor', spawnPoint: { x: 1, y: 2 } })
+    expect(api.storedMap(VILLAGE_ID)).toMatchObject({ name: 'Harbor', spawnPoint: { x: 1, y: 2 } })
+  })
+
+  it('TESS-53: does not rename another map that was opened in the meantime', async () => {
+    const { api, draft, open, startRename, wait } = await renderAutosave()
+    api.when('PUT /api/maps/1', { delay: 300 })
+    await startRename('Harbor')
+    await open(FOREST_ID)
+    await wait(3000)
+    expect(draft()).toMatchObject({ id: FOREST_ID, name: 'Forest' })
+    expect(api.storedMap(VILLAGE_ID).name).toBe('Harbor')
+    expect(api.saves(FOREST_ID)).toEqual([])
+  })
+
+  it('shows changes from the server after a save', async () => {
+    const { api, draft, edit, wait } = await renderAutosave()
+    api.when('GET /api/maps/1', { delay: 100 })
+    await edit({ name: 'A' })
+    await wait(AUTOSAVE_DELAY + 50)
+    const before = draft()?.updatedAt
+    await wait(1000)
+    expect(draft()?.updatedAt).toBe(api.storedMap(VILLAGE_ID).updatedAt)
+    expect(draft()?.updatedAt).not.toBe(before)
   })
 })
