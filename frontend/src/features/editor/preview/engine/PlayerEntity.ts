@@ -11,6 +11,8 @@ export type BorderCrossing = 'east' | 'west' | 'north' | 'south'
 type ResolvedAnimationState = {
   name: string
   mirrorX: boolean
+  /** The walk animation replaces a missing idle animation, so only its first frame is shown. */
+  isStill?: boolean
 }
 
 export class PlayerEntity {
@@ -191,7 +193,7 @@ export class PlayerEntity {
       this.frameTimer = 0
     }
 
-    if (!moving && nextState.name.startsWith('walk_')) {
+    if (nextState.isStill) {
       this.frameIndex = 0
       this.frameTimer = 0
       return
@@ -306,7 +308,7 @@ export class PlayerEntity {
     if (idleState) return idleState
     const plainIdle = this.findState('idle')
     if (plainIdle && plainIdle.frames.length > 0) return { name: plainIdle.name, mirrorX: false }
-    if (walkState) return walkState
+    if (walkState) return { ...walkState, isStill: true }
     return { name: 'idle', mirrorX: false }
   }
 
