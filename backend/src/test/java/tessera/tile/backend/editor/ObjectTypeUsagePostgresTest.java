@@ -6,9 +6,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
@@ -29,7 +32,7 @@ import tessera.tile.backend.editor.EditorDtos.TileCellRequest;
 import tessera.tile.backend.editor.EditorDtos.TilesetRequest;
 import tessera.tile.backend.editor.model.MapObjectData;
 
-/** Two maps share an object type. Skipped when Docker is not available. */
+/** Two maps share an object type and its states. Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(properties = {
         "app.jwt.secret=only-for-tests-only-for-tests-only-for-tests",
@@ -97,6 +100,63 @@ class ObjectTypeUsagePostgresTest {
         save(cave, List.of());
         tilesets.deleteTileset(tilesetId, "alex");
         assertThat(types.listObjectTypes(projectId, null, "alex")).isEmpty();
+    }
+
+    @ParameterizedTest
+    @MethodSource("referencesToStateB")
+    void statesInUseCannotBeRemoved(Map<String, Object> properties) {
+        changeStates(state("a", "Closed"), state("b", "Open"), state("c", "Broken"));
+        place(town, Map.of("currentState", "a"));
+        place(cave, properties);
+
+        assertThatThrownBy(() -> changeStates(state("a", "Closed"), state("c", "Broken")))
+                .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                    assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(error.getReason()).contains("\"Crate\"", "maps: Cave.");
+                });
+        assertThat(states()).containsExactly(state("a", "Closed"), state("b", "Open"), state("c", "Broken"));
+        assertThat(maps.getMap(cave.id(), "alex").objects().getFirst().properties()).isEqualTo(properties);
+
+        place(cave, Map.of("currentState", "a"));
+        changeStates(state("a", "Closed"));
+        assertThat(states()).containsExactly(state("a", "Closed"));
+    }
+
+    static Stream<Map<String, Object>> referencesToStateB() {
+        return Stream.of(
+                Map.of("currentState", "b"),
+                Map.of("currentState", "Open"),
+                Map.of("currentState", "a", "initialStateId", "b"),
+                Map.of("currentState", "a", "listener", Map.of("triggerId", "t", "targetStateId", "b")));
+    }
+
+    @Test
+    void unusedStatesCanBeRemovedAndUsedOnesRenamed() {
+        changeStates(state("a", "Closed"), state("b", "Open"));
+        place(town, Map.of("currentState", "a", "initialStateId", "a"));
+        place(cave, Map.of("currentState", "a"));
+
+        changeStates(state("a", "Locked"));
+        assertThat(states()).containsExactly(state("a", "Locked"));
+    }
+
+    private Map<String, Object> state(String id, String name) {
+        return Map.of("id", id, "name", name);
+    }
+
+    @SafeVarargs
+    private void changeStates(Map<String, Object>... states) {
+        types.updateObjectType(typeId, "alex", new ObjectTypeRequest("Crate", "decoration", tilesetId, null, null,
+                Map.of("isStateful", true, "stateDefs", List.of(states))));
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> states() {
+        return (List<Map<String, Object>>) types.getObjectType(typeId, "alex").config().get("stateDefs");
+    }
+
+    private void place(MapResponse map, Map<String, Object> properties) {
+        save(map, List.of(new MapObjectData(UUID.randomUUID(), typeId, 1, 2, properties)));
     }
 
     private long createTileset() {

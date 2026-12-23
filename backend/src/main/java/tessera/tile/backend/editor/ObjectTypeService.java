@@ -67,6 +67,7 @@ public class ObjectTypeService {
         if (!tileset.getProject().getId().equals(projectId)) {
             throw new IllegalArgumentException("Tileset does not belong to this project.");
         }
+        objectTypeUsage.requireNoRemovedStateInUse(objectType, request.config());
         applyObjectType(objectType, request);
         return EditorMapper.toObjectTypeResponse(objectTypeRepository.save(objectType));
     }
