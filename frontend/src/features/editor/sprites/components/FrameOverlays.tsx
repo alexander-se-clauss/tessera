@@ -33,7 +33,6 @@ export function FrameOverlays({
             <Box
               key={`${state.id}-${index}`}
               onMouseDown={removable ? (event) => event.stopPropagation() : undefined}
-              onMouseUp={removable ? (event) => event.stopPropagation() : undefined}
               onClick={removable && active ? () => onRemoveFrame(state.id, index) : undefined}
               sx={{
                 position: 'absolute',
