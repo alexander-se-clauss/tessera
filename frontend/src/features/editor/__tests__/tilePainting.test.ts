@@ -126,16 +126,29 @@ describe('Background tab', () => {
 })
 
 describe('Collision tab', () => {
-  it('TESS-59: does not mark a cell solid with the brush', async () => {
+  it('TESS-59: marks a cell solid with the brush', async () => {
     const app = await renderEditor()
     await app.editor.selectTile(1)
     await app.editor.selectTab('Collision')
+    expect(app.editor.isShownSolid([2, 1])).toBe(false)
     await app.editor.click([2, 1])
 
+    expect(app.editor.isShownSolid([2, 1])).toBe(true)
+    expect(await savedTiles(app)).toEqual({ background: VILLAGE_TILES, collision: ['2,1:null/0', ...VILLAGE_COLLISION] })
+  })
+
+  it('TESS-59: marks every cell the pointer enters with the brush, and the eraser clears them', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTab('Collision')
+    await app.editor.drag([1, 1], [2, 1], [2, 2])
+    expect((await savedTiles(app)).collision).toEqual(['1,1:null/0', '2,1:null/0', '2,2:null/0', ...VILLAGE_COLLISION])
+
+    await app.editor.selectTool('Eraser')
+    await app.editor.drag([1, 1], [2, 2])
     expect(await savedTiles(app)).toEqual({ background: VILLAGE_TILES, collision: VILLAGE_COLLISION })
   })
 
-  it('TESS-58: does not clear a solid cell with the brush', async () => {
+  it('TESS-59: keeps a solid cell solid with the brush', async () => {
     const app = await renderEditor()
     await app.editor.selectTab('Collision')
     await app.editor.click([4, 3])
@@ -161,14 +174,19 @@ describe('Collision tab', () => {
     expect(await savedTiles(app)).toEqual({ background: VILLAGE_TILES, collision: [] })
   })
 
-  it('does not change the map with the rectangle tool', async () => {
+  it.each(['over the map', 'outside the map'])('TESS-59: marks a rectangle solid when the button is released %s', async (place) => {
     const app = await renderEditor()
     await app.editor.selectTab('Collision')
     await app.editor.selectTool('Rect')
-    await app.editor.drag([0, 0], [4, 3])
-    await app.editor.wait(AUTOSAVE_DELAY)
+    await app.editor.press([4, 3])
+    await app.editor.moveTo([3, 2])
+    expect(app.editor.isShownSolid([3, 2])).toBe(false)
+    if (place === 'outside the map') await app.editor.leaveMap()
+    await app.editor.release()
 
-    expect(app.api.calls).toEqual([])
+    expect(app.editor.isShownSolid([3, 2])).toBe(true)
+    expect(await savedTiles(app)).toEqual({ background: VILLAGE_TILES, collision: ['3,2:null/0', '3,3:null/0', '4,2:null/0', '4,3:null/0'] })
+    expect(app.api.saves(VILLAGE_ID)).toHaveLength(1)
   })
 
   it('shows the selected cell in the inspector without changing the map', async () => {

@@ -145,6 +145,11 @@ function createEditorDriver(container: HTMLElement) {
     pointerTarget = target
   }
 
+  async function leaveMap() {
+    if (pointerTarget) await mouse(pointerTarget, 'mouseout', { relatedTarget: document.body })
+    pointerTarget = null
+  }
+
   async function press(point: Point, init: MouseEventInit = {}) {
     await moveTo(point)
     pressedTarget = cell(point)
@@ -153,7 +158,7 @@ function createEditorDriver(container: HTMLElement) {
 
   /** Like a browser, clicks the closest common ancestor when the button is released over another cell. */
   async function release(init: MouseEventInit = {}) {
-    const target = required(pointerTarget, 'pointer over a cell')
+    const target = pointerTarget ?? document.body
     await mouse(target, 'mouseup', init)
     let clicked = pressedTarget
     while (clicked && !clicked.contains(target)) clicked = clicked.parentElement
@@ -204,6 +209,8 @@ function createEditorDriver(container: HTMLElement) {
     wait,
     // Mouse on the map
     moveTo,
+    /** Moves the pointer out of the map. A pressed button stays pressed. */
+    leaveMap,
     press,
     release,
     click,
@@ -283,6 +290,8 @@ function createEditorDriver(container: HTMLElement) {
     openDialogs: () => all('[role="dialog"] h2').map((title) => title.textContent?.trim()),
     /** Image of the background tile shown in a cell. */
     shownTile: (point: Point) => cell(point).querySelector(`img[alt="cell-${point[0]}-${point[1]}"]`)?.getAttribute('src') ?? null,
+    /** Whether the Collision tab shows the cell as solid. */
+    isShownSolid: (point: Point) => [...cell(point).children].some((child) => getComputedStyle(child).backgroundColor.replaceAll(' ', '') === 'rgba(220,50,50,0.46)'),
     /** Text shown in a cell: "S" marks the entry point, "T" the temporary one. */
     cellText: (point: Point) => cell(point).textContent,
     /** Text next to a label in the inspector, e.g. "Position". */
