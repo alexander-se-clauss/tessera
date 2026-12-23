@@ -30,9 +30,6 @@ export function useSpriteImage(
   const [isLoading, setIsLoading] = useState(false)
 
   const imageUrlRef = useRef('')
-  useEffect(() => {
-    imageUrlRef.current = imageUrl
-  }, [imageUrl])
 
   /** Changes with every choice, so that only the latest file is used. */
   const requestRef = useRef(0)
@@ -42,10 +39,19 @@ export function useSpriteImage(
     if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current)
     setIsLoading(false)
     setFile(null)
-    setImageUrl(editingSprite?.imageUrl ?? '')
+    const url = editingSprite?.imageUrl ?? ''
+    imageUrlRef.current = url
+    setImageUrl(url)
+    // The columns and rows count only complete frames, so this is not exact. It is replaced as soon as the image is loaded.
     setImageSize(editingSprite && draft
       ? { width: editingSprite.columns * draft.baseFrameWidth, height: editingSprite.rows * draft.baseFrameHeight }
       : { width: 0, height: 0 })
+    if (!url) return
+    const image = new Image()
+    image.onload = () => {
+      if (imageUrlRef.current === url) setImageSize({ width: image.naturalWidth, height: image.naturalHeight })
+    }
+    image.src = url
   }, [draft, editingSprite])
 
   useEffect(() => {
@@ -70,6 +76,7 @@ export function useSpriteImage(
       setIsLoading(false)
       setFile(chosen)
       setImageSize({ width: image.naturalWidth, height: image.naturalHeight })
+      imageUrlRef.current = objectUrl
       setImageUrl(objectUrl)
     }
     image.onerror = () => {

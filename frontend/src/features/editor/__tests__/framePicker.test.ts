@@ -4,14 +4,14 @@ import type { SpriteFrame } from '../sprites/types/sprite'
 import { HERO_ID } from './harness/fixtures'
 import { pixelColor, stubCanvas } from './harness/canvasStub'
 import { renderEditor } from './harness/renderEditor'
-import { createSpriteDialogDriver, makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
+import { createSpriteDialogDriver, HERO_IMAGE, makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
 
 /** Opens a 64x32 sheet with 16x16 frames. The state "idle" is active. */
 async function openPicker(idle: SpriteFrame[] = [], walk: SpriteFrame[] = []) {
   const { editor } = await renderEditor({
     data: (data) => setHero(data, makeSprite(HERO_ID, 'Hero', [makeState('idle', idle), makeState('walk_down', walk)])),
   })
-  stubCanvas()
+  stubCanvas({ sizes: { [HERO_IMAGE]: { width: 64, height: 32 } } })
   const dialog = createSpriteDialogDriver(editor)
   await dialog.openEdit('Hero')
   return { editor, dialog }
