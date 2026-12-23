@@ -37,7 +37,7 @@ export function MapPropertiesDialog({ open, error, map, onClose, onSave, onDelet
         </>
       }
     >
-      <TextField autoFocus margin="dense" fullWidth label="Map name" value={name} onChange={(e) => setName(e.target.value)} />
+      <TextField autoFocus margin="dense" fullWidth label="Map name" slotProps={{ htmlInput: { maxLength: 120 } }} value={name} onChange={(e) => setName(e.target.value)} />
     </AppDialog>
   )
 }

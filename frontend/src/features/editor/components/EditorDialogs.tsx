@@ -80,7 +80,7 @@ export function EditorDialogs({
   const [createProject, { isLoading: isCreatingProject }] = useCreateProjectMutation()
   const [updateEntryPoint] = useUpdateEntryPointMutation()
   const [updatePlayerConfig] = useUpdatePlayerConfigMutation()
-  const [createMap] = useCreateMapMutation()
+  const [createMap, { isLoading: isCreatingMap }] = useCreateMapMutation()
   const [deleteMap] = useDeleteMapMutation()
   const [createMapGroup] = useCreateMapGroupMutation()
   const [createTileset] = useCreateTilesetMutation()
@@ -181,6 +181,7 @@ export function EditorDialogs({
         open={dialogs.isOpen('createMap')}
         maps={maps}
         mapGroups={mapGroups}
+        isCreating={isCreatingMap}
         targetGroupId={createMapGroupId}
         onClose={() => dialogs.close('createMap')}
         onCreate={handleCreateMap}
