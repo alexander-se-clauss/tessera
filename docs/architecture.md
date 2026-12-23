@@ -199,7 +199,7 @@ Unknown paths redirect to `/`. The active project is not part of the URL, so rel
 | Open dialogs | `useEditorDialogs`, used by `EditorPage` | No |
 | Preview status | `usePreviewLauncher`, used by `EditorPage` | No |
 
-On startup, `AppShell` loads the current user if a token is stored.
+On startup, `AppShell` loads the current user if a token is stored. If that fails with anything but a 401, it keeps the token and offers to try again or to sign in.
 
 Mutations in `editorApi` invalidate tags, which refetches the affected queries. `assignMapToGroup` is the only optimistic update. Uploads use `fetch` directly instead of the shared base query.
 
