@@ -88,13 +88,6 @@ export function StatesSidebar({
                 '&:hover .state-delete': { opacity: deletable ? 1 : 0 },
               }}
               onClick={() => onSetActiveState(state.id)}
-              onContextMenu={(event) => {
-                if (!deletable) {
-                  return
-                }
-                event.preventDefault()
-                onDeleteState(state.id)
-              }}
             >
               <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: active ? '#388bfd' : TAG_COLORS[state.tag], flexShrink: 0 }} />
               <Box sx={{ flex: 1, minWidth: 0 }}>

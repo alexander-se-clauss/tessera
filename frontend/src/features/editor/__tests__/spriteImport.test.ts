@@ -557,14 +557,13 @@ describe('states', () => {
     const { dialog } = await openEdit()
     expect(dialog.canDeleteState('idle')).toBe(false)
     expect(dialog.canDeleteState('walk_down')).toBe(true)
-    await dialog.rightClickState('idle')
-    expect(dialog.states()).toHaveLength(2)
   })
 
-  it('TESS-184: deletes a state on right click without asking', async () => {
+  it.each(['idle', 'walk_down'])('keeps a state on right click: %s', async (name) => {
     const { dialog } = await openEdit()
-    await dialog.rightClickState('walk_down')
-    expect(dialog.states()).toEqual(['idle 3f'])
+    await dialog.rightClickState(name)
+    expect(dialog.states()).toEqual(['idle 3f', 'walk_down 1f'])
+    expect(dialog.activeState()).toBe('idle')
   })
 })
 
