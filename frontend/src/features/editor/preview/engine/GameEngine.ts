@@ -1,6 +1,7 @@
-import type { GameMap, GroupNeighbors, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
+import type { GameMap, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
 import type { SpriteDefinition } from '../../sprites/types/sprite'
 import { AnimatedTileTracker } from './AnimatedTileTracker'
+import { PreviewMapLoader } from './PreviewMapLoader'
 import { Camera } from './Camera'
 import { CollisionMap } from './CollisionMap'
 import { HudRenderer } from './HudRenderer'
@@ -17,7 +18,6 @@ import type {
   GameEngineApi,
   GameEngineAssets,
   LoadedMap,
-  NeighborCacheKey,
   ScreenTransition,
   ScreenTransitionDirection,
 } from './types'
@@ -61,10 +61,7 @@ export class GameEngine {
   private readonly menuRenderer: MenuRenderer
   private readonly offscreenRenderer: OffscreenMapRenderer
   private readonly transitionRenderer: TransitionRenderer
-  private readonly authToken: string | null
-  private readonly mapCache = new Map<number, LoadedMap>()
-  private readonly eventCache = new Map<number, MapEvent[]>()
-  private readonly neighborCache = new Map<NeighborCacheKey, GroupNeighbors>()
+  private readonly mapLoader: PreviewMapLoader
 
   private map: LoadedMap
   private events: MapEvent[]
@@ -79,7 +76,6 @@ export class GameEngine {
   private pendingTransition = false
   private activeSlide: ActiveSlide | null = null
   private readonly spawnAnimations: SpawnAnimation[] = []
-  private readonly collectedObjectIdsByMap = new Map<number, Set<string>>()
   private readonly warnedSignalDoorIds = new Set<string>()
   private readonly respawnPoint: { x: number; y: number }
 
@@ -96,16 +92,15 @@ export class GameEngine {
   ) {
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Could not get 2D canvas context')
-    const runtimeMap = cloneLoadedMap(map)
+    this.mapLoader = new PreviewMapLoader(map, events, api.authToken)
     this.ctx = ctx
-    this.map = runtimeMap
-    this.events = cloneEvents(events)
+    this.map = this.mapLoader.initialMap
+    this.events = this.mapLoader.eventsFor(this.map.id)
     this.animatedTileTracker = new AnimatedTileTracker(assets.tilesets)
     this.tileImages = assets.tileImages
     this.tileHitboxes = assets.tileHitboxes
     this.objectTypes = assets.objectTypes
     this.objectTypeMap = new Map(assets.objectTypes.map((objectType) => [String(objectType.id), objectType]))
-    this.authToken = api.authToken
     this.spriteImage = spriteImage
 
     this.camera = new Camera(VIEWPORT_W, GAME_VIEWPORT_H)
@@ -120,8 +115,6 @@ export class GameEngine {
     this.transitionRenderer = new TransitionRenderer()
     this.player = new PlayerEntity(spawnPoint.x, spawnPoint.y, map.tileWidth, map.tileHeight, playerConfig, sprite)
     this.respawnPoint = spawnPoint
-    this.mapCache.set(runtimeMap.id, runtimeMap)
-    this.eventCache.set(runtimeMap.id, this.events)
   }
 
   start(): void {
@@ -222,7 +215,7 @@ export class GameEngine {
     if (transition.progress < 1) return
 
     this.map = transition.toMap
-    this.events = this.eventCache.get(this.map.id) ?? []
+    this.events = this.mapLoader.eventsFor(this.map.id)
     this.collision = new CollisionMap(this.map, this.tileHitboxes)
     this.rebuildObjectCollisionMap()
     this.hudRenderer.setActiveMapGroupId(inventoryScopeId(this.map))
@@ -574,7 +567,7 @@ export class GameEngine {
     const amount = interaction.lootAmount ?? readNumberProperty(interaction, 'amount') ?? 1
     addInventoryItem(this.playerState, inventoryScopeId(this.map), itemType ?? undefined, amount, readStringProperty(interaction, 'itemId'))
 
-    this.collectedObjectIdsForMap(this.map.id).add(target.id)
+    this.mapLoader.markCollected(this.map.id, target.id)
     this.map.objects = (this.map.objects ?? []).filter((object) => object.id !== target.id)
     this.rebuildObjectCollisionMap()
     this.fireTrigger(readStringProperty(target.properties, 'firesTriggerId') ?? interaction.triggerId)
@@ -715,15 +708,6 @@ export class GameEngine {
     return playerLeft < hitboxRight && playerRight > hitboxLeft && playerTop < hitboxBottom && playerBottom > hitboxTop
   }
 
-  private collectedObjectIdsForMap(mapId: number): Set<string> {
-    let ids = this.collectedObjectIdsByMap.get(mapId)
-    if (!ids) {
-      ids = new Set()
-      this.collectedObjectIdsByMap.set(mapId, ids)
-    }
-    return ids
-  }
-
   private detectCrossing(): ScreenTransitionDirection | null {
     const requestedDirection = this.requestedTransitionDirection()
     if (!requestedDirection) return null
@@ -762,13 +746,13 @@ export class GameEngine {
     this.player.clampCollisionWithin(mapPixelW, mapPixelH)
 
     try {
-      const neighborId = await this.resolveNeighborId(direction)
+      const neighborId = await this.mapLoader.resolveNeighborId(this.map, direction)
       if (!neighborId) {
         this.pendingTransition = false
         return
       }
 
-      const neighborMap = await this.loadMap(neighborId)
+      const neighborMap = await this.mapLoader.loadMap(neighborId)
       if (!neighborMap) {
         this.pendingTransition = false
         return
@@ -838,56 +822,6 @@ export class GameEngine {
       y: transition.playerStartY + (targetY - transition.playerStartY) * eased - this.player.collisionOffsetY,
     }
   }
-
-  private async resolveNeighborId(direction: ScreenTransitionDirection): Promise<number | null> {
-    if (this.map.mapGroupId === null || this.map.gridCol === null || this.map.gridRow === null) return null
-
-    const key: NeighborCacheKey = `${this.map.mapGroupId}:${this.map.gridCol}:${this.map.gridRow}`
-    let neighbors = this.neighborCache.get(key)
-    if (!neighbors) {
-      const response = await this.fetchJson<GroupNeighbors>(
-        `/api/map-groups/${this.map.mapGroupId}/neighbors?col=${this.map.gridCol}&row=${this.map.gridRow}`,
-      )
-      if (!response) return null
-      neighbors = response
-      this.neighborCache.set(key, neighbors)
-    }
-
-    return neighbors[direction]?.mapId ?? null
-  }
-
-  private async loadMap(mapId: number): Promise<LoadedMap | null> {
-    const cached = this.mapCache.get(mapId)
-    if (cached) return cached
-
-    const map = await this.fetchJson<LoadedMap>(`/api/maps/${mapId}`)
-    if (map) {
-      const collectedIds = this.collectedObjectIdsByMap.get(map.id)
-      if (collectedIds && collectedIds.size > 0) {
-        map.objects = (map.objects ?? []).filter((object) => !collectedIds.has(object.id))
-      }
-      const events = await this.fetchJson<MapEvent[]>(`/api/maps/${map.id}/events`)
-      this.eventCache.set(map.id, cloneEvents(events ?? []))
-      this.mapCache.set(map.id, map)
-    }
-    return map
-  }
-
-  private async fetchJson<T>(url: string): Promise<T | null> {
-    const response = await fetch(url, {
-      headers: this.authToken ? { Authorization: `Bearer ${this.authToken}` } : undefined,
-    })
-    if (!response.ok) return null
-    return (await response.json()) as T
-  }
-}
-
-function cloneLoadedMap<T extends LoadedMap>(map: T): T {
-  return structuredClone(map)
-}
-
-function cloneEvents(events: MapEvent[]): MapEvent[] {
-  return structuredClone(events)
 }
 
 function directionDelta(direction: Direction): { x: number; y: number } {
