@@ -219,56 +219,6 @@ export function useTilesetImport({
     ? groups.some((group) => group.tileRefs.length > 0)
     : false
 
-  const syncObjectDrafts = useCallback(() => {
-    setObjectDrafts((prevDrafts) => {
-      const newDrafts: ObjectTypeDraft[] = []
-      for (const group of groups) {
-        const groupTileType = group.metadata.tileType as TileType | undefined
-        const tileOverrides = (group.metadata.tileOverrides ?? {}) as Record<string, TileOverride>
-        for (const ref of group.tileRefs) {
-          const override = tileOverrides[String(ref.tileId)] ?? {}
-          const effectiveType = override.tileType ?? groupTileType
-          if (effectiveType !== 'object') continue
-          const tile = allTiles.find((t) => t.id === ref.tileId)
-          const tileIndex = tile?.index ?? 0
-          const existingDraft = prevDrafts.find((d) => d.config.visual.tileIndex === tileIndex)
-          if (isEditing && !existingDraft) continue
-          const groupDefaultSolid =
-            Boolean(group.metadata.solid ?? false) ||
-            String(group.metadata.defaultCollision ?? 'none') === 'solid'
-          const defaultSolid = override.solid ?? groupDefaultSolid
-          const objectKind = override.objectKind ?? existingDraft?.config.objectKind ?? 'object'
-          const stateDefs = group.metadata.stateDefs as ObjectStateDraftDef[] | undefined
-          const stateTransitions = group.metadata.stateTransitions as ObjectStateTransitionDraft[] | undefined
-          newDrafts.push({
-            id: `object-${ref.tileId}`,
-            serverId: existingDraft?.serverId,
-            name: existingDraft?.name ?? `Object ${tileIndex}`,
-            category: objectKind === 'door'
-              ? 'interactive'
-              : (override.objectCategory as ObjectTypeDraft['category']) ?? existingDraft?.category ?? 'decoration',
-            tilesetId: savedTilesetId ?? editingTileset?.id ?? 0,
-            spanX: existingDraft?.spanX ?? 1,
-            spanY: existingDraft?.spanY ?? 1,
-            config: {
-              visual: { tileIndex, spanX: existingDraft?.spanX ?? 1, spanY: existingDraft?.spanY ?? 1 },
-              objectKind,
-              defaultSolid: objectKind === 'door' ? true : defaultSolid,
-              ...(existingDraft?.config.animation ? { animation: existingDraft.config.animation } : {}),
-              ...(existingDraft?.config.states ? { states: existingDraft.config.states } : {}),
-              ...(existingDraft?.config.defaultState ? { defaultState: existingDraft.config.defaultState } : {}),
-              ...(group.metadata.isStateful ? { isStateful: true } : {}),
-              ...(stateDefs ? { stateDefs } : {}),
-              ...(stateTransitions ? { stateTransitions } : {}),
-            },
-          })
-        }
-      }
-      const orphans = prevDrafts.filter((d) => d.serverId && !newDrafts.some((nd) => nd.serverId === d.serverId))
-      return [...newDrafts, ...orphans]
-    })
-  }, [groups, allTiles, savedTilesetId, editingTileset, isEditing])
-
   const handleUpload = async () => {
     setError(null)
     if (!selectedDestinationTileset) {
@@ -1065,7 +1015,6 @@ export function useTilesetImport({
     handleUpload,
     handleSave,
     handleDone,
-    syncObjectDrafts,
     // Extract step (step 0)
     assetName,
     setAssetName,
