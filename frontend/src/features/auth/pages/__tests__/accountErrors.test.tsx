@@ -17,12 +17,15 @@ const fallback = 'Could not reach the server. Please try again.'
 for (const Page of [LoginPage, RegisterPage]) {
   describe(Page.name, () => {
     test.each([
-      [{ status: 400 }, fallback],
+      [{ status: 400 }, 'Check your username and password and try again.'],
+      [{ status: 400, data: { message: 'Username is already taken.' } }, 'Username is already taken.'],
+      [{ status: 400, data: { message: 'Username must be 3 to 64 characters.' } }, 'Username must be 3 to 64 characters.'],
+      [{ status: 400, data: { message: 'Password must be 6 to 128 characters.' } }, 'Password must be 6 to 128 characters.'],
       [{ status: 401 }, 'Incorrect username or password.'],
       [{ status: 409 }, 'That username is already taken.'],
       [{ status: 'FETCH_ERROR' }, fallback],
       [new Error('Unknown'), fallback],
-    ] as const)('shows the existing message for %j', async (error, message) => {
+    ] as const)('shows the appropriate message for %j', async (error, message) => {
       vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
       unwrap.mockRejectedValueOnce(error)
       const host = document.createElement('div')
