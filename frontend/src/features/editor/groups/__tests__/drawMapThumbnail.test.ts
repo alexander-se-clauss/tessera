@@ -25,7 +25,7 @@ describe('drawMapThumbnail', () => {
 
     expect(stub.drawnOn(canvas)).toEqual([
       { image: '/assets/good.png', source: [16, 0, 16, 16], target: [0, 0, 10, 10] },
-      { image: '/assets/good.png', source: [0, 0, 16, 16], target: [38, 10, 10, 10] },
+      { image: '/assets/good.png', source: [0, 0, 16, 16], target: [38, 10, 10, 9] },
     ])
   })
 
@@ -45,6 +45,24 @@ describe('drawMapThumbnail', () => {
       { image: '/assets/mixed.png', source: [32, 16, 16, 16], target: [0, 0, 10, 10] },
       { image: tileImageUrl(3, 5), source: [0, 0, 32, 24], target: [10, 0, 10, 10] },
     ])
+  })
+
+  it.each([[10, 8], [18, 16], [20, 16], [128, 100]])('covers every pixel of a filled map with %i x %i tiles', async (columns, rows) => {
+    const stub = stubCanvas()
+    const canvas = document.createElement('canvas')
+    const scale = 96 / columns
+    canvas.width = Math.round(columns * scale)
+    canvas.height = Math.round(rows * scale)
+    const tiles = Array.from({ length: columns * rows }, (_, index) => ({ x: index % columns, y: Math.floor(index / columns), tilesetId: 1, tileIndex: 0 }))
+    await drawMapThumbnail(canvas, layersWith(tiles), [makeComposedTileset(1, 'Composed', [], [])], scale)
+
+    const covered = new Set<number>()
+    for (const { target: [left, top, width, height] } of stub.drawnOn(canvas)) {
+      for (let y = top; y < Math.min(top + height, canvas.height); y += 1) {
+        for (let x = left; x < Math.min(left + width, canvas.width); x += 1) covered.add(y * canvas.width + x)
+      }
+    }
+    expect(covered.size).toBe(canvas.width * canvas.height)
   })
 
   it('skips tiles the map editor cannot show either', async () => {

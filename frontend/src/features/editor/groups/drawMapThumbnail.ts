@@ -20,8 +20,9 @@ function loadImage(url: string): Promise<HTMLImageElement> {
 /**
  * Draws the background layer on the whole canvas, with `scale` pixels per tile and the same images as the map editor.
  * The canvas is empty until all images are loaded. Images that cannot be loaded are skipped.
+ * Abort the signal when the drawing is outdated: images that arrive later are then ignored.
  */
-export async function drawMapThumbnail(canvas: HTMLCanvasElement, layers: MapLayer[], tilesets: Tileset[], scale: number) {
+export async function drawMapThumbnail(canvas: HTMLCanvasElement, layers: MapLayer[], tilesets: Tileset[], scale: number, signal?: AbortSignal) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   // Read before loading: the canvas can have another size afterwards.
@@ -42,15 +43,21 @@ export async function drawMapThumbnail(canvas: HTMLCanvasElement, layers: MapLay
 
   const urls = [...new Set(tiles.map(({ source }) => source.imageUrl))]
   const images = new Map(await Promise.all(urls.map(async (url) => [url, await loadImage(url)] as const)))
+  if (signal?.aborted) return
 
   clear()
-  const tileSize = Math.max(1, Math.round(scale))
+  // A tile ends where the next one starts. Otherwise rounding would leave gaps between tiles.
+  const spanOf = (position: number) => {
+    const start = Math.round(position * scale)
+    return { start, size: Math.max(1, Math.round((position + 1) * scale) - start) }
+  }
   for (const { tile, source } of tiles) {
     const image = images.get(source.imageUrl)
     if (!image || !image.complete || image.naturalWidth === 0) continue
     const section = sectionOf(source, image)
     if (!section) continue
-    ctx.drawImage(image, section.x, section.y, section.width, section.height, Math.round(tile.x * scale), Math.round(tile.y * scale), tileSize, tileSize)
+    const [x, y] = [spanOf(tile.x), spanOf(tile.y)]
+    ctx.drawImage(image, section.x, section.y, section.width, section.height, x.start, y.start, x.size, y.size)
   }
 }
 
