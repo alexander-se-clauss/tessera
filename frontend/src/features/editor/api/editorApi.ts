@@ -191,7 +191,8 @@ export const editorApi = createApi({
       invalidatesTags: (_result, _error, { groupId, projectId }) => [
         { type: 'MapGroup', id: groupId },
         { type: 'MapGroup', id: `PROJECT-${projectId}` },
-        { type: 'Map', id: `PROJECT-${projectId}` },
+        // The list and every cached map, because the maps of the group are not known here.
+        'Map',
         { type: 'Project', id: projectId },
       ],
     }),
