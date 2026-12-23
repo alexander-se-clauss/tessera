@@ -258,6 +258,7 @@ export function EditorPage() {
           temporaryEntryPoint={preview.mapTemporaryEntryPoint}
           onCellMouseDown={painter.handleAreaSelectionStart}
           onCellHover={painter.handleCellHover}
+          onMapLeave={painter.handleMapLeave}
           onCellMouseUp={painter.handleAreaSelectionEnd}
           onCellContextMenu={painter.handleCellContextMenu}
           onPlayPause={preview.playPause}

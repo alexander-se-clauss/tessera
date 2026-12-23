@@ -290,6 +290,8 @@ function createEditorDriver(container: HTMLElement) {
     openDialogs: () => all('[role="dialog"] h2').map((title) => title.textContent?.trim()),
     /** Image of the background tile shown in a cell. */
     shownTile: (point: Point) => cell(point).querySelector(`img[alt="cell-${point[0]}-${point[1]}"]`)?.getAttribute('src') ?? null,
+    /** Whether the cell has the outline of the cell under the mouse. */
+    isHighlighted: (point: Point) => getComputedStyle(cell(point)).outline.endsWith(' 1px'),
     /** Whether the Collision tab shows the cell as solid. */
     isShownSolid: (point: Point) => [...cell(point).children].some((child) => getComputedStyle(child).backgroundColor.replaceAll(' ', '') === 'rgba(220,50,50,0.46)'),
     /** Text shown in a cell: "S" marks the entry point, "T" the temporary one. */

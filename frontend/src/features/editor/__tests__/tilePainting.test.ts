@@ -125,6 +125,45 @@ describe('Background tab', () => {
   })
 })
 
+describe('TESS-76: hover highlight', () => {
+  it('follows the mouse and disappears when it leaves the map', async () => {
+    const { editor } = await renderEditor()
+    await editor.moveTo([2, 1])
+    expect(editor.isHighlighted([2, 1])).toBe(true)
+    await editor.moveTo([3, 1])
+    expect(editor.isHighlighted([2, 1])).toBe(false)
+    expect(editor.isHighlighted([3, 1])).toBe(true)
+
+    await editor.leaveMap()
+    expect(editor.isHighlighted([3, 1])).toBe(false)
+  })
+
+  it('disappears when another map is opened', async () => {
+    const { editor } = await renderEditor()
+    await editor.moveTo([2, 1])
+    await editor.clickText('Forest')
+    await editor.wait(100)
+    expect(editor.isHighlighted([2, 1])).toBe(false)
+  })
+
+  it('does not end a drag when the mouse leaves the map and returns', async () => {
+    const app = await renderEditor()
+    await app.editor.selectTile(1)
+    await app.editor.press([2, 1])
+    await app.editor.leaveMap()
+    await app.editor.moveTo([2, 3])
+    await app.editor.release()
+    expect((await savedTiles(app)).background).toEqual([...VILLAGE_TILES, '2,1:10/1', '2,3:10/1'])
+
+    await app.editor.selectTool('Eraser')
+    await app.editor.press([2, 1])
+    await app.editor.leaveMap()
+    await app.editor.moveTo([2, 3])
+    await app.editor.release()
+    expect((await savedTiles(app)).background).toEqual(VILLAGE_TILES)
+  })
+})
+
 describe('Collision tab', () => {
   it('TESS-59: marks a cell solid with the brush', async () => {
     const app = await renderEditor()

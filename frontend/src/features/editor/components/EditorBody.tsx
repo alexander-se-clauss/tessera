@@ -53,6 +53,7 @@ type EditorBodyProps = {
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
   onCellMouseDown: (x: number, y: number) => void
   onCellHover: (x: number, y: number) => void
+  onMapLeave: () => void
   onCellMouseUp: (x: number, y: number) => void
   spawnPoint: SpawnPoint | null
   temporaryEntryPoint: EntryPoint | null
@@ -98,6 +99,7 @@ export function EditorBody(props: EditorBodyProps) {
     onSelectObjectType,
     onCellMouseDown,
     onCellHover,
+    onMapLeave,
     onCellMouseUp,
     spawnPoint,
     temporaryEntryPoint,
@@ -203,6 +205,7 @@ export function EditorBody(props: EditorBodyProps) {
             temporaryEntryPoint={temporaryEntryPoint}
             onCellMouseDown={onCellMouseDown}
             onCellHover={onCellHover}
+            onMapLeave={onMapLeave}
             onCellMouseUp={onCellMouseUp}
             onCellContextMenu={onCellContextMenu}
             onSelectMap={onSelectMap}

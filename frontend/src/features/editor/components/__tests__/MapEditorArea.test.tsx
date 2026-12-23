@@ -28,7 +28,7 @@ test.each(['background', 'objects', 'events', 'collision'] as const)('%s tab ove
       hoveredCell={null} selectedObjectId={null} events={[makeEvent(1, 4, 0)]}
       objectTypes={[makeObjectType('tree', 'Tree', 0)]}
       spawnPoint={{ x: 0, y: 0 }} temporaryEntryPoint={{ mapId: 1, x: 1, y: 0 }}
-      onCellMouseDown={noop} onCellHover={noop} onCellMouseUp={noop} onCellContextMenu={noop}
+      onCellMouseDown={noop} onCellHover={noop} onMapLeave={noop} onCellMouseUp={noop} onCellContextMenu={noop}
     />,
   ))
   const [selected, area, tree, solid, event] = host.querySelectorAll('[data-cx]')

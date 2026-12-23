@@ -37,7 +37,7 @@ const props = {
   selectedObjectTypeId: null, selectedCell: null, selectedArea: null, hoveredCell: null,
   selectedEventTypeForPlacement: null, spawnPoint: null, temporaryEntryPoint: null,
   onSelectTileset: noop, onSelectTab: noop, onSelectTile: noop, onSelectObjectType: noop,
-  onSelectEventType: noop, onCellMouseDown: noop, onCellHover: noop,
+  onSelectEventType: noop, onCellMouseDown: noop, onCellHover: noop, onMapLeave: noop,
   onCellMouseUp: noop, onCellContextMenu: noop, onUpdateObject: noop,
   onUpdateEvent: async () => {}, onDeleteEvent: async () => {},
 }

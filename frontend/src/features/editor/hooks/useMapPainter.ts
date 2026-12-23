@@ -121,6 +121,10 @@ export function useMapPainter({
   }, [activeMapId, activeTilesetId, drawMode])
 
   useEffect(() => {
+    setHoveredCell(null)
+  }, [activeMapId])
+
+  useEffect(() => {
     if (!isAreaDragging) return
 
     const previousUserSelect = document.body.style.userSelect
@@ -422,6 +426,11 @@ export function useMapPainter({
     if (dragAreaRef.current) dragAreaRef.current = { ...dragAreaRef.current, end: { x, y } }
   }
 
+  /** A running drag continues when the mouse returns. */
+  const handleMapLeave = () => {
+    setHoveredCell(null)
+  }
+
   /** Only sets the last cell. The `mouseup` listener of the window ends the drag, also outside the map. */
   const handleAreaSelectionEnd = (x: number, y: number) => {
     if ((drawMode !== 'area' && drawMode !== 'erase') || !isAreaDragging) return
@@ -503,6 +512,7 @@ export function useMapPainter({
     handleAreaSelectionStart,
     handleAreaSelectionEnd,
     handleCellHover,
+    handleMapLeave,
     handleEraseCell,
     handleCellContextMenu,
     handleCloseContextMenu,

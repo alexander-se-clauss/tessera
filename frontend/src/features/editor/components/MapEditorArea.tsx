@@ -21,11 +21,12 @@ type MapEditorAreaProps = MapCellInputs & {
   maps: GameMap[]
   selectedArea: SelectedArea | null
   onCellContextMenu: (mouseX: number, mouseY: number, cellX: number, cellY: number) => void
+  onMapLeave: () => void
   onSelectMap?: (mapId: number) => void
 }
 
 export function MapEditorArea({
-  activeMap, loadState, onRetryLoad, maps, selectedArea, onCellContextMenu, onSelectMap, ...cellInputs
+  activeMap, loadState, onRetryLoad, maps, selectedArea, onCellContextMenu, onMapLeave, onSelectMap, ...cellInputs
 }: MapEditorAreaProps) {
   const { activeTab, tilesets, hoveredCell, objectTypes, selectedObjectId } = cellInputs
   if (!activeMap) {
@@ -110,7 +111,7 @@ export function MapEditorArea({
               <NeighborMapPreview map={neighborMaps.south} tilesets={tilesets} side="south" sx={{ left: 0, top: centerHeight + NEIGHBOR_PREVIEW_GAP, width: centerWidth, height: previewSizePx }} onSelectMap={onSelectMap} />
             ) : null}
 
-            <Box sx={{ position: 'absolute', left: 0, top: 0, display: 'inline-flex', flexDirection: 'column' }}>
+            <Box onMouseLeave={onMapLeave} sx={{ position: 'absolute', left: 0, top: 0, display: 'inline-flex', flexDirection: 'column' }}>
               {Array.from({ length: mapRows }).map((_, y) => (
                 <Box key={y} sx={{ display: 'flex' }}>
                   {Array.from({ length: mapCols }).map((_, x) => (
