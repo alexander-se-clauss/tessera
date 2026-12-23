@@ -216,7 +216,7 @@ export class GameEngine {
     this.hudRenderer.setActiveMapGroupId(inventoryScopeId(this.map))
     this.menuRenderer.setActiveMapGroupId(inventoryScopeId(this.map))
     this.player.setCollisionPosition(transition.playerEntryX, transition.playerEntryY)
-    this.camera.reset()
+    this.updateCamera()
     this.activeTransition = null
     this.pendingTransition = false
   }
@@ -258,12 +258,12 @@ export class GameEngine {
     this.ctx.restore()
   }
 
-  /** Draws both maps like in normal play. The camera moves from the old map to the new one. */
+  /** Draws both maps like in normal play. The camera moves from its last view of the old map to its first view of the new one. */
   private renderTransition(transition: ScreenTransition): void {
-    const origin = newMapOrigin(transition)
+    const { origin, cameraFrom, cameraTo } = transition
     const eased = easeInOut(transition.progress)
-    const cameraX = origin.x * eased
-    const cameraY = origin.y * eased
+    const cameraX = cameraFrom.x + (cameraTo.x - cameraFrom.x) * eased
+    const cameraY = cameraFrom.y + (cameraTo.y - cameraFrom.y) * eased
     const view = (x: number, y: number): CameraView => ({ x, y, viewportW: this.camera.viewportW, viewportH: this.camera.viewportH })
     const fromView = view(cameraX, cameraY)
     const toView = view(cameraX - origin.x, cameraY - origin.y)
@@ -756,10 +756,22 @@ export class GameEngine {
   private beginTransition(direction: ScreenTransitionDirection, toMap: LoadedMap): void {
     const fromMap = this.map
     const entry = this.computeEntryPosition(direction, toMap)
+    const { viewportW, viewportH } = this.camera
+    const origin = newMapOrigin(direction, fromMap, toMap, { w: viewportW, h: viewportH })
+    const entryCamera = new Camera(viewportW, viewportH)
+    entryCamera.follow(
+      this.player.centerX - this.player.collisionX + entry.x,
+      this.player.centerY - this.player.collisionY + entry.y,
+      toMap.width * toMap.tileWidth,
+      toMap.height * toMap.tileHeight,
+    )
     this.activeTransition = {
       direction,
       fromMap,
       toMap,
+      origin,
+      cameraFrom: { x: this.camera.x, y: this.camera.y },
+      cameraTo: { x: origin.x + entryCamera.x, y: origin.y + entryCamera.y },
       playerEntryX: entry.x,
       playerEntryY: entry.y,
       playerStartX: this.player.collisionX,
@@ -787,10 +799,9 @@ export class GameEngine {
   }
 
   private transitionPlayerPosition(transition: ScreenTransition): { x: number; y: number } {
-    const origin = newMapOrigin(transition)
     const eased = easeInOut(transition.progress)
-    const targetX = transition.playerEntryX + origin.x
-    const targetY = transition.playerEntryY + origin.y
+    const targetX = transition.playerEntryX + transition.origin.x
+    const targetY = transition.playerEntryY + transition.origin.y
 
     return {
       x: transition.playerStartX + (targetX - transition.playerStartX) * eased - this.player.collisionOffsetX,

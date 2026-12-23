@@ -8,6 +8,10 @@ export interface ScreenTransition {
   direction: ScreenTransitionDirection
   fromMap: LoadedMap
   toMap: LoadedMap
+  /** Upper left corner of the new map. This and the camera use the pixel coordinates of the old map. */
+  origin: { x: number; y: number }
+  cameraFrom: { x: number; y: number }
+  cameraTo: { x: number; y: number }
   playerEntryX: number
   playerEntryY: number
   playerStartX: number
