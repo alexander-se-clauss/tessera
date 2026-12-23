@@ -7,7 +7,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.imageio.ImageIO;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 
 @Component
 public class TilesetImageStorage {
@@ -23,17 +25,21 @@ public class TilesetImageStorage {
         return writeImage(projectId, "tileset-" + System.nanoTime() + ".png", image);
     }
 
-    public BufferedImage readOrBlank(String imageUrl, int width, int height) {
+    /**
+     * Reads the image that an edit starts from. Fails if it cannot be read: a blank image in its place would erase
+     * all other tiles of the sheet.
+     */
+    public BufferedImage read(String imageUrl) {
         Path path = pathForUrl(imageUrl);
-        if (path != null && Files.exists(path)) {
+        if (path != null && Files.isRegularFile(path)) {
             try {
                 BufferedImage existing = ImageIO.read(path.toFile());
                 if (existing != null) return ensureArgb(existing);
-            } catch (IOException ignored) {
-                // Fall through to a blank image; callers will rewrite a valid PNG.
+            } catch (IOException | RuntimeException exception) {
+                throw unreadable(exception);
             }
         }
-        return new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        throw unreadable(null);
     }
 
     public BufferedImage grow(BufferedImage source, int width, int height) {
@@ -58,9 +64,14 @@ public class TilesetImageStorage {
         }
     }
 
+    private static ResponseStatusException unreadable(Exception cause) {
+        return new ResponseStatusException(
+                HttpStatus.CONFLICT, "The tileset image could not be read. The tileset was not changed.", cause);
+    }
+
     /** Returns null for images that are not stored here, such as data URLs. */
     private Path pathForUrl(String imageUrl) {
-        if (!imageUrl.startsWith("/assets/")) return null;
+        if (imageUrl == null || !imageUrl.startsWith("/assets/")) return null;
         Path basePath = assetStorageConfig.ensureBasePath();
         Path path = basePath.resolve(imageUrl.substring("/assets/".length())).normalize();
         return path.startsWith(basePath) ? path : null;

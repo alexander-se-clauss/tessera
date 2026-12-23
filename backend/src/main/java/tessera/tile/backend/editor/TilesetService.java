@@ -129,7 +129,7 @@ public class TilesetService {
 
         int columns = Math.max(1, tileset.getComposedWidth() / tileset.getTileWidth());
         Map<String, Object> tileMap = new LinkedHashMap<>(tileset.getTileMap() == null ? Map.of() : tileset.getTileMap());
-        BufferedImage composed = tilesetImageStorage.readOrBlank(tileset.getImageUrl(), tileset.getComposedWidth(), tileset.getComposedHeight());
+        BufferedImage composed = tilesetImageStorage.read(tileset.getImageUrl());
         List<AddedTileResponse> added = new ArrayList<>();
 
         for (TileRegionRequest region : regions) {
@@ -179,7 +179,7 @@ public class TilesetService {
     @Transactional
     public TilesetResponse removeTile(Long tilesetId, int col, int row, String username) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        BufferedImage composed = tilesetImageStorage.readOrBlank(tileset.getImageUrl(), tileset.getComposedWidth(), tileset.getComposedHeight());
+        BufferedImage composed = tilesetImageStorage.read(tileset.getImageUrl());
         clearTilePixels(composed, tileset, col, row);
         Map<String, Object> tileMap = new LinkedHashMap<>(tileset.getTileMap());
         tileMap.remove(col + "," + row);
@@ -201,7 +201,7 @@ public class TilesetService {
             throw new IllegalArgumentException("Could not read source PNG.");
         }
         int columns = Math.max(1, tileset.getComposedWidth() / tileset.getTileWidth());
-        BufferedImage composed = tilesetImageStorage.readOrBlank(tileset.getImageUrl(), tileset.getComposedWidth(), tileset.getComposedHeight());
+        BufferedImage composed = tilesetImageStorage.read(tileset.getImageUrl());
         Map<String, Object> tileMap = new LinkedHashMap<>(tileset.getTileMap() == null ? Map.of() : tileset.getTileMap());
         Map<String, Object> existingMeta = tileMap.get(col + "," + row) instanceof Map<?, ?> rawMeta
                 ? new LinkedHashMap<>((Map<String, Object>) rawMeta)
@@ -350,8 +350,8 @@ public class TilesetService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Source tile does not exist.");
         }
 
-        BufferedImage sourceImage = tilesetImageStorage.readOrBlank(sourceTileset.getImageUrl(), sourceTileset.getComposedWidth(), sourceTileset.getComposedHeight());
-        BufferedImage targetImage = tilesetImageStorage.readOrBlank(targetTileset.getImageUrl(), targetTileset.getComposedWidth(), targetTileset.getComposedHeight());
+        BufferedImage sourceImage = tilesetImageStorage.read(sourceTileset.getImageUrl());
+        BufferedImage targetImage = tilesetImageStorage.read(targetTileset.getImageUrl());
         Map<String, Object> targetTileMap = new LinkedHashMap<>(targetTileset.getTileMap() == null ? Map.of() : targetTileset.getTileMap());
         int targetColumns = Math.max(1, targetTileset.getComposedWidth() / targetTileset.getTileWidth());
         int[] targetSlot = reserveSlots(targetTileMap, targetColumns, 1).get(0);
