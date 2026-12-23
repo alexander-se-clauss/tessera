@@ -333,11 +333,11 @@ describe('thumbnails', () => {
     ])
   })
 
-  it('TESS-127: draws a section of the source image for a tileset with single tile images', async () => {
+  it('draws the complete image of the tile for a tileset with single tile images', async () => {
     const { editor, canvas } = await showThumbnail([10, 8], [[0, 0, 5]], { composed: false })
 
     expect(canvas.drawnOn(editor.thumbnail('Village'))).toEqual([
-      { image: '/assets/10.png', source: [16, 16, 16, 16], target: [0, 0, 10, 10] },
+      { image: tileImageUrl(TERRAIN_ID, 5), source: [0, 0, 64, 64], target: [0, 0, 10, 10] },
     ])
   })
 
@@ -352,8 +352,8 @@ describe('thumbnails', () => {
     const { api, editor } = await renderEditor({
       data: (data) => {
         place(data, VILLAGE_ID, 0, 0)
-        data.tilesets[0].imageUrl = '/assets/slow.png'
-        data.tilesets.push(makeTileset(11, 'Snow', 3, { imageUrl: '/assets/fast.png' }))
+        data.tilesets[0] = makeTileset(TERRAIN_ID, 'Terrain', 0, { imageUrl: '/assets/slow.png', columns: 4, tileMap: {} })
+        data.tilesets.push(makeTileset(11, 'Snow', 0, { imageUrl: '/assets/fast.png', columns: 4, tileMap: {} }))
       },
     })
     const canvas = stubCanvas()
