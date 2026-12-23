@@ -68,7 +68,7 @@ export function EditorPage() {
   const { data: tilesets = [] } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: mapGroups = [] as MapGroup[] } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
-  const { draftMap, loadState, retryLoad, setDraftMap, flushDraft, finishSaves, discardDraft, renameMap } = useMapAutosave(activeMapId)
+  const { draftMap, saveState, retrySaves, loadState, retryLoad, setDraftMap, flushDraft, finishSaves, discardDraft, renameMap } = useMapAutosave(activeMapId)
   const { data: events = [] } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null
@@ -148,7 +148,6 @@ export function EditorPage() {
   const handleLogout = async () => {
     // Saving needs the token.
     await finishSaves()
-    discardDraft()
     logout()
   }
 
@@ -184,6 +183,8 @@ export function EditorPage() {
           temporaryEntryPoint={preview.mapTemporaryEntryPoint}
           gameRunning={preview.running}
           gamePaused={preview.paused}
+          saveState={draftMap || saveState.status !== 'saved' ? saveState : null}
+          onRetrySaves={retrySaves}
           onLogout={() => void handleLogout()}
           onOpenCreateProject={() => dialogs.open('createProject')}
           onOpenLoadProject={() => dialogs.open('loadProject')}

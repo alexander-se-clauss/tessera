@@ -1,45 +1,124 @@
 type Entry<T> = {
   /** The newest version that was handed in. */
   latest: T
-  running: Promise<void>
+  keepOnFailure: boolean
+  running: Promise<void> | null
   /** The save that starts after the running one. */
   next: Promise<void> | null
+  /** Failed saves since the last successful one. */
+  failures: number
+  retryTimer?: ReturnType<typeof setTimeout>
 }
 
+export type SaveQueueState<T> = {
+  isSaving: boolean
+  /** Versions whose last save failed. They stay here until a save succeeds. */
+  failed: T[]
+}
+
+type SaveQueueOptions<T> = {
+  send: (value: T) => Promise<void>
+  /** Whether a failed save is repeated without a new change. */
+  isRetryable: (error: unknown) => boolean
+  onChange: (state: SaveQueueState<T>) => void
+}
+
+const FIRST_RETRY_MS = 2000
+const LONGEST_RETRY_MS = 60_000
+
 /** Runs at most one save per key at a time. While it runs, only the newest version waits. */
-export function createSaveQueue<T>(send: (value: T) => Promise<void>) {
+export function createSaveQueue<T>({ send, isRetryable, onChange }: SaveQueueOptions<T>) {
   const entries = new Map<number, Entry<T>>()
+  let isRetrying = true
+
+  const all = () => [...entries.values()]
+  const isActive = (entry: Entry<T>) => entry.running !== null || entry.next !== null
+  const notify = () => onChange({
+    isSaving: all().some(isActive),
+    failed: all().filter((entry) => entry.failures > 0).map((entry) => entry.latest),
+  })
+
+  const run = async (key: number, entry: Entry<T>) => {
+    // A newer version can change the entry while this one is sent.
+    const { keepOnFailure } = entry
+    let isDone = !keepOnFailure
+    try {
+      await send(entry.latest)
+      entry.failures = 0
+      isDone = true
+    } catch (error) {
+      if (keepOnFailure) {
+        entry.failures += 1
+        if (isRetrying && !entry.next && entries.get(key) === entry && isRetryable(error)) {
+          const delay = Math.min(FIRST_RETRY_MS * 2 ** (entry.failures - 1), LONGEST_RETRY_MS)
+          entry.retryTimer = setTimeout(() => void start(key, entry).catch(() => {}), delay)
+        }
+      }
+      throw error
+    } finally {
+      entry.running = null
+      if (isDone && !entry.next && entries.get(key) === entry) entries.delete(key)
+      notify()
+    }
+  }
 
   const start = (key: number, entry: Entry<T>) => {
+    clearTimeout(entry.retryTimer)
     entry.next = null
-    entry.running = send(entry.latest).finally(() => {
-      if (!entry.next) entries.delete(key)
-    })
+    entry.running = run(key, entry)
+    notify()
     return entry.running
   }
 
+  const drop = (key: number) => {
+    clearTimeout(entries.get(key)?.retryTimer)
+    entries.delete(key)
+    notify()
+  }
+
   return {
-    /** Settles when this version, or a newer one that replaced it, was sent. */
-    save(key: number, value: T): Promise<void> {
-      const entry = entries.get(key)
+    /**
+     * Settles when this version, or a newer one that replaced it, was sent.
+     * With `keepOnFailure`, a failed version stays in the queue and is sent again later.
+     */
+    save(key: number, value: T, { keepOnFailure }: { keepOnFailure: boolean }): Promise<void> {
+      let entry = entries.get(key)
       if (!entry) {
-        const created: Entry<T> = { latest: value, running: Promise.resolve(), next: null }
-        entries.set(key, created)
-        return start(key, created)
+        entry = { latest: value, keepOnFailure, running: null, next: null, failures: 0 }
+        entries.set(key, entry)
       }
       entry.latest = value
-      const startNext = () => start(key, entry)
-      entry.next ??= entry.running.then(startNext, startNext)
+      entry.keepOnFailure = keepOnFailure
+      if (entry.next) return entry.next
+      if (!entry.running) return start(key, entry)
+
+      const current = entry
+      const startNext = () => (entries.get(key) === current ? start(key, current) : undefined)
+      entry.next = entry.running.then(startNext, startNext)
       return entry.next
     },
-    /** The newest version that is being saved or waits for it. */
+    /** The newest version that is not stored yet: it is being saved, waits for it, or could not be saved. */
     pending: (key: number): T | undefined => entries.get(key)?.latest,
     isEmpty: () => entries.size === 0,
-    /** Resolves when nothing is running or waiting anymore, also after failed saves. */
+    /** Resolves when no save is running or waiting for a running one, also after failed saves. */
     async settled(): Promise<void> {
-      while (entries.size > 0) {
-        await Promise.allSettled([...entries.values()].map((entry) => entry.next ?? entry.running))
+      while (all().some(isActive)) {
+        await Promise.allSettled(all().map((entry) => entry.next ?? entry.running))
       }
     },
+    /** Sends all failed versions again at once. */
+    retry() {
+      for (const [key, entry] of entries) {
+        if (!isActive(entry)) void start(key, entry).catch(() => {})
+      }
+    },
+    /** Turns the automatic retries on or off. */
+    setRetrying(enabled: boolean) {
+      isRetrying = enabled
+      if (!enabled) all().forEach((entry) => clearTimeout(entry.retryTimer))
+    },
+    /** Forgets a version that must not be sent anymore. A running request is not cancelled. */
+    drop,
+    dropAll: () => [...entries.keys()].forEach(drop),
   }
 }

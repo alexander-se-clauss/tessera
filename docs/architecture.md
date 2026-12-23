@@ -235,6 +235,8 @@ Only a draft with unsaved changes is sent. `useMapAutosave` remembers the versio
 
 Saves of one map never overlap. `saveQueue` keeps only the newest version while a save is running and sends it afterwards. If the map is opened again before that, the pending version is shown.
 
+If saving fails, `saveQueue` keeps the version, also when another map is opened. It tries again after 2, 4, 8, … seconds, at most every 60 seconds. A 4xx answer is not repeated automatically. The top bar shows "Saving…", "Saved" or which map is not saved, with a button to save again. After the editor is closed, there is one last attempt.
+
 While the selected map is loading or could not be loaded, `draftMap` is `null`. The canvas shows a loading state or an error with a retry instead of the previous map. Edits that were started on another map, for example ones waiting for a new object type, are ignored.
 
 Not everything goes through the draft:
@@ -251,7 +253,6 @@ A pending save is sent early when the user leaves the map:
 
 **Gaps:**
 
-- Failed autosaves are not shown to the user.
 - There is no version check. If a map is open twice, the last save wins.
 - Undo does not exist.
 - The `foreground` layer is saved and shown in the preview, but the editor has no tab to paint it and does not draw it.
@@ -340,7 +341,6 @@ An action can fire a trigger ID. The engine then looks for objects on the curren
 | Data | `map_event.object_type_id` is never filled | |
 | Assets | Files are never deleted | |
 | Assets | The reset script leaves composed tileset images behind | |
-| Map editing | Failed saves are not shown | |
 | Map editing | Foreground and collision cells cannot be painted | |
 | Preview | Several editor settings have no effect | |
 | Preview | Transitions draw maps differently from normal play | |

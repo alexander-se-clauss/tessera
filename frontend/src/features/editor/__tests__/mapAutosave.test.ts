@@ -158,17 +158,57 @@ describe('autosave', () => {
     expect(api.storedMap(VILLAGE_ID).spawnPoint).toEqual({ x: 3, y: 2 })
   })
 
-  it('TESS-55: does not report or repeat a failed save', async () => {
+  it('TESS-55: reports a failed save and repeats it until it succeeds', async () => {
     const { api, editor } = await renderEditor()
+    expect(editor.hasText('Saved')).toBe(true)
     api.when('PUT /api/maps/1', { status: 500 })
     await editor.selectTile(1)
     await editor.click([2, 0])
-    await editor.wait(10_000)
-
-    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+    expect(editor.hasText('Saving…')).toBe(true)
+    await editor.wait(AUTOSAVE_DELAY + 100)
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('Changes to "Village" are not saved')
     expect(editor.shownTile([2, 0])).toBe(SECOND_TILE)
+
+    await editor.wait(2000)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(2)
+    expect(document.querySelector('[role="alert"]')).not.toBeNull()
+
+    api.when('PUT /api/maps/1', {})
+    await editor.wait(4000)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(3)
+    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual([...VILLAGE_TILES, '2,0:10/1'])
     expect(document.querySelector('[role="alert"]')).toBeNull()
-    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual(VILLAGE_TILES)
+    expect(editor.hasText('Saved')).toBe(true)
+  })
+
+  it('TESS-55: does not repeat a rejected save on its own', async () => {
+    const { api, editor } = await renderEditor()
+    api.when('PUT /api/maps/1', { status: 404 })
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.wait(100_000)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+    expect(document.querySelector('[role="alert"]')).not.toBeNull()
+
+    api.when('PUT /api/maps/1', {})
+    await editor.clickButton('Save again')
+    await editor.wait(100)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(2)
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+  })
+
+  it('TESS-55: keeps edits that could not be saved when another map is opened', async () => {
+    const { api, editor } = await renderEditor()
+    api.when('PUT /api/maps/1', { status: 404 })
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.clickText('Forest')
+    await editor.wait(1000)
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('Changes to "Village" are not saved')
+
+    await editor.clickText('Village')
+    await editor.wait(1000)
+    expect(editor.shownTile([2, 0])).toBe(SECOND_TILE)
   })
 })
 

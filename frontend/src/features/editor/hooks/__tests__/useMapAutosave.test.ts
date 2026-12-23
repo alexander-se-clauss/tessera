@@ -54,6 +54,7 @@ async function renderAutosave() {
     wait,
     unmount,
     draft: () => current.draftMap,
+    saveState: () => current.saveState,
     edit: (changes: Partial<GameMap>) => act(async () => {
       current.setDraftMap((map) => (map ? { ...map, ...changes } : map))
     }),
@@ -124,12 +125,25 @@ describe('useMapAutosave', () => {
     expect(api.saves(VILLAGE_ID)).toHaveLength(1)
   })
 
-  it('sends an edit again on flush when saving it failed', async () => {
-    const { api, edit, flushDraft, wait } = await renderAutosave()
+  it('reports the save state', async () => {
+    const { api, edit, saveState, wait } = await renderAutosave()
+    api.when('PUT /api/maps/1', { delay: 300 })
+    expect(saveState()).toEqual({ status: 'saved' })
+    await edit({ name: 'A' })
+    expect(saveState()).toEqual({ status: 'saving' })
+    await wait(AUTOSAVE_DELAY + 200)
+    expect(saveState()).toEqual({ status: 'saving' })
+    await wait(200)
+    expect(saveState()).toEqual({ status: 'saved' })
+  })
+
+  it('tries a failed save once more on unmount and then stops', async () => {
+    const { api, edit, unmount, wait } = await renderAutosave()
     api.when('PUT /api/maps/1', { status: 500 })
     await edit({ name: 'A' })
     await wait(AUTOSAVE_DELAY)
-    await flushDraft()
+    await unmount()
+    await wait(20_000)
     expect(api.saves(VILLAGE_ID)).toHaveLength(2)
   })
 
