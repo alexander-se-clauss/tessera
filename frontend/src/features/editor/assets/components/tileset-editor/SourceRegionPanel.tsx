@@ -24,7 +24,6 @@ export function SourceRegionPanel({
   onPickAnimationFrameRegion,
   onAssignSelected,
   assignDisabled,
-  hideAssignButton = false,
 }: {
   toolbarContent?: ReactNode
   imageUrl: string
@@ -39,7 +38,6 @@ export function SourceRegionPanel({
   onPickAnimationFrameRegion: (region: { sourceX: number; sourceY: number; width: number; height: number; imageUrl: string }) => void
   onAssignSelected: () => void
   assignDisabled: boolean
-  hideAssignButton?: boolean
 }) {
   const imageRef = useRef<HTMLImageElement | null>(null)
   const [matrixCols, setMatrixCols] = useState(1)
@@ -221,16 +219,12 @@ export function SourceRegionPanel({
             </Tooltip>
           </Box>
 
-          {!hideAssignButton ? (
-            <>
-              <EditorToolbarSeparator />
-              <Tooltip title="Assign selected">
-                <Box sx={{ display: 'inline-flex' }}>
-                  <EditorToolbarButton icon={<AdjustIcon />} label="Assign selected" disabled={assignDisabled || selectedTileIds.length === 0} onClick={onAssignSelected} />
-                </Box>
-              </Tooltip>
-            </>
-          ) : null}
+          <EditorToolbarSeparator />
+          <Tooltip title="Assign selected">
+            <Box sx={{ display: 'inline-flex' }}>
+              <EditorToolbarButton icon={<AdjustIcon />} label="Assign selected" disabled={assignDisabled || selectedTileIds.length === 0} onClick={onAssignSelected} />
+            </Box>
+          </Tooltip>
         </EditorToolbar>
       </Box>
       <Box

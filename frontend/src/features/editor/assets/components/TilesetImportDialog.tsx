@@ -26,17 +26,12 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
     gridH,
     activeGroup,
     groups,
-    newGroupName,
-    setNewGroupName,
     organizeSelectedTileIds,
     selectedLayoutTileId,
     setSelectedLayoutTileId,
     draggedLayoutItem,
     setDraggedLayoutItem,
-    setOrganizeSelectedTileIds,
     handleSetActiveGroupId,
-    handleToggleTile,
-    handleAddGroup,
     handleCreateLocalGroup,
     handleDeleteGroup,
     handleAssignSelectedToGroup,
@@ -45,7 +40,6 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
     handleUpdateGroupMeta,
     handleUpdateTileOverride,
     handleAppendAnimationFrame,
-    handleClearTileOverride,
     handleMoveLayoutItem,
     handleRemoveTileFromGroup,
     handleMoveTileToGroup,
@@ -136,7 +130,6 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
             sourceImageHeight={imageSize.height}
             sourceGridW={gridW}
             sourceGridH={gridH}
-            importWorkspace
             hasTargetTileset={selectedDestinationTilesetId !== ''}
             sourceToolbarContent={
               <ImportCanvasToolbar
@@ -154,8 +147,6 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
                 selectedTilesetId={selectedDestinationTilesetId}
                 selectedGroupId={activeGroup?.id ?? null}
                 groups={groups}
-                hideTilesetSelector
-                onSelectTileset={setSelectedDestinationTilesetId}
                 onSelectGroup={handleSetActiveGroupId}
                 onLocalGroupCreated={handleCreateLocalGroup}
               />
@@ -179,17 +170,11 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
             onCreateSourceRegionTile={imageUrl ? handleCreateSourceRegionTile : undefined}
             activeGroup={activeGroup}
             groups={groups}
-            newGroupName={newGroupName}
-            setNewGroupName={setNewGroupName}
             organizeSelectedTileIds={organizeSelectedTileIds}
             selectedLayoutTileId={selectedLayoutTileId}
             draggedLayoutItem={draggedLayoutItem}
-            onSetActiveGroupId={handleSetActiveGroupId}
             onSetSelectedLayoutTileId={setSelectedLayoutTileId}
             onSetDraggedLayoutItem={setDraggedLayoutItem}
-            onSetOrganizeSelectedTileIds={setOrganizeSelectedTileIds}
-            onToggleTile={handleToggleTile}
-            onAddGroup={handleAddGroup}
             onDeleteGroup={handleDeleteGroup}
             onAssignSelectedToGroup={handleAssignSelectedTiles}
             onUpdateGroupDimension={handleUpdateGroupDimension}
@@ -197,7 +182,6 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
             onUpdateGroupMeta={handleUpdateGroupMeta}
             onUpdateTileOverride={handleUpdateTileOverride}
             onAppendAnimationFrame={handleAppendAnimationFrame}
-            onClearTileOverride={handleClearTileOverride}
             onMoveLayoutItem={handleMoveLayoutItem}
             onRemoveTileFromGroup={handleRemoveTileFromGroup}
             onMoveTileToGroup={handleMoveTileToGroup}

@@ -1,13 +1,6 @@
 import { createApi } from '@reduxjs/toolkit/query/react'
 import type { RootState } from '../../../app/store'
-import { clearSession } from '../../auth/model/authSlice'
-import { clearStoredToken } from '../../auth/model/authStorage'
-import { clearProjectSelection } from '../model/editorSlice'
 import type {
-  AssetImport,
-  AssetImportUploadRequest,
-  AddTilesRequest,
-  AddTilesResponse,
   AssignTileToGroupRequest,
   AssignMapToGroupRequest,
   EventRequest,
@@ -23,7 +16,6 @@ import type {
   Project,
   ProjectRequest,
   RestitchTilesetTileRequest,
-  SaveTilesetRequest,
   Tileset,
   TilesetGroupRequest,
   TilesetRequest,
@@ -32,7 +24,7 @@ import { createApiBaseQuery } from '../../../app/api/apiBaseQuery'
 
 export const editorApi = createApi({
   reducerPath: 'editorApi',
-  tagTypes: ['Project', 'Map', 'MapGroup', 'Tileset', 'Event', 'AssetImport', 'ObjectType'],
+  tagTypes: ['Project', 'Map', 'MapGroup', 'Tileset', 'Event', 'ObjectType'],
   baseQuery: createApiBaseQuery({ baseUrl: '/api' }),
   endpoints: (builder) => ({
     listProjects: builder.query<Project[], void>({
@@ -199,69 +191,6 @@ export const editorApi = createApi({
             ]
           : [{ type: 'Tileset', id: `PROJECT-${projectId}` }],
     }),
-    createAssetImport: builder.mutation<AssetImport, AssetImportUploadRequest>({
-      async queryFn({ projectId, name, assetType, file }, api) {
-        const token = (api.getState() as RootState).auth.token
-        const formData = new FormData()
-        formData.append('name', name)
-        formData.append('assetType', assetType)
-        formData.append('file', file)
-
-        try {
-          const response = await fetch(`/api/projects/${projectId}/asset-imports`, {
-            method: 'POST',
-            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-            body: formData,
-          })
-
-          if (!response.ok) {
-            const errorBody = await response.json().catch(() => ({ message: 'Asset import failed.' }))
-
-            if (response.status === 401 || response.status === 403) {
-              clearStoredToken()
-              api.dispatch(clearSession())
-              api.dispatch(clearProjectSelection())
-            }
-
-            return {
-              error: {
-                status: response.status,
-                data: errorBody,
-              },
-            }
-          }
-
-          const data = (await response.json()) as AssetImport
-          return { data }
-        } catch (error) {
-          return {
-            error: {
-              status: 'FETCH_ERROR',
-              error: error instanceof Error ? error.message : 'Asset import failed.',
-            },
-          }
-        }
-      },
-      invalidatesTags: (_result, _error, { projectId }) => [
-        { type: 'AssetImport', id: 'LIST' },
-        { type: 'Tileset', id: `PROJECT-${projectId}` },
-      ],
-    }),
-    getAssetImport: builder.query<AssetImport, number>({
-      query: (importId) => `/asset-imports/${importId}`,
-      providesTags: (_result, _error, importId) => [{ type: 'AssetImport', id: importId }],
-    }),
-    saveAssetImportAsTileset: builder.mutation<Tileset, { importId: number; body: SaveTilesetRequest; projectId: number }>({
-      query: ({ importId, body }) => ({
-        url: `/asset-imports/${importId}/save-as-tileset`,
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: (_result, _error, { importId, projectId }) => [
-        { type: 'AssetImport', id: importId },
-        { type: 'Tileset', id: `PROJECT-${projectId}` },
-      ],
-    }),
     createTileset: builder.mutation<Tileset, { projectId: number; body: TilesetRequest }>({
       query: ({ projectId, body }) => ({
         url: `/projects/${projectId}/tilesets`,
@@ -269,29 +198,6 @@ export const editorApi = createApi({
         body,
       }),
       invalidatesTags: (_result, _error, { projectId }) => [{ type: 'Tileset', id: `PROJECT-${projectId}` }],
-    }),
-    addTilesToTileset: builder.mutation<AddTilesResponse, AddTilesRequest & { projectId: number }>({
-      async queryFn({ tilesetId, sourceImage, tiles }, api) {
-        const token = (api.getState() as RootState).auth.token
-        const formData = new FormData()
-        formData.append('sourceImage', sourceImage)
-        formData.append('tiles', JSON.stringify(tiles))
-        try {
-          const response = await fetch(`/api/tilesets/${tilesetId}/tiles`, {
-            method: 'POST',
-            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-            body: formData,
-          })
-          if (!response.ok) return { error: { status: response.status, data: await response.text() } }
-          return { data: (await response.json()) as AddTilesResponse }
-        } catch (error) {
-          return { error: { status: 'FETCH_ERROR', error: error instanceof Error ? error.message : 'Tile import failed.' } }
-        }
-      },
-      invalidatesTags: (_result, _error, { tilesetId, projectId }) => [
-        { type: 'Tileset', id: tilesetId },
-        { type: 'Tileset', id: `PROJECT-${projectId}` },
-      ],
     }),
     updateTilesetGroups: builder.mutation<Tileset, { tilesetId: number; projectId: number; groups: Array<Record<string, unknown>> }>({
       query: ({ tilesetId, groups }) => ({
@@ -502,13 +408,6 @@ export const editorApi = createApi({
       query: (id) => `/object-types/${id}`,
       providesTags: (_r, _e, id) => [{ type: 'ObjectType' as const, id }],
     }),
-    updateObjectType: builder.mutation<ObjectType, { id: string; projectId: number; body: ObjectTypeRequest }>({
-      query: ({ id, body }) => ({ url: `/object-types/${id}`, method: 'PUT', body }),
-      invalidatesTags: (_r, _e, { id, projectId }) => [
-        { type: 'ObjectType' as const, id },
-        { type: 'ObjectType' as const, id: `PROJECT-${projectId}` },
-      ],
-    }),
     deleteObjectType: builder.mutation<void, { id: string; projectId: number }>({
       query: ({ id }) => ({ url: `/object-types/${id}`, method: 'DELETE' }),
       invalidatesTags: (_r, _e, { id, projectId }) => [
@@ -536,11 +435,7 @@ export const {
   useUpdateMapGroupMutation,
   useDeleteMapGroupMutation,
   useListTilesetsQuery,
-  useCreateAssetImportMutation,
-  useGetAssetImportQuery,
-  useSaveAssetImportAsTilesetMutation,
   useCreateTilesetMutation,
-  useAddTilesToTilesetMutation,
   useUpdateTilesetGroupsMutation,
   useCreateTilesetGroupMutation,
   useUpdateTilesetGroupMutation,
@@ -559,6 +454,5 @@ export const {
   useListObjectTypesQuery,
   useCreateObjectTypeMutation,
   useGetObjectTypeQuery,
-  useUpdateObjectTypeMutation,
   useDeleteObjectTypeMutation,
 } = editorApi

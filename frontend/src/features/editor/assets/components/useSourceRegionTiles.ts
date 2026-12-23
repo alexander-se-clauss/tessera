@@ -1,27 +1,22 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react'
 import type { ExtractedTile, Tileset } from '../../model/types'
-import { assignTilesToGroup } from './groupEdits'
 import { addSourceRegionTiles, type SourceRegion } from './sourceRegionTiles'
 import { clearImportOffsets } from './tileOverrideEdits'
 import type { GroupDraft } from './types'
 
 type SourceRegionTilesOptions = {
-  activeGroupId: string | null
   setSyntheticTiles: Dispatch<SetStateAction<ExtractedTile[]>>
   setApprovedTileIds: Dispatch<SetStateAction<number[]>>
   setOrganizeSelectedTileIds: Dispatch<SetStateAction<number[]>>
   setGroups: Dispatch<SetStateAction<GroupDraft[]>>
-  setSelectedLayoutTileId: Dispatch<SetStateAction<number | null>>
 }
 
-/** Tiles from regions of the source image: selecting, assigning and their slot after the upload. */
+/** Tiles from regions of the source image: selecting them and their slot after the upload. */
 export function useSourceRegionTiles({
-  activeGroupId,
   setSyntheticTiles,
   setApprovedTileIds,
   setOrganizeSelectedTileIds,
   setGroups,
-  setSelectedLayoutTileId,
 }: SourceRegionTilesOptions) {
   const handleToggleSourceRegion = useCallback((regions: SourceRegion[]) => {
     const tileIds: number[] = []
@@ -35,25 +30,6 @@ export function useSourceRegionTiles({
       setOrganizeSelectedTileIds((current) => arraysEqual(current, tileIds) ? [] : tileIds)
     }, 0)
   }, [setApprovedTileIds, setOrganizeSelectedTileIds, setSyntheticTiles])
-
-  const handleAssignSourceRegionsToActiveGroup = useCallback((regions: SourceRegion[]) => {
-    if (!activeGroupId || regions.length === 0) return []
-    const tileIds: number[] = []
-    const createdTiles: ExtractedTile[] = []
-    setSyntheticTiles((current) => {
-      const { tiles, regionTiles } = addSourceRegionTiles(current, regions)
-      tileIds.push(...regionTiles.map((tile) => tile.id))
-      createdTiles.push(...regionTiles)
-      return tiles
-    })
-    window.setTimeout(() => {
-      setApprovedTileIds((current) => Array.from(new Set([...current, ...tileIds])))
-      setGroups((current) => assignTilesToGroup(current, activeGroupId, tileIds))
-      setOrganizeSelectedTileIds([])
-      setSelectedLayoutTileId(tileIds[0] ?? null)
-    }, 0)
-    return createdTiles
-  }, [activeGroupId, setApprovedTileIds, setGroups, setOrganizeSelectedTileIds, setSelectedLayoutTileId, setSyntheticTiles])
 
   const handleCreateSourceRegionTile = useCallback((region: SourceRegion) => {
     let resolvedTile: ExtractedTile | null = null
@@ -80,7 +56,6 @@ export function useSourceRegionTiles({
 
   return {
     handleToggleSourceRegion,
-    handleAssignSourceRegionsToActiveGroup,
     handleCreateSourceRegionTile,
     handleCommitAssignedTileSlot,
   }

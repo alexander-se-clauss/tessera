@@ -229,14 +229,8 @@ export function EditorDialogs({
       <TilesetImportDialog
         open={dialogs.isOpen('tileset') && !editingTileset}
         projectId={activeProject?.id ?? 0}
-        projectName={activeProject?.name ?? ''}
         availableTilesets={tilesets}
-        editingTileset={null}
         onClose={() => dialogs.close('tileset')}
-        onImported={(tilesetId) => {
-          dispatch(setActiveTilesetId(tilesetId))
-          dialogs.close('tileset')
-        }}
       />
 
       <EditTilesetDialog
