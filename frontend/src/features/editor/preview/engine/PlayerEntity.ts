@@ -304,6 +304,8 @@ export class PlayerEntity {
     }
 
     if (idleState) return idleState
+    const plainIdle = this.findState('idle')
+    if (plainIdle && plainIdle.frames.length > 0) return { name: plainIdle.name, mirrorX: false }
     if (walkState) return walkState
     return { name: 'idle', mirrorX: false }
   }

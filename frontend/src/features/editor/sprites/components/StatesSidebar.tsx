@@ -131,6 +131,10 @@ export function StatesSidebar({
           )
         })}
       </Box>
+
+      <Typography component="div" sx={{ fontSize: 12, lineHeight: 1.45, color: 'rgba(220,230,245,0.45)', px: 0.75, pt: 1.5 }}>
+        "idle" plays while the player stands. A state named "idle_left" replaces it when the player looks left. Other directions work the same way.
+      </Typography>
     </Box>
   )
 }

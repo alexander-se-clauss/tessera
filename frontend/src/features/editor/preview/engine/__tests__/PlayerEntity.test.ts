@@ -108,9 +108,20 @@ describe('standing', () => {
     expect(play(direction, false)).toEqual(['idle 1', 'idle 2', 'idle 1'])
   })
 
-  it.each(DIRECTIONS)('TESS-177: shows the first walk frame instead of the plain idle animation: %s', (direction) => {
-    const { play } = createPlayer([state('idle', 'idle'), ...WALK_STATES])
-    expect(play(direction, false)).toEqual(Array(3).fill(`walk_${direction} 1`))
+  it.each(DIRECTIONS)('plays the plain idle animation when there is a walk animation: %s', (direction) => {
+    const { play } = createPlayer([...WALK_STATES, state('idle', 'idle')])
+    expect(play(direction, false)).toEqual(['idle 1', 'idle 2', 'idle 1'])
+  })
+
+  it('uses the plain idle animation only for directions without their own', () => {
+    const { play } = createPlayer([state('idle', 'idle'), state('idle_left', 'idle'), ...WALK_STATES])
+    expect(play('left', false, 1)).toEqual(['idle_left 1', 'idle_left 2'])
+    expect(play('right', false, 1)).toEqual(['idle 1', 'idle 2'])
+  })
+
+  it.each(DIRECTIONS)('shows the first walk frame without an idle animation: %s', (direction) => {
+    expect(createPlayer(WALK_STATES).play(direction, false)).toEqual(Array(3).fill(`walk_${direction} 1`))
+    expect(createPlayer([state('idle', 'idle', 0), ...WALK_STATES]).play(direction, false)).toEqual(Array(3).fill(`walk_${direction} 1`))
   })
 
   it('returns to the first walk frame after walking', () => {
@@ -120,7 +131,7 @@ describe('standing', () => {
   })
 
   it.each(['Walk Down', 'down_walk'])('TESS-178: keeps walking with the state name "%s"', (name) => {
-    const { play } = createPlayer([state('idle', 'idle'), state(name)])
+    const { play } = createPlayer([state(name)])
     expect(play('down', false)).toEqual([`${name} 1`, `${name} 2`, `${name} 1`])
   })
 
