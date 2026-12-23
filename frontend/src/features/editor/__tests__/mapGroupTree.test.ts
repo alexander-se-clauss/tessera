@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { makeGroup, OVERWORLD_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
+import { makeGroup, OVERWORLD_ID, TERRAIN_ID, tileImageUrl } from './harness/fixtures'
 import { renderEditor } from './harness/renderEditor'
 
 const CREATE_GROUP = 'POST /api/projects/1/map-groups'
@@ -207,15 +207,18 @@ describe('creating a map', () => {
     expect(editor.tree()).toEqual(expect.arrayContaining(['Overworld 0', 'Ungrouped 3', 'Harbor']))
   })
 
-  it('TESS-233: opens the first map of the outdated list instead of the new map', async () => {
-    const { store, editor } = await renderEditor()
+  it.each([0, 300])('keeps the new map open with a %i ms list refresh', async (delay) => {
+    const { api, store, editor } = await renderEditor()
+    api.when('GET /api/projects/1/maps', { delay })
     await editor.clickTree('Forest')
     await editor.wait(1000)
     await editor.clickButton('Add map')
     await editor.clickButton('Create')
-    await editor.wait(1000)
+    await editor.wait(100)
+    expect(store.getState().editor.activeMapId).toBe(1000)
 
-    expect(store.getState().editor.activeMapId).toBe(VILLAGE_ID)
-    expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 0))
+    await editor.wait(1000)
+    expect(store.getState().editor.activeMapId).toBe(1000)
+    expect(editor.tree()).toContain('map_3')
   })
 })

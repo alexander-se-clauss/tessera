@@ -66,7 +66,7 @@ export function EditorPage() {
   const dialogs = useEditorDialogs()
 
   const { data: projects = [], isLoading: isProjectsLoading } = useListProjectsQuery()
-  const { data: maps = [] } = useListMapsQuery(activeProjectId as number, { skip: !activeProjectId })
+  const { data: maps = [], isFetching: isFetchingMaps } = useListMapsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: tilesets = [] } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: mapGroups = [] as MapGroup[] } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
@@ -97,7 +97,7 @@ export function EditorPage() {
   }, [activeProjectId, activeProject?.playerConfig])
 
   useEffect(() => {
-    if (activeGroupId) return
+    if (activeGroupId || isFetchingMaps) return
     if (!activeProjectId || maps.length === 0) {
       if (activeProjectId && maps.length === 0) dispatch(setActiveMapId(null))
       return
@@ -105,7 +105,7 @@ export function EditorPage() {
     if (!activeMapId || !maps.some((m) => m.id === activeMapId)) {
       dispatch(setActiveMapId(maps[0].id))
     }
-  }, [activeGroupId, activeMapId, activeProjectId, dispatch, maps])
+  }, [activeGroupId, activeMapId, activeProjectId, dispatch, isFetchingMaps, maps])
 
   useActiveTileset(environmentTilesets, draftMap)
 
