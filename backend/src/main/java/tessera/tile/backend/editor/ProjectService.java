@@ -10,8 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.FileSystemUtils;
 import tessera.tile.backend.assets.AssetStorageConfig;
 import tessera.tile.backend.auth.UserAccount;
@@ -103,12 +101,7 @@ public class ProjectService {
     public void deleteProject(Long projectId, String username) {
         ProjectEntity project = editorAccessService.requireOwnedProject(projectId, username);
         projectRepository.delete(project);
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                deleteProjectFiles(projectId);
-            }
-        });
+        AfterCommit.run(() -> deleteProjectFiles(projectId));
     }
 
     private void deleteProjectFiles(Long projectId) {

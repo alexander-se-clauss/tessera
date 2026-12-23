@@ -1,9 +1,11 @@
 package tessera.tile.backend.editor;
 
 import static tessera.tile.backend.editor.ComposedTilesetSlots.animationFrameSlots;
+import static tessera.tile.backend.editor.ComposedTilesetSlots.ownedSlots;
 import static tessera.tile.backend.editor.ComposedTilesetSlots.reserveSlots;
 import static tessera.tile.backend.editor.EditorValidation.normalizeName;
 
+import tessera.tile.backend.common.NotFoundException;
 import tessera.tile.backend.editor.EditorDtos.AddTilesResponse;
 import tessera.tile.backend.editor.EditorDtos.AddedTileResponse;
 import tessera.tile.backend.editor.EditorDtos.MoveTileRequest;
@@ -17,7 +19,6 @@ import tessera.tile.backend.editor.model.TileGroupEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
 import tessera.tile.backend.editor.model.TilesetTileEntity;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,7 +30,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
-import javax.imageio.ImageIO;
 
 @Service
 public class TilesetService {
@@ -40,6 +40,8 @@ public class TilesetService {
     private final EditorAccessService editorAccessService;
     private final TilesetImageStorage tilesetImageStorage;
     private final AssetAccessService assetAccessService;
+    private final ObjectTypeRepository objectTypeRepository;
+    private final ObjectTypeUsage objectTypeUsage;
 
     public TilesetService(
             TilesetRepository tilesetRepository,
@@ -47,7 +49,9 @@ public class TilesetService {
             TileGroupRepository tileGroupRepository,
             EditorAccessService editorAccessService,
             TilesetImageStorage tilesetImageStorage,
-            AssetAccessService assetAccessService
+            AssetAccessService assetAccessService,
+            ObjectTypeRepository objectTypeRepository,
+            ObjectTypeUsage objectTypeUsage
     ) {
         this.tilesetRepository = tilesetRepository;
         this.tilesetTileRepository = tilesetTileRepository;
@@ -55,6 +59,8 @@ public class TilesetService {
         this.editorAccessService = editorAccessService;
         this.tilesetImageStorage = tilesetImageStorage;
         this.assetAccessService = assetAccessService;
+        this.objectTypeRepository = objectTypeRepository;
+        this.objectTypeUsage = objectTypeUsage;
     }
 
     // ── Tilesets ─────────────────────────────────────────────────────────────
@@ -96,18 +102,24 @@ public class TilesetService {
     @Transactional
     public TilesetResponse updateTileset(Long tilesetId, String username, TilesetRequest request) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
+        String previousUrl = tileset.getImageUrl();
         applyTileset(tileset, username, request);
-        return toTilesetResponse(tilesetRepository.save(tileset));
+        TilesetEntity saved = tilesetRepository.save(tileset);
+        retireImage(saved.getProject().getId(), previousUrl);
+        return toTilesetResponse(saved);
     }
 
     @Transactional
     public void deleteTileset(Long tilesetId, String username) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
+        // The database deletes the object types of a tileset together with it.
+        objectTypeRepository.findByTilesetIdOrderByCreatedAtAsc(tilesetId).forEach(objectTypeUsage::requireUnused);
         ProjectEntity project = tileset.getProject();
         if (project.getPlayerConfig() != null && tilesetId.equals(project.getPlayerConfig().spriteId())) {
             project.setPlayerConfig(null);
         }
         tilesetRepository.delete(tileset);
+        retireImage(project.getId(), tileset.getImageUrl());
     }
 
     @Transactional
@@ -117,19 +129,11 @@ public class TilesetService {
             return new AddTilesResponse(tileset.getId(), tileset.getImageUrl(), List.of(), tileset.getComposedHeight(), tileset.getRows());
         }
 
-        BufferedImage source;
-        try {
-            source = ImageIO.read(sourceImage.getInputStream());
-        } catch (IOException exception) {
-            throw new IllegalArgumentException("Could not read source PNG.", exception);
-        }
-        if (source == null) {
-            throw new IllegalArgumentException("Could not read source PNG.");
-        }
+        BufferedImage source = PngReader.read(sourceImage);
 
         int columns = Math.max(1, tileset.getComposedWidth() / tileset.getTileWidth());
         Map<String, Object> tileMap = new LinkedHashMap<>(tileset.getTileMap() == null ? Map.of() : tileset.getTileMap());
-        BufferedImage composed = tilesetImageStorage.readOrBlank(tileset.getImageUrl(), tileset.getComposedWidth(), tileset.getComposedHeight());
+        BufferedImage composed = tilesetImageStorage.read(tileset.getImageUrl());
         List<AddedTileResponse> added = new ArrayList<>();
 
         for (TileRegionRequest region : regions) {
@@ -171,7 +175,7 @@ public class TilesetService {
         tileset.setRows(newRows);
         tileset.setColumns(columns);
         tileset.setTileMap(tileMap);
-        tileset.setImageUrl(tilesetImageStorage.writeImage(tileset.getProject().getId(), "tileset-" + tileset.getId() + "-" + System.nanoTime() + ".png", composed));
+        replaceImage(tileset, composed);
         tilesetRepository.save(tileset);
         return new AddTilesResponse(tileset.getId(), tileset.getImageUrl(), added, tileset.getComposedHeight(), tileset.getRows());
     }
@@ -179,29 +183,32 @@ public class TilesetService {
     @Transactional
     public TilesetResponse removeTile(Long tilesetId, int col, int row, String username) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        BufferedImage composed = tilesetImageStorage.readOrBlank(tileset.getImageUrl(), tileset.getComposedWidth(), tileset.getComposedHeight());
-        clearTilePixels(composed, tileset, col, row);
+        BufferedImage composed = tilesetImageStorage.read(tileset.getImageUrl());
         Map<String, Object> tileMap = new LinkedHashMap<>(tileset.getTileMap());
-        tileMap.remove(col + "," + row);
+        clearSlots(composed, tileset, tileMap, col, row).forEach(slot -> removeGroupSlot(tileset, slot));
         tileset.setTileMap(tileMap);
-        tileset.setImageUrl(tilesetImageStorage.writeImage(tileset.getProject().getId(), "tileset-" + tileset.getId() + "-" + System.nanoTime() + ".png", composed));
+        replaceImage(tileset, composed);
         return toTilesetResponse(tilesetRepository.save(tileset));
+    }
+
+    /** Clears a tile with all its animation frames and returns the freed slots. */
+    private List<String> clearSlots(BufferedImage image, TilesetEntity tileset, Map<String, Object> tileMap, int col, int row) {
+        int columns = Math.max(1, tileset.getComposedWidth() / tileset.getTileWidth());
+        List<String> freed = new ArrayList<>();
+        for (int[] slot : ownedSlots(tileMap, col, row, columns)) {
+            clearTilePixels(image, tileset, slot[0], slot[1]);
+            freed.add(slot[0] + "," + slot[1]);
+        }
+        freed.forEach(tileMap::remove);
+        return freed;
     }
 
     @Transactional
     public TilesetResponse restitchTile(Long tilesetId, int col, int row, String username, MultipartFile sourceImage, TileRegionRequest region) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        BufferedImage source;
-        try {
-            source = ImageIO.read(sourceImage.getInputStream());
-        } catch (IOException exception) {
-            throw new IllegalArgumentException("Could not read source PNG.", exception);
-        }
-        if (source == null) {
-            throw new IllegalArgumentException("Could not read source PNG.");
-        }
+        BufferedImage source = PngReader.read(sourceImage);
         int columns = Math.max(1, tileset.getComposedWidth() / tileset.getTileWidth());
-        BufferedImage composed = tilesetImageStorage.readOrBlank(tileset.getImageUrl(), tileset.getComposedWidth(), tileset.getComposedHeight());
+        BufferedImage composed = tilesetImageStorage.read(tileset.getImageUrl());
         Map<String, Object> tileMap = new LinkedHashMap<>(tileset.getTileMap() == null ? Map.of() : tileset.getTileMap());
         Map<String, Object> existingMeta = tileMap.get(col + "," + row) instanceof Map<?, ?> rawMeta
                 ? new LinkedHashMap<>((Map<String, Object>) rawMeta)
@@ -264,7 +271,7 @@ public class TilesetService {
         tileset.setComposedHeight(Math.max(tileset.getComposedHeight(), composed.getHeight()));
         tileset.setRows(Math.max(1, composed.getHeight() / tileset.getTileHeight()));
         tileset.setTileMap(tileMap);
-        tileset.setImageUrl(tilesetImageStorage.writeImage(tileset.getProject().getId(), "tileset-" + tileset.getId() + "-" + System.nanoTime() + ".png", composed));
+        replaceImage(tileset, composed);
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
 
@@ -306,8 +313,9 @@ public class TilesetService {
 
     @Transactional
     public TilesetResponse assignTileToTilesetGroup(Long tilesetId, String groupId, String username, MultipartFile sourceImage, TileRegionRequest region) {
-        AddTilesResponse response = addTiles(tilesetId, username, sourceImage, List.of(region));
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
+        requireGroup(tileset, groupId);
+        AddTilesResponse response = addTiles(tilesetId, username, sourceImage, List.of(region));
         AddedTileResponse added = response.addedTiles().isEmpty() ? null : response.addedTiles().get(0);
         if (added == null) return toTilesetResponse(tileset);
         String slot = added.col() + "," + added.row();
@@ -320,14 +328,8 @@ public class TilesetService {
 
     @Transactional
     public TilesetResponse removeTileFromTilesetGroup(Long tilesetId, String groupId, int col, int row, String username) {
-        TilesetResponse response = removeTile(tilesetId, col, row, username);
-        TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        String slot = col + "," + row;
-        List<Map<String, Object>> groups = new ArrayList<>(tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups());
-        tileset.setEditorGroups(groups.stream().map(group -> groupId.equals(String.valueOf(group.get("id")))
-                ? removeSlotFromGroup(group, slot)
-                : group).toList());
-        return toTilesetResponse(tilesetRepository.save(tileset));
+        requireTileInGroup(editorAccessService.requireOwnedTileset(tilesetId, username), groupId, col + "," + row);
+        return removeTile(tilesetId, col, row, username);
     }
 
     @Transactional
@@ -346,60 +348,118 @@ public class TilesetService {
         Map<String, Object> sourceMeta = sourceTileMap.get(sourceSlot) instanceof Map<?, ?> rawMeta
                 ? new LinkedHashMap<>((Map<String, Object>) rawMeta)
                 : new LinkedHashMap<>();
-        if (!sourceTileMap.containsKey(sourceSlot)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Source tile does not exist.");
+        requireTileInGroup(sourceTileset, sourceGroupId, sourceSlot);
+        requireGroup(targetTileset, request.targetGroupId());
+        if (sourceTileset.getId().equals(targetTileset.getId()) && !Boolean.TRUE.equals(request.duplicate())) {
+            return moveBetweenGroups(sourceTileset, sourceGroupId, request.targetGroupId(), sourceSlot);
         }
 
-        BufferedImage sourceImage = tilesetImageStorage.readOrBlank(sourceTileset.getImageUrl(), sourceTileset.getComposedWidth(), sourceTileset.getComposedHeight());
-        BufferedImage targetImage = tilesetImageStorage.readOrBlank(targetTileset.getImageUrl(), targetTileset.getComposedWidth(), targetTileset.getComposedHeight());
+        BufferedImage sourceImage = tilesetImageStorage.read(sourceTileset.getImageUrl());
+        BufferedImage targetImage = tilesetImageStorage.read(targetTileset.getImageUrl());
         Map<String, Object> targetTileMap = new LinkedHashMap<>(targetTileset.getTileMap() == null ? Map.of() : targetTileset.getTileMap());
         int targetColumns = Math.max(1, targetTileset.getComposedWidth() / targetTileset.getTileWidth());
-        int[] targetSlot = reserveSlots(targetTileMap, targetColumns, 1).get(0);
-        int requiredHeight = (targetSlot[1] + 1) * targetTileset.getTileHeight();
+        int sourceColumns = Math.max(1, sourceTileset.getComposedWidth() / sourceTileset.getTileWidth());
+        List<int[]> sourceSlots = new ArrayList<>(animationFrameSlots(sourceMeta, sourceCol, sourceRow, sourceColumns));
+        // Older moves kept the slots of the previous tileset, so only the slot of the tile itself is reliable.
+        if (!sourceSlots.isEmpty()) sourceSlots.removeFirst();
+        sourceSlots.addFirst(new int[] { sourceCol, sourceRow });
+        List<int[]> targetSlots = reserveSlots(targetTileMap, targetColumns, sourceSlots.size());
+        int requiredRows = targetSlots.stream().mapToInt(slot -> slot[1] + 1).max().orElse(1);
+        int requiredHeight = requiredRows * targetTileset.getTileHeight();
         if (requiredHeight > targetImage.getHeight()) {
             targetImage = tilesetImageStorage.grow(targetImage, targetTileset.getComposedWidth(), requiredHeight);
         }
 
-        copyRegion(
-                sourceImage,
-                targetImage,
-                sourceCol * sourceTileset.getTileWidth(),
-                sourceRow * sourceTileset.getTileHeight(),
-                sourceTileset.getTileWidth(),
-                sourceTileset.getTileHeight(),
-                targetSlot[0] * targetTileset.getTileWidth(),
-                targetSlot[1] * targetTileset.getTileHeight(),
-                targetTileset.getTileWidth(),
-                targetTileset.getTileHeight(),
-                List.of(),
-                List.of()
-        );
-
-        String targetSlotKey = targetSlot[0] + "," + targetSlot[1];
-        sourceMeta.put("sourceRef", "moved/" + sourceTilesetId + "/" + sourceSlot);
-        targetTileMap.put(targetSlotKey, sourceMeta);
+        for (int frame = 0; frame < sourceSlots.size(); frame += 1) {
+            int[] from = sourceSlots.get(frame);
+            int[] to = targetSlots.get(frame);
+            copyRegion(
+                    sourceImage,
+                    targetImage,
+                    from[0] * sourceTileset.getTileWidth(),
+                    from[1] * sourceTileset.getTileHeight(),
+                    sourceTileset.getTileWidth(),
+                    sourceTileset.getTileHeight(),
+                    to[0] * targetTileset.getTileWidth(),
+                    to[1] * targetTileset.getTileHeight(),
+                    targetTileset.getTileWidth(),
+                    targetTileset.getTileHeight(),
+                    List.of(),
+                    List.of()
+            );
+            Map<String, Object> meta = frame == 0 ? sourceMeta : new LinkedHashMap<>(Map.of("animated", false));
+            meta.put("sourceRef", "moved/" + sourceTilesetId + "/" + sourceSlot + "/" + frame);
+            targetTileMap.put(to[0] + "," + to[1], meta);
+        }
+        if (sourceSlots.size() > 1) {
+            sourceMeta.put("frameCount", targetSlots.size());
+            sourceMeta.put("frameSlots", targetSlots.stream().map(slot -> Map.of("col", slot[0], "row", slot[1])).toList());
+        }
+        String targetSlotKey = targetSlots.get(0)[0] + "," + targetSlots.get(0)[1];
         targetTileset.setTileMap(targetTileMap);
         targetTileset.setComposedHeight(Math.max(targetTileset.getComposedHeight(), targetImage.getHeight()));
         targetTileset.setRows(Math.max(1, targetImage.getHeight() / targetTileset.getTileHeight()));
-        targetTileset.setImageUrl(tilesetImageStorage.writeImage(targetTileset.getProject().getId(), "tileset-" + targetTileset.getId() + ".png", targetImage));
+        replaceImage(targetTileset, targetImage);
         List<Map<String, Object>> targetGroups = new ArrayList<>(targetTileset.getEditorGroups() == null ? List.of() : targetTileset.getEditorGroups());
         targetTileset.setEditorGroups(ensureObjectsGroup(targetGroups.stream().map(group -> request.targetGroupId().equals(String.valueOf(group.get("id")))
                 ? addSlotToGroup(group, targetSlotKey)
                 : group).toList()));
 
         if (!Boolean.TRUE.equals(request.duplicate())) {
-            clearTilePixels(sourceImage, sourceTileset, sourceCol, sourceRow);
-            sourceTileMap.remove(sourceSlot);
+            List<String> freed = clearSlots(sourceImage, sourceTileset, sourceTileMap, sourceCol, sourceRow);
             sourceTileset.setTileMap(sourceTileMap);
-            sourceTileset.setImageUrl(tilesetImageStorage.writeImage(sourceTileset.getProject().getId(), "tileset-" + sourceTileset.getId() + ".png", sourceImage));
-            List<Map<String, Object>> sourceGroups = new ArrayList<>(sourceTileset.getEditorGroups() == null ? List.of() : sourceTileset.getEditorGroups());
-            sourceTileset.setEditorGroups(sourceGroups.stream().map(group -> sourceGroupId.equals(String.valueOf(group.get("id")))
-                    ? removeSlotFromGroup(group, sourceSlot)
-                    : group).toList());
+            replaceImage(sourceTileset, sourceImage);
+            freed.forEach(slot -> removeGroupSlot(sourceTileset, slot));
             tilesetRepository.save(sourceTileset);
         }
 
         return toTilesetResponse(tilesetRepository.save(targetTileset));
+    }
+
+    private static Map<String, Object> requireGroup(TilesetEntity tileset, String groupId) {
+        List<Map<String, Object>> groups = tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups();
+        return groups.stream()
+                .filter(group -> groupId.equals(String.valueOf(group.get("id"))))
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException(
+                        "The tile group no longer exists in tileset \"%s\".".formatted(tileset.getName())));
+    }
+
+    private static void requireTileInGroup(TilesetEntity tileset, String groupId, String slot) {
+        if (tileset.getTileMap() == null || !tileset.getTileMap().containsKey(slot)) {
+            throw new NotFoundException("The tile no longer exists in tileset \"%s\".".formatted(tileset.getName()));
+        }
+        Map<String, Object> group = requireGroup(tileset, groupId);
+        if (!(group.get("tiles") instanceof List<?> tiles) || !tiles.contains(slot)) {
+            throw new NotFoundException("The tile no longer belongs to the group \"%s\".".formatted(group.get("name")));
+        }
+    }
+
+    /** The tile keeps its slot, so that its pixels and the map cells that use it stay valid. */
+    private TilesetResponse moveBetweenGroups(TilesetEntity tileset, String sourceGroupId, String targetGroupId, String slot) {
+        List<Map<String, Object>> groups = tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups();
+        tileset.setEditorGroups(ensureObjectsGroup(groups.stream().map(group -> {
+            String groupId = String.valueOf(group.get("id"));
+            if (targetGroupId.equals(groupId)) return addSlotToGroup(group, slot);
+            return sourceGroupId.equals(groupId) ? removeSlotFromGroup(group, slot) : group;
+        }).toList()));
+        return toTilesetResponse(tilesetRepository.save(tileset));
+    }
+
+    /** Every version gets its own file, so that the previous one is still there after a rollback. */
+    private void replaceImage(TilesetEntity tileset, BufferedImage image) {
+        Long projectId = tileset.getProject().getId();
+        String previousUrl = tileset.getImageUrl();
+        tileset.setImageUrl(tilesetImageStorage.writeImage(
+                projectId, "tileset-" + tileset.getId() + "-" + System.nanoTime() + ".png", image));
+        tilesetRepository.save(tileset);
+        retireImage(projectId, previousUrl);
+    }
+
+    /** Call this after saving the change. Another tileset can use the same image. */
+    private void retireImage(Long projectId, String imageUrl) {
+        if (!tilesetImageStorage.isComposedImage(projectId, imageUrl) || tilesetRepository.existsByImageUrl(imageUrl)) return;
+        AfterCommit.run(() -> tilesetImageStorage.delete(imageUrl));
     }
 
     private void applyTileset(TilesetEntity tileset, String username, TilesetRequest request) {
@@ -524,15 +584,57 @@ public class TilesetService {
     private Map<String, Object> addSlotToGroup(Map<String, Object> group, String slot) {
         Map<String, Object> next = new LinkedHashMap<>(group);
         List<String> tiles = new ArrayList<>(((List<?>) next.getOrDefault("tiles", List.of())).stream().map(String::valueOf).toList());
+        // Appending a slot does not create an editor layout reference. Keep the
+        // original pairing until the editor saves a complete layout again.
+        if (group.get("tileRefs") instanceof List<?> refs && refs.size() == tiles.size()) {
+            next.putIfAbsent("tileRefSlots", List.copyOf(tiles));
+        }
         if (!tiles.contains(slot)) tiles.add(slot);
         next.put("tiles", tiles);
         return next;
     }
 
+    // A deleted sheet slot can be reused before the next editor save. Retire
+    // its reference and settings in every group that pointed at those pixels.
+    private void removeGroupSlot(TilesetEntity sheet, String slot) {
+        if (sheet.getEditorGroups() == null) return;
+        sheet.setEditorGroups(sheet.getEditorGroups().stream()
+                .map(group -> removeSlotFromGroup(group, slot))
+                .toList());
+    }
+
     private Map<String, Object> removeSlotFromGroup(Map<String, Object> group, String slot) {
+        if (!(group.get("tiles") instanceof List<?> slots) || !slots.contains(slot)) return group;
+        List<?> refSlots = group.get("tileRefSlots") instanceof List<?> saved ? saved : slots;
+        int index = refSlots.indexOf(slot);
         Map<String, Object> next = new LinkedHashMap<>(group);
-        List<String> tiles = ((List<?>) next.getOrDefault("tiles", List.of())).stream().map(String::valueOf).filter(value -> !value.equals(slot)).toList();
-        next.put("tiles", tiles);
+        next.put("tiles", slots.stream().filter(value -> !slot.equals(value)).toList());
+        if (index < 0) return next;
+        if (group.containsKey("tileRefSlots")) {
+            next.put("tileRefSlots", refSlots.stream().filter(value -> !slot.equals(value)).toList());
+        }
+        String removedId = null;
+        if (group.get("tileRefs") instanceof List<?> refs && refs.size() == refSlots.size()) {
+            var remaining = new ArrayList<>(refs);
+            if (remaining.remove(index) instanceof Map<?, ?> ref) removedId = String.valueOf(ref.get("tileId"));
+            next.put("tileRefs", remaining);
+        }
+        if (group.get("metadata") instanceof Map<?, ?> metadata
+                && metadata.get("tileOverrides") instanceof Map<?, ?> overrides && !overrides.isEmpty()) {
+            Map<Object, Object> updated = new LinkedHashMap<>(metadata);
+            var active = new LinkedHashMap<>(overrides);
+            if (removedId != null) {
+                active.remove(removedId);
+            } else {
+                Map<Object, Object> unresolved = new LinkedHashMap<>();
+                if (metadata.get("unresolvedTileOverrides") instanceof Map<?, ?> prior) unresolved.putAll(prior);
+                unresolved.putAll(active);
+                updated.put("unresolvedTileOverrides", unresolved);
+                active.clear();
+            }
+            updated.put("tileOverrides", active);
+            next.put("metadata", updated);
+        }
         return next;
     }
 

@@ -8,7 +8,9 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.server.ResponseStatusException;
 import tessera.tile.backend.editor.EditorDtos.ObjectTypeRequest;
 import tessera.tile.backend.editor.EditorDtos.ObjectTypeResponse;
 import tessera.tile.backend.editor.model.*;
@@ -16,7 +18,8 @@ import tessera.tile.backend.editor.model.*;
 class ObjectTypeServiceTest {
     private final EditorAccessService access = mock(EditorAccessService.class);
     private final ObjectTypeRepository types = mock(ObjectTypeRepository.class);
-    private final ObjectTypeService service = new ObjectTypeService(types, access);
+    private final GameMapRepository maps = mock(GameMapRepository.class);
+    private final ObjectTypeService service = new ObjectTypeService(types, access, new ObjectTypeUsage(maps));
     private final UUID id = UUID.randomUUID();
     private final ObjectTypeEntity type = new ObjectTypeEntity();
     private final ObjectTypeRequest defaults = new ObjectTypeRequest(" Door ", " Exit ", 2L, null, null, null);
@@ -73,16 +76,50 @@ class ObjectTypeServiceTest {
                 "defaultState", "open", "isStateful", true, "stateDefs", List.of(), "stateTransitions", List.of()));
     }
 
-    @Test // TESS-152
-    void deletesTypeWithoutCheckingMapReferences() {
-        var map = new GameMapEntity();
-        map.setProject(type.getProject());
-        map.setObjects(List.of(new MapObjectData(UUID.randomUUID(), id, 0, 0, Map.of())));
+    @Test
+    void keepsTypesThatAreStillPlaced() {
+        type.setName("Door");
+        var used = java.util.stream.Stream.of("G", "B", "A", "F", "E", "D", "C").map(name -> map(name, id)).toList();
+        when(maps.findByProjectIdOrderByUpdatedAtDesc(1L)).thenReturn(used);
+        assertThatThrownBy(() -> service.deleteObjectType(id, "owner"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                    assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(error.getReason()).isEqualTo("Object type \"Door\" is still used on these maps: "
+                            + "A, B, C, D, E and 2 more. Remove these objects first.");
+                });
+        verify(types, never()).delete(any());
+    }
+
+    @Test
+    void deletesTypesThatNoMapUses() {
+        when(maps.findByProjectIdOrderByUpdatedAtDesc(1L)).thenReturn(List.of(map("Town", UUID.randomUUID())));
         service.deleteObjectType(id, "owner");
-        verify(access).requireOwnedObjectType(id, "owner");
         verify(types).delete(type);
-        verifyNoMoreInteractions(access, types);
-        assertThat(map.getObjects()).extracting(MapObjectData::objectTypeId).containsExactly(id);
+    }
+
+    @Test
+    void keepsNamedStatesOfOlderTypesThatAreInUse() {
+        type.setConfig(Map.of("states", List.of(Map.of("name", "lit"), Map.of("name", "dark"))));
+        var map = map("Town", id);
+        map.setObjects(List.of(new MapObjectData(UUID.randomUUID(), id, 0, 0, Map.of("currentState", "lit"))));
+        when(maps.findByProjectIdOrderByUpdatedAtDesc(1L)).thenReturn(List.of(map));
+
+        assertThatThrownBy(() -> service.updateObjectType(id, "owner", withStates("dark")))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("Town");
+        verify(types, never()).save(any());
+        assertThat(service.updateObjectType(id, "owner", withStates("lit")).config())
+                .containsEntry("states", List.of(Map.of("name", "lit")));
+    }
+
+    private ObjectTypeRequest withStates(String name) {
+        return new ObjectTypeRequest("Lamp", "decoration", 2L, null, null, Map.of("states", List.of(Map.of("name", name))));
+    }
+
+    private GameMapEntity map(String name, UUID typeId) {
+        var map = new GameMapEntity();
+        map.setName(name);
+        map.setObjects(List.of(new MapObjectData(UUID.randomUUID(), typeId, 0, 0, Map.of())));
+        return map;
     }
 
     @Test

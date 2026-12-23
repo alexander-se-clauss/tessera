@@ -95,6 +95,16 @@ export function createMockApi(data: EditorData) {
     const tileMap = { ...tileset.tileMap }
     const [child, first, second, col, row, action] = path
 
+    if (child === 'tiles' && !first && method === 'POST') {
+      const addedTiles = (body as { tiles: TileRegion[] }).tiles.map((tile) => {
+        const slots = reserveSlots(tileMap, tileset.columns, frameCount(tile))
+        putTile(tileMap, slots, tile)
+        return { clientId: tile.clientId, ...slots[0], frameSlots: slots }
+      })
+      update(tileset, { tileMap, ...nextImage(tileset) })
+      return { status: 200, body: { tilesetId: tileset.id, composedImageUrl: tileset.imageUrl, addedTiles } }
+    }
+
     if (child === 'groups' && !first) {
       if (method === 'PUT') return respond({ groups: withObjectsGroup(body as TileGroup[]) })
       if (method === 'POST') {
@@ -238,13 +248,17 @@ export function createMockApi(data: EditorData) {
     }
   }
 
+  const sourceImages: Blob[] = []
   async function mockFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const form = init?.body instanceof FormData ? init.body : null
+    const sourceImage = form?.get('sourceImage')
+    if (sourceImage instanceof Blob) sourceImages.push(sourceImage)
     const request = new Request(input, form ? { ...init, body: null } : init)
     const method = request.method
     const path = new URL(request.url).pathname
-    const text = await request.text()
-    const body: unknown = form ? readForm(form) : text ? JSON.parse(text) : undefined
+    const multipart = form ?? (request.headers.get('content-type')?.startsWith('multipart/form-data') ? await request.formData() : null)
+    const text = multipart ? '' : await request.text()
+    const body: unknown = multipart ? readForm(multipart) : text ? JSON.parse(text) : undefined
     calls.push({ method, path, body })
 
     const rule = rules.get(`${method} ${path}`)
@@ -266,6 +280,7 @@ export function createMockApi(data: EditorData) {
     calls,
     unhandled,
     fetch: mockFetch,
+    sourceImages,
     /** Sets the delay (ms) or an error status for one route, e.g. `when('PUT /api/maps/1', { status: 500 })`. */
     when: (route: string, rule: ApiRule) => { rules.set(route, rule) },
     /** Bodies of all requests to one route, oldest first. */

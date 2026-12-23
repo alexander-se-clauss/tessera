@@ -52,8 +52,11 @@ export function LayoutTileContextMenu({
   const isMobile = Boolean(state?.mobile)
 
   useEffect(() => {
+    if (open) setActiveIndex(0)
+  }, [open, mode])
+
+  useEffect(() => {
     if (!open) return undefined
-    setActiveIndex(0)
     const handlePointerDown = (event: PointerEvent) => {
       if (menuRef.current?.contains(event.target as Node)) return
       onClose()

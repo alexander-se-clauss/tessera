@@ -13,8 +13,9 @@ type Tab = 'Pixels' | 'Collision' | 'Animation' | 'States'
 type Upload = { sourceImage: string; tile: Record<string, unknown> }
 
 /** Opens "Outdoor" with the first tile of a group selected. */
-async function openTile({ group = 'Ground', tab = 'Pixels' as Tab, settings = {} as Record<string, unknown>, metadata = {} as Record<string, unknown> } = {}) {
+async function openTile({ group = 'Ground', tab = 'Pixels' as Tab, settings = {} as Record<string, unknown>, metadata = {} as Record<string, unknown>, sparse = false } = {}) {
   const app = await setupTilesets({
+    outdoor: sparse ? { tileMap: { '0,0': {}, '2,0': {}, '3,0': {} } } : undefined,
     outdoorGroups: [
       makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '1,0'], { tileOverrides: settings }),
       makeTileGroup('walls', 'Walls', 'wall', 1, 1, ['2,0']),
@@ -476,14 +477,35 @@ describe('object states', () => {
     expect(dialog.states()[1]).toBe('Ajar 1,0.1875 +16+3 Solid')
   })
 
-  it('TESS-145: saves the sprite of a state with an index the tileset does not have', async () => {
-    const { api, changes, dialog, savedGroup } = await openStates()
+  const addSprite = `POST /api/tilesets/${OUTDOOR_ID}/tiles`
+
+  it('saves the allocated sprite slot in a sparse sheet and shows it after reopening', async () => {
+    const { api, changes, dialog, savedGroup } = await openTile({
+      group: 'Objects', tab: 'States', sparse: true, metadata: { isStateful: true, stateDefs: [CLOSED, OPEN] },
+    })
+    const sheet = api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!
     await dialog.pickStateSprite(2)
     await dialog.clickSource([48, 0])
-    expect(dialog.states()[1]).toBe('Open tiles.png@48,0 +0+0 Passable')
-    expect(savedGroup('objects').metadata.stateDefs).toMatchObject([{ id: 'closed' }, { id: 'open', sprite: { tileIndex: 4 } }])
-    expect(changes()).toEqual([PUT_GROUPS])
-    expect(api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.tileMap).not.toHaveProperty('4,0')
+    expect(changes()).toEqual([addSprite, PUT_GROUPS])
+    expect(api.requests(addSprite)).toMatchObject([{ sourceImage: 'tiles.png', tiles: [{ sourceX: 48, sourceY: 0, width: 16, height: 16 }] }])
+    expect(sheet.tileMap).toHaveProperty('1,0')
+    expect(savedGroup('objects').metadata.stateDefs).toEqual([CLOSED, { ...OPEN, sprite: { tileIndex: 1, x: 0, y: 0 } }])
+    await dialog.close()
+    await dialog.openImport('Outdoor')
+    await dialog.choose('Target group', 'Objects')
+    await dialog.selectTile([0, 0])
+    await dialog.openTab('States')
+    expect(dialog.states()[1]).toBe('Open 1,0 +0+0 Passable')
+  })
+
+  it('keeps the previous sprite and reports a failed upload', async () => {
+    const { api, changes, dialog } = await openStates()
+    api.when(addSprite, { status: 500 })
+    await dialog.pickStateSprite(2)
+    await dialog.clickSource([48, 0])
+    expect(changes()).toEqual([addSprite])
+    expect(dialog.error()).toBeTruthy()
+    expect(dialog.states()[1]).toBe('Open 0,0 +0+0 Passable')
   })
 
   it('deletes a state with its transitions, but not the default state', async () => {

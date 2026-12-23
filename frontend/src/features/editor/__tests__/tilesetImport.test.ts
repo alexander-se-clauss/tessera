@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { makePng } from './harness/canvasStub'
 import { makeTileGroup } from './harness/fixtures'
@@ -276,13 +277,34 @@ describe('assigning regions', () => {
     expect(dialog.layout()).toEqual(['0,0 | 1,0', 'tiles.png@0,0 | -'])
   })
 
-  it('TESS-146: cuts a region selected on the previous image out of the new one', async () => {
-    const { api, dialog } = await openWithImage()
+  it('discards the previous selection until a different-sized replacement loads', async () => {
+    const { api, dialog, canvas, editor } = await openWithImage()
     await dialog.clickSource([16, 0])
-    await dialog.chooseFile(makePng('other.png'))
-    expect(dialog.selectedRegions()).toEqual(['16,0 16x16'])
+    canvas.hold('blob:larger.png')
+    const replacement = makePng('larger.png')
+    await dialog.chooseFile(replacement)
+    expect(dialog.hasText('Assign selected')).toBe(false)
+    expect(api.requests(ASSIGN)).toEqual([])
+    await act(async () => canvas.release('blob:larger.png'))
+    await editor.wait(1)
+    expect(dialog.selectedRegions()).toEqual([])
+    expect(dialog.isEnabled('Assign selected')).toBe(false)
+    await dialog.clickSource([0, 48])
     await dialog.click('Assign selected')
-    expect(api.requests(ASSIGN)).toMatchObject([{ sourceImage: 'other.png', tile: { sourceX: 16, sourceY: 0 } }])
+    expect(api.requests(ASSIGN)).toMatchObject([{ sourceImage: 'larger.png', tile: { sourceX: 0, sourceY: 48 } }])
+    expect(await api.sourceImages[0].arrayBuffer()).toEqual(await replacement.arrayBuffer())
+  })
+
+  it('keeps assignment unavailable after a broken replacement and recovers on a valid PNG', async () => {
+    const { api, dialog } = await openWithImage({ damaged: ['blob:broken.png'] })
+    await dialog.clickSource([16, 0])
+    await dialog.chooseFile(makePng('broken.png'))
+    expect(dialog.error()).toBe('Failed to load image. Make sure it is a valid PNG.')
+    expect(dialog.hasText('Assign selected')).toBe(false)
+    await dialog.chooseFile(makePng('other.png'))
+    expect(dialog.error()).toBeNull()
+    expect(dialog.selectedRegions()).toEqual([])
+    expect(api.requests(ASSIGN)).toEqual([])
   })
 })
 
@@ -470,16 +492,18 @@ describe('tiles of a group', () => {
     expect(editor.hasText('Duplicated to Walls')).toBe(true)
   })
 
-  it('TESS-147: puts a duplicated tile on an occupied cell', async () => {
+  it.each(['Duplicate to...', 'Move to...'])('%s fills a gap and preserves positions on reload', async (action) => {
     const { dialog, savedGroups } = await openImport({ outdoorGroups: SPARSE })
     await dialog.dragTile([0, 0], [1, 0])
     await dialog.choose('Target group', 'Walls')
     await dialog.openTileMenu([0, 0])
-    await dialog.clickMenu('Duplicate to...')
+    await dialog.clickMenu(action)
     await dialog.clickMenu('Ground (2x1)')
-    expect(savedGroups()[0]).toBe('Ground floor 2x1: 0,0>1,0 2,0>1,0')
+    expect(savedGroups()[0]).toBe('Ground floor 2x1: 0,0>1,0 2,0>0,0')
     await dialog.choose('Target group', 'Ground')
-    expect(dialog.layout()).toEqual(['- | 0,0'])
+    expect(dialog.layout()).toEqual(['2,0 | 0,0'])
+    await reopen({ dialog })
+    expect(dialog.layout()).toEqual(['2,0 | 0,0'])
   })
 
   it('removes a tile with the menu and closes the gap', async () => {
@@ -539,7 +563,7 @@ describe('tiles of a group', () => {
     expect(dialog.layout()).toEqual(['0,0 | 1,0'])
   })
 
-  it('TESS-142: loses the settings of a tile when a tile before it is moved to another tileset', async () => {
+  it('keeps the settings of a tile when a tile before it is moved to another tileset', async () => {
     const { api, dialog } = await openImport({
       outdoorGroups: [
         makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '1,0']),
@@ -556,7 +580,7 @@ describe('tiles of a group', () => {
     await reopen({ dialog })
     await dialog.choose('Target group', 'Walls')
     expect(dialog.layout()).toEqual(['2,0'])
-    expect(dialog.hasSettings([0, 0])).toBe(false)
+    expect(dialog.hasSettings([0, 0])).toBe(true)
     expect(api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.groups[1].metadata!.tileOverrides).toEqual({ 3: { solid: false } })
   })
 })
@@ -608,11 +632,32 @@ describe('context menu of a tile', () => {
     expect(savedGroups()[1]).toBe('Walls wall 1x2: 2,0>0,0 0,0>0,1')
   })
 
-  it('TESS-144: always highlights the first entry again after an arrow key', async () => {
-    const { dialog } = await openImport()
+  it('navigates to Duplicate and activates the second target with Enter', async () => {
+    const { dialog, savedGroups } = await openImport()
     await dialog.openTileMenu([0, 0])
+    await dialog.pressKey('ArrowDown')
+    await dialog.pressKey('ArrowDown')
+    expect(dialog.activeMenuEntry()).toBe(2)
+    await dialog.pressKey('Enter')
     expect(dialog.activeMenuEntry()).toBe(0)
     await dialog.pressKey('ArrowDown')
+    expect(dialog.activeMenuEntry()).toBe(1)
+    await dialog.pressKey('Enter')
+    expect(savedGroups()[0]).toBe('Ground floor 2x1: 0,0>0,0 1,0>1,0')
+    expect(savedGroups()[2]).toBe('Objects object 1x2: 3,0>0,0 0,0>0,1')
+  })
+
+  it('resets the highlight when returning from a submenu and reopening', async () => {
+    const { dialog } = await openImport()
+    await dialog.openTileMenu([0, 0])
+    await dialog.pressKey('ArrowRight')
+    await dialog.pressKey('ArrowDown')
+    await dialog.pressKey('ArrowLeft')
+    expect(dialog.activeMenuEntry()).toBe(0)
+    await dialog.pressKey('ArrowDown')
+    await dialog.pressKey('Escape')
+    expect(dialog.menu()).toEqual([])
+    await dialog.openTileMenu([0, 0])
     expect(dialog.activeMenuEntry()).toBe(0)
   })
 })

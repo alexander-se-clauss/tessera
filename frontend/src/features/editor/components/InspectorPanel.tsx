@@ -53,7 +53,7 @@ type InspectorPanelProps = {
   selectedObject: MapObject | null
   events: MapEvent[]
   objectTypes: ObjectType[]
-  onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>, objectTypeId?: string | null) => Promise<void>
+  onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>) => Promise<void>
   onDeleteEvent: (event: MapEvent) => Promise<void>
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
 }

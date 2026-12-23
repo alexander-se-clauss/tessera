@@ -22,6 +22,32 @@ final class ComposedTilesetSlots {
         return slots;
     }
 
+    /**
+     * The slot of a tile and the slots of its other animation frames. A frame slot can have been freed and used for
+     * another tile in the meantime. Such slots are left out.
+     */
+    static List<int[]> ownedSlots(Map<String, Object> tileMap, int col, int row, int columns) {
+        List<int[]> owned = new ArrayList<>();
+        owned.add(new int[] { col, row });
+        if (!(tileMap.get(col + "," + row) instanceof Map<?, ?> base)) return owned;
+        @SuppressWarnings("unchecked")
+        List<int[]> frames = animationFrameSlots((Map<String, Object>) base, col, row, columns);
+        for (int frame = 0; frame < frames.size(); frame += 1) {
+            int[] slot = frames.get(frame);
+            if (slot[0] == col && slot[1] == row) continue;
+            if (isFrameOf(base, frame, tileMap.get(slot[0] + "," + slot[1]))) owned.add(slot);
+        }
+        return owned;
+    }
+
+    /** All frames of a tile have the same source reference, followed by the number of the frame. */
+    private static boolean isFrameOf(Map<?, ?> base, int frame, Object metadata) {
+        if (!(metadata instanceof Map<?, ?> candidate) || Boolean.TRUE.equals(candidate.get("animated"))) return false;
+        if (!(base.get("sourceRef") instanceof String baseRef)) return candidate.get("sourceRef") == null;
+        return baseRef.endsWith("/0")
+                && (baseRef.substring(0, baseRef.length() - 1) + frame).equals(candidate.get("sourceRef"));
+    }
+
     static List<int[]> animationFrameSlots(Map<String, Object> metadata, int baseCol, int baseRow, int columns) {
         Object rawFrameSlots = metadata.get("frameSlots");
         if (rawFrameSlots instanceof List<?> rawSlots && !rawSlots.isEmpty()) {

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   useMoveTileToTilesetGroupMutation,
+  useUploadStateSpriteMutation,
   useUpdateTilesetGroupsMutation,
 } from '../../api/editorApi'
 import type { ExtractedTile, Tileset, TileType } from '../../model/types'
@@ -21,13 +22,14 @@ import {
   type LayoutItem,
 } from './groupEdits'
 import { appendAnimationFrame, changesTileImage, updateTileOverride } from './tileOverrideEdits'
-import type { AnimationFrameRef, GroupDraft, TileOverride, TilesetImportDialogProps } from './types'
+import type { AnimationFrameRef, GroupDraft, ObjectStateDraftDef, TileOverride, TilesetImportDialogProps } from './types'
 import {
   OBJECTS_GROUP_ID,
   groupsFromTileset,
   slotForTileIndex,
   tilesFromTileset,
 } from './tilesetImportUtils'
+import type { SourceRegion } from './sourceRegionTiles'
 import { useSourceRegionTiles } from './useSourceRegionTiles'
 import { useTileRestitch } from './useTileRestitch'
 
@@ -38,6 +40,7 @@ export function useTilesetImport({
 }: TilesetImportDialogProps) {
   const { getMessage, isAuthFailure } = useAuthErrorMessage()
   const [updateTilesetGroups] = useUpdateTilesetGroupsMutation()
+  const [uploadStateSprite] = useUploadStateSpriteMutation()
   const [moveTileToTilesetGroup] = useMoveTileToTilesetGroupMutation()
 
   const [step, setStep] = useState(0)
@@ -55,16 +58,18 @@ export function useTilesetImport({
   const [gridH, setGridH] = useState(16)
   const [selectedDestinationTilesetId, setSelectedDestinationTilesetId] = useState<number | ''>('')
   const [syntheticTiles, setSyntheticTiles] = useState<ExtractedTile[]>([])
-  const imageUrlRef = useRef('')
-
-  useEffect(() => {
-    imageUrlRef.current = imageUrl
-  }, [imageUrl])
+  const selectFile = (next: File | null) => {
+    if (next === file) return
+    setOrganizeSelectedTileIds([])
+    setImageUrl('')
+    setImageSize({ width: 0, height: 0 })
+    setError(null)
+    setFile(next)
+  }
 
   const resetDialog = useCallback(() => {
     setStep(0)
     setFile(null)
-    if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current)
     setImageUrl('')
     setImageSize({ width: 0, height: 0 })
     setApprovedTileIds([])
@@ -85,28 +90,20 @@ export function useTilesetImport({
   }, [open, resetDialog])
 
   useEffect(() => {
-    if (!open) return
-    if (!file) {
-      if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current)
-      setImageUrl('')
-      setImageSize({ width: 0, height: 0 })
-      return
-    }
-
-    let cancelled = false
+    if (!open || !file) return
     const objectUrl = URL.createObjectURL(file)
     const image = new Image()
     image.onload = () => {
-      if (cancelled) { URL.revokeObjectURL(objectUrl); return }
-      if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current)
       setImageSize({ width: image.naturalWidth, height: image.naturalHeight })
       setImageUrl(objectUrl)
     }
-    image.onerror = () => {
-      if (!cancelled) { URL.revokeObjectURL(objectUrl); setError('Failed to load image. Make sure it is a valid PNG.') }
-    }
+    image.onerror = () => setError('Failed to load image. Make sure it is a valid PNG.')
     image.src = objectUrl
-    return () => { cancelled = true }
+    return () => {
+      image.onload = null
+      image.onerror = null
+      URL.revokeObjectURL(objectUrl)
+    }
   }, [file, open])
 
   const allTiles = useMemo(() => syntheticTiles, [syntheticTiles])
@@ -176,6 +173,7 @@ export function useTilesetImport({
     setError,
   })
   const sourceRegionTiles = useSourceRegionTiles({
+    imageUrl,
     setSyntheticTiles,
     setApprovedTileIds,
     setOrganizeSelectedTileIds,
@@ -239,6 +237,51 @@ export function useTilesetImport({
       persistGroups(next)
       return next
     })
+  }
+
+  const spriteRequest = useRef(0)
+  useEffect(() => {
+    spriteRequest.current++
+  }, [open, selectedDestinationTilesetId, file])
+
+  const handlePickStateSprite = async (region: SourceRegion, stateIndex: number) => {
+    const sheet = selectedDestinationTileset
+    if (!activeGroup || !sheet || !file) return
+    const state = (activeGroup.metadata.stateDefs as ObjectStateDraftDef[] | undefined)?.[stateIndex]
+    if (!state) return
+    const request = ++spriteRequest.current
+    const { sourceX, sourceY, width, height } = region
+    setError(null)
+    try {
+      const result = await uploadStateSprite({
+        projectId, tilesetId: sheet.id, sourceImage: file,
+        tile: { clientId: state.id, sourceX, sourceY, width, height },
+      }).unwrap()
+      if (request !== spriteRequest.current) return
+      const slot = result.addedTiles[0]
+      if (!slot) {
+        setError('No tile was allocated for the state sprite.')
+        return
+      }
+      const tileIndex = slot.row * sheet.columns + slot.col
+      setSyntheticTiles((current) => [{
+        id: Math.max(0, ...current.map((tile) => tile.id)) + 1,
+        index: tileIndex,
+        hash: `existing-${tileIndex}`,
+        imageUrl: result.composedImageUrl,
+        sourceOccurrences: [{ x: slot.col * sheet.tileWidth, y: slot.row * sheet.tileHeight }],
+      }, ...current])
+      editGroups((current) => current.map((group) => {
+        if (group.id !== activeGroup.id) return group
+        const defs = (group.metadata.stateDefs ?? []) as ObjectStateDraftDef[]
+        const stateDefs = defs.map((def) => def.id === state.id
+          ? { ...def, sprite: { x: 0, y: 0, ...def.sprite, tileIndex } }
+          : def)
+        return { ...group, metadata: { ...group.metadata, stateDefs } }
+      }))
+    } catch (error) {
+      if (request === spriteRequest.current && !isAuthFailure(error)) setError(getMessage(error))
+    }
   }
 
   const deselectLayoutTile = (tileId: number) => {
@@ -341,7 +384,7 @@ export function useTilesetImport({
     loadDestination,
     handleUpload,
     file,
-    setFile,
+    setFile: selectFile,
     imageUrl,
     imageSize,
     selectedDestinationTilesetId,
@@ -372,6 +415,7 @@ export function useTilesetImport({
     handleMoveTileToTilesetGroup,
     handleDuplicateTileToGroup,
     handleRemoveTileFromSpecificGroup,
+    handlePickStateSprite,
     ...sourceRegionTiles,
   }
 }

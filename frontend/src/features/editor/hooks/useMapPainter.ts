@@ -481,7 +481,7 @@ export function useMapPainter({
   }, [setDraftMap])
 
   /** The event may belong to a map that was left in the meantime, so this changes no selection. */
-  const handleUpdateEventProperties = (event: MapEvent, properties: Record<string, unknown>, objectTypeId?: string | null) => (
+  const handleUpdateEventProperties = (event: MapEvent, properties: Record<string, unknown>) => (
     eventSaveQueue.save(event.id, {
       eventId: event.id,
       mapId: event.mapId,
@@ -492,7 +492,6 @@ export function useMapPainter({
         type: event.type,
         iconTile: event.iconTile,
         properties,
-        objectTypeId: objectTypeId ?? event.objectTypeId,
       },
     }, { keepOnFailure: false })
   )

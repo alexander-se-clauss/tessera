@@ -50,6 +50,7 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
     handleRemoveTileFromSpecificGroup,
     handleCommitAssignedTileSlot,
     handleToggleSourceRegion,
+    handlePickStateSprite,
     handleCreateSourceRegionTile,
   } = useTilesetImport(props)
   const [assignTileToGroup] = useAssignTileToTilesetGroupMutation()
@@ -66,7 +67,8 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
   }, [props.open, selectedDestinationTilesetId])
 
   const handleAssignSelectedTiles = async () => {
-    if (!activeGroup || !selectedDestinationTilesetId || !file || organizeSelectedTileIds.length === 0) {
+    if (!imageUrl || !file || !organizeSelectedTileIds.length) return
+    if (!activeGroup || !selectedDestinationTilesetId) {
       handleAssignSelectedToGroup()
       return
     }
@@ -189,6 +191,7 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
               }))
               .filter((target) => target.groups.length > 0)}
             onToggleSourceRegion={imageUrl ? handleToggleSourceRegion : undefined}
+            onPickStateSprite={handlePickStateSprite}
             onCreateSourceRegionTile={imageUrl ? handleCreateSourceRegionTile : undefined}
             activeGroup={activeGroup}
             groups={groups}
