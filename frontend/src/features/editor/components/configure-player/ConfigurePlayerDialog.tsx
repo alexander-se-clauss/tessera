@@ -32,10 +32,10 @@ export function ConfigurePlayerDialog({
   const spriteOptions = useMemo(() => sprites.map(toSpriteOption), [sprites])
   const { form, changeForm } = usePlayerConfigForm(open, currentConfig, spriteOptions)
   const [showGrid, setShowGrid] = useState(true)
-  const selectedSprite = spriteOptions.find(sprite => sprite.id === form.spriteId) ?? spriteOptions[0] ?? null
+  const selectedSprite = spriteOptions.find(sprite => sprite.id === form.spriteId) ?? null
   const config = formToConfig(form, selectedSprite?.id ?? 0)
   const errors = collisionErrors(form)
-  const canSave = form.spriteId !== '' && Boolean(selectedSprite) && Object.keys(errors).length === 0
+  const canSave = selectedSprite !== null && Object.keys(errors).length === 0
 
   return (
     <AppDialog

@@ -79,6 +79,7 @@ async function openPlayerDialog(playerConfig: PlayerConfig | null, changeData?: 
       await act(async () => { option.click() })
       await editor.wait(500)
     },
+    message: () => dialog().querySelector('[role="alert"]')?.textContent ?? null,
     canSave: () => ![...dialog().querySelectorAll('button')].find((button) => button.textContent === 'Save Changes')!.disabled,
     async save() {
       await editor.clickButton('Save Changes')
@@ -144,13 +145,27 @@ describe('showing the configuration', () => {
     expect(player.previews()).toEqual(Array(5).fill('/assets/31.png 16,0 16x16'))
   })
 
-  it('TESS-186: replaces a sprite that no longer exists', async () => {
+  it('requires a choice when the configured sprite no longer exists', async () => {
     const player = await openPlayerDialog({ ...CONFIG, spriteId: 99 })
-    expect(player.selectedSprite()).toBe(NO_SPRITES)
-    expect(player.previews()[0]).toBe('/assets/30.png 32,0 16x16')
-    await player.save()
+    expect(player.selectedSprite()).toBe('Choose a sprite')
+    expect(player.message()).toBe('The configured sprite no longer exists. Choose another one.')
+    expect(player.previews()).toEqual([])
+    expect(player.canSave()).toBe(false)
 
-    expect(player.savedConfig()?.spriteId).toBe(HERO_ID)
+    await player.selectSprite('Villain')
+    expect(player.message()).toBeNull()
+    expect(player.previews()[0]).toBe('/assets/31.png 16,0 16x16')
+    await player.save()
+    expect(player.savedConfig()?.spriteId).toBe(VILLAIN_ID)
+  })
+
+  it('cannot be saved when the configured sprite is missing and there is no other', async () => {
+    const player = await openPlayerDialog({ ...CONFIG, spriteId: 99 }, (data) => {
+      data.tilesets = data.tilesets.filter((tileset) => tileset.assetType !== 'character')
+    })
+    expect(player.selectedSprite()).toBe(NO_SPRITES)
+    expect(player.message()).toBe('The configured sprite no longer exists. Import a new one first.')
+    expect(player.canSave()).toBe(false)
   })
 
   it('TESS-188: shows the previous sprite when its image arrives last', async () => {

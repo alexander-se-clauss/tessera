@@ -11,6 +11,8 @@ type SpriteSelectControlProps = {
 
 export function SpriteSelectControl({ sprites, value, onChange }: SpriteSelectControlProps) {
   const selectedSprite = sprites.find((sprite) => sprite.id === value) ?? null
+  const isMissing = value !== '' && !selectedSprite
+  const placeholder = sprites.length > 0 ? 'Choose a sprite' : 'No sprites imported yet'
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -19,7 +21,8 @@ export function SpriteSelectControl({ sprites, value, onChange }: SpriteSelectCo
           Player sprite
         </Typography>
         <Select
-          value={value}
+          value={selectedSprite ? value : ''}
+          error={isMissing}
           onChange={(event) => onChange(event.target.value ? Number(event.target.value) : '')}
           displayEmpty
           IconComponent={KeyboardArrowDownRoundedIcon}
@@ -41,7 +44,7 @@ export function SpriteSelectControl({ sprites, value, onChange }: SpriteSelectCo
                 <SpriteFrameCanvas frame={selectedSprite?.previewFrame ?? null} scale={2} />
               </Box>
               <Typography sx={{ fontSize: 15, fontWeight: 500, color: 'rgba(240,245,255,0.94)' }}>
-                {selectedSprite?.name ?? 'No sprites imported yet'}
+                {selectedSprite?.name ?? placeholder}
               </Typography>
             </Box>
           )}
@@ -80,6 +83,11 @@ export function SpriteSelectControl({ sprites, value, onChange }: SpriteSelectCo
             ))
           )}
         </Select>
+        {isMissing && (
+          <Typography role="alert" sx={{ fontSize: 12, color: 'error.main' }}>
+            The configured sprite no longer exists. {sprites.length > 0 ? 'Choose another one.' : 'Import a new one first.'}
+          </Typography>
+        )}
       </Box>
     </Box>
   )
