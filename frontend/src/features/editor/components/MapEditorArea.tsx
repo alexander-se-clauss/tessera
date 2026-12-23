@@ -1,5 +1,5 @@
 import { Box, Typography } from '@mui/material'
-import { useEffect, useRef } from 'react'
+import { TileCanvas } from './TileCanvas'
 import type { DrawMode, EditorTab, EntryPoint, GameMap, MapEvent, MapObject, ObjectType, SelectedArea, SelectedCell, SpawnPoint, TileHitbox, Tileset } from '../model/types'
 import { findEventAt, findObjectAtCell, getCellDisplay, normalizeSelectedArea } from '../model/utils'
 import { MAP_CELL_DISPLAY_SIZE as MAP_CELL_SIZE } from '../model/mapConstants'
@@ -43,29 +43,20 @@ function tileRenderSource(tilesets: Tileset[], tilesetId: number | null | undefi
 }
 
 function TileImage({ source, alt, opacity = 1, absolute = false }: { source: TileRenderSource; alt: string; opacity?: number; absolute?: boolean }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-
-  useEffect(() => {
-    if (source.tileIndex == null) return
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx || !source.columns || !source.tileWidth || !source.tileHeight) return
-    let cancelled = false
-    const image = new Image()
-    image.onload = () => {
-      if (cancelled) return
-      const col = source.tileIndex! % source.columns!
-      const row = Math.floor(source.tileIndex! / source.columns!)
-      ctx.clearRect(0, 0, MAP_CELL_SIZE, MAP_CELL_SIZE)
-      ctx.imageSmoothingEnabled = false
-      ctx.drawImage(image, col * source.tileWidth!, row * source.tileHeight!, source.tileWidth!, source.tileHeight!, 0, 0, MAP_CELL_SIZE, MAP_CELL_SIZE)
-    }
-    image.src = source.imageUrl
-    return () => { cancelled = true }
-  }, [source])
-
-  if (source.tileIndex != null) {
-    return <Box component="canvas" ref={canvasRef} width={MAP_CELL_SIZE} height={MAP_CELL_SIZE} aria-label={alt} sx={{ ...(absolute ? { position: 'absolute', inset: 0 } : null), width: '100%', height: '100%', display: 'block', imageRendering: 'pixelated', opacity }} />
+  const { tileIndex, columns, tileWidth, tileHeight } = source
+  if (tileIndex != null) {
+    const section = columns && tileWidth && tileHeight
+      ? { col: tileIndex % columns, row: Math.floor(tileIndex / columns), tileWidth, tileHeight }
+      : null
+    return (
+      <TileCanvas
+        imageUrl={source.imageUrl}
+        section={section}
+        size={MAP_CELL_SIZE}
+        label={alt}
+        sx={{ ...(absolute ? { position: 'absolute', inset: 0 } : null), width: '100%', height: '100%', display: 'block', opacity }}
+      />
+    )
   }
 
   return <Box component="img" src={source.imageUrl} alt={alt} draggable={false} sx={{ ...(absolute ? { position: 'absolute', inset: 0 } : null), width: '100%', height: '100%', display: 'block', imageRendering: 'pixelated', opacity }} />
