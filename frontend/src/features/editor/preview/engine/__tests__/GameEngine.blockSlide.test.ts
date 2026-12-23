@@ -150,12 +150,12 @@ describe.each(['push_once', 'push_infinite'] as const)('rejections of %s', (patt
     expect(slide()).toEqual(before)
   })
 
-  it('ignores the allowed push directions', () => {
+  it('TESS-197: ignores the allowed push directions', () => {
     const pushDirections = { up: false, down: false, left: false, right: false }
     expect(setup([block('a', 2, 1, pattern, { pushDirections })]).push('a', 'right')).toBe(true)
   })
 
-  it('checks only the upper left cell of a wide block, which does not block itself', () => {
+  it('TESS-198: checks only the upper left cell of a wide block, which does not block itself', () => {
     const beside = setup([block('a', 1, 1, pattern, {}, 'wide')], { walls: [[3, 1]] })
     expect(beside.push('a', 'right')).toBe(true)
     // The right half of the block is now in the wall.
