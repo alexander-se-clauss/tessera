@@ -5,11 +5,12 @@ import MapIcon from '@mui/icons-material/Map'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import PublicIcon from '@mui/icons-material/Public'
-import LayersIcon from '@mui/icons-material/Layers'
 import FolderOpenIcon from '@mui/icons-material/FolderOpen'
 import CreateNewFolderIcon from '@mui/icons-material/CreateNewFolder'
 import { useState } from 'react'
+import { sortGroups } from '../model/mapGroups'
 import type { GameMap, MapGroup, Project } from '../model/types'
+import { GroupTypeIcon } from './GroupTypeIcon'
 
 type ProjectTreePanelProps = {
   project: Project | null
@@ -53,12 +54,6 @@ export function ProjectTreePanel({
 
   const ungroupedMaps = maps.filter((m) => m.mapGroupId == null)
   const totalMaps = maps.length
-
-  const groupOrder: Record<string, number> = { world: 0, dungeon: 1, area: 2 }
-  const sortedGroups = [...mapGroups].sort((a, b) => {
-    if (groupOrder[a.type] !== groupOrder[b.type]) return groupOrder[a.type] - groupOrder[b.type]
-    return a.name.localeCompare(b.name)
-  })
 
   return (
     <Box
@@ -125,7 +120,7 @@ export function ProjectTreePanel({
           </Typography>
         ) : (
           <>
-            {sortedGroups.map((group) => {
+            {sortGroups(mapGroups).map((group) => {
               const groupMaps = maps.filter((m) => m.mapGroupId === group.id)
               const isExpanded = !collapsedGroups.has(group.id)
               const isActiveGroup = activeGroupId === group.id
@@ -202,15 +197,6 @@ function GroupHeader({
   onOpenEditor: () => void
   onAddMap: () => void
 }) {
-  const icon =
-    group.type === 'world' ? (
-      <PublicIcon sx={{ fontSize: 12, color: '#4d9cff', flexShrink: 0 }} />
-    ) : group.type === 'dungeon' ? (
-      <LayersIcon sx={{ fontSize: 12, color: '#8f9baa', flexShrink: 0 }} />
-    ) : (
-      <MapIcon sx={{ fontSize: 12, color: '#8f9baa', flexShrink: 0 }} />
-    )
-
   return (
     <Box
       sx={{
@@ -233,7 +219,7 @@ function GroupHeader({
       >
         {expanded ? <KeyboardArrowDownIcon sx={{ fontSize: 14 }} /> : <ChevronRightIcon sx={{ fontSize: 14 }} />}
       </Box>
-      {icon}
+      <GroupTypeIcon type={group.type} size={12} />
       <Typography
         variant="body2"
         onClick={onOpenEditor}

@@ -5,8 +5,8 @@ import EditIcon from '@mui/icons-material/Edit'
 import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
 import MapIcon from '@mui/icons-material/Map'
-import PublicIcon from '@mui/icons-material/Public'
-import LayersIcon from '@mui/icons-material/Layers'
+import { GroupTypeIcon } from '../components/GroupTypeIcon'
+import { gridSizeOf, placedMapsOf, toMapGroupRequest, unplacedMaps } from '../model/mapGroups'
 import type { GameMap, MapGroup } from '../model/types'
 import { useAssignMapToGroupMutation, useDeleteMapGroupMutation, useUpdateMapGroupMutation } from '../api/editorApi'
 import { useAppDispatch } from '../../../app/hooks'
@@ -22,15 +22,12 @@ type GroupDetailPanelProps = {
   onCellDeselect: () => void
 }
 
-function effectiveCols(group: MapGroup) { return group.minCols ?? 4 }
-function effectiveRows(group: MapGroup) { return group.minRows ?? 4 }
-
 export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenMap, onCellDeselect }: GroupDetailPanelProps) {
   const dispatch = useAppDispatch()
   const [editingName, setEditingName] = useState(false)
   const [nameValue, setNameValue] = useState(group.name)
-  const [colsValue, setColsValue] = useState(String(effectiveCols(group)))
-  const [rowsValue, setRowsValue] = useState(String(effectiveRows(group)))
+  const [colsValue, setColsValue] = useState(String(gridSizeOf(group).cols))
+  const [rowsValue, setRowsValue] = useState(String(gridSizeOf(group).rows))
   const [gridDirty, setGridDirty] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const nameInputRef = useRef<HTMLInputElement>(null)
@@ -41,8 +38,8 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
 
   useEffect(() => {
     setNameValue(group.name)
-    setColsValue(String(effectiveCols(group)))
-    setRowsValue(String(effectiveRows(group)))
+    setColsValue(String(gridSizeOf(group).cols))
+    setRowsValue(String(gridSizeOf(group).rows))
     setGridDirty(false)
     setEditingName(false)
   }, [group])
@@ -51,16 +48,11 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
     if (editingName) nameInputRef.current?.focus()
   }, [editingName])
 
-  const groupMaps = maps.filter((m) => m.mapGroupId === group.id && m.gridCol != null && m.gridRow != null)
-  const unplacedMaps = maps.filter((m) => m.gridCol == null && m.gridRow == null)
+  const availableMaps = unplacedMaps(maps)
   const selectedMap = selectedCell
-    ? groupMaps.find((m) => m.gridCol === selectedCell.col && m.gridRow === selectedCell.row) ?? null
+    ? placedMapsOf(group, maps).find((m) => m.gridCol === selectedCell.col && m.gridRow === selectedCell.row) ?? null
     : null
-  const groupIcon = group.type === 'world'
-    ? <PublicIcon sx={{ fontSize: 14, color: tok.text.accent, flexShrink: 0 }} />
-    : group.type === 'dungeon'
-      ? <LayersIcon sx={{ fontSize: 14, color: tok.text.muted, flexShrink: 0 }} />
-      : <MapIcon sx={{ fontSize: 14, color: tok.text.muted, flexShrink: 0 }} />
+  const groupIcon = <GroupTypeIcon type={group.type} size={14} />
 
   const saveName = async () => {
     const trimmed = nameValue.trim()
@@ -72,20 +64,21 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
     await updateMapGroup({
       groupId: group.id,
       projectId,
-      body: { name: trimmed, type: group.type, isOverworld: group.isOverworld, minCols: effectiveCols(group), minRows: effectiveRows(group) },
+      body: toMapGroupRequest(group, { name: trimmed }),
     })
   }
 
   const saveGridSize = async () => {
-    const cols = Math.max(1, Math.min(64, parseInt(colsValue) || effectiveCols(group)))
-    const rows = Math.max(1, Math.min(64, parseInt(rowsValue) || effectiveRows(group)))
+    const current = gridSizeOf(group)
+    const cols = Math.max(1, Math.min(64, parseInt(colsValue) || current.cols))
+    const rows = Math.max(1, Math.min(64, parseInt(rowsValue) || current.rows))
     setColsValue(String(cols))
     setRowsValue(String(rows))
     setGridDirty(false)
     await updateMapGroup({
       groupId: group.id,
       projectId,
-      body: { name: group.name, type: group.type, isOverworld: group.isOverworld, minCols: cols, minRows: rows },
+      body: toMapGroupRequest(group, { minCols: cols, minRows: rows }),
     })
   }
 
@@ -192,10 +185,10 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
               <Typography sx={{ fontSize: 12, color: tok.text.muted }}>
                 Empty cell — place a map here:
               </Typography>
-              {unplacedMaps.length === 0 ? (
+              {availableMaps.length === 0 ? (
                 <Typography sx={{ fontSize: 12, color: tok.text.faint }}>No unplaced maps available.</Typography>
               ) : (
-                unplacedMaps.map((m) => (
+                availableMaps.map((m) => (
                   <Button
                     key={m.id}
                     size="small"

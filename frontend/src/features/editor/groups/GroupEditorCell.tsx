@@ -1,23 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Box, Typography } from '@mui/material'
 import type { GameMap, Tileset } from '../model/types'
-
-const CELL_MAX_PX = 96
-const EMPTY_COLOR = '#1a1a2e'
-
-// Module-level image cache shared across all cells
-const imageCache = new Map<string, HTMLImageElement>()
-
-function loadImage(url: string): Promise<HTMLImageElement> {
-  const cached = imageCache.get(url)
-  if (cached) return Promise.resolve(cached)
-  return new Promise((resolve) => {
-    const img = new Image()
-    img.onload = () => { imageCache.set(url, img); resolve(img) }
-    img.onerror = () => resolve(img)
-    img.src = url
-  })
-}
+import { drawMapThumbnail } from './drawMapThumbnail'
 
 type GroupEditorCellProps = {
   map: GameMap
@@ -36,65 +20,7 @@ export function GroupEditorCell({ map, tilesets, scale, selected, cellW, cellH, 
   const canvasH = Math.round(map.height * scale)
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-
-    ctx.imageSmoothingEnabled = false
-    ctx.fillStyle = EMPTY_COLOR
-    ctx.fillRect(0, 0, canvasW, canvasH)
-
-    const bgLayer = map.layers.find((l) => l.type === 'background')
-    if (!bgLayer || bgLayer.tiles.length === 0) return
-
-    // Collect unique source images from background layer.
-    const needed = new Map<string, string>() // key -> imageUrl
-    for (const tile of bgLayer.tiles) {
-      if (tile.tilesetId == null) continue
-      const ts = tilesets.find((t) => t.id === tile.tilesetId)
-      const imageUrl = ts?.imageUrl || ts?.tiles.find((t) => t.index === tile.tileIndex)?.imageUrl
-      if (!imageUrl) continue
-      const key = `${tile.tilesetId}:${imageUrl}`
-      if (!needed.has(key)) needed.set(key, imageUrl)
-    }
-
-    if (needed.size === 0) return
-
-    // Load all images then draw
-    Promise.all(
-      Array.from(needed.entries()).map(([key, url]) =>
-        loadImage(url).then((img) => ({ key, img }))
-      )
-    ).then((entries) => {
-      const imgMap = new Map(entries.map(({ key, img }) => [key, img]))
-
-      const c2 = canvasRef.current
-      if (!c2) return
-      const cx = c2.getContext('2d')
-      if (!cx) return
-      cx.imageSmoothingEnabled = false
-      cx.fillStyle = EMPTY_COLOR
-      cx.fillRect(0, 0, canvasW, canvasH)
-
-      const tileDrawW = Math.max(1, Math.round(scale))
-      const tileDrawH = Math.max(1, Math.round(scale))
-
-      for (const tile of bgLayer.tiles) {
-        if (tile.tilesetId == null) continue
-        const ts = tilesets.find((t) => t.id === tile.tilesetId)
-        if (!ts) continue
-        const imageUrl = ts.imageUrl || ts.tiles.find((t) => t.index === tile.tileIndex)?.imageUrl
-        if (!imageUrl) continue
-        const key = `${tile.tilesetId}:${imageUrl}`
-        const img = imgMap.get(key)
-        if (!img || !img.complete || img.naturalWidth === 0) continue
-        const destX = Math.round(tile.x * scale)
-        const destY = Math.round(tile.y * scale)
-        const source = sourceRectForTile(ts, tile.tileIndex, img)
-        cx.drawImage(img, source.x, source.y, source.w, source.h, destX, destY, tileDrawW, tileDrawH)
-      }
-    })
+    if (canvasRef.current) void drawMapThumbnail(canvasRef.current, map.layers, tilesets, scale)
   }, [map.layers, map.width, map.height, tilesets, scale, canvasW, canvasH])
 
   return (
@@ -153,23 +79,4 @@ export function GroupEditorCell({ map, tilesets, scale, selected, cellW, cellH, 
       </Box>
     </Box>
   )
-}
-
-// Suppress unused import warning — CELL_MAX_PX is used in GroupEditorCanvas
-export { CELL_MAX_PX }
-
-function sourceRectForTile(tileset: Tileset, tileIndex: number, image: HTMLImageElement) {
-  const tileW = Math.max(1, tileset.tileWidth || image.naturalWidth)
-  const tileH = Math.max(1, tileset.tileHeight || image.naturalHeight)
-  const columns = Math.max(1, tileset.columns || Math.floor(image.naturalWidth / tileW) || 1)
-  const usesComposedImage = Boolean(tileset.imageUrl) && image.src.includes(tileset.imageUrl)
-  if (!usesComposedImage && tileset.tiles.some((tile) => tile.index === tileIndex && tile.imageUrl === image.src)) {
-    return { x: 0, y: 0, w: image.naturalWidth, h: image.naturalHeight }
-  }
-  return {
-    x: (tileIndex % columns) * tileW,
-    y: Math.floor(tileIndex / columns) * tileH,
-    w: tileW,
-    h: tileH,
-  }
 }
