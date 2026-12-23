@@ -139,7 +139,7 @@ export function UploadStep({
             />
           </Box>
           <Typography sx={{ fontSize: 10, color: '#6a737d', mt: 0.75 }}>
-            Smallest grid unit dimensions. Larger frames span multiple units.
+            Size of the grid and of a frame selected with one click. Dragging selects frames of any size.
           </Typography>
         </Box>
         <Button

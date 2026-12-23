@@ -18,28 +18,34 @@ async function openPicker(idle: SpriteFrame[] = [], walk: SpriteFrame[] = []) {
 }
 
 describe('selecting frames', () => {
-  // The free position is wanted for now, see the comment in TESS-169.
-  it('TESS-169: "Single cell" starts at the clicked pixel', async () => {
+  it('offers one tool for each way to select', async () => {
+    const { editor } = await openPicker()
+    expect(['Pan', 'Single frame', 'Drag region', 'Remove color'].map(editor.hasButton)).toEqual([true, true, true, true])
+    expect(editor.hasButton('Free draw')).toBe(false)
+  })
+
+  // Frames do not snap to the grid, see the decision in TESS-169.
+  it('"Single frame" starts at the clicked pixel', async () => {
     const { dialog } = await openPicker()
     await dialog.clickSheet([41, 13])
     expect(dialog.frames()).toEqual(['41,13 16x16'])
   })
 
-  it('"Single cell" stays inside the image', async () => {
+  it('"Single frame" stays inside the image', async () => {
     const { dialog } = await openPicker()
     await dialog.clickSheet([63, 31])
     expect(dialog.frames()).toEqual(['48,16 16x16'])
   })
 
-  it('"Single cell" uses the position where the button is released', async () => {
+  it('"Single frame" uses the position where the button is released', async () => {
     const { dialog } = await openPicker()
     await dialog.drag([0, 0], [20, 8])
     expect(dialog.frames()).toEqual(['20,8 16x16'])
   })
 
-  it.each(['Drag region', 'Free draw'])('TESS-169: "%s" selects exactly the dragged pixels', async (tool) => {
+  it('"Drag region" selects exactly the dragged pixels', async () => {
     const { editor, dialog } = await openPicker()
-    await editor.clickButton(tool)
+    await editor.clickButton('Drag region')
     await dialog.drag([4, 5], [10, 10], [24, 12])
     await dialog.drag([60, 30], [40, 20])
     expect(dialog.frames()).toEqual(['4,5 20x7', '40,20 20x10'])
@@ -160,6 +166,14 @@ describe('moving and zooming', () => {
     expect(dialog.view()).toBe('-8,-4 25%')
   })
 
+  it('"Drag region" selects the right pixels when zoomed in', async () => {
+    const { editor, dialog } = await openPicker()
+    await editor.clickButton('Drag region')
+    await editor.clickButton('Zoom in')
+    await dialog.drag([5, 3], [18, 21])
+    expect(dialog.frames()).toEqual(['5,3 13x18'])
+  })
+
   it('hides and shows the grid', async () => {
     const { editor } = await openPicker()
     await editor.clickButton('Hide grid')
@@ -171,7 +185,7 @@ describe('moving and zooming', () => {
 describe('using a tool on top of a frame', () => {
   const FRAMES = [makeFrame(0, 0), makeFrame(16, 0)]
 
-  it.each(['Single cell', 'Drag region', 'Free draw'])('"%s" removes the frame on click', async (tool) => {
+  it.each(['Single frame', 'Drag region'])('"%s" removes the frame on click', async (tool) => {
     const { editor, dialog } = await openPicker(FRAMES)
     await editor.clickButton(tool)
     await dialog.clickSheet([20, 4])

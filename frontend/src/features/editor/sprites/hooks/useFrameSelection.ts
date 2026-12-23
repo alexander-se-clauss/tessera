@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { clampSingleRect, makeDragRect, makeFrame, type Point } from '../utils/frameGeometry'
 import type { SpriteFrame } from '../types/sprite'
 
-export type SelectionMode = 'pan' | 'single' | 'drag' | 'free' | 'eyedropper'
+export type SelectionMode = 'pan' | 'single' | 'drag' | 'eyedropper'
 
 type UseFrameSelectionArgs = {
   mode: SelectionMode
@@ -25,7 +25,7 @@ export function useFrameSelection({
   const [selectionCurrent, setSelectionCurrent] = useState<Point | null>(null)
 
   const start = (point: Point) => {
-    if (mode === 'single' || mode === 'drag' || mode === 'free') {
+    if (mode === 'single' || mode === 'drag') {
       setSelectionStart(point)
       setSelectionCurrent(point)
       return
@@ -33,7 +33,7 @@ export function useFrameSelection({
   }
 
   const move = (point: Point) => {
-    if (selectionStart && (mode === 'single' || mode === 'drag' || mode === 'free')) {
+    if (selectionStart && (mode === 'single' || mode === 'drag')) {
       setSelectionCurrent(point)
     }
   }
@@ -42,7 +42,7 @@ export function useFrameSelection({
   if (selectionStart && selectionCurrent) {
     if (mode === 'single') {
       dragRect = clampSingleRect(selectionCurrent, imageWidth, imageHeight, baseFrameWidth, baseFrameHeight)
-    } else if (mode === 'drag' || mode === 'free') {
+    } else if (mode === 'drag') {
       dragRect = makeDragRect(selectionStart, selectionCurrent, imageWidth, imageHeight)
     }
   }

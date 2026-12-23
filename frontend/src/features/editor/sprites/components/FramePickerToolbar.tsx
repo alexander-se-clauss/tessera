@@ -3,7 +3,6 @@ import PanToolIcon from '@mui/icons-material/PanTool'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import GridOnIcon from '@mui/icons-material/GridOn'
 import HighlightAltIcon from '@mui/icons-material/HighlightAlt'
-import BrushIcon from '@mui/icons-material/Brush'
 import InvertColorsIcon from '@mui/icons-material/InvertColors'
 import AddIcon from '@mui/icons-material/Add'
 import RemoveIcon from '@mui/icons-material/Remove'
@@ -35,9 +34,8 @@ export function FramePickerToolbar({
       <Box sx={{ display: 'flex', gap: 1.25 }}>
         {([
           ['pan', <PanToolIcon />, 'Pan'],
-          ['single', <CheckBoxOutlineBlankIcon />, 'Single cell'],
+          ['single', <CheckBoxOutlineBlankIcon />, 'Single frame'],
           ['drag', <HighlightAltIcon />, 'Drag region'],
-          ['free', <BrushIcon />, 'Free draw'],
           ['eyedropper', <InvertColorsIcon />, 'Remove color'],
         ] as Array<[SelectionMode, ReactNode, string]>).map(([mode, icon, title]) => (
           <Tooltip key={String(mode)} title={title} placement="bottom">
