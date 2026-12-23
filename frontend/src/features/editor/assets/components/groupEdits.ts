@@ -27,11 +27,13 @@ export function createGroupDraft(id: string, name: string, tileType: TileType | 
   }
 }
 
-/** Adds a tile in the cell after the last one, counted by the number of tiles. */
+/** Fills the first free cell in row order, adding a row only when full. */
 export function appendTileToGroup(group: GroupDraft, tileId: number, sourceOverride?: TileOverride): GroupDraft {
   if (group.tileRefs.some((ref) => ref.tileId === tileId)) return group
   const width = Math.max(1, Number(group.metadata.width ?? 1))
-  const nextIndex = group.tileRefs.length
+  const occupied = new Set(group.tileRefs.map(({ x, y }) => y * width + x))
+  let nextIndex = 0
+  while (occupied.has(nextIndex)) nextIndex++
   const nextHeight = Math.max(Number(group.metadata.height ?? 1), Math.floor(nextIndex / width) + 1)
   const overrides = { ...tileOverridesOf(group) }
   if (sourceOverride) {

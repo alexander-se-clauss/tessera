@@ -444,16 +444,18 @@ describe('tiles of a group', () => {
     expect(editor.hasText('Duplicated to Walls')).toBe(true)
   })
 
-  it('TESS-147: puts a duplicated tile on an occupied cell', async () => {
+  it.each(['Duplicate to...', 'Move to...'])('%s fills a gap and preserves positions on reload', async (action) => {
     const { dialog, savedGroups } = await openImport({ outdoorGroups: SPARSE })
     await dialog.dragTile([0, 0], [1, 0])
     await dialog.choose('Target group', 'Walls')
     await dialog.openTileMenu([0, 0])
-    await dialog.clickMenu('Duplicate to...')
+    await dialog.clickMenu(action)
     await dialog.clickMenu('Ground (2x1)')
-    expect(savedGroups()[0]).toBe('Ground floor 2x1: 0,0>1,0 2,0>1,0')
+    expect(savedGroups()[0]).toBe('Ground floor 2x1: 0,0>1,0 2,0>0,0')
     await dialog.choose('Target group', 'Ground')
-    expect(dialog.layout()).toEqual(['- | 0,0'])
+    expect(dialog.layout()).toEqual(['2,0 | 0,0'])
+    await reopen({ dialog })
+    expect(dialog.layout()).toEqual(['2,0 | 0,0'])
   })
 
   it('removes a tile with the menu and closes the gap', async () => {

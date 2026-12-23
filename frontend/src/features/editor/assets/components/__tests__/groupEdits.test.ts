@@ -83,8 +83,8 @@ describe('appendTileToGroup', () => {
     expect(overrides['1'].blockedColors).not.toBe(settings.blockedColors)
   })
 
-  it('TESS-147: puts the tile on an occupied cell when the layout has a gap', () => {
-    expect(layout(appendTileToGroup(group('a', [[1, 0, 2]]), 3)).tiles).toEqual(['1@0,0', '2@2,0', '3@2,0'])
+  it('fills the first available cell without moving existing tiles', () => {
+    expect(layout(appendTileToGroup(group('a', [[1, 0, 2]]), 3)).tiles).toEqual(['1@0,0', '2@2,0', '3@1,0'])
   })
 })
 
@@ -117,6 +117,11 @@ describe('removing tiles', () => {
 
 describe('moving and duplicating tiles', () => {
   const source = group('a', [[1, 2]], { tileOverrides: { 1: { solid: true } } })
+
+  it.each([moveTileToGroup, duplicateTileToGroup])('%s grows a full group by one row', (insert) => {
+    const [, to] = insert([source, group('b', [[3, 4]])], 1, 'a', 'b')
+    expect(layout(to)).toEqual({ size: '2x2', tiles: ['3@0,0', '4@1,0', '1@0,1'] })
+  })
 
   it('moves a tile with its settings to an empty group', () => {
     const [from, to, untouched] = moveTileToGroup([source, group('b', []), other], 1, 'a', 'b')
