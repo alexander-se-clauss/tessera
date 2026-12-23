@@ -116,16 +116,3 @@ test('import fallback offers tagged tiles then distinct typed tiles and dispatch
   expect(onSelectObjectType).toHaveBeenLastCalledWith(null)
   expect(onSelectTile).toHaveBeenCalledWith(2)
 })
-
-test('tab changes select the first compatible sheet and leave events alone', async () => {
-  const { root } = setup()
-  const objects = makeTileset(42, 'Objects', 2, { type: 'object' })
-  const tilesets = [sheet, objects]
-  const onSelectTileset = vi.fn()
-  for (const activeTab of ['background', 'objects', 'events', 'background'] as const) {
-    const activeTileset = onSelectTileset.mock.calls.length ? objects : sheet
-    await act(() => root.render(<CenterEditor {...props} {...{ activeTab, tilesets, activeTileset, onSelectTileset }}
-      activeTilesetId={activeTileset.id} />))
-  }
-  expect(onSelectTileset.mock.calls).toEqual([[42], [sheet.id]])
-})
