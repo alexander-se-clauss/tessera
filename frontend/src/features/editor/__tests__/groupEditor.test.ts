@@ -357,31 +357,66 @@ describe('grid size', () => {
     expect(editor.groupGrid()[0]).toBe('0,0 | 1,0 | 2,0')
   })
 
-  it('TESS-122: discards a typed size when the group is renamed', async () => {
-    const { editor } = await openGroup()
-    await editor.typeInto('Columns', '3')
-    await editor.clickIcon('EditIcon')
-    await editor.typeInto('Rename', 'Kingdom')
-    await editor.pressKeyIn('Rename', 'Enter')
-    await editor.wait(100)
-
-    expect(editor.fieldValue('Columns')).toBe('2')
-    expect(editor.isButtonDisabled('Apply')).toBe(true)
-  })
-
-  it('TESS-122: reverts a saved size when the group is renamed before it is loaded again', async () => {
+  it('keeps a typed size when the group is renamed', async () => {
     const { api, editor } = await openGroup()
-    api.when('GET /api/projects/1/map-groups', { delay: 500 })
     await editor.typeInto('Columns', '3')
+    await rename(editor, 'Kingdom')
+    await editor.wait(100)
+    expect(editor.fieldValue('Columns')).toBe('3')
+
     await editor.clickButton('Apply')
     await editor.wait(100)
-    expect(api.data.mapGroups[0].minCols).toBe(3)
+    expect(api.data.mapGroups[0]).toMatchObject({ name: 'Kingdom', minCols: 3 })
+  })
 
+  it('keeps a typed name when a size is saved', async () => {
+    const { api, editor } = await openGroup()
     await editor.clickIcon('EditIcon')
     await editor.typeInto('Rename', 'Kingdom')
+    await editor.typeInto('Columns', '3')
+    await editor.pressKeyIn('Columns', 'Enter')
+    await editor.wait(100)
+    expect(editor.fieldValue('Rename')).toBe('Kingdom')
+
     await editor.pressKeyIn('Rename', 'Enter')
-    await editor.wait(2000)
-    expect(api.data.mapGroups[0]).toMatchObject({ name: 'Kingdom', minCols: 2 })
+    await editor.wait(100)
+    expect(api.data.mapGroups[0]).toMatchObject({ name: 'Kingdom', minCols: 3 })
+  })
+
+  describe.each([
+    ['the list is still loading', 'GET /api/projects/1/map-groups', 100],
+    ['the first request is still running', UPDATE_GROUP, 0],
+  ])('changing name and size while %s', (_name, slowRoute, pause) => {
+    it.each(['size', 'name'])('keeps both when the %s is saved first', async (first) => {
+      const { api, editor } = await openGroup()
+      api.when(slowRoute, { delay: 500 })
+      const steps = [() => resize(editor, '3'), () => rename(editor, 'Kingdom')]
+      for (const step of first === 'size' ? steps : steps.toReversed()) {
+        await step()
+        await editor.wait(pause)
+      }
+      await editor.wait(3000)
+
+      expect(api.requests(UPDATE_GROUP)).toHaveLength(2)
+      expect(api.data.mapGroups[0]).toMatchObject({ name: 'Kingdom', minCols: 3 })
+      expect(editor.tree()[0]).toBe('Kingdom 0')
+      expect(editor.fieldValue('Columns')).toBe('3')
+      expect(editor.isButtonDisabled('Apply')).toBe(true)
+    })
+  })
+
+  it('does not send a failed size together with a new name', async () => {
+    const { api, editor } = await openGroup()
+    api.when(UPDATE_GROUP, { status: 500 })
+    await resize(editor, '3')
+    await editor.wait(100)
+    api.when(UPDATE_GROUP, {})
+    await rename(editor, 'Kingdom')
+    await editor.wait(100)
+
+    expect(api.requests(UPDATE_GROUP).at(-1)).toEqual({ ...GROUP, name: 'Kingdom' })
+    expect(editor.fieldValue('Columns')).toBe('3')
+    expect(editor.isButtonDisabled('Apply')).toBe(false)
   })
 })
 
@@ -523,3 +558,14 @@ describe('thumbnails', () => {
 })
 
 type Editor = Awaited<ReturnType<typeof renderEditor>>['editor']
+
+async function rename(editor: Editor, name: string) {
+  await editor.clickIcon('EditIcon')
+  await editor.typeInto('Rename', name)
+  await editor.pressKeyIn('Rename', 'Enter')
+}
+
+async function resize(editor: Editor, columns: string) {
+  await editor.typeInto('Columns', columns)
+  await editor.pressKeyIn('Columns', 'Enter')
+}

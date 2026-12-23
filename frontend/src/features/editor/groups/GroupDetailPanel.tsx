@@ -7,13 +7,14 @@ import CloseIcon from '@mui/icons-material/Close'
 import MapIcon from '@mui/icons-material/Map'
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlined'
 import { GroupTypeIcon } from '../components/GroupTypeIcon'
-import { gridSizeOf, placeableMaps, placedMapsOf, toMapGroupRequest, unplacedMapsOf } from '../model/mapGroups'
+import { gridSizeOf, placeableMaps, placedMapsOf, unplacedMapsOf } from '../model/mapGroups'
 import type { GameMap, MapGroup } from '../model/types'
-import { useAssignMapToGroupMutation, useDeleteMapGroupMutation, useUpdateMapGroupMutation } from '../api/editorApi'
+import { useAssignMapToGroupMutation, useDeleteMapGroupMutation } from '../api/editorApi'
 import { useAppDispatch } from '../../../app/hooks'
 import { useDialogAction } from '../hooks/useDialogAction'
 import { setActiveGroupId } from '../model/editorSlice'
 import { DeleteGroupDialog } from './DeleteGroupDialog'
+import { useMapGroupChanges } from './useMapGroupChanges'
 
 type GroupDetailPanelProps = {
   group: MapGroup
@@ -24,28 +25,23 @@ type GroupDetailPanelProps = {
   onCellDeselect: () => void
 }
 
-export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenMap, onCellDeselect }: GroupDetailPanelProps) {
+export function GroupDetailPanel({ group: loadedGroup, projectId, maps, selectedCell, onOpenMap, onCellDeselect }: GroupDetailPanelProps) {
   const dispatch = useAppDispatch()
-  const [editingName, setEditingName] = useState(false)
-  const [nameValue, setNameValue] = useState(group.name)
-  const [colsValue, setColsValue] = useState(String(gridSizeOf(group).cols))
-  const [rowsValue, setRowsValue] = useState(String(gridSizeOf(group).rows))
-  const [gridDirty, setGridDirty] = useState(false)
+  const { savedGroup: group, save } = useMapGroupChanges(loadedGroup, projectId)
+  const gridSize = gridSizeOf(group)
+  // Typed values that are not saved yet. Null shows the saved value.
+  const [nameDraft, setNameDraft] = useState<string | null>(null)
+  const [colsDraft, setColsDraft] = useState<string | null>(null)
+  const [rowsDraft, setRowsDraft] = useState<string | null>(null)
+  const [isRenaming, setIsRenaming] = useState(false)
+  const [isResizing, setIsResizing] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const editingName = nameDraft !== null
+  const gridDirty = colsDraft !== null || rowsDraft !== null
   const nameInputRef = useRef<HTMLInputElement>(null)
 
-  const [renameGroup, { isLoading: isRenaming }] = useUpdateMapGroupMutation()
-  const [resizeGroup, { isLoading: isResizing }] = useUpdateMapGroupMutation()
   const [deleteMapGroup, { isLoading: isDeleting }] = useDeleteMapGroupMutation()
   const [assignMapToGroup] = useAssignMapToGroupMutation()
-
-  useEffect(() => {
-    setNameValue(group.name)
-    setColsValue(String(gridSizeOf(group).cols))
-    setRowsValue(String(gridSizeOf(group).rows))
-    setGridDirty(false)
-    setEditingName(false)
-  }, [group])
 
   useEffect(() => {
     if (editingName) nameInputRef.current?.focus()
@@ -67,42 +63,35 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
 
   const groupIcon = <GroupTypeIcon type={group.type} size={14} />
 
-  const cancelRename = () => {
-    setEditingName(false)
-    setNameValue(group.name)
-  }
-
   const saveName = async () => {
-    if (isRenaming) return
-    const trimmed = nameValue.trim()
-    if (!trimmed || trimmed === group.name) {
-      cancelRename()
+    if (isRenaming || nameDraft === null) return
+    const name = nameDraft.trim()
+    if (!name || name === group.name) {
+      setNameDraft(null)
       return
     }
+    setIsRenaming(true)
     await renameAction.run(async () => {
-      await renameGroup({
-        groupId: group.id,
-        projectId,
-        body: toMapGroupRequest(group, { name: trimmed }),
-      }).unwrap()
-      setEditingName(false)
+      await save({ name })
+      setNameDraft(null)
     })
+    setIsRenaming(false)
   }
 
   const saveGridSize = async () => {
-    const current = gridSizeOf(group)
-    const cols = Math.max(1, Math.min(64, parseInt(colsValue) || current.cols))
-    const rows = Math.max(1, Math.min(64, parseInt(rowsValue) || current.rows))
-    setColsValue(String(cols))
-    setRowsValue(String(rows))
+    if (isResizing || !gridDirty) return
+    const minCols = Math.max(1, Math.min(64, parseInt(colsDraft ?? '') || gridSize.cols))
+    const minRows = Math.max(1, Math.min(64, parseInt(rowsDraft ?? '') || gridSize.rows))
+    setColsDraft(String(minCols))
+    setRowsDraft(String(minRows))
+    setIsResizing(true)
     await resizeAction.run(async () => {
-      await resizeGroup({
-        groupId: group.id,
-        projectId,
-        body: toMapGroupRequest(group, { minCols: cols, minRows: rows }),
-      }).unwrap()
-      setGridDirty(false)
+      await save({ minCols, minRows })
+      // Keep what was typed in the meantime.
+      setColsDraft((draft) => (draft === String(minCols) ? null : draft))
+      setRowsDraft((draft) => (draft === String(minRows) ? null : draft))
     })
+    setIsResizing(false)
   }
 
   const handleAssignMap = async (mapId: number) => {
@@ -153,11 +142,11 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
             {groupIcon}
             <TextField
               inputRef={nameInputRef}
-              value={nameValue}
-              onChange={(e) => setNameValue(e.target.value)}
+              value={nameDraft}
+              onChange={(e) => setNameDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void saveName()
-                if (e.key === 'Escape') cancelRename()
+                if (e.key === 'Escape') setNameDraft(null)
               }}
               onBlur={() => void saveName()}
               size="small"
@@ -168,7 +157,7 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
             <IconButton size="small" onMouseDown={(e) => e.preventDefault()} onClick={() => void saveName()}>
               <CheckIcon sx={{ fontSize: 14 }} />
             </IconButton>
-            <IconButton size="small" onMouseDown={(e) => e.preventDefault()} onClick={cancelRename}>
+            <IconButton size="small" onMouseDown={(e) => e.preventDefault()} onClick={() => setNameDraft(null)}>
               <CloseIcon sx={{ fontSize: 14 }} />
             </IconButton>
           </Box>
@@ -178,7 +167,7 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
             <Typography sx={{ fontSize: 14, fontWeight: 600, color: tok.text.primary, flex: 1 }} noWrap>
               {group.name}
             </Typography>
-            <IconButton size="small" onClick={() => setEditingName(true)} sx={{ opacity: 0.5, '&:hover': { opacity: 1 } }}>
+            <IconButton size="small" onClick={() => setNameDraft(group.name)} sx={{ opacity: 0.5, '&:hover': { opacity: 1 } }}>
               <EditIcon sx={{ fontSize: 13 }} />
             </IconButton>
           </Box>
@@ -278,8 +267,8 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
           <Box sx={{ flex: 1 }}>
             <Typography sx={{ fontSize: 10, color: tok.text.muted, mb: 0.25 }}>Columns</Typography>
             <TextField
-              value={colsValue}
-              onChange={(e) => { setColsValue(e.target.value); setGridDirty(true) }}
+              value={colsDraft ?? String(gridSize.cols)}
+              onChange={(e) => setColsDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') void saveGridSize() }}
               size="small"
               type="number"
@@ -291,8 +280,8 @@ export function GroupDetailPanel({ group, projectId, maps, selectedCell, onOpenM
           <Box sx={{ flex: 1 }}>
             <Typography sx={{ fontSize: 10, color: tok.text.muted, mb: 0.25 }}>Rows</Typography>
             <TextField
-              value={rowsValue}
-              onChange={(e) => { setRowsValue(e.target.value); setGridDirty(true) }}
+              value={rowsDraft ?? String(gridSize.rows)}
+              onChange={(e) => setRowsDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') void saveGridSize() }}
               size="small"
               type="number"
