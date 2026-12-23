@@ -3,6 +3,7 @@ export class InputHandler {
   private readonly justPressed = new Set<string>()
   private readonly handleKeyDown: (e: KeyboardEvent) => void
   private readonly handleKeyUp: (e: KeyboardEvent) => void
+  private readonly handleBlur: () => void
 
   constructor() {
     this.handleKeyDown = (e) => {
@@ -21,8 +22,14 @@ export class InputHandler {
     this.handleKeyUp = (e) => {
       this.held.delete(e.key.toLowerCase())
     }
+    // The keyup event of a key that is released in another window never arrives here.
+    this.handleBlur = () => {
+      this.held.clear()
+      this.justPressed.clear()
+    }
     window.addEventListener('keydown', this.handleKeyDown)
     window.addEventListener('keyup', this.handleKeyUp)
+    window.addEventListener('blur', this.handleBlur)
   }
 
   isDown(key: 'w' | 'a' | 's' | 'd'): boolean {
@@ -44,5 +51,6 @@ export class InputHandler {
   destroy(): void {
     window.removeEventListener('keydown', this.handleKeyDown)
     window.removeEventListener('keyup', this.handleKeyUp)
+    window.removeEventListener('blur', this.handleBlur)
   }
 }
