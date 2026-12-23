@@ -377,30 +377,44 @@ public class TilesetService {
         BufferedImage targetImage = tilesetImageStorage.read(targetTileset.getImageUrl());
         Map<String, Object> targetTileMap = new LinkedHashMap<>(targetTileset.getTileMap() == null ? Map.of() : targetTileset.getTileMap());
         int targetColumns = Math.max(1, targetTileset.getComposedWidth() / targetTileset.getTileWidth());
-        int[] targetSlot = reserveSlots(targetTileMap, targetColumns, 1).get(0);
-        int requiredHeight = (targetSlot[1] + 1) * targetTileset.getTileHeight();
+        int sourceColumns = Math.max(1, sourceTileset.getComposedWidth() / sourceTileset.getTileWidth());
+        List<int[]> sourceSlots = new ArrayList<>(animationFrameSlots(sourceMeta, sourceCol, sourceRow, sourceColumns));
+        // Older moves kept the slots of the previous tileset, so only the slot of the tile itself is reliable.
+        if (!sourceSlots.isEmpty()) sourceSlots.removeFirst();
+        sourceSlots.addFirst(new int[] { sourceCol, sourceRow });
+        List<int[]> targetSlots = reserveSlots(targetTileMap, targetColumns, sourceSlots.size());
+        int requiredRows = targetSlots.stream().mapToInt(slot -> slot[1] + 1).max().orElse(1);
+        int requiredHeight = requiredRows * targetTileset.getTileHeight();
         if (requiredHeight > targetImage.getHeight()) {
             targetImage = tilesetImageStorage.grow(targetImage, targetTileset.getComposedWidth(), requiredHeight);
         }
 
-        copyRegion(
-                sourceImage,
-                targetImage,
-                sourceCol * sourceTileset.getTileWidth(),
-                sourceRow * sourceTileset.getTileHeight(),
-                sourceTileset.getTileWidth(),
-                sourceTileset.getTileHeight(),
-                targetSlot[0] * targetTileset.getTileWidth(),
-                targetSlot[1] * targetTileset.getTileHeight(),
-                targetTileset.getTileWidth(),
-                targetTileset.getTileHeight(),
-                List.of(),
-                List.of()
-        );
-
-        String targetSlotKey = targetSlot[0] + "," + targetSlot[1];
-        sourceMeta.put("sourceRef", "moved/" + sourceTilesetId + "/" + sourceSlot);
-        targetTileMap.put(targetSlotKey, sourceMeta);
+        for (int frame = 0; frame < sourceSlots.size(); frame += 1) {
+            int[] from = sourceSlots.get(frame);
+            int[] to = targetSlots.get(frame);
+            copyRegion(
+                    sourceImage,
+                    targetImage,
+                    from[0] * sourceTileset.getTileWidth(),
+                    from[1] * sourceTileset.getTileHeight(),
+                    sourceTileset.getTileWidth(),
+                    sourceTileset.getTileHeight(),
+                    to[0] * targetTileset.getTileWidth(),
+                    to[1] * targetTileset.getTileHeight(),
+                    targetTileset.getTileWidth(),
+                    targetTileset.getTileHeight(),
+                    List.of(),
+                    List.of()
+            );
+            Map<String, Object> meta = frame == 0 ? sourceMeta : new LinkedHashMap<>(Map.of("animated", false));
+            meta.put("sourceRef", "moved/" + sourceTilesetId + "/" + sourceSlot + "/" + frame);
+            targetTileMap.put(to[0] + "," + to[1], meta);
+        }
+        if (sourceSlots.size() > 1) {
+            sourceMeta.put("frameCount", targetSlots.size());
+            sourceMeta.put("frameSlots", targetSlots.stream().map(slot -> Map.of("col", slot[0], "row", slot[1])).toList());
+        }
+        String targetSlotKey = targetSlots.get(0)[0] + "," + targetSlots.get(0)[1];
         targetTileset.setTileMap(targetTileMap);
         targetTileset.setComposedHeight(Math.max(targetTileset.getComposedHeight(), targetImage.getHeight()));
         targetTileset.setRows(Math.max(1, targetImage.getHeight() / targetTileset.getTileHeight()));
@@ -411,13 +425,12 @@ public class TilesetService {
                 : group).toList()));
 
         if (!Boolean.TRUE.equals(request.duplicate())) {
-            clearTilePixels(sourceImage, sourceTileset, sourceCol, sourceRow);
-            sourceTileMap.remove(sourceSlot);
+            List<String> freed = clearSlots(sourceImage, sourceTileset, sourceTileMap, sourceCol, sourceRow);
             sourceTileset.setTileMap(sourceTileMap);
             replaceImage(sourceTileset, sourceImage);
             List<Map<String, Object>> sourceGroups = new ArrayList<>(sourceTileset.getEditorGroups() == null ? List.of() : sourceTileset.getEditorGroups());
             sourceTileset.setEditorGroups(sourceGroups.stream().map(group -> sourceGroupId.equals(String.valueOf(group.get("id")))
-                    ? removeSlotsFromGroup(group, List.of(sourceSlot))
+                    ? removeSlotsFromGroup(group, freed)
                     : group).toList());
             tilesetRepository.save(sourceTileset);
         }

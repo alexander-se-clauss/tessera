@@ -289,19 +289,91 @@ class TilesetServiceTest {
         assertThat(service.removeTileFromTilesetGroup(1L, "missing", 0, 0, "owner").tileMap()).isEmpty();
     }
 
-    @Test // TESS-137
-    void moveTransfersOnlyBaseFrame() {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void movesAndDuplicatesAllFrames(boolean duplicate) {
+        createWithSplitAnimation();
+        var before = service.getTileset(1L, "owner");
         create();
-        create();
-        service.assignTileToTilesetGroup(1L, "objects", "owner", png, animation());
-        var target = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(2L, "objects", false));
-        var source = service.getTileset(1L, "owner");
-        assertThat(source.tileMap()).containsOnlyKeys("1,0");
-        assertThat(source.groups().getFirst()).containsEntry("tiles", List.of());
-        assertThat(target.tileMap()).containsOnlyKeys("0,0");
+        service.addTiles(2L, "owner", png, List.of(red, red, red));
+        service.removeTile(2L, 0, 0, "owner");
+
+        service.moveTileToTilesetGroup(1L, "objects", 1, 0, "owner", new MoveTileRequest(2L, "objects", duplicate));
+
+        var target = service.getTileset(2L, "owner");
+        assertThat(target.tileMap()).containsOnlyKeys("0,0", "1,0", "2,0", "3,0");
+        assertThat(row(target)).containsExactly(RED, RED, RED, BLUE);
         assertThat(target.groups().getFirst()).containsEntry("tiles", List.of("0,0"));
-        assertThat(pixels(target.imageUrl()).getRGB(0, 0)).isEqualTo(RED);
-        assertThat(pixels(source.imageUrl()).getRGB(16, 0)).isEqualTo(BLUE);
+        assertThat(metadata(target, "0,0"))
+                .containsEntry("animated", true)
+                .containsEntry("frameCount", 2)
+                .containsEntry("frameDuration", 100)
+                .containsEntry("frameSlots", List.of(Map.of("col", 0, "row", 0), Map.of("col", 3, "row", 0)));
+        assertThat(metadata(target, "3,0")).containsEntry("animated", false).doesNotContainKey("frameSlots");
+
+        var source = service.getTileset(1L, "owner");
+        if (duplicate) {
+            assertThat(source).isEqualTo(before);
+        } else {
+            assertThat(source.tileMap()).containsOnlyKeys("0,0", "2,0");
+            assertThat(row(source)).containsExactly(RED, 0, BLUE, 0);
+            assertThat(source.groups().getFirst()).containsEntry("tiles", List.of());
+        }
+
+        // The moved frames belong together, so removing the tile frees all of them.
+        assertThat(service.removeTile(2L, 0, 0, "owner").tileMap()).containsOnlyKeys("1,0", "2,0");
+    }
+
+    @Test
+    void movingKeepsATileThatReusedAFrameSlot() {
+        createWithSplitAnimation();
+        service.removeTile(1L, 3, 0, "owner");
+        service.addTiles(1L, "owner", png, List.of(red));
+        create();
+        service.moveTileToTilesetGroup(1L, "objects", 1, 0, "owner", new MoveTileRequest(2L, "objects", false));
+
+        var source = service.getTileset(1L, "owner");
+        assertThat(source.tileMap()).containsOnlyKeys("0,0", "2,0", "3,0");
+        assertThat(row(source)).containsExactly(RED, 0, BLUE, RED);
+    }
+
+    @Test
+    void movesLegacyContiguousFramesAndGrowsTheTarget() {
+        create();
+        service.addTiles(1L, "owner", png, List.of(red, region(1)));
+        access.requireOwnedTileset(1L, "owner").setTileMap(Map.of(
+                "0,0", Map.of("animated", true, "frameCount", 2, "frameDuration", 80), "1,0", Map.of()));
+        create();
+        service.addTiles(2L, "owner", png, java.util.Collections.nCopies(15, red));
+
+        var target = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(2L, "objects", false));
+        assertThat(target.rows()).isEqualTo(2);
+        assertThat(metadata(target, "15,0"))
+                .containsEntry("frameDuration", 80)
+                .containsEntry("frameSlots", List.of(Map.of("col", 15, "row", 0), Map.of("col", 0, "row", 1)));
+        assertThat(pixels(target.imageUrl()).getRGB(15 * 16, 0)).isEqualTo(RED);
+        assertThat(pixels(target.imageUrl()).getRGB(0, 16)).isEqualTo(BLUE);
+        assertThat(service.getTileset(1L, "owner").tileMap()).isEmpty();
+    }
+
+    @Test
+    void keepsTheFirstFrameOfAnimationsThatOlderVersionsMoved() {
+        create();
+        service.addTiles(1L, "owner", png, List.of(region(1), red, red));
+        access.requireOwnedTileset(1L, "owner").setTileMap(Map.of(
+                "0,0", Map.of("animated", true, "frameCount", 2, "sourceRef", "moved/9/1,0",
+                        "frameSlots", List.of(Map.of("col", 1, "row", 0), Map.of("col", 2, "row", 0))),
+                "1,0", Map.of("sourceRef", "upload/a/0"), "2,0", Map.of("sourceRef", "upload/b/0")));
+        create();
+
+        var target = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(2L, "objects", false));
+        assertThat(pixels(target.imageUrl()).getRGB(0, 0)).isEqualTo(BLUE);
+        assertThat(service.getTileset(1L, "owner").tileMap()).containsOnlyKeys("1,0", "2,0");
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> metadata(TilesetResponse sheet, String slot) {
+        return (Map<String, Object>) sheet.tileMap().get(slot);
     }
 
     @Test
