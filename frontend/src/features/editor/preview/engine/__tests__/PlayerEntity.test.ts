@@ -130,9 +130,10 @@ describe('standing', () => {
     expect(play('down', false, 0)).toEqual(['walk_down 1'])
   })
 
-  it.each(['Walk Down', 'down_walk'])('TESS-178: keeps walking with the state name "%s"', (name) => {
+  it.each(['walk_down', 'Walk Down', 'walk-down', 'down_walk'])('shows the first frame of a walk state named "%s"', (name) => {
     const { play } = createPlayer([state(name)])
-    expect(play('down', false)).toEqual([`${name} 1`, `${name} 2`, `${name} 1`])
+    expect(play('down', true, 1)).toEqual([`${name} 1`, `${name} 2`])
+    expect(play('down', false)).toEqual(Array(3).fill(`${name} 1`))
   })
 
   it('uses a state with the tag "idle", then the first state, when no state is named "idle"', () => {
@@ -158,6 +159,12 @@ describe('mirroring', () => {
     expect(play(direction, true)).toEqual([`walk_${source} 1 mirrored`, `walk_${source} 2 mirrored`, `walk_${source} 1 mirrored`])
     expect(play(direction, false, 1)).toEqual([`idle_${source} 1 mirrored`, `idle_${source} 2 mirrored`])
     expect(play(source, true, 0)).toEqual([`walk_${source} 1`])
+  })
+
+  it.each(['walk_left', 'Walk Left', 'walk-left', 'left_walk'])('shows the first mirrored frame while standing: "%s"', (name) => {
+    const { play } = createPlayer([state(name)], LEFT_TO_RIGHT)
+    expect(play('right', true, 1)).toEqual([`${name} 1 mirrored`, `${name} 2 mirrored`])
+    expect(play('right', false)).toEqual(Array(3).fill(`${name} 1 mirrored`))
   })
 
   it('prefers the animation of the direction itself', () => {
