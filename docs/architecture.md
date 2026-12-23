@@ -266,7 +266,7 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 
 ### Start and data from the editor
 
-`usePreviewLauncher` starts the preview when there is an entry point, a player configuration with a sprite and at least one environment tileset. The spawn point of the open map has priority over the project entry point.
+`usePreviewLauncher` starts the preview when there is an entry point, a player configuration with a sprite and at least one environment tileset. The spawn point of the open map ("Test from here") has priority over the project entry point until it is cleared in the context menu of the map.
 
 `GameOverlay` then prepares the data and creates the `GameEngine`:
 

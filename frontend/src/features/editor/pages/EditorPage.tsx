@@ -280,7 +280,9 @@ export function EditorPage() {
         <MapContextMenu
           menu={painter.contextMenu}
           onClose={painter.handleCloseContextMenu}
+          hasTemporaryEntryPoint={preview.mapTemporaryEntryPoint !== null}
           onSetTemporaryEntryPoint={painter.handleSetTemporaryEntryPoint}
+          onClearTemporaryEntryPoint={painter.handleClearTemporaryEntryPoint}
           onEraseCell={painter.handleEraseCell}
         />
       ) : null}

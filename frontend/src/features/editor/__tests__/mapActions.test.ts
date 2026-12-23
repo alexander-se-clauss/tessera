@@ -51,6 +51,34 @@ describe('context menu', () => {
     expect(api.storedMap(VILLAGE_ID).spawnPoint).toEqual({ x: 3, y: 2 })
   })
 
+  it('TESS-74: clears the test position from any cell, also after the map is opened again', async () => {
+    const { api, editor } = await renderEditor()
+    await editor.rightClick([3, 2])
+    expect(editor.hasText('Clear test position')).toBe(false)
+    await editor.clickMenuItem('Test from here')
+    await editor.clickText('Forest')
+    await editor.wait(500)
+    await editor.rightClick([0, 0])
+    expect(editor.hasText('Clear test position')).toBe(false)
+    await editor.clickMenuItem('Erase tile')
+
+    await editor.clickText('Village')
+    await editor.wait(500)
+    expect(editor.cellText([3, 2])).toBe('T')
+    await editor.rightClick([0, 0])
+    await editor.clickMenuItem('Clear test position')
+    expect(editor.hasText('Clear test position')).toBe(false)
+    expect(editor.cellText([3, 2])).toBe('')
+    expect(editor.cellText([1, 1])).toBe('S')
+    expect(api.storedMap(VILLAGE_ID).spawnPoint).toBeNull()
+
+    await editor.clickText('Forest')
+    await editor.wait(500)
+    await editor.clickText('Village')
+    await editor.wait(500)
+    expect(editor.cellText([3, 2])).toBe('')
+  })
+
   it('TESS-53: keeps the opened map when a save of the previous one finishes later', async () => {
     const { api, editor } = await renderEditor()
     api.when('PUT /api/maps/1', { delay: 500 })
