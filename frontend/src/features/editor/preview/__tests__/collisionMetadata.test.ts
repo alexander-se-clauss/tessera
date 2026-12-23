@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { makeComposedTileset, makeObjectType, makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
+import { resolveObjectTypeSolidity } from '../../model/objectSolidity'
 import type { TileGroup } from '../../model/types'
-import { buildTileHitboxMap, resolveObjectTypeSolidity } from '../collisionMetadata'
+import { buildTileHitboxMap } from '../collisionMetadata'
 
 const box = { offsetX: 1, offsetY: 3, width: 4, height: 6 }
 const fullTile = { offsetX: 0, offsetY: 0, width: 10, height: 8 }

@@ -310,7 +310,7 @@ Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `E
 | `InputHandler` | Keyboard state |
 | `Camera` | Follows the player within the map borders |
 | `CollisionMap` | Hitboxes from tiles and the collision layer |
-| `ObjectCollisionMap` | Cells blocked by solid objects, rebuilt when objects change |
+| `ObjectCollisionMap` | Cells blocked by solid objects, rebuilt when objects change. The Collision tab uses the same rules from `editor:model/objectSolidity.ts` |
 | `planBlockSlide` | Decides where a pushed block slides to and how long it takes |
 | `TileRenderer`, `AnimatedTileTracker` | Draw tile layers and select animation frames |
 | `HudRenderer`, `MenuRenderer` | HUD and pause menu |
