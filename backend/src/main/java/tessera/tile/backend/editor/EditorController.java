@@ -32,21 +32,17 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import tessera.tile.backend.security.JwtService;
 
 @RestController
 @RequestMapping("/api")
@@ -60,22 +56,19 @@ public class EditorController {
     private final MapGroupService mapGroupService;
     private final EditorService editorService;
     private final AssetImportService assetImportService;
-    private final JwtService jwtService;
 
     public EditorController(
             ProjectService projectService,
             MapService mapService,
             MapGroupService mapGroupService,
             EditorService editorService,
-            AssetImportService assetImportService,
-            JwtService jwtService
+            AssetImportService assetImportService
     ) {
         this.projectService = projectService;
         this.mapService = mapService;
         this.mapGroupService = mapGroupService;
         this.editorService = editorService;
         this.assetImportService = assetImportService;
-        this.jwtService = jwtService;
     }
 
     // ── Projects ─────────────────────────────────────────────────────────────
@@ -375,39 +368,17 @@ public class EditorController {
     @GetMapping("/asset-imports/{importId}")
     public EditorDtos.AssetImportResponse getAssetImport(
             @PathVariable Long importId,
-            Principal principal,
-            @RequestHeader(value = "Authorization", required = false) String authorization
+            Principal principal
     ) {
-        return assetImportService.getImport(importId, resolveUsername(principal, authorization, null));
+        return assetImportService.getImport(importId, principal.getName());
     }
 
     @PostMapping("/asset-imports/{importId}/save-as-tileset")
     public TilesetResponse saveAssetImportAsTileset(
             @PathVariable Long importId,
             Principal principal,
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @Valid @RequestBody SaveTilesetRequest request
     ) {
-        return assetImportService.saveImportAsTileset(importId, resolveUsername(principal, authorization, null), request);
-    }
-
-    private String resolveUsername(Principal principal, String authorization, String accessToken) {
-        if (principal != null && principal.getName() != null && !principal.getName().isBlank()) {
-            return principal.getName();
-        }
-        if (authorization != null && authorization.startsWith("Bearer ")) {
-            try {
-                return jwtService.decode(authorization.substring("Bearer ".length()).trim()).getSubject();
-            } catch (JwtException ignored) {
-            }
-        }
-        if (accessToken == null || accessToken.isBlank()) {
-            throw new AccessDeniedException("Unauthorized.");
-        }
-        try {
-            return jwtService.decode(accessToken.trim()).getSubject();
-        } catch (JwtException exception) {
-            throw new AccessDeniedException("Unauthorized.");
-        }
+        return assetImportService.saveImportAsTileset(importId, principal.getName(), request);
     }
 }
