@@ -280,6 +280,11 @@ describe('editing a sprite', () => {
 })
 
 describe('states', () => {
+  it('explains when the idle animation is used', async () => {
+    const { editor } = await openEdit()
+    expect(editor.hasText('"idle" plays while the player stands. A state named "idle_left" replaces it when the player looks left. Other directions work the same way.')).toBe(true)
+  })
+
   it('adds one state per direction and activates the first one', async () => {
     const { editor, dialog } = await openEdit()
     await editor.clickButton('Add state')
