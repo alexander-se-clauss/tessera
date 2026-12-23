@@ -4,12 +4,12 @@ import CloseIcon from '@mui/icons-material/Close'
 import {
   Box,
   Button,
-  List,
   ListItemButton,
   IconButton,
   TextField,
   Typography,
 } from '@mui/material'
+import { ProjectList } from '../components/ProjectList'
 import { AppDialog } from '../components/AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../components/dialogButtonStyles'
 import { useMemo, useState } from 'react'
@@ -239,24 +239,13 @@ export function ProjectsStartPage() {
         actions={<Button onClick={() => setLoadProjectDialogOpen(false)} sx={dialogCancelButtonSx}>Close</Button>}
         contentSx={{ overflowY: 'auto' }}
       >
-        {projects.length === 0 ? (
-          <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>No projects available yet.</Typography>
-        ) : (
-          <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {projects.map((project) => (
-              <ListItemButton
-                key={project.id}
-                sx={{ px: 1.5, py: 1.25, borderRadius: 1.5, border: '1px solid', borderColor: 'divider', alignItems: 'flex-start' }}
-                onClick={() => { setLoadProjectDialogOpen(false); activateProject(project) }}
-              >
-                <Box sx={{ minWidth: 0, width: '100%' }}>
-                  <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.primary' }}>{project.name}</Typography>
-                  <Typography sx={{ mt: 0.25, fontSize: 12, color: 'text.secondary' }}>{project.description || 'No description'}</Typography>
-                </Box>
-              </ListItemButton>
-            ))}
-          </List>
-        )}
+        <ProjectList
+          projects={projects}
+          onSelect={(project) => {
+            setLoadProjectDialogOpen(false)
+            activateProject(project)
+          }}
+        />
       </AppDialog>
     </Box>
   )
