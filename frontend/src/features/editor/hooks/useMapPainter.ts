@@ -21,7 +21,6 @@ import {
   useCreateObjectTypeMutation,
   useDeleteEventMutation,
   useUpdateEventMutation,
-  useUpdateMapMutation,
 } from '../api/editorApi'
 
 function layerTypeForTab(tab: EditorTab) {
@@ -93,6 +92,8 @@ function composedTileDefaultSolid(tileset: Tileset | undefined, tileIndex: numbe
 export type UseMapPainterParams = {
   draftMap: GameMap | null
   onUpdateDraftMap: React.Dispatch<React.SetStateAction<GameMap | null>>
+  /** Saves the map at once and replaces the draft with the response. */
+  saveMap: (map: GameMap) => Promise<void>
   events: MapEvent[]
   serverObjectTypes: ObjectType[]
   environmentTilesets: Tileset[]
@@ -102,6 +103,7 @@ export type UseMapPainterParams = {
 export function useMapPainter({
   draftMap,
   onUpdateDraftMap: setDraftMap,
+  saveMap,
   events,
   serverObjectTypes,
   environmentTilesets,
@@ -126,10 +128,8 @@ export function useMapPainter({
   const eraseAreaRef = useRef<SelectedArea | null>(null)
   const draftMapRef = useRef(draftMap)
   const activeTabRef = useRef(activeTab)
-  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const isPaintDraggingRef = useRef(false)
 
-  const [updateMap] = useUpdateMapMutation()
   const [createObjectType] = useCreateObjectTypeMutation()
   const [createEvent] = useCreateEventMutation()
   const [updateEvent] = useUpdateEventMutation()
@@ -149,41 +149,6 @@ export function useMapPainter({
     draftMapRef.current = draftMap
     activeTabRef.current = activeTab
   }, [activeTab, draftMap, drawMode])
-
-  const persistMapDraft = (map: GameMap) => updateMap({
-    mapId: map.id,
-    body: {
-      name: map.name,
-      width: map.width,
-      height: map.height,
-      tileWidth: map.tileWidth,
-      tileHeight: map.tileHeight,
-      layers: map.layers,
-      objects: map.objects ?? [],
-      spawnPoint: map.spawnPoint ?? null,
-    },
-  })
-
-  useEffect(() => {
-    if (!draftMap) return
-    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current)
-    autoSaveTimerRef.current = setTimeout(() => {
-      void persistMapDraft(draftMap)
-    }, 800)
-    return () => {
-      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current)
-    }
-  }, [draftMap, updateMap]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Flush pending auto-save immediately on unmount
-  useEffect(() => {
-    return () => {
-      if (autoSaveTimerRef.current !== null && draftMapRef.current) {
-        clearTimeout(autoSaveTimerRef.current)
-        void persistMapDraft(draftMapRef.current)
-      }
-    }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const resetSelectedArea = () => {
     setSelectedArea(null)
@@ -581,31 +546,12 @@ export function useMapPainter({
     setIsAreaDragging(false)
   }
 
-  const handleSaveMap = async () => {
-    if (!draftMap) return
-    try {
-      const saved = await persistMapDraft(draftMap).unwrap()
-      setDraftMap(saved)
-    } catch {
-      // Preserve the current editor state on failure. Feedback is tracked in TESS-29.
-    }
-  }
-
-  const handleSelectMap = (mapId: number) => {
-    void mapId // consumed by caller which also dispatches setActiveMapId
-    if (autoSaveTimerRef.current) {
-      clearTimeout(autoSaveTimerRef.current)
-      autoSaveTimerRef.current = null
-    }
-    if (draftMap) void persistMapDraft(draftMap).unwrap().catch(() => {})
-  }
-
   const handleSetTemporaryEntryPoint = (x: number, y: number) => {
     if (!activeMapId || !draftMap) return
     dispatch(setTemporaryEntryPoint({ mapId: activeMapId, x, y }))
     const nextMap = { ...draftMap, spawnPoint: { x, y } }
     setDraftMap(nextMap)
-    void persistMapDraft(nextMap).unwrap().then((saved) => { setDraftMap(saved) }).catch(() => {})
+    void saveMap(nextMap).catch(() => {})
   }
 
   const handleEraseCell = (x: number, y: number) => {
@@ -681,8 +627,6 @@ export function useMapPainter({
     handleCellContextMenu,
     handleCloseContextMenu,
     handleSetTemporaryEntryPoint,
-    handleSaveMap,
-    handleSelectMap,
     handleUpdateObject,
     handleUpdateEventProperties,
     handleDeleteEvent,

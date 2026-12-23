@@ -31,7 +31,7 @@ type RenderEditorOptions = {
 }
 
 // Same reducers and middleware as `app/store.ts`, which only exports a shared instance.
-function createTestStore() {
+export function createTestStore() {
   return configureStore({
     reducer: {
       auth: authReducer,
