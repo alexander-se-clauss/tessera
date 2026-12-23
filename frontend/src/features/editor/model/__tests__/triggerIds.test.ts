@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { makeEvent, makeObject } from '../../__tests__/harness/fixtures'
-import { firedTriggerIds } from '../triggerIds'
+import { firedTriggerIds, unusedTriggerId } from '../triggerIds'
 
 const object = (properties: Record<string, unknown>) => {
   const base = makeObject('a', '100', 0, 0)
@@ -32,4 +32,18 @@ it.each([
 it('returns every ID once, objects first', () => {
   const trigger = (triggerId: string) => ({ interaction: { type: 'trigger', triggerId } })
   expect(firedTriggerIds([object(trigger('b')), object(trigger('a'))], [event(trigger('a')), event(trigger('c'))])).toEqual(['b', 'a', 'c'])
+})
+
+const emitter = (triggerId: string) => object({ emitter: { triggerId, condition: 'on_touched' } })
+
+it.each([
+  ['an empty map', [], [], 'trigger_1'],
+  ['custom IDs', [emitter('lever'), emitter('plate')], [], 'trigger_3'],
+  ['a deleted emitter', [emitter('trigger_2')], [], 'trigger_3'],
+  ['several used numbers', [emitter('trigger_3'), emitter('trigger_4')], [], 'trigger_5'],
+  ['an event', [], [event({ interaction: { type: 'trigger', triggerId: 'trigger_1' } })], 'trigger_2'],
+  ['a listener of a deleted emitter', [object({ listener: { triggerId: 'trigger_1' } })], [], 'trigger_2'],
+  ['a legacy listener', [object({ respondsToTriggerId: 'trigger_1' })], [], 'trigger_2'],
+])('TESS-156: finds an unused ID with %s', (_name, objects, events, id) => {
+  expect(unusedTriggerId(objects, events)).toBe(id)
 })

@@ -94,10 +94,12 @@ describe('emitting a trigger', () => {
     expect(inspector.hasText('Trigger ID already in use on this map')).toBe(false)
   })
 
-  it('TESS-156: generates an ID that is already in use, and warns about it', async () => {
+  it('TESS-156: generates an unused ID, and warns when a used one is entered', async () => {
     const inspector = await renderObjectInspector({ others: [makeEmitter('a', 'trigger_2')] })
     await inspector.toggle(EMITS)
-    expect(inspector.updated().emitter?.triggerId).toBe('trigger_2')
+    expect(inspector.updated().emitter?.triggerId).toBe('trigger_3')
+    expect(inspector.hasText('Trigger ID already in use on this map')).toBe(false)
+    await inspector.type(EMITS, 'Trigger ID', 'trigger_2')
     expect(inspector.hasText('Trigger ID already in use on this map')).toBe(true)
     await inspector.type(EMITS, 'Trigger ID', 'trigger_20')
     expect(inspector.hasText('Trigger ID already in use on this map')).toBe(false)

@@ -1,6 +1,6 @@
 import { Box, FormControl, InputLabel, MenuItem, Select, Switch, TextField, Typography } from '@mui/material'
 import type { MapEvent, MapObject, ObjectInstanceProperties, ObjectStateDef, TriggerCondition } from '../../model/types'
-import { firedTriggerIds } from '../../model/triggerIds'
+import { firedTriggerIds, unusedTriggerId } from '../../model/triggerIds'
 import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
 
 type ObjectTriggerControlsProps = {
@@ -40,7 +40,7 @@ export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, 
             checked={emitterEnabled}
             onChange={(event) => {
               if (event.target.checked) {
-                const nextId = `trigger_${mapObjects.filter(o => o.properties.emitter).length + 1}`
+                const nextId = unusedTriggerId(mapObjects, mapEvents)
                 onChange({ ...draft, emitter: { triggerId: nextId, condition: availableConditions[0]?.value ?? 'on_touched' } })
               } else {
                 const rest = { ...draft }
