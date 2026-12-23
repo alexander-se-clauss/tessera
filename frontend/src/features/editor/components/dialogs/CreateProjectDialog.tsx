@@ -1,5 +1,6 @@
 import { Button, TextField } from '@mui/material'
 import { useState } from 'react'
+import { useDialogAction } from '../../hooks/useDialogAction'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../dialogButtonStyles'
 
@@ -14,15 +15,23 @@ export function CreateProjectDialog({ open, isCreating, onClose, onCreate }: Cre
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
 
+  const { error, run } = useDialogAction(open, 'Could not create the project.')
+
   const handleClose = () => {
     setName('')
     setDescription('')
     onClose()
   }
 
+  const handleCreate = () => run(async () => {
+    await onCreate(name.trim(), description.trim())
+    handleClose()
+  })
+
   return (
     <AppDialog
       open={open}
+      error={error}
       onClose={handleClose}
       title="Create project"
       maxWidth="sm"
@@ -33,7 +42,7 @@ export function CreateProjectDialog({ open, isCreating, onClose, onCreate }: Cre
           <Button
             variant="contained"
             disabled={isCreating || !name.trim()}
-            onClick={() => void onCreate(name.trim(), description.trim()).then(handleClose)}
+            onClick={handleCreate}
             sx={dialogPrimaryButtonSx}
           >
             Create

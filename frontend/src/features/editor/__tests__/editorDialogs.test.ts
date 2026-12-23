@@ -114,6 +114,42 @@ describe('creating and loading', () => {
     expect(selected.at(-1)).toBe(TERRAIN_ID)
   })
 
+  it('keeps a rejected project draft and activates the corrected project once', async () => {
+    const { api, editor, store } = await renderEditor()
+    let current = selectActiveProjectId(store.getState())
+    const changes: (number | null)[] = []
+    store.subscribe(() => {
+      const next = selectActiveProjectId(store.getState())
+      if (next !== current) changes.push(next)
+      current = next
+    })
+    const message = 'Project name must be at most 120 characters.'
+    const name = 'x'.repeat(121)
+    const description = 'Keep this description'
+    api.when('POST /api/projects', { status: 400, body: { message } })
+    await editor.openMenu('Project', 'New Project…')
+    await editor.typeInto('Project name', name)
+    await editor.typeInto('Description', description)
+    await editor.clickButton('Create')
+    await editor.wait(TRANSITION)
+
+    expect(openDialogs(editor)).toEqual(['Create project'])
+    expect(editor.hasText(`Could not create the project. ${message}`)).toBe(true)
+    expect(editor.fieldValue('Project name')).toBe(name)
+    expect(editor.fieldValue('Description')).toBe(description)
+    expect(changes).toEqual([])
+    expect(editor.hasButton('Play')).toBe(true)
+
+    api.when('POST /api/projects', {})
+    await editor.typeInto('Project name', 'Sequel')
+    await editor.clickButton('Create')
+    await editor.wait(1000)
+    expect(api.requests('POST /api/projects')).toEqual([{ name, description }, { name: 'Sequel', description }])
+    expect(openDialogs(editor)).toEqual([])
+    // TESS-234 can clear the selection again while the project list refreshes.
+    expect(changes.filter(id => id !== null)).toEqual([api.data.projects.at(-1)!.id])
+  })
+
   it('TESS-234: leaves the editor after creating a project', async () => {
     const { api, editor, store } = await renderEditor()
     await editor.openMenu('Project', 'New Project…')

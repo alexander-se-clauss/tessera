@@ -5,7 +5,7 @@ export const TEST_TOKEN = 'test-token'
 export const TEST_USER = { id: 1, username: 'tester', role: 'USER', createdAt: '2026-01-01T00:00:00.000Z' }
 
 export type ApiCall = { method: string; path: string; body: unknown }
-type ApiRule = { delay?: number; status?: number }
+type ApiRule = { delay?: number; status?: number; body?: unknown }
 type ApiResult = { status: number; body?: unknown }
 type Slot = { col: number; row: number }
 type TileRegion = { clientId: string; animated?: boolean; frameDuration?: number; frames?: unknown[] | null }
@@ -252,7 +252,7 @@ export function createMockApi(data: EditorData) {
       ? { status: 204 }
       : request.headers.get('authorization') !== `Bearer ${TEST_TOKEN}`
         ? { status: 401 }
-        : rule?.status ? { status: rule.status } : handle(method, path, body)
+        : rule?.status ? { status: rule.status, body: rule.body } : handle(method, path, body)
     // Serialized before the delay, so the response shows the state at the time of the request.
     const payload = 'body' in result ? JSON.stringify(result.body) : null
 
