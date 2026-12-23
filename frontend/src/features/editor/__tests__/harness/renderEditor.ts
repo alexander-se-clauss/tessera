@@ -168,6 +168,33 @@ function createEditorDriver(container: HTMLElement) {
     await release(init)
   }
 
+  /** An input with a MUI label, below a caption, or the name field of the group editor ("Rename"). */
+  function field(label: string): HTMLInputElement {
+    const labelElement = all('label').find((element) => element.textContent?.trim() === label) as HTMLLabelElement | undefined
+    const input = label === 'Rename'
+      ? all('input[maxlength="120"]')[0]
+      : labelElement
+        ? document.getElementById(labelElement.htmlFor)
+        : withText(label).map((element) => element.nextElementSibling?.querySelector('input')).find(Boolean)
+    return required(input, `field "${label}"`) as HTMLInputElement
+  }
+
+  // The project tree has no roles (TESS-89), so it is found by the button in its header.
+  const treeTexts = () => {
+    const panel = required(all('button[aria-label="Add group"]')[0], 'project tree').parentElement!.parentElement!.parentElement!
+    return [...panel.lastElementChild!.querySelectorAll('p')]
+  }
+  const treeRow = (name: string) => required(treeTexts().find((element) => element.textContent === name), `tree entry "${name}"`).parentElement!
+
+  const groupGrid = () => {
+    const emptyCell = all('p').find((element) => /^-?\d+,-?\d+$/.test(element.textContent ?? ''))
+    return required(emptyCell, 'empty group cell').parentElement!.parentElement!
+  }
+  const groupCell = (text: string) => required(
+    [...groupGrid().children].find((element) => element.textContent === text) as HTMLElement | undefined,
+    `group cell "${text}"`,
+  )
+
   const clickButton = async (name: string) => {
     const buttons = all('button').filter((button) => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === name)
     const button = required(buttons.at(-1), `button "${name}"`) as HTMLButtonElement
@@ -216,17 +243,45 @@ function createEditorDriver(container: HTMLElement) {
       await clickElement(required(withText(item, '[role="menuitem"]').at(-1), `menu item "${item}"`))
     },
     async typeInto(label: string, value: string) {
-      const labelElement = required(all('label').find((element) => element.textContent?.trim() === label), `field "${label}"`) as HTMLLabelElement
-      const input = required(document.getElementById(labelElement.htmlFor), `field "${label}"`) as HTMLInputElement
+      const input = field(label)
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
       await dispatch(input, new Event('input', { bubbles: true }))
     },
+    fieldValue: (label: string) => field(label).value,
+    pressKeyIn: (label: string, key: string) => dispatch(field(label), new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })),
+    leaveField: (label: string) => act(async () => { field(label).blur() }),
+    /** Chooses an option of the only select in the open dialog. */
+    async chooseInDialog(option: string) {
+      await mouse(required(all('[role="dialog"] [role="combobox"]')[0], 'select in the dialog'), 'mousedown')
+      await clickElement(required(withText(option, '[role="option"]')[0], `option "${option}"`))
+    },
+    /** Clicks an icon button without a label, by the name of its MUI icon. */
+    clickIcon: async (icon: string) => clickElement(required(all(`button:has([data-testid="${icon}"])`)[0], `icon button ${icon}`)),
     pressKey: (key: string) => dispatch(window, new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })),
+
+    // Project tree and group editor
+    /** Entries from top to bottom. Groups are followed by their number of maps, e.g. "Overworld 2". */
+    tree: () => treeTexts().reduce<string[]>((entries, { textContent }) => {
+      const text = textContent ?? ''
+      return /^\d+$/.test(text) ? [...entries.slice(0, -1), `${entries.at(-1)} ${text}`] : [...entries, text]
+    }, []),
+    treeRow,
+    clickTree: async (name: string) => clickElement(required(treeRow(name).querySelector('p'), name)),
+    toggleTree: async (name: string) => clickElement(treeRow(name).firstElementChild!),
+    addMapToGroup: async (name: string) => clickElement(required(treeRow(name).querySelector('button'), `add button of "${name}"`)),
+    /** Rows of the group editor: the map name, or "column,row" for an empty cell. */
+    groupGrid: () => {
+      const cells = [...groupGrid().children].map((element) => element.textContent ?? '')
+      const columns = Number(/repeat\((\d+)/.exec(getComputedStyle(groupGrid()).gridTemplateColumns)?.[1])
+      return Array.from({ length: cells.length / columns }, (_, row) => cells.slice(row * columns, (row + 1) * columns).join(' | '))
+    },
+    clickGroupCell: async (text: string) => clickElement(groupCell(text)),
+    thumbnail: (mapName: string) => required(groupCell(mapName).querySelector('canvas'), `thumbnail of "${mapName}"`),
 
     // What the user sees
     hasText: (text: string) => withText(text).length > 0,
     hasButton: (name: string) => all('button').some((button) => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === name),
-    isButtonDisabled: (name: string) => (required(all('button').find((button) => button.getAttribute('aria-label') === name), `button "${name}"`) as HTMLButtonElement).disabled,
+    isButtonDisabled: (name: string) => (required(all('button').find((button) => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === name), `button "${name}"`) as HTMLButtonElement).disabled,
     openDialogs: () => all('[role="dialog"] h2').map((title) => title.textContent?.trim()),
     /** Image of the background tile shown in a cell. */
     shownTile: (point: Point) => cell(point).querySelector(`img[alt="cell-${point[0]}-${point[1]}"]`)?.getAttribute('src') ?? null,

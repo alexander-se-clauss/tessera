@@ -1,0 +1,220 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest'
+import { makeGroup, OVERWORLD_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
+import { renderEditor } from './harness/renderEditor'
+
+const CREATE_GROUP = 'POST /api/projects/1/map-groups'
+const CREATE_MAP = 'POST /api/projects/1/maps'
+const WORLD_WARNING = 'A world group already exists. Only one world group is recommended.'
+const FOREST_TILE = tileImageUrl(TERRAIN_ID, 1)
+
+describe('project tree', () => {
+  it('sorts groups by type and name and shows their maps', async () => {
+    const { editor } = await renderEditor({
+      data: (data) => {
+        data.mapGroups = [makeGroup(8, 'Beach', 'area'), makeGroup(6, 'Crypt', 'dungeon'), makeGroup(OVERWORLD_ID, 'Overworld'), makeGroup(7, 'Attic', 'dungeon')]
+        data.maps[0].mapGroupId = 6
+      },
+    })
+
+    expect(editor.tree()).toEqual([
+      'Overworld 0', 'No maps',
+      'Attic 0', 'No maps',
+      'Crypt 1', 'Village',
+      'Beach 0', 'No maps',
+      'Ungrouped 1', 'Forest',
+    ])
+  })
+
+  it('shows "Ungrouped" only for maps without a group, or when there are no maps', async () => {
+    const grouped = await renderEditor({ data: (data) => { for (const map of data.maps) map.mapGroupId = OVERWORLD_ID } })
+    expect(grouped.editor.tree()).toEqual(['Overworld 2', 'Village', 'Forest'])
+  })
+
+  it.each([
+    [[makeGroup(OVERWORLD_ID, 'Overworld')], ['Overworld 0', 'No maps', 'Ungrouped 0']],
+    [[], ['No data']],
+  ])('shows a project without maps (%#)', async (mapGroups, tree) => {
+    const { editor } = await renderEditor({ data: (data) => { data.maps = []; data.mapGroups = mapGroups } })
+    expect(editor.tree()).toEqual(tree)
+  })
+
+  it('collapses and expands groups', async () => {
+    const { editor } = await renderEditor({ data: (data) => { data.maps[0].mapGroupId = OVERWORLD_ID } })
+    await editor.toggleTree('Overworld')
+    expect(editor.tree()).toEqual(['Overworld 1', 'Ungrouped 1', 'Forest'])
+    await editor.toggleTree('Ungrouped')
+    expect(editor.tree()).toEqual(['Overworld 1', 'Ungrouped 1'])
+
+    await editor.toggleTree('Overworld')
+    await editor.toggleTree('Ungrouped')
+    expect(editor.tree()).toEqual(['Overworld 1', 'Village', 'Ungrouped 1', 'Forest'])
+  })
+
+  it('TESS-126: moves a map to the top when it is saved', async () => {
+    const { editor } = await renderEditor()
+    expect(editor.tree().slice(-2)).toEqual(['Village', 'Forest'])
+    await editor.clickTree('Forest')
+    await editor.wait(100)
+    await editor.click([0, 0])
+    await editor.wait(1000)
+
+    expect(editor.tree().slice(-2)).toEqual(['Forest', 'Village'])
+  })
+
+  it('TESS-120: gives the open map a background that browsers ignore', async () => {
+    const { editor } = await renderEditor()
+    const css = [...document.querySelectorAll('style')].map((style) => style.textContent).join('')
+    const styleOf = (name: string) => css.split(`.${editor.treeRow(name).className.split(' ').at(-1)}{`)[1].split('}')[0]
+
+    expect(styleOf('Village')).toContain('background:action.selected;')
+    expect(styleOf('Forest')).toContain('background:transparent;')
+  })
+})
+
+describe('selecting in the tree', () => {
+  it('opens a group and returns to a map', async () => {
+    const { editor } = await renderEditor()
+    await editor.clickTree('Overworld')
+    expect(editor.hasButton('Delete group')).toBe(true)
+    expect(editor.hasButton('Brush')).toBe(false)
+
+    await editor.clickTree('Forest')
+    await editor.wait(100)
+    expect(editor.hasButton('Delete group')).toBe(false)
+    expect(editor.shownTile([0, 0])).toBe(FOREST_TILE)
+  })
+
+  it('closes the open group when it is selected again and opens the first map', async () => {
+    const { editor } = await renderEditor()
+    await editor.clickTree('Forest')
+    await editor.wait(1000)
+    await editor.clickTree('Overworld')
+    await editor.clickTree('Overworld')
+    await editor.wait(100)
+
+    expect(editor.hasButton('Delete group')).toBe(false)
+    expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 0))
+  })
+
+  it('TESS-118: opens the map instead of the group when an area has exactly one map', async () => {
+    const { editor } = await renderEditor({
+      data: (data) => { data.mapGroups = [makeGroup(8, 'Beach', 'area')]; data.maps[1].mapGroupId = 8 },
+    })
+    await editor.clickTree('Beach')
+    await editor.wait(100)
+
+    expect(editor.hasButton('Delete group')).toBe(false)
+    expect(editor.shownTile([0, 0])).toBe(FOREST_TILE)
+  })
+
+  it('opens an area with two maps as a group', async () => {
+    const { editor } = await renderEditor({
+      data: (data) => { data.mapGroups = [makeGroup(8, 'Beach', 'area')]; for (const map of data.maps) map.mapGroupId = 8 },
+    })
+    await editor.clickTree('Beach')
+    expect(editor.hasButton('Delete group')).toBe(true)
+  })
+})
+
+describe('creating a group', () => {
+  it('marks the first world group as overworld and opens it', async () => {
+    const { api, editor } = await renderEditor({ data: (data) => { data.mapGroups = [] } })
+    await editor.clickButton('Add group')
+    expect(editor.isButtonDisabled('Create')).toBe(true)
+    await editor.typeInto('Group name', '  Kingdom ')
+    expect(editor.hasText(WORLD_WARNING)).toBe(false)
+    await editor.clickButton('Create')
+    await editor.wait(1000)
+
+    expect(api.requests(CREATE_GROUP)).toEqual([{ name: 'Kingdom', type: 'world', isOverworld: true }])
+    expect(editor.openDialogs()).toEqual([])
+    expect(editor.tree().slice(0, 2)).toEqual(['Kingdom 0', 'No maps'])
+    expect(editor.hasButton('Delete group')).toBe(true)
+  })
+
+  it('warns about a second world group and does not mark it as overworld', async () => {
+    const { api, editor } = await renderEditor()
+    await editor.clickButton('Add group')
+    await editor.typeInto('Group name', 'Sky')
+    expect(editor.hasText(WORLD_WARNING)).toBe(true)
+    await editor.clickButton('Create')
+
+    expect(api.requests(CREATE_GROUP)).toEqual([{ name: 'Sky', type: 'world', isOverworld: false }])
+  })
+
+  it('marks a second world group as overworld when there is none yet', async () => {
+    const { api, editor } = await renderEditor({ data: (data) => { data.mapGroups[0].isOverworld = false } })
+    await editor.clickButton('Add group')
+    await editor.typeInto('Group name', 'Sky')
+    expect(editor.hasText(WORLD_WARNING)).toBe(true)
+    await editor.clickButton('Create')
+
+    expect(api.requests(CREATE_GROUP)).toEqual([{ name: 'Sky', type: 'world', isOverworld: true }])
+  })
+
+  it('creates a dungeon without a warning', async () => {
+    const { api, editor } = await renderEditor({ data: (data) => { data.mapGroups[0].isOverworld = false } })
+    await editor.clickButton('Add group')
+    await editor.typeInto('Group name', 'Crypt')
+    await editor.chooseInDialog('Dungeon')
+    expect(editor.hasText(WORLD_WARNING)).toBe(false)
+    await editor.clickButton('Create')
+
+    expect(api.requests(CREATE_GROUP)).toEqual([{ name: 'Crypt', type: 'dungeon', isOverworld: false }])
+  })
+
+  it('TESS-116: creates two groups when "Create" is clicked twice', async () => {
+    const { api, editor } = await renderEditor()
+    api.when(CREATE_GROUP, { delay: 200 })
+    await editor.clickButton('Add group')
+    await editor.typeInto('Group name', 'Sky')
+    await editor.clickButton('Create')
+    await editor.clickButton('Create')
+    await editor.wait(1000)
+
+    expect(editor.tree().filter((entry) => entry === 'Sky 0')).toHaveLength(2)
+  })
+})
+
+describe('creating a map', () => {
+  it('creates a map in a group and opens the group', async () => {
+    const { api, editor } = await renderEditor()
+    await editor.addMapToGroup('Overworld')
+    expect(editor.fieldValue('Map name')).toBe('map_3')
+    expect(editor.hasText('Group: Overworld')).toBe(true)
+    await editor.clickButton('Create')
+    await editor.wait(1000)
+
+    expect(api.requests(CREATE_MAP)).toEqual([{ name: 'map_3', width: 10, height: 8, mapGroupId: OVERWORLD_ID }])
+    expect(editor.openDialogs()).toEqual([])
+    expect(editor.tree()).toEqual(['Overworld 1', 'map_3', 'Ungrouped 2', 'Village', 'Forest'])
+    expect(editor.hasButton('Delete group')).toBe(true)
+  })
+
+  it('creates a map without a group, also after "Add map to group" was cancelled', async () => {
+    const { api, editor } = await renderEditor()
+    await editor.addMapToGroup('Overworld')
+    await editor.clickButton('Cancel')
+    await editor.wait(1000)
+    await editor.clickButton('Add map')
+    await editor.typeInto('Map name', ' Harbor ')
+    await editor.clickButton('Create')
+    await editor.wait(1000)
+
+    expect(api.requests(CREATE_MAP)).toEqual([{ name: 'Harbor', width: 10, height: 8 }])
+    expect(editor.tree()).toEqual(expect.arrayContaining(['Overworld 0', 'Ungrouped 3', 'Harbor']))
+  })
+
+  it('TESS-233: opens the first map of the outdated list instead of the new map', async () => {
+    const { store, editor } = await renderEditor()
+    await editor.clickTree('Forest')
+    await editor.wait(1000)
+    await editor.clickButton('Add map')
+    await editor.clickButton('Create')
+    await editor.wait(1000)
+
+    expect(store.getState().editor.activeMapId).toBe(VILLAGE_ID)
+    expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 0))
+  })
+})
