@@ -5,22 +5,32 @@ import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount } from './gameplayItems'
 
 type EventInteractionKind = 'none' | 'item' | 'trigger'
 
+const SAVE_DELAY_MS = 500
+
 type EventInstanceEditorProps = {
   event: MapEvent
   onUpdate: (event: MapEvent, properties: Record<string, unknown>, objectTypeId?: string | null) => Promise<void>
 }
 
+/** Edits one event. Render it with the event ID as key, so that switching events also saves a pending change. */
 export function EventInstanceEditor({ event, onUpdate }: EventInstanceEditorProps) {
   const initial = useMemo(() => normalizeProperties(event.properties), [event.properties])
   const [draft, setDraft] = useState(initial)
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** Saves the last change. `null` when it was sent. */
+  const pendingSaveRef = useRef<(() => Promise<void>) | null>(null)
+  const runningSavesRef = useRef(0)
 
+  // While a change is not stored yet, a loaded event is older than the draft.
   useEffect(() => {
-    setDraft(initial)
+    if (!pendingSaveRef.current && runningSavesRef.current === 0) setDraft(initial)
   }, [initial])
 
   useEffect(() => {
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current) }
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current)
+      void pendingSaveRef.current?.()
+    }
   }, [])
 
   const interaction = draft.interaction
@@ -100,10 +110,15 @@ export function EventInstanceEditor({ event, onUpdate }: EventInstanceEditorProp
 
   function updateProperties(next: EventPropertiesDraft) {
     setDraft(next)
-    if (debounceRef.current) clearTimeout(debounceRef.current)
-    debounceRef.current = setTimeout(() => {
-      void onUpdate(event, serializeProperties(next), event.objectTypeId)
-    }, 500)
+    const save = async () => {
+      pendingSaveRef.current = null
+      runningSavesRef.current += 1
+      await onUpdate(event, serializeProperties(next), event.objectTypeId).catch(() => {})
+      runningSavesRef.current -= 1
+    }
+    pendingSaveRef.current = save
+    if (timerRef.current) clearTimeout(timerRef.current)
+    timerRef.current = setTimeout(() => void save(), SAVE_DELAY_MS)
   }
 }
 

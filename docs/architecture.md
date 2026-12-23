@@ -241,7 +241,7 @@ While the selected map is loading or could not be loaded, `draftMap` is `null`. 
 
 Not everything goes through the draft:
 
-- **Events** are created, changed and deleted immediately through their own endpoints. Property edits wait 500 ms (`EventInstanceEditor`).
+- **Events** are created, changed and deleted immediately through their own endpoints. Property edits wait 500 ms (`EventInstanceEditor`). A pending edit is sent at once when the event is deselected or its map is left.
 - **Object types** are created on the server when a tile without a matching type is placed as an object.
 - **Spawn point and map name** are saved immediately, together with the rest of the draft. A new name is applied to the draft only after the save succeeded. Save responses never replace the draft.
 
