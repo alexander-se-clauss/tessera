@@ -53,7 +53,7 @@ describe('emitting a trigger', () => {
     expect(inspector.updated().emitter?.condition).toBe('on_touched')
   })
 
-  it('keeps the push condition when the object can no longer be pushed', async () => {
+  it('TESS-157: keeps the push condition when the object can no longer be pushed', async () => {
     const inspector = await renderObjectInspector({
       properties: { movement: { pattern: 'push_once' }, emitter: { triggerId: 'a', condition: 'on_pushed' } },
     })
@@ -79,7 +79,7 @@ describe('emitting a trigger', () => {
     expect(inspector.hasText('Trigger ID already in use on this map')).toBe(false)
   })
 
-  it('generates an ID that is already in use, and warns about it', async () => {
+  it('TESS-156: generates an ID that is already in use, and warns about it', async () => {
     const inspector = await renderObjectInspector({ others: [makeEmitter('a', 'trigger_2')] })
     await inspector.toggle(EMITS)
     expect(inspector.updated().emitter?.triggerId).toBe('trigger_2')
