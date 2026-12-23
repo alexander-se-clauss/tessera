@@ -341,6 +341,20 @@ describe('TESS-158: editing an event', () => {
     expect(editor.fieldValue(TRIGGER_ID)).toBe('xy')
   })
 
+  it('does not send the object type of an old event, because the API rejects it', async () => {
+    const app = await openTab('Events', {
+      data: (data) => { data.events = [{ ...triggerEvent(500, 2, 2, 'a'), objectTypeId: '100' }] },
+    })
+    await app.editor.selectTool('Select')
+    await app.editor.click([2, 2])
+    await app.editor.typeInto(TRIGGER_ID, 'x')
+    await app.editor.wait(SAVE_DELAY)
+
+    const [body, ...others] = app.api.requests('PUT /api/events/500')
+    expect(others).toEqual([])
+    expect(body).not.toHaveProperty('objectTypeId')
+  })
+
   it('saves a pending change when the event is deselected, and does not select it again', async () => {
     const { api, editor, sentTriggers } = await openEvent()
     api.when('PUT /api/events/500', { delay: 300 })

@@ -500,5 +500,4 @@ export type EventRequest = {
   type: EventType
   iconTile: IconTile | null
   properties: Record<string, unknown>
-  objectTypeId?: string | null
 }
