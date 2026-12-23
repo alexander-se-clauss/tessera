@@ -625,6 +625,11 @@ export class GameEngine {
   }
 
   private applyStateTransition(obj: MapObject, toStateId: string): void {
+    // Emitting only on a real change also ends trigger cycles: every listener has one fixed target state.
+    const stateDefs = this.objectTypeMap.get(String(obj.objectTypeId))?.config.stateDefs
+    const currentState = obj.properties.currentState ?? obj.properties.initialStateId ?? stateDefs?.[0]?.id
+    if (currentState === toStateId) return
+
     obj.properties.currentState = toStateId
     this.rebuildObjectCollisionMap()
     if (obj.properties.emitter?.condition === 'on_state_change') {
