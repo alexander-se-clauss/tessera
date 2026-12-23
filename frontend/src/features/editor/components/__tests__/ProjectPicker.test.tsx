@@ -8,10 +8,15 @@ import { LoadProjectDialog } from '../dialogs/LoadProjectDialog'
 
 const dispatch = vi.fn()
 const close = vi.fn()
-let projects: Project[] = []
+const query = {
+  data: [] as Project[] | undefined,
+  isFetching: false,
+  isError: false,
+  refetch: vi.fn(),
+}
 
 vi.mock('../../api/editorApi', () => ({
-  useListProjectsQuery: () => ({ data: projects }),
+  useListProjectsQuery: () => query,
   useCreateProjectMutation: () => [vi.fn(), {}],
 }))
 vi.mock('../../../../app/hooks', () => ({ useAppDispatch: () => dispatch, useAppSelector: () => [] }))
@@ -39,7 +44,9 @@ vi.mock('react', async importOriginal => {
 test.each(['editor', 'start'])('%s keeps project order, selection and close timing', wrapper => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.clearAllMocks()
-  projects = []
+  query.data = undefined
+  query.isFetching = true
+  query.isError = false
   const host = document.createElement('div')
   const root = createRoot(host)
   onTestFinished(() => {
@@ -48,16 +55,34 @@ test.each(['editor', 'start'])('%s keeps project order, selection and close timi
   })
   const load = vi.fn()
   const render = () => act(() => root.render(wrapper === 'start' ? <ProjectsStartPage /> :
-    <LoadProjectDialog open projects={projects} activeProjectId={2} onLoad={load} onClose={close} />))
+    <LoadProjectDialog open projectQuery={query} activeProjectId={2} onLoad={load} onClose={close} />))
   render()
   if (wrapper === 'start') {
     const open = Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Open project')
     act(() => open!.click())
   }
   const dialog = host.querySelector('[role=dialog]')!
+  expect(dialog.querySelector('[role=status]')?.textContent).toContain('Loading projects')
+  expect(dialog.textContent).not.toContain('No projects available yet.')
+  query.isFetching = false
+  query.isError = true
+  render()
+  expect(dialog.querySelector('[role=alert]')?.textContent).toContain('Could not load projects')
+  expect(dialog.textContent).not.toContain('No projects available yet.')
+  const retry = dialog.querySelector('button')!
+  expect(retry.textContent).toBe('Retry')
+  act(() => retry.click())
+  expect(query.refetch).toHaveBeenCalledOnce()
+  query.isFetching = true
+  query.isError = false
+  render()
+  expect(dialog.querySelector('[role=status]')?.textContent).toContain('Loading projects')
+  query.isFetching = false
+  query.data = []
+  render()
   expect(dialog.textContent).toBe((wrapper === 'start' ? 'Open project' : 'Load project') + 'No projects available yet.')
   const defaults = { ownerId: 1, entryPoint: null, playerConfig: null, overworldGroupId: null, createdAt: '', updatedAt: '' }
-  projects = [
+  query.data = [
     { ...defaults, id: 2, name: 'Zoo', description: null },
     { ...defaults, id: 1, name: 'Alps', description: 'Snow' },
   ]

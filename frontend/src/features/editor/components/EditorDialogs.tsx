@@ -1,3 +1,4 @@
+import type { ProjectQuery } from './ProjectList'
 import { Button, Typography } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch } from '../../../app/hooks'
@@ -40,7 +41,7 @@ import { ProjectPropertiesDialog } from './dialogs/ProjectPropertiesDialog'
 
 type EditorDialogsProps = {
   dialogs: EditorDialogsState
-  projects: Project[]
+  projectQuery: ProjectQuery
   activeProject: Project | null
   activeProjectId: number | null
   maps: GameMap[]
@@ -60,7 +61,7 @@ type EditorDialogsProps = {
 /** Renders all dialogs of the editor and sends their changes to the API. */
 export function EditorDialogs({
   dialogs,
-  projects,
+  projectQuery,
   activeProject,
   activeProjectId,
   maps,
@@ -273,7 +274,7 @@ export function EditorDialogs({
 
       <LoadProjectDialog
         open={dialogs.isOpen('loadProject')}
-        projects={projects}
+        projectQuery={projectQuery}
         activeProjectId={activeProjectId}
         onClose={() => dialogs.close('loadProject')}
         onLoad={openProject}

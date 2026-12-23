@@ -1,18 +1,17 @@
 import { Button } from '@mui/material'
-import { ProjectList } from '../ProjectList'
+import { ProjectList, type ProjectQuery } from '../ProjectList'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx } from '../dialogButtonStyles'
-import type { Project } from '../../model/types'
 
 type LoadProjectDialogProps = {
   open: boolean
-  projects: Project[]
+  projectQuery: ProjectQuery
   activeProjectId: number | null
   onClose: () => void
   onLoad: (projectId: number, projectName: string) => void
 }
 
-export function LoadProjectDialog({ open, projects, activeProjectId, onClose, onLoad }: LoadProjectDialogProps) {
+export function LoadProjectDialog({ open, projectQuery, activeProjectId, onClose, onLoad }: LoadProjectDialogProps) {
   return (
     <AppDialog
       open={open}
@@ -24,7 +23,7 @@ export function LoadProjectDialog({ open, projects, activeProjectId, onClose, on
       contentSx={{ overflowY: 'auto' }}
     >
       <ProjectList
-        projects={projects}
+        projectQuery={projectQuery}
         activeProjectId={activeProjectId}
         onSelect={(project) => {
           onLoad(project.id, project.name)

@@ -1,13 +1,33 @@
-import { Box, List, ListItemButton, Typography } from '@mui/material'
+import { Box, Button, List, ListItemButton, Typography } from '@mui/material'
 import type { Project } from '../model/types'
+import { dialogPrimaryButtonSx } from './dialogButtonStyles'
+
+export type ProjectQuery = {
+  data?: Project[]
+  isFetching: boolean
+  isError: boolean
+  refetch: () => void
+}
 
 type ProjectListProps = {
-  projects: Project[]
+  projectQuery: ProjectQuery
   activeProjectId?: number | null
   onSelect: (project: Project) => void
 }
 
-export function ProjectList({ projects, activeProjectId, onSelect }: ProjectListProps) {
+export function ProjectList({ projectQuery, activeProjectId, onSelect }: ProjectListProps) {
+  const { data: projects, isFetching, isError, refetch } = projectQuery
+  if (isError) {
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Typography role="alert" sx={{ fontSize: 14, color: 'text.secondary' }}>Could not load projects.</Typography>
+        <Button sx={dialogPrimaryButtonSx} onClick={() => refetch()}>Retry</Button>
+      </Box>
+    )
+  }
+  if (!projects || (isFetching && projects.length === 0)) {
+    return <Typography role="status" sx={{ fontSize: 14, color: 'text.secondary' }}>Loading projects…</Typography>
+  }
   return projects.length === 0 ? (
     <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>No projects available yet.</Typography>
   ) : (

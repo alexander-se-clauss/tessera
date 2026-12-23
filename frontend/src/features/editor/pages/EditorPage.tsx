@@ -65,7 +65,8 @@ export function EditorPage() {
 
   const dialogs = useEditorDialogs()
 
-  const { data: projects = [], isLoading: isProjectsLoading } = useListProjectsQuery()
+  const projectQuery = useListProjectsQuery()
+  const { data: projects = [], isLoading: isProjectsLoading } = projectQuery
   const { data: maps = [], isFetching: isFetchingMaps } = useListMapsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: tilesets = [] } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: mapGroups = [] as MapGroup[], currentData: loadedMapGroups } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
@@ -283,7 +284,7 @@ export function EditorPage() {
 
       <EditorDialogs
         dialogs={dialogs}
-        projects={projects}
+        projectQuery={projectQuery}
         activeProject={activeProject}
         activeProjectId={activeProjectId}
         maps={maps}
