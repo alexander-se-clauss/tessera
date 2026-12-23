@@ -1,0 +1,185 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest'
+import type { ObjectStateDef } from '../../../model/types'
+import { makeEmitter, renderObjectInspector } from './objectInspectorHarness'
+
+const EMITS = 'Emits trigger'
+const LISTENS = 'Listens for trigger'
+const CLOSED: ObjectStateDef = { id: 'closed', name: 'Closed', sprite: { tileIndex: 0 }, collision: 'solid' }
+const OPEN: ObjectStateDef = { id: 'open', name: 'Open', sprite: { tileIndex: 1 }, collision: 'passable' }
+const STATEFUL = { isStateful: true, stateDefs: [CLOSED, OPEN] }
+
+describe('emitting a trigger', () => {
+  it('is off at first', async () => {
+    const inspector = await renderObjectInspector()
+    expect(inspector.isSwitchedOn(EMITS)).toBe(false)
+    expect(inspector.fields(EMITS)).toEqual([])
+    expect(inspector.onUpdate).not.toHaveBeenCalled()
+  })
+
+  it('adds an emitter and keeps the other properties', async () => {
+    const inspector = await renderObjectInspector({ properties: { interaction: { type: 'talk' }, solidOverride: true } })
+    await inspector.toggle(EMITS)
+    expect(inspector.updated()).toEqual({
+      objectTypeId: '100',
+      currentState: null,
+      visible: null,
+      movement: null,
+      interaction: { type: 'talk' },
+      solidOverride: true,
+      resetBehavior: 'never',
+      emitter: { triggerId: 'trigger_1', condition: 'on_touched' },
+    })
+    expect(inspector.onUpdate).toHaveBeenCalledTimes(1)
+    expect(inspector.value(EMITS, 'Trigger ID')).toBe('trigger_1')
+  })
+
+  it('offers no push condition for an object that does not move', async () => {
+    const inspector = await renderObjectInspector()
+    await inspector.toggle(EMITS)
+    expect(await inspector.options(EMITS, 'Condition')).toEqual(['On touched', 'On interact', 'On state change'])
+  })
+
+  it.each(['push_once', 'push_infinite'] as const)('starts with the push condition for the movement %s', async (pattern) => {
+    const inspector = await renderObjectInspector({ properties: { movement: { pattern } } })
+    await inspector.toggle(EMITS)
+    expect(inspector.updated().emitter).toEqual({ triggerId: 'trigger_1', condition: 'on_pushed' })
+    expect(await inspector.options(EMITS, 'Condition')).toEqual(['On pushed', 'On touched', 'On interact', 'On state change'])
+  })
+
+  it.each(['patrol', 'bounce'] as const)('offers no push condition for the movement %s', async (pattern) => {
+    const inspector = await renderObjectInspector({ properties: { movement: { pattern } } })
+    await inspector.toggle(EMITS)
+    expect(inspector.updated().emitter?.condition).toBe('on_touched')
+  })
+
+  it('TESS-157: keeps the push condition when the object can no longer be pushed', async () => {
+    const inspector = await renderObjectInspector({
+      properties: { movement: { pattern: 'push_once' }, emitter: { triggerId: 'a', condition: 'on_pushed' } },
+    })
+    await inspector.choose('Movement', 'Pattern', 'Fixed')
+    expect(inspector.updated()).toMatchObject({ movement: null, emitter: { triggerId: 'a', condition: 'on_pushed' } })
+    expect(await inspector.options(EMITS, 'Condition')).toEqual(['On touched', 'On interact', 'On state change'])
+  })
+
+  it('changes the condition and the ID', async () => {
+    const inspector = await renderObjectInspector({ properties: { emitter: { triggerId: 'a', condition: 'on_touched' } } })
+    await inspector.choose(EMITS, 'Condition', 'On state change')
+    expect(inspector.updated().emitter).toEqual({ triggerId: 'a', condition: 'on_state_change' })
+    await inspector.type(EMITS, 'Trigger ID', ' ')
+    expect(inspector.updated().emitter).toEqual({ triggerId: ' ', condition: 'on_state_change' })
+    await inspector.type(EMITS, 'Trigger ID', '')
+    expect(inspector.updated().emitter).toEqual({ triggerId: '', condition: 'on_state_change' })
+  })
+
+  it('numbers the ID by the count of emitters', async () => {
+    const inspector = await renderObjectInspector({ others: [makeEmitter('a', 'lever'), makeEmitter('b', 'plate')] })
+    await inspector.toggle(EMITS)
+    expect(inspector.updated().emitter?.triggerId).toBe('trigger_3')
+    expect(inspector.hasText('Trigger ID already in use on this map')).toBe(false)
+  })
+
+  it('TESS-156: generates an ID that is already in use, and warns about it', async () => {
+    const inspector = await renderObjectInspector({ others: [makeEmitter('a', 'trigger_2')] })
+    await inspector.toggle(EMITS)
+    expect(inspector.updated().emitter?.triggerId).toBe('trigger_2')
+    expect(inspector.hasText('Trigger ID already in use on this map')).toBe(true)
+    await inspector.type(EMITS, 'Trigger ID', 'trigger_20')
+    expect(inspector.hasText('Trigger ID already in use on this map')).toBe(false)
+  })
+
+  it('removes the emitter when switched off', async () => {
+    const inspector = await renderObjectInspector({ properties: { emitter: { triggerId: 'a', condition: 'on_touched' }, solidOverride: false } })
+    expect(inspector.isSwitchedOn(EMITS)).toBe(true)
+    await inspector.toggle(EMITS)
+    expect(inspector.updated()).not.toHaveProperty('emitter')
+    expect(inspector.updated().solidOverride).toBe(false)
+    expect(inspector.fields(EMITS)).toEqual([])
+  })
+})
+
+describe('listening for a trigger', () => {
+  it('is only offered for stateful objects, even if the object has a listener', async () => {
+    const inspector = await renderObjectInspector({ properties: { listener: { triggerId: 'a' } }, others: [makeEmitter('a', 'a')] })
+    expect(inspector.hasSection(LISTENS)).toBe(false)
+    await inspector.toggle(EMITS)
+    expect(inspector.updated().listener).toEqual({ triggerId: 'a' })
+  })
+
+  it('starts with the first emitter of the map and the first state', async () => {
+    const inspector = await renderObjectInspector({ config: STATEFUL, others: [makeEmitter('a', 'lever'), makeEmitter('b', 'plate')] })
+    expect(inspector.isSwitchedOn(LISTENS)).toBe(false)
+    await inspector.toggle(LISTENS)
+    expect(inspector.updated()).toEqual({
+      objectTypeId: '100',
+      currentState: 'closed',
+      visible: null,
+      movement: null,
+      interaction: null,
+      solidOverride: null,
+      initialStateId: 'closed',
+      resetBehavior: 'never',
+      listener: { triggerId: 'lever', targetStateId: 'closed' },
+    })
+    expect(await inspector.options(LISTENS, 'Trigger ID')).toEqual(['lever', 'plate'])
+  })
+
+  it('changes the trigger and the target state', async () => {
+    const inspector = await renderObjectInspector({
+      config: STATEFUL,
+      properties: { listener: { triggerId: 'lever', targetStateId: 'closed', action: 'open' } },
+      others: [makeEmitter('a', 'lever'), makeEmitter('b', 'plate')],
+    })
+    await inspector.choose(LISTENS, 'Trigger ID', 'plate')
+    expect(inspector.updated().listener).toEqual({ triggerId: 'plate', targetStateId: 'closed', action: 'open' })
+    await inspector.choose(LISTENS, 'Target state', 'Open')
+    expect(inspector.updated().listener).toEqual({ triggerId: 'plate', targetStateId: 'open', action: 'open' })
+  })
+
+  it('does not offer the trigger of the object itself or an empty ID', async () => {
+    const inspector = await renderObjectInspector({
+      config: STATEFUL,
+      properties: { emitter: { triggerId: 'own', condition: 'on_touched' } },
+      others: [makeEmitter('a', ''), makeEmitter('b', 'plate')],
+    })
+    await inspector.toggle(LISTENS)
+    expect(await inspector.options(LISTENS, 'Trigger ID')).toEqual(['plate'])
+  })
+
+  it('has a disabled trigger field when the map has no emitter', async () => {
+    const inspector = await renderObjectInspector({ config: STATEFUL })
+    await inspector.toggle(LISTENS)
+    expect(inspector.updated().listener).toEqual({ triggerId: '', targetStateId: 'closed' })
+    expect(inspector.isDisabled(LISTENS, 'Trigger ID')).toBe(true)
+    expect(inspector.hasText('Trigger no longer exists')).toBe(false)
+    await inspector.choose(LISTENS, 'Target state', 'Open')
+    expect(inspector.updated().listener).toEqual({ triggerId: '', targetStateId: 'open' })
+  })
+
+  it.each([
+    ['without other emitters', [], ['gone']],
+    ['with other emitters', [makeEmitter('a', 'lever')], ['gone', 'lever']],
+  ])('warns about a trigger that no longer exists, %s', async (_name, others, options) => {
+    const inspector = await renderObjectInspector({ config: STATEFUL, properties: { listener: { triggerId: 'gone' } }, others })
+    expect(inspector.hasText('Trigger no longer exists')).toBe(true)
+    expect(inspector.isDisabled(LISTENS, 'Trigger ID')).toBe(false)
+    expect(inspector.value(LISTENS, 'Trigger ID')).toBe('gone')
+    expect(await inspector.options(LISTENS, 'Trigger ID')).toEqual(options)
+  })
+
+  it('has no target state when the type has no states', async () => {
+    const inspector = await renderObjectInspector({ config: { isStateful: true }, others: [makeEmitter('a', 'lever')] })
+    await inspector.toggle(LISTENS)
+    expect(inspector.updated().listener).toEqual({ triggerId: 'lever', targetStateId: undefined })
+    expect(await inspector.options(LISTENS, 'Target state')).toEqual(['(No states defined)'])
+  })
+
+  it('removes the listener when switched off and keeps the emitter', async () => {
+    const emitter = { triggerId: 'own', condition: 'on_interact' as const }
+    const inspector = await renderObjectInspector({ config: STATEFUL, properties: { emitter, listener: { triggerId: 'gone' } } })
+    await inspector.toggle(LISTENS)
+    expect(inspector.updated()).not.toHaveProperty('listener')
+    expect(inspector.updated().emitter).toEqual(emitter)
+    expect(inspector.fields(LISTENS)).toEqual([])
+  })
+})
