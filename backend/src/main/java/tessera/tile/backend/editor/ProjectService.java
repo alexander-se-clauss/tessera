@@ -3,6 +3,7 @@ package tessera.tile.backend.editor;
 import static tessera.tile.backend.editor.EditorValidation.normalizeName;
 
 import tessera.tile.backend.auth.UserAccount;
+import tessera.tile.backend.editor.EditorDtos.EntryPointRequest;
 import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectResponse;
@@ -66,26 +67,8 @@ public class ProjectService {
         ProjectEntity project = editorAccessService.requireOwnedProject(projectId, username);
         project.setName(normalizeName(request.name()));
         project.setDescription(normalizeDescription(request.description()));
-        if (request.entryPoint() != null) {
-            Long mapId = request.entryPoint().mapId();
-            GameMapEntity map = gameMapRepository.findById(mapId)
-                    .filter(m -> m.getProject().getId().equals(projectId))
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "Entry point map %d does not belong to this project.".formatted(mapId)));
-            int ex = request.entryPoint().x();
-            int ey = request.entryPoint().y();
-            if (ex < 0 || ex >= map.getWidth() || ey < 0 || ey >= map.getHeight()) {
-                throw new IllegalArgumentException(
-                        "Entry point (%d, %d) is out of bounds for map '%s' (%dx%d).".formatted(
-                                ex, ey, map.getName(), map.getWidth(), map.getHeight()));
-            }
-            project.setEntryPoint(new EntryPointData(mapId, ex, ey));
-        } else {
-            project.setEntryPoint(null);
-        }
-        project.setPlayerConfig(request.playerConfig() == null
-                ? null
-                : validateAndMapPlayerConfig(projectId, request.playerConfig()));
+        project.setEntryPoint(validateAndMapEntryPoint(projectId, request.entryPoint()));
+        project.setPlayerConfig(validateAndMapPlayerConfig(projectId, request.playerConfig()));
         if (request.overworldGroupId() != null) {
             mapGroupRepository.findById(request.overworldGroupId())
                     .filter(g -> g.getProject().getId().equals(projectId))
@@ -99,13 +82,46 @@ public class ProjectService {
         return EditorMapper.toProjectResponse(projectRepository.save(project));
     }
 
+    /** Changes only the entry point, so that a client with an old project cannot reset the other settings. */
+    @Transactional
+    public ProjectResponse updateEntryPoint(Long projectId, String username, EntryPointRequest request) {
+        ProjectEntity project = editorAccessService.requireOwnedProject(projectId, username);
+        project.setEntryPoint(validateAndMapEntryPoint(projectId, request));
+        return EditorMapper.toProjectResponse(projectRepository.save(project));
+    }
+
+    /** Changes only the player configuration, see {@link #updateEntryPoint}. */
+    @Transactional
+    public ProjectResponse updatePlayerConfig(Long projectId, String username, PlayerConfigRequest request) {
+        ProjectEntity project = editorAccessService.requireOwnedProject(projectId, username);
+        project.setPlayerConfig(validateAndMapPlayerConfig(projectId, request));
+        return EditorMapper.toProjectResponse(projectRepository.save(project));
+    }
+
     @Transactional
     public void deleteProject(Long projectId, String username) {
         ProjectEntity project = editorAccessService.requireOwnedProject(projectId, username);
         projectRepository.delete(project);
     }
 
+    private EntryPointData validateAndMapEntryPoint(Long projectId, EntryPointRequest request) {
+        if (request == null) return null;
+        GameMapEntity map = gameMapRepository.findById(request.mapId())
+                .filter(m -> m.getProject().getId().equals(projectId))
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Entry point map %d does not belong to this project.".formatted(request.mapId())));
+        int x = request.x();
+        int y = request.y();
+        if (x < 0 || x >= map.getWidth() || y < 0 || y >= map.getHeight()) {
+            throw new IllegalArgumentException(
+                    "Entry point (%d, %d) is out of bounds for map '%s' (%dx%d).".formatted(
+                            x, y, map.getName(), map.getWidth(), map.getHeight()));
+        }
+        return new EntryPointData(request.mapId(), x, y);
+    }
+
     private PlayerConfigData validateAndMapPlayerConfig(Long projectId, PlayerConfigRequest request) {
+        if (request == null) return null;
         tilesetRepository.findById(request.spriteId())
                 .filter(t -> t.getProject().getId().equals(projectId))
                 .filter(t -> t.getAssetType() == AssetType.CHARACTER)

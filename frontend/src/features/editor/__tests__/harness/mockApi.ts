@@ -1,4 +1,4 @@
-import type { AssignMapToGroupRequest, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, ProjectRequest, TileGroup, Tileset, TilesetGroupRequest, TilesetRequest } from '../../model/types'
+import type { AssignMapToGroupRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, ProjectRequest, TileGroup, Tileset, TilesetGroupRequest, TilesetRequest } from '../../model/types'
 import { makeComposedTileset, makeMap, makeTileset, type EditorData } from './fixtures'
 
 export const TEST_TOKEN = 'test-token'
@@ -161,8 +161,11 @@ export function createMockApi(data: EditorData) {
           updatedAt: now,
         })
       }
-      case 'PUT projects/:id':
-        return found(data.projects.find((project) => project.id === id), (project) => update(project, body as ProjectRequest))
+      case 'PUT projects/:id/entry-point':
+      case 'DELETE projects/:id/entry-point':
+        return found(data.projects.find((project) => project.id === id), (project) => update(project, { entryPoint: (body as EntryPoint | undefined) ?? null }))
+      case 'PUT projects/:id/player-config':
+        return found(data.projects.find((project) => project.id === id), (project) => update(project, { playerConfig: body as PlayerConfig }))
       case 'GET projects/:id/maps':
         return { status: 200, body: data.maps.toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt)) }
       case 'POST projects/:id/maps': {

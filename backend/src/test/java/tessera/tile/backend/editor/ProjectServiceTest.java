@@ -61,6 +61,8 @@ class ProjectServiceTest {
         assertThatThrownBy(() -> service.getProject(1L, "other")).isSameAs(denied);
         assertThatThrownBy(() -> service.updateProject(1L, "other", request(entry, player(null), 9L)))
                 .isSameAs(denied);
+        assertThatThrownBy(() -> service.updateEntryPoint(1L, "other", entry)).isSameAs(denied);
+        assertThatThrownBy(() -> service.updatePlayerConfig(1L, "other", player(null))).isSameAs(denied);
         assertThatThrownBy(() -> service.deleteProject(1L, "other")).isSameAs(denied);
         verifyNoInteractions(projects, maps, sprites, groups);
     }
@@ -122,6 +124,35 @@ class ProjectServiceTest {
         sprite(project, AssetType.CHARACTER);
         var result = service.updateProject(1L, "alex", request(null, player(new MirrorMovementsRequest(false, true)), null));
         assertThat(result.playerConfig()).isEqualTo(config(false, true));
+    }
+
+    @Test
+    void entryPointChangesAndClearsNothingElse() {
+        configureProject();
+        map(project);
+        assertThat(service.updateEntryPoint(1L, "alex", new EntryPointRequest(7L, 0, 1))).isEqualTo(new ProjectResponse(
+                1L, 2L, "World", null, new EntryPointData(7L, 0, 1), config(true, false), 9L, null, null));
+        assertThat(service.updateEntryPoint(1L, "alex", null)).isEqualTo(new ProjectResponse(
+                1L, 2L, "World", null, null, config(true, false), 9L, null, null));
+    }
+
+    @Test
+    void playerConfigChangesNothingElse() {
+        configureProject();
+        sprite(project, AssetType.CHARACTER);
+        assertThat(service.updatePlayerConfig(1L, "alex", player(null))).isEqualTo(new ProjectResponse(
+                1L, 2L, "World", null, new EntryPointData(7L, 3, 2), config(false, false), 9L, null, null));
+    }
+
+    @Test
+    void separateSettingsAreValidatedToo() {
+        map(project);
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> service.updateEntryPoint(1L, "alex", new EntryPointRequest(7L, 4, 0)))
+                .withMessageContaining("out of bounds");
+        assertThatIllegalArgumentException().isThrownBy(() -> service.updatePlayerConfig(1L, "alex", player(null)))
+                .withMessageContaining("Sprite 8 does not belong");
+        verifyNoInteractions(projects);
     }
 
     @ParameterizedTest

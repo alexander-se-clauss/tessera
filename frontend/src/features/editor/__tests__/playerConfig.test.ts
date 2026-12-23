@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { describe, expect, it } from 'vitest'
-import type { PlayerConfig, ProjectRequest } from '../model/types'
+import type { PlayerConfig } from '../model/types'
 import type { EditorData } from './harness/fixtures'
 import { editorApi } from '../api/editorApi'
 import { HERO_ID } from './harness/fixtures'
@@ -9,7 +9,7 @@ import { stubCanvas } from './harness/canvasStub'
 import { renderEditor } from './harness/renderEditor'
 import { makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
 
-const SAVE = 'PUT /api/projects/1'
+const SAVE = 'PUT /api/projects/1/player-config'
 const NO_SPRITES = 'No sprites imported yet'
 const VILLAIN_ID = 31
 const FIELDS = ['Width (px)', 'Height (px)', 'Offset X (px)', 'Offset Y (px)']
@@ -83,7 +83,7 @@ async function openPlayerDialog(playerConfig: PlayerConfig | null, changeData?: 
       await editor.clickButton('Save Changes')
       await editor.wait(1000)
     },
-    savedConfig: () => api.requests<ProjectRequest>(SAVE).at(-1)?.playerConfig,
+    savedConfig: () => api.requests<PlayerConfig>(SAVE).at(-1),
     /** The large preview, followed by the four movement frames. */
     previews: () => [...dialog().querySelectorAll('canvas')].slice(0, 5).map(canvas.sectionsOn),
   }
@@ -159,7 +159,7 @@ describe('showing the configuration', () => {
 })
 
 describe('changing the configuration', () => {
-  it('saves all values together with the other project settings', async () => {
+  it('saves all values, and no other project settings', async () => {
     const player = await openPlayerDialog(CONFIG)
     await player.selectSprite('Hero')
     await player.changeSpeed('7.5')
@@ -169,15 +169,10 @@ describe('changing the configuration', () => {
     await player.save()
 
     expect(player.api.requests(SAVE)).toEqual([{
-      name: 'Adventure',
-      entryPoint: { mapId: 1, x: 1, y: 1 },
-      overworldGroupId: null,
-      playerConfig: {
-        spriteId: HERO_ID,
-        moveSpeed: 7.5,
-        collisionBox: { width: 1, height: 2, offsetX: 3, offsetY: 4 },
-        mirrorMovements: { leftToRight: false, rightToLeft: true },
-      },
+      spriteId: HERO_ID,
+      moveSpeed: 7.5,
+      collisionBox: { width: 1, height: 2, offsetX: 3, offsetY: 4 },
+      mirrorMovements: { leftToRight: false, rightToLeft: true },
     }])
   })
 
