@@ -13,8 +13,6 @@ import tessera.tile.backend.editor.model.MapGroupEntity;
 import tessera.tile.backend.editor.model.MapGroupType;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -110,15 +108,12 @@ public class MapGroupService {
     @Transactional
     public void deleteMapGroup(Long groupId, String username) {
         MapGroupEntity group = editorAccessService.requireOwnedMapGroup(groupId, username);
-        Long projectId = group.getProject().getId();
-        gameMapRepository.findByProjectIdOrderByUpdatedAtDesc(projectId).stream()
-                .filter(m -> groupId.equals(m.getMapGroupId()))
-                .forEach(m -> {
-                    m.setMapGroupId(null);
-                    m.setGridCol(null);
-                    m.setGridRow(null);
-                    gameMapRepository.save(m);
-                });
+        gameMapRepository.findByMapGroupIdOrderByUpdatedAtDesc(groupId).forEach(m -> {
+            m.setMapGroupId(null);
+            m.setGridCol(null);
+            m.setGridRow(null);
+            gameMapRepository.save(m);
+        });
         if (group.isOverworld()) {
             ProjectEntity project = group.getProject();
             project.setOverworldGroupId(null);
@@ -137,11 +132,8 @@ public class MapGroupService {
                     .orElseThrow(() -> new IllegalArgumentException("Map group not found in this project."));
             map.setMapGroupId(request.mapGroupId());
             if (request.gridCol() != null && request.gridRow() != null) {
-                boolean occupied = gameMapRepository.findByProjectIdOrderByUpdatedAtDesc(projectId).stream()
-                        .filter(m -> !m.getId().equals(mapId))
-                        .filter(m -> request.mapGroupId().equals(m.getMapGroupId()))
-                        .anyMatch(m -> request.gridCol().equals(m.getGridCol())
-                                && request.gridRow().equals(m.getGridRow()));
+                boolean occupied = gameMapRepository.existsByMapGroupIdAndGridColAndGridRowAndIdNot(
+                        request.mapGroupId(), request.gridCol(), request.gridRow(), mapId);
                 if (occupied) {
                     throw new ResponseStatusException(HttpStatus.CONFLICT,
                             "Another map already occupies position (%d, %d) in this group."
@@ -163,27 +155,21 @@ public class MapGroupService {
 
     @Transactional(readOnly = true)
     public GroupNeighborsResponse getGroupNeighbors(Long groupId, String username, int col, int row) {
-        MapGroupEntity group = editorAccessService.requireOwnedMapGroup(groupId, username);
-        List<GameMapEntity> groupMaps = gameMapRepository
-                .findByProjectIdOrderByUpdatedAtDesc(group.getProject().getId()).stream()
-                .filter(m -> groupId.equals(m.getMapGroupId()))
-                .filter(m -> m.getGridCol() != null && m.getGridRow() != null)
-                .toList();
-        Map<Long, String> nameById = groupMaps.stream()
-                .collect(Collectors.toMap(GameMapEntity::getId, GameMapEntity::getName));
+        editorAccessService.requireOwnedMapGroup(groupId, username);
+        List<GroupNeighborCell> cells = gameMapRepository.findNeighborCells(
+                groupId, col, row, List.of(col - 1, col + 1), List.of(row - 1, row + 1));
         return new GroupNeighborsResponse(
-                resolveNeighbor(groupMaps, col, row - 1, nameById),
-                resolveNeighbor(groupMaps, col, row + 1, nameById),
-                resolveNeighbor(groupMaps, col + 1, row, nameById),
-                resolveNeighbor(groupMaps, col - 1, row, nameById)
+                firstAt(cells, col, row - 1),
+                firstAt(cells, col, row + 1),
+                firstAt(cells, col + 1, row),
+                firstAt(cells, col - 1, row)
         );
     }
 
-    private GroupNeighborCell resolveNeighbor(List<GameMapEntity> maps, int col, int row, Map<Long, String> names) {
-        return maps.stream()
-                .filter(m -> col == m.getGridCol() && row == m.getGridRow())
+    private static GroupNeighborCell firstAt(List<GroupNeighborCell> cells, int col, int row) {
+        return cells.stream()
+                .filter(cell -> cell.col() == col && cell.row() == row)
                 .findFirst()
-                .map(m -> new GroupNeighborCell(m.getId(), names.getOrDefault(m.getId(), "Unknown"), col, row))
                 .orElse(null);
     }
 }
