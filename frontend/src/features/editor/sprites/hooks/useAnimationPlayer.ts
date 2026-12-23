@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import type { SpriteFrame } from '../types/sprite'
 import { getSpriteFrameSourceRect } from '../types/sprite'
-import { applyColorRemoval } from '../utils/colorRemoval'
+import { drawSpriteFrame } from '../utils/drawSpriteFrame'
 
 type AnimationOptions = {
   baseFrameWidth: number
@@ -39,20 +39,8 @@ function drawFrame(
     return
   }
 
-  const ctx = canvas.getContext('2d')
-  if (!ctx) {
-    return
-  }
-
   const src = getSpriteFrameSourceRect(frame, options.baseFrameWidth, options.baseFrameHeight)
-  canvas.width = src.width
-  canvas.height = src.height
-  canvas.style.width = `${src.width * (options.displayScale ?? 1)}px`
-  canvas.style.height = `${src.height * (options.displayScale ?? 1)}px`
-  ctx.clearRect(0, 0, src.width, src.height)
-  ctx.imageSmoothingEnabled = false
-  ctx.drawImage(imageEl, src.x, src.y, src.width, src.height, 0, 0, src.width, src.height)
-  applyColorRemoval(ctx, src.width, src.height, options.blockedColors ?? [])
+  drawSpriteFrame(canvas, imageEl, src, options.blockedColors, options.displayScale ?? 1)
 }
 
 export function useAnimationPlayer(
