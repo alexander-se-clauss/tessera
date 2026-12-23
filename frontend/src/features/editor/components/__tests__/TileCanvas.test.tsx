@@ -34,7 +34,7 @@ const props = {
   maps, activeMap: maps[0], mapLoadState: null, onRetryLoadMap: vi.fn(), activeTileset: sheet, activeTilesetId: sheet.id, tilesets: [sheet],
   activeTab: 'background' as const, drawMode: 'single' as const, showGrid: true, selectedTileIndex: 9,
   events: [], objectTypes: [], selectedObject: null, selectedEvent: null, selectedObjectId: null,
-  selectedObjectTypeId: null, selectedCell: null, selectedArea: null, hoveredCell: null,
+  selectedObjectTypeId: null, selectedCell: null, selectedArea: null,
   selectedEventTypeForPlacement: null, spawnPoint: null, temporaryEntryPoint: null,
   onSelectTileset: noop, onSelectTab: noop, onSelectTile: noop, onSelectObjectType: noop,
   onSelectEventType: noop, onCellMouseDown: noop, onCellHover: noop, onMapLeave: noop,

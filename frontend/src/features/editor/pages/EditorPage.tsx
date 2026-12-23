@@ -212,7 +212,6 @@ export function EditorPage() {
           selectedObjectId={selectedObjectId}
           selectedCell={selectedCell}
           selectedArea={painter.selectedArea}
-          hoveredCell={painter.hoveredCell}
           selectedEvent={selectedEvent}
           selectedObject={selectedObject}
           events={events}

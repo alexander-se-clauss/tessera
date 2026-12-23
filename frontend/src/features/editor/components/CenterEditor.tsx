@@ -27,7 +27,6 @@ type CenterEditorProps = {
   selectedObjectId: string | null
   selectedCell: SelectedCell | null
   selectedArea: SelectedArea | null
-  hoveredCell: SelectedCell | null
   events: MapEvent[]
   objectTypes: ObjectType[]
   selectedEventTypeForPlacement: EventType | null
@@ -145,7 +144,6 @@ export function CenterEditor(props: CenterEditorProps) {
           selectedCell={props.selectedCell}
           selectedArea={props.selectedArea}
           selectedObjectId={props.selectedObjectId}
-          hoveredCell={props.hoveredCell}
           events={props.events}
           objectTypes={props.objectTypes}
           spawnPoint={props.spawnPoint}
