@@ -1,7 +1,8 @@
 import { Box, MenuItem, Select, Tab, Tabs, Typography } from '@mui/material'
 import { editorTokens as tok } from '../../../app/theme'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo } from 'react'
 import type { DrawMode, EditorTab, EntryPoint, EventType, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model/types'
+import { TileCanvas, type TileCanvasProps } from './TileCanvas'
 import { MapEditorArea } from './MapEditorArea'
 import { isObjectGroup, objectTypeForTile } from '../model/utils'
 
@@ -271,6 +272,7 @@ function BackgroundSubmenu({ activeTileset, selectedTileIndex, onSelectTile }: C
                 <TileThumbnail
                   key={tile.index}
                   imageUrl={tile.imageUrl}
+                  label={`Tile ${tile.index}`}
                   selected={selectedTileIndex === tile.index}
                   size={tileSize}
                   onClick={() => onSelectTile(tile.index)}
@@ -319,6 +321,7 @@ function TileGroupGrid({
               <TileThumbnail
                 key={`${group.id}-${tile.index}`}
                 imageUrl={tile.imageUrl}
+                label={`Tile ${tile.index}`}
                 selected={selectedTileIndex === tile.index}
                 size={tileSize}
                 padding={4}
@@ -397,13 +400,11 @@ function ComposedTileGroupGrid({
           const [col, row] = slot.split(',').map(Number)
           const tileIndex = row * tileset.columns + col
           return (
-            <ComposedTileThumbnail
+            <TileThumbnail
               key={`${group.id}-${slot}-${index}`}
               imageUrl={tileset.imageUrl}
-              col={col}
-              row={row}
-              tileWidth={tileset.tileWidth}
-              tileHeight={tileset.tileHeight}
+              label={`Tile ${tileIndex}`}
+              section={{ col, row, tileWidth: tileset.tileWidth, tileHeight: tileset.tileHeight }}
               selected={selectedTileIndex === tileIndex}
               size={tileSize}
               onClick={() => onSelectTile(tileIndex)}
@@ -415,95 +416,24 @@ function ComposedTileGroupGrid({
   )
 }
 
-function TileThumbnail({ imageUrl, selected, size, padding = 0, onClick }: { imageUrl: string; selected: boolean; size: number; padding?: number; onClick: () => void }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    const image = new Image()
-    image.onload = () => {
-      ctx.clearRect(0, 0, size, size)
-      ctx.imageSmoothingEnabled = false
-      ctx.drawImage(image, 0, 0, image.naturalWidth, image.naturalHeight, 0, 0, size, size)
-    }
-    image.src = imageUrl
-  }, [imageUrl, size])
-
+function TileThumbnail({ selected, padding = 0, size, onClick, ...image }: TileCanvasProps & {
+  selected: boolean
+  padding?: number
+}) {
   return (
-    <Box
-      component="canvas"
-      ref={canvasRef}
-      width={size}
-      height={size}
+    <TileCanvas
+      {...image}
+      size={size}
       onClick={onClick}
       sx={{
         width: size,
         height: size,
         p: `${padding}px`,
-        imageRendering: 'pixelated',
         cursor: 'pointer',
         outline: selected ? '2px solid #388bfd' : '1px solid rgba(255,255,255,0.06)',
         outlineOffset: selected ? '-2px' : '-1px',
         bgcolor: 'rgba(255,255,255,0.025)',
         boxSizing: 'border-box',
-      }}
-    />
-  )
-}
-
-function ComposedTileThumbnail({
-  imageUrl,
-  col,
-  row,
-  tileWidth,
-  tileHeight,
-  selected,
-  size,
-  onClick,
-}: {
-  imageUrl: string
-  col: number
-  row: number
-  tileWidth: number
-  tileHeight: number
-  selected: boolean
-  size: number
-  onClick: () => void
-}) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    const image = new Image()
-    image.onload = () => {
-      ctx.clearRect(0, 0, size, size)
-      ctx.imageSmoothingEnabled = false
-      ctx.drawImage(image, col * tileWidth, row * tileHeight, tileWidth, tileHeight, 0, 0, size, size)
-    }
-    image.src = imageUrl
-  }, [col, imageUrl, row, size, tileHeight, tileWidth])
-
-  return (
-    <Box
-      component="canvas"
-      ref={canvasRef}
-      width={size}
-      height={size}
-      onClick={onClick}
-      sx={{
-        width: size,
-        height: size,
-        cursor: 'pointer',
-        imageRendering: 'pixelated',
-        outline: selected ? '2px solid #388bfd' : '1px solid rgba(255,255,255,0.06)',
-        outlineOffset: selected ? '-2px' : '-1px',
-        bgcolor: 'rgba(255,255,255,0.025)',
       }}
     />
   )
@@ -604,6 +534,7 @@ function ObjectsSubmenu({ activeTileset, selectedTileIndex, selectedObjectTypeId
             <TileThumbnail
               key={`object-${tile.index}`}
               imageUrl={tile.imageUrl}
+              label={`Tile ${tile.index}`}
               selected={selectedTileIndex === tile.index || objectTypes.some((objectType) => String(objectType.id) === String(selectedObjectTypeId) && objectTypeTileIndex(objectType) === tile.index)}
               size={tileSize}
               padding={4}

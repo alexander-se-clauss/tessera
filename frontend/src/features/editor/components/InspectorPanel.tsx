@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { TileCanvas } from './TileCanvas'
 import type { ReactNode } from 'react'
 import { Accordion, AccordionDetails, AccordionSummary, Box, IconButton, Tooltip, Typography } from '@mui/material'
 import { editorTokens as tok } from '../../../app/theme'
@@ -332,29 +332,13 @@ function TilePreviewBox({ children }: { children: ReactNode }) {
 }
 
 function ComposedTileCanvas({ tileset, col, row, size }: { tileset: Tileset; col: number; row: number; size: number }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    const image = new Image()
-    image.onload = () => {
-      ctx.clearRect(0, 0, size, size)
-      ctx.imageSmoothingEnabled = false
-      ctx.drawImage(image, col * tileset.tileWidth, row * tileset.tileHeight, tileset.tileWidth, tileset.tileHeight, 0, 0, size, size)
-    }
-    image.src = tileset.imageUrl
-  }, [col, row, size, tileset])
-
   return (
-    <Box
-      component="canvas"
-      ref={canvasRef}
-      width={size}
-      height={size}
-      sx={{ width: size, height: size, imageRendering: 'pixelated', display: 'block' }}
+    <TileCanvas
+      imageUrl={tileset.imageUrl}
+      section={{ col, row, tileWidth: tileset.tileWidth, tileHeight: tileset.tileHeight }}
+      size={size}
+      label={`${tileset.name} tile ${row * tileset.columns + col}`}
+      sx={{ width: size, height: size, display: 'block' }}
     />
   )
 }
