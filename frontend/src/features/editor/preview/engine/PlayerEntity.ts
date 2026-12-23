@@ -113,6 +113,12 @@ export class PlayerEntity {
     this.setCollisionPosition(x, y)
   }
 
+  /** Whether the collision box would overlap a solid tile or object with its upper left corner at the position. */
+  isBlockedAt(x: number, y: number, collision: CollisionMap, objectCollision: ObjectCollisionMap): boolean {
+    if (this.collidesAt(x - this.boxOffsetX, y - this.boxOffsetY, collision)) return true
+    return objectCollision.getCollidingObjectForBox(x, y, x + this.collisionW - 1, y + this.collisionH - 1, this.tileW, this.tileH) !== null
+  }
+
   update(
     dt: number,
     input: InputHandler,

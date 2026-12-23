@@ -747,15 +747,29 @@ export class GameEngine {
         return
       }
 
-      this.beginTransition(direction, neighborMap)
+      const entry = this.computeEntryPosition(direction, neighborMap)
+      if (!this.canEnter(neighborMap, entry)) {
+        this.pendingTransition = false
+        return
+      }
+
+      this.beginTransition(direction, neighborMap, entry)
     } catch {
       this.pendingTransition = false
     }
   }
 
-  private beginTransition(direction: ScreenTransitionDirection, toMap: LoadedMap): void {
+  /** Whether the player fits on the map at the position, without touching a solid tile or object. */
+  private canEnter(map: LoadedMap, { x, y }: { x: number; y: number }): boolean {
+    if (x < 0 || x + this.player.collisionWidth > map.width * map.tileWidth) return false
+    if (y < 0 || y + this.player.collisionHeight > map.height * map.tileHeight) return false
+    const collision = new CollisionMap(map, this.tileHitboxes)
+    const objectCollision = new ObjectCollisionMap(map.objects ?? [], this.objectTypeMap)
+    return !this.player.isBlockedAt(x, y, collision, objectCollision)
+  }
+
+  private beginTransition(direction: ScreenTransitionDirection, toMap: LoadedMap, entry: { x: number; y: number }): void {
     const fromMap = this.map
-    const entry = this.computeEntryPosition(direction, toMap)
     const { viewportW, viewportH } = this.camera
     const origin = newMapOrigin(direction, fromMap, toMap, { w: viewportW, h: viewportH })
     const entryCamera = new Camera(viewportW, viewportH)
