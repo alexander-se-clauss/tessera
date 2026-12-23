@@ -12,7 +12,6 @@ import type {
   AssignMapToGroupRequest,
   EventRequest,
   GameMap,
-  GroupNeighbors,
   MapEvent,
   MapCreateRequest,
   MapGroup,
@@ -166,10 +165,6 @@ export const editorApi = createApi({
         { type: 'Project', id: projectId },
       ],
     }),
-    getMapGroup: builder.query<MapGroup, number>({
-      query: (groupId) => `/map-groups/${groupId}`,
-      providesTags: (_result, _error, groupId) => [{ type: 'MapGroup', id: groupId }],
-    }),
     updateMapGroup: builder.mutation<MapGroup, { groupId: number; projectId: number; body: MapGroupRequest }>({
       query: ({ groupId, body }) => ({
         url: `/map-groups/${groupId}`,
@@ -193,10 +188,6 @@ export const editorApi = createApi({
         { type: 'Map', id: `PROJECT-${projectId}` },
         { type: 'Project', id: projectId },
       ],
-    }),
-    getGroupNeighbors: builder.query<GroupNeighbors, { groupId: number; col: number; row: number }>({
-      query: ({ groupId, col, row }) => `/map-groups/${groupId}/neighbors?col=${col}&row=${row}`,
-      providesTags: (_result, _error, { groupId }) => [{ type: 'MapGroup', id: groupId }],
     }),
     listTilesets: builder.query<Tileset[], number>({
       query: (projectId) => `/projects/${projectId}/tilesets`,
@@ -542,10 +533,8 @@ export const {
   useAssignMapToGroupMutation,
   useListMapGroupsQuery,
   useCreateMapGroupMutation,
-  useGetMapGroupQuery,
   useUpdateMapGroupMutation,
   useDeleteMapGroupMutation,
-  useGetGroupNeighborsQuery,
   useListTilesetsQuery,
   useCreateAssetImportMutation,
   useGetAssetImportQuery,
