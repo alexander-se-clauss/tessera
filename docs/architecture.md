@@ -165,8 +165,8 @@ Assets are public: anyone who knows a URL can load the image without a token. Br
 | `frontend/src/app` | Store, router, theme, API base query, route guards |
 | `frontend/src/features/auth`, `landing` | Login, registration, landing page |
 | `editor:pages` | `ProjectsStartPage` and `EditorPage` |
-| `editor:hooks` | `useMapAutosave` (draft and saving), `useMapPainter` (editing), `useCanvasViewport` (zoom and pan) |
-| `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor |
+| `editor:hooks` | `useMapAutosave` (draft and saving), `useMapPainter` (editing), `useCanvasViewport` (zoom and pan), `usePreviewLauncher` (start, pause and stop the preview), `useEditorDialogs` (open dialogs) |
+| `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor. `EditorDialogs` renders all dialogs of the editor and sends their changes to the API |
 | `editor:assets`, `sprites` | Tileset import and editing, sprite import |
 | `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes used by `useMapPainter` |
 | `editor:preview` | `GameOverlay` and the engine |
@@ -193,7 +193,8 @@ Unknown paths redirect to `/`. The active project is not part of the URL, so rel
 | Recent projects | `recentProjectsSlice` | Yes, in `localStorage` |
 | Server data | RTK Query: `authApi`, `editorApi` | No |
 | Map being edited (`draftMap`) | `useMapAutosave`, used by `EditorPage` | No |
-| Open dialogs, preview status | `EditorPage` component state | No |
+| Open dialogs | `useEditorDialogs`, used by `EditorPage` | No |
+| Preview status | `usePreviewLauncher`, used by `EditorPage` | No |
 
 On startup, `AppShell` loads the current user if a token is stored.
 
@@ -249,7 +250,7 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 
 ### Start and data from the editor
 
-`EditorPage` starts the preview when there is an entry point, a player configuration with a sprite and at least one environment tileset. The spawn point of the open map has priority over the project entry point.
+`usePreviewLauncher` starts the preview when there is an entry point, a player configuration with a sprite and at least one environment tileset. The spawn point of the open map has priority over the project entry point.
 
 `GameOverlay` then prepares the data and creates the `GameEngine`:
 
@@ -281,7 +282,7 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 
 `render` draws the background, objects, player and foreground, followed by the menu, the HUD and the pause overlay. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers.
 
-Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `Escape` to close. `F10` starts and pauses the preview (`EditorPage`).
+Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `Escape` to close. `F10` starts and pauses the preview (`usePreviewLauncher`).
 
 ### Classes
 
