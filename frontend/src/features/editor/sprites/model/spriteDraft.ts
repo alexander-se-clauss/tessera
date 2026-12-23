@@ -1,0 +1,144 @@
+import type { TilesetRequest } from '../../model/types'
+import type { SpriteFrame, SpriteState } from '../types/sprite'
+import { makeInitialStates, type SpriteDraft } from '../utils/spriteDefinition'
+
+type Fields = { spriteName: string; baseFrameWidth: number; baseFrameHeight: number }
+type Draft = SpriteDraft & Fields & {
+  activeStateId: string
+  currentFrameIndexByState: Record<string, number>
+  frameIndexSnapshot: Record<string, number>
+}
+
+export function initialDraft(): Draft {
+  const states = makeInitialStates()
+  return {
+    spriteName: '', baseFrameWidth: 16, baseFrameHeight: 16, blockedColors: [],
+    states, activeStateId: states[0].id, currentFrameIndexByState: {}, frameIndexSnapshot: {},
+  }
+}
+
+type Action =
+  | { type: 'reset'; draft: Draft }
+  | { type: 'load'; name: string; draft: SpriteDraft }
+  | { type: 'change'; fields: Partial<Fields> }
+  | { type: 'addStates'; states: SpriteState[] }
+  | { type: 'selectState' | 'deleteState'; id: string }
+  | { type: 'selectFrame' | 'removeFrame'; id: string; index: number }
+  | { type: 'addFrame'; id: string; frame: SpriteFrame }
+  | { type: 'updateFrame'; id: string; index: number; updates: Partial<SpriteFrame> }
+  | { type: 'snapshot' }
+  | { type: 'addColor' | 'removeColor'; color: string }
+
+export function spriteDraftReducer(draft: Draft, action: Action): Draft {
+  const { states, activeStateId, blockedColors, currentFrameIndexByState: indices } = draft
+  function editFrames(id: string, change: (frames: SpriteFrame[]) => SpriteFrame[]) {
+    return states.map(s => s.id === id ? { ...s, frames: change(s.frames) } : s)
+  }
+
+  switch (action.type) {
+    case 'reset': return action.draft
+    case 'load':
+      return {
+        ...action.draft, spriteName: action.name, activeStateId: action.draft.states[0]?.id ?? '',
+        currentFrameIndexByState: {}, frameIndexSnapshot: {},
+      }
+    case 'change': return { ...draft, ...action.fields }
+    case 'addStates':
+      return { ...draft, states: [...states, ...action.states], activeStateId: action.states[0]?.id ?? activeStateId }
+    case 'selectState': return { ...draft, activeStateId: action.id }
+    case 'deleteState': {
+      const remaining = states.filter(s => s.id !== action.id)
+      const next = { ...indices }
+      delete next[action.id]
+      return {
+        ...draft, states: remaining, currentFrameIndexByState: next,
+        activeStateId: activeStateId === action.id ? remaining[0]?.id ?? '' : activeStateId,
+      }
+    }
+    case 'selectFrame':
+      return indices[action.id] === action.index ? draft
+        : { ...draft, currentFrameIndexByState: { ...indices, [action.id]: action.index } }
+    case 'snapshot': return { ...draft, frameIndexSnapshot: { ...indices } }
+    case 'addFrame': {
+      const { id, frame } = action
+      const index = states.find(s => s.id === id)?.frames.length ?? 0
+      return {
+        ...draft,
+        states: editFrames(id, frames => [...frames, { ...frame, offsetX: frame.offsetX ?? 0, offsetY: frame.offsetY ?? 0 }]),
+        currentFrameIndexByState: { ...indices, [id]: index },
+      }
+    }
+    case 'removeFrame': {
+      const { id, index } = action
+      const count = states.find(s => s.id === id)?.frames.length ?? 0
+      const current = indices[id] ?? 0
+      const next = count <= 1 ? 0 : index < current ? current - 1 : Math.min(current, count - 2)
+      return {
+        ...draft, states: editFrames(id, frames => frames.filter((_, i) => i !== index)),
+        currentFrameIndexByState: { ...indices, [id]: next },
+      }
+    }
+    case 'updateFrame':
+      return {
+        ...draft,
+        states: editFrames(action.id, frames => frames.map((f, i) => i === action.index ? { ...f, ...action.updates } : f)),
+      }
+    case 'addColor':
+      return blockedColors.includes(action.color) ? draft : { ...draft, blockedColors: [...blockedColors, action.color] }
+    case 'removeColor':
+      return { ...draft, blockedColors: blockedColors.filter(c => c !== action.color) }
+  }
+}
+
+type ImageSize = { width: number; height: number }
+
+export function spriteGrid({ baseFrameWidth, baseFrameHeight }: Fields, size: ImageSize) {
+  return {
+    columns: Math.max(1, Math.floor(size.width / baseFrameWidth)),
+    rows: Math.max(1, Math.floor(size.height / baseFrameHeight)),
+  }
+}
+
+export function canUpload({ spriteName, baseFrameWidth, baseFrameHeight }: Fields, hasImage: boolean) {
+  return spriteName.trim() !== '' && baseFrameWidth > 0 && baseFrameHeight > 0 && hasImage
+}
+
+export function validateStates(states: SpriteState[]) {
+  const validationErrors = new Map<string, string>()
+  const names = new Set<string>()
+  for (const state of states) {
+    if (!state.name.trim()) { validationErrors.set(state.id, 'Name is empty'); continue }
+    if (names.has(state.name)) { validationErrors.set(state.id, 'Duplicate name') } else { names.add(state.name) }
+    if (state.frames.length === 0) { validationErrors.set(state.id, (validationErrors.get(state.id) ?? '') + ' No frames') }
+  }
+  const idleState = states.find((s) => s.name === 'idle')
+  const canAdvanceStep2 =
+    idleState !== undefined && idleState.frames.length > 0 &&
+    states.every((s) => s.frames.length > 0 && s.name.trim() !== '') &&
+    validationErrors.size === 0
+
+  return { validationErrors, canAdvanceStep2 }
+}
+
+export function spriteRequest(draft: Draft, imageUrl: string, size: ImageSize): TilesetRequest {
+  const { spriteName, baseFrameWidth, baseFrameHeight, states, blockedColors } = draft
+  const { columns, rows } = spriteGrid(draft, size)
+  return {
+    name: spriteName,
+    imageUrl,
+    assetType: 'character',
+    tileWidth: baseFrameWidth,
+    tileHeight: baseFrameHeight,
+    columns,
+    rows,
+    margin: 0,
+    spacing: 0,
+    metadata: {
+      kind: 'sprite',
+      states,
+      blockedColors,
+      baseFrameWidth,
+      baseFrameHeight,
+    },
+  }
+}
