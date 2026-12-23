@@ -211,6 +211,35 @@ class ApiErrorTest {
         assertError(response, 401, "Unauthorized.");
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "-3, 0, gridCol must be between 0 and 63.",
+        "2000000000, 0, gridCol must be between 0 and 63.",
+        "64, 0, gridCol must be between 0 and 63.",
+        "0, -5, gridRow must be between 0 and 63.",
+        "0, 64, gridRow must be between 0 and 63.",
+        "1, null, Supply both gridCol and gridRow or neither.",
+        "null, 1, Supply both gridCol and gridRow or neither."
+    })
+    void rejectsInvalidPositions(String col, String row, String message) throws Exception {
+        var response = send(authorized("/api/maps/1/group").header("Content-Type", "application/json")
+                .PUT(BodyPublishers.ofString("""
+                        {"mapGroupId":1,"gridCol":%s,"gridRow":%s}
+                        """.formatted(col, row))));
+        assertError(response, 400, message);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0,63", "63,0", "null,null"})
+    void acceptsCompletePositionsAtTheLimitsOrNoPosition(String position) throws Exception {
+        var pair = position.split(",");
+        var response = send(authorized("/api/maps/1/group").header("Content-Type", "application/json")
+                .PUT(BodyPublishers.ofString("""
+                        {"mapGroupId":1,"gridCol":%s,"gridRow":%s}
+                        """.formatted(pair[0], pair[1]))));
+        assertThat(response.statusCode()).isEqualTo(200);
+    }
+
     private static void assertError(HttpResponse<String> response, int status, String message) {
         assertThat(response.statusCode()).isEqualTo(status);
         assertThat(response.body()).isEqualTo("{\"message\":\"" + message + "\"}");

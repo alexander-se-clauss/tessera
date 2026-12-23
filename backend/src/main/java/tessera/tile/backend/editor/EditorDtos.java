@@ -13,6 +13,7 @@ import tessera.tile.backend.editor.model.SpawnPointData;
 import tessera.tile.backend.editor.model.TileGroupCategory;
 import tessera.tile.backend.editor.model.TileRefData;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -148,9 +149,17 @@ public final class EditorDtos {
 
     public record AssignMapToGroupRequest(
             Long mapGroupId,
+            @Min(value = 0, message = "gridCol must be between 0 and 63.")
+            @Max(value = 63, message = "gridCol must be between 0 and 63.")
             Integer gridCol,
+            @Min(value = 0, message = "gridRow must be between 0 and 63.")
+            @Max(value = 63, message = "gridRow must be between 0 and 63.")
             Integer gridRow
     ) {
+        @AssertTrue(message = "Supply both gridCol and gridRow or neither.")
+        public boolean isPositionComplete() {
+            return (gridCol == null) == (gridRow == null);
+        }
     }
 
     public record MapCreateRequest(

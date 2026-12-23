@@ -21,10 +21,9 @@ public enum MapGroupType {
 
     @JsonCreator
     public static MapGroupType fromValue(String value) {
-        if (value == null) return WORLD;
         for (MapGroupType t : values()) {
             if (t.value.equalsIgnoreCase(value)) return t;
         }
-        return WORLD;
+        throw new IllegalArgumentException("Group type must be world, dungeon or area.");
     }
 }
