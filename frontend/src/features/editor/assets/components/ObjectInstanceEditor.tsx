@@ -229,6 +229,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
             <MenuItem value="collect">Collect</MenuItem>
             <MenuItem value="talk">Talk</MenuItem>
             <MenuItem value="toggle_state">Toggle state</MenuItem>
+            <MenuItem value="trigger">Trigger</MenuItem>
             {interactionKind === 'door' ? <MenuItem value="door">Door (legacy)</MenuItem> : null}
           </Select>
         </FormControl>
@@ -269,6 +270,9 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
               <TextField size="small" label="Item ID" sx={ctrlSx} value={String((draft.interaction as Record<string, unknown>).itemId ?? '')} onChange={(event) => updateInteraction({ itemId: event.target.value } as Partial<NonNullable<ObjectInstanceProperties['interaction']>>)} />
             ) : null}
           </>
+        ) : null}
+        {draft.interaction?.type === 'trigger' ? (
+          <TextField size="small" label="Fire trigger ID" sx={ctrlSx} value={draft.interaction.triggerId ?? ''} onChange={(event) => updateInteraction({ triggerId: event.target.value })} />
         ) : null}
         {draft.interaction?.type === 'door' ? (
           <LegacyDoorControls draft={draft} objectType={objectType} tilesets={tilesets} onChange={updateProperties} />
