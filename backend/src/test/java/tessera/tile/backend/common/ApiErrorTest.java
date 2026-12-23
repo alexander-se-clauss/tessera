@@ -201,6 +201,19 @@ class ApiErrorTest {
         verifyNoInteractions(projectService);
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "login, al, good-password, Username must be 3 to 64 characters.",
+        "register, alex, short, Password must be 6 to 128 characters."
+    })
+    void namesInvalidAccountFields(String route, String username, String password, String message) throws Exception {
+        var response = send(request("/api/auth/" + route).header("Content-Type", "application/json")
+                .POST(BodyPublishers.ofString("""
+                        {"username":"%s","password":"%s"}
+                        """.formatted(username, password))));
+        assertError(response, 400, message);
+    }
+
     @Test
     void returnsUnauthorizedForWrongLoginData() throws Exception {
         when(authService.login(any())).thenThrow(new BadCredentialsException("Bad credentials"));
