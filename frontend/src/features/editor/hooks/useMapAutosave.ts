@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type SetStateAction } from 'react'
+import { createSaveQueue } from '../model/saveQueue'
 import { useGetMapQuery, useUpdateMapMutation } from '../api/editorApi'
 import type { GameMap, MapUpdateRequest } from '../model/types'
 
@@ -24,13 +25,15 @@ export function useMapAutosave(activeMapId: number | null) {
   const draftMapRef = useRef(draftMap)
   /** The version of the draft that was loaded or sent last. Edits always create a new object. */
   const savedMapRef = useRef<GameMap | null>(null)
-  const runningSavesRef = useRef(0)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const { data: response, startedTimeStamp = 0 } = useGetMapQuery(activeMapId as number, { skip: !activeMapId })
   const responseId = response?.id ?? null
   const responseUpdatedAt = response?.updatedAt ?? null
   const [updateMap, { fulfilledTimeStamp: lastSavedAt = 0 }] = useUpdateMapMutation()
+  const [saveQueue] = useState(() => createSaveQueue<GameMap>(async (map) => {
+    await updateMap({ mapId: map.id, body: toMapUpdateRequest(map) }).unwrap()
+  }))
   const readResponse = useEffectEvent(() => ({ loaded: response, wasRequestedBeforeSave: startedTimeStamp < lastSavedAt }))
 
   const hasUnsavedChanges = () => draftMapRef.current !== null && draftMapRef.current !== savedMapRef.current
@@ -46,21 +49,12 @@ export function useMapAutosave(activeMapId: number | null) {
     setDraftMap(map)
   }
 
-  const persist = async (map: GameMap) => {
-    runningSavesRef.current += 1
-    try {
-      await updateMap({ mapId: map.id, body: toMapUpdateRequest(map) }).unwrap()
-    } finally {
-      runningSavesRef.current -= 1
-    }
-  }
-
   const persistDraft = async () => {
     const map = draftMapRef.current
     if (!map || !hasUnsavedChanges()) return
     savedMapRef.current = map
     try {
-      await persist(map)
+      await saveQueue.save(map.id, map)
     } catch {
       if (savedMapRef.current === map) savedMapRef.current = null
     }
@@ -85,9 +79,14 @@ export function useMapAutosave(activeMapId: number | null) {
       setDraftMap(null)
       return
     }
+    const pending = saveQueue.pending(activeMapId)
+    if (pending && draftMapRef.current?.id !== activeMapId) {
+      showSavedMap(pending)
+      return
+    }
     if (loaded?.id !== activeMapId) return
     // The response may be older than the draft. Every save loads the map again, so a current one will follow.
-    const isOutdated = hasUnsavedChanges() || runningSavesRef.current > 0 || wasRequestedBeforeSave
+    const isOutdated = hasUnsavedChanges() || pending !== undefined || wasRequestedBeforeSave
     if (draftMapRef.current?.id === loaded.id && isOutdated) return
     showSavedMap({ ...loaded, objects: loaded.objects ?? [] })
   }, [activeMapId, responseId, responseUpdatedAt]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -105,9 +104,12 @@ export function useMapAutosave(activeMapId: number | null) {
     const wasUnsaved = hasUnsavedChanges()
     // The request contains all changes, so the timer must not send them again with the old name.
     savedMapRef.current = map
+    const renamed = { ...map, name }
     try {
-      await persist({ ...map, name })
+      await saveQueue.save(map.id, renamed)
     } catch (error) {
+      // The draft is `renamed` if the map was left and opened again in the meantime.
+      if (draftMapRef.current === renamed) showSavedMap(map)
       // A copy counts as an unsaved change and starts the timer again.
       if (wasUnsaved && draftMapRef.current === map) setDraftMap({ ...map })
       throw error

@@ -89,7 +89,7 @@ describe('map properties', () => {
     expect(editor.hasText('Village')).toBe(false)
   })
 
-  it('loads the map again only after a running autosave has finished too', async () => {
+  it('renames the map after a running autosave has finished', async () => {
     const { api, editor } = await renderEditor()
     api.when('PUT /api/maps/1', { delay: 2000 })
     await editor.selectTile(1)
@@ -100,12 +100,14 @@ describe('map properties', () => {
     await editor.typeInto('Map name', 'Harbor')
     await editor.clickButton('Save')
     await editor.wait(500)
-    expect(api.saves(VILLAGE_ID).map((map) => map.name)).toEqual(['Village', 'Harbor'])
-    expect(api.requests('GET /api/maps/1')).toHaveLength(0)
+    expect(api.saves(VILLAGE_ID).map((map) => map.name)).toEqual(['Village'])
+    expect(editor.openDialogs()).toEqual(['Map Properties'])
 
     await editor.wait(5000)
-    expect(api.requests('GET /api/maps/1').length).toBeGreaterThan(0)
-    expect(api.storedMap(VILLAGE_ID).name).toBe('Harbor')
+    expect(api.saves(VILLAGE_ID).map((map) => map.name)).toEqual(['Village', 'Harbor'])
+    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toContain('2,0:10/1')
+    expect(editor.openDialogs()).toEqual([])
+    expect(editor.hasText('Harbor')).toBe(true)
   })
 
   it('TESS-29: keeps the dialog open without a message when saving fails', async () => {

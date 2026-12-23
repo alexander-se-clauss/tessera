@@ -233,6 +233,8 @@ getMap response ──▶ draftMap ◀── paint, erase, place object
 
 Only a draft with unsaved changes is sent. `useMapAutosave` remembers the version that was loaded or sent last. Every edit creates a new object, so comparing the two is enough.
 
+Saves of one map never overlap. `saveQueue` keeps only the newest version while a save is running and sends it afterwards. If the map is opened again before that, the pending version is shown.
+
 Not everything goes through the draft:
 
 - **Events** are created, changed and deleted immediately through their own endpoints. Property edits wait 500 ms (`EventInstanceEditor`).

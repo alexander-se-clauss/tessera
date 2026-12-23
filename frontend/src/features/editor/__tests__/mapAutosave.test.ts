@@ -122,17 +122,39 @@ describe('autosave', () => {
     expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual([...VILLAGE_TILES, '2,0:10/1', '3,0:10/1'])
   })
 
-  it('TESS-54: starts another save while the previous one is still running', async () => {
+  it('TESS-54: waits for a running save and then sends the latest draft', async () => {
     const { api, editor } = await renderEditor()
     api.when('PUT /api/maps/1', { delay: 5000 })
     await editor.selectTile(1)
     await editor.click([2, 0])
     await editor.wait(AUTOSAVE_DELAY)
+    api.when('PUT /api/maps/1', {})
     await editor.click([3, 0])
     await editor.wait(AUTOSAVE_DELAY)
+    await editor.click([4, 0])
+    await editor.wait(AUTOSAVE_DELAY)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
 
+    await editor.wait(5000)
+    const expected = [...VILLAGE_TILES, '2,0:10/1', '3,0:10/1', '4,0:10/1']
     expect(api.saves(VILLAGE_ID)).toHaveLength(2)
-    expect(api.requests('GET /api/maps/1')).toHaveLength(0)
+    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual(expected)
+    expect(editor.shownTile([4, 0])).toBe(SECOND_TILE)
+  })
+
+  it('TESS-54: lets "Test from here" wait for a running save', async () => {
+    const { api, editor } = await renderEditor()
+    api.when('PUT /api/maps/1', { delay: 2000 })
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.wait(AUTOSAVE_DELAY)
+    await editor.rightClick([3, 2])
+    await editor.clickMenuItem('Test from here')
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+
+    await editor.wait(5000)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(2)
+    expect(api.storedMap(VILLAGE_ID).spawnPoint).toEqual({ x: 3, y: 2 })
   })
 
   it('TESS-55: does not report or repeat a failed save', async () => {
@@ -165,6 +187,22 @@ describe('leaving a map', () => {
 
     await editor.wait(5000)
     expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+  })
+
+  it('TESS-54: shows the edits of a map again when it is reopened before they are saved', async () => {
+    const { api, editor } = await renderEditor()
+    api.when('PUT /api/maps/1', { delay: 2000 })
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.clickText('Forest')
+    await editor.wait(100)
+    await editor.clickText('Village')
+    await editor.wait(100)
+    expect(editor.shownTile([2, 0])).toBe(SECOND_TILE)
+    await editor.click([3, 0])
+
+    await editor.wait(6000)
+    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual([...VILLAGE_TILES, '2,0:10/1', '3,0:10/1'])
   })
 
   it('TESS-52: loses edits made on the previous map while the next one loads', async () => {
