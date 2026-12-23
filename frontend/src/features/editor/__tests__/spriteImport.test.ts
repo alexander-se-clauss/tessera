@@ -149,6 +149,7 @@ describe('importing a sprite', () => {
     await editor.clickButton('Next')
     await dialog.clickSheet([0, 0])
     await editor.clickButton('Cancel')
+    await editor.clickButton('Discard')
     await editor.wait(500)
     await dialog.openImport()
 
@@ -206,16 +207,79 @@ describe('importing a sprite', () => {
     await editor.typeInto(label, '')
     expect(dialog.fieldValue(label)).toBe('1')
   })
+})
 
-  it('TESS-175: discards everything on Escape without asking', async () => {
-    const { editor, dialog } = await openImport()
-    await editor.typeInto('Sprite name', 'Knight')
-    await dialog.pressEscape()
+describe('closing the dialog', () => {
+  const WAYS = ['a click beside it', 'Escape', '"Cancel"', 'the close button'] as const
+
+  async function close(way: typeof WAYS[number], { editor, dialog }: Pick<Awaited<ReturnType<typeof openEdit>>, 'editor' | 'dialog'>) {
+    if (way === 'a click beside it') await dialog.clickBeside()
+    else if (way === 'Escape') await dialog.pressEscape()
+    else await editor.clickButton(way === '"Cancel"' ? 'Cancel' : 'Close')
+    await editor.wait(500)
+  }
+
+  it.each(WAYS)('closes at once without changes: %s', async (way) => {
+    const app = await openEdit()
+    await close(way, app)
+    expect(app.editor.openDialogs()).toEqual([])
+  })
+
+  it.each(WAYS)('asks before discarding changes: %s', async (way) => {
+    const app = await openEdit()
+    const { api, editor, dialog } = app
+    await dialog.clickSheet([48, 16])
+    await close(way, app)
+    expect(editor.hasText('Discard changes?')).toBe(true)
+    await editor.clickButton('Keep editing')
+    await editor.wait(500)
+    expect(editor.hasText('Discard changes?')).toBe(false)
+    expect(dialog.states()).toEqual(['idle 4f', 'walk_down 1f'])
+
+    await close(way, app)
+    await editor.clickButton('Discard')
     await editor.wait(500)
     expect(editor.openDialogs()).toEqual([])
+    expect(api.requests(UPDATE)).toEqual([])
+    await dialog.openEdit('Hero')
+    expect(dialog.states()).toEqual(['idle 3f', 'walk_down 1f'])
+  })
 
-    await dialog.openImport()
-    expect(dialog.fieldValue('Sprite name')).toBe('')
+  it('does not ask when a change was taken back', async () => {
+    const app = await openEdit()
+    await app.dialog.clickSheet([48, 16])
+    await app.dialog.clickSheet([48, 16])
+    await close('Escape', app)
+    expect(app.editor.openDialogs()).toEqual([])
+  })
+
+  it('asks during an import, also when only a file was chosen', async () => {
+    const app = await openImport()
+    await close('Escape', app)
+    expect(app.editor.openDialogs()).toEqual([])
+
+    await app.dialog.openImport()
+    await app.dialog.chooseFile(SHEET)
+    await close('Escape', app)
+    expect(app.editor.hasText('Discard changes?')).toBe(true)
+  })
+
+  it('stays open during a save, so the response cannot close another dialog', async () => {
+    const app = await openEdit()
+    const { api, editor, dialog } = app
+    api.when(UPDATE, { delay: 3000 })
+    await editor.clickButton('Next')
+    await editor.clickButton('Save')
+    await editor.wait(50)
+    expect(['Cancel', 'Back'].map(dialog.isEnabled)).toEqual([false, false])
+    for (const way of ['a click beside it', 'Escape', 'the close button'] as const) await close(way, app)
+    expect(editor.openDialogs()).toHaveLength(1)
+    expect(editor.hasText('Discard changes?')).toBe(false)
+
+    await editor.wait(3500)
+    expect(editor.openDialogs()).toEqual([])
+    await dialog.openEdit('Villain')
+    expect(dialog.frames()).toEqual(['48,0 16x16'])
   })
 })
 
@@ -293,21 +357,6 @@ describe('editing a sprite', () => {
     await save({ editor })
 
     expect(api.requests<TilesetRequest>(UPDATE)[0]).toMatchObject({ columns: 1, rows: 1, metadata: { states: [IDLE, WALK] } })
-  })
-
-  it('TESS-175: a late response closes the dialog of another sprite', async () => {
-    const { api, editor, dialog } = await openEdit()
-    api.when(UPDATE, { delay: 3000 })
-    await editor.clickButton('Next')
-    await editor.clickButton('Save')
-    await editor.wait(50)
-    await editor.clickButton('Cancel')
-    await editor.wait(500)
-    await dialog.openEdit('Villain')
-    expect(dialog.frames()).toEqual(['48,0 16x16'])
-
-    await editor.wait(3500)
-    expect(editor.openDialogs()).toEqual([])
   })
 })
 
