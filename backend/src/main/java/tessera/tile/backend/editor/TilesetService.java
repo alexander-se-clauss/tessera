@@ -598,7 +598,9 @@ public class TilesetService {
     // its reference and settings in every group that pointed at those pixels.
     private void removeGroupSlot(TilesetEntity sheet, String slot) {
         if (sheet.getEditorGroups() == null) return;
-        sheet.setEditorGroups(sheet.getEditorGroups().stream().map(group -> removeSlotFromGroup(group, slot)).toList());
+        sheet.setEditorGroups(sheet.getEditorGroups().stream()
+                .map(group -> removeSlotFromGroup(group, slot))
+                .toList());
     }
 
     private Map<String, Object> removeSlotFromGroup(Map<String, Object> group, String slot) {
