@@ -5,6 +5,8 @@ import type { GameMap, PlayerConfig, Project, Tileset } from '../model/types'
 import { tilesetToSpriteDefinition } from '../sprites/utils/spriteDefinition'
 
 type UsePreviewLauncherParams = {
+  activeMapId: number | null
+  mapLoadFailed: boolean
   project: Project | null
   draftMap: GameMap | null
   sprites: Tileset[]
@@ -18,6 +20,8 @@ type UsePreviewLauncherParams = {
 
 /** Starts, pauses and stops the preview, also with F10. Opens the map with the entry point first if needed. */
 export function usePreviewLauncher({
+  activeMapId,
+  mapLoadFailed,
   project,
   draftMap,
   sprites,
@@ -30,7 +34,7 @@ export function usePreviewLauncher({
   const temporaryEntryPoint = useAppSelector(selectTemporaryEntryPoint)
   const [running, setRunning] = useState(false)
   const [paused, setPaused] = useState(false)
-  const [waitingForMap, setWaitingForMap] = useState(false)
+  const [pendingMapId, setPendingMapId] = useState<number | null>(null)
 
   const mapEntryPoint = project?.entryPoint && draftMap && project.entryPoint.mapId === draftMap.id
     ? { x: project.entryPoint.x, y: project.entryPoint.y }
@@ -71,7 +75,7 @@ export function usePreviewLauncher({
     }
     if (!requestedEntryPoint) return
     if (!isEntryMapOpen) {
-      setWaitingForMap(true)
+      setPendingMapId(requestedEntryPoint.mapId)
       dispatch(setActiveGroupId(null))
       dispatch(setActiveMapId(requestedEntryPoint.mapId))
       return
@@ -80,10 +84,15 @@ export function usePreviewLauncher({
   }
 
   useEffect(() => {
-    if (!waitingForMap || !isEntryMapOpen) return
-    setWaitingForMap(false)
+    if (pendingMapId === null) return
+    if (mapLoadFailed || activeMapId !== pendingMapId || requestedEntryPoint?.mapId !== pendingMapId) {
+      setPendingMapId(null)
+      return
+    }
+    if (!isEntryMapOpen) return
+    setPendingMapId(null)
     start()
-  }, [waitingForMap, isEntryMapOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pendingMapId, activeMapId, mapLoadFailed, requestedEntryPoint?.mapId, isEntryMapOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {

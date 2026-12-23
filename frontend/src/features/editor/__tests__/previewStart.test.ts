@@ -48,6 +48,20 @@ describe('starting the preview', () => {
     expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
   })
 
+  it('cancels Play when the entry map is missing', async () => {
+    const { editor } = await renderEditor({
+      data: (data) => { data.projects[0].entryPoint = { mapId: 999, x: 1, y: 1 } },
+    })
+    await editor.clickButton('Play')
+    await editor.wait(500)
+    await editor.rightClick([3, 2])
+    await editor.clickMenuItem('Test from here')
+    expect(editor.hasButton(CLOSE_PREVIEW)).toBe(false)
+
+    await editor.clickButton('Play')
+    expect(editor.hasButton(CLOSE_PREVIEW)).toBe(true)
+  })
+
   it('TESS-49: saves a pending edit when the preview opens another map', async () => {
     const { api, editor } = await renderEditor({
       data: (data) => { data.projects[0].entryPoint = { mapId: FOREST_ID, x: 1, y: 1 } },

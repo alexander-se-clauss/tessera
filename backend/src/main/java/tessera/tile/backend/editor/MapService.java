@@ -104,6 +104,10 @@ public class MapService {
     @Transactional
     public void deleteMap(Long mapId, String username) {
         GameMapEntity map = editorAccessService.requireOwnedMap(mapId, username);
+        ProjectEntity project = map.getProject();
+        if (project.getEntryPoint() != null && mapId.equals(project.getEntryPoint().mapId())) {
+            project.setEntryPoint(null);
+        }
         gameMapRepository.delete(map);
     }
 

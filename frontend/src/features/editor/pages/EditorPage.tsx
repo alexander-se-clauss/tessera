@@ -126,6 +126,8 @@ export function EditorPage() {
   }, [activeProject, activeProjectId, dispatch, isProjectsLoading, navigate])
 
   const preview = usePreviewLauncher({
+    activeMapId,
+    mapLoadFailed: loadState === 'failed',
     project: activeProject,
     draftMap,
     sprites,
