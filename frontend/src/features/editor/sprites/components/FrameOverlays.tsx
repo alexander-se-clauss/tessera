@@ -11,6 +11,8 @@ type Props = {
   onRemoveFrame: (stateId: string, index: number) => void
   dragRect: FrameRect | null
   free: boolean
+  /** Whether a click removes a frame. Otherwise the sheet below handles the mouse. */
+  removable: boolean
 }
 
 function getDisplayRect(frame: SpriteFrame, baseFrameWidth: number, baseFrameHeight: number) {
@@ -19,7 +21,7 @@ function getDisplayRect(frame: SpriteFrame, baseFrameWidth: number, baseFrameHei
 }
 
 export function FrameOverlays({
-  states, activeStateId, baseFrameWidth, baseFrameHeight, onRemoveFrame, dragRect, free,
+  states, activeStateId, baseFrameWidth, baseFrameHeight, onRemoveFrame, dragRect, free, removable,
 }: Props) {
   const allFrameOverlays = useMemo(
     () =>
@@ -31,14 +33,9 @@ export function FrameOverlays({
           return (
             <Box
               key={`${state.id}-${index}`}
-              onMouseDown={(event) => event.stopPropagation()}
-              onMouseUp={(event) => event.stopPropagation()}
-              onClick={(event) => {
-                event.stopPropagation()
-                if (active) {
-                  onRemoveFrame(state.id, index)
-                }
-              }}
+              onMouseDown={removable ? (event) => event.stopPropagation() : undefined}
+              onMouseUp={removable ? (event) => event.stopPropagation() : undefined}
+              onClick={removable && active ? () => onRemoveFrame(state.id, index) : undefined}
               sx={{
                 position: 'absolute',
                 left: rect.x,
@@ -48,9 +45,9 @@ export function FrameOverlays({
                 background: `${color}${active ? '73' : '33'}`,
                 border: `1px solid ${color}${active ? 'cc' : '66'}`,
                 pointerEvents: active ? 'auto' : 'none',
-                cursor: 'pointer',
+                cursor: removable ? 'pointer' : 'inherit',
                 transition: 'background 120ms',
-                '&:hover': { background: `${color}99` },
+                '&:hover': removable ? { background: `${color}99` } : {},
               }}
             >
               <Box
@@ -74,7 +71,7 @@ export function FrameOverlays({
           )
         }),
       ),
-    [activeStateId, baseFrameHeight, baseFrameWidth, onRemoveFrame, states],
+    [activeStateId, baseFrameHeight, baseFrameWidth, onRemoveFrame, removable, states],
   )
 
   return (

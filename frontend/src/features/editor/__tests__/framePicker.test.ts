@@ -168,11 +168,36 @@ describe('moving and zooming', () => {
   })
 })
 
-it.each(['Pan', 'Remove color'])('TESS-170: "%s" deletes a frame on click', async (tool) => {
-  const { editor, dialog } = await openPicker([makeFrame(0, 0), makeFrame(16, 0)])
-  await editor.clickButton(tool)
-  await dialog.clickSheet([20, 4])
+describe('using a tool on top of a frame', () => {
+  const FRAMES = [makeFrame(0, 0), makeFrame(16, 0)]
 
-  expect(dialog.frames()).toEqual(['0,0 16x16'])
-  expect(editor.hasText('No colors removed.')).toBe(true)
+  it.each(['Single cell', 'Drag region', 'Free draw'])('"%s" removes the frame on click', async (tool) => {
+    const { editor, dialog } = await openPicker(FRAMES)
+    await editor.clickButton(tool)
+    await dialog.clickSheet([20, 4])
+    expect(dialog.frames()).toEqual(['0,0 16x16'])
+  })
+
+  it('"Pan" moves the sheet and keeps the frame', async () => {
+    const { editor, dialog } = await openPicker(FRAMES)
+    await editor.clickButton('Pan')
+    await dialog.clickSheet([20, 4])
+    expect(dialog.view()).toBe('-8,-4 25%')
+    // The sheet moves with the mouse, so the button is released over the same frame.
+    await dialog.sheetMouse('mousedown', [18, 4])
+    await dialog.sheetMouse('mousemove', [26, 8])
+    await dialog.sheetMouse('mouseup', [18, 4])
+    expect(dialog.view()).toBe('-6,-3 25%')
+    expect(dialog.frames()).toEqual(['0,0 16x16', '16,0 16x16'])
+  })
+
+  it('"Remove color" picks the color and keeps the frame', async () => {
+    const { editor, dialog } = await openPicker(FRAMES)
+    await editor.clickButton('Remove color')
+    await dialog.clickSheet([20, 4])
+    await dialog.drag([4, 4], [24, 4])
+    expect(editor.hasText(pixelColor(20, 4))).toBe(true)
+    expect(editor.hasText(pixelColor(4, 4))).toBe(true)
+    expect(dialog.frames()).toEqual(['0,0 16x16', '16,0 16x16'])
+  })
 })
