@@ -97,6 +97,24 @@ class ObjectTypeServiceTest {
         verify(types).delete(type);
     }
 
+    @Test
+    void keepsNamedStatesOfOlderTypesThatAreInUse() {
+        type.setConfig(Map.of("states", List.of(Map.of("name", "lit"), Map.of("name", "dark"))));
+        var map = map("Town", id);
+        map.setObjects(List.of(new MapObjectData(UUID.randomUUID(), id, 0, 0, Map.of("currentState", "lit"))));
+        when(maps.findByProjectIdOrderByUpdatedAtDesc(1L)).thenReturn(List.of(map));
+
+        assertThatThrownBy(() -> service.updateObjectType(id, "owner", withStates("dark")))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("Town");
+        verify(types, never()).save(any());
+        assertThat(service.updateObjectType(id, "owner", withStates("lit")).config())
+                .containsEntry("states", List.of(Map.of("name", "lit")));
+    }
+
+    private ObjectTypeRequest withStates(String name) {
+        return new ObjectTypeRequest("Lamp", "decoration", 2L, null, null, Map.of("states", List.of(Map.of("name", name))));
+    }
+
     private GameMapEntity map(String name, UUID typeId) {
         var map = new GameMapEntity();
         map.setName(name);
