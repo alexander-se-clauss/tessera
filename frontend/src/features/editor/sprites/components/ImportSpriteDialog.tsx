@@ -7,9 +7,10 @@ import { AppDialog } from '../../components/AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } from '../../components/dialogButtonStyles'
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import type { Tileset } from '../../model/types'
+import { requestErrorMessage } from '../../model/requestErrorMessage'
 import { readSpriteDraft } from '../utils/spriteDefinition'
-import { draftContent, initialDraft, spriteDraftReducer, spriteGrid, spriteRequest, validateStates, canUpload } from '../model/spriteDraft'
-import { fileToDataUrl, useSpriteImage } from '../hooks/useSpriteImage'
+import { draftContent, initialDraft, spriteDraftReducer, spriteGrid, spriteRequest, uploadProblems, validateStates, canUpload } from '../model/spriteDraft'
+import { dataUrlLength, fileToDataUrl, useSpriteImage } from '../hooks/useSpriteImage'
 import { DiscardChangesDialog } from './DiscardChangesDialog'
 import { StepIndicator } from './StepIndicator'
 import type { SelectionMode } from '../hooks/useFrameSelection'
@@ -79,7 +80,8 @@ export function ImportSpriteDialog({
     else onClose()
   }
 
-  const canAdvanceStep1 = canUpload(draft, !!file || isEditing)
+  const problems = uploadProblems(draft, imageSize, file ? dataUrlLength(file) : imageUrl.length)
+  const canAdvanceStep1 = canUpload(draft, !!file || isEditing) && Object.keys(problems).length === 0
   const { validationErrors, canAdvanceStep2 } = useMemo(
     () => validateStates(states, { baseFrameWidth, baseFrameHeight }, imageSize),
     [states, baseFrameWidth, baseFrameHeight, imageSize],
@@ -111,7 +113,9 @@ export function ImportSpriteDialog({
         : await createTileset({ projectId, body: payload }).unwrap()
       onImported(sprite.id)
       onClose()
-    } catch { setError('Failed to save sprite.') }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : requestErrorMessage('Failed to save sprite.', reason))
+    }
     finally { setIsSaving(false) }
   }
 
@@ -160,7 +164,7 @@ export function ImportSpriteDialog({
             projectName={projectName} spriteName={spriteName} setSpriteName={(value) => dispatch({ type: 'change', fields: { spriteName: value } })}
             baseFrameWidth={baseFrameWidth} setBaseFrameWidth={(value) => dispatch({ type: 'change', fields: { baseFrameWidth: value } })}
             baseFrameHeight={baseFrameHeight} setBaseFrameHeight={(value) => dispatch({ type: 'change', fields: { baseFrameHeight: value } })}
-            file={file} onChooseFile={chooseFile} imageUrl={imageUrl}
+            file={file} onChooseFile={chooseFile} imageUrl={imageUrl} problems={problems}
             imageNaturalWidth={imageSize.width} imageNaturalHeight={imageSize.height}
           />
         )}
