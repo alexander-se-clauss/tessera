@@ -10,7 +10,7 @@ import {
 } from '../../api/editorApi'
 import type { ExtractedTile, TileType, Tileset } from '../../model/types'
 import type { GroupDraft, TileOverride } from './types'
-import { TileLayoutPreview } from './TilesetOrganizeCollisionStep'
+import { TileLayoutPreview } from './tileset-editor/TileLayoutPreview'
 import {
   groupsFromTileset,
   moveLayoutItem,
