@@ -441,6 +441,7 @@ export class GameEngine {
     const playerTileX = this.player.tileX
     const playerTileY = this.player.tileY
     for (const obj of this.map.objects ?? []) {
+      if (obj.properties.visible === false) continue
       if (!this.objectOccupiesCell(obj, playerTileX, playerTileY)) continue
       const objectType = this.objectTypeMap.get(String(obj.objectTypeId))
       if (!objectType?.config.isStateful || !objectType.config.stateTransitions) continue
@@ -457,6 +458,7 @@ export class GameEngine {
     const facingX = this.player.tileX + delta.x
     const facingY = this.player.tileY + delta.y
     const target = [...(this.map.objects ?? [])].reverse().find((object) => {
+      if (object.properties.visible === false) return false
       if (!this.objectOccupiesCell(object, facingX, facingY)) return false
       if (object.properties.interaction != null) return true
       const ot = this.objectTypeMap.get(String(object.objectTypeId))
