@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type WheelEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 
 type UseCanvasViewportOptions = {
   contentWidth: number
@@ -134,13 +134,17 @@ export function useCanvasViewport({
     setPanStart(null)
   }, [])
 
-  const handleWheelZoom = useCallback(
-    (event: WheelEvent<Element>) => {
+  useEffect(() => {
+    const viewport = viewportRef.current
+    if (!viewport) return
+
+    const handleWheelZoom = (event: WheelEvent) => {
       event.preventDefault()
       updateZoom(zoom + (event.deltaY < 0 ? zoomStep : -zoomStep))
-    },
-    [updateZoom, zoom, zoomStep],
-  )
+    }
+    viewport.addEventListener('wheel', handleWheelZoom, { passive: false })
+    return () => viewport.removeEventListener('wheel', handleWheelZoom)
+  }, [updateZoom, zoom, zoomStep])
 
   return {
     viewportRef,
@@ -154,6 +158,5 @@ export function useCanvasViewport({
     startPan,
     movePan,
     stopPan,
-    handleWheelZoom,
   }
 }

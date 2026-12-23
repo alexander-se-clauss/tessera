@@ -56,7 +56,6 @@ export function FramePicker({
     startPan,
     movePan,
     stopPan,
-    handleWheelZoom,
   } = useCanvasViewport({ contentWidth: imageNaturalWidth, contentHeight: imageNaturalHeight })
 
   const toggleFrame = (frame: SpriteFrame) => {
@@ -147,7 +146,6 @@ export function FramePicker({
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
-        onWheel={handleWheelZoom}
         onContextMenu={(event) => event.preventDefault()}
       >
         {showGrid && (
