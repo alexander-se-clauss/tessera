@@ -19,6 +19,8 @@ export function normalizeDoorStates(draft: ObjectInstanceProperties, objectType:
       sprite: normalizeSpriteRef(draft.states?.closed.sprite, fallbackSprite),
       collision: 'solid',
     },
+    // Not editable. Older doors do not have it.
+    ...(draft.states?.open ? { open: draft.states.open } : {}),
   }
 }
 

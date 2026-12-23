@@ -143,13 +143,13 @@ describe('closed sprite', () => {
     expect(door.updated().states).toEqual(closedDoor(2, PROPS_ID))
   })
 
-  it('TESS-155: loses the open state when the closed sprite changes', async () => {
+  it('TESS-155: keeps the open state when the closed sprite changes', async () => {
     const states: DoorStates = { ...closedDoor(1, PROPS_ID), open: { sprite: { tilesetId: PROPS_ID, tileIndex: 2 }, collision: 'passable' } }
     const door = await renderDoor({ properties: { states, initialState: 'open' } })
     await door.choose(DOOR, 'Trigger', 'Signal')
     expect(door.updated().states).toEqual(states)
     await door.choose(DOOR, 'Closed sprite', 'Tile 0')
-    expect(door.updated().states).toEqual(closedDoor(0, PROPS_ID))
+    expect(door.updated().states).toEqual({ ...states, ...closedDoor(0, PROPS_ID) })
     expect(door.updated().initialState).toBe('open')
   })
 

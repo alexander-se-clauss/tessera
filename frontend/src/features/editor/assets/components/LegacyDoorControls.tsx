@@ -87,7 +87,7 @@ export function LegacyDoorControls({ draft, objectType, tilesets, onChange }: Le
     const nextStates = normalizeDoorStates(draft, objectType)
     onChange({
       ...draft,
-      states: { closed: { ...nextStates.closed, sprite } },
+      states: { ...nextStates, closed: { ...nextStates.closed, sprite } },
     })
   }
 
