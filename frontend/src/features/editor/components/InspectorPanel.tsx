@@ -11,6 +11,7 @@ import AdsClickIcon from '@mui/icons-material/AdsClick'
 import Inventory2Icon from '@mui/icons-material/Inventory2'
 import CodeIcon from '@mui/icons-material/Code'
 import type { EditorTab, GameMap, MapEvent, MapObject, ObjectType, SelectedCell, Tileset } from '../model'
+import { composedTileDefaultSolid } from '../model/mapEdits'
 import { getCellDisplay } from '../model/utils'
 import { EventInstanceEditor } from '../assets/components/EventInstanceEditor'
 import { ObjectInstanceEditor } from '../assets/components/ObjectInstanceEditor'
@@ -25,6 +26,20 @@ const TILE_TYPE_LABELS: Record<string, string> = {
   wall: 'Wall',
   water: 'Water',
   object: 'Object',
+}
+
+function composedMetadata(tileset: Tileset, col: number, row: number) {
+  const slot = `${col},${row}`
+  const group = tileset.groups?.find((candidate) => candidate.tiles?.includes(slot))
+  if (!group?.tiles) return null
+  const ref = group.tileRefs?.[group.tiles.indexOf(slot)]
+  const overrides = group.metadata?.tileOverrides as Record<string, { tileType?: string }> | undefined
+  const override = ref && overrides?.[ref.tileId]
+  return {
+    tileType: override?.tileType ?? group.metadata?.tileType ?? group.type,
+    solid: composedTileDefaultSolid(tileset, row * Math.max(1, tileset.columns) + col),
+    groupName: group.name,
+  }
 }
 
 type InspectorPanelProps = {
@@ -76,7 +91,7 @@ export function InspectorPanel({
       const col = selectedTileIndex % Math.max(1, activeTileset.columns)
       const row = Math.floor(selectedTileIndex / Math.max(1, activeTileset.columns))
       if (`${col},${row}` in activeTileset.tileMap) {
-        return { type: 'composed' as const, col, row, tileset: activeTileset, meta: null as null }
+        return { type: 'composed' as const, col, row, tileset: activeTileset, meta: composedMetadata(activeTileset, col, row) }
       }
     }
     return null
@@ -88,12 +103,12 @@ export function InspectorPanel({
         if (!tileset?.tileMap) return null
         const col = topTile.tileIndex % Math.max(1, tileset.columns)
         const row = Math.floor(topTile.tileIndex / Math.max(1, tileset.columns))
-        return `${col},${row}` in tileset.tileMap ? { col, row, tileset } : null
+        return `${col},${row}` in tileset.tileMap ? { col, row, tileset, meta: composedMetadata(tileset, col, row) } : null
       })()
     : null
 
   const effectiveTile = pickerTileInfo?.type === 'regular' ? pickerTileInfo.tile : selectedTilesetTile
-  const effectiveMeta = pickerTileInfo ? pickerTileInfo.meta : tileMeta
+  const effectiveMeta = pickerTileInfo ? pickerTileInfo.meta : cellComposedTile?.meta ?? tileMeta
   const layerLabel = pickerTileInfo ? null : (display?.foreground ? 'Foreground' : display?.background ? 'Background' : display?.collision ? 'Collision' : null)
 
   return (
