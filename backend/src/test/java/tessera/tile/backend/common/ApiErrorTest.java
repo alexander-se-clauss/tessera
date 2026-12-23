@@ -85,6 +85,20 @@ class ApiErrorTest {
     @MockitoBean private AssetAccessService assetAccessService;
     @MockitoBean private AssetImportService assetImportService;
 
+    @ParameterizedTest
+    @CsvSource({"POST,/api/projects/1/maps", "PUT,/api/maps/1"})
+    void requiresAnObjectTypeOnMapWrites(String method, String path) throws Exception {
+        var response = send(authorized(path)
+                .header("Content-Type", "application/json")
+                .method(method, BodyPublishers.ofString("""
+                        {"name":"Town","width":5,"height":5,"tileWidth":16,"tileHeight":16,
+                         "layers":[],"objects":[{"x":1,"y":2}]}
+                        """)));
+
+        assertError(response, 400, "Object type id is required.");
+        verifyNoInteractions(mapService);
+    }
+
     @Test
     void returnsConflictWithItsMessage() throws Exception {
         when(mapGroupService.createMapGroup(anyLong(), anyString(), any()))
