@@ -122,11 +122,11 @@ export function EditorBody(props: EditorBodyProps) {
       sx={{
         display: 'grid',
         gridTemplateColumns: isGroupMode
-          ? { xs: '1fr', lg: '300px minmax(0, 1fr) minmax(200px, 224px)' }
-          : { xs: '1fr', lg: '300px 68px minmax(760px, 1fr) minmax(232px, 264px)' },
+          ? '300px minmax(600px, 1fr) minmax(200px, 224px)'
+          : '300px 68px minmax(600px, 1fr) minmax(232px, 264px)',
         flex: 1,
         minHeight: 0,
-        overflow: 'hidden',
+        overflowX: 'auto',
         px: 0,
         py: 0,
         gap: 0,
