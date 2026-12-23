@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
+import { makeEvent } from '../../../__tests__/harness/fixtures'
 import type { ObjectStateDef } from '../../../model/types'
 import { makeEmitter, renderObjectInspector } from './objectInspectorHarness'
 
@@ -179,6 +180,18 @@ describe('listening for a trigger', () => {
     expect(inspector.isDisabled(LISTENS, 'Trigger ID')).toBe(false)
     expect(inspector.value(LISTENS, 'Trigger ID')).toBe('gone')
     expect(await inspector.options(LISTENS, 'Trigger ID')).toEqual(options)
+  })
+
+  it('TESS-159: offers the triggers of events, each ID once', async () => {
+    const trigger = (id: number, triggerId: string) => makeEvent(id, 0, 0, { properties: { interaction: { type: 'trigger', triggerId } } })
+    const inspector = await renderObjectInspector({
+      config: STATEFUL,
+      properties: { listener: { triggerId: 'gate' } },
+      others: [makeEmitter('a', 'lever')],
+      events: [trigger(1, 'gate'), trigger(2, 'lever'), trigger(3, 'gate')],
+    })
+    expect(inspector.hasText('Trigger no longer exists')).toBe(false)
+    expect(await inspector.options(LISTENS, 'Trigger ID')).toEqual(['lever', 'gate'])
   })
 
   it('has no target state when the type has no states', async () => {

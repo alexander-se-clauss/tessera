@@ -195,7 +195,7 @@ export function InspectorPanel({
             </InspectorAccordion>
             {selectedObject ? (
               <InspectorAccordion label="Instance Settings" defaultExpanded>
-                <ObjectInstanceEditor object={selectedObject} objectType={selectedObjectType} tilesets={tilesets} hideHeader onUpdate={onUpdateObject} mapObjects={activeMap?.objects ?? []} />
+                <ObjectInstanceEditor object={selectedObject} objectType={selectedObjectType} tilesets={tilesets} hideHeader onUpdate={onUpdateObject} mapObjects={activeMap?.objects ?? []} mapEvents={events.filter((event) => event.mapId === activeMap?.id)} />
               </InspectorAccordion>
             ) : null}
           </>
