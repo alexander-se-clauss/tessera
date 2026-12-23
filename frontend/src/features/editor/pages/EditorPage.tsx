@@ -50,6 +50,7 @@ import {
   STANDARD_MAP_COLUMNS,
   STANDARD_MAP_ROWS,
 } from '../model/mapConstants'
+import { buildProjectRequest } from '../model/projectRequest'
 import { EditorBody } from '../components/EditorBody'
 import { EditorTopBar } from '../components/EditorTopBar'
 import { MapContextMenu } from '../components/MapContextMenu'
@@ -277,13 +278,7 @@ export function EditorPage() {
     try {
       await updateProject({
         projectId: activeProject.id,
-        body: {
-          name: activeProject.name,
-          description: activeProject.description ?? undefined,
-          entryPoint: entryPoint ?? null,
-          playerConfig: effectivePlayerConfig,
-          overworldGroupId: activeProject.overworldGroupId,
-        },
+        body: buildProjectRequest(activeProject, { entryPoint, playerConfig: effectivePlayerConfig }),
       }).unwrap()
       setProjectPropertiesOpen(false)
     } catch {
@@ -296,13 +291,7 @@ export function EditorPage() {
     try {
       const saved = await updateProject({
         projectId: activeProject.id,
-        body: {
-          name: activeProject.name,
-          description: activeProject.description ?? undefined,
-          entryPoint: activeProject.entryPoint ?? null,
-          playerConfig: config,
-          overworldGroupId: activeProject.overworldGroupId,
-        },
+        body: buildProjectRequest(activeProject, { entryPoint: activeProject.entryPoint, playerConfig: config }),
       }).unwrap()
       setSavedPlayerConfig(saved.playerConfig ?? config)
       if (gameRunning) { setGameRunning(false); setGamePaused(false) }
