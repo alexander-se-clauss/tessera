@@ -50,7 +50,7 @@ class TilesetServiceTest {
         storage = new TilesetImageStorage(new AssetStorageConfig(properties));
         service = new TilesetService(repository, mock(TilesetTileRepository.class),
                 mock(TileGroupRepository.class),
-                access, storage, assetAccess);
+                access, storage, assetAccess, mock(ObjectTypeRepository.class), mock(ObjectTypeUsage.class));
         var project = new ProjectEntity();
         ReflectionTestUtils.setField(project, "id", 7L);
         when(access.requireOwnedProject(7L, "owner")).thenReturn(project);
@@ -208,6 +208,22 @@ class TilesetServiceTest {
         assertThat(pixels(outside.imageUrl()).getRGB(0, 0)).isZero();
     }
 
+    @Test
+    void reusedSlotDoesNotInheritDeletedCollisionSettings() {
+        create();
+        service.addTiles(1L, "owner", png, List.of(red, red));
+        service.updateTilesetGroups(1L, "owner", List.of(Map.of(
+                "id", "objects", "tiles", List.of("0,0", "1,0"),
+                "tileRefs", List.of(Map.of("tileId", 1), Map.of("tileId", 2)),
+                "metadata", Map.of("tileOverrides", Map.of("1", Map.of("solid", true), "2", Map.of("solid", false))))));
+        service.removeTile(1L, 0, 0, "owner");
+        var group = service.assignTileToTilesetGroup(1L, "objects", "owner", png, red).groups().getFirst();
+        assertThat(group).containsEntry("tiles", List.of("1,0", "0,0"))
+                .containsEntry("tileRefSlots", List.of("1,0"))
+                .containsEntry("tileRefs", List.of(Map.of("tileId", 2)))
+                .containsEntry("metadata", Map.of("tileOverrides", Map.of("2", Map.of("solid", false))));
+    }
+
     @Test // TESS-136
     void removalLeavesSecondFrame() {
         create();
@@ -279,6 +295,22 @@ class TilesetServiceTest {
 
         var unchanged = service.moveTileToTilesetGroup(1L, "other", 0, 0, "owner", new MoveTileRequest(1L, "other", false));
         assertThat(unchanged.groups()).isEqualTo(moved.groups());
+    }
+
+    @Test
+    void moveWithinOneTilesetRemovesTheOldCollisionSettings() {
+        create();
+        service.addTiles(1L, "owner", png, List.of(red, red));
+        service.updateTilesetGroups(1L, "owner", List.of(
+                Map.of("id", "objects", "tiles", List.of("0,0", "1,0"),
+                        "tileRefs", List.of(Map.of("tileId", 1), Map.of("tileId", 2)),
+                        "metadata", Map.of("tileOverrides", Map.of("1", Map.of("solid", true), "2", Map.of("solid", false)))),
+                Map.of("id", "other", "tiles", List.of())));
+        var groups = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(1L, "other", false)).groups();
+        assertThat(groups.getFirst()).containsEntry("tiles", List.of("1,0"))
+                .containsEntry("tileRefs", List.of(Map.of("tileId", 2)))
+                .containsEntry("metadata", Map.of("tileOverrides", Map.of("2", Map.of("solid", false))));
+        assertThat(groups.getLast()).containsEntry("tiles", List.of("0,0"));
     }
 
     @Test

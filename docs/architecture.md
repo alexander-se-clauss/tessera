@@ -125,7 +125,9 @@ The database does not check references inside JSON:
 - The project entry point refers to `mapId`, and the player configuration to `spriteId`.
 - The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. `PUT /api/projects/{id}` replaces all settings and is not used by the frontend.
 
-**Gap:** Deleting a tileset through the API leaves these references behind. Every later save of a map that uses it then fails with 404. The UI does not offer this deletion.
+An object type cannot be deleted while a map contains such an object, neither directly nor together with its tileset. The API answers 409 and names the maps (`ObjectTypeUsage`).
+
+**Gap:** Deleting a tileset through the API leaves the references of tile cells behind. Every later save of a map that uses it then fails with 404. The UI does not offer this deletion.
 
 **Gap:** `map_event.object_type_id` is always set to null by `MapEventService`, although the API accepts a value.
 
@@ -158,7 +160,7 @@ Browsers do not cache them because of Spring Security's default `no-store` heade
 
 - **Composed tilesets** are what the UI creates today. The backend copies selected regions of an uploaded PNG into one image that is 256 px wide and grows in height (`TilesetImageStorage`, `TilesetService.addTiles`). `tile_map` describes each used slot by its `"col,row"` key, including animation frames. `editor_groups` assigns slots to groups with collision settings. The tile index is `row * columns + col`. An edit starts from the stored image. If that cannot be read, the edit fails with 409 and changes nothing.
 - **Character sprites** are not stored as files. `ImportSpriteDialog` sends the PNG as a data URL, which is saved in `tileset.image_url`. Animation states are in `tileset.metadata`.
-- **Asset imports** split a PNG into unique 16×16 tiles, each stored as a file (`AssetImportService`). The API and the read paths still exist, but no UI component calls this import anymore.
+- **Asset imports** split a PNG into unique 16×16 tiles, each stored as a file (`AssetImportService`). If an import fails, its files are deleted after the rollback. The API and the read paths still exist, but no UI component calls this import anymore.
 
 `EditorMapper` returns `editor_groups` as the tileset's groups. If they are empty, it falls back to the `tile_group` rows of the asset import.
 
