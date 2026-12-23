@@ -154,6 +154,7 @@ export function StateDetail({
         onSetCurrentFrameIndex={handleSetCurrentFrameIndex}
       />
       <FrameSettings
+        key={`${activeState.id}-${selectedFrameIndex}`}
         selectedFrame={selectedFrame}
         onRemove={() => onRemoveFrame(activeState.id, selectedFrameIndex)}
         onUpdate={updates => onUpdateFrame(activeState.id, selectedFrameIndex, updates)}

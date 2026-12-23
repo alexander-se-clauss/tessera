@@ -1,6 +1,7 @@
 import { Box, IconButton, TextField } from '@mui/material'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
+import { useNumberField } from '../../hooks/useNumberField'
 
 const fieldSx = {
   width: '100%',
@@ -45,28 +46,28 @@ type Props = {
 }
 
 export function StepperField({ value, min, max, onChange }: Props) {
+  const { inputProps, step } = useNumberField({ value, min, max, onChange })
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 16px', alignItems: 'end', columnGap: 0.5 }}>
       <TextField
         variant="standard"
         size="small"
         type="number"
-        value={value}
-        onChange={event => onChange(Number(event.target.value) || 0)}
+        {...inputProps}
         slotProps={{ htmlInput: { min, max } }}
         sx={fieldSx}
       />
       <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', mb: '1px' }}>
         <IconButton
           size="small"
-          onClick={() => onChange(value + 1)}
+          onClick={() => step(1)}
           sx={stepperButtonSx}
         >
           <KeyboardArrowUpIcon sx={{ fontSize: 14 }} />
         </IconButton>
         <IconButton
           size="small"
-          onClick={() => onChange(value - 1)}
+          onClick={() => step(-1)}
           sx={stepperButtonSx}
         >
           <KeyboardArrowDownIcon sx={{ fontSize: 14 }} />
