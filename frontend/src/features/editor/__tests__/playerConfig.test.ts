@@ -65,6 +65,7 @@ async function openPlayerDialog(playerConfig: PlayerConfig | null, changeData?: 
     canvas,
     open,
     fields: () => FIELDS.map((label) => input(label).value),
+    isInvalid: (label: string) => input(label).getAttribute('aria-invalid') === 'true',
     changeField: (label: string, value: string) => change(input(label), value),
     changeSpeed: (value: string) => change(speed(), value),
     isOn: (label: string) => toggle(label).checked,
@@ -209,17 +210,24 @@ describe('changing the configuration', () => {
     expect(shown).toHaveLength(1 + extremes)
   })
 
-  it.each([
-    ['too small or empty', ['0', '', '-300', ''], [1, 10, 0, 0]],
-    ['too large', ['300', '257', '257', '1000'], [256, 256, 256, 256]],
-    ['empty or decimal', ['', '5.9', '1.9', '-1.9'], [12, 5, 1, 0]],
-  ])('TESS-181: saves other values than it shows when they are %s', async (_name, entered, [width, height, offsetX, offsetY]) => {
+  it.each(FIELDS)('cannot be saved while "%s" is invalid', async (label) => {
     const player = await openPlayerDialog(CONFIG)
-    for (const [index, label] of FIELDS.entries()) await player.changeField(label, entered[index])
-    expect(player.fields()).toEqual(entered)
-    await player.save()
+    for (const invalid of ['', '-1', '257', '5.9']) {
+      await player.changeField(label, invalid)
+      expect(player.isInvalid(label)).toBe(true)
+      expect(player.canSave()).toBe(false)
+    }
 
-    expect(player.savedConfig()?.collisionBox).toEqual({ width, height, offsetX, offsetY })
+    await player.changeField(label, '256')
+    expect(FIELDS.filter(player.isInvalid)).toEqual([])
+    expect(player.canSave()).toBe(true)
+  })
+
+  it('saves the values it shows', async () => {
+    const player = await openPlayerDialog(CONFIG)
+    for (const [index, value] of ['1', '256', '0', '256'].entries()) await player.changeField(FIELDS[index], value)
+    await player.save()
+    expect(player.savedConfig()?.collisionBox).toEqual({ width: 1, height: 256, offsetX: 0, offsetY: 256 })
   })
 
   it('keeps the changes when saving fails', async () => {

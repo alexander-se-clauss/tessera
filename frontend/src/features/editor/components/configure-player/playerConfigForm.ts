@@ -3,6 +3,7 @@ import type { PlayerConfig } from '../../model/types'
 export const speedLimits = { min: 0.1, max: 20 }
 /** The same limits as `CollisionBoxRequest` in the backend. */
 const maxPixels = 256
+const minPixels = { collisionWidth: 1, collisionHeight: 1, collisionOffsetX: 0, collisionOffsetY: 0 }
 const defaultWidth = 12
 const defaultHeight = 10
 export const fallbackSpeed = 3
@@ -36,6 +37,21 @@ export function configToForm(config: PlayerConfig): PlayerConfigForm {
   }
 }
 
+type CollisionField = keyof typeof minPixels
+export type CollisionErrors = Partial<Record<CollisionField, string>>
+
+/** Fields that cannot be saved as they are shown. Everything else is saved unchanged. */
+export function collisionErrors(form: PlayerConfigForm): CollisionErrors {
+  const errors: CollisionErrors = {}
+  for (const field of Object.keys(minPixels) as CollisionField[]) {
+    const value = Number(form[field])
+    const isValid = form[field].trim() !== '' && Number.isInteger(value) && value >= minPixels[field] && value <= maxPixels
+    if (!isValid) errors[field] = `Whole number, ${minPixels[field]} to ${maxPixels}`
+  }
+  return errors
+}
+
+/** Corrects a value for the preview. Only valid values are saved. */
 function pixels(value: string, fallback: number, min: number) {
   const parsed = Number.parseInt(value, 10)
   return Number.isNaN(parsed) ? fallback : Math.max(min, Math.min(maxPixels, parsed))
@@ -51,10 +67,10 @@ export function formToConfig(form: PlayerConfigForm, spriteId: number) {
     spriteId,
     moveSpeed: playerSpeed(form.moveSpeed),
     collisionBox: {
-      width: pixels(form.collisionWidth, defaultWidth, 1),
-      height: pixels(form.collisionHeight, defaultHeight, 1),
-      offsetX: pixels(form.collisionOffsetX, 0, 0),
-      offsetY: pixels(form.collisionOffsetY, 0, 0),
+      width: pixels(form.collisionWidth, defaultWidth, minPixels.collisionWidth),
+      height: pixels(form.collisionHeight, defaultHeight, minPixels.collisionHeight),
+      offsetX: pixels(form.collisionOffsetX, 0, minPixels.collisionOffsetX),
+      offsetY: pixels(form.collisionOffsetY, 0, minPixels.collisionOffsetY),
     },
     mirrorMovements: { leftToRight: form.mirrorLeftToRight, rightToLeft: form.mirrorRightToLeft },
   } satisfies PlayerConfig

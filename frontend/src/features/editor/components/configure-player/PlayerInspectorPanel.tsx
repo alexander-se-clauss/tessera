@@ -4,7 +4,7 @@ import { MovementSpeedControl } from './MovementSpeedControl'
 import { CollisionBoxControls } from './CollisionBoxControls'
 import { MirrorMovementControls } from './MirrorMovementControls'
 import type { SpriteOption } from './types'
-import { playerSpeed, type PlayerConfigForm } from './playerConfigForm'
+import { playerSpeed, type CollisionErrors, type PlayerConfigForm } from './playerConfigForm'
 
 function getSpeedLabel(speed: number) {
   if (speed < 2.5) return 'Slow'
@@ -15,10 +15,11 @@ function getSpeedLabel(speed: number) {
 type PlayerInspectorPanelProps = {
   sprites: SpriteOption[]
   form: PlayerConfigForm
+  errors: CollisionErrors
   onChange: (changes: Partial<PlayerConfigForm>) => void
 }
 
-export function PlayerInspectorPanel({ sprites, form, onChange }: PlayerInspectorPanelProps) {
+export function PlayerInspectorPanel({ sprites, form, errors, onChange }: PlayerInspectorPanelProps) {
   const speed = playerSpeed(form.moveSpeed)
   return (
     <Box
@@ -45,6 +46,7 @@ export function PlayerInspectorPanel({ sprites, form, onChange }: PlayerInspecto
         height={form.collisionHeight}
         offsetX={form.collisionOffsetX}
         offsetY={form.collisionOffsetY}
+        errors={errors}
         onWidthChange={value => onChange({ collisionWidth: value })}
         onHeightChange={value => onChange({ collisionHeight: value })}
         onOffsetXChange={value => onChange({ collisionOffsetX: value })}

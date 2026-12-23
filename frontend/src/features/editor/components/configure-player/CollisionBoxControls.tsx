@@ -1,10 +1,12 @@
 import { Box, TextField, Typography } from '@mui/material'
+import type { CollisionErrors } from './playerConfigForm'
 
 type CollisionBoxControlsProps = {
   width: string
   height: string
   offsetX: string
   offsetY: string
+  errors: CollisionErrors
   onWidthChange: (value: string) => void
   onHeightChange: (value: string) => void
   onOffsetXChange: (value: string) => void
@@ -19,6 +21,7 @@ const numberFieldSx = {
     '& fieldset': { borderColor: 'rgba(255,255,255,0.06)' },
     '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.08)' },
     '&.Mui-focused fieldset': { borderColor: 'rgba(93,158,255,0.4)' },
+    '&.Mui-error fieldset': { borderColor: 'error.main' },
   },
   '& input[type=number]': {
     MozAppearance: 'textfield',
@@ -32,10 +35,12 @@ const numberFieldSx = {
 function LabeledNumberField({
   label,
   value,
+  error,
   onChange,
 }: {
   label: string
   value: string
+  error?: string
   onChange: (value: string) => void
 }) {
   return (
@@ -47,6 +52,8 @@ function LabeledNumberField({
         size="small"
         type="number"
         value={value}
+        error={error !== undefined}
+        helperText={error}
         onChange={(event) => onChange(event.target.value)}
         sx={numberFieldSx}
       />
@@ -61,10 +68,10 @@ export function CollisionBoxControls(props: CollisionBoxControlsProps) {
         Collision Box
       </Typography>
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
-        <LabeledNumberField label="Width (px)" value={props.width} onChange={props.onWidthChange} />
-        <LabeledNumberField label="Height (px)" value={props.height} onChange={props.onHeightChange} />
-        <LabeledNumberField label="Offset X (px)" value={props.offsetX} onChange={props.onOffsetXChange} />
-        <LabeledNumberField label="Offset Y (px)" value={props.offsetY} onChange={props.onOffsetYChange} />
+        <LabeledNumberField label="Width (px)" value={props.width} error={props.errors.collisionWidth} onChange={props.onWidthChange} />
+        <LabeledNumberField label="Height (px)" value={props.height} error={props.errors.collisionHeight} onChange={props.onHeightChange} />
+        <LabeledNumberField label="Offset X (px)" value={props.offsetX} error={props.errors.collisionOffsetX} onChange={props.onOffsetXChange} />
+        <LabeledNumberField label="Offset Y (px)" value={props.offsetY} error={props.errors.collisionOffsetY} onChange={props.onOffsetYChange} />
       </Box>
     </Box>
   )

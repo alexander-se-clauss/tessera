@@ -6,7 +6,7 @@ import { Button } from '@mui/material'
 import { useMemo, useState } from 'react'
 import type { PlayerConfig, Tileset } from '../../model/types'
 import { toSpriteOption } from './playerPreviewFrames'
-import { formToConfig } from './playerConfigForm'
+import { collisionErrors, formToConfig } from './playerConfigForm'
 import { usePlayerConfigForm } from './usePlayerConfigForm'
 import { MovementPreviewStrip } from './MovementPreviewStrip'
 import { PlayerInspectorPanel } from './PlayerInspectorPanel'
@@ -34,7 +34,8 @@ export function ConfigurePlayerDialog({
   const [showGrid, setShowGrid] = useState(true)
   const selectedSprite = spriteOptions.find(sprite => sprite.id === form.spriteId) ?? spriteOptions[0] ?? null
   const config = formToConfig(form, selectedSprite?.id ?? 0)
-  const canSave = form.spriteId !== '' && Boolean(selectedSprite)
+  const errors = collisionErrors(form)
+  const canSave = form.spriteId !== '' && Boolean(selectedSprite) && Object.keys(errors).length === 0
 
   return (
     <AppDialog
@@ -79,7 +80,7 @@ export function ConfigurePlayerDialog({
         </Box>
 
         <Box sx={{ minHeight: 0, overflowY: 'auto', px: 4, py: 3, borderLeft: { xs: 0, lg: '1px solid rgba(255,255,255,0.07)' } }}>
-          <PlayerInspectorPanel sprites={spriteOptions} form={form} onChange={changeForm} />
+          <PlayerInspectorPanel sprites={spriteOptions} form={form} errors={errors} onChange={changeForm} />
         </Box>
       </Box>
     </AppDialog>
