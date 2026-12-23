@@ -376,15 +376,22 @@ describe('editing a sprite', () => {
     expect(editor.hasText('Sheet: 128×64px')).toBe(true)
   })
 
-  it('TESS-174: saves frames outside a smaller image', async () => {
-    const { api, editor, dialog } = await openEdit(undefined, { sizes: { 'blob:sheet.png': { width: 16, height: 16 } } })
+  it('cannot continue when a smaller image does not contain all frames', async () => {
+    const { editor, dialog } = await openEdit(undefined, { sizes: { 'blob:sheet.png': { width: 24, height: 16 } } })
     await editor.clickButton('Back')
     await dialog.chooseFile(SHEET)
     await editor.clickButton('Next')
-    await save({ editor })
+    expect(dialog.isEnabled('Next')).toBe(false)
+    // The second frame is still partly visible.
+    expect(editor.hasText('Frame 3 is outside the image')).toBe(true)
+    expect(editor.hasText('Frame 1 is outside the image')).toBe(true)
 
-    expect(api.requests<TilesetRequest>(UPDATE)[0]).toMatchObject({ columns: 1, rows: 1, metadata: { states: [IDLE, WALK] } })
+    await dialog.selectFrame(3)
+    await editor.clickButton('Delete frame')
+    await dialog.deleteState('walk_down')
+    expect(dialog.isEnabled('Next')).toBe(true)
   })
+
 })
 
 describe('states', () => {

@@ -80,7 +80,10 @@ export function ImportSpriteDialog({
   }
 
   const canAdvanceStep1 = canUpload(draft, !!file || isEditing)
-  const { validationErrors, canAdvanceStep2 } = useMemo(() => validateStates(states), [states])
+  const { validationErrors, canAdvanceStep2 } = useMemo(
+    () => validateStates(states, { baseFrameWidth, baseFrameHeight }, imageSize),
+    [states, baseFrameWidth, baseFrameHeight, imageSize],
+  )
 
   const handleAdvanceFromStep1 = () => {
     if (!canAdvanceStep1 || !imageUrl) return

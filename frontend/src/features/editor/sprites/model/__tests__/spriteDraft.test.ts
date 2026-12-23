@@ -1,9 +1,12 @@
 import { expect, it } from 'vitest'
+import type { SpriteState } from '../../types/sprite'
 import { canUpload, initialDraft, spriteDraftReducer as reduce, spriteRequest, validateStates } from '../spriteDraft'
 
 const frame = { col: 0, row: 1, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 80 }
 const idle = { id: 'a', name: 'idle', tag: 'idle' as const, frames: [frame] }
 const walk = { ...idle, id: 'b', name: 'walk' }
+const frameSize = { baseFrameWidth: 10, baseFrameHeight: 20 }
+const validate = (states: SpriteState[], imageSize = { width: 100, height: 100 }) => validateStates(states, frameSize, imageSize)
 const metadata = { states: [idle], baseFrameWidth: 10, baseFrameHeight: 20, blockedColors: ['#abcdef'] }
 const loaded = reduce(initialDraft(), { type: 'load', draft: metadata, name: 'Hero' })
 
@@ -52,12 +55,12 @@ it('requires an image, name, positive dimensions and populated unique states inc
   expect(canUpload(loaded, false)).toBe(false)
   expect(canUpload({ ...loaded, spriteName: ' ' }, true)).toBe(false)
   expect(canUpload({ ...loaded, baseFrameHeight: 0 }, true)).toBe(false)
-  expect(validateStates([idle, walk]).canAdvanceStep2).toBe(true)
-  expect(validateStates([walk]).canAdvanceStep2).toBe(false)
-  const result = validateStates([idle, { ...walk, name: 'idle', frames: [] }])
+  expect(validate([idle, walk]).canAdvanceStep2).toBe(true)
+  expect(validate([walk]).canAdvanceStep2).toBe(false)
+  const result = validate([idle, { ...walk, name: 'idle', frames: [] }])
   expect(result.canAdvanceStep2).toBe(false)
   expect(result.validationErrors.get('b')).toBe('Duplicate name No frames')
-  expect(validateStates([{ ...idle, name: ' ' }]).validationErrors.get('a')).toBe('Name is empty')
+  expect(validate([{ ...idle, name: ' ' }]).validationErrors.get('a')).toBe('Name is empty')
 })
 
 it('builds a character request with whole columns and at least one row', () => {
@@ -65,4 +68,25 @@ it('builds a character request with whole columns and at least one row', () => {
     name: 'Hero', imageUrl: 'image', assetType: 'character', tileWidth: 10, tileHeight: 20,
     margin: 0, spacing: 0, columns: 2, rows: 1, metadata: { ...metadata, kind: 'sprite' },
   })
+})
+
+it.each([
+  ['at the right border', { pixelX: 40, pixelY: 0 }, 'Frame 2 is outside the image'],
+  ['below the image', { pixelX: 0, pixelY: 30 }, 'Frame 2 is outside the image'],
+  ['moved out by its offset', { pixelX: 39, pixelY: 0, offsetX: 1 }, 'Frame 2 is outside the image'],
+  ['moved out to the left', { pixelX: 0, pixelY: 0, offsetX: -10 }, 'Frame 2 is outside the image'],
+  ['moved in by its offset', { pixelX: 40, pixelY: 0, offsetX: -1 }, undefined],
+  ['partly visible on the right', { pixelX: 39, pixelY: 29 }, undefined],
+  ['partly visible on the left', { pixelX: 0, pixelY: 0, offsetX: -9 }, undefined],
+])('checks whether a frame lies on the image: %s', (_name, position, message) => {
+  const placed = { ...frame, row: 0, pixelW: 10, pixelH: 20, ...position }
+  const result = validate([{ ...idle, frames: [{ ...frame, row: 0 }, placed] }], { width: 40, height: 30 })
+  expect(result.validationErrors.get('a')).toBe(message)
+  expect(result.canAdvanceStep2).toBe(message === undefined)
+})
+
+it('names all frames outside the image', () => {
+  const outside = { ...frame, row: 9 }
+  expect(validate([{ ...idle, frames: [outside, { ...frame, row: 0 }, outside] }], { width: 40, height: 30 }).validationErrors.get('a'))
+    .toBe('Frames 1, 3 are outside the image')
 })
