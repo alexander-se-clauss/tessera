@@ -78,3 +78,54 @@ test('a late image cannot overwrite the current tile', async () => {
   release('/old.png')
   expect(drawnOn(canvas).map(call => call.image)).toEqual(['/new.png'])
 })
+
+test.each(['import', 'composed', 'no refs'])('%s grid keeps metadata width and empty positions', async mode => {
+  const { host, root } = setup()
+  const tileset = makeTileset(PROPS_ID, 'Grass', 2, {
+    tileMap: mode === 'import' ? undefined : { '0,0': {} },
+    groups: [{
+      id: 1, type: 'floor', name: 'Grass', metadata: { width: 3 }, tiles: ['0,0', '1,0'],
+      tileRefs: mode === 'no refs' ? undefined : [
+        { tileId: PROPS_ID * 100, x: 1, y: 0 }, { tileId: PROPS_ID * 100 + 1, x: 0, y: 1 },
+      ],
+    }],
+  })
+  await act(() => root.render(<CenterEditor {...props} activeTileset={tileset} />))
+  const grid = host.querySelector('canvas[aria-label="Tile 0"]')!.parentElement!
+  expect(Array.from(grid.children, cell => cell.getAttribute('aria-label'))).toEqual(
+    mode === 'no refs' ? ['Tile 0', 'Tile 1', null] : [null, 'Tile 0', null, 'Tile 1', null, null],
+  )
+})
+
+test('import fallback offers tagged tiles then distinct typed tiles and dispatches the matching selection', async () => {
+  const { host, root } = setup()
+  const tileset = makeTileset(PROPS_ID, 'Mixed', 3)
+  tileset.tiles[2].metadata.tileType = 'object'
+  const objectTypes = [makeObjectType('a', 'Oak', 0), makeObjectType('b', 'Elm', 0)]
+  const onSelectObjectType = vi.fn()
+  const onSelectTile = vi.fn()
+  await act(() => root.render(<CenterEditor {...props} activeTab="objects" activeTileset={tileset}
+    tilesets={[{ ...tileset, type: 'object' }]} objectTypes={objectTypes}
+    onSelectObjectType={onSelectObjectType} onSelectTile={onSelectTile} />))
+  const tiles = Array.from(host.querySelectorAll('canvas[width="42"]'))
+  expect(tiles.map(tile => tile.getAttribute('aria-label'))).toEqual(['Tile 2', 'Tile 0'])
+  act(() => { tiles[1].dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+  expect(onSelectObjectType).toHaveBeenCalledWith('b')
+  expect(onSelectTile).not.toHaveBeenCalled()
+  act(() => { tiles[0].dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+  expect(onSelectObjectType).toHaveBeenLastCalledWith(null)
+  expect(onSelectTile).toHaveBeenCalledWith(2)
+})
+
+test('tab changes select the first compatible sheet and leave events alone', async () => {
+  const { root } = setup()
+  const objects = makeTileset(42, 'Objects', 2, { type: 'object' })
+  const tilesets = [sheet, objects]
+  const onSelectTileset = vi.fn()
+  for (const activeTab of ['background', 'objects', 'events', 'background'] as const) {
+    const activeTileset = onSelectTileset.mock.calls.length ? objects : sheet
+    await act(() => root.render(<CenterEditor {...props} {...{ activeTab, tilesets, activeTileset, onSelectTileset }}
+      activeTilesetId={activeTileset.id} />))
+  }
+  expect(onSelectTileset.mock.calls).toEqual([[42], [sheet.id]])
+})

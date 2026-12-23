@@ -1,13 +1,15 @@
-import { Box, MenuItem, Select, Tab, Tabs, Typography } from '@mui/material'
+import { Box, Tab, Tabs, Typography } from '@mui/material'
 import { editorTokens as tok } from '../../../app/theme'
 import { useEffect, useMemo } from 'react'
 import type { DrawMode, EditorTab, EntryPoint, EventType, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model/types'
-import { TileCanvas, type TileCanvasProps } from './TileCanvas'
 import { MapEditorArea } from './MapEditorArea'
-import { isObjectGroup, objectTypeForTile } from '../model/utils'
+import { BackgroundPalette } from './palette/BackgroundPalette'
+import { ObjectsPalette } from './palette/ObjectsPalette'
+import { EventsPalette } from './palette/EventsPalette'
+import { TilesetSelector } from './palette/TilesetSelector'
+import { tilesetMode } from './palette/tiles'
 
 const submenuHeight = 160
-const tileSize = 42
 
 type CenterEditorProps = {
   activeMap: GameMap | null
@@ -98,7 +100,7 @@ export function CenterEditor(props: CenterEditorProps) {
           <Tab value="collision" label="Collision" />
         </Tabs>
         {tilesetOptions ? (
-          <InlineTilesetSelector
+          <TilesetSelector
             value={props.activeTilesetId}
             tilesets={tilesetOptions}
             onChange={props.onSelectTileset}
@@ -106,7 +108,46 @@ export function CenterEditor(props: CenterEditorProps) {
         ) : null}
       </Box>
 
-      <ModeSubmenu {...props} />
+      <Box
+        sx={{
+          height: submenuHeight,
+          flexShrink: 0,
+          borderBottom: '1px solid rgba(255,255,255,0.07)',
+          background: tok.surface.canvas,
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        {props.activeTab === 'background' ? (
+          <BackgroundPalette
+            activeTileset={props.activeTileset}
+            selectedTileIndex={props.selectedTileIndex}
+            onSelectTile={props.onSelectTile}
+          />
+        ) : null}
+        {props.activeTab === 'objects' ? (
+          <ObjectsPalette
+            activeTileset={props.activeTileset}
+            selectedTileIndex={props.selectedTileIndex}
+            selectedObjectTypeId={props.selectedObjectTypeId}
+            objectTypes={props.objectTypes}
+            onSelectTile={props.onSelectTile}
+            onSelectObjectType={props.onSelectObjectType}
+          />
+        ) : null}
+        {props.activeTab === 'events' ? (
+          <EventsPalette
+            selectedEventTypeForPlacement={props.selectedEventTypeForPlacement}
+            onSelectEventType={props.onSelectEventType}
+          />
+        ) : null}
+        {props.activeTab === 'collision' ? (
+          <Box sx={{ px: 1.5, py: 1, display: 'flex', alignItems: 'center' }}>
+            <Typography sx={{ fontSize: 11, color: 'text.disabled' }}>Click to mark solid · Right-click to clear</Typography>
+          </Box>
+        ) : null}
+      </Box>
 
       <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: tok.surface.deep, overflow: 'hidden' }}>
         <MapEditorArea
@@ -132,452 +173,6 @@ export function CenterEditor(props: CenterEditorProps) {
           onSelectMap={props.onSelectMap}
         />
       </Box>
-    </Box>
-  )
-}
-
-function ModeSubmenu(props: CenterEditorProps) {
-  return (
-    <Box
-      sx={{
-        height: submenuHeight,
-        flexShrink: 0,
-        borderBottom: '1px solid rgba(255,255,255,0.07)',
-        background: tok.surface.canvas,
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      {props.activeTab === 'background' ? <BackgroundSubmenu {...props} /> : null}
-      {props.activeTab === 'objects' ? <ObjectsSubmenu {...props} /> : null}
-      {props.activeTab === 'events' ? <EventsSubmenu {...props} /> : null}
-      {props.activeTab === 'collision' ? (
-        <Box sx={{ px: 1.5, py: 1, display: 'flex', alignItems: 'center' }}>
-          <Typography sx={{ fontSize: 11, color: 'text.disabled' }}>Click to mark solid · Right-click to clear</Typography>
-        </Box>
-      ) : null}
-    </Box>
-  )
-}
-
-function InlineTilesetSelector({
-  value,
-  tilesets,
-  onChange,
-}: {
-  value: number | null
-  tilesets: Tileset[]
-  onChange: (tilesetId: number | null) => void
-}) {
-  return (
-    <Select
-      value={value ?? ''}
-      onChange={(event) => onChange(Number(event.target.value) || null)}
-      size="small"
-      variant="standard"
-      disableUnderline
-      displayEmpty
-      sx={{
-        ml: 'auto',
-        mr: 1.25,
-        maxWidth: { xs: 120, sm: 180, md: 240 },
-        minWidth: 0,
-        flexShrink: 1,
-        color: '#d6dee8',
-        '& .MuiSelect-select': {
-          py: 0,
-          pl: 1,
-          pr: '22px !important',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-        },
-        '& .MuiSvgIcon-root': { fontSize: 16, color: '#8f9baa', opacity: 0.75 },
-      }}
-    >
-      <MenuItem value="">No tileset</MenuItem>
-      {tilesets.map((tileset) => (
-        <MenuItem key={tileset.id} value={tileset.id}>
-          {tileset.name}
-        </MenuItem>
-      ))}
-    </Select>
-  )
-}
-
-function tilesetMode(tileset: Tileset): 'background' | 'object' {
-  return (tileset.type ?? tileset.metadata?.type) === 'object' ? 'object' : 'background'
-}
-
-function tilesetGroups(tileset: Tileset | null | undefined) {
-  return tileset?.groups ?? []
-}
-
-function sortGroups(groups: Tileset['groups'] | null | undefined) {
-  return [...(groups ?? [])].sort((left, right) => Number(left.orderIndex ?? 0) - Number(right.orderIndex ?? 0))
-}
-
-function objectTypeTileIndex(objectType: ObjectType | null | undefined) {
-  return objectType?.config?.visual?.tileIndex ?? null
-}
-
-function BackgroundSubmenu({ activeTileset, selectedTileIndex, onSelectTile }: CenterEditorProps) {
-  if (activeTileset?.tileMap && Object.keys(activeTileset.tileMap).length > 0) {
-    const terrainGroups = sortGroups(tilesetGroups(activeTileset).filter((group) => !isObjectGroup(group)))
-    return (
-      <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', px: 1, py: 0.5 }}>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1, mb: 0.5 }}>
-          {terrainGroups.map((group) => (
-            <ComposedTileGroupGrid
-              key={String(group.id)}
-              group={group}
-              tileset={activeTileset}
-              selectedTileIndex={selectedTileIndex}
-              onSelectTile={onSelectTile}
-            />
-          ))}
-        </Box>
-      </Box>
-    )
-  }
-  const realTiles = activeTileset?.tiles ?? []
-  const tileByExtractedId = new Map(realTiles.map((tile) => [tile.extractedTileId, tile]))
-  const terrainGroups = sortGroups(tilesetGroups(activeTileset).filter((group) => !isObjectGroup(group)) ?? [])
-  const groupedExtractedIds = new Set(terrainGroups.flatMap((group) => (group.tileRefs ?? []).map((ref) => ref.tileId)))
-  const objectExtractedIds = new Set(tilesetGroups(activeTileset).filter(isObjectGroup).flatMap((group) => (group.tileRefs ?? []).map((ref) => ref.tileId)) ?? [])
-  const unassignedTiles = realTiles.filter((tile) => !groupedExtractedIds.has(tile.extractedTileId) && !objectExtractedIds.has(tile.extractedTileId))
-  return (
-    <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', px: 1, py: 0.5 }}>
-        {terrainGroups.length > 0 ? (
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1, mb: 0.5 }}>
-            {terrainGroups.map((group) => (
-              <TileGroupGrid
-                key={group.id}
-                group={group}
-                tileByExtractedId={tileByExtractedId}
-                selectedTileIndex={selectedTileIndex}
-                onSelectTile={onSelectTile}
-              />
-            ))}
-          </Box>
-        ) : null}
-        {unassignedTiles.length > 0 ? (
-          <Box>
-            <Typography sx={{ fontSize: 10, color: 'text.disabled', letterSpacing: '0.04em', px: 0.5, pt: 0.75, pb: 0.25, display: 'block' }}>
-              Unassigned
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '2px', mb: 0.5 }}>
-              {unassignedTiles.map((tile) => (
-                <TileThumbnail
-                  key={tile.index}
-                  imageUrl={tile.imageUrl}
-                  label={`Tile ${tile.index}`}
-                  selected={selectedTileIndex === tile.index}
-                  size={tileSize}
-                  onClick={() => onSelectTile(tile.index)}
-                />
-              ))}
-            </Box>
-          </Box>
-        ) : null}
-      </Box>
-  )
-}
-
-function TileGroupGrid({
-  group,
-  tileByExtractedId,
-  selectedTileIndex,
-  onSelectTile,
-}: {
-  group: Tileset['groups'][number]
-  tileByExtractedId: Map<number, Tileset['tiles'][number]>
-  selectedTileIndex: number | null
-  onSelectTile: (tileIndex: number | null) => void
-}) {
-  const width = Math.max(
-    1,
-    Number(group.metadata?.width ?? group.metadata?.cols ?? group.metadata?.columns ?? 1),
-    ...(group.tileRefs ?? []).map((ref) => ref.x + 1),
-  )
-  const height = Math.max(
-    1,
-    Number(group.metadata?.height ?? group.metadata?.rows ?? 1),
-    ...(group.tileRefs ?? []).map((ref) => ref.y + 1),
-  )
-  const cells = Array.from({ length: width * height }, (_, index) => {
-    const x = index % width
-    const y = Math.floor(index / width)
-    const ref = (group.tileRefs ?? []).find((tileRef) => tileRef.x === x && tileRef.y === y) ?? null
-    return ref ? tileByExtractedId.get(ref.tileId) ?? null : null
-  })
-
-  return (
-    <Box sx={{ flex: '0 0 auto' }}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${width}, ${tileSize}px)`, gap: '2px' }}>
-        {cells.map((tile, index) => (
-          tile ? (
-              <TileThumbnail
-                key={`${group.id}-${tile.index}`}
-                imageUrl={tile.imageUrl}
-                label={`Tile ${tile.index}`}
-                selected={selectedTileIndex === tile.index}
-                size={tileSize}
-                padding={4}
-                onClick={() => onSelectTile(tile.index)}
-              />
-          ) : (
-            <Box
-              key={`${group.id}-empty-${index}`}
-              sx={{
-                width: tileSize,
-                height: tileSize,
-                outline: '1px solid rgba(255,255,255,0.025)',
-                outlineOffset: '-1px',
-                bgcolor: 'rgba(255,255,255,0.01)',
-                p: '4px',
-              }}
-            />
-          )
-        ))}
-      </Box>
-    </Box>
-  )
-}
-
-function ComposedTileGroupGrid({
-  group,
-  tileset,
-  selectedTileIndex,
-  onSelectTile,
-}: {
-  group: Tileset['groups'][number]
-  tileset: Tileset
-  selectedTileIndex: number | null
-  onSelectTile: (tileIndex: number | null) => void
-}) {
-  const tileRefs = group.tileRefs ?? []
-  const width = Math.max(
-    1,
-    Number(group.metadata?.width ?? group.metadata?.cols ?? group.metadata?.columns ?? 1),
-    ...tileRefs.map((ref) => ref.x + 1),
-  )
-  const slots = group.tiles ?? []
-  const height = Math.max(
-    1,
-    Number(group.metadata?.height ?? group.metadata?.rows ?? 1),
-    ...tileRefs.map((ref) => ref.y + 1),
-    Math.ceil(slots.length / width),
-  )
-  const cells = Array.from({ length: width * height }, (_, index) => {
-    if (tileRefs.length === 0) return slots[index] ?? null
-    const x = index % width
-    const y = Math.floor(index / width)
-    const refIndex = tileRefs.findIndex((ref) => ref.x === x && ref.y === y)
-    return refIndex >= 0 ? slots[refIndex] ?? null : null
-  })
-
-  return (
-    <Box sx={{ flex: '0 0 auto' }}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${width}, ${tileSize}px)`, gap: '2px' }}>
-        {cells.map((slot, index) => {
-          if (!slot) {
-            return (
-              <Box
-                key={`${group.id}-empty-${index}`}
-                sx={{
-                  width: tileSize,
-                  height: tileSize,
-                  outline: '1px solid rgba(255,255,255,0.025)',
-                  outlineOffset: '-1px',
-                  bgcolor: 'rgba(255,255,255,0.01)',
-                  p: '4px',
-                }}
-              />
-            )
-          }
-          const [col, row] = slot.split(',').map(Number)
-          const tileIndex = row * tileset.columns + col
-          return (
-            <TileThumbnail
-              key={`${group.id}-${slot}-${index}`}
-              imageUrl={tileset.imageUrl}
-              label={`Tile ${tileIndex}`}
-              section={{ col, row, tileWidth: tileset.tileWidth, tileHeight: tileset.tileHeight }}
-              selected={selectedTileIndex === tileIndex}
-              size={tileSize}
-              onClick={() => onSelectTile(tileIndex)}
-            />
-          )
-        })}
-      </Box>
-    </Box>
-  )
-}
-
-function TileThumbnail({ selected, padding = 0, size, onClick, ...image }: TileCanvasProps & {
-  selected: boolean
-  padding?: number
-}) {
-  return (
-    <TileCanvas
-      {...image}
-      size={size}
-      onClick={onClick}
-      sx={{
-        width: size,
-        height: size,
-        p: `${padding}px`,
-        cursor: 'pointer',
-        outline: selected ? '2px solid #388bfd' : '1px solid rgba(255,255,255,0.06)',
-        outlineOffset: selected ? '-2px' : '-1px',
-        bgcolor: 'rgba(255,255,255,0.025)',
-        boxSizing: 'border-box',
-      }}
-    />
-  )
-}
-
-function ObjectsSubmenu({ activeTileset, selectedTileIndex, selectedObjectTypeId, objectTypes, onSelectTile, onSelectObjectType }: CenterEditorProps) {
-  const activeTilesetIsObject = activeTileset ? tilesetMode(activeTileset) === 'object' : false
-  if (activeTileset?.tileMap && Object.keys(activeTileset.tileMap).length > 0) {
-    const objectGroups = sortGroups(activeTilesetIsObject ? tilesetGroups(activeTileset) : tilesetGroups(activeTileset).filter(isObjectGroup))
-    const selectedObjectType = objectTypes.find((objectType) => String(objectType.id) === String(selectedObjectTypeId))
-    const selectedObjectTileIndex = selectedTileIndex ?? objectTypeTileIndex(selectedObjectType)
-    return (
-      <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', px: 1, py: 0.75 }}>
-        {objectGroups.length > 0 ? (
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1, mb: 0 }}>
-            {objectGroups.map((group) => (
-              <ComposedTileGroupGrid
-                key={String(group.id)}
-                group={group}
-                tileset={activeTileset}
-                selectedTileIndex={selectedObjectTileIndex}
-                onSelectTile={(tileIndex) => {
-                  if (tileIndex == null) return
-                  const objectType = objectTypeForTile(objectTypes, activeTileset.id, tileIndex)
-                  if (objectType) {
-                    onSelectObjectType(objectType.id)
-                  } else {
-                    onSelectObjectType(null)
-                    onSelectTile(tileIndex)
-                  }
-                }}
-              />
-            ))}
-          </Box>
-        ) : null}
-      </Box>
-    )
-  }
-  const realTiles = activeTileset?.tiles ?? []
-  const tileByExtractedId = new Map(realTiles.map((tile) => [tile.extractedTileId, tile]))
-  const objectGroups = sortGroups(activeTilesetIsObject ? tilesetGroups(activeTileset) ?? [] : tilesetGroups(activeTileset).filter(isObjectGroup) ?? [])
-  const objectTileIds = new Set(objectGroups.flatMap((group) => (group.tileRefs ?? []).map((ref) => ref.tileId)))
-  const objectGroupTileIndices = new Set(
-    objectGroups.flatMap((group) =>
-      (group.tileRefs ?? [])
-        .map((ref) => tileByExtractedId.get(ref.tileId)?.index)
-        .filter((index): index is number => index != null),
-    ),
-  )
-  const ungroupedObjectTiles = realTiles.filter(
-    (tile) => !objectTileIds.has(tile.extractedTileId) && !objectGroupTileIndices.has(tile.index) && String(tile.metadata.tileType ?? '') === 'object',
-  )
-  const objectTypeTiles = objectTypes
-    .filter((objectType) => activeTileset && objectType.tilesetId === activeTileset.id)
-    .map((objectType) => realTiles.find((tile) => objectTypeTileIndex(objectType) === tile.index))
-    .filter((tile): tile is Tileset['tiles'][number] => Boolean(tile))
-    .filter((tile, index, tiles) => (
-      !objectTileIds.has(tile.extractedTileId) &&
-      !objectGroupTileIndices.has(tile.index) &&
-      String(tile.metadata.tileType ?? '') !== 'object' &&
-      tiles.findIndex((candidate) => candidate.index === tile.index) === index
-    ))
-  const fallbackObjectTiles = objectGroups.length > 0
-    ? []
-    : [...(activeTilesetIsObject ? realTiles : ungroupedObjectTiles), ...objectTypeTiles].filter((tile, index, tiles) => (
-        tiles.findIndex((candidate) => candidate.index === tile.index) === index
-      ))
-  const selectedObjectType = objectTypes.find((objectType) => String(objectType.id) === String(selectedObjectTypeId))
-  const selectedObjectTileIndex = selectedTileIndex ?? objectTypeTileIndex(selectedObjectType)
-
-  return (
-    <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', px: 1, py: 0.75 }}>
-      {objectGroups.length > 0 ? (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1, mb: 0 }}>
-          {objectGroups.map((group) => (
-            <TileGroupGrid
-              key={group.id}
-              group={group}
-              tileByExtractedId={tileByExtractedId}
-              selectedTileIndex={selectedObjectTileIndex}
-              onSelectTile={(tileIndex) => {
-                if (tileIndex == null) return
-                const objectType = objectTypeForTile(objectTypes, activeTileset?.id, tileIndex)
-                if (objectType) {
-                  onSelectObjectType(objectType.id)
-                } else {
-                  onSelectObjectType(null)
-                  onSelectTile(tileIndex)
-                }
-              }}
-            />
-          ))}
-        </Box>
-      ) : null}
-      {fallbackObjectTiles.length > 0 ? (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0, mb: 0 }}>
-          {fallbackObjectTiles.map((tile) => (
-            <TileThumbnail
-              key={`object-${tile.index}`}
-              imageUrl={tile.imageUrl}
-              label={`Tile ${tile.index}`}
-              selected={selectedTileIndex === tile.index || objectTypes.some((objectType) => String(objectType.id) === String(selectedObjectTypeId) && objectTypeTileIndex(objectType) === tile.index)}
-              size={tileSize}
-              padding={4}
-              onClick={() => {
-                const objectType = objectTypeForTile(objectTypes, activeTileset?.id, tile.index)
-                if (objectType) {
-                  onSelectObjectType(objectType.id)
-                } else {
-                  onSelectObjectType(null)
-                  onSelectTile(tile.index)
-                }
-              }}
-            />
-          ))}
-        </Box>
-      ) : null}
-      {objectGroups.length === 0 && fallbackObjectTiles.length === 0 ? (
-        <Typography sx={{ px: 0.5, py: 1, fontSize: 11, color: 'text.disabled' }}>No object tiles</Typography>
-      ) : null}
-    </Box>
-  )
-}
-
-function EventsSubmenu({ selectedEventTypeForPlacement, onSelectEventType }: CenterEditorProps) {
-  const events: Array<{ type: EventType; label: string }> = [
-    { type: 'warp', label: 'Warp' },
-    { type: 'trigger', label: 'Trigger' },
-    { type: 'door', label: 'Door' },
-    { type: 'item', label: 'Item' },
-    { type: 'checkpoint', label: 'Checkpoint' },
-    { type: 'npc', label: 'NPC' },
-    { type: 'custom', label: 'Custom' },
-  ]
-  return (
-    <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', gap: 1, px: 1.5 }}>
-      {events.map((event) => {
-        const selected = event.type === selectedEventTypeForPlacement
-        return (
-        <Box key={event.type} onClick={() => onSelectEventType(event.type)} sx={{ px: 1.25, py: 0.65, borderRadius: 1, cursor: 'pointer', fontSize: 12, color: selected ? '#d6dee8' : '#8f9baa', bgcolor: selected ? 'rgba(77,156,255,0.14)' : 'transparent', border: '1px solid', borderColor: selected ? 'rgba(77,156,255,0.45)' : 'rgba(255,255,255,0.07)' }}>
-            {event.label}
-          </Box>
-        )
-      })}
     </Box>
   )
 }

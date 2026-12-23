@@ -1,0 +1,48 @@
+import { MenuItem, Select } from '@mui/material'
+import type { Tileset } from '../../model/types'
+
+
+export function TilesetSelector({
+  value,
+  tilesets,
+  onChange,
+}: {
+  value: number | null
+  tilesets: Tileset[]
+  onChange: (tilesetId: number | null) => void
+}) {
+  return (
+    <Select
+      value={value ?? ''}
+      onChange={(event) => onChange(Number(event.target.value) || null)}
+      size="small"
+      variant="standard"
+      disableUnderline
+      displayEmpty
+      sx={{
+        ml: 'auto',
+        mr: 1.25,
+        maxWidth: { xs: 120, sm: 180, md: 240 },
+        minWidth: 0,
+        flexShrink: 1,
+        color: '#d6dee8',
+        '& .MuiSelect-select': {
+          py: 0,
+          pl: 1,
+          pr: '22px !important',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+        },
+        '& .MuiSvgIcon-root': { fontSize: 16, color: '#8f9baa', opacity: 0.75 },
+      }}
+    >
+      <MenuItem value="">No tileset</MenuItem>
+      {tilesets.map((tileset) => (
+        <MenuItem key={tileset.id} value={tileset.id}>
+          {tileset.name}
+        </MenuItem>
+      ))}
+    </Select>
+  )
+}
