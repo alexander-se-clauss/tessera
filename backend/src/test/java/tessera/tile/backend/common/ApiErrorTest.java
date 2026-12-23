@@ -38,6 +38,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.server.ResponseStatusException;
 import tessera.tile.backend.auth.AuthController;
+import tessera.tile.backend.auth.AuthDtos.AuthRequest;
+import tessera.tile.backend.auth.AuthDtos.AuthResponse;
 import tessera.tile.backend.auth.AuthService;
 import tessera.tile.backend.auth.UserAccountRepository;
 import tessera.tile.backend.editor.AssetAccessService;
@@ -204,7 +206,7 @@ class ApiErrorTest {
     @ParameterizedTest
     @CsvSource({
         "login, al, good-password, Username must be 3 to 64 characters.",
-        "register, alex, short, Password must be 6 to 128 characters."
+        "login, alex, short, Password must be 6 to 128 characters."
     })
     void namesInvalidAccountFields(String route, String username, String password, String message) throws Exception {
         var response = send(request("/api/auth/" + route).header("Content-Type", "application/json")
@@ -212,6 +214,28 @@ class ApiErrorTest {
                         {"username":"%s","password":"%s"}
                         """.formatted(username, password))));
         assertError(response, 400, message);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"abcdef1", "abcdefgh", "12345678", "🚀abcd12"})
+    void rejectsWeakRegistrationPasswords(String password) throws Exception {
+        var response = send(request("/api/auth/register").header("Content-Type", "application/json")
+                .POST(BodyPublishers.ofString("""
+                        {"username":"alex","password":"%s"}
+                        """.formatted(password))));
+        assertError(response, 400, "Use at least 8 characters with a letter and a digit, up to 72 UTF-8 bytes.");
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void allowsExistingSixLetterPasswordsAtLogin() throws Exception {
+        var token = jwtService.generateToken("alex", "USER");
+        when(authService.login(new AuthRequest("alex", "legacy"))).thenReturn(new AuthResponse(token, null));
+        var response = send(request("/api/auth/login").header("Content-Type", "application/json")
+                .POST(BodyPublishers.ofString("""
+                        {"username":"alex","password":"legacy"}
+                        """)));
+        assertThat(response.statusCode()).isEqualTo(200);
     }
 
     @Test

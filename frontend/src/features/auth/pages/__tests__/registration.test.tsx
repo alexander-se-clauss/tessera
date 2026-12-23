@@ -9,7 +9,17 @@ vi.mock('../../api/authApi', () => ({ useRegisterMutation: () => [register, {}] 
 vi.mock('../../../../app/hooks', () => ({ useAppDispatch: () => vi.fn() }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }))
 
-test('registers with only a username and password', async () => {
+test.each([
+  ['abcdef1', false],
+  ['abcdefgh', false],
+  ['12345678', false],
+  ['abcdefg1', true],
+  ['a'.repeat(71) + '1', true],
+  ['a'.repeat(72) + '1', false],
+  ['é'.repeat(36) + '1', false],
+  ['🚀abcd12', false],
+] as const)('checks the registration rule for case %#', async (password, valid) => {
+  vi.clearAllMocks()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const host = document.createElement('div')
   const root = createRoot(host)
@@ -24,13 +34,18 @@ test('registers with only a username and password', async () => {
   const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
   act(() => {
     for (const input of host.querySelectorAll('input')) {
-      setValue.call(input, input.id === 'register-username' ? 'player' : 'TestPass123!')
+      setValue.call(input, input.id === 'register-username' ? 'player' : password)
       input.dispatchEvent(new Event('input', { bubbles: true }))
     }
   })
   await act(async () => {
     host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   })
-  expect(register.mock.calls).toStrictEqual([[{ username: 'player', password: 'TestPass123!' }]])
+  if (!valid) {
+    expect(register).not.toHaveBeenCalled()
+    expect(host.textContent).toContain('Meet all password requirements.')
+    return
+  }
+  expect(register.mock.calls).toStrictEqual([[{ username: 'player', password }]])
   expect(navigate).toHaveBeenCalledWith('/dashboard', { replace: true })
 })
