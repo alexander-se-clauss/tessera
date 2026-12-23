@@ -46,6 +46,22 @@ describe('LoginPage', () => {
     expect(host.textContent).not.toMatch(/demo/i)
   })
 
+  test('names the visibility action and preserves the password', () => {
+    const { host, input, type } = renderLogin()
+    type('login-password', 'TestPass123!')
+    const toggle = host.querySelector<HTMLButtonElement>('button[aria-label="Show password"]')!
+    expect(input('login-password').type).toBe('password')
+    expect(toggle.type).toBe('button')
+    act(() => toggle.click())
+    expect(toggle.getAttribute('aria-label')).toBe('Hide password')
+    expect(input('login-password').type).toBe('text')
+    act(() => toggle.click())
+    expect(toggle.getAttribute('aria-label')).toBe('Show password')
+    expect(input('login-password').type).toBe('password')
+    expect(input('login-password').value).toBe('TestPass123!')
+    expect(login).not.toHaveBeenCalled()
+  })
+
   test('requires both fields', async () => {
     const { host, submit } = renderLogin()
     await submit()
