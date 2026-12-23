@@ -107,6 +107,26 @@ export function spriteGrid({ baseFrameWidth, baseFrameHeight }: Fields, size: Im
   }
 }
 
+/** The same limits as `TilesetRequest` in the backend. */
+const limits = { name: 120, frameSize: 256, gridSize: 512, imageCharacters: 10_000_000 }
+
+export type UploadProblems = Partial<Record<keyof Fields | 'image', string>>
+
+/** Values the server would reject, with a message for the field. */
+export function uploadProblems(fields: Fields, imageSize: ImageSize, imageCharacters: number): UploadProblems {
+  const { columns, rows } = spriteGrid(fields, imageSize)
+  const problems: UploadProblems = {}
+  if (fields.spriteName.length > limits.name) {
+    problems.spriteName = `At most ${limits.name} characters, now ${fields.spriteName.length}.`
+  }
+  if (fields.baseFrameWidth > limits.frameSize) problems.baseFrameWidth = `At most ${limits.frameSize} px.`
+  else if (columns > limits.gridSize) problems.baseFrameWidth = `At most ${limits.gridSize} columns, now ${columns}. Use wider frames.`
+  if (fields.baseFrameHeight > limits.frameSize) problems.baseFrameHeight = `At most ${limits.frameSize} px.`
+  else if (rows > limits.gridSize) problems.baseFrameHeight = `At most ${limits.gridSize} rows, now ${rows}. Use higher frames.`
+  if (imageCharacters > limits.imageCharacters) problems.image = 'The image is too large. At most 7.5 MB are allowed.'
+  return problems
+}
+
 export function canUpload({ spriteName, baseFrameWidth, baseFrameHeight }: Fields, hasImage: boolean) {
   return spriteName.trim() !== '' && baseFrameWidth > 0 && baseFrameHeight > 0 && hasImage
 }

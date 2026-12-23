@@ -2,6 +2,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import ImageIcon from '@mui/icons-material/Image'
 import { Box, Button, TextField, Typography } from '@mui/material'
 import { useEffect, useRef, useState } from 'react'
+import type { UploadProblems } from '../../model/spriteDraft'
 
 type UploadStepProps = {
   projectName: string
@@ -16,6 +17,7 @@ type UploadStepProps = {
   imageUrl: string
   imageNaturalWidth: number
   imageNaturalHeight: number
+  problems: UploadProblems
 }
 
 export function UploadStep({
@@ -31,6 +33,7 @@ export function UploadStep({
   imageUrl,
   imageNaturalWidth,
   imageNaturalHeight,
+  problems,
 }: UploadStepProps) {
   const previewRef = useRef<HTMLDivElement | null>(null)
   const [previewScale, setPreviewScale] = useState(1)
@@ -115,6 +118,8 @@ export function UploadStep({
           variant="standard"
           value={spriteName}
           onChange={(event) => setSpriteName(event.target.value)}
+          error={Boolean(problems.spriteName)}
+          helperText={problems.spriteName}
           sx={inputSx}
         />
         <Box>
@@ -125,6 +130,8 @@ export function UploadStep({
               variant="standard"
               value={baseFrameWidth}
               onChange={(event) => setBaseFrameWidth(Math.max(1, Number(event.target.value) || 1))}
+              error={Boolean(problems.baseFrameWidth)}
+              helperText={problems.baseFrameWidth}
               slotProps={{ htmlInput: { min: 1 } }}
               sx={inputSx}
             />
@@ -134,6 +141,8 @@ export function UploadStep({
               variant="standard"
               value={baseFrameHeight}
               onChange={(event) => setBaseFrameHeight(Math.max(1, Number(event.target.value) || 1))}
+              error={Boolean(problems.baseFrameHeight)}
+              helperText={problems.baseFrameHeight}
               slotProps={{ htmlInput: { min: 1 } }}
               sx={inputSx}
             />
@@ -172,6 +181,9 @@ export function UploadStep({
             onChange={(event) => onChooseFile(event.target.files?.[0] ?? null)}
           />
         </Button>
+        {problems.image && (
+          <Typography role="alert" sx={{ fontSize: 12, mt: -1.5, color: 'error.main' }}>{problems.image}</Typography>
+        )}
       </Box>
 
       {/* Right: preview */}

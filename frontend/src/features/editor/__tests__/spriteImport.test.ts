@@ -132,13 +132,63 @@ describe('importing a sprite', () => {
     await editor.clickButton('Next')
     await dialog.clickSheet([0, 0])
     await save({ editor })
-    expect(dialog.error()).toBe('Failed to save sprite.')
+    expect(dialog.error()).toBe('Failed to save sprite. Check your connection and try again.')
 
     api.when(CREATE, {})
     await editor.clickButton('Save')
     await editor.wait(1000)
     expect(api.requests(CREATE)).toHaveLength(2)
     expect(editor.openDialogs()).toEqual([])
+  })
+
+  it('shows why the server rejected the sprite', async () => {
+    const { api, editor, dialog } = await openImport()
+    api.when(CREATE, { status: 400, body: { message: 'Tileset name is not allowed.' } })
+    await editor.typeInto('Sprite name', 'Knight')
+    await dialog.chooseFile(SHEET)
+    await editor.clickButton('Next')
+    await dialog.clickSheet([0, 0])
+    await save({ editor })
+    expect(dialog.error()).toBe('Failed to save sprite. Tileset name is not allowed.')
+  })
+
+  it.each([
+    ['Sprite name', 'x'.repeat(120), 'x'.repeat(121), 'At most 120 characters, now 121.'],
+    ['Frame width', '256', '257', 'At most 256 px.'],
+    ['Frame height', '256', '257', 'At most 256 px.'],
+  ])('reports the limit of "%s"', async (label, allowed, rejected, message) => {
+    const { editor, dialog } = await openImport()
+    await editor.typeInto('Sprite name', 'Knight')
+    await dialog.chooseFile(SHEET)
+    await editor.typeInto(label, rejected)
+    expect(editor.hasText(message)).toBe(true)
+    expect(dialog.isEnabled('Next')).toBe(false)
+
+    await editor.typeInto(label, allowed)
+    expect(editor.hasText(message)).toBe(false)
+    expect(dialog.isEnabled('Next')).toBe(true)
+  })
+
+  it('reports too many columns and rows for the frame size', async () => {
+    const { editor, dialog } = await openImport({ sizes: { 'blob:sheet.png': { width: 5130, height: 5120 } } })
+    await editor.typeInto('Sprite name', 'Knight')
+    await dialog.chooseFile(SHEET)
+    await editor.typeInto('Frame width', '10')
+    await editor.typeInto('Frame height', '10')
+    expect(editor.hasText('At most 512 columns, now 513. Use wider frames.')).toBe(true)
+    expect(dialog.isEnabled('Next')).toBe(false)
+    await editor.typeInto('Frame width', '11')
+    expect(dialog.isEnabled('Next')).toBe(true)
+  })
+
+  it.each([[7_499_982, true], [7_499_983, false]])('compares the size of the image as a data URL with the limit: %i bytes', async (size, allowed) => {
+    const { editor, dialog } = await openImport()
+    await editor.typeInto('Sprite name', 'Knight')
+    const file = makePng('sheet.png')
+    Object.defineProperty(file, 'size', { value: size })
+    await dialog.chooseFile(file)
+    expect(dialog.isEnabled('Next')).toBe(allowed)
+    expect(dialog.error()).toBe(allowed ? null : 'The image is too large. At most 7.5 MB are allowed.')
   })
 
   it('is empty again after it was closed', async () => {

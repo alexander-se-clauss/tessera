@@ -17,6 +17,11 @@ export async function fileToDataUrl(file: File) {
   })
 }
 
+/** Length of the result of `fileToDataUrl`, without reading the file. */
+export function dataUrlLength({ type, size }: File) {
+  return `data:${type || 'application/octet-stream'};base64,`.length + 4 * Math.ceil(size / 3)
+}
+
 /** The image of the sprite. A chosen file replaces it only after it was loaded, so a damaged file is never used. */
 export function useSpriteImage(
   open: boolean,
