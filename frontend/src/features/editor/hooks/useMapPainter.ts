@@ -14,8 +14,20 @@ import {
   setSelectedTileIndex,
   setTemporaryEntryPoint,
 } from '../model/editorSlice'
-import type { DrawMode, EditorTab, EventType, GameMap, MapEvent, MapObject, ObjectInstanceProperties, ObjectType, SelectedArea, Tileset } from '../model/types'
-import { findEventAt, findObjectAtCell, getLayerByType, normalizeSelectedArea, objectTypeForTile, removeTileCell, updateLayerTiles, upsertTileCell } from '../model/utils'
+import type { DrawMode, EditorTab, GameMap, MapEvent, MapObject, ObjectType, SelectedArea, Tileset } from '../model/types'
+import {
+  cellArea,
+  composedTileDefaultSolid,
+  convertTileToObject,
+  defaultEventProperties,
+  eraseObjectAt,
+  eraseObjectsInArea,
+  eraseTiles,
+  makeMapObject,
+  paintTiles,
+  placeObject,
+} from '../model/mapEdits'
+import { findEventAt, findObjectAtCell, getLayerByType, normalizeSelectedArea, objectTypeForTile, updateLayerTiles } from '../model/utils'
 import {
   useCreateEventMutation,
   useCreateObjectTypeMutation,
@@ -27,66 +39,6 @@ function layerTypeForTab(tab: EditorTab) {
   if (tab === 'events') return 'event'
   if (tab === 'objects') return 'object'
   return tab
-}
-
-function makeObjectProperties(objectType: ObjectType): ObjectInstanceProperties {
-  const base: ObjectInstanceProperties = {
-    objectTypeId: objectType.id,
-    currentState: objectType.config.defaultState ?? null,
-    movement: null,
-    interaction: null,
-    solidOverride: null,
-  }
-
-  if (objectType.config.objectKind !== 'door') return base
-
-  return {
-    ...base,
-    currentState: 'closed',
-    initialState: 'closed',
-    interaction: { type: 'door' },
-    states: {
-      closed: {
-        sprite: { tilesetId: objectType.tilesetId, tileIndex: objectType.config.visual.tileIndex },
-        collision: 'solid',
-      },
-      open: {
-        sprite: { tilesetId: objectType.tilesetId, tileIndex: objectType.config.visual.tileIndex },
-        collision: 'passable',
-      },
-    },
-    trigger: { type: 'key', requiredItem: 'small_key', consume: true },
-    persistence: 'one_shot',
-  }
-}
-
-function defaultEventProperties(eventType: EventType): Record<string, unknown> {
-  if (eventType === 'door' || eventType === 'item') {
-    return { interaction: { type: 'item', itemType: 'small_key', amount: 1, consume: true } }
-  }
-  if (eventType === 'trigger') {
-    return { interaction: { type: 'trigger', triggerId: '' } }
-  }
-  return {}
-}
-
-function composedTileDefaultSolid(tileset: Tileset | undefined, tileIndex: number): boolean {
-  if (!tileset?.tileMap || Object.keys(tileset.tileMap).length === 0) return false
-  const slot = `${tileIndex % Math.max(1, tileset.columns)},${Math.floor(tileIndex / Math.max(1, tileset.columns))}`
-  for (const group of tileset.groups ?? []) {
-    const slotIndex = (group.tiles ?? []).indexOf(slot)
-    if (slotIndex < 0) continue
-    const tileRef = group.tileRefs?.[slotIndex]
-    const overrides = (group.metadata?.tileOverrides ?? {}) as Record<string, { solid?: boolean }>
-    const override = tileRef ? overrides[String(tileRef.tileId)] : undefined
-    return Boolean(
-      override?.solid ??
-      group.solid ??
-      group.metadata?.solid ??
-      (String(group.metadata?.defaultCollision ?? 'none') === 'solid' || group.type === 'wall' || tileset.type === 'object'),
-    )
-  }
-  return false
 }
 
 export type UseMapPainterParams = {
@@ -183,32 +135,10 @@ export function useMapPainter({
           }
           dispatch(setSelectedEventId(null))
         } else if (area && map && activeTabRef.current === 'objects') {
-          const norm = normalizeSelectedArea(area)
-          const nextObjects = (map.objects ?? []).filter((object) => {
-            const objectType = objectTypes.find((candidate) => String(candidate.id) === String(object.objectTypeId))
-            const spanX = objectType?.config.visual.spanX ?? objectType?.spanX ?? 1
-            const spanY = objectType?.config.visual.spanY ?? objectType?.spanY ?? 1
-            const overlaps =
-              object.x <= norm.maxX &&
-              object.x + spanX - 1 >= norm.minX &&
-              object.y <= norm.maxY &&
-              object.y + spanY - 1 >= norm.minY
-            return !overlaps
-          })
-          setDraftMap({ ...map, objects: nextObjects })
+          setDraftMap(eraseObjectsInArea(map, objectTypes, area))
           dispatch(setSelectedObjectId(null))
         } else if (area && map && layerType !== 'event' && layerType !== 'object') {
-          const layer = getLayerByType(map, layerType)
-          if (layer) {
-            const norm = normalizeSelectedArea(area)
-            let nextTiles = layer.tiles
-            for (let cy = norm.minY; cy <= norm.maxY; cy += 1) {
-              for (let cx = norm.minX; cx <= norm.maxX; cx += 1) {
-                nextTiles = removeTileCell(nextTiles, cx, cy)
-              }
-            }
-            setDraftMap(updateLayerTiles(map, layerType, nextTiles))
-          }
+          if (getLayerByType(map, layerType)) setDraftMap(eraseTiles(map, layerType, area))
         }
         eraseAreaRef.current = null
         setSelectedArea(null)
@@ -230,10 +160,9 @@ export function useMapPainter({
   }
 
   const eraseObjectAtCell = (map: GameMap, x: number, y: number) => {
-    const object = findObjectAtCell(map?.objects ?? [], objectTypes, x, y)
-    if (!object) return map
-    dispatch(setSelectedObjectId(null))
-    return { ...map, objects: (map.objects ?? []).filter((candidate) => candidate.id !== object.id) }
+    const nextMap = eraseObjectAt(map, objectTypes, x, y)
+    if (nextMap !== map) dispatch(setSelectedObjectId(null))
+    return nextMap
   }
 
   const eraseActiveLayerCell = (x: number, y: number) => {
@@ -256,33 +185,21 @@ export function useMapPainter({
         setDraftMap(eraseObjectAtCell(draftMap, x, y))
         return
       }
-      const objectLayer = getLayerByType(draftMap, 'object')
-      if (objectLayer) {
-        setDraftMap(updateLayerTiles(draftMap, 'object', removeTileCell(objectLayer.tiles, x, y)))
+      if (getLayerByType(draftMap, 'object')) {
+        setDraftMap(eraseTiles(draftMap, 'object', cellArea(x, y)))
       }
       return
     }
 
     dispatch(setSelectedCell({ x, y }))
     const layerType = layerTypeForTab(activeTab)
-    const layer = getLayerByType(draftMap, layerType)
-    if (!layer) return
-    setDraftMap(updateLayerTiles(draftMap, layerType, removeTileCell(layer.tiles, x, y)))
+    if (!getLayerByType(draftMap, layerType)) return
+    setDraftMap(eraseTiles(draftMap, layerType, cellArea(x, y)))
   }
 
   const placeObjectAtCell = (objectType: ObjectType, x: number, y: number) => {
-    const nextObject: MapObject = {
-      id: crypto.randomUUID(),
-      objectTypeId: objectType.id,
-      x,
-      y,
-      properties: makeObjectProperties(objectType),
-    }
-    setDraftMap((current) => (
-      current
-        ? { ...current, objects: [...(current.objects ?? []).filter((object) => !(object.x === x && object.y === y)), nextObject] }
-        : current
-    ))
+    const nextObject = makeMapObject(crypto.randomUUID(), objectType, x, y)
+    setDraftMap((current) => (current ? placeObject(current, nextObject) : current))
     dispatch(setSelectedObjectId(nextObject.id))
     dispatch(setSelectedCell(null))
   }
@@ -360,21 +277,8 @@ export function useMapPainter({
         if (objectLayerTile) {
           void ensureObjectTypeForTile(objectLayerTile.tilesetId, objectLayerTile.tileIndex).then((objectType) => {
             if (!objectType) return
-            const nextObject: MapObject = {
-              id: crypto.randomUUID(),
-              objectTypeId: objectType.id,
-              x,
-              y,
-              properties: makeObjectProperties(objectType),
-            }
-            setDraftMap((current) => {
-              if (!current) return current
-              const objectLayer = getLayerByType(current, 'object')
-              const withoutObjectTile = objectLayer
-                ? updateLayerTiles(current, 'object', removeTileCell(objectLayer.tiles, x, y))
-                : current
-              return { ...withoutObjectTile, objects: [...(withoutObjectTile.objects ?? []).filter((object) => !(object.x === x && object.y === y)), nextObject] }
-            })
+            const nextObject = makeMapObject(crypto.randomUUID(), objectType, x, y)
+            setDraftMap((current) => (current ? convertTileToObject(current, nextObject) : current))
             dispatch(setSelectedObjectId(nextObject.id))
           }).catch(() => {})
         } else {
@@ -452,29 +356,21 @@ export function useMapPainter({
     const layer = getLayerByType(draftMap, paintLayerType)
     if (!layer) return
 
-    let nextTiles = layer.tiles
     if (selectedTileIndex === null) {
-      nextTiles = removeTileCell(layer.tiles, x, y)
+      setDraftMap(eraseTiles(draftMap, paintLayerType, cellArea(x, y)))
     } else if (activeTilesetId) {
-      nextTiles = upsertTileCell(layer.tiles, { x, y, tilesetId: activeTilesetId, tileIndex: selectedTileIndex })
+      setDraftMap(paintTiles(draftMap, paintLayerType, cellArea(x, y), { tilesetId: activeTilesetId, tileIndex: selectedTileIndex }))
+    } else {
+      setDraftMap(updateLayerTiles(draftMap, paintLayerType, layer.tiles))
     }
-    setDraftMap(updateLayerTiles(draftMap, paintLayerType, nextTiles))
   }
 
   const handlePaintSelectedArea = (tileIndex: number) => {
     if (!selectedArea || !draftMap || !activeTilesetId) { resetSelectedArea(); return }
     const layerType = layerTypeForTab(activeTab)
     if (layerType === 'event' || layerType === 'object') { resetSelectedArea(); return }
-    const layer = getLayerByType(draftMap, layerType)
-    if (!layer) return
-    const normalizedArea = normalizeSelectedArea(selectedArea)
-    let nextTiles = layer.tiles
-    for (let y = normalizedArea.minY; y <= normalizedArea.maxY; y += 1) {
-      for (let x = normalizedArea.minX; x <= normalizedArea.maxX; x += 1) {
-        nextTiles = upsertTileCell(nextTiles, { x, y, tilesetId: activeTilesetId, tileIndex })
-      }
-    }
-    setDraftMap(updateLayerTiles(draftMap, layerType, nextTiles))
+    if (!getLayerByType(draftMap, layerType)) return
+    setDraftMap(paintTiles(draftMap, layerType, selectedArea, { tilesetId: activeTilesetId, tileIndex }))
     resetSelectedArea()
   }
 
@@ -482,16 +378,8 @@ export function useMapPainter({
     if (!selectedArea || !draftMap) { resetSelectedArea(); return }
     const layerType = layerTypeForTab(activeTab)
     if (layerType === 'event' || layerType === 'object') { resetSelectedArea(); return }
-    const layer = getLayerByType(draftMap, layerType)
-    if (!layer) { resetSelectedArea(); return }
-    const normalizedArea = normalizeSelectedArea(selectedArea)
-    let nextTiles = layer.tiles
-    for (let y = normalizedArea.minY; y <= normalizedArea.maxY; y += 1) {
-      for (let x = normalizedArea.minX; x <= normalizedArea.maxX; x += 1) {
-        nextTiles = removeTileCell(nextTiles, x, y)
-      }
-    }
-    setDraftMap(updateLayerTiles(draftMap, layerType, nextTiles))
+    if (!getLayerByType(draftMap, layerType)) { resetSelectedArea(); return }
+    setDraftMap(eraseTiles(draftMap, layerType, selectedArea))
     resetSelectedArea()
   }
 

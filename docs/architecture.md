@@ -168,7 +168,7 @@ Assets are public: anyone who knows a URL can load the image without a token. Br
 | `editor:hooks` | `useMapAutosave` (draft and saving), `useMapPainter` (editing), `useCanvasViewport` (zoom and pan) |
 | `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor |
 | `editor:assets`, `sprites` | Tileset import and editing, sprite import |
-| `editor:model` | Editor types, slices and helper functions |
+| `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes used by `useMapPainter` |
 | `editor:preview` | `GameOverlay` and the engine |
 
 ### Routes
