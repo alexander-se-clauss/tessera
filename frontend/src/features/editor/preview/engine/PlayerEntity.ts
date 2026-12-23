@@ -2,6 +2,7 @@ import type { MapObject, PlayerConfig } from '../../model/types'
 import type { SpriteDefinition, SpriteFrame, SpriteState } from '../../sprites/types/sprite'
 import { getSpriteFrameSourceRect } from '../../sprites/types/sprite'
 import type { CollisionMap } from './CollisionMap'
+import { directionDelta } from './directionDelta'
 import type { InputHandler } from './InputHandler'
 import type { ObjectCollisionMap } from './ObjectCollisionMap'
 
@@ -123,64 +124,52 @@ export class PlayerEntity {
       this.invincibleTimer = Math.max(0, this.invincibleTimer - dt)
     }
 
-    const speed = this.moveSpeed * this.tileW * dt
-    let vx = 0
-    let vy = 0
-
     const left = input.isDown('a')
     const right = input.isDown('d')
     const up = input.isDown('w')
     const down = input.isDown('s')
+    const moving = left || right || up || down
 
     if (left || right) {
-      vx = right ? speed : -speed
       this.direction = right ? 'right' : 'left'
     } else if (up || down) {
-      vy = down ? speed : -speed
       this.direction = down ? 'down' : 'up'
     }
 
-    const moving = vx !== 0 || vy !== 0
-
-    if (vx !== 0) {
-      const nextX = this.pixelX + vx
-      if (!this.collidesAt(nextX, this.pixelY, collision)) {
-        const blockedObject = objectCollision?.getCollidingObjectForBox(
-          nextX + this.boxOffsetX,
-          this.pixelY + this.boxOffsetY,
-          nextX + this.boxOffsetX + this.collisionW - 1,
-          this.pixelY + this.boxOffsetY + this.collisionH - 1,
-          this.tileW,
-          this.tileH,
-        ) ?? null
-        if (blockedObject) {
-          onBlockedObject?.(blockedObject, vx > 0 ? 'right' : 'left')
-        } else {
-          this.pixelX = nextX
-        }
-      }
-    }
-
-    if (vy !== 0) {
-      const nextY = this.pixelY + vy
-      if (!this.collidesAt(this.pixelX, nextY, collision)) {
-        const blockedObject = objectCollision?.getCollidingObjectForBox(
-          this.pixelX + this.boxOffsetX,
-          nextY + this.boxOffsetY,
-          this.pixelX + this.boxOffsetX + this.collisionW - 1,
-          nextY + this.boxOffsetY + this.collisionH - 1,
-          this.tileW,
-          this.tileH,
-        ) ?? null
-        if (blockedObject) {
-          onBlockedObject?.(blockedObject, vy > 0 ? 'down' : 'up')
-        } else {
-          this.pixelY = nextY
-        }
-      }
+    if (moving) {
+      const blockedObject = this.move(this.moveSpeed * this.tileW * dt, collision, objectCollision)
+      if (blockedObject) onBlockedObject?.(blockedObject, this.direction)
     }
 
     this.updateAnimation(dt, moving)
+  }
+
+  /**
+   * Moves up to the distance in the current direction and stops before the first obstacle.
+   * Steps of at most 1 px make sure that nothing is skipped. Returns the object in the way, if there is one.
+   */
+  private move(distance: number, collision: CollisionMap, objectCollision?: ObjectCollisionMap): MapObject | null {
+    const delta = directionDelta(this.direction)
+    for (let rest = distance; rest > 0; rest -= 1) {
+      const step = Math.min(rest, 1)
+      const nextX = this.pixelX + delta.x * step
+      const nextY = this.pixelY + delta.y * step
+      if (this.collidesAt(nextX, nextY, collision)) return null
+
+      const blockedObject = objectCollision?.getCollidingObjectForBox(
+        nextX + this.boxOffsetX,
+        nextY + this.boxOffsetY,
+        nextX + this.boxOffsetX + this.collisionW - 1,
+        nextY + this.boxOffsetY + this.collisionH - 1,
+        this.tileW,
+        this.tileH,
+      )
+      if (blockedObject) return blockedObject
+
+      this.pixelX = nextX
+      this.pixelY = nextY
+    }
+    return null
   }
 
   updateAnimation(dt: number, moving: boolean): void {

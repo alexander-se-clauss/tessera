@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeMap } from '../../../__tests__/harness/fixtures'
+import { makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
 import type { TileHitbox } from '../../../model/types'
 import type { Direction } from '../PlayerEntity'
 import { createEngine, TILE } from './harness/createEngine'
@@ -69,4 +69,37 @@ it.each([0, 0.5])('walks through a gap of one tile with a box of one tile, %s px
   const { walk } = setup({ box: { width: TILE, height: TILE }, at: [7 * TILE + offset, 3 * TILE], solid: wall })
   const [, y] = walk('down', 1)
   expect(y).toBeCloseTo(7 * TILE)
+})
+
+describe.each([3.5, 20])('at a speed of %s tiles per second', (moveSpeed) => {
+  describe.each([1 / 60, 0.1])('with frames of %s s', (frameSeconds) => {
+    it.each(DIRECTIONS.flatMap((direction) => [[direction, 'tile'], [direction, 'object']] as const))('walks %s and stops at a solid %s', (direction, obstacle) => {
+      const crate = makeObjectType('crate', 'crate', 0)
+      const map = makeMap(1, 'Test', { width: 15, height: 15, objects: obstacle === 'object' ? [makeObject('a', 'crate', 7, 7)] : [] }, {
+        collision: obstacle === 'tile' ? [{ x: 7, y: 7, tilesetId: null, tileIndex: 0 }] : [],
+      })
+      const { engine, player, press } = createEngine({
+        map,
+        objectTypes: [{ ...crate, config: { ...crate.config, defaultSolid: true } }],
+        spawn: { x: 7, y: 7 },
+        player: { moveSpeed, collisionBox: { width: TILE, height: TILE, offsetX: 0, offsetY: 0 } },
+      })
+      const from: Record<Direction, [number, number]> = { right: [2.3, 7], left: [11.7, 7], down: [7, 2.3], up: [7, 11.7] }
+      player.setCollisionPosition(from[direction][0] * TILE, from[direction][1] * TILE)
+
+      press(KEYS[direction])
+      for (let time = 0; time < 3; time += frameSeconds) engine['update'](frameSeconds)
+
+      const before: Record<Direction, [number, number]> = { right: [6, 7], left: [8, 7], down: [7, 6], up: [7, 8] }
+      expect(Math.abs(player.collisionX - before[direction][0] * TILE)).toBeLessThan(1)
+      expect(Math.abs(player.collisionY - before[direction][1] * TILE)).toBeLessThan(1)
+    })
+  })
+})
+
+it('keeps the speed when nothing is in the way', () => {
+  const { engine, player, press } = createEngine({ map: makeMap(1, 'Test', { width: 15, height: 15 }), player: { moveSpeed: 3.5 } })
+  press('d')
+  for (let frame = 0; frame < 60; frame += 1) engine['update'](1 / 60)
+  expect(player.collisionX).toBeCloseTo(3.5 * TILE)
 })
