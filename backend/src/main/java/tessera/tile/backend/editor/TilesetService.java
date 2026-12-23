@@ -349,6 +349,9 @@ public class TilesetService {
         if (!sourceTileMap.containsKey(sourceSlot)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Source tile does not exist.");
         }
+        if (sourceTileset.getId().equals(targetTileset.getId()) && !Boolean.TRUE.equals(request.duplicate())) {
+            return moveBetweenGroups(sourceTileset, sourceGroupId, request.targetGroupId(), sourceSlot);
+        }
 
         BufferedImage sourceImage = tilesetImageStorage.read(sourceTileset.getImageUrl());
         BufferedImage targetImage = tilesetImageStorage.read(targetTileset.getImageUrl());
@@ -400,6 +403,17 @@ public class TilesetService {
         }
 
         return toTilesetResponse(tilesetRepository.save(targetTileset));
+    }
+
+    /** The tile keeps its slot, so that its pixels and the map cells that use it stay valid. */
+    private TilesetResponse moveBetweenGroups(TilesetEntity tileset, String sourceGroupId, String targetGroupId, String slot) {
+        List<Map<String, Object>> groups = tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups();
+        tileset.setEditorGroups(ensureObjectsGroup(groups.stream().map(group -> {
+            String groupId = String.valueOf(group.get("id"));
+            if (targetGroupId.equals(groupId)) return addSlotToGroup(group, slot);
+            return sourceGroupId.equals(groupId) ? removeSlotFromGroup(group, slot) : group;
+        }).toList()));
+        return toTilesetResponse(tilesetRepository.save(tileset));
     }
 
     private void applyTileset(TilesetEntity tileset, String username, TilesetRequest request) {
