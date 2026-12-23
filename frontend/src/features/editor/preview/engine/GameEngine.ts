@@ -2,8 +2,10 @@ import type { GameMap, MapEvent, MapObject, ObjectType, PlayerConfig } from '../
 import type { SpriteDefinition } from '../../sprites/types/sprite'
 import { AnimatedTileTracker } from './AnimatedTileTracker'
 import { PreviewMapLoader } from './PreviewMapLoader'
+import { planBlockSlide } from './blockSlide'
 import { Camera } from './Camera'
 import { CollisionMap } from './CollisionMap'
+import { directionDelta } from './directionDelta'
 import { HudRenderer } from './HudRenderer'
 import { InputHandler } from './InputHandler'
 import { MenuRenderer } from './MenuRenderer'
@@ -380,48 +382,24 @@ export class GameEngine {
   private tryPushBlock(blockedObj: MapObject, direction: Direction): boolean {
     if (this.activeSlide) return false
 
-    const pattern = blockedObj.properties.movement?.pattern
-    if (pattern !== 'push_once' && pattern !== 'push_infinite') return false
+    const slide = planBlockSlide(blockedObj, direction, {
+      map: this.map,
+      collision: this.collision,
+      objectCollisionWithout: (objectId) => this.buildObjectCollisionMap(objectId ? new Set([objectId]) : undefined),
+    })
+    if (!slide) return false
 
-    const delta = directionDelta(direction)
-    const destX = blockedObj.x + delta.x
-    const destY = blockedObj.y + delta.y
-
-    if (pattern === 'push_once') {
-      if (this.isCellBlocked(destX, destY, blockedObj.id)) return false
-      this.startSlide(blockedObj, destX, destY)
-      return true
-    }
-
-    let tx = destX
-    let ty = destY
-    if (this.isCellBlocked(tx, ty, blockedObj.id)) return false
-    while (!this.isCellBlocked(tx + delta.x, ty + delta.y, blockedObj.id)) {
-      tx += delta.x
-      ty += delta.y
-    }
-    this.startSlide(blockedObj, tx, ty)
-    return true
-  }
-
-  private startSlide(object: MapObject, toX: number, toY: number): void {
-    const distance = Math.max(Math.abs(toX - object.x), Math.abs(toY - object.y), 1)
     this.activeSlide = {
-      object,
-      fromX: object.x,
-      fromY: object.y,
-      toX,
-      toY,
+      object: blockedObj,
+      fromX: blockedObj.x,
+      fromY: blockedObj.y,
+      toX: slide.toX,
+      toY: slide.toY,
       progress: 0,
-      duration: distance * 0.15,
+      duration: slide.duration,
     }
     this.rebuildObjectCollisionMap()
-  }
-
-  private isCellBlocked(x: number, y: number, ignoreObjectId?: string): boolean {
-    if (x < 0 || x >= this.map.width || y < 0 || y >= this.map.height) return true
-    if (this.collision.getHitbox(x, y)) return true
-    return this.buildObjectCollisionMap(ignoreObjectId ? new Set([ignoreObjectId]) : undefined).isSolid(x, y)
+    return true
   }
 
   private checkHazardContact(): void {
@@ -821,19 +799,6 @@ export class GameEngine {
       x: transition.playerStartX + (targetX - transition.playerStartX) * eased - this.player.collisionOffsetX,
       y: transition.playerStartY + (targetY - transition.playerStartY) * eased - this.player.collisionOffsetY,
     }
-  }
-}
-
-function directionDelta(direction: Direction): { x: number; y: number } {
-  switch (direction) {
-    case 'left':
-      return { x: -1, y: 0 }
-    case 'right':
-      return { x: 1, y: 0 }
-    case 'up':
-      return { x: 0, y: -1 }
-    case 'down':
-      return { x: 0, y: 1 }
   }
 }
 
