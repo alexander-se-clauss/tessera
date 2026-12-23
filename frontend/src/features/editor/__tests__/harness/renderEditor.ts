@@ -145,6 +145,16 @@ function createEditorDriver(container: HTMLElement) {
     pointerTarget = target
   }
 
+  /** Enters several cells before React renders again. */
+  const moveQuicklyTo = (...points: Point[]) => act(async () => {
+    for (const point of points) {
+      const target = cell(point)
+      pointerTarget?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: target }))
+      target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: pointerTarget }))
+      pointerTarget = target
+    }
+  })
+
   async function leaveMap() {
     if (pointerTarget) await mouse(pointerTarget, 'mouseout', { relatedTarget: document.body })
     pointerTarget = null
@@ -209,6 +219,7 @@ function createEditorDriver(container: HTMLElement) {
     wait,
     // Mouse on the map
     moveTo,
+    moveQuicklyTo,
     /** Moves the pointer out of the map. A pressed button stays pressed. */
     leaveMap,
     press,

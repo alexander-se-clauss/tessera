@@ -10,6 +10,7 @@ import {
   eraseObjectsInArea,
   eraseTiles,
   makeMapObject,
+  paintTileLine,
   paintTiles,
   placeObject,
 } from '../mapEdits'
@@ -27,6 +28,18 @@ const objectIds = (map: GameMap) => map.objects.map((object) => object.id)
 
 /** 5x4 cells, "crate" at (3,1), "table" covering (0,3) and (1,3). */
 const mapWithObjects = () => makeMap(1, 'Map', { objects: [makeObject('crate', '100', 3, 1), makeObject('table', '101', 0, 3)] })
+
+describe('paintTileLine', () => {
+  it.each([
+    ['a single cell', [2, 1], [2, 1], ['2,1']],
+    ['a row, backwards', [3, 0], [1, 0], ['3,0', '2,0', '1,0']],
+    ['a column', [1, 0], [1, 2], ['1,0', '1,1', '1,2']],
+    ['a flat slope', [0, 0], [4, 2], ['0,0', '1,1', '2,1', '3,2', '4,2']],
+  ] as const)('paints %s', (_name, [fromX, fromY], [toX, toY], expected) => {
+    const next = paintTileLine(makeMap(1, 'Map'), 'background', { x: fromX, y: fromY }, { x: toX, y: toY }, TILE)
+    expect(cells(next)).toEqual(expected)
+  })
+})
 
 describe('paintTiles', () => {
   it('replaces the tile of one cell and leaves the input and the other layers alone', () => {
