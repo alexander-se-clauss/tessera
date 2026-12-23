@@ -1,0 +1,1 @@
+export const TILE_PREVIEW_EDITOR_SIZE = 256
