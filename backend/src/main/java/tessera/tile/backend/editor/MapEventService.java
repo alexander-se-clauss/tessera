@@ -61,13 +61,16 @@ public class MapEventService {
     }
 
     private void applyEvent(MapEventEntity event, EventRequest request, String username) {
+        // Objects are stored in the map. Events created before that can still have a type, which stays as it is.
+        if (request.objectTypeId() != null) {
+            throw new IllegalArgumentException("Events do not support an objectTypeId. Place an object on the map instead.");
+        }
         event.setName(normalizeName(request.name()));
         event.setX(request.x());
         event.setY(request.y());
         event.setType(request.type() == null ? MapEventType.TRIGGER : request.type());
         event.setIconTile(EditorMapper.toIconTileData(request.iconTile()));
         event.setProperties(request.properties() == null ? Map.of() : request.properties());
-        event.setObjectTypeId(null);
         validateIconTile(event, username);
     }
 

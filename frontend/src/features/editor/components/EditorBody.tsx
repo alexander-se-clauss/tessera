@@ -49,7 +49,7 @@ type EditorBodyProps = {
   onSelectObjectType: (objectTypeId: string | null) => void
   selectedEventTypeForPlacement: EventType | null
   onSelectEventType: (eventType: EventType | null) => void
-  onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>, objectTypeId?: string | null) => Promise<void>
+  onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>) => Promise<void>
   onDeleteEvent: (event: MapEvent) => Promise<void>
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
   onCellMouseDown: (x: number, y: number) => void

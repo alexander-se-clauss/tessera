@@ -9,7 +9,7 @@ const SAVE_DELAY_MS = 500
 
 type EventInstanceEditorProps = {
   event: MapEvent
-  onUpdate: (event: MapEvent, properties: Record<string, unknown>, objectTypeId?: string | null) => Promise<void>
+  onUpdate: (event: MapEvent, properties: Record<string, unknown>) => Promise<void>
 }
 
 /** Edits one event. Render it with the event ID as key, so that switching events also saves a pending change. */
@@ -113,7 +113,7 @@ export function EventInstanceEditor({ event, onUpdate }: EventInstanceEditorProp
     const save = async () => {
       pendingSaveRef.current = null
       runningSavesRef.current += 1
-      await onUpdate(event, serializeProperties(next), event.objectTypeId).catch(() => {})
+      await onUpdate(event, serializeProperties(next)).catch(() => {})
       runningSavesRef.current -= 1
     }
     pendingSaveRef.current = save
