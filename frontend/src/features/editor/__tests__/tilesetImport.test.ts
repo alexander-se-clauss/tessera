@@ -237,18 +237,44 @@ describe('assigning regions', () => {
     expect(dialog.isEnabled('Assign selected')).toBe(false)
   })
 
-  it('TESS-143: shows a tile that could not be assigned, without an error', async () => {
+  it.each([true, false])('reconciles a mixed batch when the first request succeeds: %s', async (firstSucceeds) => {
+    const { api, dialog, editor } = await openWithImage()
+    api.when(ASSIGN, { delay: 2000, status: firstSucceeds ? undefined : 500 })
+    await dialog.setMatrix(2, 1)
+    await dialog.clickSource([0, 0])
+    await dialog.click('Assign selected')
+    api.when(ASSIGN, firstSucceeds ? { status: 500 } : {})
+    await editor.wait(3000)
+    expect(api.requests(ASSIGN)).toHaveLength(2)
+    expect(dialog.error()).toBe('Failed to assign 1 of 2 tiles.')
+    const layout = dialog.layout()
+    expect(layout).toEqual(['0,0 | 1,0', '4,0 | -'])
+    await reopen({ dialog })
+    expect(dialog.layout()).toEqual(layout)
+  })
+
+  it('keeps a successful earlier assignment when the next batch fails', async () => {
     const { api, dialog } = await openWithImage()
     await dialog.clickSource([0, 0])
     await dialog.click('Assign selected')
     api.when(ASSIGN, { status: 500 })
     await dialog.clickSource([16, 0])
     await dialog.click('Assign selected')
-    expect(dialog.layout()).toEqual(['0,0 | 1,0', 'tiles.png@0,0 | tiles.png@16,0'])
-    expect(dialog.error()).toBeNull()
-
-    await reopen({ dialog })
     expect(dialog.layout()).toEqual(['0,0 | 1,0', '4,0 | -'])
+  })
+
+  it('removes an entirely failed assignment and clears the error on retry', async () => {
+    const { api, dialog } = await openWithImage()
+    api.when(ASSIGN, { status: 500 })
+    await dialog.clickSource([0, 0])
+    await dialog.click('Assign selected')
+    expect(dialog.error()).toBe('Failed to assign the tile.')
+    expect(dialog.layout()).toEqual(['0,0 | 1,0'])
+    api.when(ASSIGN, {})
+    await dialog.clickSource([0, 0])
+    await dialog.click('Assign selected')
+    expect(dialog.error()).toBeNull()
+    expect(dialog.layout()).toEqual(['0,0 | 1,0', 'tiles.png@0,0 | -'])
   })
 
   it('discards the previous selection until a different-sized replacement loads', async () => {
