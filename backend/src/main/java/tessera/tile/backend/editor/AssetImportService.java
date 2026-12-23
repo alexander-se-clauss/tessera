@@ -20,7 +20,6 @@ import tessera.tile.backend.editor.model.TileType;
 import tessera.tile.backend.editor.model.TilesetEntity;
 import tessera.tile.backend.editor.model.TilesetTileEntity;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
@@ -84,7 +83,7 @@ public class AssetImportService {
         validatePng(file);
 
         byte[] bytes = readFileBytes(file);
-        BufferedImage sourceImage = readPng(bytes);
+        BufferedImage sourceImage = PngReader.read(bytes);
 
         String folderKey = UUID.randomUUID().toString();
         Path importDirectory = storageBasePath().resolve("imports").resolve(folderKey);
@@ -352,18 +351,6 @@ public class AssetImportService {
             return file.getBytes();
         } catch (IOException exception) {
             throw new UncheckedIOException("Failed to read the uploaded PNG file.", exception);
-        }
-    }
-
-    private BufferedImage readPng(byte[] bytes) {
-        try {
-            BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
-            if (image == null) {
-                throw new IllegalArgumentException("The uploaded file is not a valid PNG image.");
-            }
-            return image;
-        } catch (IOException exception) {
-            throw new UncheckedIOException("Failed to parse the uploaded PNG file.", exception);
         }
     }
 

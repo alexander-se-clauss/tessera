@@ -125,7 +125,9 @@ The database does not check references inside JSON:
 - The project entry point refers to `mapId`, and the player configuration to `spriteId`.
 - The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. `PUT /api/projects/{id}` replaces all settings and is not used by the frontend.
 
-**Gap:** Deleting a tileset through the API leaves these references behind. Every later save of a map that uses it then fails with 404. The UI does not offer this deletion.
+An object type cannot be deleted while a map contains such an object, neither directly nor together with its tileset. The API answers 409 and names the maps (`ObjectTypeUsage`).
+
+**Gap:** Deleting a tileset through the API leaves the references of tile cells behind. Every later save of a map that uses it then fails with 404. The UI does not offer this deletion.
 
 **Gap:** `map_event.object_type_id` is always set to null by `MapEventService`, although the API accepts a value.
 
