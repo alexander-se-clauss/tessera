@@ -21,9 +21,9 @@ export class MenuRenderer {
     ctx.fillRect(0, 16, 160, 128)
 
     ctx.fillStyle = 'rgba(13,17,23,0.92)'
-    ctx.fillRect(20, 22, 120, 100)
+    ctx.fillRect(20, 22, 120, 112)
     ctx.strokeStyle = 'rgba(255,255,255,0.15)'
-    ctx.strokeRect(20.5, 22.5, 119, 99)
+    ctx.strokeRect(20.5, 22.5, 119, 111)
 
     ctx.font = '8px monospace'
     ctx.textAlign = 'left'
@@ -41,14 +41,14 @@ export class MenuRenderer {
 
     ctx.strokeStyle = 'rgba(255,255,255,0.12)'
     ctx.beginPath()
-    ctx.moveTo(30, 108)
-    ctx.lineTo(130, 108)
+    ctx.moveTo(30, 119)
+    ctx.lineTo(130, 119)
     ctx.stroke()
 
     ctx.font = '7px monospace'
     ctx.textAlign = 'center'
     ctx.fillStyle = 'rgba(255,255,255,0.35)'
-    ctx.fillText('BACKSPACE to close', 80, 112)
+    ctx.fillText('BACKSPACE to close', 80, 123)
   }
 
   private renderHearts(x: number, y: number): void {
@@ -91,17 +91,22 @@ export class MenuRenderer {
   }
 
   private renderEquipment(): void {
-    const slots = this.playerState.inventory.equipment
-    for (let i = 0; i < 2; i += 1) {
-      const x = i === 0 ? 49 : 83
+    const slotWidth = 50
+    this.playerState.inventory.equipment.forEach((item, index) => {
+      const x = index === 0 ? 28 : 82
       this.ctx.strokeStyle = 'rgba(255,255,255,0.2)'
-      this.ctx.strokeRect(x + 0.5, 96.5, 28, 28)
-      this.ctx.font = '8px monospace'
+      this.ctx.strokeRect(x + 0.5, 97.5, slotWidth - 1, 16)
+      this.ctx.font = '7px monospace'
       this.ctx.textAlign = 'center'
-      this.ctx.textBaseline = 'middle'
-      this.ctx.fillStyle = 'rgba(255,255,255,0.34)'
-      this.ctx.fillText(slots[i] ?? (i === 0 ? 'A' : 'B'), x + 14, 110)
-      this.ctx.textBaseline = 'top'
-    }
+      this.ctx.fillStyle = item ? '#d6dee8' : 'rgba(255,255,255,0.34)'
+      this.ctx.fillText(item ? this.shorten(item, slotWidth - 6) : index === 0 ? 'A' : 'B', x + slotWidth / 2, 102)
+    })
+  }
+
+  private shorten(text: string, maxWidth: number): string {
+    if (this.ctx.measureText(text).width <= maxWidth) return text
+    let length = text.length - 1
+    while (length > 0 && this.ctx.measureText(`${text.slice(0, length)}…`).width > maxWidth) length -= 1
+    return `${text.slice(0, length)}…`
   }
 }
