@@ -4,6 +4,7 @@ import { useGetMapQuery, useUpdateMapMutation } from '../api/editorApi'
 import type { GameMap, MapUpdateRequest } from '../model/types'
 
 const AUTOSAVE_DELAY_MS = 800
+const LEAVE_TIMEOUT_MS = 5000
 
 function toMapUpdateRequest(map: GameMap): MapUpdateRequest {
   return {
@@ -85,6 +86,9 @@ export function useMapAutosave(activeMapId: number | null) {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    // Every way to leave a map changes `activeMapId`.
+    if (draftMapRef.current?.id !== activeMapId) void persistDraft()
+
     const { loaded, wasRequestedBeforeSave } = readResponse()
     if (!activeMapId) {
       replaceDraft(null)
@@ -102,7 +106,32 @@ export function useMapAutosave(activeMapId: number | null) {
     showSavedMap({ ...loaded, objects: loaded.objects ?? [] })
   }, [activeMapId, responseId, responseUpdatedAt]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Saves unsaved changes at once instead of waiting for the timer. Call it before another map is opened. */
+  // The browser asks before closing the tab while a change is not stored yet.
+  useEffect(() => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!hasUnsavedChanges() && saveQueue.isEmpty()) return
+      event.preventDefault()
+      void persistDraft()
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Saves unsaved changes and waits for all running saves, but not longer than a few seconds. */
+  const finishSaves = async () => {
+    void persistDraft()
+    let timeout: ReturnType<typeof setTimeout> | undefined
+    await Promise.race([
+      saveQueue.settled(),
+      new Promise((resolve) => { timeout = setTimeout(resolve, LEAVE_TIMEOUT_MS) }),
+    ])
+    clearTimeout(timeout)
+  }
+
+  /** Drops the draft without saving it, for example because its map was deleted. */
+  const discardDraft = () => replaceDraft(null)
+
+  /** Saves unsaved changes at once instead of waiting for the timer. */
   const flushDraft = () => {
     if (timerRef.current) clearTimeout(timerRef.current)
     void persistDraft()
@@ -135,5 +164,5 @@ export function useMapAutosave(activeMapId: number | null) {
   const draftMap = draft?.id === activeMapId ? draft : null
   const loadState: MapLoadState | null = !activeMapId || draftMap ? null : isError && !isFetching ? 'failed' : 'loading'
 
-  return { draftMap, loadState, retryLoad: refetch, setDraftMap, flushDraft, renameMap }
+  return { draftMap, loadState, retryLoad: refetch, setDraftMap, flushDraft, finishSaves, discardDraft, renameMap }
 }

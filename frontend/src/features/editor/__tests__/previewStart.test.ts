@@ -48,7 +48,7 @@ describe('starting the preview', () => {
     expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
   })
 
-  it('TESS-49: loses edits from the last 800 ms when the preview opens another map', async () => {
+  it('TESS-49: saves a pending edit when the preview opens another map', async () => {
     const { api, editor } = await renderEditor({
       data: (data) => { data.projects[0].entryPoint = { mapId: FOREST_ID, x: 1, y: 1 } },
     })
@@ -57,7 +57,8 @@ describe('starting the preview', () => {
     await editor.clickButton('Play')
     await editor.wait(5000)
 
-    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual(['0,0:10/0', '1,0:10/0'])
+    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual(['0,0:10/0', '1,0:10/0', '2,0:10/1'])
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
   })
 
   it('prefers the "Test from here" cell of the open map to the entry point of the project', async () => {

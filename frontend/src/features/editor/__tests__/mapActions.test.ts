@@ -139,6 +139,17 @@ describe('deleting a map', () => {
     expect(api.saves(VILLAGE_ID)).toHaveLength(0)
   })
 
+  it('does not save a deleted map with a pending edit', async () => {
+    const { api, editor } = await renderEditor()
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.openMenu('Maps', 'Delete Map')
+    await editor.clickButton('Delete map')
+    await editor.wait(5000)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(0)
+    expect(editor.shownTile([0, 0])).toBe(FOREST_TILE)
+  })
+
   it('keeps the map when the deletion is cancelled', async () => {
     const { api, editor } = await renderEditor()
     await editor.openMenu('Maps', 'Map Properties…')

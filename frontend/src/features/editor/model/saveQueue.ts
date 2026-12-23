@@ -34,5 +34,12 @@ export function createSaveQueue<T>(send: (value: T) => Promise<void>) {
     },
     /** The newest version that is being saved or waits for it. */
     pending: (key: number): T | undefined => entries.get(key)?.latest,
+    isEmpty: () => entries.size === 0,
+    /** Resolves when nothing is running or waiting anymore, also after failed saves. */
+    async settled(): Promise<void> {
+      while (entries.size > 0) {
+        await Promise.allSettled([...entries.values()].map((entry) => entry.next ?? entry.running))
+      }
+    },
   }
 }
