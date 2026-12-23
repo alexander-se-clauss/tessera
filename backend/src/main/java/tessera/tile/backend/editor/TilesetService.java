@@ -103,6 +103,10 @@ public class TilesetService {
     @Transactional
     public void deleteTileset(Long tilesetId, String username) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
+        ProjectEntity project = tileset.getProject();
+        if (project.getPlayerConfig() != null && tilesetId.equals(project.getPlayerConfig().spriteId())) {
+            project.setPlayerConfig(null);
+        }
         tilesetRepository.delete(tileset);
     }
 
