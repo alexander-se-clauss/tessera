@@ -1,0 +1,238 @@
+// @vitest-environment happy-dom
+import { act } from 'react'
+import { describe, expect, it } from 'vitest'
+import type { PlayerConfig, ProjectRequest } from '../model/types'
+import type { EditorData } from './harness/fixtures'
+import { HERO_ID } from './harness/fixtures'
+import { stubCanvas } from './harness/canvasStub'
+import { renderEditor } from './harness/renderEditor'
+import { makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
+
+const SAVE = 'PUT /api/projects/1'
+const NO_SPRITES = 'No sprites imported yet'
+const VILLAIN_ID = 31
+const FIELDS = ['Width (px)', 'Height (px)', 'Offset X (px)', 'Offset Y (px)']
+const MIRROR_LEFT = 'Mirror left sprites for right movement'
+const MIRROR_RIGHT = 'Mirror right sprites for left movement'
+
+const CONFIG: PlayerConfig = {
+  spriteId: VILLAIN_ID,
+  moveSpeed: 5,
+  collisionBox: { width: 8, height: 6, offsetX: 4, offsetY: -3 },
+  mirrorMovements: { leftToRight: true, rightToLeft: false },
+}
+
+/** Opens the dialog of a project with the sprites "Hero" and "Villain". */
+async function openPlayerDialog(playerConfig: PlayerConfig | null, changeData?: (data: EditorData) => void) {
+  const app = await renderEditor({
+    data: (data) => {
+      data.projects[0].playerConfig = playerConfig
+      setHero(
+        data,
+        makeSprite(HERO_ID, 'Hero', [
+          makeState('walk_up', [makeFrame(48, 0)]),
+          makeState('walk_down', [makeFrame(0, 16), makeFrame(16, 16)]),
+          makeState('idle', [makeFrame(32, 0)]),
+        ]),
+        makeSprite(VILLAIN_ID, 'Villain', [makeState('idle', [makeFrame(16, 0)])]),
+      )
+      changeData?.(data)
+    },
+  })
+  const { api, editor } = app
+  const canvas = stubCanvas()
+  const open = async () => {
+    await editor.openMenu('Player', 'Configure player…')
+    await editor.wait(500)
+  }
+  await open()
+
+  const dialog = () => document.querySelector('[role="dialog"]')!
+  const input = (label: string) => {
+    const caption = [...dialog().querySelectorAll('p')].find((element) => element.textContent === label)!
+    return caption.nextElementSibling!.querySelector('input')!
+  }
+  const speed = () => dialog().querySelector<HTMLInputElement>('input[type="range"]')!
+  const toggle = (label: string) => [...dialog().querySelectorAll('label')].find((element) => element.textContent === label)!.querySelector('input')!
+  const change = (element: HTMLInputElement, value: string) => act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(element, value)
+    element.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+
+  return {
+    ...app,
+    canvas,
+    open,
+    fields: () => FIELDS.map((label) => input(label).value),
+    changeField: (label: string, value: string) => change(input(label), value),
+    changeSpeed: (value: string) => change(speed(), value),
+    isOn: (label: string) => toggle(label).checked,
+    toggle: (label: string) => act(async () => { toggle(label).click() }),
+    selectedSprite: () => dialog().querySelector('[role="combobox"]')!.textContent,
+    async selectSprite(name: string) {
+      await act(async () => {
+        dialog().querySelector('[role="combobox"]')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+      })
+      const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((element) => element.textContent === name)!
+      await act(async () => { option.click() })
+      await editor.wait(500)
+    },
+    canSave: () => ![...dialog().querySelectorAll('button')].find((button) => button.textContent === 'Save Changes')!.disabled,
+    async save() {
+      await editor.clickButton('Save Changes')
+      await editor.wait(1000)
+    },
+    savedConfig: () => api.requests<ProjectRequest>(SAVE).at(-1)?.playerConfig,
+    /** The large preview, followed by the four movement frames. */
+    previews: () => [...dialog().querySelectorAll('canvas')].slice(0, 5).map(canvas.sectionsOn),
+  }
+}
+
+describe('showing the configuration', () => {
+  it('suggests default values when nothing is configured', async () => {
+    const player = await openPlayerDialog(null)
+    expect(player.selectedSprite()).toBe('Hero')
+    expect(player.fields()).toEqual(['12', '10', '2', '6'])
+    await player.save()
+
+    expect(player.savedConfig()).toEqual({
+      spriteId: HERO_ID,
+      moveSpeed: 3.5,
+      collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 },
+      mirrorMovements: { leftToRight: false, rightToLeft: false },
+    })
+  })
+
+  it('shows the existing configuration and saves it unchanged', async () => {
+    const player = await openPlayerDialog(CONFIG)
+    expect(player.selectedSprite()).toBe('Villain')
+    expect(player.fields()).toEqual(['8', '6', '4', '-3'])
+    expect([player.isOn(MIRROR_LEFT), player.isOn(MIRROR_RIGHT)]).toEqual([true, false])
+    await player.save()
+
+    expect(player.savedConfig()).toEqual(CONFIG)
+    expect(player.editor.openDialogs()).toEqual([])
+  })
+
+  it('treats missing mirror settings as off', async () => {
+    const player = await openPlayerDialog({ ...CONFIG, mirrorMovements: undefined })
+    expect([player.isOn(MIRROR_LEFT), player.isOn(MIRROR_RIGHT)]).toEqual([false, false])
+  })
+
+  it('cannot be saved without a sprite', async () => {
+    const player = await openPlayerDialog(null, (data) => {
+      data.tilesets = data.tilesets.filter((tileset) => tileset.assetType !== 'character')
+    })
+    expect(player.selectedSprite()).toBe(NO_SPRITES)
+    expect(player.canSave()).toBe(false)
+  })
+
+  it('previews the idle state and the walk animation', async () => {
+    const player = await openPlayerDialog({ ...CONFIG, spriteId: HERO_ID })
+    expect(player.previews()).toEqual(['32,0', '0,16', '16,16', '0,16', '16,16'].map((position) => `/assets/30.png ${position} 16x16`))
+
+    await player.selectSprite('Villain')
+    expect(player.previews()).toEqual(Array(5).fill('/assets/31.png 16,0 16x16'))
+  })
+
+  it('TESS-186: replaces a sprite that no longer exists', async () => {
+    const player = await openPlayerDialog({ ...CONFIG, spriteId: 99 })
+    expect(player.selectedSprite()).toBe(NO_SPRITES)
+    expect(player.previews()[0]).toBe('/assets/30.png 32,0 16x16')
+    await player.save()
+
+    expect(player.savedConfig()?.spriteId).toBe(HERO_ID)
+  })
+
+  it('TESS-188: shows the previous sprite when its image arrives last', async () => {
+    const player = await openPlayerDialog(null)
+    player.canvas.hold('/assets/31.png')
+    await player.selectSprite('Villain')
+    await player.selectSprite('Hero')
+    expect(player.previews()[0]).toBe('/assets/30.png 32,0 16x16')
+
+    player.canvas.release('/assets/31.png')
+    expect(player.selectedSprite()).toBe('Hero')
+    expect(player.previews()[0]).toBe('/assets/31.png 16,0 16x16')
+  })
+})
+
+describe('changing the configuration', () => {
+  it('saves all values together with the other project settings', async () => {
+    const player = await openPlayerDialog(CONFIG)
+    await player.selectSprite('Hero')
+    await player.changeSpeed('7.5')
+    for (const [index, label] of FIELDS.entries()) await player.changeField(label, String(index + 1))
+    await player.toggle(MIRROR_LEFT)
+    await player.toggle(MIRROR_RIGHT)
+    await player.save()
+
+    expect(player.api.requests(SAVE)).toEqual([{
+      name: 'Adventure',
+      entryPoint: { mapId: 1, x: 1, y: 1 },
+      overworldGroupId: null,
+      playerConfig: {
+        spriteId: HERO_ID,
+        moveSpeed: 7.5,
+        collisionBox: { width: 1, height: 2, offsetX: 3, offsetY: 4 },
+        mirrorMovements: { leftToRight: false, rightToLeft: true },
+      },
+    }])
+  })
+
+  it('shows the saved values when it is opened again', async () => {
+    const player = await openPlayerDialog(CONFIG)
+    await player.changeField('Width (px)', '9')
+    await player.save()
+    await player.open()
+    expect(player.fields()).toEqual(['9', '6', '4', '-3'])
+  })
+
+  it('discards the changes with "Cancel"', async () => {
+    const player = await openPlayerDialog(CONFIG)
+    await player.changeField('Width (px)', '9')
+    await player.editor.clickButton('Cancel')
+    await player.editor.wait(500)
+    await player.open()
+
+    expect(player.fields()).toEqual(['8', '6', '4', '-3'])
+    expect(player.api.requests(SAVE)).toEqual([])
+  })
+
+  it.each([
+    ['2.4', 1],
+    ['2.5', 0],
+    ['6', 0],
+    ['6.1', 1],
+  ])('describes the speed %s', async (speed, extremes) => {
+    const player = await openPlayerDialog(CONFIG)
+    await player.changeSpeed(speed)
+    expect(player.editor.hasText('Normal')).toBe(extremes === 0)
+    // "Slow" and "Fast" also label both ends of the slider.
+    const shown = [...document.querySelectorAll('p')].map((element) => element.textContent).filter((text) => text === (Number(speed) < 4 ? 'Slow' : 'Fast'))
+    expect(shown).toHaveLength(1 + extremes)
+  })
+
+  it.each([
+    ['too small or empty', ['0', '', '-300', ''], [1, 10, -256, 0]],
+    ['too large', ['300', '257', '257', '1000'], [256, 256, 256, 256]],
+    ['empty or decimal', ['', '5.9', '1.9', '-1.9'], [12, 5, 1, -1]],
+  ])('TESS-181: saves other values than it shows when they are %s', async (_name, entered, [width, height, offsetX, offsetY]) => {
+    const player = await openPlayerDialog(CONFIG)
+    for (const [index, label] of FIELDS.entries()) await player.changeField(label, entered[index])
+    expect(player.fields()).toEqual(entered)
+    await player.save()
+
+    expect(player.savedConfig()?.collisionBox).toEqual({ width, height, offsetX, offsetY })
+  })
+
+  it('TESS-165: resets the changes when saving fails', async () => {
+    const player = await openPlayerDialog(CONFIG)
+    player.api.when(SAVE, { status: 500 })
+    await player.changeField('Width (px)', '9')
+    await player.save()
+
+    expect(player.editor.openDialogs()).toEqual(['Configure Player'])
+    expect(player.fields()).toEqual(['8', '6', '4', '-3'])
+  })
+})

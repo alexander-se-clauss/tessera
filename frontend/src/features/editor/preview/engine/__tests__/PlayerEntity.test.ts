@@ -1,0 +1,182 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { MirrorMovements } from '../../../model/types'
+import type { SpriteDefinition, SpriteState } from '../../../sprites/types/sprite'
+import { PlayerEntity, type Direction } from '../PlayerEntity'
+
+const DIRECTIONS: Direction[] = ['up', 'down', 'left', 'right']
+const FRAME_SECONDS = 0.1
+
+/** A state with two frames of 100 ms. */
+function state(name: string, tag: SpriteState['tag'] = 'custom', frameCount = 2): SpriteState {
+  const frame = { row: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: FRAME_SECONDS * 1000 }
+  return { id: name, name, tag, frames: Array.from({ length: frameCount }, (_, col) => ({ ...frame, col })) }
+}
+
+/** A player that shows which state and frame it draws, e.g. "walk_left 1" or "walk_left 1 mirrored". */
+function createPlayer(states: SpriteState[], mirrorMovements?: MirrorMovements) {
+  // Each state has its own row on the sheet.
+  const placed = states.map((item, row) => ({ ...item, frames: item.frames.map((frame) => ({ ...frame, row })) }))
+  const sprite: SpriteDefinition = {
+    id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], baseFrameWidth: 16, baseFrameHeight: 24,
+    columns: 2, rows: states.length, states: placed, createdAt: '', updatedAt: '',
+  }
+  const player = new PlayerEntity(0, 0, 16, 16, {
+    spriteId: 1, moveSpeed: 3, collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 }, mirrorMovements,
+  }, sprite)
+
+  const draw = () => {
+    const ctx = { save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(), drawImage: vi.fn() }
+    player.drawAt(ctx as unknown as CanvasRenderingContext2D, {} as HTMLImageElement, 50, 60)
+    return ctx
+  }
+
+  const shown = () => {
+    const ctx = draw()
+    if (ctx.drawImage.mock.calls.length === 0) return null
+    const [, x, y] = ctx.drawImage.mock.calls[0] as number[]
+    return `${states[y / 24].name} ${x / 16 + 1}${ctx.scale.mock.calls.length > 0 ? ' mirrored' : ''}`
+  }
+
+  return {
+    player,
+    draw,
+    shown,
+    /** Shows the direction for some time and returns the drawn frame at the start and after each frame duration. */
+    play(direction: Direction, moving: boolean, durations = 2) {
+      player.direction = direction
+      player.updateAnimation(0, moving)
+      const frames = [shown()]
+      for (let step = 0; step < durations; step += 1) {
+        player.updateAnimation(FRAME_SECONDS, moving)
+        frames.push(shown())
+      }
+      return frames
+    },
+  }
+}
+
+const WALK_STATES = DIRECTIONS.map((direction) => state(`walk_${direction}`, 'walk'))
+const IDLE_STATES = DIRECTIONS.map((direction) => state(`idle_${direction}`, 'idle'))
+
+describe('walking', () => {
+  it.each(DIRECTIONS)('plays the walk animation in a loop: %s', (direction) => {
+    const { play } = createPlayer([state('idle', 'idle'), ...WALK_STATES])
+    expect(play(direction, true)).toEqual([`walk_${direction} 1`, `walk_${direction} 2`, `walk_${direction} 1`])
+  })
+
+  it.each(DIRECTIONS)('plays the idle animation without a walk animation: %s', (direction) => {
+    const { play } = createPlayer([state('idle', 'idle')])
+    expect(play(direction, true)).toEqual(['idle 1', 'idle 2', 'idle 1'])
+  })
+
+  it('starts with the first frame after a change of direction', () => {
+    const { play } = createPlayer(WALK_STATES)
+    expect(play('up', true, 1)).toEqual(['walk_up 1', 'walk_up 2'])
+    expect(play('left', true, 0)).toEqual(['walk_left 1'])
+  })
+
+  it('keeps the frame until its duration is over', () => {
+    const { player, shown } = createPlayer(WALK_STATES)
+    player.updateAnimation(0.06, true)
+    expect(shown()).toBe('walk_down 1')
+    player.updateAnimation(0.06, true)
+    expect(shown()).toBe('walk_down 2')
+    // 20 ms of the second frame are over already.
+    player.updateAnimation(0.085, true)
+    expect(shown()).toBe('walk_down 1')
+  })
+
+  it.each(['Walk Down', 'walk-down', ' WALK_DOWN ', 'down_walk', 'hero_walk_down_2'])('accepts the state name "%s"', (name) => {
+    const { play } = createPlayer([state('idle', 'idle'), state(name)])
+    expect(play('down', true, 1)).toEqual([`${name} 1`, `${name} 2`])
+  })
+
+  it('accepts a state named like the direction only with the tag "walk"', () => {
+    expect(createPlayer([state('idle', 'idle'), state('down', 'walk')]).play('down', true, 0)).toEqual(['down 1'])
+    expect(createPlayer([state('idle', 'idle'), state('down')]).play('down', true, 0)).toEqual(['idle 1'])
+  })
+})
+
+describe('standing', () => {
+  it.each(DIRECTIONS)('plays the idle animation of the direction: %s', (direction) => {
+    const { play } = createPlayer([state('idle', 'idle'), ...WALK_STATES, ...IDLE_STATES])
+    expect(play(direction, false)).toEqual([`idle_${direction} 1`, `idle_${direction} 2`, `idle_${direction} 1`])
+  })
+
+  it.each(DIRECTIONS)('plays the plain idle animation when there is no other: %s', (direction) => {
+    const { play } = createPlayer([state('idle', 'idle')])
+    expect(play(direction, false)).toEqual(['idle 1', 'idle 2', 'idle 1'])
+  })
+
+  it.each(DIRECTIONS)('TESS-177: shows the first walk frame instead of the plain idle animation: %s', (direction) => {
+    const { play } = createPlayer([state('idle', 'idle'), ...WALK_STATES])
+    expect(play(direction, false)).toEqual(Array(3).fill(`walk_${direction} 1`))
+  })
+
+  it('returns to the first walk frame after walking', () => {
+    const { play } = createPlayer(WALK_STATES)
+    expect(play('down', true, 1)).toEqual(['walk_down 1', 'walk_down 2'])
+    expect(play('down', false, 0)).toEqual(['walk_down 1'])
+  })
+
+  it.each(['Walk Down', 'down_walk'])('TESS-178: keeps walking with the state name "%s"', (name) => {
+    const { play } = createPlayer([state('idle', 'idle'), state(name)])
+    expect(play('down', false)).toEqual([`${name} 1`, `${name} 2`, `${name} 1`])
+  })
+
+  it('uses a state with the tag "idle", then the first state, when no state is named "idle"', () => {
+    expect(createPlayer([state('jump', 'jump'), state('rest', 'idle')]).play('down', false, 0)).toEqual(['rest 1'])
+    expect(createPlayer([state('jump', 'jump'), state('sit', 'sit')]).play('down', false, 0)).toEqual(['jump 1'])
+  })
+
+  it('draws nothing without frames', () => {
+    expect(createPlayer([]).shown()).toBeNull()
+    expect(createPlayer([state('idle', 'idle', 0)]).shown()).toBeNull()
+  })
+})
+
+describe('mirroring', () => {
+  const LEFT_TO_RIGHT = { leftToRight: true, rightToLeft: false }
+  const RIGHT_TO_LEFT = { leftToRight: false, rightToLeft: true }
+
+  it.each([
+    ['right', 'left', LEFT_TO_RIGHT],
+    ['left', 'right', RIGHT_TO_LEFT],
+  ] as const)('shows the mirrored animation for a missing direction: %s', (direction, source, mirror) => {
+    const { play } = createPlayer([state('idle', 'idle'), state(`walk_${source}`), state(`idle_${source}`)], mirror)
+    expect(play(direction, true)).toEqual([`walk_${source} 1 mirrored`, `walk_${source} 2 mirrored`, `walk_${source} 1 mirrored`])
+    expect(play(direction, false, 1)).toEqual([`idle_${source} 1 mirrored`, `idle_${source} 2 mirrored`])
+    expect(play(source, true, 0)).toEqual([`walk_${source} 1`])
+  })
+
+  it('prefers the animation of the direction itself', () => {
+    const { play } = createPlayer(WALK_STATES, { leftToRight: true, rightToLeft: true })
+    expect(play('right', true, 0)).toEqual(['walk_right 1'])
+    expect(play('left', true, 0)).toEqual(['walk_left 1'])
+  })
+
+  it('mirrors only when it is turned on for this direction', () => {
+    const states = [state('idle', 'idle'), state('walk_left')]
+    expect(createPlayer(states).play('right', true, 0)).toEqual(['idle 1'])
+    expect(createPlayer(states, RIGHT_TO_LEFT).play('right', true, 0)).toEqual(['idle 1'])
+  })
+
+  it.each(['up', 'down'] as const)('never mirrors: %s', (direction) => {
+    const { play } = createPlayer([state('idle', 'idle'), state('walk_left')], { leftToRight: true, rightToLeft: true })
+    expect(play(direction, true, 0)).toEqual(['idle 1'])
+  })
+
+  it('mirrors the image within the same area', () => {
+    const { player, draw } = createPlayer([state('walk_left')], LEFT_TO_RIGHT)
+    player.direction = 'left'
+    player.updateAnimation(0, true)
+    expect(draw().drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 16, 24, 50, 60, 16, 24)
+
+    player.direction = 'right'
+    player.updateAnimation(0, true)
+    const mirrored = draw()
+    expect(mirrored.translate).toHaveBeenCalledWith(66, 60)
+    expect(mirrored.scale).toHaveBeenCalledWith(-1, 1)
+    expect(mirrored.drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 16, 24, 0, 0, 16, 24)
+  })
+})
