@@ -23,7 +23,7 @@ test.each(['background', 'objects', 'events', 'collision'] as const)('%s tab ove
   })
   await act(() => root.render(
     <MapEditorArea
-      activeMap={map} maps={[map]} tilesets={[tileset]} activeTab={activeTab} drawMode="select" showGrid
+      activeMap={map} loadState={null} onRetryLoad={noop} maps={[map]} tilesets={[tileset]} activeTab={activeTab} drawMode="select" showGrid
       selectedCell={{ x: 0, y: 0 }} selectedArea={{ start: { x: 1, y: 0 }, end: { x: 0, y: 0 } }}
       hoveredCell={null} selectedObjectId={null} events={[makeEvent(1, 4, 0)]}
       objectTypes={[makeObjectType('tree', 'Tree', 0)]}

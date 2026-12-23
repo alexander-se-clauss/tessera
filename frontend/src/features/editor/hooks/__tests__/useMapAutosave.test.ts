@@ -57,6 +57,11 @@ async function renderAutosave() {
     edit: (changes: Partial<GameMap>) => act(async () => {
       current.setDraftMap((map) => (map ? { ...map, ...changes } : map))
     }),
+    /** Like an edit that waits for a request: uses the `setDraftMap` of now, but later. */
+    startEdit: (changes: Partial<GameMap>) => {
+      const { setDraftMap } = current
+      return () => act(async () => { setDraftMap((map) => (map ? { ...map, ...changes } : map)) })
+    },
     flushDraft: () => act(async () => current.flushDraft()),
     /** Does not wait for the response. */
     startRename: (name: string) => act(async () => { void current.renameMap(name) }),
@@ -174,6 +179,17 @@ describe('useMapAutosave', () => {
     expect(draft()).toMatchObject({ id: FOREST_ID, name: 'Forest' })
     expect(api.storedMap(VILLAGE_ID).name).toBe('Harbor')
     expect(api.saves(FOREST_ID)).toEqual([])
+  })
+
+  it('TESS-52: ignores a late edit that was started on the previous map', async () => {
+    const { api, draft, open, startEdit, wait } = await renderAutosave()
+    const finishEdit = startEdit({ name: 'Late' })
+    await open(FOREST_ID)
+    await wait(1000)
+    await finishEdit()
+    await wait(3000)
+    expect(draft()?.name).toBe('Forest')
+    expect(api.calls.filter((call) => call.method === 'PUT')).toEqual([])
   })
 
   it('shows changes from the server after a save', async () => {

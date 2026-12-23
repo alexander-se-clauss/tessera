@@ -2,6 +2,7 @@ import { Box, Tab, Tabs, Typography } from '@mui/material'
 import { editorTokens as tok } from '../../../app/theme'
 import { useEffect, useMemo } from 'react'
 import type { DrawMode, EditorTab, EntryPoint, EventType, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model/types'
+import type { MapLoadState } from '../hooks/useMapAutosave'
 import { MapEditorArea } from './MapEditorArea'
 import { BackgroundPalette } from './palette/BackgroundPalette'
 import { ObjectsPalette } from './palette/ObjectsPalette'
@@ -13,6 +14,8 @@ const submenuHeight = 160
 
 type CenterEditorProps = {
   activeMap: GameMap | null
+  mapLoadState: MapLoadState | null
+  onRetryLoadMap: () => void
   maps: GameMap[]
   activeTileset: Tileset | null
   tilesets: Tileset[]
@@ -152,6 +155,8 @@ export function CenterEditor(props: CenterEditorProps) {
       <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: tok.surface.deep, overflow: 'hidden' }}>
         <MapEditorArea
           activeMap={props.activeMap}
+          loadState={props.mapLoadState}
+          onRetryLoad={props.onRetryLoadMap}
           maps={props.maps}
           tilesets={props.tilesets}
           activeTab={props.activeTab}

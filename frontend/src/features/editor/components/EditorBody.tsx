@@ -2,6 +2,7 @@ import { Box } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
 import type { DrawMode, EditorTab, EntryPoint, EventType, GameMap, MapEvent, MapGroup, MapObject, ObjectType, Project, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model'
+import type { MapLoadState } from '../hooks/useMapAutosave'
 import { CenterEditor } from './CenterEditor'
 import { InspectorPanel } from './InspectorPanel'
 import { ProjectTreePanel } from './ProjectTreePanel'
@@ -14,6 +15,8 @@ type EditorBodyProps = {
   maps: GameMap[]
   mapGroups: MapGroup[]
   activeMap: GameMap | null
+  mapLoadState: MapLoadState | null
+  onRetryLoadMap: () => void
   activeGroup: MapGroup | null
   tilesets: Tileset[]
   activeTileset: Tileset | null
@@ -175,6 +178,8 @@ export function EditorBody(props: EditorBodyProps) {
           />
           <CenterEditor
             activeMap={activeMap}
+            mapLoadState={props.mapLoadState}
+            onRetryLoadMap={props.onRetryLoadMap}
             maps={maps}
             activeTileset={activeTileset}
             tilesets={tilesets}
