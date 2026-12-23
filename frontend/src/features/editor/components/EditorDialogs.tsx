@@ -51,6 +51,7 @@ type EditorDialogsProps = {
   activeTilesetId: number | null
   playerConfig: PlayerConfig | null
   renameMap: (name: string) => Promise<void>
+  /** Called before the active map changes, so that the deleted map is not saved again. */
   onMapDeleted: () => void
   onPlayerConfigSaved: (config: PlayerConfig) => void
 }
@@ -153,10 +154,10 @@ export function EditorDialogs({
     if (!activeProjectId || !draftMap) return
     try {
       await deleteMap({ mapId: draftMap.id, projectId: activeProjectId }).unwrap()
+      onMapDeleted()
       dispatch(setActiveMapId(null))
       dispatch(setSelectedCell(null))
       dispatch(setSelectedEventId(null))
-      onMapDeleted()
       dialogs.close('mapProperties')
       dialogs.close('deleteMap')
     } catch {

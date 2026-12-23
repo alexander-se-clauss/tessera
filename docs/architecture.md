@@ -243,11 +243,14 @@ Not everything goes through the draft:
 - **Object types** are created on the server when a tile without a matching type is placed as an object.
 - **Spawn point and map name** are saved immediately, together with the rest of the draft. A new name is applied to the draft only after the save succeeded. Save responses never replace the draft.
 
-A pending save is sent early when another map is selected or the editor is closed.
+A pending save is sent early when the user leaves the map:
+
+- Whenever `activeMapId` changes, and when the editor unmounts. Deleting a map drops the draft instead.
+- Before a logout, because saving needs the token. The logout waits at most 5 seconds.
+- When the tab is closed. The browser also asks for confirmation while a change is not stored yet.
 
 **Gaps:**
 
-- Changes from the last 800 ms are not saved when the user selects a map group, starts the preview on another map, logs out or closes the browser tab. This is derived from the code, not tested.
 - Failed autosaves are not shown to the user.
 - There is no version check. If a map is open twice, the last save wins.
 - Undo does not exist.
@@ -337,7 +340,7 @@ An action can fire a trigger ID. The engine then looks for objects on the curren
 | Data | `map_event.object_type_id` is never filled | |
 | Assets | Files are never deleted | |
 | Assets | The reset script leaves composed tileset images behind | |
-| Map editing | Some actions drop changes from the last 800 ms; failed saves are not shown | |
+| Map editing | Failed saves are not shown | |
 | Map editing | Foreground and collision cells cannot be painted | |
 | Preview | Several editor settings have no effect | |
 | Preview | Transitions draw maps differently from normal play | |

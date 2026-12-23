@@ -68,7 +68,7 @@ export function EditorPage() {
   const { data: tilesets = [] } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: mapGroups = [] as MapGroup[] } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
-  const { draftMap, loadState, retryLoad, setDraftMap, flushDraft, renameMap } = useMapAutosave(activeMapId)
+  const { draftMap, loadState, retryLoad, setDraftMap, flushDraft, finishSaves, discardDraft, renameMap } = useMapAutosave(activeMapId)
   const { data: events = [] } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null
@@ -145,8 +145,14 @@ export function EditorPage() {
     navigate('/projects')
   }
 
+  const handleLogout = async () => {
+    // Saving needs the token.
+    await finishSaves()
+    discardDraft()
+    logout()
+  }
+
   const handleSelectMap = (mapId: number) => {
-    flushDraft()
     dispatch(setActiveGroupId(null))
     dispatch(setActiveMapId(mapId))
   }
@@ -178,7 +184,7 @@ export function EditorPage() {
           temporaryEntryPoint={preview.mapTemporaryEntryPoint}
           gameRunning={preview.running}
           gamePaused={preview.paused}
-          onLogout={logout}
+          onLogout={() => void handleLogout()}
           onOpenCreateProject={() => dialogs.open('createProject')}
           onOpenLoadProject={() => dialogs.open('loadProject')}
           onOpenProjectProperties={() => dialogs.open('projectProperties')}
@@ -299,7 +305,7 @@ export function EditorPage() {
         activeTilesetId={activeTilesetId}
         playerConfig={effectivePlayerConfig}
         renameMap={renameMap}
-        onMapDeleted={() => setDraftMap(null)}
+        onMapDeleted={discardDraft}
         onPlayerConfigSaved={(config) => {
           setSavedPlayerConfig(config)
           preview.stop()

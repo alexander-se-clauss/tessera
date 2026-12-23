@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { FOREST_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
@@ -265,25 +266,93 @@ describe('leaving a map', () => {
     expect(api.saves(VILLAGE_ID)).toHaveLength(1)
   })
 
-  it('TESS-49: loses edits from the last 800 ms when a map group is opened', async () => {
-    const { api, editor } = await renderEditor()
-    await editor.selectTile(1)
-    await editor.click([2, 0])
-    await editor.clickText('Overworld')
-    await editor.wait(5000)
+  type Editor = Awaited<ReturnType<typeof renderEditor>>['editor']
+  const waysToLeave: [string, (editor: Editor) => Promise<void>][] = [
+    ['a map group is opened', (editor) => editor.clickText('Overworld')],
+    ['a map is created', async (editor) => {
+      await editor.openMenu('Maps', 'New Map…')
+      await editor.typeInto('Map name', 'Harbor')
+      await editor.clickButton('Create')
+    }],
+    ['a map group is created', async (editor) => {
+      await editor.clickButton('Add group')
+      await editor.typeInto('Group name', 'Islands')
+      await editor.clickButton('Create')
+    }],
+    ['another project is loaded', async (editor) => {
+      await editor.openMenu('Project', 'Load Project…')
+      await editor.clickText('Sequel')
+    }],
+    ['a project is created', async (editor) => {
+      await editor.openMenu('Project', 'New Project…')
+      await editor.typeInto('Project name', 'Trilogy')
+      await editor.clickButton('Create')
+    }],
+    ['the user logs out', async (editor) => {
+      await editor.clickButton('T')
+      await editor.clickMenuItem('Logout')
+    }],
+  ]
 
-    expect(api.saves(VILLAGE_ID)).toHaveLength(0)
-    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual(VILLAGE_TILES)
+  describe.each(waysToLeave)('TESS-49: when %s', (_name, leave) => {
+    const data = (data: Parameters<NonNullable<NonNullable<Parameters<typeof renderEditor>[0]>['data']>>[0]) => {
+      data.projects.push({ ...data.projects[0], id: 2, name: 'Sequel' })
+    }
+
+    it('saves a pending edit at once', async () => {
+      const { api, editor } = await renderEditor({ data })
+      await editor.selectTile(1)
+      await editor.click([2, 0])
+      await leave(editor)
+      await editor.wait(100)
+      expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual([...VILLAGE_TILES, '2,0:10/1'])
+
+      await editor.wait(5000)
+      expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+    })
+
+    it('sends nothing without a pending edit', async () => {
+      const { api, editor } = await renderEditor({ data })
+      await leave(editor)
+      await editor.wait(5000)
+      expect(api.calls.filter((call) => call.method === 'PUT')).toEqual([])
+    })
   })
 
-  it('TESS-49: loses edits from the last 800 ms on logout', async () => {
-    const { api, editor } = await renderEditor()
+  it('TESS-49: waits for a slow save before logging out, but not forever', async () => {
+    const { api, editor, store } = await renderEditor()
+    const isSignedIn = () => store.getState().auth.token !== null
+    api.when('PUT /api/maps/1', { delay: 60_000 })
     await editor.selectTile(1)
     await editor.click([2, 0])
     await editor.clickButton('T')
     await editor.clickMenuItem('Logout')
-    await editor.wait(5000)
+    await editor.wait(4000)
+    expect(isSignedIn()).toBe(true)
 
-    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual(VILLAGE_TILES)
+    await editor.wait(1500)
+    expect(isSignedIn()).toBe(false)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+  })
+
+  it('TESS-49: asks before the tab is closed only while an edit is not stored', async () => {
+    const { api, editor } = await renderEditor()
+    api.when('PUT /api/maps/1', { delay: 300 })
+    const closeTab = async () => {
+      const event = new Event('beforeunload', { cancelable: true })
+      await act(async () => { window.dispatchEvent(event) })
+      return event.defaultPrevented ? 'asks' : 'closes'
+    }
+    expect(await closeTab()).toBe('closes')
+
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    expect(await closeTab()).toBe('asks')
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+    expect(await closeTab()).toBe('asks')
+
+    await editor.wait(1000)
+    expect(await closeTab()).toBe('closes')
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
   })
 })
