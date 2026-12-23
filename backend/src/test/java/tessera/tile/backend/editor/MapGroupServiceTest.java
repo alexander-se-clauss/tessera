@@ -86,12 +86,22 @@ class MapGroupServiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"world,world", "dungeon,dungeon", "area,area", "AREA,area", "castle,world", ",world"})
-    void createStoresUnknownTypesAsWorld(String requested, String stored) {
+    @CsvSource({"world,world", "dungeon,dungeon", "area,area", "AREA,area"})
+    void createAcceptsKnownTypesIgnoringCase(String requested, String stored) {
         var result = service.createMapGroup(1L, "alex", new MapGroupRequest("Caves", requested, false, 2, 3));
 
         assertThat(result.type()).isEqualTo(stored);
         assertThat(List.of(result.minCols(), result.minRows())).containsExactly(2, 3);
+    }
+
+    @Test
+    void rejectsUnknownTypesOnCreateAndUpdate() {
+        var request = new MapGroupRequest("Caves", "dungoen", false, null, null);
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createMapGroup(1L, "alex", request))
+                .withMessage("Group type must be world, dungeon or area.");
+        assertThatIllegalArgumentException().isThrownBy(() -> service.updateMapGroup(GROUP_ID, "alex", request))
+                .withMessage("Group type must be world, dungeon or area.");
+        verifyNoInteractions(groups);
     }
 
     @Test
@@ -126,7 +136,7 @@ class MapGroupServiceTest {
         group.setMinCols(6);
         group.setMinRows(7);
 
-        assertThat(service.updateMapGroup(GROUP_ID, "alex", new MapGroupRequest(" Caves ", "castle", false, null, null)))
+        assertThat(service.updateMapGroup(GROUP_ID, "alex", new MapGroupRequest(" Caves ", "world", false, null, null)))
                 .isEqualTo(new MapGroupResponse(GROUP_ID, 1L, "Caves", "world", false, 6, 7, null, null));
         assertThat(service.updateMapGroup(GROUP_ID, "alex", new MapGroupRequest("Caves", "area", false, 2, null)))
                 .isEqualTo(new MapGroupResponse(GROUP_ID, 1L, "Caves", "area", false, 2, 7, null, null));
@@ -207,10 +217,11 @@ class MapGroupServiceTest {
     // ── Assign ──────────────────────────────────────────────────────────────
 
     @Test
-    void assignPlacesTheMapInAFreeCell() {
-        var result = service.assignMapToGroup(7L, "alex", assign(GROUP_ID, 1, 2));
+    void movesALegacyPositionToTheGridBoundary() {
+        setPosition(map, GROUP_ID, -3, -5);
+        var result = service.assignMapToGroup(7L, "alex", assign(GROUP_ID, 0, 63));
         assertThat(result.mapGroupId()).isEqualTo(GROUP_ID);
-        assertThat(List.of(result.gridCol(), result.gridRow())).containsExactly(1, 2);
+        assertThat(List.of(result.gridCol(), result.gridRow())).containsExactly(0, 63);
         verify(maps).save(map);
     }
 
@@ -238,12 +249,11 @@ class MapGroupServiceTest {
         verifyNoInteractions(maps);
     }
 
-    @ParameterizedTest
-    @CsvSource({"3,", ",3", ","})
-    void assignWithoutBothCoordinatesRemovesThePosition(Integer col, Integer row) {
-        setPosition(map, OTHER_GROUP_ID, 1, 2);
+    @Test
+    void assignWithoutCoordinatesRemovesALegacyPosition() {
+        setPosition(map, OTHER_GROUP_ID, -3, 2000000000);
 
-        service.assignMapToGroup(7L, "alex", assign(GROUP_ID, col, row));
+        service.assignMapToGroup(7L, "alex", assign(GROUP_ID, null, null));
         assertPosition(map, GROUP_ID, null, null);
         verify(maps).save(map);
     }
