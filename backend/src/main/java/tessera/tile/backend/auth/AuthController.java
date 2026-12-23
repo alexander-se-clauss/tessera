@@ -2,6 +2,7 @@ package tessera.tile.backend.auth;
 
 import tessera.tile.backend.auth.AuthDtos.AuthRequest;
 import tessera.tile.backend.auth.AuthDtos.AuthResponse;
+import tessera.tile.backend.auth.AuthDtos.RegistrationRequest;
 import tessera.tile.backend.auth.AuthDtos.UserView;
 import tessera.tile.backend.security.AssetCookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -33,7 +34,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody AuthRequest body, HttpServletRequest request) {
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegistrationRequest body, HttpServletRequest request) {
         AuthResponse response = authService.register(body);
         return withAssetCookie(assetCookie.create(response.token(), request), response);
     }

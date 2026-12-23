@@ -10,6 +10,7 @@ import { FieldError, FieldInput, FieldLabel } from '../components/PasswordField'
 import { FooterLink } from '../components/AuthFormElements'
 import { submitButtonSx } from '../components/submitButtonStyles'
 import { PasswordRequirements } from '../components/PasswordRequirements'
+import { registrationPasswordChecks } from '../model/registrationPassword'
 import { getAuthErrorMessage } from '../model/getAuthErrorMessage'
 import { setCredentials } from '../model/authSlice'
 import { writeStoredToken } from '../model/authStorage'
@@ -26,11 +27,14 @@ export function RegisterPage() {
   const [error, setError] = useState<string | null>(null)
   const [register, { isLoading }] = useRegisterMutation()
 
+  const checks = registrationPasswordChecks(password)
+  const validPassword = checks.every(check => check.met)
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setSubmitAttempted(true)
 
-    if (!username.trim() || password.length < 8 || password !== confirmPassword) {
+    if (!username.trim() || !validPassword || password !== confirmPassword) {
       return
     }
 
@@ -88,7 +92,7 @@ export function RegisterPage() {
                 setError(null)
               }}
             />
-            {submitAttempted && password.length < 8 ? <FieldError>Password must be at least 8 characters.</FieldError> : null}
+            {submitAttempted && !validPassword ? <FieldError>Meet all password requirements.</FieldError> : null}
           </Box>
 
           <Box>
@@ -108,7 +112,7 @@ export function RegisterPage() {
           </Box>
         </Box>
 
-        <PasswordRequirements password={password} />
+        <PasswordRequirements checks={checks} />
 
         {error ? <AuthErrorBox error={error} /> : null}
 

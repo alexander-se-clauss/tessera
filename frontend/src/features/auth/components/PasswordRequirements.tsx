@@ -2,15 +2,13 @@ import { Box, Typography } from '@mui/material'
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked'
 import { authTokens as auth } from '../../../app/theme'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
+import type { registrationPasswordChecks } from '../model/registrationPassword'
 
 type PasswordRequirementsProps = {
-  password: string
+  checks: ReturnType<typeof registrationPasswordChecks>
 }
 
-export function PasswordRequirements({ password }: PasswordRequirementsProps) {
-  const hasMinLength = password.length >= 8
-  const hasLettersAndNumbers = /[a-zA-Z]/.test(password) && /[0-9]/.test(password)
-
+export function PasswordRequirements({ checks }: PasswordRequirementsProps) {
   return (
     <Box
       sx={{
@@ -23,8 +21,7 @@ export function PasswordRequirements({ password }: PasswordRequirementsProps) {
       <Typography sx={{ fontSize: '10px', color: '#6a737d', marginBottom: '8px', letterSpacing: '0.06em' }}>
         PASSWORD REQUIREMENTS
       </Typography>
-      <RequirementRow label="At least 8 characters" met={hasMinLength} />
-      <RequirementRow label="Letters and numbers" met={hasLettersAndNumbers} />
+      {checks.map(check => <RequirementRow key={check.label} {...check} />)}
     </Box>
   )
 }

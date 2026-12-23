@@ -2,6 +2,7 @@ package tessera.tile.backend.auth;
 
 import tessera.tile.backend.auth.AuthDtos.AuthRequest;
 import tessera.tile.backend.auth.AuthDtos.AuthResponse;
+import tessera.tile.backend.auth.AuthDtos.RegistrationRequest;
 import tessera.tile.backend.auth.AuthDtos.UserView;
 import tessera.tile.backend.security.JwtService;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -31,7 +32,7 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse register(AuthRequest request) {
+    public AuthResponse register(RegistrationRequest request) {
         String username = normalizeUsername(request.username());
 
         if (userAccountRepository.existsByUsername(username)) {

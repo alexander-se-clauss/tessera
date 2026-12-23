@@ -164,7 +164,7 @@ class AssetAccessPostgresTest {
     }
 
     private static String credentials(String username) {
-        return "{\"username\":\"" + username + "\",\"password\":\"test-password\"}";
+        return "{\"username\":\"" + username + "\",\"password\":\"test-password1\"}";
     }
 
     private static String cookieOf(HttpResponse<?> response) {
