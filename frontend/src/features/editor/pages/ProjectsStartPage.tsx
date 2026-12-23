@@ -195,6 +195,7 @@ export function ProjectsStartPage() {
                     </ListItemButton>
                     <IconButton
                       size="small"
+                      aria-label={`Remove ${project.name} from recent projects`}
                       onClick={() => dispatch(removeRecentProject(project.id))}
                       sx={{ color: 'rgba(220,230,245,0.42)' }}
                     >
