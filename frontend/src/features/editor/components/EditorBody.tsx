@@ -216,7 +216,7 @@ export function EditorBody(props: EditorBodyProps) {
             activeTileset={activeTileset}
             activeTab={activeTab}
             selectedCell={selectedCell}
-            selectedTileIndex={selectedTileIndex}
+            selectedTileIndex={drawMode === 'select' && selectedCell ? null : selectedTileIndex}
             selectedEvent={selectedEvent}
             selectedObject={selectedObject}
             events={events}
