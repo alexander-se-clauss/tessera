@@ -18,10 +18,11 @@ import type {
   ObjectType,
   PushDirections,
   Tileset,
-  TriggerCondition,
 } from '../../model/types'
 import { ObjectTypeThumbnail } from '../../components/ObjectTypeThumbnail'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount } from './gameplayItems'
+import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
+import { ObjectTriggerControls } from './ObjectTriggerControls'
 
 type ObjectInstanceEditorProps = {
   object: MapObject | null
@@ -34,11 +35,6 @@ type ObjectInstanceEditorProps = {
 
 type InteractionKind = 'none' | 'collect' | 'talk' | 'toggle_state' | 'trigger' | 'door'
 type MovementKind = 'fixed' | MovementPattern
-
-const ctrlSx = {
-  '& .MuiInputBase-root': { height: 40 },
-  '& .MuiInputBase-input': { py: 0 },
-}
 
 export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects = [], hideHeader = false, onUpdate }: ObjectInstanceEditorProps) {
   const initial = useMemo(
@@ -69,19 +65,6 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
   const stateDefs: ObjectStateDef[] = objectType.config.stateDefs ?? []
   const isPushable = movementKind === 'push_once' || movementKind === 'push_infinite'
   const pushDirections: PushDirections = draft.pushDirections ?? { up: true, down: true, left: true, right: true }
-  const emitterEnabled = Boolean(draft.emitter)
-  const listenerEnabled = Boolean(draft.listener)
-  const mapEmitterTriggerIds = mapObjects
-    .filter(o => o.id !== object.id && o.properties.emitter?.triggerId)
-    .map(o => o.properties.emitter!.triggerId)
-  const listenerTriggerBroken = listenerEnabled && Boolean(draft.listener?.triggerId) &&
-    !mapEmitterTriggerIds.includes(draft.listener!.triggerId)
-  const availableConditions: Array<{ value: TriggerCondition; label: string }> = [
-    ...(isPushable ? [{ value: 'on_pushed' as const, label: 'On pushed' }] : []),
-    { value: 'on_touched' as const, label: 'On touched' },
-    { value: 'on_interact' as const, label: 'On interact' },
-    { value: 'on_state_change' as const, label: 'On state change' },
-  ]
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -230,125 +213,15 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         ) : null}
       </Box>
 
-      {/* Emits trigger */}
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 28 }}>
-          <Typography sx={sectionLabelSx}>Emits trigger</Typography>
-          <Switch
-            size="small"
-            checked={emitterEnabled}
-            onChange={(event) => {
-              if (event.target.checked) {
-                const nextId = `trigger_${mapObjects.filter(o => o.properties.emitter).length + 1}`
-                updateProperties({ ...draft, emitter: { triggerId: nextId, condition: availableConditions[0]?.value ?? 'on_touched' } })
-              } else {
-                const rest = { ...draft }
-                delete rest.emitter
-                updateProperties(rest as ObjectInstanceProperties)
-              }
-            }}
-          />
-        </Box>
-        {emitterEnabled && draft.emitter ? (
-          <>
-            <TextField
-              size="small"
-              label="Trigger ID"
-              sx={{
-                ...ctrlSx,
-                ...(mapObjects.some(o => o.id !== object.id && o.properties.emitter?.triggerId === draft.emitter!.triggerId)
-                  ? { '& .MuiOutlinedInput-notchedOutline': { borderColor: '#f44336 !important' } }
-                  : {}),
-              }}
-              value={draft.emitter.triggerId}
-              helperText={
-                mapObjects.some(o => o.id !== object.id && o.properties.emitter?.triggerId === draft.emitter!.triggerId)
-                  ? 'Trigger ID already in use on this map'
-                  : undefined
-              }
-              onChange={(event) => updateProperties({ ...draft, emitter: { ...draft.emitter!, triggerId: event.target.value } })}
-            />
-            <FormControl size="small" fullWidth sx={ctrlSx}>
-              <InputLabel>Condition</InputLabel>
-              <Select
-                label="Condition"
-                value={draft.emitter.condition}
-                onChange={(event) => updateProperties({ ...draft, emitter: { ...draft.emitter!, condition: event.target.value as TriggerCondition } })}
-              >
-                {availableConditions.map(c => (
-                  <MenuItem key={c.value} value={c.value}>{c.label}</MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          </>
-        ) : null}
-      </Box>
-
-      {/* Listens for trigger — stateful objects only */}
-      {isStateful ? (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 28 }}>
-            <Typography sx={sectionLabelSx}>Listens for trigger</Typography>
-            <Switch
-              size="small"
-              checked={listenerEnabled}
-              onChange={(event) => {
-                if (event.target.checked) {
-                  updateProperties({ ...draft, listener: { triggerId: mapEmitterTriggerIds[0] ?? '', targetStateId: stateDefs[0]?.id } })
-                } else {
-                  const rest = { ...draft }
-                  delete rest.listener
-                  updateProperties(rest as ObjectInstanceProperties)
-                }
-              }}
-            />
-          </Box>
-          {listenerEnabled && draft.listener ? (
-            <>
-              <FormControl
-                size="small"
-                fullWidth
-                sx={{
-                  ...ctrlSx,
-                  ...(listenerTriggerBroken ? { '& .MuiOutlinedInput-notchedOutline': { borderColor: '#f44336 !important' } } : {}),
-                }}
-              >
-                <InputLabel>Trigger ID</InputLabel>
-                <Select
-                  label="Trigger ID"
-                  value={draft.listener.triggerId}
-                  disabled={mapEmitterTriggerIds.length === 0 && !listenerTriggerBroken}
-                  onChange={(event) => updateProperties({ ...draft, listener: { ...draft.listener!, triggerId: event.target.value } })}
-                >
-                  {mapEmitterTriggerIds.length === 0 && !listenerTriggerBroken ? (
-                    <MenuItem value="" disabled>No triggers defined on this map</MenuItem>
-                  ) : null}
-                  {listenerTriggerBroken ? (
-                    <MenuItem value={draft.listener.triggerId} sx={{ color: '#f44336' }}>{draft.listener.triggerId}</MenuItem>
-                  ) : null}
-                  {mapEmitterTriggerIds.map(id => (
-                    <MenuItem key={id} value={id}>{id}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              {listenerTriggerBroken ? (
-                <Typography sx={{ fontSize: 11, color: '#f44336', mt: -0.75 }}>Trigger no longer exists</Typography>
-              ) : null}
-              <FormControl size="small" fullWidth sx={ctrlSx}>
-                <InputLabel>Target state</InputLabel>
-                <Select
-                  label="Target state"
-                  value={draft.listener.targetStateId ?? ''}
-                  onChange={(event) => updateProperties({ ...draft, listener: { ...draft.listener!, targetStateId: event.target.value } })}
-                >
-                  {stateDefs.length === 0 ? <MenuItem value="" disabled>No states defined</MenuItem> : null}
-                  {stateDefs.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
-                </Select>
-              </FormControl>
-            </>
-          ) : null}
-        </Box>
-      ) : null}
+      <ObjectTriggerControls
+        objectId={object.id}
+        draft={draft}
+        mapObjects={mapObjects}
+        isPushable={isPushable}
+        isStateful={isStateful}
+        stateDefs={stateDefs}
+        onChange={updateProperties}
+      />
 
       {/* Interaction */}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -816,12 +689,3 @@ function tileIndicesForTileset(tileset: Tileset): number[] {
   }
   return [...indices].sort((a, b) => a - b)
 }
-
-const sectionLabelSx = {
-  mb: 0.75,
-  fontSize: 11,
-  fontWeight: 700,
-  color: '#9aa6b5',
-  letterSpacing: '0.08em',
-  textTransform: 'uppercase',
-} as const
