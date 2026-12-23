@@ -1,4 +1,5 @@
 import { Box } from '@mui/material'
+import { memo } from 'react'
 import type { DrawMode, EditorTab, EntryPoint, GameMap, MapEvent, MapObject, ObjectType, SelectedCell, SpawnPoint, Tileset } from '../model/types'
 import { findEventAt, findObjectAtCell, getCellDisplay, type normalizeSelectedArea } from '../model/utils'
 import { MAP_CELL_DISPLAY_SIZE as MAP_CELL_SIZE } from '../model/mapConstants'
@@ -13,7 +14,6 @@ export type MapCellInputs = {
   showGrid: boolean
   selectedCell: SelectedCell | null
   selectedObjectId: string | null
-  hoveredCell: SelectedCell | null
   events: MapEvent[]
   objectTypes: ObjectType[]
   spawnPoint: SpawnPoint | null
@@ -28,7 +28,9 @@ type MapCellProps = MapCellInputs & {
   x: number
   y: number
   normalizedArea: ReturnType<typeof normalizeSelectedArea> | null
-  hoveredObject: MapObject | null
+  isHovered: boolean
+  /** The hovered object, if it starts in this cell. */
+  hoveredObjectId: string | null
   wiredObjectIds: ReadonlySet<string>
   backgroundOpacity: number
   objectOpacity: number
@@ -51,11 +53,12 @@ function objectTileIndex(object: MapObject, objectType: ObjectType): number {
   return state?.tileIndex ?? objectType.config.visual.tileIndex
 }
 
-export function MapCell({
+/** Renders only when its props change, because a map has thousands of cells. */
+export const MapCell = memo(function MapCell({
   x, y, activeMap, tilesets, activeTab, drawMode, showGrid, selectedCell, normalizedArea,
-  selectedObjectId, hoveredCell, events, objectTypes, spawnPoint, temporaryEntryPoint,
+  selectedObjectId, events, objectTypes, spawnPoint, temporaryEntryPoint,
   onCellMouseDown, onCellHover, onCellMouseUp,
-  hoveredObject, wiredObjectIds, backgroundOpacity, objectOpacity,
+  isHovered, hoveredObjectId, wiredObjectIds, backgroundOpacity, objectOpacity,
 }: MapCellProps) {
   const display = getCellDisplay(activeMap, x, y, events)
   const topTile = display.background
@@ -67,7 +70,6 @@ export function MapCell({
   const solidObject = showCollisionOverlay ? findSolidObjectAtCell(activeMap.objects ?? [], objectTypes, tilesets, x, y) : null
   const solidResult = showCollisionOverlay ? cellSolidity(display, solidObject, tilesets) : null
   const isSelected = selectedCell?.x === x && selectedCell?.y === y
-  const isHovered = hoveredCell?.x === x && hoveredCell?.y === y
   const isAreaSelected = normalizedArea
     ? x >= normalizedArea.minX && x <= normalizedArea.maxX && y >= normalizedArea.minY && y <= normalizedArea.maxY
     : false
@@ -133,7 +135,7 @@ export function MapCell({
         const spanX = objectType.config.visual.spanX ?? objectType.spanX ?? 1
         const spanY = objectType.config.visual.spanY ?? objectType.spanY ?? 1
         const selected = selectedObjectId === object.id
-        const hovered = hoveredObject?.id === object.id
+        const hovered = hoveredObjectId === object.id
         return objectSource ? (
           <Box key={object.id} sx={{ position: 'absolute', inset: 0, pointerEvents: 'none', opacity: objectOpacity }}>
             <Box
@@ -231,4 +233,4 @@ export function MapCell({
       ) : null}
     </Box>
   )
-}
+})

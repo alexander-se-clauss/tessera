@@ -1,11 +1,12 @@
 import { Box, Button, Typography } from '@mui/material'
 import type { GameMap, SelectedArea } from '../model/types'
-import { findObjectAtCell, normalizeSelectedArea } from '../model/utils'
+import { normalizeSelectedArea } from '../model/utils'
 import { findLinkedObjectIds } from '../model/linkedObjects'
 import { findNeighborMaps } from '../model/mapNeighbors'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { dialogPrimaryButtonSx } from './dialogButtonStyles'
-import { MapCell, type MapCellInputs } from './MapCell'
+import type { MapCellInputs } from './MapCell'
+import { MapCellGrid } from './MapCellGrid'
 import { NeighborMapPreview, NEIGHBOR_PREVIEW_TILES } from './NeighborMapPreview'
 import { MAP_CELL_DISPLAY_SIZE as MAP_CELL_SIZE } from '../model/mapConstants'
 import { rectangleCanvasPatternSx } from '../theme/canvasPattern'
@@ -28,7 +29,7 @@ type MapEditorAreaProps = MapCellInputs & {
 export function MapEditorArea({
   activeMap, loadState, onRetryLoad, maps, selectedArea, onCellContextMenu, onMapLeave, onSelectMap, ...cellInputs
 }: MapEditorAreaProps) {
-  const { activeTab, tilesets, hoveredCell, objectTypes, selectedObjectId } = cellInputs
+  const { tilesets, selectedObjectId } = cellInputs
   if (!activeMap) {
     return (
       <Box
@@ -71,11 +72,6 @@ export function MapEditorArea({
   const centerWidth = mapCols * MAP_CELL_SIZE
   const centerHeight = mapRows * MAP_CELL_SIZE
   const neighborMaps = findNeighborMaps(activeMap, maps)
-  const normalizedArea = selectedArea ? normalizeSelectedArea(selectedArea) : null
-  const backgroundOpacity = activeTab === 'background' ? 1 : 0.34
-  const objectOpacity = activeTab === 'objects' ? 1 : activeTab === 'background' ? 0.62 : 0.28
-  const hoveredObject = hoveredCell ? findObjectAtCell(activeMap.objects ?? [], objectTypes, hoveredCell.x, hoveredCell.y) : null
-  const wiredObjectIds = findLinkedObjectIds(activeMap.objects ?? [], selectedObjectId)
 
   return (
     <Box sx={{ flex: 1, width: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', borderRadius: 0 }}>
@@ -111,26 +107,13 @@ export function MapEditorArea({
               <NeighborMapPreview map={neighborMaps.south} tilesets={tilesets} side="south" sx={{ left: 0, top: centerHeight + NEIGHBOR_PREVIEW_GAP, width: centerWidth, height: previewSizePx }} onSelectMap={onSelectMap} />
             ) : null}
 
-            <Box onMouseLeave={onMapLeave} sx={{ position: 'absolute', left: 0, top: 0, display: 'inline-flex', flexDirection: 'column' }}>
-              {Array.from({ length: mapRows }).map((_, y) => (
-                <Box key={y} sx={{ display: 'flex' }}>
-                  {Array.from({ length: mapCols }).map((_, x) => (
-                    <MapCell
-                      key={x}
-                      {...cellInputs}
-                      x={x}
-                      y={y}
-                      activeMap={activeMap}
-                      normalizedArea={normalizedArea}
-                      hoveredObject={hoveredObject}
-                      wiredObjectIds={wiredObjectIds}
-                      backgroundOpacity={backgroundOpacity}
-                      objectOpacity={objectOpacity}
-                    />
-                  ))}
-                </Box>
-              ))}
-            </Box>
+            <MapCellGrid
+              {...cellInputs}
+              activeMap={activeMap}
+              normalizedArea={selectedArea ? normalizeSelectedArea(selectedArea) : null}
+              wiredObjectIds={findLinkedObjectIds(activeMap.objects ?? [], selectedObjectId)}
+              onMapLeave={onMapLeave}
+            />
           </Box>
         </Box>
       </Box>

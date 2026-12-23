@@ -28,7 +28,6 @@ type EditorBodyProps = {
   selectedObjectId: string | null
   selectedCell: SelectedCell | null
   selectedArea: SelectedArea | null
-  hoveredCell: SelectedCell | null
   selectedEvent: MapEvent | null
   selectedObject: MapObject | null
   events: MapEvent[]
@@ -80,7 +79,6 @@ export function EditorBody(props: EditorBodyProps) {
     selectedObjectId,
     selectedCell,
     selectedArea,
-    hoveredCell,
     selectedEvent,
     selectedObject,
     events,
@@ -192,7 +190,6 @@ export function EditorBody(props: EditorBodyProps) {
             selectedObjectId={selectedObjectId}
             selectedCell={selectedCell}
             selectedArea={selectedArea}
-            hoveredCell={hoveredCell}
             events={events}
             objectTypes={props.objectTypes}
             onSelectTileset={onSelectTileset}

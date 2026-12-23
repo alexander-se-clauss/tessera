@@ -74,7 +74,6 @@ export function useMapPainter({
   const [drawMode, setDrawMode] = useState<DrawMode>('single')
   const [selectedArea, setSelectedArea] = useState<SelectedArea | null>(null)
   const [isAreaDragging, setIsAreaDragging] = useState(false)
-  const [hoveredCell, setHoveredCell] = useState<{ x: number; y: number } | null>(null)
   const [contextMenu, setContextMenu] = useState<{ mouseX: number; mouseY: number; cellX: number; cellY: number } | null>(null)
   const [selectedObjectTypeId, setSelectedObjectTypeId] = useState<string | null>(null)
   const [localObjectTypes, setLocalObjectTypes] = useState<ObjectType[]>([])
@@ -122,10 +121,6 @@ export function useMapPainter({
   useEffect(() => {
     resetSelectedArea()
   }, [activeMapId, activeTilesetId, drawMode])
-
-  useEffect(() => {
-    setHoveredCell(null)
-  }, [activeMapId])
 
   useEffect(() => {
     if (!isAreaDragging) return
@@ -434,7 +429,6 @@ export function useMapPainter({
   }
 
   const handleCellHover = (x: number, y: number) => {
-    setHoveredCell({ x, y })
     if (drawMode === 'single' && isPaintDraggingRef.current) {
       handlePaintCell(x, y)
       return
@@ -446,7 +440,6 @@ export function useMapPainter({
 
   /** A running drag continues when the mouse returns, but without a line to where it left. */
   const handleMapLeave = () => {
-    setHoveredCell(null)
     lastPaintedCellRef.current = null
   }
 
@@ -527,7 +520,6 @@ export function useMapPainter({
     setDrawMode,
     selectedArea,
     isAreaDragging,
-    hoveredCell,
     contextMenu,
     selectedObjectTypeId,
     setSelectedObjectTypeId,

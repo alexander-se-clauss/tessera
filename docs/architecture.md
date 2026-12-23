@@ -174,7 +174,7 @@ Browsers do not cache them because of Spring Security's default `no-store` heade
 | `frontend/src/features/auth`, `landing` | Login, registration, landing page |
 | `editor:pages` | `ProjectsStartPage` and `EditorPage` |
 | `editor:hooks` | `useMapAutosave` (draft and saving), `useMapPainter` (editing), `useCanvasViewport` (zoom and pan), `usePreviewLauncher` (start, pause and stop the preview), `useEditorDialogs` (open dialogs) |
-| `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor. `EditorDialogs` renders all dialogs of the editor and sends their changes to the API |
+| `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor. `MapCellGrid` holds the hovered cell, so that hovering does not render the rest of the editor. `EditorDialogs` renders all dialogs of the editor and sends their changes to the API |
 | `editor:assets`, `sprites` | Tileset import and editing, sprite import |
 | `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes used by `useMapPainter` |
 | `editor:preview` | `GameOverlay` and the engine |

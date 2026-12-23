@@ -1,5 +1,6 @@
 import { Box, type SxProps, type Theme } from '@mui/material'
 import { useEffect, useRef } from 'react'
+import { loadSharedImage } from '../model/sharedImage'
 
 export type TileCanvasProps = {
   imageUrl: string
@@ -19,16 +20,13 @@ export function TileCanvas({ imageUrl, section, size, label, sx, onClick }: Tile
   useEffect(() => {
     const ctx = canvasRef.current?.getContext('2d')
     if (!ctx || unavailable) return
-    const image = new Image()
-    image.onload = () => {
+    return loadSharedImage(imageUrl, (image) => {
       const width = tileWidth ?? image.naturalWidth
       const height = tileHeight ?? image.naturalHeight
       ctx.clearRect(0, 0, size, size)
       ctx.imageSmoothingEnabled = false
       ctx.drawImage(image, (col ?? 0) * width, (row ?? 0) * height, width, height, 0, 0, size, size)
-    }
-    image.src = imageUrl
-    return () => { image.onload = null }
+    })
   }, [imageUrl, col, row, tileWidth, tileHeight, size, unavailable])
 
   return (
