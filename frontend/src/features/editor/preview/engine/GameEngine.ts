@@ -9,6 +9,7 @@ import { MenuRenderer } from './MenuRenderer'
 import { ObjectCollisionMap } from './ObjectCollisionMap'
 import { OffscreenMapRenderer } from './OffscreenMapRenderer'
 import { type Direction, PlayerEntity } from './PlayerEntity'
+import { addInventoryItem, inventoryScopeId, tryUseInventoryItem } from './inventory'
 import { PlayerState } from './PlayerState'
 import { TileRenderer } from './TileRenderer'
 import { TransitionRenderer, easeInOut } from './TransitionRenderer'
@@ -113,8 +114,8 @@ export class GameEngine {
     this.input = new InputHandler()
     this.playerState = new PlayerState()
     this.renderer = new TileRenderer()
-    this.hudRenderer = new HudRenderer(this.ctx, this.playerState, this.inventoryScopeId())
-    this.menuRenderer = new MenuRenderer(this.ctx, this.playerState, this.inventoryScopeId())
+    this.hudRenderer = new HudRenderer(this.ctx, this.playerState, inventoryScopeId(this.map))
+    this.menuRenderer = new MenuRenderer(this.ctx, this.playerState, inventoryScopeId(this.map))
     this.offscreenRenderer = new OffscreenMapRenderer()
     this.transitionRenderer = new TransitionRenderer()
     this.player = new PlayerEntity(spawnPoint.x, spawnPoint.y, map.tileWidth, map.tileHeight, playerConfig, sprite)
@@ -224,8 +225,8 @@ export class GameEngine {
     this.events = this.eventCache.get(this.map.id) ?? []
     this.collision = new CollisionMap(this.map, this.tileHitboxes)
     this.rebuildObjectCollisionMap()
-    this.hudRenderer.setActiveMapGroupId(this.inventoryScopeId())
-    this.menuRenderer.setActiveMapGroupId(this.inventoryScopeId())
+    this.hudRenderer.setActiveMapGroupId(inventoryScopeId(this.map))
+    this.menuRenderer.setActiveMapGroupId(inventoryScopeId(this.map))
     this.player.setCollisionPosition(transition.playerEntryX, transition.playerEntryY)
     this.camera.reset()
     this.activeTransition = null
@@ -557,7 +558,7 @@ export class GameEngine {
 
     const requiredItem = trigger?.type === 'key' ? trigger.requiredItem : 'small_key'
     const consume = trigger?.type === 'key' ? trigger.consume !== false : true
-    if (!this.useInventoryItem(requiredItem, 1, consume)) return
+    if (!tryUseInventoryItem(this.playerState, inventoryScopeId(this.map), requiredItem, 1, consume)) return
 
     target.properties.currentState = 'open'
     target.properties.persistence = 'one_shot'
@@ -571,7 +572,7 @@ export class GameEngine {
 
     const itemType = interaction.lootType ?? readStringProperty(interaction, 'itemType')
     const amount = interaction.lootAmount ?? readNumberProperty(interaction, 'amount') ?? 1
-    this.addInventoryItem(itemType ?? undefined, amount, readStringProperty(interaction, 'itemId'))
+    addInventoryItem(this.playerState, inventoryScopeId(this.map), itemType ?? undefined, amount, readStringProperty(interaction, 'itemId'))
 
     this.collectedObjectIdsForMap(this.map.id).add(target.id)
     this.map.objects = (this.map.objects ?? []).filter((object) => object.id !== target.id)
@@ -588,7 +589,7 @@ export class GameEngine {
       const itemType = typeof interaction.itemType === 'string' ? interaction.itemType : ''
       const amount = typeof interaction.amount === 'number' ? interaction.amount : 1
       const consume = interaction.consume !== false
-      if (!this.useInventoryItem(itemType, amount, consume, readStringProperty(interaction, 'itemId'))) return
+      if (!tryUseInventoryItem(this.playerState, inventoryScopeId(this.map), itemType, amount, consume, readStringProperty(interaction, 'itemId'))) return
       this.fireTrigger(readStringProperty(interaction, 'triggerId') ?? readStringProperty(event.properties, 'firesTriggerId'))
       return
     }
@@ -610,60 +611,6 @@ export class GameEngine {
         this.executeResponse(obj)
       }
     }
-  }
-
-  private addInventoryItem(itemType: string | undefined, amount: number, itemId: string | null = null): void {
-    const normalizedType = normalizeItemType(itemType)
-    const normalizedAmount = Math.max(1, amount || 1)
-    if (normalizedType === 'rupee') {
-      this.playerState.addRupees(normalizedAmount)
-    } else if (normalizedType === 'heart') {
-      this.playerState.heal(normalizedAmount)
-    } else if (normalizedType === 'heart_container') {
-      this.playerState.health.maxHalfHearts += normalizedAmount * 2
-      this.playerState.heal(normalizedAmount * 2)
-    } else if (normalizedType === 'small_key') {
-      const scopeId = this.inventoryScopeId()
-      for (let index = 0; index < normalizedAmount; index += 1) this.playerState.addSmallKey(scopeId)
-    } else if (normalizedType === 'boss_key') {
-      this.playerState.inventory.bossKeys[this.inventoryScopeId()] = true
-    } else if (normalizedType === 'equipment') {
-      this.playerState.inventory.equipment[0] = itemId || 'equipment'
-    }
-  }
-
-  private useInventoryItem(itemType: string, amount: number, consume: boolean, itemId: string | null = null): boolean {
-    const normalizedType = normalizeItemType(itemType)
-    const normalizedAmount = Math.max(1, amount || 1)
-    if (normalizedType === 'rupee') {
-      if (this.playerState.inventory.rupees < normalizedAmount) return false
-      if (consume) this.playerState.inventory.rupees -= normalizedAmount
-      return true
-    }
-
-    if (normalizedType === 'small_key') {
-      const scopeId = this.inventoryScopeId()
-      const count = this.playerState.inventory.smallKeys[scopeId] ?? 0
-      if (count < normalizedAmount) return false
-      if (consume) {
-        for (let index = 0; index < normalizedAmount; index += 1) this.playerState.useSmallKey(scopeId)
-      }
-      return true
-    }
-
-    if (normalizedType === 'boss_key') {
-      return Boolean(this.playerState.inventory.bossKeys[this.inventoryScopeId()])
-    }
-
-    if (normalizedType === 'equipment') {
-      return this.playerState.inventory.equipment.some((slot) => slot === (itemId || 'equipment'))
-    }
-
-    return true
-  }
-
-  private inventoryScopeId(): number {
-    return this.map.mapGroupId ?? -this.map.id
   }
 
   private executeResponse(obj: MapObject): void {
@@ -971,17 +918,4 @@ function readStringProperty(properties: unknown, key: string): string | null {
 function readNumberProperty(properties: unknown, key: string): number | null {
   const value = (properties as Record<string, unknown> | null)?.[key]
   return typeof value === 'number' ? value : null
-}
-
-function normalizeItemType(itemType: string | undefined | null): string {
-  const normalized = String(itemType ?? '')
-    .trim()
-    .toLowerCase()
-    .replace(/[\s-]+/g, '_')
-
-  if (normalized === 'key' || normalized === 'smallkey' || normalized === 'dungeon_key') return 'small_key'
-  if (normalized === 'bosskey') return 'boss_key'
-  if (normalized === 'rubie' || normalized === 'rupees') return 'rupee'
-  if (normalized === 'heart_piece' || normalized === 'heartpiece') return 'heart'
-  return normalized
 }
