@@ -16,6 +16,7 @@ import {
   updateGroupMeta,
   updateGroupTileType,
 } from '../groupEdits'
+import { mapExistingGroupToDraft } from '../tilesetImportUtils'
 import type { GroupDraft } from '../types'
 
 /** A group whose rows contain tile ids; 0 is an empty cell. */
@@ -162,8 +163,18 @@ describe('updateGroupDimension', () => {
     expect(layout(updateGroupDimension([group('a', [[1, 0, 2]]), other], 'a', 'width', 2)[0])).toEqual({ size: '2x1', tiles: ['1@0,0', '2@1,0'] })
   })
 
-  it('TESS-141: loses tiles outside when there is no free cell', () => {
-    expect(layout(updateGroupDimension([group('a', [[1, 2, 3]])], 'a', 'width', 2)[0])).toEqual({ size: '2x1', tiles: ['1@0,0', '2@1,0'] })
+  it.each([
+    ['width', [[1, 2]]],
+    ['height', [[1], [2]]],
+    ['width', [[1, 0, 2], [0, 3, 0]]],
+  ] as const)('keeps every tile after shrinking %s and reloading %j', (axis, rows) => {
+    const original = group('a', rows.map((row) => [...row]))
+    const resized = updateGroupDimension([original], 'a', axis, 1)
+    const [saved] = groupDraftsToServerGroups(resized, tileset(), [])
+    const loaded = mapExistingGroupToDraft(saved)
+    expect(loaded.tileRefs.map((ref) => ref.tileId).sort()).toEqual(original.tileRefs.map((ref) => ref.tileId))
+    expect(loaded.metadata).toMatchObject({ width: 1, height: original.tileRefs.length })
+    expect(loaded.tileRefs.map(({ x, y }) => [x, y])).toEqual(original.tileRefs.map((_, y) => [0, y]))
   })
 })
 

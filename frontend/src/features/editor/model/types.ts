@@ -190,6 +190,7 @@ export type TileGroup = {
   type: AssetType | TileType | 'object' | string
   category?: TileGroupCategory
   tileRefs?: TileRef[]
+  tileRefSlots?: string[]
   tiles?: string[]
   solid?: boolean
   system?: boolean

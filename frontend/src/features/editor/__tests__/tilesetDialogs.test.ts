@@ -172,7 +172,7 @@ describe('editing a tileset', () => {
     expect(dialog.layout()).toEqual(['0,0 | 1,0'])
   })
 
-  it('TESS-140: saves a new group, but does not show it because it is empty', async () => {
+  it('shows and saves a new empty group across edits', async () => {
     const { dialog, savedGroups, savedGroup, api } = await openEdit()
     await dialog.click('Add group')
     expect(savedGroups()).toEqual([
@@ -181,13 +181,12 @@ describe('editing a tileset', () => {
       'Objects object 1x1: 3,0>0,0',
       'Group 3 floor 1x1:',
     ])
-    expect(dialog.hasText('Group 3')).toBe(false)
-    expect(dialog.value('Name')).toBe('Ground')
+    expect(dialog.hasText('Group 3')).toBe(true)
+    expect(dialog.value('Name')).toBe('Group 3')
 
-    // The next change of any group deletes it.
     const id = api.requests<Array<{ id: string }>>(PUT_GROUPS)[0][3].id
     await dialog.type('Rows', '2')
-    expect(() => savedGroup(id)).toThrow()
+    expect(savedGroup(id)).toMatchObject({ name: 'Group 3', metadata: { height: 2 }, tileRefs: [] })
   })
 
   it('deletes a group and selects the first one', async () => {
@@ -212,7 +211,7 @@ describe('editing a tileset', () => {
     await dialog.dragTile([0, 0], [2, 0])
     expect(savedGroups()).toEqual(['Ground floor 3x1: 0,0>2,0 1,0>1,0'])
     await dialog.dragTile([2, 0], [1, 0])
-    expect(savedGroups()).toEqual(['Ground floor 3x1: 0,0>1,0 1,0>2,0'])
+    expect(savedGroups()).toEqual(['Ground floor 3x1: 0,0>1,0 1,0>2,0', 'Objects object 1x1:'])
   })
 
   it('removes a tile from the group, but not from the tileset', async () => {
