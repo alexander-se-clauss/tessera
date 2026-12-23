@@ -1,0 +1,71 @@
+import { expect, it } from 'vitest'
+import { PlayerState } from '../PlayerState'
+import { addInventoryItem, inventoryScopeId, tryUseInventoryItem } from '../inventory'
+
+function inventory(mapGroupId: number | null = 7) {
+  const state = new PlayerState()
+  const scope = inventoryScopeId({ id: 12, mapGroupId })
+  return {
+    state,
+    add: addInventoryItem.bind(null, state, scope),
+    use: tryUseInventoryItem.bind(null, state, scope),
+  }
+}
+
+it('normalizes currency, enforces its cap and only consumes affordable amounts', () => {
+  const { state, add, use } = inventory()
+  add(' Rubie ', 9998)
+  add('RUPEES', 10)
+  expect(state.inventory.rupees).toBe(9999)
+  expect(use('rupee', 10000, true)).toBe(false)
+  expect(use('rubie', 2, false)).toBe(true)
+  expect(state.inventory.rupees).toBe(9999)
+  expect(use('rupees', 2, true)).toBe(true)
+  expect(state.inventory.rupees).toBe(9997)
+})
+
+it('heals in half hearts, caps healing and expands capacity with containers', () => {
+  const { state, add } = inventory()
+  state.takeDamage(4)
+  add('heartpiece', -1)
+  expect(state.health.currentHalfHearts).toBe(3)
+  add('Heart-Piece', 8)
+  expect(state.health.currentHalfHearts).toBe(6)
+  state.takeDamage(2)
+  add('heart container', 2)
+  expect(state.health).toEqual({ currentHalfHearts: 8, maxHalfHearts: 10 })
+})
+
+it.each<[number | null, number]>([[7, 7], [0, 0], [null, -12]])('scopes keys for group %s', (group, scope) => {
+  const { state, add, use } = inventory(group)
+  add('dungeon key', 2)
+  add('SmallKey', 0)
+  expect(use('key', 4, true)).toBe(false)
+  expect(use('small-key', 3, false)).toBe(true)
+  expect(state.inventory.smallKeys).toEqual({ [scope]: 3 })
+  expect(use('key', 2, true)).toBe(true)
+  expect(state.inventory.smallKeys).toEqual({ [scope]: 1 })
+  expect(use('bosskey', 1, false)).toBe(false)
+  add('Boss Key', 1)
+  expect(use('bosskey', 9, true)).toBe(true)
+  expect(state.inventory.bossKeys).toEqual({ [scope]: true })
+})
+
+it('overwrites only slot zero and checks either slot without consuming equipment', () => {
+  const { state, add, use } = inventory()
+  state.inventory.equipment[1] = 'bow'
+  add('equipment', 1)
+  expect(use('equipment', 1, true)).toBe(true)
+  add('equipment', 1, 'axe')
+  expect(use('equipment', 1, false)).toBe(false)
+  expect(use('equipment', 1, true, 'bow')).toBe(true)
+  expect(state.inventory.equipment).toEqual(['axe', 'bow'])
+})
+
+it('accepts unsupported requirements and ignores unknown pickups', () => {
+  const { state, add, use } = inventory()
+  add(undefined, 1)
+  add('mystery', 2)
+  expect(use('mystery', 3, true)).toBe(true)
+  expect(state).toEqual(new PlayerState())
+})
