@@ -56,7 +56,8 @@ describe('project tree', () => {
     expect(editor.tree().slice(-2)).toEqual(['Village', 'Forest'])
     await editor.clickTree('Forest')
     await editor.wait(100)
-    await editor.click([0, 0])
+    await editor.selectTile(1)
+    await editor.click([2, 0])
     await editor.wait(1000)
 
     expect(editor.tree().slice(-2)).toEqual(['Forest', 'Village'])

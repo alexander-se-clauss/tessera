@@ -85,7 +85,8 @@ export function MapCell({
   return (
     <Box
       onMouseDown={(event) => {
-        if (event.button !== 0) return
+        // On macOS, Ctrl+click opens the context menu.
+        if (event.button !== 0 || event.ctrlKey) return
         onCellMouseDown(x, y)
       }}
       onMouseEnter={() => onCellHover(x, y)}

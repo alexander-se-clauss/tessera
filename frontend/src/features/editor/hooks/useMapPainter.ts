@@ -28,7 +28,7 @@ import {
   placeObject,
 } from '../model/mapEdits'
 import { createSaveQueue } from '../model/saveQueue'
-import { findEventAt, findObjectAtCell, getLayerByType, normalizeSelectedArea, objectTypeForTile, updateLayerTiles } from '../model/utils'
+import { findEventAt, findObjectAtCell, getLayerByType, normalizeSelectedArea, objectTypeForTile } from '../model/utils'
 import {
   useCreateEventMutation,
   useCreateObjectTypeMutation,
@@ -354,16 +354,8 @@ export function useMapPainter({
 
     dispatch(setSelectedCell({ x, y }))
     const paintLayerType = layerTypeForTab(activeTab)
-    const layer = getLayerByType(draftMap, paintLayerType)
-    if (!layer) return
-
-    if (selectedTileIndex === null) {
-      setDraftMap(eraseTiles(draftMap, paintLayerType, cellArea(x, y)))
-    } else if (activeTilesetId) {
-      setDraftMap(paintTiles(draftMap, paintLayerType, cellArea(x, y), { tilesetId: activeTilesetId, tileIndex: selectedTileIndex }))
-    } else {
-      setDraftMap(updateLayerTiles(draftMap, paintLayerType, layer.tiles))
-    }
+    if (!getLayerByType(draftMap, paintLayerType) || selectedTileIndex === null || !activeTilesetId) return
+    setDraftMap(paintTiles(draftMap, paintLayerType, cellArea(x, y), { tilesetId: activeTilesetId, tileIndex: selectedTileIndex }))
   }
 
   const handlePaintSelectedArea = (tileIndex: number) => {
