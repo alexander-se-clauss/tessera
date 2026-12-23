@@ -1,9 +1,6 @@
 import type { AssignMapToGroupRequest, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, ProjectRequest, TileGroup, Tileset, TilesetGroupRequest, TilesetRequest } from '../../model/types'
 import { makeComposedTileset, makeMap, makeTileset, type EditorData } from './fixtures'
 
-/** The backend answers conflicts with 409, but the client receives 401 (TESS-31). */
-const CONFLICT_STATUS = 401
-
 export const TEST_TOKEN = 'test-token'
 export const TEST_USER = { id: 1, username: 'tester', role: 'USER', createdAt: '2026-01-01T00:00:00.000Z' }
 
@@ -183,7 +180,7 @@ export function createMockApi(data: EditorData) {
       case 'GET projects/:id/map-groups': return { status: 200, body: data.mapGroups }
       case 'POST projects/:id/map-groups': {
         const request = body as MapGroupRequest
-        if (request.isOverworld && data.mapGroups.some((group) => group.isOverworld)) return { status: CONFLICT_STATUS }
+        if (request.isOverworld && data.mapGroups.some((group) => group.isOverworld)) return { status: 409 }
         const now = nextTimestamp()
         return created(data.mapGroups, { minCols: 4, minRows: 4, ...request, id: nextId++, projectId: id, createdAt: now, updatedAt: now })
       }
@@ -209,7 +206,7 @@ export function createMockApi(data: EditorData) {
         const occupied = request.gridCol != null && data.maps.some((map) => (
           map.id !== id && map.mapGroupId === request.mapGroupId && map.gridCol === request.gridCol && map.gridRow === request.gridRow
         ))
-        if (occupied) return { status: CONFLICT_STATUS }
+        if (occupied) return { status: 409 }
         return found(data.maps.find((map) => map.id === id), (map) => update<GameMap>(map, request))
       }
       case 'DELETE maps/:id': return remove(data.maps, id)
