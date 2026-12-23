@@ -60,6 +60,8 @@ export function TileCollisionEditor({
   const animation = useAnimationFrames({ activeOverride, activeGroup, allTiles, selectedTile, selectedTileId, onUpdateTileOverride })
   const [activeEditorTab, setActiveEditorTab] = useState<'pixels' | 'collision' | 'animation' | 'states'>('pixels')
   const [pixelEditMode, setPixelEditMode] = useState<PixelEditMode>('delete')
+  // The chosen tab stays when the tile changes, but only object groups have states.
+  const visibleTab = activeEditorTab === 'states' && !isObjectsGroup ? 'pixels' : activeEditorTab
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, width: '100%', minWidth: 0, overflowX: 'hidden' }}>
@@ -71,7 +73,7 @@ export function TileCollisionEditor({
       ) : (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, width: '100%', minWidth: 0, overflowX: 'hidden' }}>
           <Tabs
-            value={activeEditorTab}
+            value={visibleTab}
             onChange={(_, value) => setActiveEditorTab(value as 'pixels' | 'collision' | 'animation' | 'states')}
             variant="fullWidth"
             sx={{
@@ -108,7 +110,7 @@ export function TileCollisionEditor({
             {isObjectsGroup && <Tab value="states" label="States" />}
           </Tabs>
 
-          {activeEditorTab === 'collision' ? (
+          {visibleTab === 'collision' ? (
             <CollisionTab
               selectedTile={selectedTile}
               selectedTileId={selectedTileId}
@@ -124,7 +126,7 @@ export function TileCollisionEditor({
             />
           ) : null}
 
-          {activeEditorTab === 'animation' ? (
+          {visibleTab === 'animation' ? (
             <AnimationTab
               allTiles={allTiles}
               selectedTileId={selectedTileId}
@@ -140,7 +142,7 @@ export function TileCollisionEditor({
             />
           ) : null}
 
-          {activeEditorTab === 'states' && isObjectsGroup ? (
+          {visibleTab === 'states' ? (
             <StatesTabContent
               activeGroup={activeGroup}
               selectedTile={selectedTile}
@@ -156,7 +158,7 @@ export function TileCollisionEditor({
             />
           ) : null}
 
-          {activeEditorTab === 'pixels' ? (
+          {visibleTab === 'pixels' ? (
             <PixelsTab
               selectedTile={selectedTile}
               selectedTileId={selectedTileId}
