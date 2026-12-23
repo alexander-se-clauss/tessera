@@ -1,0 +1,47 @@
+package tessera.tile.backend.editor;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+final class ComposedTilesetSlots {
+    private ComposedTilesetSlots() {}
+
+    static List<int[]> reserveSlots(Map<String, Object> tileMap, int columns, int count) {
+        List<int[]> slots = new ArrayList<>();
+        int index = 0;
+        while (slots.size() < count) {
+            int col = index % columns;
+            int row = index / columns;
+            String key = col + "," + row;
+            if (!tileMap.containsKey(key) && slots.stream().noneMatch(slot -> slot[0] == col && slot[1] == row)) {
+                slots.add(new int[] { col, row });
+            }
+            index += 1;
+        }
+        return slots;
+    }
+
+    static List<int[]> animationFrameSlots(Map<String, Object> metadata, int baseCol, int baseRow, int columns) {
+        Object rawFrameSlots = metadata.get("frameSlots");
+        if (rawFrameSlots instanceof List<?> rawSlots && !rawSlots.isEmpty()) {
+            List<int[]> slots = new ArrayList<>();
+            for (Object rawSlot : rawSlots) {
+                if (!(rawSlot instanceof Map<?, ?> slotMap)) continue;
+                Object rawCol = slotMap.get("col");
+                Object rawRow = slotMap.get("row");
+                if (rawCol instanceof Number colNumber && rawRow instanceof Number rowNumber) {
+                    slots.add(new int[] { colNumber.intValue(), rowNumber.intValue() });
+                }
+            }
+            if (!slots.isEmpty()) return slots;
+        }
+
+        int frameCount = metadata.get("frameCount") instanceof Number number ? Math.max(1, number.intValue()) : 1;
+        List<int[]> slots = new ArrayList<>();
+        for (int frame = 0; frame < frameCount && baseCol + frame < columns; frame += 1) {
+            slots.add(new int[] { baseCol + frame, baseRow });
+        }
+        return slots;
+    }
+}
