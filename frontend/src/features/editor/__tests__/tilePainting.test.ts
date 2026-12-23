@@ -48,11 +48,14 @@ describe('Background tab', () => {
     expect((await savedTiles(app)).background).toEqual(['0,0:10/0', '0,1:10/1', '1,0:10/0', '3,1:10/1'])
   })
 
-  it('TESS-58: erases with the brush when no tile is selected', async () => {
+  it('TESS-58: only selects the cell with the brush when no tile is selected', async () => {
     const app = await renderEditor()
     await app.editor.click([0, 0])
+    expect(app.editor.property('Layer')).toBe('Background')
+    await app.editor.drag([0, 0], [1, 0])
 
-    expect((await savedTiles(app)).background).toEqual(['1,0:10/0'])
+    expect((await savedTiles(app)).background).toEqual(VILLAGE_TILES)
+    expect(app.api.calls).toEqual([])
   })
 
   it.each(['Select', 'Brush', 'Eraser', 'Rect'] as const)('TESS-70: only opens the menu on Ctrl+click with the %s tool', async (tool) => {
@@ -132,12 +135,12 @@ describe('Collision tab', () => {
     expect(await savedTiles(app)).toEqual({ background: VILLAGE_TILES, collision: VILLAGE_COLLISION })
   })
 
-  it('TESS-59: clears a solid cell with the brush', async () => {
+  it('TESS-58: does not clear a solid cell with the brush', async () => {
     const app = await renderEditor()
     await app.editor.selectTab('Collision')
     await app.editor.click([4, 3])
 
-    expect(await savedTiles(app)).toEqual({ background: VILLAGE_TILES, collision: [] })
+    expect(await savedTiles(app)).toEqual({ background: VILLAGE_TILES, collision: VILLAGE_COLLISION })
   })
 
   it('clears a solid cell with the eraser', async () => {
