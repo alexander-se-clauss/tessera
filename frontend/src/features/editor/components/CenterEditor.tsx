@@ -39,7 +39,6 @@ type CenterEditorProps = {
   onSelectTile: (tileIndex: number | null) => void
   onSelectObjectType: (objectTypeId: string | null) => void
   onSelectEventType: (eventType: EventType | null) => void
-  onCellClick: (x: number, y: number) => void
   onCellMouseDown: (x: number, y: number) => void
   onCellHover: (x: number, y: number) => void
   onCellMouseUp: (x: number, y: number) => void
@@ -170,7 +169,6 @@ export function CenterEditor(props: CenterEditorProps) {
           objectTypes={props.objectTypes}
           spawnPoint={props.spawnPoint}
           temporaryEntryPoint={props.temporaryEntryPoint}
-          onCellClick={props.onCellClick}
           onCellMouseDown={props.onCellMouseDown}
           onCellHover={props.onCellHover}
           onCellMouseUp={props.onCellMouseUp}

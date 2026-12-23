@@ -51,7 +51,6 @@ type EditorBodyProps = {
   onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>, objectTypeId?: string | null) => Promise<void>
   onDeleteEvent: (event: MapEvent) => Promise<void>
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
-  onCellClick: (x: number, y: number) => void
   onCellMouseDown: (x: number, y: number) => void
   onCellHover: (x: number, y: number) => void
   onCellMouseUp: (x: number, y: number) => void
@@ -97,7 +96,6 @@ export function EditorBody(props: EditorBodyProps) {
     onSelectDrawMode,
     onSelectTile,
     onSelectObjectType,
-    onCellClick,
     onCellMouseDown,
     onCellHover,
     onCellMouseUp,
@@ -203,7 +201,6 @@ export function EditorBody(props: EditorBodyProps) {
             onSelectEventType={props.onSelectEventType}
             spawnPoint={spawnPoint}
             temporaryEntryPoint={temporaryEntryPoint}
-            onCellClick={onCellClick}
             onCellMouseDown={onCellMouseDown}
             onCellHover={onCellHover}
             onCellMouseUp={onCellMouseUp}

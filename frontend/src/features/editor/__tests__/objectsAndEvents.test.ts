@@ -59,10 +59,21 @@ describe('Objects tab', () => {
     expect(objects.some((object) => object.id === 'crate-1')).toBe(false)
   })
 
-  it('TESS-61: creates two object types when the first one is not created before the click ends', async () => {
+  it('TESS-48: keeps the placed object when the click ends', async () => {
+    const app = await openTab('Objects')
+    await app.editor.selectTile(CRATE_TILE)
+    await app.editor.press([1, 2])
+    const placed = app.store.getState().editor.selectedObjectId
+    await app.editor.release()
+
+    expect(placed).toEqual(expect.any(String))
+    expect((await savedMap(app)).objects.at(-1)?.id).toBe(placed)
+  })
+
+  it('TESS-61: creates two object types when the first one is not created before the next cell is entered', async () => {
     const app = await openTab('Objects', { api: (api) => api.when('POST /api/projects/1/object-types', { delay: 100 }) })
     await app.editor.selectTile(TILE_WITHOUT_OBJECT_TYPE)
-    await app.editor.click([1, 2])
+    await app.editor.drag([1, 2], [2, 2])
     await app.editor.wait(100)
     const { objects } = await savedMap(app)
 
@@ -75,7 +86,7 @@ describe('Objects tab', () => {
       config: { visual: { tileIndex: 2, spanX: 1, spanY: 1 }, defaultSolid: false },
     }
     expect(app.api.requests('POST /api/projects/1/object-types')).toEqual([objectType, objectType])
-    expect(objects.filter((object) => object.x === 1 && object.y === 2)).toHaveLength(1)
+    expect(objects.filter((object) => object.y === 2)).toHaveLength(2)
   })
 
   it('TESS-52: does not place the object on another map when the map is switched before its type is created', async () => {
@@ -125,6 +136,23 @@ describe('Objects tab', () => {
     expect(describeObjects((await savedMap(app)).objects)).toEqual(['0,3:101'])
   })
 
+  it.each([
+    ['a click', [[2, 0]]],
+    ['a rectangle', [[1, 0], [3, 0]]],
+  ] as const)('erases a tile of the object layer with %s of the eraser', async (_name, [first, ...others]) => {
+    const app = await openTab('Objects', {
+      data: (data) => {
+        data.maps[0].layers.find((layer) => layer.type === 'object')!.tiles = [{ x: 2, y: 0, tilesetId: PROPS_ID, tileIndex: CRATE_TILE }]
+      },
+    })
+    await app.editor.selectTool('Eraser')
+    await app.editor.drag(first, ...others)
+
+    const map = await savedMap(app)
+    expect(tilesOf(map, 'object')).toEqual([])
+    expect(describeObjects(map.objects)).toEqual(VILLAGE_OBJECTS)
+  })
+
   it('erases all objects that overlap the erased rectangle', async () => {
     const app = await openTab('Objects')
     await app.editor.selectTool('Eraser')
@@ -155,15 +183,15 @@ describe('Objects tab', () => {
 })
 
 describe('Events tab', () => {
-  it('TESS-48: places two events with one click of the brush', async () => {
+  it('TESS-48: places one event with one click of the brush', async () => {
     const app = await openTab('Events')
     await app.editor.clickText('NPC')
     await app.editor.click([1, 1])
     await app.editor.wait(100)
 
     const event = { name: 'npc', x: 1, y: 1, type: 'npc', iconTile: null, properties: {} }
-    expect(app.api.requests('POST /api/maps/1/events')).toEqual([event, event])
-    expect(app.api.data.events).toHaveLength(3)
+    expect(app.api.requests('POST /api/maps/1/events')).toEqual([event])
+    expect(app.api.data.events).toHaveLength(2)
   })
 
   it.each([
@@ -195,14 +223,14 @@ describe('Events tab', () => {
     expect(app.api.calls).toEqual([])
   })
 
-  it('TESS-48: deletes an event twice with one click of the eraser', async () => {
+  it('TESS-48: deletes an event once with one click of the eraser', async () => {
     const app = await openTab('Events')
     await app.editor.selectTool('Eraser')
     await app.editor.click([2, 2])
     await app.editor.wait(100)
 
     expect(app.api.data.events).toEqual([])
-    expect(app.api.requests('DELETE /api/events/500')).toHaveLength(2)
+    expect(app.api.requests('DELETE /api/events/500')).toHaveLength(1)
   })
 
   it('deletes all events in the erased rectangle', async () => {
