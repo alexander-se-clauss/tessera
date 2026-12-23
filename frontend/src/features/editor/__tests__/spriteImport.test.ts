@@ -48,9 +48,12 @@ describe('importing a sprite', () => {
     const { api, editor, dialog } = await openImport()
     expect(dialog.fieldValue('Project')).toBe('Adventure')
     expect(dialog.isEnabled('Next')).toBe(false)
+    expect(dialog.blocker()).toBe('Enter a sprite name.')
     await editor.typeInto('Sprite name', 'Knight')
     expect(dialog.isEnabled('Next')).toBe(false)
+    expect(dialog.blocker()).toBe('Choose a PNG.')
     await dialog.chooseFile(SHEET)
+    expect(dialog.blocker()).toBeNull()
     expect(editor.hasText('sheet.png')).toBe(true)
     expect(editor.hasText('Sheet: 64×32px')).toBe(true)
     expect(editor.hasText('Cells: 4×2 = 8')).toBe(true)
@@ -511,12 +514,32 @@ describe('states', () => {
   })
 
   it.each([
-    ['two states with the same name', [IDLE, WALK, { ...WALK, id: 'copy' }]],
-    ['a state without frames', [IDLE, { ...WALK, frames: [] }]],
-    ['no state named "idle"', [WALK]],
-  ])('cannot continue with %s', async (_name, states) => {
+    ['is active', 'walk_up'],
+    ['is not active', 'idle'],
+  ])('says that a state has no frames when it %s', async (_name, active) => {
+    const { editor, dialog } = await openEdit([IDLE, makeState('walk_up', [])])
+    await dialog.selectState(active)
+    expect(dialog.stateMessage('walk_up')).toBe('No frames')
+    expect(dialog.stateMessage('idle')).toBeNull()
+    expect(dialog.blocker()).toBe('walk_up: No frames')
+
+    await dialog.selectState('walk_up')
+    await dialog.clickSheet([0, 0])
+    expect(dialog.stateMessage('walk_up')).toBeNull()
+    expect(dialog.blocker()).toBeNull()
+    await editor.clickButton('Next')
+    expect(dialog.blocker()).toBeNull()
+  })
+
+  it.each([
+    ['two states with the same name', [IDLE, WALK, { ...WALK, id: 'copy' }], 'walk_down: Duplicate name'],
+    ['a state without frames', [IDLE, { ...WALK, frames: [] }], 'walk_down: No frames'],
+    ['an idle state without frames', [{ ...IDLE, frames: [] }, WALK], 'idle: No frames'],
+    ['no state named "idle"', [WALK], 'A state named "idle" is required.'],
+  ])('cannot continue with %s', async (_name, states, reason) => {
     const { dialog } = await openEdit(states)
     expect(dialog.isEnabled('Next')).toBe(false)
+    expect(dialog.blocker()).toBe(reason)
   })
 
   it('activates the first state when the active one is deleted', async () => {

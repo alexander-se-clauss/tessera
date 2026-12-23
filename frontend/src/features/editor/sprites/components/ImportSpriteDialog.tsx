@@ -2,6 +2,7 @@ import {
   Alert,
   Box,
   Button,
+  Typography,
 } from '@mui/material'
 import { AppDialog } from '../../components/AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } from '../../components/dialogButtonStyles'
@@ -9,7 +10,7 @@ import { useEffect, useMemo, useReducer, useState } from 'react'
 import type { Tileset } from '../../model/types'
 import { requestErrorMessage } from '../../model/requestErrorMessage'
 import { readSpriteDraft } from '../utils/spriteDefinition'
-import { draftContent, initialDraft, spriteDraftReducer, spriteGrid, spriteRequest, uploadProblems, validateStates, canUpload } from '../model/spriteDraft'
+import { draftContent, initialDraft, spriteDraftReducer, spriteGrid, spriteRequest, uploadBlocker, uploadProblems, validateStates } from '../model/spriteDraft'
 import { dataUrlLength, fileToDataUrl, useSpriteImage } from '../hooks/useSpriteImage'
 import { DiscardChangesDialog } from './DiscardChangesDialog'
 import { StepIndicator } from './StepIndicator'
@@ -81,14 +82,17 @@ export function ImportSpriteDialog({
   }
 
   const problems = uploadProblems(draft, imageSize, file ? dataUrlLength(file) : imageUrl.length)
-  const canAdvanceStep1 = canUpload(draft, !!file || isEditing) && Object.keys(problems).length === 0
-  const { validationErrors, canAdvanceStep2 } = useMemo(
+  const uploadStepBlocker = uploadBlocker(draft, !!file || isEditing, problems)
+  const { validationErrors, blocker: statesStepBlocker } = useMemo(
     () => validateStates(states, { baseFrameWidth, baseFrameHeight }, imageSize),
     [states, baseFrameWidth, baseFrameHeight, imageSize],
   )
 
+  // "Loading…" on the button explains itself.
+  const blocker = step === 0 && !isLoading ? uploadStepBlocker : step === 1 ? statesStepBlocker : null
+
   const handleAdvanceFromStep1 = () => {
-    if (!canAdvanceStep1 || !imageUrl) return
+    if (uploadStepBlocker || !imageUrl) return
     setError(null)
     setStep(1)
   }
@@ -131,16 +135,19 @@ export function ImportSpriteDialog({
         <>
           <Button onClick={handleClose} disabled={isSaving} sx={dialogCancelButtonSx}>Cancel</Button>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+            {blocker && (
+              <Typography role="status" sx={{ fontSize: 12, mr: 0.75, color: 'rgba(220,230,245,0.72)' }}>{blocker}</Typography>
+            )}
             {step > 0 && (
               <Button onClick={() => setStep((s) => s - 1)} disabled={isSaving} sx={dialogSecondaryButtonSx}>Back</Button>
             )}
             {step === 0 && (
-              <Button onClick={handleAdvanceFromStep1} disabled={!canAdvanceStep1 || isLoading} sx={dialogPrimaryButtonSx}>
+              <Button onClick={handleAdvanceFromStep1} disabled={uploadStepBlocker !== null || isLoading} sx={dialogPrimaryButtonSx}>
                 {isLoading ? 'Loading…' : 'Next'}
               </Button>
             )}
             {step === 1 && (
-              <Button onClick={() => { dispatch({ type: 'snapshot' }); setStep(2) }} disabled={!canAdvanceStep2} sx={dialogPrimaryButtonSx}>
+              <Button onClick={() => { dispatch({ type: 'snapshot' }); setStep(2) }} disabled={statesStepBlocker !== null} sx={dialogPrimaryButtonSx}>
                 Next
               </Button>
             )}
