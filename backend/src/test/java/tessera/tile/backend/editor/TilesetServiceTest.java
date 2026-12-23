@@ -208,14 +208,56 @@ class TilesetServiceTest {
         assertThat(pixels(outside.imageUrl()).getRGB(0, 0)).isZero();
     }
 
-    @Test // TESS-136
-    void removalLeavesSecondFrame() {
+    /** Red at 0,0, an animation in the slots 1,0 and 3,0, and blue at 2,0. */
+    private void createWithSplitAnimation() {
         create();
-        service.addTiles(1L, "owner", png, List.of(animation()));
+        service.addTiles(1L, "owner", png, List.of(red, red, region(1)));
+        service.removeTile(1L, 1, 0, "owner");
+        service.assignTileToTilesetGroup(1L, "objects", "owner", png, animation());
+    }
+
+    @Test
+    void removalFreesAllFramesForReuse() {
+        createWithSplitAnimation();
+        service.updateTilesetGroups(1L, "owner", List.of(Map.of("id", "objects", "tiles", List.of("0,0", "1,0", "3,0"))));
+
+        var sheet = service.removeTileFromTilesetGroup(1L, "objects", 1, 0, "owner");
+        assertThat(sheet.tileMap()).containsOnlyKeys("0,0", "2,0");
+        assertThat(sheet.groups().getFirst()).containsEntry("tiles", List.of("0,0"));
+        assertThat(row(sheet)).containsExactly(RED, 0, BLUE, 0);
+
+        var added = service.addTiles(1L, "owner", png, List.of(animation())).addedTiles().getFirst();
+        assertThat(added.frameSlots()).containsExactly(Map.of("col", 1, "row", 0), Map.of("col", 3, "row", 0));
+        assertThat(row(service.getTileset(1L, "owner"))).containsExactly(RED, RED, BLUE, BLUE);
+    }
+
+    @Test
+    void removalKeepsATileThatReusedAFrameSlot() {
+        createWithSplitAnimation();
+        service.removeTile(1L, 3, 0, "owner");
+        service.addTiles(1L, "owner", png, List.of(red));
+
+        var sheet = service.removeTile(1L, 1, 0, "owner");
+        assertThat(sheet.tileMap()).containsOnlyKeys("0,0", "2,0", "3,0");
+        assertThat(row(sheet)).containsExactly(RED, 0, BLUE, RED);
+    }
+
+    @Test
+    void removalFreesLegacyContiguousFrames() {
+        create();
+        service.addTiles(1L, "owner", png, List.of(red, red, red, region(1)));
+        access.requireOwnedTileset(1L, "owner").setTileMap(Map.of(
+                "0,0", Map.of("animated", true, "frameCount", 3), "1,0", Map.of(), "2,0", Map.of(), "3,0", Map.of()));
+
         var sheet = service.removeTile(1L, 0, 0, "owner");
-        assertThat(sheet.tileMap()).containsOnlyKeys("1,0");
-        assertThat(pixels(sheet.imageUrl()).getRGB(0, 0)).isZero();
-        assertThat(pixels(sheet.imageUrl()).getRGB(16, 0)).isEqualTo(BLUE);
+        assertThat(sheet.tileMap()).containsOnlyKeys("3,0");
+        assertThat(row(sheet)).containsExactly(0, 0, 0, BLUE);
+    }
+
+    /** One pixel of each of the first four slots. */
+    private List<Integer> row(TilesetResponse sheet) {
+        var image = pixels(sheet.imageUrl());
+        return java.util.stream.IntStream.range(0, 4).map(col -> image.getRGB(col * 16, 0)).boxed().toList();
     }
 
     @Test

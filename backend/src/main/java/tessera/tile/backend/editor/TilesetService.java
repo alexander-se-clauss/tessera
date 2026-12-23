@@ -1,6 +1,7 @@
 package tessera.tile.backend.editor;
 
 import static tessera.tile.backend.editor.ComposedTilesetSlots.animationFrameSlots;
+import static tessera.tile.backend.editor.ComposedTilesetSlots.ownedSlots;
 import static tessera.tile.backend.editor.ComposedTilesetSlots.reserveSlots;
 import static tessera.tile.backend.editor.EditorValidation.normalizeName;
 
@@ -183,13 +184,29 @@ public class TilesetService {
     @Transactional
     public TilesetResponse removeTile(Long tilesetId, int col, int row, String username) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
+        clearTile(tileset, col, row);
+        return toTilesetResponse(tilesetRepository.save(tileset));
+    }
+
+    /** Clears a tile with all its animation frames and returns the freed slots. */
+    private List<String> clearTile(TilesetEntity tileset, int col, int row) {
         BufferedImage composed = tilesetImageStorage.read(tileset.getImageUrl());
-        clearTilePixels(composed, tileset, col, row);
         Map<String, Object> tileMap = new LinkedHashMap<>(tileset.getTileMap());
-        tileMap.remove(col + "," + row);
+        List<String> freed = clearSlots(composed, tileset, tileMap, col, row);
         tileset.setTileMap(tileMap);
         replaceImage(tileset, composed);
-        return toTilesetResponse(tilesetRepository.save(tileset));
+        return freed;
+    }
+
+    private List<String> clearSlots(BufferedImage image, TilesetEntity tileset, Map<String, Object> tileMap, int col, int row) {
+        int columns = Math.max(1, tileset.getComposedWidth() / tileset.getTileWidth());
+        List<String> freed = new ArrayList<>();
+        for (int[] slot : ownedSlots(tileMap, col, row, columns)) {
+            clearTilePixels(image, tileset, slot[0], slot[1]);
+            freed.add(slot[0] + "," + slot[1]);
+        }
+        freed.forEach(tileMap::remove);
+        return freed;
     }
 
     @Transactional
@@ -324,12 +341,11 @@ public class TilesetService {
 
     @Transactional
     public TilesetResponse removeTileFromTilesetGroup(Long tilesetId, String groupId, int col, int row, String username) {
-        TilesetResponse response = removeTile(tilesetId, col, row, username);
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        String slot = col + "," + row;
+        List<String> freed = clearTile(tileset, col, row);
         List<Map<String, Object>> groups = new ArrayList<>(tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups());
         tileset.setEditorGroups(groups.stream().map(group -> groupId.equals(String.valueOf(group.get("id")))
-                ? removeSlotFromGroup(group, slot)
+                ? removeSlotsFromGroup(group, freed)
                 : group).toList());
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
@@ -401,7 +417,7 @@ public class TilesetService {
             replaceImage(sourceTileset, sourceImage);
             List<Map<String, Object>> sourceGroups = new ArrayList<>(sourceTileset.getEditorGroups() == null ? List.of() : sourceTileset.getEditorGroups());
             sourceTileset.setEditorGroups(sourceGroups.stream().map(group -> sourceGroupId.equals(String.valueOf(group.get("id")))
-                    ? removeSlotFromGroup(group, sourceSlot)
+                    ? removeSlotsFromGroup(group, List.of(sourceSlot))
                     : group).toList());
             tilesetRepository.save(sourceTileset);
         }
@@ -415,7 +431,7 @@ public class TilesetService {
         tileset.setEditorGroups(ensureObjectsGroup(groups.stream().map(group -> {
             String groupId = String.valueOf(group.get("id"));
             if (targetGroupId.equals(groupId)) return addSlotToGroup(group, slot);
-            return sourceGroupId.equals(groupId) ? removeSlotFromGroup(group, slot) : group;
+            return sourceGroupId.equals(groupId) ? removeSlotsFromGroup(group, List.of(slot)) : group;
         }).toList()));
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
@@ -563,9 +579,9 @@ public class TilesetService {
         return next;
     }
 
-    private Map<String, Object> removeSlotFromGroup(Map<String, Object> group, String slot) {
+    private Map<String, Object> removeSlotsFromGroup(Map<String, Object> group, List<String> slots) {
         Map<String, Object> next = new LinkedHashMap<>(group);
-        List<String> tiles = ((List<?>) next.getOrDefault("tiles", List.of())).stream().map(String::valueOf).filter(value -> !value.equals(slot)).toList();
+        List<String> tiles = ((List<?>) next.getOrDefault("tiles", List.of())).stream().map(String::valueOf).filter(value -> !slots.contains(value)).toList();
         next.put("tiles", tiles);
         return next;
     }
