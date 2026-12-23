@@ -10,6 +10,7 @@ import { AuthTabStrip } from '../components/AuthTabStrip'
 import { FieldError, FieldInput, FieldLabel, PasswordField } from '../components/PasswordField'
 import { FooterLink } from '../components/AuthFormElements'
 import { submitButtonSx } from '../components/submitButtonStyles'
+import { getAuthErrorMessage } from '../model/getAuthErrorMessage'
 import { setCredentials } from '../model/authSlice'
 import { writeStoredToken } from '../model/authStorage'
 import { useLoginMutation } from '../../../features/auth/api/authApi'
@@ -129,14 +130,4 @@ function LogoRow() {
       </Typography>
     </Box>
   )
-}
-
-function getAuthErrorMessage(error: unknown) {
-  if (typeof error === 'object' && error !== null && 'status' in error) {
-    const status = (error as { status?: unknown }).status
-    if (status === 401) return 'Incorrect username or password.'
-    if (status === 409) return 'That username is already taken.'
-    if (status === 'FETCH_ERROR') return 'Could not reach the server. Please try again.'
-  }
-  return 'Could not reach the server. Please try again.'
 }
