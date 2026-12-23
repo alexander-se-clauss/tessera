@@ -101,6 +101,7 @@ describe('restoring the session', () => {
     await app.open()
     await app.clickButton('Sign in')
 
+    expect(app.api.requests('POST /api/auth/logout')).toHaveLength(1)
     expect(app.text()).toContain('Continue to your projects and tile maps.')
     expect(readStoredToken()).toBeNull()
     expect(app.store.getState().auth).toEqual({ token: null, user: null, status: 'anonymous' })

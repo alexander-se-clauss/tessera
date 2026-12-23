@@ -46,7 +46,7 @@ The preview engine runs entirely in the browser. The backend stores data and com
 ### Request flow
 
 1. `JwtAuthenticationFilter` reads the `Authorization: Bearer` header. For a valid token, it sets the username and role from the token without a database lookup. An invalid token is ignored, so the request continues as anonymous.
-2. `SecurityConfig` allows login, registration, `/assets/**` and `/actuator/health` without a token. Everything else needs authentication. There are no server sessions.
+2. `SecurityConfig` allows login, registration, logout and `/actuator/health` without a token. `/assets/**` has [its own rule](#assets-and-images). Everything else needs authentication. There are no server sessions. The health endpoint includes the database and shows no details.
 3. `EditorController` validates the request body and passes the username to a service.
 4. `ProjectService` handles projects, `MapService` handles maps, and `MapGroupService` handles map groups, including the group of a map. `TilesetService` handles tilesets and tile groups. `MapEventService` handles map events and `ObjectTypeService` handles object types. `AssetImportService` handles the asset import endpoints. Their public methods are transactional.
 5. `EditorMapper` turns entities into the response records in `EditorDtos`.
@@ -147,7 +147,11 @@ Files are stored below `asset.storage.base-path`, by default `backend/data/asset
 | `projects/{projectId}/tilesets/` | Composed tileset images |
 | `imports/{uuid}/` | Source image and extracted tiles of an asset import |
 
-Assets are public: anyone who knows a URL can load the image without a token. Browsers do not cache them because of Spring Security's default `no-store` header.
+Images are private to the owner of the project. `SecurityConfig` asks `AssetAccessService` for every request below `/assets`. Signed-out users get 401, and other accounts 403. Files at other locations are not served.
+
+An `<img>` cannot send the `Authorization` header. Login, registration and `/api/auth/me` therefore also set the token as a cookie (`AssetCookie`). Browsers send it only below `/assets`, and the backend ignores it everywhere else. `/api/auth/logout` removes it. The cookie belongs to the last account that signed in, so a second account in another tab of the same browser cannot load its images.
+
+Browsers do not cache them because of Spring Security's default `no-store` header.
 
 ### Three ways to store images
 
@@ -326,7 +330,6 @@ An action can fire a trigger ID. The engine then looks for objects on the curren
 
 | Area | Gap | Ticket |
 |---|---|---|
-| Backend | `/actuator/health` is allowed but not available | TESS-26 |
 | Data | JSON references can point to deleted entities | |
 | Data | `map_event.object_type_id` is never filled | |
 | Assets | Files are never deleted | |
@@ -340,5 +343,4 @@ An action can fire a trigger ID. The engine then looks for objects on the curren
 **Unclear:**
 
 - Is the asset import API still needed? The UI no longer uses it, and it is the only backend code with tests.
-- Are public asset URLs intended?
 - Migration V3 gave existing tilesets the asset type `environment` in lower case, while the entity expects `ENVIRONMENT`. Tilesets created before V3 may not load. Not tested.

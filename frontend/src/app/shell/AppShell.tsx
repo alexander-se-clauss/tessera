@@ -2,8 +2,8 @@ import { Alert, Box } from '@mui/material'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { useEffect } from 'react'
 import { useAppDispatch, useAppSelector } from '../hooks'
-import { clearSession, selectAuthStatus, selectAuthToken, setCurrentUser, startSessionRestore } from '../../features/auth/model/authSlice'
-import { clearStoredToken } from '../../features/auth/model/authStorage'
+import { selectAuthStatus, selectAuthToken, setCurrentUser, startSessionRestore } from '../../features/auth/model/authSlice'
+import { useLogout } from '../../features/auth/hooks/useLogout'
 import { useGetCurrentUserQuery } from '../../features/auth/api/authApi'
 import { selectRecentProjects, writeRecentProjects } from '../../features/editor/model/recentProjectsSlice'
 import { SessionRestoreError } from './SessionRestoreError'
@@ -11,6 +11,7 @@ import { SessionRestoreError } from './SessionRestoreError'
 export function AppShell() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
+  const logout = useLogout()
   const token = useAppSelector(selectAuthToken)
   const status = useAppSelector(selectAuthStatus)
   const recentProjects = useAppSelector(selectRecentProjects)
@@ -35,8 +36,7 @@ export function AppShell() {
   }, [recentProjects])
 
   const handleSignIn = () => {
-    clearStoredToken()
-    dispatch(clearSession())
+    logout()
     navigate('/login', { replace: true })
   }
 

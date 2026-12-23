@@ -15,8 +15,8 @@ import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../components/dialo
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
-import { clearSession, selectCurrentUser } from '../../auth/model/authSlice'
-import { clearStoredToken } from '../../auth/model/authStorage'
+import { useLogout } from '../../auth/hooks/useLogout'
+import { selectCurrentUser } from '../../auth/model/authSlice'
 import { EditorTopBar } from '../components/EditorTopBar'
 import { useCreateProjectMutation, useListProjectsQuery } from '../api/editorApi'
 import { setActiveProjectId } from '../model/editorSlice'
@@ -26,6 +26,7 @@ import { useAuthErrorMessage } from '../../auth/hooks/useAuthErrorMessage'
 export function ProjectsStartPage() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
+  const logout = useLogout()
   const user = useAppSelector(selectCurrentUser)
   const recentProjects = useAppSelector(selectRecentProjects)
   const { getMessage, isAuthFailure } = useAuthErrorMessage()
@@ -52,11 +53,6 @@ export function ProjectsStartPage() {
     dispatch(setActiveProjectId(project.id))
     dispatch(recordRecentProject({ id: project.id, name: project.name }))
     navigate('/dashboard')
-  }
-
-  const handleLogout = () => {
-    clearStoredToken()
-    dispatch(clearSession())
   }
 
   const handleCreateProject = async () => {
@@ -98,7 +94,7 @@ export function ProjectsStartPage() {
       <EditorTopBar
         user={user}
         hasActiveProject={false}
-        onLogout={handleLogout}
+        onLogout={logout}
         showMenuBar={false}
       />
 

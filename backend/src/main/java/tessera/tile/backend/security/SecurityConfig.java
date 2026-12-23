@@ -2,6 +2,7 @@ package tessera.tile.backend.security;
 
 import tessera.tile.backend.auth.UserAccount;
 import tessera.tile.backend.auth.UserAccountRepository;
+import tessera.tile.backend.editor.AssetAccessService;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -12,7 +13,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -37,7 +40,8 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             JwtAuthenticationFilter jwtAuthenticationFilter,
-            AuthenticationProvider authenticationProvider
+            AuthenticationProvider authenticationProvider,
+            AssetAccessService assetAccessService
     ) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
@@ -54,8 +58,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         // The request was already checked. Without this, its error would be reported as 401.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
-                        .requestMatchers("/assets/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/logout").permitAll()
+                        .requestMatchers(AssetCookie.ASSETS).access((authentication, context) -> new AuthorizationDecision(
+                                authentication.get() instanceof UsernamePasswordAuthenticationToken user
+                                        && assetAccessService.canRead(
+                                                context.getRequest().getServletPath(), user.getName())))
                         .requestMatchers("/actuator/health").permitAll()
                         .anyRequest().authenticated()
                 );

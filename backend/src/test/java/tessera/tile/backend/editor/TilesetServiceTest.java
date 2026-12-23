@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
 import tessera.tile.backend.assets.AssetStorageConfig;
 import tessera.tile.backend.assets.AssetStorageProperties;
@@ -26,6 +27,7 @@ class TilesetServiceTest {
     private static final int RED = 0xffff0000;
     private static final int BLUE = 0xff0000ff;
     private final EditorAccessService access = mock(EditorAccessService.class);
+    private final AssetAccessService assetAccess = mock(AssetAccessService.class);
     private final TilesetRepository repository = mock(TilesetRepository.class);
     private final TilesetRequest defaults = new TilesetRequest(" Sheet ", null, null, null,
             null, null, null, null, null, null, null);
@@ -43,7 +45,7 @@ class TilesetServiceTest {
         storage = new TilesetImageStorage(new AssetStorageConfig(properties));
         service = new TilesetService(repository, mock(TilesetTileRepository.class),
                 mock(TileGroupRepository.class),
-                access, storage);
+                access, storage, assetAccess);
         var project = new ProjectEntity();
         ReflectionTestUtils.setField(project, "id", 7L);
         when(access.requireOwnedProject(7L, "owner")).thenReturn(project);
@@ -79,6 +81,47 @@ class TilesetServiceTest {
 
     private BufferedImage pixels(String url) {
         return storage.readOrBlank(url, 256, 16);
+    }
+
+    private TilesetRequest withImage(String url) {
+        return new TilesetRequest("Sheet", url, null, null, null, null, null, null, null, null, null);
+    }
+
+    @Test
+    void rejectsStoredImagesOfOtherUsers() {
+        String foreign = "/assets/projects/9/tilesets/a.png";
+        assertThatThrownBy(() -> service.createTileset(7L, "owner", withImage(foreign)))
+                .isInstanceOf(AccessDeniedException.class);
+        long id = create().id();
+        assertThatThrownBy(() -> service.updateTileset(id, "owner", withImage(foreign)))
+                .isInstanceOf(AccessDeniedException.class);
+
+        when(assetAccess.canRead(foreign, "owner")).thenReturn(true);
+        assertThat(service.updateTileset(id, "owner", withImage(foreign)).imageUrl()).isEqualTo(foreign);
+    }
+
+    @Test
+    void keepsItsOwnImageAndAcceptsDataUrls() {
+        var sheet = create();
+        assertThat(service.updateTileset(sheet.id(), "owner", withImage(sheet.imageUrl())).imageUrl())
+                .isEqualTo(sheet.imageUrl());
+        assertThat(service.createTileset(7L, "owner", withImage("data:image/png;base64,AA==")).imageUrl())
+                .isEqualTo("data:image/png;base64,AA==");
+    }
+
+    @Test
+    void readsOnlyImagesInsideTheStorage() throws IOException {
+        var secret = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+        secret.setRGB(0, 0, RED);
+        Path outside = root.resolve("outside.png");
+        ImageIO.write(secret, "png", outside.toFile());
+        var properties = new AssetStorageProperties();
+        properties.setBasePath(root.resolve("base").toString());
+        var nested = new TilesetImageStorage(new AssetStorageConfig(properties));
+
+        for (String url : List.of("/assets/../outside.png", "../outside.png", outside.toString())) {
+            assertThat(nested.readOrBlank(url, 1, 1).getRGB(0, 0)).as(url).isZero();
+        }
     }
 
     @Test

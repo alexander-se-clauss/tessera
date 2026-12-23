@@ -245,9 +245,11 @@ export function createMockApi(data: EditorData) {
     calls.push({ method, path, body })
 
     const rule = rules.get(`${method} ${path}`)
-    const result = request.headers.get('authorization') !== `Bearer ${TEST_TOKEN}`
-      ? { status: 401 }
-      : rule?.status ? { status: rule.status } : handle(method, path, body)
+    const result = path === '/api/auth/logout'
+      ? { status: 204 }
+      : request.headers.get('authorization') !== `Bearer ${TEST_TOKEN}`
+        ? { status: 401 }
+        : rule?.status ? { status: rule.status } : handle(method, path, body)
     // Serialized before the delay, so the response shows the state at the time of the request.
     const payload = 'body' in result ? JSON.stringify(result.body) : null
 
