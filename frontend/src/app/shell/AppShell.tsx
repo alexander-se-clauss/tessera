@@ -1,18 +1,20 @@
 import { Alert, Box } from '@mui/material'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useNavigate } from 'react-router-dom'
 import { useEffect } from 'react'
 import { useAppDispatch, useAppSelector } from '../hooks'
-import { selectAuthStatus, selectAuthToken, setCurrentUser, startSessionRestore } from '../../features/auth/model/authSlice'
+import { clearSession, selectAuthStatus, selectAuthToken, setCurrentUser, startSessionRestore } from '../../features/auth/model/authSlice'
 import { clearStoredToken } from '../../features/auth/model/authStorage'
 import { useGetCurrentUserQuery } from '../../features/auth/api/authApi'
 import { selectRecentProjects, writeRecentProjects } from '../../features/editor/model/recentProjectsSlice'
+import { SessionRestoreError } from './SessionRestoreError'
 
 export function AppShell() {
   const dispatch = useAppDispatch()
+  const navigate = useNavigate()
   const token = useAppSelector(selectAuthToken)
   const status = useAppSelector(selectAuthStatus)
   const recentProjects = useAppSelector(selectRecentProjects)
-  const { data, error, isFetching } = useGetCurrentUserQuery(undefined, {
+  const { data, error, isFetching, refetch } = useGetCurrentUserQuery(undefined, {
     skip: !token,
   })
 
@@ -29,14 +31,19 @@ export function AppShell() {
   }, [data, dispatch])
 
   useEffect(() => {
-    if (error) {
-      clearStoredToken()
-    }
-  }, [error])
-
-  useEffect(() => {
     writeRecentProjects(recentProjects)
   }, [recentProjects])
+
+  const handleSignIn = () => {
+    clearStoredToken()
+    dispatch(clearSession())
+    navigate('/login', { replace: true })
+  }
+
+  // A 401 has already cleared the session. After any other error the token may still be valid, so it is kept.
+  if (token && status === 'restoring' && error && !isFetching) {
+    return <SessionRestoreError onRetry={() => void refetch()} onSignIn={handleSignIn} />
+  }
 
   return (
     <Box sx={{ minHeight: '100vh' }}>
