@@ -38,7 +38,6 @@ for (const Page of [LoginPage, RegisterPage]) {
       const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
       act(() => {
         for (const input of host.querySelectorAll('input')) {
-          if (input.id.endsWith('email')) continue
           setValue.call(input, input.id.endsWith('username') ? 'player' : 'TestPass123!')
           input.dispatchEvent(new Event('input', { bubbles: true }))
         }

@@ -8,7 +8,6 @@ export type UserView = {
 export type AuthRequest = {
   username: string
   password: string
-  email?: string
 }
 
 export type AuthResponse = {
