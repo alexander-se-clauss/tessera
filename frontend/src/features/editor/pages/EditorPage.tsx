@@ -146,12 +146,6 @@ export function EditorPage() {
   }
 
   const handleSelectGroup = (groupId: number) => {
-    const group = mapGroups.find((g) => g.id === groupId)
-    const groupMaps = maps.filter((m) => m.mapGroupId === groupId)
-    if (group?.type === 'area' && groupMaps.length === 1) {
-      handleSelectMap(groupMaps[0].id)
-      return
-    }
     if (activeGroupId === groupId) {
       dispatch(setActiveGroupId(null))
     } else {

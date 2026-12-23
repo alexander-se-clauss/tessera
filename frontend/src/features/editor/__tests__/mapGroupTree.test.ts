@@ -98,23 +98,38 @@ describe('selecting in the tree', () => {
     expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 0))
   })
 
-  it('TESS-118: opens the map instead of the group when an area has exactly one map', async () => {
+  it.each([0, 1, 2])('opens an area with %i maps as a group', async (count) => {
     const { editor } = await renderEditor({
-      data: (data) => { data.mapGroups = [makeGroup(8, 'Beach', 'area')]; data.maps[1].mapGroupId = 8 },
+      data: (data) => {
+        data.mapGroups = [makeGroup(8, 'Beach', 'area')]
+        for (const map of data.maps.slice(0, count)) map.mapGroupId = 8
+      },
     })
     await editor.clickTree('Beach')
     await editor.wait(100)
 
-    expect(editor.hasButton('Delete group')).toBe(false)
-    expect(editor.shownTile([0, 0])).toBe(FOREST_TILE)
+    expect(editor.hasButton('Delete group')).toBe(true)
+    expect(editor.hasButton('Brush')).toBe(false)
   })
 
-  it('opens an area with two maps as a group', async () => {
-    const { editor } = await renderEditor({
-      data: (data) => { data.mapGroups = [makeGroup(8, 'Beach', 'area')]; for (const map of data.maps) map.mapGroupId = 8 },
+  it('can rename and delete an area with one map after its map was open', async () => {
+    const { api, editor } = await renderEditor({
+      data: (data) => { data.mapGroups = [makeGroup(8, 'Beach', 'area')]; data.maps[1].mapGroupId = 8 },
     })
+    await editor.clickTree('Forest')
+    await editor.wait(100)
     await editor.clickTree('Beach')
-    expect(editor.hasButton('Delete group')).toBe(true)
+    await editor.clickIcon('EditIcon')
+    await editor.typeInto('Rename', 'Coast')
+    await editor.pressKeyIn('Rename', 'Enter')
+    await editor.wait(100)
+    expect(editor.tree()[0]).toBe('Coast 1')
+
+    await editor.clickButton('Delete group')
+    await editor.clickButton('Delete')
+    await editor.wait(1000)
+    expect(api.data.mapGroups).toEqual([])
+    expect(api.storedMap(2).mapGroupId).toBeNull()
   })
 })
 
