@@ -1,5 +1,5 @@
 import { Box, Typography } from '@mui/material'
-import { SpriteFrameCanvas } from './SpriteFrameCanvas'
+import { FittedSpriteFrame } from './SpriteFrameCanvas'
 import type { SpriteFrameSource } from './types'
 
 type MovementPreviewStripProps = {
@@ -32,7 +32,7 @@ export function MovementPreviewStrip({ frames, speed }: MovementPreviewStripProp
                   overflow: 'hidden',
                 }}
               >
-                <SpriteFrameCanvas frame={frame} scale={3.5} />
+                <FittedSpriteFrame frame={frame} size={56} />
               </Box>
               {index < frames.length - 1 ? (
                 <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}>

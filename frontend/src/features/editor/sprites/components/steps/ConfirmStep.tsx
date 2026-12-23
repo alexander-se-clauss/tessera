@@ -31,6 +31,9 @@ const checkerBg = {
   backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0',
 }
 
+/** Fits into the narrowest card, inside its border. */
+const PREVIEW_SIZE = { width: 136, height: 96 }
+
 type PreviewCardProps = {
   state: SpriteState
   initialFrameIndex: number
@@ -51,7 +54,7 @@ function PreviewCard({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const imageEl = useLoadedImage(imageUrl)
   const options = useMemo(
-    () => ({ baseFrameWidth, baseFrameHeight, displayScale: 2, blockedColors }),
+    () => ({ baseFrameWidth, baseFrameHeight, displayScale: 2, previewSize: PREVIEW_SIZE, blockedColors }),
     [baseFrameWidth, baseFrameHeight, blockedColors],
   )
 

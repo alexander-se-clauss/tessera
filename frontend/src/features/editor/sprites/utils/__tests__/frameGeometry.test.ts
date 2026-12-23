@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { clampSingleRect, framesMatch, makeDragRect, makeFrame } from '../frameGeometry'
+import { clampSingleRect, fitScale, framesMatch, makeDragRect, makeFrame } from '../frameGeometry'
 
 it('rounds reversed drags outward', () => {
   const a = { x: 8.3, y: 7.8 }
@@ -24,4 +24,21 @@ it('matches pixel frames by geometry and offsets regardless of duration', () => 
   expect(framesMatch(frame, { ...frame, duration: 20 })).toBe(true)
   expect(framesMatch(frame, { ...frame, offsetY: 1 })).toBe(false)
   expect(framesMatch(frame, { ...frame, pixelW: 9 })).toBe(false)
+})
+
+it.each([
+  [16, 16, 2, [32, 32]],
+  [16, 32, 1, [16, 32]],
+  [32, 32, 1, [32, 32]],
+  [48, 24, 2 / 3, [32, 16]],
+])('fits a %ix%i frame into a box and keeps its proportions', (width, height, scale, shown) => {
+  const fitted = fitScale({ width, height }, { width: 32, height: 32 })
+  expect(fitted).toBeCloseTo(scale)
+  expect([width * fitted, height * fitted].map(Math.round)).toEqual(shown)
+})
+
+it('does not enlarge a frame beyond the maximum', () => {
+  const box = { width: 240, height: 128 }
+  expect(fitScale({ width: 16, height: 16 }, box, 2)).toBe(2)
+  expect(fitScale({ width: 16, height: 128 }, box, 2)).toBe(1)
 })

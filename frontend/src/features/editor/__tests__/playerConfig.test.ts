@@ -168,7 +168,7 @@ describe('showing the configuration', () => {
     expect(player.canSave()).toBe(false)
   })
 
-  it('TESS-188: shows the previous sprite when its image arrives last', async () => {
+  it('keeps the selected sprite when the image of the previous one arrives last', async () => {
     const player = await openPlayerDialog(null)
     player.canvas.hold('/assets/31.png')
     await player.selectSprite('Villain')
@@ -177,7 +177,7 @@ describe('showing the configuration', () => {
 
     player.canvas.release('/assets/31.png')
     expect(player.selectedSprite()).toBe('Hero')
-    expect(player.previews()[0]).toBe('/assets/31.png 16,0 16x16')
+    expect(player.previews()[0]).toBe('/assets/30.png 32,0 16x16')
   })
 })
 

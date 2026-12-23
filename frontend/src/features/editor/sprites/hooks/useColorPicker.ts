@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { loadImage } from './useLoadedImage'
 import { samplePixelColor } from '../utils/colorRemoval'
 import type { Point } from '../utils/frameGeometry'
 
@@ -7,12 +8,9 @@ export function useColorPicker(imageUrl: string, blockedColors: string[], onAdd:
 
   // Keep an offscreen canvas in sync with the imageUrl for pixel sampling
   useEffect(() => {
-    if (!imageUrl) {
-      offscreenRef.current = null
-      return
-    }
-    const img = new Image()
-    img.onload = () => {
+    offscreenRef.current = null
+    if (!imageUrl) return
+    return loadImage(imageUrl, (img) => {
       const canvas = document.createElement('canvas')
       canvas.width = img.naturalWidth
       canvas.height = img.naturalHeight
@@ -21,8 +19,7 @@ export function useColorPicker(imageUrl: string, blockedColors: string[], onAdd:
         ctx.drawImage(img, 0, 0)
         offscreenRef.current = canvas
       }
-    }
-    img.src = imageUrl
+    })
   }, [imageUrl])
 
   return ({ x, y }: Point) => {
