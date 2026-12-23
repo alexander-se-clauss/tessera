@@ -534,40 +534,44 @@ public class TilesetService {
     // its reference and settings in every group that pointed at those pixels.
     private void removeGroupSlot(TilesetEntity sheet, String slot) {
         if (sheet.getEditorGroups() == null) return;
-        sheet.setEditorGroups(sheet.getEditorGroups().stream().map(group -> {
-            if (!(group.get("tiles") instanceof List<?> slots) || !slots.contains(slot)) return group;
-            List<?> refSlots = group.get("tileRefSlots") instanceof List<?> saved ? saved : slots;
-            int index = refSlots.indexOf(slot);
-            Map<String, Object> next = new LinkedHashMap<>(group);
-            next.put("tiles", slots.stream().filter(value -> !slot.equals(value)).toList());
-            if (index < 0) return next;
-            if (group.containsKey("tileRefSlots")) {
-                next.put("tileRefSlots", refSlots.stream().filter(value -> !slot.equals(value)).toList());
+        sheet.setEditorGroups(sheet.getEditorGroups().stream()
+                .map(group -> removeSlotFromGroup(group, slot))
+                .toList());
+    }
+
+    private Map<String, Object> removeSlotFromGroup(Map<String, Object> group, String slot) {
+        if (!(group.get("tiles") instanceof List<?> slots) || !slots.contains(slot)) return group;
+        List<?> refSlots = group.get("tileRefSlots") instanceof List<?> saved ? saved : slots;
+        int index = refSlots.indexOf(slot);
+        Map<String, Object> next = new LinkedHashMap<>(group);
+        next.put("tiles", slots.stream().filter(value -> !slot.equals(value)).toList());
+        if (index < 0) return next;
+        if (group.containsKey("tileRefSlots")) {
+            next.put("tileRefSlots", refSlots.stream().filter(value -> !slot.equals(value)).toList());
+        }
+        String removedId = null;
+        if (group.get("tileRefs") instanceof List<?> refs && refs.size() == refSlots.size()) {
+            var remaining = new ArrayList<>(refs);
+            if (remaining.remove(index) instanceof Map<?, ?> ref) removedId = String.valueOf(ref.get("tileId"));
+            next.put("tileRefs", remaining);
+        }
+        if (group.get("metadata") instanceof Map<?, ?> metadata
+                && metadata.get("tileOverrides") instanceof Map<?, ?> overrides && !overrides.isEmpty()) {
+            Map<Object, Object> updated = new LinkedHashMap<>(metadata);
+            var active = new LinkedHashMap<>(overrides);
+            if (removedId != null) {
+                active.remove(removedId);
+            } else {
+                Map<Object, Object> unresolved = new LinkedHashMap<>();
+                if (metadata.get("unresolvedTileOverrides") instanceof Map<?, ?> prior) unresolved.putAll(prior);
+                unresolved.putAll(active);
+                updated.put("unresolvedTileOverrides", unresolved);
+                active.clear();
             }
-            String removedId = null;
-            if (group.get("tileRefs") instanceof List<?> refs && refs.size() == refSlots.size()) {
-                var remaining = new ArrayList<>(refs);
-                if (remaining.remove(index) instanceof Map<?, ?> ref) removedId = String.valueOf(ref.get("tileId"));
-                next.put("tileRefs", remaining);
-            }
-            if (group.get("metadata") instanceof Map<?, ?> metadata
-                    && metadata.get("tileOverrides") instanceof Map<?, ?> overrides && !overrides.isEmpty()) {
-                Map<Object, Object> updated = new LinkedHashMap<>(metadata);
-                var active = new LinkedHashMap<>(overrides);
-                if (removedId != null) {
-                    active.remove(removedId);
-                } else {
-                    Map<Object, Object> unresolved = new LinkedHashMap<>();
-                    if (metadata.get("unresolvedTileOverrides") instanceof Map<?, ?> prior) unresolved.putAll(prior);
-                    unresolved.putAll(active);
-                    updated.put("unresolvedTileOverrides", unresolved);
-                    active.clear();
-                }
-                updated.put("tileOverrides", active);
-                next.put("metadata", updated);
-            }
-            return next;
-        }).toList());
+            updated.put("tileOverrides", active);
+            next.put("metadata", updated);
+        }
+        return next;
     }
 
     private List<Map<String, Object>> ensureObjectsGroup(List<Map<String, Object>> groups) {
