@@ -229,7 +229,7 @@ getMap response ──▶ draftMap ◀── paint, erase, place object
 2. Tiles, objects and the map spawn point are changed in `draftMap` only.
 3. Each change restarts an 800 ms timer. Then the whole map is sent, including all layers and objects.
 4. `MapService.updateMap` validates the map and replaces the stored version.
-5. The refetch returns a new `updatedAt`, which replaces `draftMap`.
+5. The refetch returns a new `updatedAt`. The response replaces `draftMap`, unless it is older than the draft: there are unsaved changes, a save is running, or the request was sent before the last save finished.
 
 Only a draft with unsaved changes is sent. `useMapAutosave` remembers the version that was loaded or sent last. Every edit creates a new object, so comparing the two is enough.
 
@@ -237,13 +237,12 @@ Not everything goes through the draft:
 
 - **Events** are created, changed and deleted immediately through their own endpoints. Property edits wait 500 ms (`EventInstanceEditor`).
 - **Object types** are created on the server when a tile without a matching type is placed as an object.
-- **Spawn point and map name** are saved immediately with `saveMap`, together with the rest of the draft. The response replaces `draftMap`.
+- **Spawn point and map name** are saved immediately, together with the rest of the draft. A new name is applied to the draft only after the save succeeded. Save responses never replace the draft.
 
 A pending save is sent early when another map is selected or the editor is closed.
 
 **Gaps:**
 
-- **TESS-30:** The refetch in step 5 overwrites edits made after the save was sent. They are lost.
 - Changes from the last 800 ms are not saved when the user selects a map group, starts the preview on another map, logs out or closes the browser tab. This is derived from the code, not tested.
 - Failed autosaves are not shown to the user.
 - There is no version check. If a map is open twice, the last save wins.
@@ -334,7 +333,6 @@ An action can fire a trigger ID. The engine then looks for objects on the curren
 | Data | `map_event.object_type_id` is never filled | |
 | Assets | Files are never deleted | |
 | Assets | The reset script leaves composed tileset images behind | |
-| Map editing | Edits made during the refetch after a save are lost | TESS-30 |
 | Map editing | Some actions drop changes from the last 800 ms; failed saves are not shown | |
 | Map editing | Foreground and collision cells cannot be painted | |
 | Preview | Several editor settings have no effect | |

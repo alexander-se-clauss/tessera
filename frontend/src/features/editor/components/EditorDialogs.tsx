@@ -50,7 +50,7 @@ type EditorDialogsProps = {
   sprites: Tileset[]
   activeTilesetId: number | null
   playerConfig: PlayerConfig | null
-  saveMap: (map: GameMap) => Promise<void>
+  renameMap: (name: string) => Promise<void>
   onMapDeleted: () => void
   onPlayerConfigSaved: (config: PlayerConfig) => void
 }
@@ -69,7 +69,7 @@ export function EditorDialogs({
   sprites,
   activeTilesetId,
   playerConfig,
-  saveMap,
+  renameMap,
   onMapDeleted,
   onPlayerConfigSaved,
 }: EditorDialogsProps) {
@@ -142,7 +142,7 @@ export function EditorDialogs({
   const handleSaveMapProperties = async (name: string) => {
     if (!draftMap) return
     try {
-      await saveMap({ ...draftMap, name })
+      await renameMap(name)
       dialogs.close('mapProperties')
     } catch {
       // Preserve the current editor state on failure. Feedback is tracked in TESS-29.

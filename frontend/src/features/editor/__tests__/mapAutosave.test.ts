@@ -94,7 +94,7 @@ describe('autosave', () => {
     expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual([...VILLAGE_TILES, '2,0:10/1', '3,0:10/1'])
   })
 
-  it('TESS-30: loses edits made while the map is loaded again after a save', async () => {
+  it('TESS-30: keeps edits made while the map is loaded again after a save', async () => {
     const { api, editor } = await renderEditor()
     api.when('GET /api/maps/1', { delay: 300 })
     await editor.selectTile(1)
@@ -105,8 +105,21 @@ describe('autosave', () => {
 
     await editor.wait(5000)
     expect(editor.shownTile([2, 0])).toBe(SECOND_TILE)
-    expect(editor.shownTile([3, 0])).toBeNull()
-    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual([...VILLAGE_TILES, '2,0:10/1'])
+    expect(editor.shownTile([3, 0])).toBe(SECOND_TILE)
+    expect(tilesOf(api.saves(VILLAGE_ID).at(-1)!, 'background')).toEqual([...VILLAGE_TILES, '2,0:10/1', '3,0:10/1'])
+  })
+
+  it('TESS-30: keeps edits made while a save is running', async () => {
+    const { api, editor } = await renderEditor()
+    api.when('PUT /api/maps/1', { delay: 300 })
+    await editor.selectTile(1)
+    await editor.click([2, 0])
+    await editor.wait(AUTOSAVE_DELAY + 100)
+    await editor.click([3, 0])
+
+    await editor.wait(5000)
+    expect(editor.shownTile([3, 0])).toBe(SECOND_TILE)
+    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual([...VILLAGE_TILES, '2,0:10/1', '3,0:10/1'])
   })
 
   it('TESS-54: starts another save while the previous one is still running', async () => {

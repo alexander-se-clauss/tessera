@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type SetStateAction } from 'react'
 import { useGetMapQuery, useUpdateMapMutation } from '../api/editorApi'
 import type { GameMap, MapUpdateRequest } from '../model/types'
 
@@ -19,42 +19,56 @@ function toMapUpdateRequest(map: GameMap): MapUpdateRequest {
 
 /** Loads the active map into a local draft and saves the draft after each change. */
 export function useMapAutosave(activeMapId: number | null) {
-  const [draftMap, setDraftMap] = useState<GameMap | null>(null)
+  const [draftMap, setDraftState] = useState<GameMap | null>(null)
+  /** The current draft, also between an edit and the next render. */
   const draftMapRef = useRef(draftMap)
   /** The version of the draft that was loaded or sent last. Edits always create a new object. */
   const savedMapRef = useRef<GameMap | null>(null)
+  const runningSavesRef = useRef(0)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const { data: response } = useGetMapQuery(activeMapId as number, { skip: !activeMapId })
-  const readResponse = useEffectEvent(() => response)
+  const { data: response, startedTimeStamp = 0 } = useGetMapQuery(activeMapId as number, { skip: !activeMapId })
   const responseId = response?.id ?? null
   const responseUpdatedAt = response?.updatedAt ?? null
-  const [updateMap] = useUpdateMapMutation()
+  const [updateMap, { fulfilledTimeStamp: lastSavedAt = 0 }] = useUpdateMapMutation()
+  const readResponse = useEffectEvent(() => ({ loaded: response, wasRequestedBeforeSave: startedTimeStamp < lastSavedAt }))
 
-  const persist = async (map: GameMap) => {
-    savedMapRef.current = map
-    try {
-      return await updateMap({ mapId: map.id, body: toMapUpdateRequest(map) }).unwrap()
-    } catch (error) {
-      if (savedMapRef.current === map) savedMapRef.current = null
-      throw error
-    }
+  const hasUnsavedChanges = () => draftMapRef.current !== null && draftMapRef.current !== savedMapRef.current
+
+  const setDraftMap = (action: SetStateAction<GameMap | null>) => {
+    const next = typeof action === 'function' ? action(draftMapRef.current) : action
+    draftMapRef.current = next
+    setDraftState(next)
   }
 
-  const showServerMap = (map: GameMap) => {
+  const showSavedMap = (map: GameMap) => {
     savedMapRef.current = map
     setDraftMap(map)
   }
 
-  useEffect(() => {
-    draftMapRef.current = draftMap
-  }, [draftMap])
+  const persist = async (map: GameMap) => {
+    runningSavesRef.current += 1
+    try {
+      await updateMap({ mapId: map.id, body: toMapUpdateRequest(map) }).unwrap()
+    } finally {
+      runningSavesRef.current -= 1
+    }
+  }
+
+  const persistDraft = async () => {
+    const map = draftMapRef.current
+    if (!map || !hasUnsavedChanges()) return
+    savedMapRef.current = map
+    try {
+      await persist(map)
+    } catch {
+      if (savedMapRef.current === map) savedMapRef.current = null
+    }
+  }
 
   useEffect(() => {
-    if (!draftMap || draftMap === savedMapRef.current) return
-    timerRef.current = setTimeout(() => {
-      void persist(draftMap).catch(() => {})
-    }, AUTOSAVE_DELAY_MS)
+    if (!hasUnsavedChanges()) return
+    timerRef.current = setTimeout(() => void persistDraft(), AUTOSAVE_DELAY_MS)
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current)
     }
@@ -62,31 +76,47 @@ export function useMapAutosave(activeMapId: number | null) {
 
   // Save immediately on unmount
   useEffect(() => {
-    return () => {
-      const map = draftMapRef.current
-      if (map && map !== savedMapRef.current) void persist(map).catch(() => {})
-    }
+    return () => void persistDraft()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const loaded = readResponse()
-    if (loaded && loaded.id === activeMapId) {
-      showServerMap({ ...loaded, objects: loaded.objects ?? [] })
-    } else if (!activeMapId) {
+    const { loaded, wasRequestedBeforeSave } = readResponse()
+    if (!activeMapId) {
       setDraftMap(null)
+      return
     }
-  }, [activeMapId, responseId, responseUpdatedAt])
+    if (loaded?.id !== activeMapId) return
+    // The response may be older than the draft. Every save loads the map again, so a current one will follow.
+    const isOutdated = hasUnsavedChanges() || runningSavesRef.current > 0 || wasRequestedBeforeSave
+    if (draftMapRef.current?.id === loaded.id && isOutdated) return
+    showSavedMap({ ...loaded, objects: loaded.objects ?? [] })
+  }, [activeMapId, responseId, responseUpdatedAt]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Saves unsaved changes at once instead of waiting for the timer. Call it before another map is opened. */
   const flushDraft = () => {
     if (timerRef.current) clearTimeout(timerRef.current)
-    if (draftMap && draftMap !== savedMapRef.current) void persist(draftMap).catch(() => {})
+    void persistDraft()
   }
 
-  /** Saves this version of the map at once and replaces the draft with the response. Rejects if saving fails. */
-  const saveMap = async (map: GameMap) => {
-    showServerMap(await persist(map))
+  /** Saves the draft with a new name at once. Rejects and keeps the old name if saving fails. */
+  const renameMap = async (name: string) => {
+    const map = draftMapRef.current
+    if (!map) return
+    const wasUnsaved = hasUnsavedChanges()
+    // The request contains all changes, so the timer must not send them again with the old name.
+    savedMapRef.current = map
+    try {
+      await persist({ ...map, name })
+    } catch (error) {
+      // A copy counts as an unsaved change and starts the timer again.
+      if (wasUnsaved && draftMapRef.current === map) setDraftMap({ ...map })
+      throw error
+    }
+    const current = draftMapRef.current
+    if (current?.id !== map.id) return
+    if (current === map) showSavedMap({ ...map, name })
+    else setDraftMap({ ...current, name })
   }
 
-  return { draftMap, setDraftMap, flushDraft, saveMap }
+  return { draftMap, setDraftMap, flushDraft, renameMap }
 }
