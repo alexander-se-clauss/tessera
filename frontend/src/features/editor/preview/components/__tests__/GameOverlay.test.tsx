@@ -168,3 +168,13 @@ describe('pausing while the images load', () => {
     expect(engines[0].calls).toEqual(['start', 'pause', 'resume'])
   })
 })
+
+it('shows the name of the active map in the header', async () => {
+  const { header } = await openPreview()
+  const { onMapChange } = engines[0].args[4]
+  expect(header()).toBe('Village')
+  await act(async () => onMapChange!(makeMap(2, 'Forest')))
+  expect(header()).toBe('Forest')
+  await act(async () => onMapChange!(makeMap(1, 'Village')))
+  expect(header()).toBe('Village')
+})

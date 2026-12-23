@@ -64,6 +64,7 @@ export class GameEngine {
   private readonly offscreenRenderer: OffscreenMapRenderer
   private readonly transitionRenderer: TransitionRenderer
   private readonly mapLoader: PreviewMapLoader
+  private readonly onMapChange: GameEngineApi['onMapChange']
 
   private map: LoadedMap
   private events: MapEvent[]
@@ -95,6 +96,7 @@ export class GameEngine {
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Could not get 2D canvas context')
     this.mapLoader = new PreviewMapLoader(map, events, api.authToken)
+    this.onMapChange = api.onMapChange
     this.ctx = ctx
     this.map = this.mapLoader.initialMap
     this.events = this.mapLoader.eventsFor(this.map.id)
@@ -228,6 +230,7 @@ export class GameEngine {
     this.camera.reset()
     this.activeTransition = null
     this.pendingTransition = false
+    this.onMapChange?.(this.map)
   }
 
   private render(): void {
