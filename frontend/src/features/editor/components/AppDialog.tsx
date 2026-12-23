@@ -1,5 +1,5 @@
 import CloseIcon from '@mui/icons-material/Close'
-import { Box, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Tooltip } from '@mui/material'
+import { Alert, Box, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Tooltip } from '@mui/material'
 import type { SxProps, Theme } from '@mui/material/styles'
 import type { ReactNode } from 'react'
 
@@ -8,6 +8,8 @@ type AppDialogProps = {
   onClose: () => void
   title: ReactNode
   titleAdornment?: ReactNode
+  /** Shown above the content when the last action failed. */
+  error?: string | null
   actions?: ReactNode
   actionsJustify?: 'space-between' | 'flex-end' | 'flex-start'
   paperSx?: SxProps<Theme>
@@ -23,6 +25,7 @@ export function AppDialog({
   onClose,
   title,
   titleAdornment,
+  error,
   actions,
   actionsJustify = 'space-between',
   paperSx,
@@ -65,6 +68,12 @@ export function AppDialog({
           </Tooltip>
         </Box>
       </DialogTitle>
+
+      {error ? (
+        <Box sx={{ px: 3, pt: 1.5, flexShrink: 0 }}>
+          <Alert severity="error">{error}</Alert>
+        </Box>
+      ) : null}
 
       <DialogContent sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', pt: '20px !important', ...contentSx }}>
         {children}

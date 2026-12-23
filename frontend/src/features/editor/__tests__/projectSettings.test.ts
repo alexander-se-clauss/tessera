@@ -108,3 +108,36 @@ describe('saving the player configuration', () => {
     expect(project.editor.openDialogs()).toEqual([])
   })
 })
+
+describe('TESS-29: when saving fails', () => {
+  it('shows it in the project properties, keeps the input and can try again', async () => {
+    const project = await openProject()
+    project.api.when(SAVE, { status: 500 })
+    await project.saveEntryPoint('3', '2')
+    expect(project.editor.openDialogs()).toEqual(['Project Properties'])
+    expect(project.editor.hasText('Could not save the project properties. Check your connection and try again.')).toBe(true)
+    expect(project.editor.fieldValue('X')).toBe('3')
+
+    project.api.when(SAVE, {})
+    await project.editor.clickButton('Save')
+    await project.editor.wait(500)
+    expect(project.editor.openDialogs()).toEqual([])
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+    expect(project.api.data.projects[0].entryPoint).toEqual({ mapId: VILLAGE_ID, x: 3, y: 2 })
+  })
+
+  it('shows it in the player configuration, keeps the input and can try again', async () => {
+    const project = await openProject()
+    project.api.when(SAVE, { status: 500 })
+    await project.savePlayer('9')
+    expect(project.editor.openDialogs()).toEqual(['Configure Player'])
+    expect(project.editor.hasText('Could not save the player configuration. Check your connection and try again.')).toBe(true)
+    expect(project.editor.fieldValue('Width (px)')).toBe('9')
+
+    project.api.when(SAVE, {})
+    await project.editor.clickButton('Save Changes')
+    await project.editor.wait(500)
+    expect(project.editor.openDialogs()).toEqual([])
+    expect(project.api.data.projects[0].playerConfig?.collisionBox.width).toBe(9)
+  })
+})
