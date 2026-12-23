@@ -1,6 +1,6 @@
 import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownRounded'
 import { Box, MenuItem, Select, Typography } from '@mui/material'
-import { SpriteFrameCanvas } from './SpriteFrameCanvas'
+import { FittedSpriteFrame } from './SpriteFrameCanvas'
 import type { SpriteOption } from './types'
 
 type SpriteSelectControlProps = {
@@ -41,7 +41,7 @@ export function SpriteSelectControl({ sprites, value, onChange }: SpriteSelectCo
                   flexShrink: 0,
                 }}
               >
-                <SpriteFrameCanvas frame={selectedSprite?.previewFrame ?? null} scale={2} />
+                <FittedSpriteFrame frame={selectedSprite?.previewFrame ?? null} size={32} />
               </Box>
               <Typography sx={{ fontSize: 15, fontWeight: 500, color: 'rgba(240,245,255,0.94)' }}>
                 {selectedSprite?.name ?? placeholder}
@@ -75,7 +75,7 @@ export function SpriteSelectControl({ sprites, value, onChange }: SpriteSelectCo
                       justifyContent: 'center',
                     }}
                   >
-                    <SpriteFrameCanvas frame={sprite.previewFrame} scale={1.75} />
+                    <FittedSpriteFrame frame={sprite.previewFrame} size={28} />
                   </Box>
                   <Typography sx={{ fontSize: 14 }}>{sprite.name}</Typography>
                 </Box>

@@ -2,6 +2,12 @@ import type { SpriteFrame } from '../types/sprite'
 
 export type Point = { x: number; y: number }
 export type FrameRect = Point & { w: number; h: number }
+export type Size = { width: number; height: number }
+
+/** The largest scale at which the complete frame fits into the box, at most `maxScale`. */
+export function fitScale(frame: Size, box: Size, maxScale = Infinity) {
+  return Math.min(box.width / frame.width, box.height / frame.height, maxScale)
+}
 
 export function clampSingleRect(point: Point, imageWidth: number, imageHeight: number, baseFrameWidth: number, baseFrameHeight: number) {
   return {

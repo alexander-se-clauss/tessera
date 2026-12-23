@@ -1,6 +1,7 @@
 import { loadImage } from '../../sprites/hooks/useLoadedImage'
 import { Box } from '@mui/material'
 import { useEffect, useRef } from 'react'
+import { fitScale } from '../../sprites/utils/frameGeometry'
 import { drawSpriteFrame } from '../../sprites/utils/drawSpriteFrame'
 import type { SpriteFrameSource } from './types'
 
@@ -41,4 +42,16 @@ export function SpriteFrameCanvas({ frame, scale }: SpriteFrameCanvasProps) {
       }}
     />
   )
+}
+
+type FittedSpriteFrameProps = {
+  frame: SpriteFrameSource | null
+  /** Width and height of the square area for the frame. */
+  size: number
+}
+
+/** Shows the complete frame as large as possible. */
+export function FittedSpriteFrame({ frame, size }: FittedSpriteFrameProps) {
+  if (!frame) return null
+  return <SpriteFrameCanvas frame={frame} scale={fitScale({ width: frame.srcW, height: frame.srcH }, { width: size, height: size })} />
 }

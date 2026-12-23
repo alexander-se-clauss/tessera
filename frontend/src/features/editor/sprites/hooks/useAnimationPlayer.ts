@@ -3,11 +3,14 @@ import type { RefObject } from 'react'
 import type { SpriteFrame } from '../types/sprite'
 import { getSpriteFrameSourceRect } from '../types/sprite'
 import { drawSpriteFrame } from '../utils/drawSpriteFrame'
+import { fitScale, type Size } from '../utils/frameGeometry'
 
 type AnimationOptions = {
   baseFrameWidth: number
   baseFrameHeight: number
   displayScale?: number
+  /** Space for the preview. Larger frames are scaled down to fit. */
+  previewSize?: Size
   blockedColors?: string[]
 }
 
@@ -40,7 +43,8 @@ function drawFrame(
   }
 
   const src = getSpriteFrameSourceRect(frame, options.baseFrameWidth, options.baseFrameHeight)
-  drawSpriteFrame(canvas, imageEl, src, options.blockedColors, options.displayScale ?? 1)
+  const { displayScale = 1, previewSize } = options
+  drawSpriteFrame(canvas, imageEl, src, options.blockedColors, previewSize ? fitScale(src, previewSize, displayScale) : displayScale)
 }
 
 export function useAnimationPlayer(

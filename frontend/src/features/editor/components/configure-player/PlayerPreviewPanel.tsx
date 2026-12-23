@@ -3,6 +3,7 @@ import GridOnRoundedIcon from '@mui/icons-material/GridOnRounded'
 import RadioButtonCheckedRoundedIcon from '@mui/icons-material/RadioButtonCheckedRounded'
 import { Box, IconButton, Typography } from '@mui/material'
 import { SpriteFrameCanvas } from './SpriteFrameCanvas'
+import { playerPreviewArea } from './playerPreviewFrames'
 import type { SpriteFrameSource } from './types'
 
 type PlayerPreviewPanelProps = {
@@ -37,9 +38,7 @@ function Handle({ left, top }: { left: string; top: string }) {
 }
 
 export function PlayerPreviewPanel({ frame, collisionBox, showGrid, onToggleGrid }: PlayerPreviewPanelProps) {
-  const scale = frame ? Math.max(3, Math.floor(144 / Math.max(frame.frameW, frame.frameH))) : 6
-  const frameWidthPx = (frame?.frameW ?? 16) * scale
-  const frameHeightPx = (frame?.frameH ?? 16) * scale
+  const { width, height, scale } = playerPreviewArea(frame)
   const boxLeft = collisionBox.offsetX * scale
   const boxTop = collisionBox.offsetY * scale
   const boxWidth = collisionBox.width * scale
@@ -141,7 +140,7 @@ export function PlayerPreviewPanel({ frame, collisionBox, showGrid, onToggleGrid
             py: 4,
           }}
         >
-          <Box sx={{ position: 'relative', width: frameWidthPx, height: frameHeightPx }}>
+          <Box sx={{ position: 'relative', width, height }}>
             <Box
               sx={{
                 position: 'absolute',
@@ -169,15 +168,7 @@ export function PlayerPreviewPanel({ frame, collisionBox, showGrid, onToggleGrid
               </Typography>
             </Box>
 
-            <Box
-              sx={{
-                position: 'absolute',
-                inset: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
+            <Box sx={{ position: 'absolute', top: 0, left: 0 }}>
               <SpriteFrameCanvas frame={frame} scale={scale} />
             </Box>
 

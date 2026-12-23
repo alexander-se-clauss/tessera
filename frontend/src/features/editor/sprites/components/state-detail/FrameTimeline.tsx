@@ -4,6 +4,9 @@ import PauseIcon from '@mui/icons-material/Pause'
 import type { SpriteFrame } from '../../types/sprite'
 import { getSpriteFrameSourceRect } from '../../types/sprite'
 import { drawSpriteFrame } from '../../utils/drawSpriteFrame'
+import { fitScale } from '../../utils/frameGeometry'
+
+const THUMB_SIZE = { width: 32, height: 32 }
 
 type TimelineFrameProps = {
   frame: SpriteFrame
@@ -29,7 +32,7 @@ function drawThumb(
   }
 
   const src = getSpriteFrameSourceRect(frame, baseFrameWidth, baseFrameHeight)
-  drawSpriteFrame(canvas, image, src, blockedColors)
+  drawSpriteFrame(canvas, image, src, blockedColors, fitScale(src, THUMB_SIZE))
 }
 
 function TimelineFrame({
@@ -72,7 +75,7 @@ function TimelineFrame({
               drawThumb(element, imageEl, frame, baseFrameWidth, baseFrameHeight, blockedColors)
             }
           }}
-          style={{ display: 'block', width: 32, height: 32, imageRendering: 'pixelated' }}
+          style={{ display: 'block', imageRendering: 'pixelated' }}
         />
       </Box>
       <Typography sx={{ fontSize: 12, lineHeight: 1.3, color: selected ? '#5d9eff' : '#6a737d' }}>

@@ -4,6 +4,20 @@ import { getSpriteFrameSourceRect } from '../../sprites/types/sprite'
 import { tilesetToSpriteDefinition } from '../../sprites/utils/spriteDefinition'
 import type { SpriteFrameSource, SpriteOption } from './types'
 
+const PREVIEW_SIZE = 144
+
+/**
+ * Area and scale of the large preview. Its top left corner is the position of the player, where the engine
+ * draws the frame and measures the collision box from. The frame can be larger or smaller than the base frame.
+ */
+export function playerPreviewArea(frame: SpriteFrameSource | null) {
+  const width = Math.max(frame?.frameW ?? 16, frame?.srcW ?? 0)
+  const height = Math.max(frame?.frameH ?? 16, frame?.srcH ?? 0)
+  const fit = PREVIEW_SIZE / Math.max(width, height)
+  const scale = fit >= 1 ? Math.floor(fit) : fit
+  return { width: width * scale, height: height * scale, scale }
+}
+
 function resolveFrameSource(sprite: SpriteDefinition, frame: SpriteFrame | null | undefined): SpriteFrameSource {
   const fallbackFrame = frame ?? {
     col: 0,

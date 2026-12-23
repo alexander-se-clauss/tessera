@@ -9,6 +9,9 @@ import { FrameTimeline } from './state-detail/FrameTimeline'
 import { FrameSettings } from './state-detail/FrameSettings'
 import { ColorRemoval } from './state-detail/ColorRemoval'
 
+/** Fits into the area of `StatePreview`, inside its border. */
+const PREVIEW_SIZE = { width: 240, height: 128 }
+
 type StateDetailProps = {
   imageUrl: string
   baseFrameWidth: number
@@ -36,7 +39,7 @@ export function StateDetail({
 }: StateDetailProps) {
   const imageEl = useLoadedImage(imageUrl)
   const options = useMemo(
-    () => ({ baseFrameWidth, baseFrameHeight, displayScale: 2, blockedColors }),
+    () => ({ baseFrameWidth, baseFrameHeight, displayScale: 2, previewSize: PREVIEW_SIZE, blockedColors }),
     [baseFrameWidth, baseFrameHeight, blockedColors],
   )
   const previewCanvasRef = useRef<HTMLCanvasElement>(null)
