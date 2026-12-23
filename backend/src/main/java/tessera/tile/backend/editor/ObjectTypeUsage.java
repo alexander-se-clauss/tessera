@@ -1,8 +1,13 @@
 package tessera.tile.backend.editor;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
@@ -26,6 +31,39 @@ class ObjectTypeUsage {
         requireNoObject(type.getProject().getId(), object -> type.getId().equals(object.objectTypeId()),
                 "Object type \"%s\" is still used".formatted(type.getName()),
                 "Remove these objects first.");
+    }
+
+    /** The preview cannot show an object whose state is missing. Renaming a state is fine if its ID stays. */
+    void requireNoRemovedStateInUse(ObjectTypeEntity type, Map<String, Object> newConfig) {
+        Set<String> removed = stateKeys(type.getConfig());
+        removed.removeAll(stateKeys(newConfig));
+        if (removed.isEmpty()) return;
+        requireNoObject(type.getProject().getId(),
+                object -> type.getId().equals(object.objectTypeId())
+                        && stateReferences(object.properties()).anyMatch(removed::contains),
+                "Removed states of object type \"%s\" are still used".formatted(type.getName()),
+                "Choose another state for these objects first.");
+    }
+
+    /** Objects refer to a state by its ID. The editor and the preview also accept the name, which older types use. */
+    private static Set<String> stateKeys(Map<String, Object> config) {
+        Set<String> keys = new HashSet<>();
+        if (config == null) return keys;
+        for (String list : List.of("stateDefs", "states")) {
+            if (!(config.get(list) instanceof List<?> states)) continue;
+            for (Object state : states) {
+                if (!(state instanceof Map<?, ?> values)) continue;
+                if (values.get("id") instanceof String id) keys.add(id);
+                if (values.get("name") instanceof String name) keys.add(name);
+            }
+        }
+        return keys;
+    }
+
+    private static Stream<Object> stateReferences(Map<String, Object> properties) {
+        if (properties == null) return Stream.empty();
+        Object target = properties.get("listener") instanceof Map<?, ?> listener ? listener.get("targetStateId") : null;
+        return Stream.of(properties.get("currentState"), properties.get("initialStateId"), target).filter(Objects::nonNull);
     }
 
     private void requireNoObject(Long projectId, Predicate<MapObjectData> isAffected, String problem, String solution) {
