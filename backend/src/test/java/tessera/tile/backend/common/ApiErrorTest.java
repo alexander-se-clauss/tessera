@@ -40,6 +40,7 @@ import org.springframework.web.server.ResponseStatusException;
 import tessera.tile.backend.auth.AuthController;
 import tessera.tile.backend.auth.AuthService;
 import tessera.tile.backend.auth.UserAccountRepository;
+import tessera.tile.backend.editor.AssetAccessService;
 import tessera.tile.backend.editor.AssetImportService;
 import tessera.tile.backend.editor.EditorController;
 import tessera.tile.backend.editor.MapEventService;
@@ -48,6 +49,7 @@ import tessera.tile.backend.editor.MapService;
 import tessera.tile.backend.editor.ObjectTypeService;
 import tessera.tile.backend.editor.ProjectService;
 import tessera.tile.backend.editor.TilesetService;
+import tessera.tile.backend.security.AssetCookie;
 import tessera.tile.backend.security.JwtAuthenticationFilter;
 import tessera.tile.backend.security.JwtService;
 import tessera.tile.backend.security.SecurityConfig;
@@ -66,7 +68,7 @@ class ApiErrorTest {
     @Configuration
     @EnableAutoConfiguration
     @Import({ApiExceptionHandler.class, SecurityConfig.class, JwtAuthenticationFilter.class, JwtService.class,
-            AuthController.class, EditorController.class})
+            AssetCookie.class, AuthController.class, EditorController.class})
     static class TestApplication {
     }
 
@@ -80,6 +82,7 @@ class ApiErrorTest {
     @MockitoBean private MapEventService mapEventService;
     @MockitoBean private ObjectTypeService objectTypeService;
     @MockitoBean private TilesetService tilesetService;
+    @MockitoBean private AssetAccessService assetAccessService;
     @MockitoBean private AssetImportService assetImportService;
 
     @Test

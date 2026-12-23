@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import { editorTokens } from '../../../app/theme'
-import { clearSession, selectCurrentUser } from '../../auth/model/authSlice'
-import { clearStoredToken } from '../../auth/model/authStorage'
+import { useLogout } from '../../auth/hooks/useLogout'
+import { selectCurrentUser } from '../../auth/model/authSlice'
 import {
   clearProjectSelection,
   selectActiveGroupId,
@@ -46,6 +46,7 @@ import { usePreviewLauncher } from '../hooks/usePreviewLauncher'
 export function EditorPage() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
+  const logout = useLogout()
   const user = useAppSelector(selectCurrentUser)
   const activeProjectId = useAppSelector(selectActiveProjectId)
   const activeMapId = useAppSelector(selectActiveMapId)
@@ -134,12 +135,6 @@ export function EditorPage() {
     onTilesetMissing: () => dialogs.open('assetChooser', { assetType: 'environment' }),
   })
 
-  const handleLogout = () => {
-    clearStoredToken()
-    dispatch(clearSession())
-    dispatch(clearProjectSelection())
-  }
-
   const handleGoToPlayerSprite = () => {
     const spriteId = activeProject?.playerConfig?.spriteId
     if (spriteId) dispatch(setActiveTilesetId(spriteId))
@@ -183,7 +178,7 @@ export function EditorPage() {
           temporaryEntryPoint={preview.mapTemporaryEntryPoint}
           gameRunning={preview.running}
           gamePaused={preview.paused}
-          onLogout={handleLogout}
+          onLogout={logout}
           onOpenCreateProject={() => dialogs.open('createProject')}
           onOpenLoadProject={() => dialogs.open('loadProject')}
           onOpenProjectProperties={() => dialogs.open('projectProperties')}

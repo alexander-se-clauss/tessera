@@ -25,7 +25,7 @@ public class TilesetImageStorage {
 
     public BufferedImage readOrBlank(String imageUrl, int width, int height) {
         Path path = pathForUrl(imageUrl);
-        if (Files.exists(path)) {
+        if (path != null && Files.exists(path)) {
             try {
                 BufferedImage existing = ImageIO.read(path.toFile());
                 if (existing != null) return ensureArgb(existing);
@@ -58,9 +58,12 @@ public class TilesetImageStorage {
         }
     }
 
+    /** Returns null for images that are not stored here, such as data URLs. */
     private Path pathForUrl(String imageUrl) {
-        String relative = imageUrl.startsWith("/assets/") ? imageUrl.substring("/assets/".length()) : imageUrl;
-        return assetStorageConfig.ensureBasePath().resolve(relative).normalize();
+        if (!imageUrl.startsWith("/assets/")) return null;
+        Path basePath = assetStorageConfig.ensureBasePath();
+        Path path = basePath.resolve(imageUrl.substring("/assets/".length())).normalize();
+        return path.startsWith(basePath) ? path : null;
     }
 
     private BufferedImage ensureArgb(BufferedImage source) {

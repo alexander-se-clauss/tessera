@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -38,19 +39,22 @@ public class TilesetService {
     private final TileGroupRepository tileGroupRepository;
     private final EditorAccessService editorAccessService;
     private final TilesetImageStorage tilesetImageStorage;
+    private final AssetAccessService assetAccessService;
 
     public TilesetService(
             TilesetRepository tilesetRepository,
             TilesetTileRepository tilesetTileRepository,
             TileGroupRepository tileGroupRepository,
             EditorAccessService editorAccessService,
-            TilesetImageStorage tilesetImageStorage
+            TilesetImageStorage tilesetImageStorage,
+            AssetAccessService assetAccessService
     ) {
         this.tilesetRepository = tilesetRepository;
         this.tilesetTileRepository = tilesetTileRepository;
         this.tileGroupRepository = tileGroupRepository;
         this.editorAccessService = editorAccessService;
         this.tilesetImageStorage = tilesetImageStorage;
+        this.assetAccessService = assetAccessService;
     }
 
     // ── Tilesets ─────────────────────────────────────────────────────────────
@@ -68,7 +72,7 @@ public class TilesetService {
         ProjectEntity project = editorAccessService.requireOwnedProject(projectId, username);
         TilesetEntity tileset = new TilesetEntity();
         tileset.setProject(project);
-        applyTileset(tileset, request);
+        applyTileset(tileset, username, request);
         if (request.imageUrl() == null || request.imageUrl().isBlank()) {
             tileset.setAssetType(AssetType.ENVIRONMENT);
             tileset.setComposedWidth(256);
@@ -92,7 +96,7 @@ public class TilesetService {
     @Transactional
     public TilesetResponse updateTileset(Long tilesetId, String username, TilesetRequest request) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        applyTileset(tileset, request);
+        applyTileset(tileset, username, request);
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
 
@@ -394,10 +398,16 @@ public class TilesetService {
         return toTilesetResponse(tilesetRepository.save(targetTileset));
     }
 
-    private void applyTileset(TilesetEntity tileset, TilesetRequest request) {
+    private void applyTileset(TilesetEntity tileset, String username, TilesetRequest request) {
         tileset.setName(normalizeName(request.name()));
         if (request.imageUrl() != null && !request.imageUrl().isBlank()) {
-            tileset.setImageUrl(request.imageUrl().trim());
+            String imageUrl = request.imageUrl().trim();
+            // The backend copies pixels out of this image, so it must not belong to another user.
+            if (imageUrl.startsWith("/assets/") && !imageUrl.equals(tileset.getImageUrl())
+                    && !assetAccessService.canRead(imageUrl, username)) {
+                throw new AccessDeniedException("You do not have access to this image.");
+            }
+            tileset.setImageUrl(imageUrl);
         }
         tileset.setAssetType(request.assetType() == null ? AssetType.ENVIRONMENT : request.assetType());
         tileset.setType(normalizeTilesetType(request.type()));

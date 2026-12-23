@@ -25,7 +25,7 @@ class ComposedSlotsTest {
     private final EditorAccessService access = mock(EditorAccessService.class);
     private final TilesetService service = new TilesetService(repository, mock(TilesetTileRepository.class),
             mock(TileGroupRepository.class),
-            access, storage);
+            access, storage, mock(AssetAccessService.class));
     private MockMultipartFile source;
 
     @BeforeEach

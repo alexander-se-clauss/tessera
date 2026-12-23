@@ -20,6 +20,12 @@ export const authApi = createApi({
         body,
       }),
     }),
+    logout: builder.mutation<void, void>({
+      query: () => ({
+        url: '/logout',
+        method: 'POST',
+      }),
+    }),
     getCurrentUser: builder.query<UserView, void>({
       query: () => '/me',
     }),
