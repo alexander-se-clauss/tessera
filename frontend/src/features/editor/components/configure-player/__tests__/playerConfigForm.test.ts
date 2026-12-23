@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { configToForm, defaultPlayerForm, formToConfig } from '../playerConfigForm'
+import { collisionErrors, configToForm, defaultPlayerForm, formToConfig } from '../playerConfigForm'
 
 it('opens with the first sprite when available and the new player defaults', () => {
   expect(defaultPlayerForm().spriteId).toBe('')
@@ -34,4 +34,19 @@ it.each([
   }, 1)
   expect(config.moveSpeed).toBe(speed)
   expect(config.collisionBox).toEqual({ width, height, offsetX: offset, offsetY: offset })
+})
+
+it.each([
+  ['1', undefined, undefined],
+  ['256', undefined, undefined],
+  ['0', 'Whole number, 1 to 256', undefined],
+  ['', 'Whole number, 1 to 256', 'Whole number, 0 to 256'],
+  ['257', 'Whole number, 1 to 256', 'Whole number, 0 to 256'],
+  ['-1', 'Whole number, 1 to 256', 'Whole number, 0 to 256'],
+  ['5.9', 'Whole number, 1 to 256', 'Whole number, 0 to 256'],
+])('checks collision fields containing "%s"', (value, size, offset) => {
+  const fields = { collisionWidth: value, collisionHeight: value, collisionOffsetX: value, collisionOffsetY: value }
+  expect(collisionErrors({ ...defaultPlayerForm(), ...fields })).toEqual(Object.fromEntries(
+    Object.entries({ collisionWidth: size, collisionHeight: size, collisionOffsetX: offset, collisionOffsetY: offset }).filter(([, error]) => error),
+  ))
 })
