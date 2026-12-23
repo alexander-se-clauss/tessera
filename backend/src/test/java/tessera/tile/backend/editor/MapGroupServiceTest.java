@@ -175,18 +175,16 @@ class MapGroupServiceTest {
     // ── Delete ──────────────────────────────────────────────────────────────
 
     @Test
-    void deleteRemovesOnlyMapsOfTheGroupFromTheGrid() {
+    void deleteRemovesItsMapsFromTheGrid() {
         var placed = map(1L, "Placed", GROUP_ID, 1, 2);
         var unplaced = map(2L, "Unplaced", GROUP_ID, null, null);
-        var other = map(3L, "Other", OTHER_GROUP_ID, 3, 4);
-        projectMaps(placed, unplaced, other, map);
+        when(maps.findByMapGroupIdOrderByUpdatedAtDesc(GROUP_ID)).thenReturn(List.of(placed, unplaced));
         project.setOverworldGroupId(OTHER_GROUP_ID);
 
         service.deleteMapGroup(GROUP_ID, "alex");
 
         assertPosition(placed, null, null, null);
         assertPosition(unplaced, null, null, null);
-        assertPosition(other, OTHER_GROUP_ID, 3, 4);
         verify(maps).save(placed);
         verify(maps).save(unplaced);
         verify(maps, times(2)).save(any());
@@ -210,9 +208,6 @@ class MapGroupServiceTest {
 
     @Test
     void assignPlacesTheMapInAFreeCell() {
-        projectMaps(map, map(2L, "Same column", GROUP_ID, 1, 0), map(3L, "Same row", GROUP_ID, 0, 2),
-                map(4L, "Other group", OTHER_GROUP_ID, 1, 2), map(5L, "Unplaced", GROUP_ID, null, null));
-
         var result = service.assignMapToGroup(7L, "alex", assign(GROUP_ID, 1, 2));
         assertThat(result.mapGroupId()).isEqualTo(GROUP_ID);
         assertThat(List.of(result.gridCol(), result.gridRow())).containsExactly(1, 2);
@@ -221,21 +216,11 @@ class MapGroupServiceTest {
 
     @Test
     void assignRejectsAnOccupiedCell() {
-        projectMaps(map, map(2L, "Cave", GROUP_ID, 1, 2));
+        when(maps.existsByMapGroupIdAndGridColAndGridRowAndIdNot(GROUP_ID, 1, 2, 7L)).thenReturn(true);
 
         assertConflict(() -> service.assignMapToGroup(7L, "alex", assign(GROUP_ID, 1, 2)),
                 "Another map already occupies position (1, 2) in this group.");
         verify(maps, never()).save(any());
-    }
-
-    @Test
-    void assignAcceptsTheCurrentCellOfTheMap() {
-        setPosition(map, GROUP_ID, 1, 2);
-        projectMaps(map);
-
-        service.assignMapToGroup(7L, "alex", assign(GROUP_ID, 1, 2));
-        assertPosition(map, GROUP_ID, 1, 2);
-        verify(maps).save(map);
     }
 
     @Test
@@ -276,25 +261,14 @@ class MapGroupServiceTest {
     // ── Neighbors ───────────────────────────────────────────────────────────
 
     @Test
-    void findsNeighborsOnAllFourSides() {
-        projectMaps(map(1L, "North", GROUP_ID, 5, 4), map(2L, "South", GROUP_ID, 5, 6),
-                map(3L, "East", GROUP_ID, 6, 5), map(4L, "West", GROUP_ID, 4, 5), map(5L, "Center", GROUP_ID, 5, 5));
-
-        assertThat(service.getGroupNeighbors(GROUP_ID, "alex", 5, 5)).isEqualTo(new GroupNeighborsResponse(
-                new GroupNeighborCell(1L, "North", 5, 4),
-                new GroupNeighborCell(2L, "South", 5, 6),
-                new GroupNeighborCell(3L, "East", 6, 5),
-                new GroupNeighborCell(4L, "West", 4, 5)));
-    }
-
-    @Test
-    void ignoresUnplacedMapsAndMapsOutsideTheGroupAsNeighbors() {
-        projectMaps(map(1L, "Unplaced", GROUP_ID, null, null), map(2L, "Half placed", GROUP_ID, 5, null),
-                map(3L, "Other group", OTHER_GROUP_ID, 5, 4), map(4L, "No group", null, 5, 6),
-                map(5L, "Diagonal", GROUP_ID, 6, 6));
+    void returnsTheFirstMapOfEachNeighborCell() {
+        var north = new GroupNeighborCell(1L, "North", 5, 4);
+        var east = new GroupNeighborCell(3L, "East", 6, 5);
+        when(maps.findNeighborCells(GROUP_ID, 5, 5, List.of(4, 6), List.of(4, 6)))
+                .thenReturn(List.of(east, north, new GroupNeighborCell(2L, "Older north", 5, 4)));
 
         assertThat(service.getGroupNeighbors(GROUP_ID, "alex", 5, 5))
-                .isEqualTo(new GroupNeighborsResponse(null, null, null, null));
+                .isEqualTo(new GroupNeighborsResponse(north, null, east, null));
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────
@@ -310,10 +284,6 @@ class MapGroupServiceTest {
         assertThat(map.getMapGroupId()).isEqualTo(groupId);
         assertThat(map.getGridCol()).isEqualTo(col);
         assertThat(map.getGridRow()).isEqualTo(row);
-    }
-
-    private void projectMaps(GameMapEntity... entities) {
-        when(maps.findByProjectIdOrderByUpdatedAtDesc(1L)).thenReturn(List.of(entities));
     }
 
     private static MapGroupRequest request(boolean overworld) {

@@ -69,6 +69,14 @@ Backend, from the repo root (needs Docker):
 docker run --rm -v "$PWD/backend":/app -v tessera-m2:/root/.m2 -w /app maven:3.9.11-eclipse-temurin-25 mvn -B verify
 ```
 
+This skips the tests that need PostgreSQL. After changing queries, entities or migrations, run them too by giving Maven access to Docker:
+
+```bash
+docker run --rm -v "$PWD/backend":/app -v tessera-m2:/root/.m2 -w /app \
+  -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \
+  maven:3.9.11-eclipse-temurin-25 mvn -B verify
+```
+
 If a check fails, compare with `main`. Do not add new failures. Report failures that already exist on `main` in the handoff comment.
 
 ## Conventions
