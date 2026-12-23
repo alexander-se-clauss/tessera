@@ -209,7 +209,7 @@ function GroupHeader({
         mt: 0.5,
         borderRadius: '6px',
         cursor: 'pointer',
-        background: active ? 'action.selected' : 'transparent',
+        bgcolor: active ? 'action.selected' : 'transparent',
         '&:hover': { bgcolor: active ? 'action.selected' : 'action.hover' },
       }}
     >
@@ -320,7 +320,7 @@ function MapTreeItem({
         borderRadius: '6px',
         cursor: 'pointer',
         color: selected ? 'text.primary' : 'text.secondary',
-        background: selected ? 'action.selected' : 'transparent',
+        bgcolor: selected ? 'action.selected' : 'transparent',
         '&:hover': {
           bgcolor: selected ? 'action.selected' : 'action.hover',
           color: 'text.primary',

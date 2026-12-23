@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
+import { appTheme } from '../../../app/theme'
 import { makeGroup, OVERWORLD_ID, TERRAIN_ID, tileImageUrl } from './harness/fixtures'
 import { renderEditor } from './harness/renderEditor'
 
@@ -63,13 +64,20 @@ describe('project tree', () => {
     expect(editor.tree().slice(-2)).toEqual(['Forest', 'Village'])
   })
 
-  it('TESS-120: gives the open map a background that browsers ignore', async () => {
+  it('gives the open map or group the selected background of the theme', async () => {
     const { editor } = await renderEditor()
-    const css = [...document.querySelectorAll('style')].map((style) => style.textContent).join('')
-    const styleOf = (name: string) => css.split(`.${editor.treeRow(name).className.split(' ').at(-1)}{`)[1].split('}')[0]
+    const styleOf = (name: string) => {
+      const css = [...document.querySelectorAll('style')].map((style) => style.textContent).join('')
+      return css.split(`.${editor.treeRow(name).className.split(' ').at(-1)}{`)[1].split('}')[0]
+    }
+    const selected = `background-color:${appTheme.palette.action.selected};`
+    expect(styleOf('Village')).toContain(selected)
+    expect(styleOf('Forest')).toContain('background-color:transparent;')
+    expect(styleOf('Overworld')).toContain('background-color:transparent;')
 
-    expect(styleOf('Village')).toContain('background:action.selected;')
-    expect(styleOf('Forest')).toContain('background:transparent;')
+    await editor.clickTree('Overworld')
+    expect(styleOf('Overworld')).toContain(selected)
+    expect(styleOf('Village')).toContain('background-color:transparent;')
   })
 })
 
