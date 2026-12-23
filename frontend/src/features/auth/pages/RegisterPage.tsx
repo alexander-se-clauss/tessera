@@ -20,7 +20,6 @@ export function RegisterPage() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
-  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [submitAttempted, setSubmitAttempted] = useState(false)
@@ -31,12 +30,12 @@ export function RegisterPage() {
     event.preventDefault()
     setSubmitAttempted(true)
 
-    if (!username.trim() || password.length < 8 || password !== confirmPassword || (email.trim() && !isValidEmail(email))) {
+    if (!username.trim() || password.length < 8 || password !== confirmPassword) {
       return
     }
 
     try {
-      const response = await register({ username, password, email: email.trim() || undefined }).unwrap()
+      const response = await register({ username, password }).unwrap()
       writeStoredToken(response.token)
       dispatch(setCredentials(response))
       navigate('/dashboard', { replace: true })
@@ -73,25 +72,6 @@ export function RegisterPage() {
             }}
           />
           {submitAttempted && !username.trim() ? <FieldError>Username is required.</FieldError> : null}
-        </Box>
-
-        <Box>
-          <FieldLabel htmlFor="register-email">
-            Email <Box component="span" sx={{ color: '#6a737d', textTransform: 'none' }}>optional</Box>
-          </FieldLabel>
-          <FieldInput
-            id="register-email"
-            type="email"
-            name="email"
-            value={email}
-            autoComplete="email"
-            placeholder="you@example.com"
-            onChange={(value) => {
-              setEmail(value)
-              setError(null)
-            }}
-          />
-          {submitAttempted && email.trim() && !isValidEmail(email) ? <FieldError>Enter a valid email address.</FieldError> : null}
         </Box>
 
         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
@@ -162,8 +142,4 @@ function LogoRow() {
       </Typography>
     </Box>
   )
-}
-
-function isValidEmail(email: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 }
