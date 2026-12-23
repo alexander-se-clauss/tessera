@@ -12,6 +12,9 @@ const featureCardSx = {
 export function LandingFeatures() {
   return (
     <Box
+      component="section"
+      id="features"
+      aria-label="Features"
       sx={{
         display: 'grid',
         gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
