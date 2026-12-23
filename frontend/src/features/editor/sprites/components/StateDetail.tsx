@@ -5,11 +5,12 @@ import PauseIcon from '@mui/icons-material/Pause'
 import CloseIcon from '@mui/icons-material/Close'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { SpriteFrame, SpriteState } from '../types/sprite'
 import { getSpriteFrameSourceRect } from '../types/sprite'
 import { useAnimationPlayer } from '../hooks/useAnimationPlayer'
-import { applyColorRemoval } from '../utils/colorRemoval'
+import { useLoadedImage } from '../hooks/useLoadedImage'
+import { drawSpriteFrame } from '../utils/drawSpriteFrame'
 
 const fieldSx = {
   width: '100%',
@@ -82,18 +83,8 @@ function drawThumb(
     return
   }
 
-  const ctx = canvas.getContext('2d')
-  if (!ctx) {
-    return
-  }
-
   const src = getSpriteFrameSourceRect(frame, baseFrameWidth, baseFrameHeight)
-  canvas.width = src.width
-  canvas.height = src.height
-  ctx.clearRect(0, 0, src.width, src.height)
-  ctx.imageSmoothingEnabled = false
-  ctx.drawImage(image, src.x, src.y, src.width, src.height, 0, 0, src.width, src.height)
-  applyColorRemoval(ctx, src.width, src.height, blockedColors)
+  drawSpriteFrame(canvas, image, src, blockedColors)
 }
 
 function TimelineFrame({
@@ -162,19 +153,18 @@ export function StateDetail({
   onUpdateFrame,
   onCurrentFrameIndexChange,
 }: StateDetailProps) {
-  const [imageEl, setImageEl] = useState<HTMLImageElement | null>(null)
+  const imageEl = useLoadedImage(imageUrl)
+  const options = useMemo(
+    () => ({ baseFrameWidth, baseFrameHeight, displayScale: 2, blockedColors }),
+    [baseFrameWidth, baseFrameHeight, blockedColors],
+  )
   const previewCanvasRef = useRef<HTMLCanvasElement>(null)
 
   const { playing, setPlaying, currentIndex, setCurrentIndex } = useAnimationPlayer(
     activeState?.frames ?? [],
     imageEl,
     previewCanvasRef,
-    {
-      baseFrameWidth,
-      baseFrameHeight,
-      displayScale: 2,
-      blockedColors,
-    },
+    options,
   )
   const canPlayAnimation = (activeState?.frames.length ?? 0) >= 2
   const selectedFrameIndex = activeState?.frames.length
@@ -186,17 +176,6 @@ export function StateDetail({
       setCurrentIndex(selectedFrameIndex)
     }
   }, [currentIndex, playing, selectedFrameIndex, setCurrentIndex])
-
-  useEffect(() => {
-    if (!imageUrl) {
-      setImageEl(null)
-      return
-    }
-
-    const image = new Image()
-    image.onload = () => setImageEl(image)
-    image.src = imageUrl
-  }, [imageUrl])
 
   useEffect(() => {
     setPlaying(false)

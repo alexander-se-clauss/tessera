@@ -1,10 +1,11 @@
 import PauseIcon from '@mui/icons-material/Pause'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import { Box, IconButton, Tooltip, Typography } from '@mui/material'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { SpriteState } from '../../types/sprite'
 import { TAG_COLORS } from '../../types/sprite'
 import { useAnimationPlayer } from '../../hooks/useAnimationPlayer'
+import { useLoadedImage } from '../../hooks/useLoadedImage'
 
 type ConfirmStepProps = {
   spriteName: string
@@ -48,19 +49,17 @@ function PreviewCard({
   blockedColors,
 }: PreviewCardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [imageEl, setImageEl] = useState<HTMLImageElement | null>(null)
-
-  useEffect(() => {
-    const img = new Image()
-    img.onload = () => setImageEl(img)
-    img.src = imageUrl
-  }, [imageUrl])
+  const imageEl = useLoadedImage(imageUrl)
+  const options = useMemo(
+    () => ({ baseFrameWidth, baseFrameHeight, displayScale: 2, blockedColors }),
+    [baseFrameWidth, baseFrameHeight, blockedColors],
+  )
 
   const { playing, setPlaying, setCurrentIndex } = useAnimationPlayer(
     state.frames,
     imageEl,
     canvasRef,
-    { baseFrameWidth, baseFrameHeight, displayScale: 2, blockedColors },
+    options,
   )
 
   useEffect(() => {

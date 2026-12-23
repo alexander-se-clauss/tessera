@@ -1,6 +1,7 @@
+import { loadImage } from '../../sprites/hooks/useLoadedImage'
 import { Box } from '@mui/material'
 import { useEffect, useRef } from 'react'
-import { applyColorRemoval } from '../../sprites/utils/colorRemoval'
+import { drawSpriteFrame } from '../../sprites/utils/drawSpriteFrame'
 import type { SpriteFrameSource } from './types'
 
 type SpriteFrameCanvasProps = {
@@ -17,30 +18,11 @@ export function SpriteFrameCanvas({ frame, scale }: SpriteFrameCanvasProps) {
       return
     }
 
-    const image = new Image()
-    image.onload = () => {
-      canvas.width = frame.srcW
-      canvas.height = frame.srcH
-      const ctx = canvas.getContext('2d')
-      if (!ctx) {
-        return
-      }
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      ctx.imageSmoothingEnabled = false
-      ctx.drawImage(
-        image,
-        frame.srcX,
-        frame.srcY,
-        frame.srcW,
-        frame.srcH,
-        0,
-        0,
-        frame.srcW,
-        frame.srcH,
-      )
-      applyColorRemoval(ctx, frame.srcW, frame.srcH, frame.blockedColors)
-    }
-    image.src = frame.imageUrl
+    loadImage(frame.imageUrl, (image) => {
+      drawSpriteFrame(canvas, image, {
+        x: frame.srcX, y: frame.srcY, width: frame.srcW, height: frame.srcH,
+      }, frame.blockedColors)
+    })
   }, [frame])
 
   if (!frame) {
