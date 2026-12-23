@@ -213,9 +213,9 @@ function createEditorDriver(container: HTMLElement) {
       for (const point of others) await moveTo(point)
       await release()
     },
-    async rightClick(point: Point) {
+    /** On macOS, Ctrl+click sends the same events with the left button. */
+    async rightClick(point: Point, init: MouseEventInit = { button: 2 }) {
       await moveTo(point)
-      const init = { button: 2 }
       await mouse(cell(point), 'mousedown', init)
       await mouse(cell(point), 'contextmenu', init)
       await mouse(cell(point), 'mouseup', init)
