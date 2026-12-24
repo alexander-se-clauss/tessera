@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { SavedMask } from '../../model/tileCollision'
 import type { AssetType, ExtractedTile, TileRef, TileType } from '../../model/types'
 
 export type TileHitbox = {
@@ -21,7 +22,7 @@ export type TileOverride = {
   blockedColors?: string[]
   deletedPixels?: string[]
   hitbox?: TileHitbox
-  collisionMask?: boolean[][]
+  collisionMask?: SavedMask
   objectCategory?: string
   objectKind?: 'object' | 'door'
   interactionType?: string

@@ -113,6 +113,8 @@ export type ExtractedTile = {
   hash: string
   imageUrl: string
   sourceOccurrences: SourceOccurrence[]
+  /** `imageUrl` shows only this tile. Older imports stored one image per tile. */
+  hasOwnImage?: boolean
   /** The region of a source image that the tile was cut from, if it is known. */
   source?: TileSource
 }

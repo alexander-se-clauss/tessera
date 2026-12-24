@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { readMask } from '../../../model/tileCollision'
 import type { TileType } from '../../../model/types'
 import {
   buildEffectiveMask,
@@ -9,7 +10,6 @@ import {
   hasAnyCollision,
   MASK_PRESETS,
   presetCollisionMask,
-  tileOverrideCollisionMask,
   type MaskPreset,
 } from '../collisionMask'
 import type { GroupDraft, TileOverride } from '../types'
@@ -32,20 +32,20 @@ export function useCollisionMask({ activeOverride, activeGroup, selectedTileId, 
     mode: 'fill' | 'erase'
   } | null>(null)
   const mask = useMemo(
-    () => buildEffectiveMask(tileOverrideCollisionMask(activeOverride), effectiveSolid),
+    () => buildEffectiveMask(activeOverride.collisionMask, effectiveSolid),
     [activeOverride, effectiveSolid],
   )
-  const collisionMode = activeOverride.collisionMask ? 'custom' : effectiveSolid ? 'solid' : 'nonSolid'
+  const collisionMode = readMask(activeOverride.collisionMask) ? 'custom' : effectiveSolid ? 'solid' : 'nonSolid'
 
   useEffect(() => {
-    const storedMask = activeOverride.collisionMask ?? null
+    const storedMask = readMask(activeOverride.collisionMask)
     if (!storedMask) {
       setSelectedPreset('full')
       return
     }
     const matched = (MASK_PRESETS.filter((p) => p !== 'custom') as Exclude<MaskPreset, 'custom'>[]).find((p) => {
       const pm = presetCollisionMask(p)
-      return pm.every((row, y) => row.every((v, x) => v === Boolean(storedMask[y]?.[x])))
+      return pm.every((row, y) => row.every((v, x) => v === storedMask[y][x]))
     })
     setSelectedPreset(matched ?? 'custom')
   }, [activeOverride.collisionMask, selectedTileId])

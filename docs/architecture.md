@@ -362,13 +362,12 @@ When the player walks over a border, the engine asks `/api/map-groups/{id}/neigh
 
 ### Solid tiles
 
-`editor:model/tileCollision.ts` holds the rules for the editor and the preview: the setting of the tile comes before the one of its group, then the default of the group. It has one rule for painted tiles and one for tiles that are placed as objects, which are also solid by default if they come from an object tileset. It is also the only place that turns a collision mask into a hitbox.
+`editor:model/tileCollision.ts` holds the rules for the editor and the preview: the setting of the tile comes before the one of its group, then the default of the group. It has one rule for painted tiles and one for tiles that are placed as objects, which are also solid by default if they come from an object tileset. It is also the only place that reads a collision mask and turns it into a hitbox, also for the tileset dialog. The dialog saves 16 rows with 16 cells each. A flat list is still accepted. A saved hitbox comes before the mask.
 
-The readers still differ in three cases, which `collisionReaders.test.ts` pins:
+The readers still differ in two cases, which `collisionReaders.test.ts` pins:
 
 - **A tile in several groups:** the editor uses the first group. In the preview, the tile is solid if any of the groups is solid.
 - **A composed tileset that also has single tiles:** only the Collision tab uses their old solid flag.
-- **A mask from the tileset dialog without a hitbox:** it counts as the whole tile, because the dialog saves rows and the readers expect a flat list. The dialog always saves a hitbox as well.
 
 ### Triggers and object states
 

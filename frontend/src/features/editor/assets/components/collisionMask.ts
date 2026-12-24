@@ -1,9 +1,6 @@
-import { hitboxFromMask } from '../../model/tileCollision'
+import { hitboxFromMask, MASK_SIZE, readMask, type SavedMask } from '../../model/tileCollision'
 import type { TileType } from '../../model/types'
-import type { TileHitbox, TileOverride } from './types'
-
-/** Masks always have 16x16 cells, whatever the tile size of the tileset is. */
-const TILE_SIZE = 16
+import type { TileHitbox } from './types'
 
 export const MASK_PRESETS = [
   'full',
@@ -33,21 +30,16 @@ export function defaultHitboxForType(type: TileType, solid: boolean): TileHitbox
   return { offsetX: 0, offsetY: 0, width: 16, height: 16 }
 }
 
-export function tileOverrideCollisionMask(override: TileOverride) {
-  return override.collisionMask ?? null
-}
-
-export function buildEffectiveMask(overrideMask: boolean[][] | null, solid: boolean) {
-  if (overrideMask) return normalizeMask(overrideMask)
-  return solid ? fullMask() : emptyMask()
+export function buildEffectiveMask(saved: SavedMask | null | undefined, solid: boolean) {
+  return readMask(saved) ?? (solid ? fullMask() : emptyMask())
 }
 
 export function emptyMask() {
-  return Array.from({ length: TILE_SIZE }, () => Array.from({ length: TILE_SIZE }, () => false))
+  return Array.from({ length: MASK_SIZE }, () => Array.from({ length: MASK_SIZE }, () => false))
 }
 
 function fullMask() {
-  return Array.from({ length: TILE_SIZE }, () => Array.from({ length: TILE_SIZE }, () => true))
+  return Array.from({ length: MASK_SIZE }, () => Array.from({ length: MASK_SIZE }, () => true))
 }
 
 export function presetCollisionMask(preset: Exclude<MaskPreset, 'custom'>) {
@@ -122,12 +114,6 @@ export function customPreviewMask() {
   return mask
 }
 
-function normalizeMask(mask: boolean[][]) {
-  return Array.from({ length: TILE_SIZE }, (_, y) =>
-    Array.from({ length: TILE_SIZE }, (_, x) => Boolean(mask[y]?.[x])),
-  )
-}
-
 export function cloneMask(mask: boolean[][]) {
   return mask.map((row) => [...row])
 }
@@ -137,5 +123,5 @@ export function hasAnyCollision(mask: boolean[][]) {
 }
 
 export function deriveHitboxFromMask(mask: boolean[][]): TileHitbox {
-  return hitboxFromMask(mask.flat(), TILE_SIZE, TILE_SIZE) ?? { offsetX: 0, offsetY: 0, width: 0, height: 0 }
+  return hitboxFromMask(mask, MASK_SIZE, MASK_SIZE) ?? { offsetX: 0, offsetY: 0, width: 0, height: 0 }
 }

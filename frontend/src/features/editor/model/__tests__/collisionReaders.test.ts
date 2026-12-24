@@ -88,9 +88,18 @@ describe('collision of a tile in the editor, the preview and for objects', () =>
     expect(read(sheet([{ solid: true, ...settings({ collisionMask }) }])).hitbox).toEqual({ editor: undefined, preview: fullTile })
   })
 
-  it('does not read the rows of a mask from the tileset dialog, which always saves a hitbox as well', () => {
-    const collisionMask = Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => x < 8 && y < 8))
-    expect(read(sheet([{ solid: true, ...settings({ collisionMask }) }])).hitbox).toEqual({ editor: fullTile, preview: fullTile })
+  it('reads the rows of a mask from the tileset dialog like a flat list', () => {
+    const rows = Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => x < 8 && y >= 8))
+    const box = { offsetX: 0, offsetY: 4, width: 5, height: 4 }
+    for (const collisionMask of [rows, rows.flat()]) {
+      expect(read(sheet([{ solid: true, ...settings({ collisionMask }) }])).hitbox).toEqual({ editor: box, preview: box })
+    }
+  })
+
+  it('fills up missing rows and cells like the tileset dialog', () => {
+    const collisionMask = [...Array.from({ length: 7 }, () => []), Array(8).fill(true)]
+    const top = { offsetX: 0, offsetY: 3, width: 5, height: 1 }
+    expect(read(sheet([{ solid: true, ...settings({ collisionMask }) }])).hitbox).toEqual({ editor: top, preview: top })
   })
 
   it('rounds the box of a mask outwards and prefers a hitbox', () => {
