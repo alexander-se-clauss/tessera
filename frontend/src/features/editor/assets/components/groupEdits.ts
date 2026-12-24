@@ -47,31 +47,32 @@ export function appendTileToGroup(group: GroupDraft, tileId: number, sourceOverr
   }
 }
 
-/** Removes a tile with its settings and closes the gaps in the layout. */
+/** Removes a tile with its settings. Its cell stays empty, so the other tiles keep their places. */
 export function removeTileFromGroupDraft(group: GroupDraft, tileId: number): GroupDraft {
-  const overrides = cleanAnimationRefs(tileOverridesOf(group), tileId)
-  const width = Math.max(1, Number(group.metadata.width ?? 1))
-  const remainingIds = group.tileRefs.filter((ref) => ref.tileId !== tileId).map((ref) => ref.tileId)
-  const nextRefs = remainingIds.map((id, index) => ({ tileId: id, x: index % width, y: Math.floor(index / width) }))
-  const nextHeight = Math.max(1, Math.ceil(nextRefs.length / width))
   return {
     ...group,
-    tileRefs: nextRefs,
-    metadata: { ...group.metadata, height: nextHeight, tileOverrides: overrides },
+    tileRefs: group.tileRefs.filter((ref) => ref.tileId !== tileId),
+    metadata: { ...group.metadata, tileOverrides: cleanAnimationRefs(tileOverridesOf(group), tileId) },
   }
+}
+
+/** Puts a tile back that could not be moved, to its old cell if that is still free. */
+export function restoreTile(groups: GroupDraft[], before: GroupDraft, tileId: number): GroupDraft[] {
+  const ref = before.tileRefs.find((candidate) => candidate.tileId === tileId)
+  if (!ref) return groups
+  return groups.map((group) => {
+    if (group.id !== before.id || group.tileRefs.some((candidate) => candidate.tileId === tileId)) return group
+    const isFree = ref.x < Number(group.metadata.width ?? 1) && ref.y < Number(group.metadata.height ?? 1) &&
+      !group.tileRefs.some(({ x, y }) => x === ref.x && y === ref.y)
+    const override = tileOverridesOf(before)[String(tileId)]
+    if (!isFree) return appendTileToGroup(group, tileId, override)
+    const tileOverrides = { ...tileOverridesOf(group), ...(override && { [String(tileId)]: override }) }
+    return { ...group, tileRefs: [...group.tileRefs, ref], metadata: { ...group.metadata, tileOverrides } }
+  })
 }
 
 export function assignTilesToGroup(groups: GroupDraft[], groupId: string, tileIds: number[]): GroupDraft[] {
   return groups.map((group) => (group.id === groupId ? applyTilesToLayout(group, tileIds) : group))
-}
-
-/** Removes a tile and leaves its cell empty. Its settings stay. */
-export function clearTileCell(groups: GroupDraft[], groupId: string, tileId: number): GroupDraft[] {
-  return groups.map((group) => (
-    group.id !== groupId
-      ? group
-      : normalizeLayout({ ...group, tileRefs: group.tileRefs.filter((ref) => ref.tileId !== tileId) })
-  ))
 }
 
 /** Removes tiles that could not be assigned, and the rows and columns that were added for them. Other changes stay. */

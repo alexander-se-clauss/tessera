@@ -64,6 +64,11 @@ export function useTilesetDraft({ projectId, tileset, setError }: TilesetDraftOp
     if (target === session.current) setTiles(change)
   }
 
+  const updateGroups = (target: DraftSession, change: (groups: GroupDraft[]) => GroupDraft[]) => {
+    target.groups = change(target.groups)
+    if (target === session.current) setGroups(change)
+  }
+
   const save = (target: DraftSession) => {
     target.isUnsaved = false
     target.unsavedAssignments = 0
@@ -126,6 +131,7 @@ export function useTilesetDraft({ projectId, tileset, setError }: TilesetDraftOp
     start,
     enqueue,
     updateTiles,
+    updateGroups,
     /** Saves the positions of assigned tiles after their upload. */
     addUnsavedAssignment: (target: DraftSession) => { target.unsavedAssignments += 1 },
     cancelUnsavedAssignment: (target: DraftSession) => { target.unsavedAssignments -= 1 },

@@ -3,7 +3,6 @@ import type { ExtractedTile, Tileset } from '../../../model/types'
 import {
   appendTileToGroup,
   assignTilesToGroup,
-  clearTileCell,
   createGroupDraft,
   duplicateTileToGroup,
   groupDraftsToServerGroups,
@@ -11,11 +10,13 @@ import {
   moveTileToGroup,
   removeTile,
   removeTileFromGroupDraft,
+  restoreTile,
   tilesetKind,
   updateGroupDimension,
   updateGroupMeta,
   updateGroupTileType,
 } from '../groupEdits'
+import { tileOverridesOf } from '../tileOverrideEdits'
 import { mapExistingGroupToDraft } from '../tilesetImportUtils'
 import type { GroupDraft } from '../types'
 
@@ -89,12 +90,9 @@ describe('appendTileToGroup', () => {
 })
 
 describe('removing tiles', () => {
-  it('closes the gap and reduces the height', () => {
-    expect(layout(removeTileFromGroupDraft(group('a', [[1, 2], [3, 0]]), 1))).toEqual({ size: '2x1', tiles: ['2@0,0', '3@1,0'] })
-  })
-
-  it('leaves a group with one row after the last tile', () => {
-    expect(layout(removeTileFromGroupDraft(group('a', [[1, 0], [0, 0]]), 1))).toEqual({ size: '2x1', tiles: [] })
+  it('leaves the cell empty and keeps the size', () => {
+    expect(layout(removeTileFromGroupDraft(group('a', [[1, 2], [3, 0]]), 1))).toEqual({ size: '2x2', tiles: ['2@1,0', '3@0,1'] })
+    expect(layout(removeTileFromGroupDraft(group('a', [[1, 0], [0, 0]]), 1))).toEqual({ size: '2x2', tiles: [] })
   })
 
   it('removes the settings of the tile', () => {
@@ -104,14 +102,16 @@ describe('removing tiles', () => {
 
   it('removes the tile only from the given group', () => {
     const next = removeTile([group('a', [[1, 2]]), group('b', [[1]])], 'a', 1)
-    expect(next.map(layout)).toEqual([{ size: '2x1', tiles: ['2@0,0'] }, { size: '1x1', tiles: ['1@0,0'] }])
+    expect(next.map(layout)).toEqual([{ size: '2x1', tiles: ['2@1,0'] }, { size: '1x1', tiles: ['1@0,0'] }])
   })
 
-  it('leaves the cell empty and keeps the settings with clearTileCell', () => {
-    const [next, untouched] = clearTileCell([group('a', [[1, 2]], { tileOverrides: { 1: { solid: true } } }), other], 'a', 1)
-    expect(layout(next)).toEqual({ size: '2x1', tiles: ['2@1,0'] })
-    expect(next.metadata.tileOverrides).toEqual({ 1: { solid: true } })
-    expect(untouched).toBe(other)
+  it('puts a tile back to its cell with its settings, or to the next free one', () => {
+    const before = group('a', [[1, 2]], { tileOverrides: { 1: { solid: true } } })
+    const [removed] = removeTile([before], 'a', 1)
+    expect(restoreTile([removed], before, 1).map(layout)).toEqual([{ size: '2x1', tiles: ['2@1,0', '1@0,0'] }])
+    expect(tileOverridesOf(restoreTile([removed], before, 1)[0])).toEqual({ 1: { solid: true } })
+    const [moved] = moveItemInGroup([removed], 'a', { tileId: 2, x: 1, y: 0 }, { tileId: null, x: 0, y: 0 })
+    expect(restoreTile([moved], before, 1).map(layout)).toEqual([{ size: '2x1', tiles: ['2@0,0', '1@1,0'] }])
   })
 })
 
@@ -125,7 +125,7 @@ describe('moving and duplicating tiles', () => {
 
   it('moves a tile with its settings to an empty group', () => {
     const [from, to, untouched] = moveTileToGroup([source, group('b', []), other], 1, 'a', 'b')
-    expect([layout(from), layout(to)]).toEqual([{ size: '2x1', tiles: ['2@0,0'] }, { size: '1x1', tiles: ['1@0,0'] }])
+    expect([layout(from), layout(to)]).toEqual([{ size: '2x1', tiles: ['2@1,0'] }, { size: '1x1', tiles: ['1@0,0'] }])
     expect([from.metadata.tileOverrides, to.metadata.tileOverrides]).toEqual([{}, { 1: { solid: true } }])
     expect(untouched).toBe(other)
   })

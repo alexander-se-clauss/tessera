@@ -6,13 +6,12 @@ import {
 import type { Tileset, TileType } from '../../model/types'
 import { useAuthErrorMessage } from '../../../auth/hooks/useAuthErrorMessage'
 import {
-  assignTilesToGroup,
-  clearTileCell,
   createGroupDraft,
   duplicateTileToGroup,
   moveItemInGroup,
   moveTileToGroup,
   removeTile,
+  restoreTile,
   tilesetKind,
   updateGroupDimension,
   updateGroupMeta,
@@ -306,7 +305,7 @@ export function useTilesetImport({
 
   const handleRemoveTileFromGroup = (tileId: number) => {
     if (!activeGroup) return
-    editGroups((current) => clearTileCell(current, activeGroup.id, tileId))
+    editGroups((current) => removeTile(current, activeGroup.id, tileId))
     deselectLayoutTile(tileId)
   }
 
@@ -319,9 +318,10 @@ export function useTilesetImport({
     const session = draft.session.current
     const sourceTileset = selectedDestinationTileset
     const tile = syntheticTiles.find((candidate) => candidate.id === tileId)
-    if (!sourceTileset || !tile) return
+    const sourceGroup = groups.find((group) => group.id === sourceGroupId)
+    if (!session || !sourceTileset || !sourceGroup || !tile) return
     const [colRaw, rowRaw] = slotForTileIndex(tile.index, sourceTileset).split(',')
-    setGroups((current) => removeTile(current, sourceGroupId, tileId))
+    editGroups((current) => removeTile(current, sourceGroupId, tileId))
     deselectLayoutTile(tileId)
     void enqueue(async () => {
       try {
@@ -336,11 +336,9 @@ export function useTilesetImport({
           duplicate: false,
         }).unwrap()
       } catch (moveError) {
-        if (isAuthFailure(moveError)) return
-        setError(getMessage(moveError))
-        if (!session || session !== draft.session.current) return
-        if (session.isUnsaved) editGroups((current) => assignTilesToGroup(current, sourceGroupId, [tileId]))
-        else loadDestination(session.tileset)
+        // Before the next save, which would remove the tile from its group.
+        draft.updateGroups(session, (current) => restoreTile(current, sourceGroup, tileId))
+        if (!isAuthFailure(moveError)) setError(getMessage(moveError))
       }
     })
   }
