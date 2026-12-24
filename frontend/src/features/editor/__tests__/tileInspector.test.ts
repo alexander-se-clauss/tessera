@@ -280,7 +280,7 @@ describe('pixels', () => {
     const { api, dialog } = await openTile()
     api.when(PUT_GROUPS, { status: 500 })
     await dialog.clickPixel([3, 2])
-    expect(dialog.error()).toBe('Request failed.')
+    expect(dialog.hasText('Could not save the tileset. Check your connection and try again.')).toBe(true)
     expect(dialog.isMarked([3, 2])).toBe(true)
   })
 
@@ -584,7 +584,7 @@ describe('object states', () => {
     const message = 'Removed states of object type "Gate" are still used on these maps: Cave. Choose another state for these objects first.'
     api.when(PUT_GROUPS, { status: 409, body: { message } })
     await dialog.click('Delete state')
-    expect(dialog.error()).toBe(message)
+    expect(dialog.hasText(`Could not save the tileset. ${message}`)).toBe(true)
     expect(dialog.states()).toEqual(['Closed 3,0 +0+0 Solid'])
   })
 

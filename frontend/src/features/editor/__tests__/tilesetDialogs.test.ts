@@ -163,6 +163,68 @@ describe('changes of a tileset that could not be saved', () => {
   })
 })
 
+// The same scenarios as for the import dialog in `tilesetImport.test.ts`.
+describe('slow saves', () => {
+  it('saves only the latest state after a slow save', async () => {
+    const { api, changes, dialog, editor, savedGroups } = await openEdit()
+    api.when(PUT_GROUPS, { delay: 2000 })
+    await dialog.type('Cols', '3')
+    await dialog.type('Cols', '4')
+    await dialog.type('Cols', '5')
+    expect(changes()).toEqual([PUT_GROUPS])
+    await editor.wait(2000)
+    expect(changes()).toEqual([PUT_GROUPS, PUT_GROUPS])
+    expect(savedGroups()[0]).toContain('Ground floor 5x')
+    expect(dialog.value('Cols')).toBe('5')
+    await editor.wait(2000)
+    expect(changes()).toHaveLength(2)
+  })
+
+  it('finishes a waiting save after closing the dialog', async () => {
+    const { api, changes, dialog, editor, savedGroups } = await openEdit()
+    api.when(PUT_GROUPS, { delay: 2000 })
+    await dialog.type('Cols', '3')
+    await dialog.type('Name', 'Grass')
+    await dialog.close()
+    await editor.wait(5000)
+    expect(changes()).toEqual([PUT_GROUPS, PUT_GROUPS])
+    expect(savedGroups()[0]).toContain('Grass floor 3x')
+  })
+
+  it('shows the saved groups after opening the dialog during a save', async () => {
+    const { api, dialog, editor } = await openEdit()
+    api.when(PUT_GROUPS, { delay: 2000 })
+    await dialog.type('Name', 'Grass')
+    await dialog.close()
+    await dialog.openEdit('Outdoor')
+    await editor.wait(3000)
+    expect(dialog.value('Name')).toBe('Grass')
+  })
+
+  it('saves name and type of the tileset after the groups, and none of them gets lost', async () => {
+    const { api, changes, dialog, editor } = await openEdit()
+    api.when(PUT_GROUPS, { delay: 5000 })
+    api.when(UPDATE, { delay: 2000 })
+    await dialog.type('Cols', '3')
+    await dialog.choose('Type', 'Object')
+    await dialog.type('Tileset name', 'Meadow')
+    await dialog.leave('Tileset name')
+    expect(changes()).toEqual([PUT_GROUPS])
+    await editor.wait(10000)
+    expect(changes()).toEqual([PUT_GROUPS, UPDATE, UPDATE])
+    expect(api.requests<TilesetRequest>(UPDATE).at(-1)).toMatchObject({ name: 'Meadow', type: 'object' })
+  })
+
+  it('keeps the positions of the tiles after reopening', async () => {
+    const { dialog } = await openEdit()
+    await dialog.type('Cols', '3')
+    await dialog.dragTile([1, 0], [2, 0])
+    await dialog.close()
+    await dialog.openEdit('Outdoor')
+    expect(dialog.layout()).toEqual(['0,0 | - | 1,0'])
+  })
+})
+
 describe('editing a tileset', () => {
   it('shows the groups and the layout of the selected group', async () => {
     const { dialog } = await openEdit()
@@ -255,13 +317,12 @@ describe('editing a tileset', () => {
     expect(dialog.layout()).toEqual(['0,0 | 1,0 | -', '- | - | -'])
   })
 
-  // Unlike in the import dialog, no tile gets lost (TESS-141).
-  it('enlarges a group again that is too small for its tiles', async () => {
+  it('moves tiles into free cells when a group gets smaller', async () => {
     const { dialog, savedGroups } = await openEdit()
     await dialog.type('Cols', '1')
-    expect(savedGroups()[0]).toBe('Ground floor 1x1: 0,0>0,0 1,0>1,0')
-    expect(dialog.value('Cols')).toBe('2')
-    expect(dialog.layout()).toEqual(['0,0 | 1,0'])
+    expect(savedGroups()[0]).toBe('Ground floor 1x2: 0,0>0,0 1,0>0,1')
+    expect(['Cols', 'Rows'].map((label) => dialog.value(label))).toEqual(['1', '2'])
+    expect(dialog.layout()).toEqual(['0,0', '1,0'])
   })
 
   it('shows and saves a new empty group across edits', async () => {

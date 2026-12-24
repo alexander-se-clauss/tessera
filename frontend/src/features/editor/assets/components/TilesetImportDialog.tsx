@@ -1,5 +1,4 @@
-import { Alert, Box, ButtonBase, MenuItem, Select, Typography } from '@mui/material'
-import { useEffect } from 'react'
+import { Alert, Box, Button, ButtonBase, MenuItem, Select, Typography } from '@mui/material'
 import { AppDialog } from '../../components/AppDialog'
 import { EditorToolbarSegment } from '../../components/EditorToolbar'
 import { TargetSelector } from './TargetSelector'
@@ -9,9 +8,9 @@ import { useTilesetImport } from './useTilesetImport'
 
 export function TilesetImportDialog(props: TilesetImportDialogProps) {
   const {
-    step,
     error,
-    handleUpload,
+    saveError,
+    retrySave,
     file,
     setFile,
     imageUrl,
@@ -43,17 +42,11 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
     handleMoveTileToGroup,
     handleMoveTileToTilesetGroup,
     handleDuplicateTileToGroup,
-    handleRemoveTileFromSpecificGroup,
     handleToggleSourceRegion,
     handlePickStateSprite,
     handleCreateSourceRegionTile,
   } = useTilesetImport(props)
   const destinationTilesets = (props.availableTilesets ?? []).filter((tileset) => tileset.assetType === 'environment')
-
-  useEffect(() => {
-    if (!props.open || step !== 0 || !selectedDestinationTilesetId) return
-    void handleUpload()
-  }, [handleUpload, props.open, selectedDestinationTilesetId, step])
 
   return (
     <AppDialog
@@ -63,9 +56,14 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
       height="min(900px, calc(100vh - 40px))"
       contentSx={{ p: '0 !important', pt: '0 !important', overflow: 'hidden' }}
     >
-      {error && (
+      {(saveError ?? error) && (
         <Box sx={{ px: 3, pt: 1.5, flexShrink: 0 }}>
-          <Alert severity="error">{error}</Alert>
+          <Alert
+            severity="error"
+            action={saveError && <Button color="inherit" size="small" onClick={retrySave}>Try again</Button>}
+          >
+            {saveError ?? error}
+          </Alert>
         </Box>
       )}
       <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -134,7 +132,7 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
             onMoveTileToGroup={handleMoveTileToGroup}
             onMoveTileToTilesetGroup={handleMoveTileToTilesetGroup}
             onDuplicateTileToGroup={handleDuplicateTileToGroup}
-            onRemoveTileFromSpecificGroup={handleRemoveTileFromSpecificGroup}
+            onRemoveTileFromSpecificGroup={handleRemoveTileFromGroup}
           />
       </Box>
     </AppDialog>

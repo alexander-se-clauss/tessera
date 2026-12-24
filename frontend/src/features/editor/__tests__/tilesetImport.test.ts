@@ -629,15 +629,23 @@ describe('groups', () => {
   it('reports a failed save and keeps the change on the screen', async () => {
     const { api, dialog } = await openImport({ api: (mock) => mock.when(PUT_GROUPS, { status: 500 }) })
     await dialog.type('W', '3')
-    expect(dialog.error()).toBe('Request failed.')
+    expect(dialog.hasText('Could not save the tileset. Check your connection and try again.')).toBe(true)
     expect(dialog.layout()).toEqual(['0,0 | 1,0 | -'])
 
     api.when(PUT_GROUPS, {})
     await dialog.type('W', '4')
-    expect(dialog.error()).toBe('Request failed.')
-    await reopen({ dialog })
     expect(dialog.error()).toBeNull()
+    await reopen({ dialog })
     expect(dialog.value('W')).toBe('4')
+  })
+
+  it('saves the groups with "Try again"', async () => {
+    const { api, dialog, savedGroups } = await openImport({ api: (mock) => mock.when(PUT_GROUPS, { status: 500 }) })
+    await dialog.type('W', '3')
+    api.when(PUT_GROUPS, {})
+    await dialog.clickText('Try again')
+    expect(dialog.error()).toBeNull()
+    expect(savedGroups()[0]).toContain('Ground floor 3x1')
   })
 })
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useAuthErrorMessage } from '../../../auth/hooks/useAuthErrorMessage'
 import { useUpdateTilesetGroupsMutation } from '../../api/editorApi'
+import { requestErrorMessage } from '../../model/requestErrorMessage'
 import type { ExtractedTile, Tileset } from '../../model/types'
 import { groupDraftsToServerGroups } from './groupEdits'
 import type { GroupDraft } from './types'
@@ -44,6 +45,13 @@ export function useTilesetDraft({ projectId, tileset, setError }: TilesetDraftOp
   const [outdatedRevision, setOutdatedRevision] = useState(0)
   const session = useRef<DraftSession | null>(null)
   const queue = useRef<Promise<void>>(Promise.resolve())
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const failedSession = useRef<DraftSession | null>(null)
+
+  const setFailedSave = (target: DraftSession | null, message: string | null) => {
+    failedSession.current = target
+    setSaveError(message)
+  }
 
   /** Runs a request after all earlier ones. */
   const enqueue = useCallback((request: () => Promise<void>): Promise<void> => {
@@ -80,9 +88,11 @@ export function useTilesetDraft({ projectId, tileset, setError }: TilesetDraftOp
           groups: groupDraftsToServerGroups(target.groups, target.tileset, target.tiles),
         }).unwrap()
         target.hasFailed = false
+        if (failedSession.current === target) setFailedSave(null, null)
       } catch (error) {
         target.hasFailed = true
-        report(error)
+        // After closing the dialog there is nothing left to try again.
+        if (session.current && !isAuthFailure(error)) setFailedSave(target, requestErrorMessage('Could not save the tileset.', error))
       }
     })
   }
@@ -113,6 +123,7 @@ export function useTilesetDraft({ projectId, tileset, setError }: TilesetDraftOp
     session.current = next && {
       tileset: next, groups: [], tiles: [], isUnsaved: false, unsavedAssignments: 0, hasFailed: false, isChanged: false, outdatedTileIds: [],
     }
+    if (!next) setFailedSave(null, null)
     if (!previous) return
     for (const tileId of previous.outdatedTileIds) void uploadOutdatedTile(previous, tileId)
     if (previous.isUnsaved || previous.unsavedAssignments || previous.hasFailed) void save(previous)
@@ -135,6 +146,11 @@ export function useTilesetDraft({ projectId, tileset, setError }: TilesetDraftOp
     /** Saves the positions of assigned tiles after their upload. */
     addUnsavedAssignment: (target: DraftSession) => { target.unsavedAssignments += 1 },
     cancelUnsavedAssignment: (target: DraftSession) => { target.unsavedAssignments -= 1 },
+    /** Says that the groups could not be saved, until a later save succeeds. */
+    saveError,
+    retrySave: () => {
+      if (failedSession.current) void save(failedSession.current)
+    },
     /** Changes the groups and saves them. */
     editGroups: (change: (groups: GroupDraft[]) => GroupDraft[]) => {
       if (session.current) Object.assign(session.current, { isUnsaved: true, isChanged: true })
