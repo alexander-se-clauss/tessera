@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, it } from 'vitest'
-import { makeComposedTileset, makeMap, makeObject, makeObjectType, makeTileGroup, PROPS_ID } from '../../../__tests__/harness/fixtures'
+import { makeComposedTileset, makeMap, makeObject, makeObjectType, makeTileGroup, PROPS_ID, withRules } from '../../../__tests__/harness/fixtures'
 import { resolveObjectTypes } from '../../../model/objectSolidity'
 import type { ObjectStateDef } from '../../../model/types'
 import { createEngine } from './harness/createEngine'
@@ -9,7 +9,7 @@ const state = (id: string, tileIndex: number, collision: ObjectStateDef['collisi
 const switchStates = {
   isStateful: true,
   stateDefs: [state('off', 0, 'passable'), state('on', 2, 'passable')],
-  stateTransitions: [{ id: 't', fromStateId: 'off', toStateId: 'on', condition: 'on_touched' }],
+  stateTransitions: withRules([{ id: 't', fromStateId: 'off', toStateId: 'on', condition: 'on_touched' }]),
 }
 const gateStates = { isStateful: true, stateDefs: [state('closed', 1, 'solid')] }
 

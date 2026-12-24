@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
-import { makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
+import { makeMap, makeObject, makeObjectType, withRules } from '../../../__tests__/harness/fixtures'
 import type { MapObject, ObjectStateDef, ObjectType, TriggerCondition } from '../../../model/types'
 import { createEngine } from './harness/createEngine'
 
@@ -13,10 +13,10 @@ function switchType(id: string, collision: ObjectStateDef['collision']): ObjectT
       ...type.config,
       isStateful: true,
       stateDefs: ['off', 'on'].map((name) => ({ id: name, name, sprite: { tileIndex: 0 }, collision })),
-      stateTransitions: both.flatMap((condition) => [
+      stateTransitions: withRules(both.flatMap((condition) => [
         { id: `${condition}-1`, fromStateId: 'off', toStateId: 'on', condition },
         { id: `${condition}-2`, fromStateId: 'on', toStateId: 'off', condition },
-      ]),
+      ])),
     },
   }
 }

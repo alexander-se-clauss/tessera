@@ -579,7 +579,7 @@ describe('switching tabs and tiles', () => {
 describe('object states', () => {
   const CLOSED = { id: 'closed', name: 'Closed', sprite: { tileIndex: 3, x: 0, y: 0 }, collision: 'solid' }
   const OPEN = { id: 'open', name: 'Open', sprite: { tileIndex: 0, x: 0, y: 0 }, collision: 'passable' }
-  const TRANSITION = { id: 'unlock', fromStateId: 'closed', toStateId: 'open', condition: 'on_interact' }
+  const TRANSITION = { id: 'unlock', fromStateId: 'closed', toStateId: 'open' }
   const openStates = (states: Record<string, unknown> = { isStateful: true, stateDefs: [CLOSED, OPEN], stateTransitions: [TRANSITION] }) => (
     openTile({ group: 'Objects', tab: 'States', states })
   )
@@ -718,37 +718,19 @@ describe('object states', () => {
 
   it('adds, changes and deletes transitions', async () => {
     const { dialog, savedSettings } = await openStates()
-    expect(['From', 'To', 'Condition'].map((label) => dialog.value(label))).toEqual(['Closed', 'Open', 'On Interact'])
+    expect(['From', 'To'].map((label) => dialog.value(label))).toEqual(['Closed', 'Open'])
+    // What starts a transition is set for each placed object.
+    expect(['Condition', 'Required item', 'Item ID', 'Use up'].filter(dialog.hasText)).toEqual([])
     await dialog.addTransition()
     await dialog.choose('From', 'Open', 1)
     await dialog.choose('To', 'Closed', 1)
-    await dialog.choose('Condition', 'On Touched', 1)
     expect(savedSettings('objects', 4)?.stateTransitions).toEqual([
       TRANSITION,
-      { id: expect.stringMatching(/^tr-/), fromStateId: 'open', toStateId: 'closed', condition: 'on_touched' },
+      { id: expect.stringMatching(/^tr-/), fromStateId: 'open', toStateId: 'closed' },
     ])
     await dialog.deleteTransition(1)
     expect(savedSettings('objects', 4)?.stateTransitions).toMatchObject([{ fromStateId: 'open' }])
   })
-})
-
-it('TESS-275: a transition can require an item and use it up', async () => {
-  const { dialog, savedSettings } = await openTile({ group: 'Objects', tab: 'States', states: {
-    isStateful: true,
-    stateDefs: ['a', 'b'].map((id) => ({ id, name: id, sprite: { tileIndex: 3 }, collision: 'solid' })),
-    stateTransitions: [{ id: 't', fromStateId: 'a', toStateId: 'b', condition: 'on_touched' }],
-  } })
-  const requirement = () => (savedSettings('objects', 4)?.stateTransitions as Array<{ requirement?: unknown }>)[0].requirement
-  expect(dialog.hasText('Use up')).toBe(false)
-  await dialog.choose('Required item', 'Small key')
-  expect(requirement()).toEqual({ item: 'small_key', consume: true })
-  await dialog.toggleOption('Use up')
-  expect(requirement()).toEqual({ item: 'small_key', consume: false })
-  await dialog.choose('Required item', 'Equipment')
-  await dialog.type('Item ID', 'sword')
-  expect(requirement()).toEqual({ item: 'equipment', itemId: 'sword', consume: false })
-  await dialog.choose('Required item', 'None')
-  expect(requirement()).toBeUndefined()
 })
 
 describe('picking a frame or a state sprite', () => {

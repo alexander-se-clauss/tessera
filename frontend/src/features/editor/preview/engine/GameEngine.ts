@@ -1,5 +1,6 @@
 import type { GameMap, MapEvent, MapObject, ObjectInstanceProperties, ObjectStateTransitionCondition, ObjectType, PlayerConfig, TriggerCondition } from '../../model/types'
 import { currentStateDef, objectIsPresent } from '../../model/objectSolidity'
+import { ruledTransitions } from '../../model/objectTransitions'
 import type { SpriteDefinition } from '../../sprites/types/sprite'
 import { AnimatedTileTracker } from './AnimatedTileTracker'
 import { PreviewMapLoader } from './PreviewMapLoader'
@@ -505,7 +506,7 @@ export class GameEngine {
       if (!this.objectOccupiesCell(object, facingX, facingY)) return false
       if (object.properties.interaction != null || object.properties.emitter?.condition === 'on_interact') return true
       const ot = this.objectTypeMap.get(String(object.objectTypeId))
-      return Boolean(ot?.config.isStateful && ot.config.stateTransitions?.some((t) => t.condition === 'on_interact'))
+      return ruledTransitions(object, ot).some((t) => t.condition === 'on_interact')
     })
     if (!target) {
       this.handleEventInteraction(facingX, facingY)
@@ -615,7 +616,7 @@ export class GameEngine {
   }
 
   private executeListenerAction(obj: MapObject, chain: TriggerChain): void {
-    // Stateful model: go to the target state, or follow the transitions of the tile
+    // Stateful model: go to the target state, or follow the transitions
     const targetStateId = obj.properties.listener?.targetStateId
     if (targetStateId) {
       const objectType = this.objectTypeMap.get(String(obj.objectTypeId))

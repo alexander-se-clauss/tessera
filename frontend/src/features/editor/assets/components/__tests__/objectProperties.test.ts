@@ -89,10 +89,10 @@ describe('TESS-154: properties without a control', () => {
 describe('TESS-273: states of the tile', () => {
   it('are shown read-only instead of the collision of the object', async () => {
     const inspector = await renderObjectInspector({
-      config: { ...STATEFUL, stateTransitions: [{ id: 't', fromStateId: 'closed', toStateId: 'open', condition: 'on_touched' }] },
+      config: { ...STATEFUL, stateTransitions: [{ id: 't', fromStateId: 'closed', toStateId: 'open' }] },
     })
     expect(inspector.hasSection('Collision')).toBe(false)
-    expect(['Closed', 'Solid', 'Open', 'Passable', 'Closed → Open', 'On touched'].filter((text) => !inspector.hasText(text))).toEqual([])
+    expect(['Closed', 'Solid', 'Open', 'Passable'].filter((text) => !inspector.hasText(text))).toEqual([])
     expect(inspector.fields('State')).toEqual(['Initial state'])
     await inspector.click('State', 'Edit states in the tileset')
     expect(inspector.onEditTile).toHaveBeenCalledWith(expect.objectContaining({ id: '100' }))
@@ -147,6 +147,62 @@ describe('TESS-276: options with an effect', () => {
   it.each([[[], false], [[{ name: 'lit', tileIndex: 1 }], true]])('offers "Toggle state" only for older visual states: %j', async (states, isOffered) => {
     const inspector = await renderObjectInspector({ config: { states } })
     expect((await inspector.options('Interaction', 'Type')).includes('Toggle state')).toBe(isOffered)
+  })
+})
+
+describe('TESS-295: what starts the transitions', () => {
+  const TRANSITIONS = [{ id: 't1', fromStateId: 'closed', toStateId: 'open' }, { id: 't2', fromStateId: 'open', toStateId: 'closed' }]
+  const config = { ...STATEFUL, stateTransitions: TRANSITIONS }
+  const NAME = 'Transitions'
+  const OPENS = 'Closed → Open'
+  const NO_LISTENER = '"On trigger" needs a trigger ID in "Listens to trigger".'
+
+  it('is set for each transition of the placed object', async () => {
+    const inspector = await renderObjectInspector({ config })
+    expect(inspector.fields(NAME)).toEqual([OPENS, 'Open → Closed'])
+    expect(inspector.value(NAME, OPENS)).toBe('never')
+    expect(await inspector.options(NAME, OPENS)).toEqual(['Never', 'On interact', 'On touched', 'On trigger'])
+    await inspector.choose(NAME, OPENS, 'On touched')
+    await inspector.choose(NAME, 'Open → Closed', 'On trigger')
+    expect(inspector.updated().transitionRules).toEqual({ t1: { condition: 'on_touched' }, t2: { condition: 'on_trigger' } })
+    expect(inspector.hasText(NO_LISTENER)).toBe(true)
+    await inspector.toggle('Listens to trigger')
+    expect(inspector.hasText(NO_LISTENER)).toBe(false)
+    await inspector.choose(NAME, OPENS, 'Never')
+    expect(inspector.updated().transitionRules).toEqual({ t2: { condition: 'on_trigger' } })
+  })
+
+  it('can need an item, which is used up or not', async () => {
+    const inspector = await renderObjectInspector({ config, properties: { transitionRules: { t1: { condition: 'on_touched' } } } })
+    const requirement = () => inspector.updated().transitionRules?.t1.requirement
+    expect(inspector.hasLabel('Use up')).toBe(false)
+    await inspector.choose(NAME, 'Required item', 'Small key')
+    expect(requirement()).toEqual({ item: 'small_key', consume: true })
+    await inspector.toggle(NAME)
+    expect(requirement()).toEqual({ item: 'small_key', consume: false })
+    await inspector.choose(NAME, 'Required item', 'Equipment')
+    await inspector.type(NAME, 'Item ID', 'sword')
+    expect(requirement()).toEqual({ item: 'equipment', itemId: 'sword', consume: false })
+    await inspector.choose(NAME, OPENS, 'On interact')
+    expect(inspector.updated().transitionRules?.t1).toEqual({ condition: 'on_interact', requirement: { item: 'equipment', itemId: 'sword', consume: false } })
+    await inspector.choose(NAME, 'Required item', 'None')
+    expect(inspector.updated().transitionRules?.t1).toEqual({ condition: 'on_interact' })
+  })
+
+  it('can be a push only for an object that can be pushed, or if it was saved', async () => {
+    const pushable = await renderObjectInspector({ config, properties: { movement: { pattern: 'push_once' } } })
+    expect(await pushable.options(NAME, OPENS)).toContain('On pushed')
+  })
+
+  it('keeps a saved push condition of a fixed object', async () => {
+    const inspector = await renderObjectInspector({ config, properties: { transitionRules: { t1: { condition: 'on_pushed' } } } })
+    expect(await inspector.options(NAME, OPENS)).toContain('On pushed')
+  })
+
+  it('is not offered without transitions', async () => {
+    const inspector = await renderObjectInspector({ config: STATEFUL })
+    expect(inspector.hasSection(NAME)).toBe(false)
+    expect(inspector.hasText('No transitions defined.')).toBe(true)
   })
 })
 

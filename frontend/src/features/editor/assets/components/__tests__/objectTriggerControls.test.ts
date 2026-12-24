@@ -6,7 +6,7 @@ import { makeEmitter, renderObjectInspector } from './objectInspectorHarness'
 
 const EMITS = 'Sends trigger'
 const LISTENS = 'Listens to trigger'
-const NO_TRANSITION = 'The tile has no transition "On trigger". Add one in the tileset, or choose a state here.'
+const NO_TRANSITION = 'No transition starts "On trigger". Set one above, or choose a state here.'
 const CLOSED: ObjectStateDef = { id: 'closed', name: 'Closed', sprite: { tileIndex: 0 }, collision: 'solid' }
 const OPEN: ObjectStateDef = { id: 'open', name: 'Open', sprite: { tileIndex: 1 }, collision: 'passable' }
 const STATEFUL = { isStateful: true, stateDefs: [CLOSED, OPEN] }
@@ -235,15 +235,16 @@ describe('listening for a trigger', () => {
     expect(await inspector.options(LISTENS, 'Trigger ID')).toEqual(['lever', 'gate'])
   })
 
-  it('follows the transitions of the tile without a target state', async () => {
-    const stateTransitions = [{ id: 't', fromStateId: 'closed', toStateId: 'open', condition: 'on_trigger' as const }]
-    const inspector = await renderObjectInspector({ config: { ...STATEFUL, stateTransitions }, others: [makeEmitter('a', 'lever')] })
+  it('follows the transitions without a target state', async () => {
+    const stateTransitions = [{ id: 't', fromStateId: 'closed', toStateId: 'open' }]
+    const properties = { transitionRules: { t: { condition: 'on_trigger' as const } } }
+    const inspector = await renderObjectInspector({ config: { ...STATEFUL, stateTransitions }, properties, others: [makeEmitter('a', 'lever')] })
     await inspector.toggle(LISTENS)
     expect(inspector.updated().listener).toEqual({ triggerId: 'lever', targetStateId: undefined })
     expect(inspector.hasText(NO_TRANSITION)).toBe(false)
     await inspector.choose(LISTENS, 'Target state', 'Open')
     expect(inspector.updated().listener).toEqual({ triggerId: 'lever', targetStateId: 'open' })
-    await inspector.choose(LISTENS, 'Target state', 'Follow the transitions of the tile')
+    await inspector.choose(LISTENS, 'Target state', 'Follow the transitions')
     expect(inspector.updated().listener?.targetStateId).toBeUndefined()
   })
 

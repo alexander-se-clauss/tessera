@@ -20,8 +20,20 @@ async function setup() {
     await act(async () => { caption!.parentElement!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click() })
   }
 
+  /** Chooses an option of a select in the inspector. */
+  const choose = async (label: string, option: string) => {
+    const caption = [...document.querySelectorAll('label')].find((element) => element.textContent === label)
+    const select = caption!.parentElement!.querySelector('[role="combobox"]')!
+    await act(async () => { select.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })) })
+    const entry = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((element) => element.textContent === option)
+    await act(async () => { entry!.click() })
+    // The menu closes with an animation.
+    await editor.wait(500)
+  }
+
   return {
     ...app,
+    choose,
     toggleSection,
     async defineStates(column: number, define: () => Promise<void>) {
       await dialog.openEdit('Outdoor')
@@ -59,7 +71,7 @@ async function setup() {
 // Each test goes through the whole editor, which takes more than the default 5 s on a slow machine.
 describe('TESS-261: from the tileset to the preview', { timeout: 30_000 }, () => {
   it('a switch opens a door through all of its states', async () => {
-    const { defineStates, dialog, place, play, toggleSection } = await setup()
+    const { choose, defineStates, dialog, place, play, toggleSection } = await setup()
     await defineStates(0, async () => {
       await dialog.typeInState(1, 'name', 'Normal')
       await dialog.chooseStateCollision(1, 'Passable')
@@ -69,7 +81,6 @@ describe('TESS-261: from the tileset to the preview', { timeout: 30_000 }, () =>
       await dialog.pickStateSprite(2)
       await dialog.selectTile([1, 0])
       await dialog.addTransition()
-      await dialog.choose('Condition', 'On Touched')
     })
     await defineStates(1, async () => {
       await dialog.typeInState(1, 'name', 'Closed')
@@ -81,15 +92,16 @@ describe('TESS-261: from the tileset to the preview', { timeout: 30_000 }, () =>
       await dialog.typeInState(3, 'name', 'Open')
       await dialog.toggleAbsent(3)
       await dialog.addTransition()
-      await dialog.choose('Condition', 'On Trigger')
       await dialog.addTransition()
       await dialog.choose('From', 'Half open', 1)
       await dialog.choose('To', 'Open', 1)
-      await dialog.choose('Condition', 'On Trigger', 1)
     })
     await place(0, [1, 0])
+    await choose('Normal → Activated', 'On touched')
     await toggleSection('Sends trigger')
     await place(1, [3, 0])
+    await choose('Closed → Half open', 'On trigger')
+    await choose('Half open → Open', 'On trigger')
     await toggleSection('Listens to trigger')
 
     const { advance, first, player, press, second } = await play()
@@ -105,25 +117,26 @@ describe('TESS-261: from the tileset to the preview', { timeout: 30_000 }, () =>
     expect(player.tileX).toBe(4)
   })
 
-  it('a door opens with a small key, which is used up', async () => {
-    const { defineStates, dialog, place, play } = await setup()
+  it('one door opens with a small key, another one with the same tile does not', async () => {
+    const { choose, defineStates, dialog, place, play } = await setup()
     await defineStates(1, async () => {
       await dialog.typeInState(1, 'name', 'Closed')
       await dialog.addState()
       await dialog.typeInState(2, 'name', 'Open')
       await dialog.toggleAbsent(2)
       await dialog.addTransition()
-      await dialog.choose('Condition', 'On Touched')
-      await dialog.choose('Required item', 'Small key')
     })
-    await place(0, [4, 2])
     await place(1, [2, 0])
+    await choose('Closed → Open', 'On touched')
+    await choose('Required item', 'Small key')
+    await place(1, [4, 0])
+    await choose('Closed → Open', 'On trigger')
 
-    const { advance, player, press, release, second, state } = await play()
+    const { advance, player, press, release, first, second, state } = await play()
     press('d')
     advance(1)
     release('d')
-    expect([second(), player.tileX]).toEqual(['Closed', 1])
+    expect([first(), second(), player.tileX]).toEqual(['Closed', 'Closed', 1])
 
     state.addSmallKey(DUNGEON)
     // Touching the door again needs a step away from it.
@@ -132,7 +145,7 @@ describe('TESS-261: from the tileset to the preview', { timeout: 30_000 }, () =>
       advance(seconds)
       release(key)
     }
-    expect([second(), player.tileX]).toEqual(['Open', 4])
+    expect([first(), second(), player.tileX]).toEqual(['Open', 'Closed', 3])
     expect(state.inventory.smallKeys[DUNGEON]).toBe(0)
   })
 

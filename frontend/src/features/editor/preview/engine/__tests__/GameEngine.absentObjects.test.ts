@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, it } from 'vitest'
-import { makeMap, makeObject, makeObjectType, PROPS_ID } from '../../../__tests__/harness/fixtures'
+import { makeMap, makeObject, makeObjectType, PROPS_ID, withRules } from '../../../__tests__/harness/fixtures'
 import type { MapObject, ObjectType } from '../../../model/types'
 import { createEngine } from './harness/createEngine'
 
@@ -16,11 +16,11 @@ const door: ObjectType = {
       { id: 'closed', name: 'Closed', sprite: { tileIndex: 0 }, collision: 'solid' },
       { id: 'open', name: 'Open', sprite: { tileIndex: 0 }, collision: 'solid', absent: true },
     ],
-    stateTransitions: [
+    stateTransitions: withRules([
       { id: 'open', fromStateId: 'closed', toStateId: 'open', condition: 'on_interact' },
       { id: 'close', fromStateId: 'open', toStateId: 'closed', condition: 'on_interact' },
       { id: 'touch', fromStateId: 'open', toStateId: 'closed', condition: 'on_touched' },
-    ],
+    ]),
   },
 }
 

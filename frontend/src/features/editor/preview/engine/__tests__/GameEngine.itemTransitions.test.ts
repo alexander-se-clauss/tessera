@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, it, vi } from 'vitest'
-import { makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
+import { makeMap, makeObject, makeObjectType, withRules } from '../../../__tests__/harness/fixtures'
 import type { ItemRequirement, ObjectStateTransitionCondition, ObjectType } from '../../../model/types'
 import { createEngine } from './harness/createEngine'
 
@@ -18,10 +18,10 @@ function setup({ keys = 0, group = GROUP, requirement = KEY, second, condition =
       ...base.config,
       isStateful: true,
       stateDefs: ['closed', 'half', 'open'].map((id) => ({ id, name: id, sprite: { tileIndex: 0 }, collision: id === 'open' ? 'passable' : 'solid' })),
-      stateTransitions: [
+      stateTransitions: withRules([
         { id: '1', fromStateId: 'closed', toStateId: 'half', condition, requirement },
         { id: '2', fromStateId: 'half', toStateId: 'open', condition, requirement: second },
-      ],
+      ]),
     },
   }
   const object = makeObject('door', 'door', 1, 0)

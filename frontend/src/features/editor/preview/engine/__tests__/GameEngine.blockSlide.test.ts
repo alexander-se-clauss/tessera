@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
-import { makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
+import { makeMap, makeObject, makeObjectType, withRules } from '../../../__tests__/harness/fixtures'
+import { withTestRules } from './harness/createEngine'
 import type { MapObject, MovementPattern, ObjectType, TileHitbox } from '../../../model/types'
 import type { SpriteDefinition } from '../../../sprites/types/sprite'
 import { GameEngine } from '../GameEngine'
@@ -43,11 +44,11 @@ function setup(objects: MapObject[], { walls = [], tiles = [] }: { walls?: Array
         { id: 'off', name: 'Off', sprite: { tileIndex: 0 }, collision: 'solid' },
         { id: 'on', name: 'On', sprite: { tileIndex: 1 }, collision: 'solid' },
       ],
-      stateTransitions: [{ id: 't', fromStateId: 'off', toStateId: 'on', condition: 'on_pushed' }],
+      stateTransitions: withRules([{ id: 't', fromStateId: 'off', toStateId: 'on', condition: 'on_pushed' }]),
     }),
   ]
   const engine = new GameEngine(
-    canvas, map, [], { tilesets: [], objectTypes, tileImages: new Map(), tileHitboxes: new Map([['1:5', FULL_TILE]]) },
+    canvas, withTestRules(map, objectTypes), [], { tilesets: [], objectTypes, tileImages: new Map(), tileHitboxes: new Map([['1:5', FULL_TILE]]) },
     { authToken: null }, sprite, document.createElement('canvas'), { x: 0, y: 0 },
     { spriteId: 1, moveSpeed: 4, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE } },
   )
