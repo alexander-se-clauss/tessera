@@ -1,3 +1,4 @@
+import { layoutSlots, placeInGrid } from '../../model/groupLayout'
 import type { ExtractedTile, TileGroup, TileRef, Tileset } from '../../model/types'
 import type { AssetType } from '../../model/types'
 import type { GroupDraft, ObjectStateDraftDef, TileOverride } from './types'
@@ -146,40 +147,24 @@ export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): Gro
   const orderedIds = [...tileIdBySlot.values()]
   const existingGroups = tileset.groups
     .map((group) => {
-      const layoutWidth = Math.max(1, Number(group.metadata?.width ?? 1))
       const visibleSlots = Array.from(new Set((group.tiles ?? []).map((slot) => baseSlotByFrameSlot.get(slot) ?? slot)))
-      const refs = visibleSlots
-        .map((slot, index) => {
-          const existingPosition = group.tileRefs?.[index]
-          return {
-            tileId: tileIdBySlot.get(slot) ?? null,
-            x: existingPosition?.x ?? index % layoutWidth,
-            y: existingPosition?.y ?? Math.floor(index / layoutWidth),
-          }
-        })
-        .filter((ref): ref is TileRef => ref.tileId != null)
-      const fallbackRefs = (group.tileRefs ?? []).filter((ref) => tiles.some((tile) => tile.id === ref.tileId))
+      const slotLayout = layoutSlots(group, visibleSlots.filter((slot) => tileIdBySlot.has(slot)))
       const hasSlots = tileset.tileMap && group.tiles
-      const draft = mapExistingGroupToDraft({ ...group, tileRefs: hasSlots || refs.length ? refs : fallbackRefs })
+      const layout = hasSlots || slotLayout.items.length
+        ? { ...slotLayout, items: slotLayout.items.map((item) => ({ ...item, key: tileIdBySlot.get(item.key)! })) }
+        : placeInGrid(group, (group.tileRefs ?? [])
+            .filter((ref) => tiles.some((tile) => tile.id === ref.tileId))
+            .map(({ tileId, x, y }) => ({ key: tileId, x, y })))
+      const draft = mapExistingGroupToDraft({ ...group, tileRefs: layout.items.map(({ key, x, y }) => ({ tileId: key, x, y })) })
       if (hasSlots) {
         Object.assign(draft.metadata, resolveOverrides(group, draft, tileIdBySlot, orderedIds))
       }
-      const requiredWidth = Math.max(
-        Number(draft.metadata.width ?? 1),
-        ...draft.tileRefs.map((ref) => ref.x + 1),
-        1,
-      )
-      const requiredHeight = Math.max(
-        Number(draft.metadata.height ?? 1),
-        ...draft.tileRefs.map((ref) => ref.y + 1),
-        1,
-      )
       return {
         ...draft,
         metadata: {
           ...draft.metadata,
-          width: requiredWidth,
-          height: requiredHeight,
+          width: layout.width,
+          height: layout.height,
           tileOverrides: mergeReconstructedAnimationOverrides(
             (draft.metadata.tileOverrides as Record<string, TileOverride> | undefined) ?? {},
             animationOverrides,

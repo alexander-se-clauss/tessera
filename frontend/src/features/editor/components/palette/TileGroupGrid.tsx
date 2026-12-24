@@ -1,8 +1,8 @@
 import { Box } from '@mui/material'
+import { gridCells, layoutSlots, placeInGrid } from '../../model/groupLayout'
 import { tileSection } from '../../model/tilePixels'
 import type { Tileset } from '../../model/types'
 import { TileCanvas, type TileCanvasProps } from '../TileCanvas'
-import { groupGrid } from './tiles'
 
 const tileSize = 42
 
@@ -17,16 +17,15 @@ export function TileGroupGrid({
   selectedTileIndex: number | null
   onSelectTile: (tileIndex: number | null) => void
 }) {
-  const { width, positions } = groupGrid(group)
-  const cells = positions.map(position => {
-    const ref = group.tileRefs?.[position]
-    return ref ? tileByExtractedId.get(ref.tileId) ?? null : null
-  })
+  const layout = placeInGrid(group, (group.tileRefs ?? []).flatMap(({ tileId, x, y }) => {
+    const tile = tileByExtractedId.get(tileId)
+    return tile ? [{ key: tile, x, y }] : []
+  }))
 
   return (
     <Box sx={{ flex: '0 0 auto' }}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${width}, ${tileSize}px)`, gap: '2px' }}>
-        {cells.map((tile, index) => (
+      <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${layout.width}, ${tileSize}px)`, gap: '2px' }}>
+        {gridCells(layout).map((tile, index) => (
           tile ? (
               <TileThumbnail
                 key={`${group.id}-${tile.index}`}
@@ -66,14 +65,12 @@ export function ComposedTileGroupGrid({
   selectedTileIndex: number | null
   onSelectTile: (tileIndex: number | null) => void
 }) {
-  const slots = group.tiles ?? []
-  const { width, positions } = groupGrid(group, slots.length)
-  const cells = positions.map(position => position >= 0 ? slots[position] ?? null : null)
+  const layout = layoutSlots(group)
 
   return (
     <Box sx={{ flex: '0 0 auto' }}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${width}, ${tileSize}px)`, gap: '2px' }}>
-        {cells.map((slot, index) => {
+      <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${layout.width}, ${tileSize}px)`, gap: '2px' }}>
+        {gridCells(layout).map((slot, index) => {
           if (!slot) {
             return (
               <Box

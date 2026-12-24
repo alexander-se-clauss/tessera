@@ -12,6 +12,8 @@ export type DraftSession = {
   groups: GroupDraft[]
   tiles: ExtractedTile[]
   isUnsaved: boolean
+  /** Number of assignments since the last save. The server knows their slots, but not their positions. */
+  unsavedAssignments: number
   /** The last save failed. Another one is tried with the next change, or at the end. */
   hasFailed: boolean
   /** Whether anything was changed here, so that the tileset must not be loaded again. */
@@ -64,6 +66,7 @@ export function useTilesetDraft({ projectId, tileset, setError }: TilesetDraftOp
 
   const save = (target: DraftSession) => {
     target.isUnsaved = false
+    target.unsavedAssignments = 0
     return enqueue(async () => {
       try {
         await updateTilesetGroups({
@@ -95,7 +98,7 @@ export function useTilesetDraft({ projectId, tileset, setError }: TilesetDraftOp
     if (runningRequests > 0) return
     const tileId = current.outdatedTileIds.shift()
     if (tileId !== undefined) void uploadOutdatedTile(current, tileId)
-    else if (current.isUnsaved) void save(current)
+    else if (current.isUnsaved || current.unsavedAssignments) void save(current)
   })
   useEffect(() => { sendNext() }, [groups, outdatedRevision, runningRequests, tiles, tileset])
 
@@ -103,11 +106,11 @@ export function useTilesetDraft({ projectId, tileset, setError }: TilesetDraftOp
   const start = (next: Tileset | null) => {
     const previous = session.current
     session.current = next && {
-      tileset: next, groups: [], tiles: [], isUnsaved: false, hasFailed: false, isChanged: false, outdatedTileIds: [],
+      tileset: next, groups: [], tiles: [], isUnsaved: false, unsavedAssignments: 0, hasFailed: false, isChanged: false, outdatedTileIds: [],
     }
     if (!previous) return
     for (const tileId of previous.outdatedTileIds) void uploadOutdatedTile(previous, tileId)
-    if (previous.isUnsaved || previous.hasFailed) void save(previous)
+    if (previous.isUnsaved || previous.unsavedAssignments || previous.hasFailed) void save(previous)
   }
 
   // Leaving the page closes the dialog as well.
@@ -123,6 +126,9 @@ export function useTilesetDraft({ projectId, tileset, setError }: TilesetDraftOp
     start,
     enqueue,
     updateTiles,
+    /** Saves the positions of assigned tiles after their upload. */
+    addUnsavedAssignment: (target: DraftSession) => { target.unsavedAssignments += 1 },
+    cancelUnsavedAssignment: (target: DraftSession) => { target.unsavedAssignments -= 1 },
     /** Changes the groups and saves them. */
     editGroups: (change: (groups: GroupDraft[]) => GroupDraft[]) => {
       if (session.current) Object.assign(session.current, { isUnsaved: true, isChanged: true })

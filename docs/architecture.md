@@ -168,6 +168,8 @@ Blocked colors and deleted pixels are only settings (`blockedColors` and `delete
 
 The import dialog sends all changes of a tileset one after the other (`useTilesetDraft`), because each request changes the same groups and tiles on the server. The groups are saved when nothing else is running, so a save always has the latest state and the final slots. Requests that are still waiting are sent after the dialog is closed.
 
+The position of a tile in its group is saved in `tileRefs`, parallel to `tileRefSlots` or else to `tiles`. The backend only appends the slot of a new tile; the dialog saves its position with the next save of the groups. `editor:model/groupLayout.ts` gives tiles without a position, or on an occupied cell, the next free cell. The dialogs and the palettes use it, so they show the same layout.
+
 Every change of the image of a composed tileset writes a new file. After the commit, `TilesetService` deletes the previous file, unless another tileset uses it. Deleting a tileset or a project also deletes its composed images. After a rollback, the previous files are still there.
 
 **Gap:** Files below `imports/` are never deleted, and a file written before a rollback stays behind. `scripts/reset_editor_data.sh` removes only `imports/`, not `projects/`.
