@@ -1,5 +1,5 @@
 import type { Tileset } from '../../model/types'
-import type { SpriteDefinition } from '../../sprites/types/sprite'
+import type { SpriteDefinition } from '../../model/sprite'
 
 export type SpriteFrameSource = {
   imageUrl: string

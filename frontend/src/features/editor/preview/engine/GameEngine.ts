@@ -1,6 +1,6 @@
 import type { GameMap, ItemRequirement, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
 import { currentStateDef } from '../../model/objectSolidity'
-import type { SpriteDefinition } from '../../sprites/types/sprite'
+import type { SpriteDefinition } from '../../model/sprite'
 import { AnimatedTileTracker } from './AnimatedTileTracker'
 import { PreviewMapLoader } from './PreviewMapLoader'
 import { planBlockSlide } from './blockSlide'

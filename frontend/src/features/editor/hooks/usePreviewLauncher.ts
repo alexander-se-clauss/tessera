@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import { selectTemporaryEntryPoint, setActiveGroupId, setActiveMapId } from '../model/editorSlice'
+import { tilesetToSpriteDefinition } from '../model/sprite'
 import type { GameMap, PlayerConfig, Project, Tileset } from '../model/types'
-import { tilesetToSpriteDefinition } from '../sprites/utils/spriteDefinition'
 
 type UsePreviewLauncherParams = {
   activeMapId: number | null

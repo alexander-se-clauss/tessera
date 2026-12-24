@@ -1,31 +1,6 @@
 import type { Tileset } from '../../model/types'
 import type { SpriteDefinition, SpriteState } from '../types/sprite'
 
-/** Sprites are stored as tilesets with their states in `metadata`. Does not check the types of the metadata. */
-export function tilesetToSpriteDefinition(tileset: Tileset): SpriteDefinition {
-  const meta = tileset.metadata as {
-    states?: SpriteDefinition['states']
-    blockedColors?: string[]
-    baseFrameWidth?: number
-    baseFrameHeight?: number
-  }
-
-  return {
-    id: String(tileset.id),
-    projectId: String(tileset.projectId),
-    name: tileset.name,
-    imageUrl: tileset.imageUrl,
-    blockedColors: meta.blockedColors ?? [],
-    baseFrameWidth: meta.baseFrameWidth ?? tileset.tileWidth,
-    baseFrameHeight: meta.baseFrameHeight ?? tileset.tileHeight,
-    columns: tileset.columns,
-    rows: tileset.rows,
-    states: meta.states ?? [],
-    createdAt: tileset.createdAt,
-    updatedAt: tileset.updatedAt,
-  }
-}
-
 export type SpriteDraft = Pick<SpriteDefinition, 'states' | 'blockedColors' | 'baseFrameWidth' | 'baseFrameHeight'>
 
 export function makeInitialStates(): SpriteState[] {
