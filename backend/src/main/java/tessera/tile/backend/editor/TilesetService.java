@@ -88,7 +88,7 @@ public class TilesetService {
             tileset.setMargin(0);
             tileset.setSpacing(0);
             tileset.setTileMap(Map.of());
-            tileset.setEditorGroups(List.of(defaultObjectsGroup()));
+            tileset.setEditorGroups(List.of());
             tileset.setImageUrl(tilesetImageStorage.createBlankImage(projectId, tileset.getComposedWidth(), tileset.getComposedHeight()));
         }
         return toTilesetResponse(tilesetRepository.save(tileset));
@@ -278,7 +278,7 @@ public class TilesetService {
     @Transactional
     public TilesetResponse updateTilesetGroups(Long tilesetId, String username, List<Map<String, Object>> groups) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        tileset.setEditorGroups(groups == null ? List.of(defaultObjectsGroup()) : ensureObjectsGroup(groups));
+        tileset.setEditorGroups(groups == null ? List.of() : groups);
         tileset.setTileMap(TilePixelSettings.fromGroups(tileset.getEditorGroups(), tileset.getTileMap()));
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
@@ -288,7 +288,7 @@ public class TilesetService {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
         List<Map<String, Object>> groups = new ArrayList<>(tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups());
         groups.add(groupFromRequest(UUID.randomUUID().toString(), request, groups.size(), List.of()));
-        tileset.setEditorGroups(ensureObjectsGroup(groups));
+        tileset.setEditorGroups(groups);
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
 
@@ -307,7 +307,7 @@ public class TilesetService {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
         List<Map<String, Object>> groups = new ArrayList<>(tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups());
         tileset.setEditorGroups(groups.stream()
-                .filter(group -> !groupId.equals(String.valueOf(group.get("id"))) || Boolean.TRUE.equals(group.get("system")))
+                .filter(group -> !groupId.equals(String.valueOf(group.get("id"))))
                 .toList());
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
@@ -401,9 +401,9 @@ public class TilesetService {
         targetTileset.setRows(Math.max(1, targetImage.getHeight() / targetTileset.getTileHeight()));
         replaceImage(targetTileset, targetImage);
         List<Map<String, Object>> targetGroups = new ArrayList<>(targetTileset.getEditorGroups() == null ? List.of() : targetTileset.getEditorGroups());
-        targetTileset.setEditorGroups(ensureObjectsGroup(targetGroups.stream().map(group -> request.targetGroupId().equals(String.valueOf(group.get("id")))
+        targetTileset.setEditorGroups(targetGroups.stream().map(group -> request.targetGroupId().equals(String.valueOf(group.get("id")))
                 ? addSlotToGroup(group, targetSlotKey)
-                : group).toList()));
+                : group).toList());
 
         if (!Boolean.TRUE.equals(request.duplicate())) {
             List<String> freed = clearSlots(sourceImage, sourceTileset, sourceTileMap, sourceCol, sourceRow);
@@ -438,11 +438,11 @@ public class TilesetService {
     /** The tile keeps its slot, so that its pixels and the map cells that use it stay valid. */
     private TilesetResponse moveBetweenGroups(TilesetEntity tileset, String sourceGroupId, String targetGroupId, String slot) {
         List<Map<String, Object>> groups = tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups();
-        tileset.setEditorGroups(ensureObjectsGroup(groups.stream().map(group -> {
+        tileset.setEditorGroups(groups.stream().map(group -> {
             String groupId = String.valueOf(group.get("id"));
             if (targetGroupId.equals(groupId)) return addSlotToGroup(group, slot);
             return sourceGroupId.equals(groupId) ? removeSlotFromGroup(group, slot) : group;
-        }).toList()));
+        }).toList());
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
 
@@ -507,10 +507,6 @@ public class TilesetService {
                 }
             }
         }
-    }
-
-    private Map<String, Object> defaultObjectsGroup() {
-        return Map.of("id", "objects", "name", "Objects", "type", "object", "system", true, "tiles", List.of());
     }
 
     private void clearTilePixels(BufferedImage image, TilesetEntity tileset, int col, int row) {
@@ -607,11 +603,6 @@ public class TilesetService {
             next.put("metadata", updated);
         }
         return next;
-    }
-
-    private List<Map<String, Object>> ensureObjectsGroup(List<Map<String, Object>> groups) {
-        boolean hasObjects = groups.stream().anyMatch(group -> Boolean.TRUE.equals(group.get("system")) || "objects".equals(group.get("id")));
-        return hasObjects ? groups : java.util.stream.Stream.concat(groups.stream(), java.util.stream.Stream.of(defaultObjectsGroup())).toList();
     }
 
     private TilesetResponse toTilesetResponse(TilesetEntity tileset) {

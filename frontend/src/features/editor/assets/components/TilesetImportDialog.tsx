@@ -181,7 +181,6 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
                 tilesetId: tileset.id,
                 tilesetName: tileset.name,
                 groups: (tileset.groups ?? [])
-                  .filter((group) => !group.system)
                   .map((group) => ({
                     id: String(group.id),
                     name: group.name,

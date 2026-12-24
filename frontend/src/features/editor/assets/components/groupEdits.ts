@@ -126,19 +126,16 @@ export function groupDraftsToServerGroups(drafts: GroupDraft[], tileset: Tileset
   return drafts.map((group, orderIndex) => {
     const isObjectTileset = tilesetKind(tileset) === 'object'
     const tileOverrides = stripImportOffsets(tileOverridesOf(group))
-    const tileType = isObjectTileset ? 'object' : String(group.metadata.tileType ?? (group.name === 'Objects' ? 'object' : 'floor'))
-    const isSystemObjectsGroup = !isObjectTileset && (tileType === 'object' || group.name === 'Objects' || String(group.metadata.systemRole) === 'objects')
+    const tileType = isObjectTileset ? 'object' : String(group.metadata.tileType ?? 'floor')
     return {
-      id: isSystemObjectsGroup ? 'objects' : group.id,
-      name: isSystemObjectsGroup ? 'Objects' : group.name,
+      id: group.id,
+      name: group.name,
       type: tileType,
-      system: isSystemObjectsGroup,
       orderIndex,
       solid: Boolean(group.metadata.solid ?? (tileType === 'wall' || tileType === 'object')),
       metadata: {
         ...group.metadata,
         tileType,
-        systemRole: isSystemObjectsGroup ? 'objects' : group.metadata.systemRole,
         tileOverrides,
       },
       tileRefs: group.tileRefs,

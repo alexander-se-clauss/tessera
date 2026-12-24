@@ -54,8 +54,8 @@ export function findObjectAtCell(objects: MapObject[], objectTypes: ObjectType[]
   }) ?? null
 }
 
-export function isObjectGroup(group: { metadata?: Record<string, unknown>; name: string; type?: string; system?: boolean }) {
-  return Boolean(group.system) || String(group.type ?? '') === 'object' || String(group.metadata?.tileType ?? '') === 'object' || String(group.metadata?.systemRole ?? '') === 'objects' || group.name === 'Objects'
+export function isObjectGroup(group: { metadata?: Record<string, unknown>; type?: string }) {
+  return String(group.type ?? '') === 'object' || String(group.metadata?.tileType ?? '') === 'object'
 }
 
 export function getTileTone(tilesetId: number | null, tileIndex: number, type: LayerType) {

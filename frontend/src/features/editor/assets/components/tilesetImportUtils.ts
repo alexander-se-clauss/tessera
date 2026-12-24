@@ -2,14 +2,12 @@ import type { ExtractedTile, TileGroup, TileRef, Tileset } from '../../model/typ
 import type { AssetType } from '../../model/types'
 import type { GroupDraft, ObjectStateDraftDef, TileOverride } from './types'
 
-export const OBJECTS_GROUP_ID = 'system-objects'
-
 export function normalizeGroupList(groups: GroupDraft[]): GroupDraft[] {
   return groups
 }
 
 export function mapExistingGroupToDraft(group: TileGroup): GroupDraft {
-  const isObjectsGroup = group.name === 'Objects' || group.type === 'object' || group.metadata?.systemRole === 'objects'
+  const isObjectGroup = group.type === 'object'
   return {
     id: String(group.id),
     name: group.name,
@@ -18,11 +16,10 @@ export function mapExistingGroupToDraft(group: TileGroup): GroupDraft {
     metadata: {
       width: Number(group.metadata?.width ?? 1),
       height: Number(group.metadata?.height ?? 1),
-      tileType: String(group.metadata?.tileType ?? (isObjectsGroup ? 'object' : 'floor')),
-      solid: Boolean(group.metadata?.solid ?? isObjectsGroup),
-      defaultCollision: String(group.metadata?.defaultCollision ?? ((group.metadata?.solid ?? isObjectsGroup) ? 'solid' : 'none')),
+      tileType: String(group.metadata?.tileType ?? (isObjectGroup ? 'object' : 'floor')),
+      solid: Boolean(group.metadata?.solid ?? isObjectGroup),
+      defaultCollision: String(group.metadata?.defaultCollision ?? ((group.metadata?.solid ?? isObjectGroup) ? 'solid' : 'none')),
       collisionBehavior: String(group.metadata?.collisionBehavior ?? 'group'),
-      systemRole: isObjectsGroup ? 'objects' : group.metadata?.systemRole,
       tileOverrides: stripImportOffsets((group.metadata?.tileOverrides as Record<string, TileOverride> | undefined) ?? {}),
       ...(group.metadata?.isStateful ? { isStateful: group.metadata.isStateful } : {}),
       ...(group.metadata?.stateDefs ? { stateDefs: group.metadata.stateDefs } : {}),

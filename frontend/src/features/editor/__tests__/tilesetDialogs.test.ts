@@ -229,7 +229,6 @@ describe('editing a tileset', () => {
       id: 'ground',
       name: 'Grass',
       type: 'floor',
-      system: false,
       orderIndex: 0,
       solid: false,
       metadata: { width: 2, height: 1, tileType: 'floor', solid: false, defaultCollision: 'none', collisionBehavior: 'group', tileOverrides: {} },
@@ -272,14 +271,14 @@ describe('editing a tileset', () => {
       'Ground floor 2x1: 0,0>0,0 1,0>1,0',
       'Walls wall 1x1: 2,0>0,0',
       'Objects object 1x1: 3,0>0,0',
-      'Group 3 floor 1x1:',
+      'Group 4 floor 1x1:',
     ])
-    expect(dialog.hasText('Group 3')).toBe(true)
-    expect(dialog.value('Name')).toBe('Group 3')
+    expect(dialog.hasText('Group 4')).toBe(true)
+    expect(dialog.value('Name')).toBe('Group 4')
 
     const id = api.requests<Array<{ id: string }>>(PUT_GROUPS)[0][3].id
     await dialog.type('Rows', '2')
-    expect(savedGroup(id)).toMatchObject({ name: 'Group 3', metadata: { height: 2 }, tileRefs: [] })
+    expect(savedGroup(id)).toMatchObject({ name: 'Group 4', metadata: { height: 2 }, tileRefs: [] })
   })
 
   it('deletes a group and selects the first one', async () => {
@@ -291,12 +290,33 @@ describe('editing a tileset', () => {
     expect(dialog.value('Name')).toBe('Ground')
   })
 
-  it('does not rename or delete the group "Objects"', async () => {
-    const { dialog, editor } = await openEdit()
+  it('renames, retypes and deletes a group with the name "Objects" like any other', async () => {
+    const { dialog, savedGroup, savedGroups } = await openEdit()
     await dialog.selectGroup('Objects')
-    expect(dialog.value('Name')).toBe('Objects')
-    expect(dialog.isFieldEnabled('Name')).toBe(false)
-    expect(editor.isButtonDisabled('Delete group')).toBe(true)
+    await dialog.type('Name', 'Trees')
+    expect(savedGroup('objects')).toMatchObject({ name: 'Trees', type: 'object' })
+    await dialog.choose('Type', 'Floor', 1)
+    expect(savedGroup('objects')).toMatchObject({ name: 'Trees', type: 'floor' })
+    await dialog.clickText('Delete group')
+    expect(savedGroups()).toEqual(['Ground floor 2x1: 0,0>0,0 1,0>1,0', 'Walls wall 1x1: 2,0>0,0'])
+  })
+
+  it('keeps the names and IDs of the groups when the type of the tileset changes and changes back', async () => {
+    const { api, dialog } = await openEdit()
+    const saved = () => api.requests<Array<{ id: string; name: string }>>(PUT_GROUPS).at(-1)!.map(({ id, name }) => `${id} ${name}`)
+    await dialog.choose('Type', 'Object')
+    await dialog.type('Rows', '2')
+    await dialog.choose('Type', 'Background')
+    await dialog.type('Rows', '3')
+    expect(saved()).toEqual(['ground Ground', 'walls Walls', 'objects Objects'])
+    expect(dialog.value('Type', 1)).toBe('Object')
+  })
+
+  it('deletes the last group', async () => {
+    const { dialog, savedGroups } = await openEdit({ outdoorGroups: [makeTileGroup('ground', 'Ground', 'floor', 1, 1, ['0,0'])] })
+    await dialog.clickText('Delete group')
+    expect(savedGroups()).toEqual([])
+    expect(dialog.hasText('Add a group first.')).toBe(true)
   })
 
   it('moves tiles, also onto each other', async () => {
@@ -304,7 +324,7 @@ describe('editing a tileset', () => {
     await dialog.dragTile([0, 0], [2, 0])
     expect(savedGroups()).toEqual(['Ground floor 3x1: 0,0>2,0 1,0>1,0'])
     await dialog.dragTile([2, 0], [1, 0])
-    expect(savedGroups()).toEqual(['Ground floor 3x1: 0,0>1,0 1,0>2,0', 'Objects object 1x1:'])
+    expect(savedGroups()).toEqual(['Ground floor 3x1: 0,0>1,0 1,0>2,0'])
   })
 
   it('removes a tile from the group, but not from the tileset', async () => {

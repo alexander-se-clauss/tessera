@@ -56,18 +56,6 @@ describe('normalizeGroupList', () => {
 
     expect(normalizeGroupList(groups)).toEqual(groups)
   })
-
-  it('preserves an existing Objects group', () => {
-    const groups: GroupDraft[] = [{
-      id: 'objects',
-      name: 'Objects',
-      type: 'environment',
-      tileRefs: [{ tileId: 1, x: 0, y: 0 }],
-      metadata: { width: 1, height: 1, tileType: 'object', systemRole: 'objects' },
-    }]
-
-    expect(normalizeGroupList(groups)).toEqual(groups)
-  })
 })
 
 // --- tilesFromTileset ---

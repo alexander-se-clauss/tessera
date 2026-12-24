@@ -24,7 +24,6 @@ import {
 import { appendAnimationFrame, changesTileImage, updateTileOverride } from './tileOverrideEdits'
 import type { AnimationFrameRef, GroupDraft, ObjectStateDraftDef, TileOverride, TilesetImportDialogProps } from './types'
 import {
-  OBJECTS_GROUP_ID,
   groupsFromTileset,
   slotForTileIndex,
   tilesFromTileset,
@@ -305,7 +304,6 @@ export function useTilesetImport({
   }
 
   const handleDeleteGroup = (groupId: string) => {
-    if (groupId === OBJECTS_GROUP_ID) return
     editGroups((current) => current.filter((group) => group.id !== groupId))
     setActiveGroupId((current) => (current === groupId ? null : current))
     setSelectedLayoutTileId(null)

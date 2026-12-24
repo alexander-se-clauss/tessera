@@ -102,7 +102,6 @@ export function makeTileGroup(id: string, name: string, tileType: string, width:
     id,
     name,
     type: tileType,
-    system: id === 'objects',
     tiles,
     metadata: { width, height, tileType, solid, defaultCollision: solid ? 'solid' : 'none', collisionBehavior: 'group', ...metadata },
   }

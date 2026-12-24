@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -70,7 +71,7 @@ class TilesetImagesPostgresTest {
 
     @Test
     void editsKeepOnlyTheCurrentImage() throws IOException {
-        service.assignTileToTilesetGroup(id, "objects", "alex", png, region);
+        service.assignTileToTilesetGroup(id, "ground", "alex", png, region);
         assertOnlyCurrentImages(id);
         service.addTiles(id, "alex", png, List.of(region));
         service.restitchTile(id, 0, 0, "alex", png, region);
@@ -78,7 +79,7 @@ class TilesetImagesPostgresTest {
         assertOnlyCurrentImages(id);
 
         long target = create(null).id();
-        service.moveTileToTilesetGroup(id, "objects", 0, 0, "alex", new MoveTileRequest(target, "objects", false));
+        service.moveTileToTilesetGroup(id, "ground", 0, 0, "alex", new MoveTileRequest(target, "ground", false));
         assertOnlyCurrentImages(id, target);
 
         service.updateTileset(target, "alex", request("data:image/png;base64,AA=="));
@@ -111,11 +112,11 @@ class TilesetImagesPostgresTest {
 
     @Test
     void rollbacksKeepTheLiveImages() {
-        service.assignTileToTilesetGroup(id, "objects", "alex", png, region);
+        service.assignTileToTilesetGroup(id, "ground", "alex", png, region);
         long target = create(null).id();
         List<Runnable> changes = List.of(
                 () -> service.addTiles(id, "alex", png, List.of(region)),
-                () -> service.moveTileToTilesetGroup(id, "objects", 0, 0, "alex", new MoveTileRequest(target, "objects", false)),
+                () -> service.moveTileToTilesetGroup(id, "ground", 0, 0, "alex", new MoveTileRequest(target, "ground", false)),
                 () -> service.updateTileset(id, "alex", request("data:image/png;base64,AA==")),
                 () -> service.deleteTileset(id, "alex"));
         for (Runnable change : changes) {
@@ -143,7 +144,9 @@ class TilesetImagesPostgresTest {
     }
 
     private TilesetResponse create(String imageUrl) {
-        return service.createTileset(projectId, "alex", request(imageUrl));
+        long created = service.createTileset(projectId, "alex", request(imageUrl)).id();
+        return service.updateTilesetGroups(created, "alex",
+                List.of(Map.of("id", "ground", "name", "Ground", "tiles", List.of())));
     }
 
     private TilesetRequest request(String imageUrl) {

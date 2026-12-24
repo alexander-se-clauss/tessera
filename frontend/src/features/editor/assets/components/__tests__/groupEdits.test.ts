@@ -213,7 +213,7 @@ describe('groupDraftsToServerGroups', () => {
 
   it('sends slots, skips unknown tiles and removes offsets', () => {
     const [saved] = groupDraftsToServerGroups([group('a', [[1, 2, 7]], { tileType: 'wall', tileOverrides: { 1: { solid: true, sourceOffsetX: 4 } } })], tileset(), tiles)
-    expect(saved).toMatchObject({ id: 'a', name: 'a', type: 'wall', system: false, orderIndex: 0, solid: true, tiles: ['0,1', '1,1'] })
+    expect(saved).toMatchObject({ id: 'a', name: 'a', type: 'wall', orderIndex: 0, solid: true, tiles: ['0,1', '1,1'] })
     expect(saved.tileRefs).toHaveLength(3)
     expect(saved.metadata.tileOverrides).toEqual({ 1: { solid: true } })
   })
@@ -222,14 +222,14 @@ describe('groupDraftsToServerGroups', () => {
     expect(groupDraftsToServerGroups([group('a', [])], tileset(), tiles)[0]).toMatchObject({ type: 'floor', solid: false, tileRefs: [], tiles: [] })
   })
 
-  it('sends object groups as the system group "Objects"', () => {
+  it('keeps the ID and the name of an object group', () => {
     const [saved] = groupDraftsToServerGroups([group('a', [[1]], { tileType: 'object' })], tileset(), tiles)
-    expect(saved).toMatchObject({ id: 'objects', name: 'Objects', type: 'object', system: true, solid: true, metadata: { systemRole: 'objects' } })
+    expect(saved).toMatchObject({ id: 'a', name: 'a', type: 'object', solid: true })
   })
 
   it('keeps the groups of an object tileset', () => {
     const [saved] = groupDraftsToServerGroups([group('a', [[1]], { tileType: 'floor' })], tileset({ type: 'object' }), tiles)
-    expect(saved).toMatchObject({ id: 'a', name: 'a', type: 'object', system: false })
+    expect(saved).toMatchObject({ id: 'a', name: 'a', type: 'object' })
   })
 })
 

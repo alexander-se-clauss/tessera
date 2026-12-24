@@ -11,13 +11,13 @@ import {
 } from '../../api/editorApi'
 import { requestErrorMessage } from '../../model/requestErrorMessage'
 import type { ExtractedTile, TileType, Tileset } from '../../model/types'
+import { groupDraftsToServerGroups } from './groupEdits'
 import type { GroupDraft, TileOverride } from './types'
 import { TileLayoutPreview } from './tileset-editor/TileLayoutPreview'
 import {
   groupsFromTileset,
   moveLayoutItem,
   normalizeLayout,
-  slotForTileIndex,
   tilesFromTileset,
 } from './tilesetImportUtils'
 
@@ -105,31 +105,7 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
     void save('groups', nextGroups, () => updateGroups({
       projectId,
       tilesetId: activeTileset.id,
-      groups: nextGroups.map((group, orderIndex) => {
-        const isObjectTileset = tilesetType === 'object'
-        const tileType = isObjectTileset ? 'object' : String(group.metadata.tileType ?? (group.name === 'Objects' ? 'object' : 'floor'))
-        const isSystemObjectsGroup = !isObjectTileset && (tileType === 'object' || group.name === 'Objects' || String(group.metadata.systemRole) === 'objects')
-        return {
-          id: isSystemObjectsGroup ? 'objects' : group.id,
-          name: isSystemObjectsGroup ? 'Objects' : group.name,
-          type: tileType,
-          system: isSystemObjectsGroup,
-          orderIndex,
-          solid: Boolean(group.metadata.solid ?? (tileType === 'wall' || tileType === 'object')),
-          metadata: {
-            ...group.metadata,
-            tileType,
-            systemRole: isSystemObjectsGroup ? 'objects' : group.metadata.systemRole,
-          },
-          tileRefs: group.tileRefs,
-          tiles: group.tileRefs
-            .map((ref) => {
-              const tile = allTiles.find((candidate) => candidate.id === ref.tileId)
-              return tile ? slotForTileIndex(tile.index, activeTileset) : null
-            })
-            .filter((slot): slot is string => slot != null),
-        }
-      }),
+      groups: groupDraftsToServerGroups(nextGroups, activeTileset, allTiles),
     }).unwrap())
   }
 
@@ -177,7 +153,7 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
     const solid = tileType === 'object'
     const nextGroup: GroupDraft = {
       id,
-      name: `Group ${groups.filter((group) => String(group.metadata.systemRole) !== 'objects').length + 1}`,
+      name: `Group ${groups.length + 1}`,
       type: 'environment',
       tileRefs: [],
       metadata: { width: 1, height: 1, tileType, solid, defaultCollision: solid ? 'solid' : 'none', collisionBehavior: 'group' },
@@ -188,8 +164,6 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
   }
 
   const deleteGroup = (groupId: string) => {
-    const group = groups.find((candidate) => candidate.id === groupId)
-    if (!group || String(group.metadata.systemRole) === 'objects') return
     const nextGroups = groups.filter((candidate) => candidate.id !== groupId)
     persistGroups(nextGroups)
     setSelectedGroupId(nextGroups[0]?.id ?? null)
@@ -331,7 +305,7 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
           ) : !activeTileset ? (
             <DisabledGroupDetails />
           ) : (
-            <Typography sx={{ fontSize: 13, color: '#667383' }}>Select a group.</Typography>
+            <Typography sx={{ fontSize: 13, color: '#667383' }}>{groups.length ? 'Select a group.' : 'Add a group first.'}</Typography>
           )}
         </Box>
       </Box>
@@ -371,7 +345,6 @@ function GroupDetails({
   onUpdate: (updates: Partial<GroupDraft>) => void
   onUpdateMetadata: (metadata: Record<string, unknown>) => void
 }) {
-  const isObjectsGroup = String(group.metadata.systemRole) === 'objects' || group.name === 'Objects'
   const width = Number(group.metadata.width ?? 1)
   const height = Number(group.metadata.height ?? 1)
   const type = String(group.metadata.tileType ?? 'floor')
@@ -383,10 +356,9 @@ function GroupDetails({
         variant="standard"
         label="Name"
         value={group.name}
-        disabled={isObjectsGroup}
         onChange={(event) => onUpdate({ name: event.target.value })}
       />
-      <Box sx={{ display: 'grid', gridTemplateColumns: tilesetType === 'object' || isObjectsGroup ? '1fr 1fr' : '64px 64px minmax(0, 1fr)', gap: 1 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: tilesetType === 'object' ? '1fr 1fr' : '64px 64px minmax(0, 1fr)', gap: 1 }}>
         <TextField
           variant="standard"
           label="Cols"
@@ -401,7 +373,7 @@ function GroupDetails({
           value={height}
           onChange={(event) => onUpdateMetadata({ height: Math.max(1, Number(event.target.value) || 1) })}
         />
-        {tilesetType !== 'object' && !isObjectsGroup ? (
+        {tilesetType !== 'object' ? (
           <FormControl variant="standard" size="small">
             <InputLabel>Type</InputLabel>
             <Select
@@ -415,13 +387,14 @@ function GroupDetails({
               <MenuItem value="floor">Floor</MenuItem>
               <MenuItem value="wall">Wall</MenuItem>
               <MenuItem value="water">Water</MenuItem>
+              {/* Left over from a time when the tileset had the type "Object". */}
+              {type === 'object' && <MenuItem value="object">Object</MenuItem>}
             </Select>
           </FormControl>
         ) : null}
       </Box>
       <Box sx={{ pt: 1, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
         <Button
-          disabled={isObjectsGroup}
           startIcon={<DeleteIcon />}
           onClick={onDelete}
           sx={{ color: '#E24B4A', textTransform: 'none', fontSize: 12 }}
