@@ -17,7 +17,6 @@ export function LayoutGrid({
   draggedItem,
   selectedTileId,
   tileOverrides,
-  sourceImageUrl,
   tileWidth,
   tileHeight,
   highlightedTileId,
@@ -36,7 +35,6 @@ export function LayoutGrid({
   draggedItem: { tileId: number | null; x: number; y: number } | null
   selectedTileId: number | null
   tileOverrides: Record<string, TileOverride>
-  sourceImageUrl?: string
   tileWidth: number
   tileHeight: number
   highlightedTileId: number | null
@@ -140,7 +138,6 @@ export function LayoutGrid({
                   tileWidth={tileWidth}
                   tileHeight={tileHeight}
                   size={40}
-                  sourceImageUrl={sourceImageUrl}
                   sourceOffsetX={tileOverride?.sourceOffsetX ?? 0}
                   sourceOffsetY={tileOverride?.sourceOffsetY ?? 0}
                   blockedColors={tileOverride?.blockedColors ?? []}

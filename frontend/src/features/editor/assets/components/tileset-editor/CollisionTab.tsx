@@ -16,7 +16,6 @@ type CollisionTabProps = {
   selectedTileId: number
   activeGroup: GroupDraft
   activeOverride: TileOverride
-  sourceImageUrl?: string
   tileWidth: number
   tileHeight: number
   effectiveType: TileType
@@ -31,7 +30,6 @@ export function CollisionTab({
   selectedTileId,
   activeGroup,
   activeOverride,
-  sourceImageUrl,
   tileWidth,
   tileHeight,
   effectiveType,
@@ -55,7 +53,6 @@ export function CollisionTab({
             tileWidth={tileWidth}
             tileHeight={tileHeight}
             size="100%"
-            sourceImageUrl={sourceImageUrl}
             sourceOffsetX={sourceOffsetX}
             sourceOffsetY={sourceOffsetY}
             blockedColors={blockedColors}

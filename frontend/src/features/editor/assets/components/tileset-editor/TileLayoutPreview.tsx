@@ -12,7 +12,6 @@ export function TileLayoutPreview({
   selectedTileId,
   draggedItem,
   tileOverrides,
-  sourceImageUrl,
   tileWidth,
   tileHeight,
   highlightedTileId,
@@ -30,7 +29,6 @@ export function TileLayoutPreview({
   selectedTileId: number | null
   draggedItem: { tileId: number | null; x: number; y: number } | null
   tileOverrides: Record<string, TileOverride>
-  sourceImageUrl?: string
   tileWidth: number
   tileHeight: number
   highlightedTileId: number | null
@@ -73,7 +71,6 @@ export function TileLayoutPreview({
             draggedItem={draggedItem}
             selectedTileId={selectedTileId}
             tileOverrides={tileOverrides}
-            sourceImageUrl={sourceImageUrl}
             tileWidth={tileWidth}
             tileHeight={tileHeight}
             highlightedTileId={highlightedTileId}

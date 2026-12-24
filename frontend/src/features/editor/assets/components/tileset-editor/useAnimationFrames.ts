@@ -88,8 +88,9 @@ export function useAnimationFrames({ activeOverride, activeGroup, allTiles, sele
   const selectedAnimationFrame = selectedAnimationFrameIndex != null ? animationFrames[selectedAnimationFrameIndex] ?? null : null
   const displayedAnimationFrame = isAnimationPreviewing ? animationFrames[previewFrameIndex] ?? null : selectedAnimationFrame
   const displayedAnimationFrameTile = displayedAnimationFrame
-    ? allTiles.find((tile) => tile.id === displayedAnimationFrame.tileId || tile.index === displayedAnimationFrame.tileIndex) ?? null
+    ? allTiles.find((tile) => tile.id === displayedAnimationFrame.tileId) ?? null
     : null
+  const selectedAnimationFrameTile = selectedAnimationFrame ? allTiles.find((tile) => tile.id === selectedAnimationFrame.tileId) : null
   const displayedAnimationFrameOverride = displayedAnimationFrameTile
     ? (((activeGroup?.metadata.tileOverrides ?? {}) as Record<string, TileOverride>)[String(displayedAnimationFrameTile.id)] ?? {}) as TileOverride
     : {}
@@ -105,6 +106,8 @@ export function useAnimationFrames({ activeOverride, activeGroup, allTiles, sele
     updateAnimationFrame,
     removeAnimationFrame,
     selectedAnimationFrame,
+    /** Moving a frame moves its region on the source image, which is only known for a tile that was just imported. */
+    canMoveFrame: Boolean(selectedAnimationFrameTile?.source),
     displayedAnimationFrame,
     displayedAnimationFrameTile,
     displayedAnimationFrameOverride,

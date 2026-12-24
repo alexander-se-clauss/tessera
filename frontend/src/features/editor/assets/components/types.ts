@@ -67,7 +67,7 @@ export type TilesetOrganizeCollisionStepProps = {
   crossTilesetTargets?: Array<{ tilesetId: number; tilesetName: string; groups: Array<{ id: string; name: string; width: number; height: number }> }>
   onToggleSourceRegion?: (regions: Array<{ sourceX: number; sourceY: number; width: number; height: number; imageUrl: string }>) => void
   onPickStateSprite: (region: SourceRegion, stateIndex: number) => void
-  onCreateSourceRegionTile?: (region: { sourceX: number; sourceY: number; width: number; height: number; imageUrl: string }) => ExtractedTile
+  onCreateSourceRegionTile?: (region: { sourceX: number; sourceY: number; width: number; height: number; imageUrl: string }) => ExtractedTile | null
   activeGroup: GroupDraft | null
   groups: GroupDraft[]
   organizeSelectedTileIds: number[]

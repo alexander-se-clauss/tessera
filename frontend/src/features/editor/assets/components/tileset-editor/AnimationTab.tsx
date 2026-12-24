@@ -15,7 +15,6 @@ type AnimationTabProps = {
   selectedTileId: number
   activeGroup: GroupDraft
   activeOverride: TileOverride
-  sourceImageUrl?: string
   tileWidth: number
   tileHeight: number
   animation: ReturnType<typeof useAnimationFrames>
@@ -30,7 +29,6 @@ export function AnimationTab({
   selectedTileId,
   activeGroup,
   activeOverride,
-  sourceImageUrl,
   tileWidth,
   tileHeight,
   animation,
@@ -49,6 +47,7 @@ export function AnimationTab({
     updateAnimationFrame,
     removeAnimationFrame,
     selectedAnimationFrame,
+    canMoveFrame,
     displayedAnimationFrame,
     displayedAnimationFrameTile,
     displayedAnimationFrameOverride,
@@ -64,7 +63,6 @@ export function AnimationTab({
               tileWidth={tileWidth}
               tileHeight={tileHeight}
               size="100%"
-              sourceImageUrl={sourceImageUrl}
               sourceOffsetX={(displayedAnimationFrameOverride.sourceOffsetX ?? 0) + Number(displayedAnimationFrame.x ?? 0)}
               sourceOffsetY={(displayedAnimationFrameOverride.sourceOffsetY ?? 0) + Number(displayedAnimationFrame.y ?? 0)}
               blockedColors={displayedAnimationFrameOverride.blockedColors ?? []}
@@ -100,7 +98,7 @@ export function AnimationTab({
         ) : (
           <Box sx={{ display: 'flex', gap: '6px', minWidth: 0, overflowX: 'auto', py: 0.5, px: 0.25 }}>
             {animationFrames.map((frame, frameIndex) => {
-              const frameTile = allTiles.find((tile) => tile.id === frame.tileId || tile.index === frame.tileIndex)
+              const frameTile = allTiles.find((tile) => tile.id === frame.tileId)
               const frameOverride = frameTile
                 ? (((activeGroup.metadata.tileOverrides ?? {}) as Record<string, TileOverride>)[String(frameTile.id)] ?? {}) as TileOverride
                 : {}
@@ -166,7 +164,6 @@ export function AnimationTab({
                       tileWidth={tileWidth}
                       tileHeight={tileHeight}
                       size={32}
-                      sourceImageUrl={sourceImageUrl}
                       sourceOffsetX={(frameOverride.sourceOffsetX ?? 0) + Number(frame.x ?? 0)}
                       sourceOffsetY={(frameOverride.sourceOffsetY ?? 0) + Number(frame.y ?? 0)}
                       blockedColors={frameOverride.blockedColors ?? []}
@@ -211,7 +208,7 @@ export function AnimationTab({
       </Box>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: '58px 58px minmax(0, 1fr)', gap: 0.75, alignItems: 'end', minWidth: 0 }}>
-        {selectedAnimationFrame && selectedAnimationFrameIndex != null ? (
+        {canMoveFrame && selectedAnimationFrame && selectedAnimationFrameIndex != null ? (
           <>
           <TextField
             label="X"

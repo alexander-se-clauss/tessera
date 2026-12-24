@@ -3,13 +3,13 @@ import type { SxProps, Theme } from '@mui/material/styles'
 import { useEffect, useRef } from 'react'
 import type { ExtractedTile } from '../../../model/types'
 import { drawFilteredTile } from '../../../model/tilePixels'
+import { tileImage } from '../uploadedTile'
 
 export function TilePreviewImage({
   tile,
   tileWidth,
   tileHeight,
   size,
-  sourceImageUrl,
   sourceOffsetX = 0,
   sourceOffsetY = 0,
   blockedColors,
@@ -22,7 +22,6 @@ export function TilePreviewImage({
   tileWidth: number
   tileHeight: number
   size: number | string
-  sourceImageUrl?: string
   sourceOffsetX?: number
   sourceOffsetY?: number
   blockedColors?: string[]
@@ -32,25 +31,23 @@ export function TilePreviewImage({
   sx?: SxProps<Theme>
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const isComposedTile = String(tile.hash).startsWith('existing-')
-  const occurrence = tile.sourceOccurrences[0]
-  const occurrenceX = (occurrence?.x ?? 0) + sourceOffsetX
-  const occurrenceY = (occurrence?.y ?? 0) + sourceOffsetY
-  const canRenderSourceCrop = Boolean(sourceImageUrl && occurrence && !isComposedTile)
-  const canRenderComposedCrop = Boolean(isComposedTile && occurrence)
+  const { url, x, y } = tileImage(tile)
+  const sourceX = x + sourceOffsetX
+  const sourceY = y + sourceOffsetY
+  const isRegion = tile.sourceOccurrences.length > 0
 
   useEffect(() => {
-    if (!canRenderSourceCrop && !canRenderComposedCrop) return
+    if (!isRegion) return
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     const image = new Image()
     image.onload = () => {
-      drawFilteredTile(ctx, image, { x: occurrenceX, y: occurrenceY, width: tileWidth, height: tileHeight }, { blockedColors, deletedPixels })
+      drawFilteredTile(ctx, image, { x: sourceX, y: sourceY, width: tileWidth, height: tileHeight }, { blockedColors, deletedPixels })
     }
-    image.src = canRenderSourceCrop ? sourceImageUrl! : tile.imageUrl
-  }, [blockedColors, canRenderComposedCrop, canRenderSourceCrop, deletedPixels, occurrenceX, occurrenceY, sourceImageUrl, tile.imageUrl, tileHeight, tileWidth])
+    image.src = url
+  }, [blockedColors, deletedPixels, isRegion, sourceX, sourceY, tileHeight, tileWidth, url])
 
   const baseSx: SxProps<Theme> = {
     width: size,
@@ -62,7 +59,7 @@ export function TilePreviewImage({
     ? ([baseSx, ...(Array.isArray(sx) ? sx : [sx])] as SxProps<Theme>)
     : baseSx
 
-  if (!canRenderSourceCrop && !canRenderComposedCrop) {
+  if (!isRegion) {
     return (
       <Box
         component="img"

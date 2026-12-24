@@ -1,33 +1,34 @@
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
-import type { ExtractedTile, Tileset } from '../../model/types'
-import { addSourceRegionTiles, type SourceRegion } from './sourceRegionTiles'
-import { clearImportOffsets } from './tileOverrideEdits'
-import type { GroupDraft } from './types'
+import type { ExtractedTile } from '../../model/types'
+import { addSourceRegionTiles, createSourceRegionTile, type SourceRegion } from './sourceRegionTiles'
 
 type SourceRegionTilesOptions = {
+  file: File | null
   imageUrl: string
+  syntheticTiles: ExtractedTile[]
   setSyntheticTiles: Dispatch<SetStateAction<ExtractedTile[]>>
   setApprovedTileIds: Dispatch<SetStateAction<number[]>>
   setOrganizeSelectedTileIds: Dispatch<SetStateAction<number[]>>
-  setGroups: Dispatch<SetStateAction<GroupDraft[]>>
 }
 
-/** Tiles from regions of the source image: selecting them and their slot after the upload. */
+/** Tiles from regions of the source image. */
 export function useSourceRegionTiles({
+  file,
   imageUrl,
+  syntheticTiles,
   setSyntheticTiles,
   setApprovedTileIds,
   setOrganizeSelectedTileIds,
-  setGroups,
 }: SourceRegionTilesOptions) {
   const sourceVersion = useRef(0)
   useEffect(() => { sourceVersion.current++ }, [imageUrl])
 
   const handleToggleSourceRegion = useCallback((regions: SourceRegion[]) => {
+    if (!file) return
     const version = sourceVersion.current
     const tileIds: number[] = []
     setSyntheticTiles((current) => {
-      const { tiles, regionTiles } = addSourceRegionTiles(current, regions)
+      const { tiles, regionTiles } = addSourceRegionTiles(current, regions, { file, url: imageUrl })
       tileIds.push(...regionTiles.map((tile) => tile.id))
       return tiles
     })
@@ -36,35 +37,20 @@ export function useSourceRegionTiles({
       setApprovedTileIds((current) => Array.from(new Set([...current, ...tileIds])))
       setOrganizeSelectedTileIds((current) => arraysEqual(current, tileIds) ? [] : tileIds)
     }, 0)
-  }, [setApprovedTileIds, setOrganizeSelectedTileIds, setSyntheticTiles])
+  }, [file, imageUrl, setApprovedTileIds, setOrganizeSelectedTileIds, setSyntheticTiles])
 
-  const handleCreateSourceRegionTile = useCallback((region: SourceRegion) => {
-    let resolvedTile: ExtractedTile | null = null
-    setSyntheticTiles((current) => {
-      const { tiles, regionTiles } = addSourceRegionTiles(current, [region])
-      resolvedTile = regionTiles[0]
-      return tiles
-    })
-    if (!resolvedTile) {
-      throw new Error('Could not create source tile for animation frame.')
-    }
-    setApprovedTileIds((current) => Array.from(new Set([...current, resolvedTile!.id])))
-    return resolvedTile
-  }, [setApprovedTileIds, setSyntheticTiles])
-
-  const handleCommitAssignedTileSlot = useCallback((tileId: number, slot: string, tileset: Tileset) => {
-    const [colRaw, rowRaw] = slot.split(',')
-    const col = Number(colRaw) || 0
-    const row = Number(rowRaw) || 0
-    const tileIndex = row * Math.max(1, tileset.columns) + col
-    setSyntheticTiles((current) => current.map((tile) => (tile.id === tileId ? { ...tile, index: tileIndex } : tile)))
-    setGroups((current) => clearImportOffsets(current, tileId))
-  }, [setGroups, setSyntheticTiles])
+  /** For an animation frame. Always a new tile, because each frame gets its own slot. */
+  const handleCreateSourceRegionTile = (region: SourceRegion) => {
+    if (!file) return null
+    const tile = createSourceRegionTile(syntheticTiles, region, { file, url: imageUrl })
+    setSyntheticTiles((current) => [...current, tile])
+    setApprovedTileIds((current) => [...current, tile.id])
+    return tile
+  }
 
   return {
     handleToggleSourceRegion,
     handleCreateSourceRegionTile,
-    handleCommitAssignedTileSlot,
   }
 }
 

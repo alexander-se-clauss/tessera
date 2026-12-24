@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ExtractedTile, Tileset } from '../../../model/types'
-import { appendAnimationFrame, changesTileImage, cleanAnimationRefs, clearImportOffsets, tileOverridesOf, updateTileOverride } from '../tileOverrideEdits'
+import { appendAnimationFrame, changesTileImage, cleanAnimationRefs, tileOverridesOf, updateTileOverride } from '../tileOverrideEdits'
 import { groupDraftsToServerGroups } from '../groupEdits'
 import { groupsFromTileset, tilesFromTileset } from '../tilesetImportUtils'
 import type { GroupDraft, TileOverride } from '../types'
@@ -84,15 +84,6 @@ describe('appendAnimationFrame', () => {
 })
 
 describe('settings after a change of the slot', () => {
-  it('removes the offsets of the uploaded tile in all groups and keeps the rest', () => {
-    const settings = { 1: { solid: true, sourceOffsetX: 3, sourceOffsetY: 2, animationFrames: [frame(1, 5, 6)] }, 2: { sourceOffsetX: 7 } }
-    const without = group('c', { 2: { sourceOffsetX: 7 } })
-    const next = clearImportOffsets([group('a', settings), group('b', settings), without], 1)
-    const expected = { 1: { solid: true, animationFrames: [frame(1)] }, 2: { sourceOffsetX: 7 } }
-    expect(next.map(tileOverridesOf).slice(0, 2)).toEqual([expected, expected])
-    expect(next[2]).toBe(without)
-  })
-
   it('does not apply ambiguous legacy settings to the next tile', () => {
     const load = (slots: string[]) => {
       const tileset = {

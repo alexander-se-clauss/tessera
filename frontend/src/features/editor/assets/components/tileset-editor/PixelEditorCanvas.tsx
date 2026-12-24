@@ -2,6 +2,7 @@ import { Box } from '@mui/material'
 import { useEffect, useRef } from 'react'
 import type { ExtractedTile } from '../../../model/types'
 import { drawFilteredTile, rgbToHex } from '../../../model/tilePixels'
+import { tileImage } from '../uploadedTile'
 import { previewPatternSx } from './tilesetEditorStyles'
 import { TILE_PREVIEW_EDITOR_SIZE } from './tilesetEditorConstants'
 
@@ -11,7 +12,6 @@ export function PixelEditorCanvas({
   tile,
   tileWidth,
   tileHeight,
-  sourceImageUrl,
   sourceOffsetX,
   sourceOffsetY,
   blockedColors,
@@ -23,7 +23,6 @@ export function PixelEditorCanvas({
   tile: ExtractedTile
   tileWidth: number
   tileHeight: number
-  sourceImageUrl?: string
   sourceOffsetX: number
   sourceOffsetY: number
   blockedColors: string[]
@@ -34,13 +33,9 @@ export function PixelEditorCanvas({
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const originalImageDataRef = useRef<ImageData | null>(null)
-  const isComposedTile = String(tile.hash).startsWith('existing-')
-  const occurrence = tile.sourceOccurrences[0]
-  const usesSourceSheet = Boolean(sourceImageUrl && occurrence && !isComposedTile)
-  const usesComposedSheet = Boolean(isComposedTile && occurrence)
-  const sourceX = usesSourceSheet || usesComposedSheet ? (occurrence?.x ?? 0) + sourceOffsetX : 0
-  const sourceY = usesSourceSheet || usesComposedSheet ? (occurrence?.y ?? 0) + sourceOffsetY : 0
-  const imageUrl = usesSourceSheet ? sourceImageUrl! : tile.imageUrl
+  const { url: imageUrl, x, y } = tileImage(tile)
+  const sourceX = x + sourceOffsetX
+  const sourceY = y + sourceOffsetY
 
   useEffect(() => {
     const canvas = canvasRef.current

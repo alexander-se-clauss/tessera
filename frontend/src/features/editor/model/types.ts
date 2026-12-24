@@ -213,6 +213,8 @@ export type ExtractedTile = {
   hash: string
   imageUrl: string
   sourceOccurrences: SourceOccurrence[]
+  /** The region of the chosen image that the tile was cut from. Known only until the dialog is closed. */
+  source?: { file: File; url: string; x: number; y: number }
 }
 
 export type IconTile = {

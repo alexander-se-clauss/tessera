@@ -29,6 +29,7 @@ import {
   tilesFromTileset,
 } from './tilesetImportUtils'
 import type { SourceRegion } from './sourceRegionTiles'
+import { useAssignRegions } from './useAssignRegions'
 import { useSourceRegionTiles } from './useSourceRegionTiles'
 import { useTileRestitch } from './useTileRestitch'
 
@@ -58,6 +59,20 @@ export function useTilesetImport({
   const [gridH, setGridH] = useState(16)
   const [selectedDestinationTilesetId, setSelectedDestinationTilesetId] = useState<number | ''>('')
   const [syntheticTiles, setSyntheticTiles] = useState<ExtractedTile[]>([])
+  const objectUrls = useRef<string[]>([])
+  const [runningUploads, setRunningUploads] = useState(0)
+  const isUploading = runningUploads > 0
+  const trackUpload = async (upload: () => Promise<void>) => {
+    setRunningUploads((current) => current + 1)
+    try {
+      await upload()
+    } finally {
+      setRunningUploads((current) => current - 1)
+    }
+  }
+  /** Whether the groups have changes that still have to be sent. */
+  const isUnsaved = useRef(false)
+
   const selectFile = (next: File | null) => {
     if (next === file) return
     setOrganizeSelectedTileIds([])
@@ -83,6 +98,7 @@ export function useTilesetImport({
     setSelectedDestinationTilesetId('')
     setSyntheticTiles([])
     setError(null)
+    isUnsaved.current = false
   }, [])
 
   useEffect(() => {
@@ -92,6 +108,7 @@ export function useTilesetImport({
   useEffect(() => {
     if (!open || !file) return
     const objectUrl = URL.createObjectURL(file)
+    objectUrls.current.push(objectUrl)
     const image = new Image()
     image.onload = () => {
       setImageSize({ width: image.naturalWidth, height: image.naturalHeight })
@@ -102,9 +119,17 @@ export function useTilesetImport({
     return () => {
       image.onload = null
       image.onerror = null
-      URL.revokeObjectURL(objectUrl)
     }
   }, [file, open])
+
+  // Tiles cut from an image are drawn from it even after another one is chosen.
+  useEffect(() => {
+    if (!open) return
+    const urls = objectUrls.current
+    return () => {
+      for (const url of urls.splice(0)) URL.revokeObjectURL(url)
+    }
+  }, [open])
 
   const allTiles = useMemo(() => syntheticTiles, [syntheticTiles])
   const approvedTiles = useMemo(
@@ -156,6 +181,7 @@ export function useTilesetImport({
 
   const handleSelectDestinationTileset = useCallback((tilesetId: number | '') => {
     isTilesetChosen.current = true
+    isUnsaved.current = false
     setSelectedDestinationTilesetId(tilesetId)
     const tileset = availableTilesets.find((candidate) => candidate.id === tilesetId) ?? null
     seedTilesetDraft(tileset)
@@ -175,11 +201,12 @@ export function useTilesetImport({
     if (!activeGroupId && groups[0]) setActiveGroupId(groups[0].id)
   }, [activeGroupId, groups])
 
-  const requestRestitch = useTileRestitch({
+  const { hasPendingRestitch, requestRestitch } = useTileRestitch({
     open,
     projectId,
     selectedDestinationTileset,
-    file,
+    isUploading,
+    trackUpload,
     gridW,
     gridH,
     groups,
@@ -188,11 +215,12 @@ export function useTilesetImport({
     setError,
   })
   const sourceRegionTiles = useSourceRegionTiles({
+    file,
     imageUrl,
+    syntheticTiles,
     setSyntheticTiles,
     setApprovedTileIds,
     setOrganizeSelectedTileIds,
-    setGroups,
   })
 
   const loadDestination = (tileset: Tileset, groupId?: string) => {
@@ -247,12 +275,17 @@ export function useTilesetImport({
   }, [getMessage, isAuthFailure, projectId, selectedDestinationTileset, syntheticTiles, updateTilesetGroups])
 
   const editGroups = (edit: (current: GroupDraft[]) => GroupDraft[]) => {
-    setGroups((current) => {
-      const next = edit(current)
-      persistGroups(next)
-      return next
-    })
+    isUnsaved.current = true
+    setGroups(edit)
   }
+
+  // Slots change during an upload, so changes wait until they are known.
+  const isSavePossible = !isUploading && !hasPendingRestitch
+  useEffect(() => {
+    if (!isUnsaved.current || !isSavePossible) return
+    isUnsaved.current = false
+    persistGroups(groups)
+  }, [groups, isSavePossible, persistGroups])
 
   const spriteRequest = useRef(0)
   useEffect(() => {
@@ -267,36 +300,38 @@ export function useTilesetImport({
     const request = ++spriteRequest.current
     const { sourceX, sourceY, width, height } = region
     setError(null)
-    try {
-      const result = await uploadStateSprite({
-        projectId, tilesetId: sheet.id, sourceImage: file,
-        tile: { clientId: state.id, sourceX, sourceY, width, height },
-      }).unwrap()
-      if (request !== spriteRequest.current) return
-      const slot = result.addedTiles[0]
-      if (!slot) {
-        setError('No tile was allocated for the state sprite.')
-        return
+    await trackUpload(async () => {
+      try {
+        const result = await uploadStateSprite({
+          projectId, tilesetId: sheet.id, sourceImage: file,
+          tile: { clientId: state.id, sourceX, sourceY, width, height },
+        }).unwrap()
+        if (request !== spriteRequest.current) return
+        const slot = result.addedTiles[0]
+        if (!slot) {
+          setError('No tile was allocated for the state sprite.')
+          return
+        }
+        const tileIndex = slot.row * sheet.columns + slot.col
+        setSyntheticTiles((current) => [{
+          id: Math.max(0, ...current.map((tile) => tile.id)) + 1,
+          index: tileIndex,
+          hash: `existing-${tileIndex}`,
+          imageUrl: result.composedImageUrl,
+          sourceOccurrences: [{ x: slot.col * sheet.tileWidth, y: slot.row * sheet.tileHeight }],
+        }, ...current])
+        editGroups((current) => current.map((group) => {
+          if (group.id !== activeGroup.id) return group
+          const defs = (group.metadata.stateDefs ?? []) as ObjectStateDraftDef[]
+          const stateDefs = defs.map((def) => def.id === state.id
+            ? { ...def, sprite: { x: 0, y: 0, ...def.sprite, tileIndex } }
+            : def)
+          return { ...group, metadata: { ...group.metadata, stateDefs } }
+        }))
+      } catch (error) {
+        if (request === spriteRequest.current && !isAuthFailure(error)) setError(getMessage(error))
       }
-      const tileIndex = slot.row * sheet.columns + slot.col
-      setSyntheticTiles((current) => [{
-        id: Math.max(0, ...current.map((tile) => tile.id)) + 1,
-        index: tileIndex,
-        hash: `existing-${tileIndex}`,
-        imageUrl: result.composedImageUrl,
-        sourceOccurrences: [{ x: slot.col * sheet.tileWidth, y: slot.row * sheet.tileHeight }],
-      }, ...current])
-      editGroups((current) => current.map((group) => {
-        if (group.id !== activeGroup.id) return group
-        const defs = (group.metadata.stateDefs ?? []) as ObjectStateDraftDef[]
-        const stateDefs = defs.map((def) => def.id === state.id
-          ? { ...def, sprite: { x: 0, y: 0, ...def.sprite, tileIndex } }
-          : def)
-        return { ...group, metadata: { ...group.metadata, stateDefs } }
-      }))
-    } catch (error) {
-      if (request === spriteRequest.current && !isAuthFailure(error)) setError(getMessage(error))
-    }
+    })
   }
 
   const deselectLayoutTile = (tileId: number) => {
@@ -309,11 +344,30 @@ export function useTilesetImport({
     setSelectedLayoutTileId(null)
   }
 
-  const handleAssignSelectedToGroup = () => {
-    if (!activeGroup || organizeSelectedTileIds.length === 0) return
-    setGroups((current) => assignTilesToGroup(current, activeGroup.id, organizeSelectedTileIds))
-    setOrganizeSelectedTileIds([])
-  }
+  const handleAssignSelectedToGroup = useAssignRegions({
+    open,
+    projectId,
+    tileset: selectedDestinationTileset,
+    activeGroup,
+    selectedTiles: syntheticTiles.filter((tile) => organizeSelectedTileIds.includes(tile.id)),
+    gridW,
+    gridH,
+    trackUpload,
+    setSyntheticTiles,
+    setError,
+    onAssign: () => {
+      if (!activeGroup) return
+      setGroups((current) => assignTilesToGroup(current, activeGroup.id, organizeSelectedTileIds))
+      setOrganizeSelectedTileIds([])
+    },
+    onFailed: (tileIds, tileset, groupId) => {
+      if (isUnsaved.current) {
+        setGroups((current) => tileIds.reduce((groups, tileId) => clearTileCell(groups, groupId, tileId), current))
+      } else {
+        loadDestination(tileset, groupId)
+      }
+    },
+  })
 
   const handleRemoveTileFromGroup = (tileId: number) => {
     if (!activeGroup) return
@@ -394,8 +448,6 @@ export function useTilesetImport({
   return {
     step,
     error,
-    setError,
-    loadDestination,
     handleUpload,
     file,
     setFile: selectFile,

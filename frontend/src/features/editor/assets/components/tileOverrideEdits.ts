@@ -1,6 +1,5 @@
 import type { ExtractedTile } from '../../model/types'
 import { resolveAnimationFrames } from './animationFrames'
-import { stripImportOffsets } from './tilesetImportUtils'
 import type { AnimationFrameRef, GroupDraft, TileOverride } from './types'
 
 export function tileOverridesOf(group: GroupDraft): Record<string, TileOverride> {
@@ -75,24 +74,5 @@ export function appendAnimationFrame(
       animationLoop: true,
     }
     return { ...group, metadata: { ...group.metadata, tileOverrides: { ...overrides, [String(baseTileId)]: mergedOverride } } }
-  })
-}
-
-/** Removes the offsets of a tile in the source image, because its uploaded image already contains them. */
-export function clearImportOffsets(groups: GroupDraft[], tileId: number): GroupDraft[] {
-  return groups.map((group) => {
-    const overrides = tileOverridesOf(group)
-    const existing = overrides[String(tileId)]
-    if (!existing) return group
-    return {
-      ...group,
-      metadata: {
-        ...group.metadata,
-        tileOverrides: {
-          ...overrides,
-          [String(tileId)]: stripImportOffsets({ [String(tileId)]: existing })[String(tileId)],
-        },
-      },
-    }
   })
 }
