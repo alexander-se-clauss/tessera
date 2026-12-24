@@ -156,22 +156,6 @@ describe('makeMapObject', () => {
     expect(makeMapObject('new', CRATE, 1, 2)).toEqual({ id: 'new', objectTypeId: '100', x: 1, y: 2, properties })
     expect(makeMapObject('new', lamp, 1, 2).properties).toEqual({ ...properties, currentState: 'lit' })
   })
-
-  it('creates a closed door that opens with a small key', () => {
-    const door = { ...CRATE, config: { ...CRATE.config, objectKind: 'door' as const, defaultState: 'ignored', visual: { tileIndex: 7, spanX: 1, spanY: 1 } } }
-    const sprite = { tilesetId: PROPS_ID, tileIndex: 7 }
-    expect(makeMapObject('new', door, 0, 0).properties).toEqual({
-      objectTypeId: '100',
-      currentState: 'closed',
-      initialState: 'closed',
-      movement: null,
-      interaction: { type: 'door' },
-      solidOverride: null,
-      states: { closed: { sprite, collision: 'solid' }, open: { sprite, collision: 'passable' } },
-      trigger: { type: 'key', requiredItem: 'small_key', consume: true },
-      persistence: 'one_shot',
-    })
-  })
 })
 
 test('defaultEventProperties depend on the event type', () => {

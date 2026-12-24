@@ -1,24 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { makeEvent, makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
-import type { MapObject } from '../../../model/types'
+import { makeEvent, makeMap, makeKeyDoorType, makeObject } from '../../../__tests__/harness/fixtures'
 import { createEngine } from './harness/createEngine'
-
-function door(id: string, x: number, y: number, requiredItem: string, consume = true): MapObject {
-  const object = makeObject(id, 'door', x, y)
-  return { ...object, properties: { ...object.properties, currentState: 'closed', interaction: { type: 'door' }, trigger: { type: 'key', requiredItem, consume } } }
-}
 
 /**
  * The player stands in the upper left corner. "a" is a door to the right, "b" a door below.
- * An item event is to the right instead when `event` is set. It opens the door "c", which has no matching key.
+ * An item event is to the right instead when `event` is set. It opens the door "c".
  */
 function setup({ requiredItem = 'small_key', consume = true, event }: { requiredItem?: string; consume?: boolean; event?: Record<string, unknown> }) {
-  const remote = door('c', 4, 3, 'nothing')
-  remote.properties.listener = { triggerId: 'go', action: 'open' }
-  const doors = event ? [remote] : [door('a', 1, 0, requiredItem, consume), door('b', 0, 1, requiredItem, consume)]
+  const remote = makeObject('c', 'door', 4, 3)
+  remote.properties.listener = { triggerId: 'go', targetStateId: 'open' }
+  const doors = event ? [remote] : [makeObject('a', 'door', 1, 0), makeObject('b', 'door', 0, 1)]
   const game = createEngine({
     map: makeMap(1, 'Test', { mapGroupId: 7, objects: doors }),
-    objectTypes: [makeObjectType('door', 'door', 0)],
+    objectTypes: [makeKeyDoorType('door', requiredItem, consume)],
     events: event ? [makeEvent(1, 1, 0, { properties: { interaction: { type: 'item', triggerId: 'go', ...event } } })] : [],
   })
   return {

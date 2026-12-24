@@ -154,13 +154,13 @@ describe('listening for a trigger', () => {
   it('changes the trigger and the target state', async () => {
     const inspector = await renderObjectInspector({
       config: STATEFUL,
-      properties: { listener: { triggerId: 'lever', targetStateId: 'closed', action: 'open' } },
+      properties: { listener: { triggerId: 'lever', targetStateId: 'closed' } },
       others: [makeEmitter('a', 'lever'), makeEmitter('b', 'plate')],
     })
     await inspector.choose(LISTENS, 'Trigger ID', 'plate')
-    expect(inspector.updated().listener).toEqual({ triggerId: 'plate', targetStateId: 'closed', action: 'open' })
+    expect(inspector.updated().listener).toEqual({ triggerId: 'plate', targetStateId: 'closed' })
     await inspector.choose(LISTENS, 'Target state', 'Open')
-    expect(inspector.updated().listener).toEqual({ triggerId: 'plate', targetStateId: 'open', action: 'open' })
+    expect(inspector.updated().listener).toEqual({ triggerId: 'plate', targetStateId: 'open' })
   })
 
   it('does not offer the trigger of the object itself or an empty ID', async () => {

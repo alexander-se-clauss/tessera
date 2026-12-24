@@ -239,22 +239,7 @@ export type MapEvent = {
 export type ObjectTypeCategory = 'item' | 'decoration' | 'hazard' | 'interactive'
 export type MovementPattern = 'push_once' | 'push_infinite' | 'patrol' | 'bounce'
 export type MovementDirection = 'horizontal' | 'vertical' | 'any'
-export type InteractionType = 'toggle_state' | 'collect' | 'talk' | 'trigger' | 'door'
-export type ObjectKind = 'object' | 'door'
-export type DoorStateName = 'closed' | 'open'
-export type DoorCollision = 'solid' | 'passable'
-export type DoorPersistence = 'one_shot' | 'held'
-export type DoorSpriteRef = {
-  tilesetId?: number | null
-  tileIndex: number
-}
-export type DoorStates = {
-  closed: { sprite: DoorSpriteRef; collision: 'solid' }
-  open?: { sprite: DoorSpriteRef; collision: 'passable' }
-}
-export type DoorTrigger =
-  | { type: 'key'; requiredItem: string; consume: boolean }
-  | { type: 'signal'; signalId: string }
+export type InteractionType = 'toggle_state' | 'collect' | 'talk' | 'trigger'
 export type ObjectInteraction =
   | {
       type: 'collect'
@@ -276,9 +261,6 @@ export type ObjectInteraction =
       type: 'trigger'
       triggerId?: string
     }
-  | {
-      type: 'door'
-    }
 
 export type AnimFrame = { tileIndex: number; duration: number }
 export type ObjectStateConfig = {
@@ -288,7 +270,6 @@ export type ObjectStateConfig = {
 }
 export type ObjectTypeConfig = {
   visual: { tileIndex: number; spanX: number; spanY: number }
-  objectKind?: ObjectKind
   animation?: { frames: AnimFrame[]; loop: boolean }
   states?: ObjectStateConfig[]
   defaultState?: string
@@ -315,7 +296,6 @@ export type TriggerEmitter = {
 export type TriggerListener = {
   triggerId: string       // references an emitter on the same map
   targetStateId?: string  // stateful objects: transition to this state on trigger
-  action?: string         // deprecated — kept for legacy door objects
 }
 
 // Stateful object model (type-level, defined at import).
@@ -352,10 +332,6 @@ export type ObjectInstanceProperties = {
   objectTypeId: string
   currentState?: string | null
   visible?: boolean | null
-  states?: DoorStates
-  initialState?: DoorStateName
-  trigger?: DoorTrigger
-  persistence?: DoorPersistence
   movement?: {
     pattern: MovementPattern
     direction?: MovementDirection

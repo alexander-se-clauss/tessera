@@ -172,7 +172,7 @@ export function CollisionTab({
         ) : null}
         {objectKind === 'door' && effectiveType === 'object' ? (
           <Typography sx={{ fontSize: 12, color: '#8b949e', lineHeight: 1.45 }}>
-            Door instances start closed, solid, and use a key trigger by default. Set open sprite and required item after placing.
+            Define the states of the door, such as "Closed" and "Open", in the States tab.
           </Typography>
         ) : null}
       </Stack>
