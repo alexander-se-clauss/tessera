@@ -326,7 +326,9 @@ Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `E
 
 | Class | Responsibility |
 |---|---|
-| `GameEngine` | Loop and order of the steps in a tick, owner of the current map and its objects, interactions, triggers, map changes |
+| `GameEngine` | Loop and order of the steps in a tick, owner of the current map and its objects, sends triggers to the current map, map changes |
+| `interactions` | What the action key does with the object or event in front of the player |
+| `ObjectTriggers`, `StateRuns` | How objects react to triggers and to being touched, used or pushed: state changes, resets and the triggers that they send |
 | `hazards`, `collectibles` | Which hazard hurts the player or which object is collected in a tick, and the effect on health and inventory |
 | `touchContacts` | Which objects the player touches, and which of these contacts are new |
 | `mapObjects` | Type, presence and cells of placed objects, shared by the rules |
