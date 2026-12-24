@@ -11,12 +11,14 @@ type ObjectTriggerControlsProps = {
   isPushable: boolean
   isStateful: boolean
   stateDefs: ObjectStateDef[]
+  /** Whether the tile has transitions "On Trigger". */
+  hasTriggerTransitions: boolean
   /** Receives the complete next draft. */
   onChange: (next: ObjectInstanceProperties) => void
 }
 
 /** The sections "Emits trigger" and "Listens for trigger" of the object inspector. */
-export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, isPushable, isStateful, stateDefs, onChange }: ObjectTriggerControlsProps) {
+export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, isPushable, isStateful, stateDefs, hasTriggerTransitions, onChange }: ObjectTriggerControlsProps) {
   const emitterEnabled = Boolean(draft.emitter)
   const listenerEnabled = Boolean(draft.listener)
   const availableTriggerIds = firedTriggerIds(mapObjects.filter((object) => object.id !== objectId), mapEvents)
@@ -96,7 +98,7 @@ export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, 
               checked={listenerEnabled}
               onChange={(event) => {
                 if (event.target.checked) {
-                  onChange({ ...draft, listener: { triggerId: availableTriggerIds[0] ?? '', targetStateId: stateDefs[0]?.id } })
+                  onChange({ ...draft, listener: { triggerId: availableTriggerIds[0] ?? '', targetStateId: hasTriggerTransitions ? undefined : stateDefs[0]?.id } })
                 } else {
                   const rest = { ...draft }
                   delete rest.listener
@@ -137,13 +139,17 @@ export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, 
                 <Typography sx={{ fontSize: 11, color: '#f44336', mt: -0.75 }}>Trigger no longer exists</Typography>
               ) : null}
               <FormControl size="small" fullWidth sx={ctrlSx}>
-                <InputLabel>Target state</InputLabel>
+                <InputLabel shrink>Target state</InputLabel>
                 <Select
                   label="Target state"
+                  notched
+                  displayEmpty
                   value={draft.listener.targetStateId ?? ''}
-                  onChange={(event) => onChange({ ...draft, listener: { ...draft.listener!, targetStateId: event.target.value } })}
+                  onChange={(event) => onChange({ ...draft, listener: { ...draft.listener!, targetStateId: event.target.value || undefined } })}
                 >
-                  {stateDefs.length === 0 ? <MenuItem value="" disabled>No states defined</MenuItem> : null}
+                  {stateDefs.length === 0 ? <MenuItem value="" disabled>No states defined</MenuItem> : (
+                    <MenuItem value="">Follow the transitions of the tile</MenuItem>
+                  )}
                   {stateDefs.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
                 </Select>
               </FormControl>

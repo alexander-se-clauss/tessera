@@ -15,6 +15,7 @@ import { type Direction, PlayerEntity } from './PlayerEntity'
 import { addInventoryItem, inventoryScopeId, tryUseInventoryItem } from './inventory'
 import { PlayerState } from './PlayerState'
 import { easeInOut, newMapOrigin } from './screenTransition'
+import { StateRuns, type TriggerChain } from './stateRuns'
 import { type CameraView, TileRenderer } from './TileRenderer'
 import { areBoxesTouching, type Contact, currentContacts } from './touchContacts'
 import type {
@@ -79,6 +80,10 @@ export class GameEngine {
   /** The objects that the player touches, by ID. */
   private contacts: ReadonlyMap<string, Contact> = new Map()
   private readonly spawnAnimations: SpawnAnimation[] = []
+  private readonly stateRuns = new StateRuns({
+    onStep: () => this.rebuildObjectCollisionMap(),
+    onEnd: (object, chain) => this.sendFromEmitter(object, 'on_state_change', chain),
+  })
   private readonly warnedSignalDoorIds = new Set<string>()
   private readonly respawnPoint: { x: number; y: number }
 
@@ -178,6 +183,7 @@ export class GameEngine {
 
     this.animatedTileTracker.update(dt * 1000)
     this.updateSpawnAnimations(dt)
+    this.stateRuns.update(dt)
 
     if (this.activeSlide) {
       this.updateSlide(dt)
@@ -225,6 +231,7 @@ export class GameEngine {
 
     if (transition.progress < 1) return
 
+    this.stateRuns.finish()
     this.map = transition.toMap
     this.events = this.mapLoader.eventsFor(this.map.id)
     this.collision = new CollisionMap(this.map, this.tileHitboxes)
@@ -482,20 +489,15 @@ export class GameEngine {
     this.sendFromEmitter(object, 'on_touched')
   }
 
-  /** Changes the state if the object has a transition for the condition. Returns whether it has one. */
-  private runTransition(object: MapObject, condition: ObjectStateTransitionCondition): boolean {
-    const objectType = this.objectTypeMap.get(String(object.objectTypeId))
-    const state = currentStateDef(object, objectType)
-    const transition = state && objectType?.config.stateTransitions?.find((candidate) => (
-      candidate.condition === condition && candidate.fromStateId === state.id
-    ))
-    if (transition) this.applyStateTransition(object, transition.toStateId)
-    return Boolean(transition)
+  /** Returns whether the object changes its state, or is already doing so. */
+  private runTransition(object: MapObject, condition: ObjectStateTransitionCondition, chain: TriggerChain = new Set()): boolean {
+    return this.stateRuns.isRunning(object) ||
+      this.stateRuns.start(object, this.objectTypeMap.get(String(object.objectTypeId)), condition, chain)
   }
 
-  private sendFromEmitter(object: MapObject, condition: TriggerCondition): void {
+  private sendFromEmitter(object: MapObject, condition: TriggerCondition, chain?: TriggerChain): void {
     const { emitter } = object.properties
-    if (emitter?.condition === condition) this.fireTrigger(emitter.triggerId)
+    if (emitter?.condition === condition) this.fireTrigger(emitter.triggerId, chain)
   }
 
   private handleInteraction(): void {
@@ -584,6 +586,7 @@ export class GameEngine {
     const amount = interaction.lootAmount ?? readNumberProperty(interaction, 'amount') ?? 1
     addInventoryItem(this.playerState, inventoryScopeId(this.map), itemType ?? undefined, amount, readStringProperty(interaction, 'itemId'))
 
+    this.stateRuns.cancel(target)
     this.mapLoader.markCollected(this.map.id, target.id)
     this.map.objects = (this.map.objects ?? []).filter((object) => object.id !== target.id)
     this.rebuildObjectCollisionMap()
@@ -609,12 +612,12 @@ export class GameEngine {
     }
   }
 
-  private fireTrigger(triggerId: string | null | undefined): void {
+  private fireTrigger(triggerId: string | null | undefined, chain: TriggerChain = new Set()): void {
     if (!triggerId) return
 
     for (const obj of this.map.objects ?? []) {
       if (obj.properties.listener?.triggerId === triggerId) {
-        this.executeListenerAction(obj, obj.properties.listener.action)
+        this.executeListenerAction(obj, obj.properties.listener.action, chain)
         continue
       }
       if (readStringProperty(obj.properties, 'respondsToTriggerId') === triggerId) {
@@ -640,15 +643,17 @@ export class GameEngine {
     this.rebuildObjectCollisionMap()
   }
 
-  private executeListenerAction(obj: MapObject, action: string | undefined): void {
-    // New stateful model: transition to targetStateId
+  private executeListenerAction(obj: MapObject, action: string | undefined, chain: TriggerChain): void {
+    // Stateful model: go to the target state, or follow the transitions of the tile
     const targetStateId = obj.properties.listener?.targetStateId
     if (targetStateId) {
       const objectType = this.objectTypeMap.get(String(obj.objectTypeId))
       if (objectType?.config.isStateful) {
-        this.applyStateTransition(obj, targetStateId)
+        this.changeState(obj, targetStateId, chain)
         return
       }
+    } else if (this.runTransition(obj, 'on_trigger', chain)) {
+      return
     }
 
     // Legacy door model
@@ -663,16 +668,16 @@ export class GameEngine {
     this.executeResponse(obj)
   }
 
-  private applyStateTransition(obj: MapObject, toStateId: string): void {
-    // Emitting only on a real change also ends trigger cycles: every listener has one fixed target state.
+  /** Goes directly to a state. */
+  private changeState(obj: MapObject, toStateId: string, chain: TriggerChain): void {
+    if (chain.has(obj.id) || this.stateRuns.isRunning(obj)) return
     const currentState = currentStateDef(obj, this.objectTypeMap.get(String(obj.objectTypeId)))?.id
     if (currentState === toStateId) return
 
+    chain.add(obj.id)
     obj.properties.currentState = toStateId
     this.rebuildObjectCollisionMap()
-    if (obj.properties.emitter?.condition === 'on_state_change') {
-      this.fireTrigger(obj.properties.emitter.triggerId)
-    }
+    this.sendFromEmitter(obj, 'on_state_change', chain)
   }
 
   private objectBaseTileIndex(object: MapObject, objectType: ObjectType): number {

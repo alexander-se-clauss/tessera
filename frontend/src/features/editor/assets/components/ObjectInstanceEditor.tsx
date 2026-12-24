@@ -221,6 +221,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         isPushable={isPushable}
         isStateful={isStateful}
         stateDefs={stateDefs}
+        hasTriggerTransitions={Boolean(objectType.config.stateTransitions?.some(({ condition }) => condition === 'on_trigger'))}
         onChange={updateProperties}
       />
 
