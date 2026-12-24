@@ -81,6 +81,8 @@ export class GameEngine {
   private menuOpen = false
   private activeTransition: ScreenTransition | null = null
   private pendingTransition = false
+  /** Changes when a crossing is cancelled, so that its answers are ignored. */
+  private crossingId = 0
   private activeSlide: ActiveSlide | null = null
   private contacts: Contacts = new Map()
   private readonly spawnAnimations: SpawnAnimation[] = []
@@ -514,38 +516,42 @@ export class GameEngine {
     this.playerState.heal(this.playerState.health.maxHalfHearts)
     this.player.invincibleTimer = 0
     this.triggers.reset(this.mapLoader.loadedMaps().flatMap((map) => map.objects ?? []), 'on_respawn')
+    this.cancelCrossing()
+  }
+
+  /** The player stays on the current map, also when the next one is still loading. */
+  private cancelCrossing(): void {
+    this.crossingId += 1
+    this.pendingTransition = false
   }
 
   private async handleCrossing(direction: ScreenTransitionDirection): Promise<void> {
     if (this.pendingTransition || this.activeTransition) return
     this.pendingTransition = true
+    const crossingId = this.crossingId
 
     const mapPixelW = this.map.width * this.map.tileWidth
     const mapPixelH = this.map.height * this.map.tileHeight
     this.player.clampCollisionWithin(mapPixelW, mapPixelH)
 
+    const neighborMap = await this.loadNeighbor(direction)
+    if (crossingId !== this.crossingId) return
+
+    const entry = neighborMap && entryPosition(direction, this.player.collisionBox, neighborMap)
+    if (!entry || !canEnter(this.player, entry, neighborMap, this.tileHitboxes, this.objectTypeMap)) {
+      this.pendingTransition = false
+      return
+    }
+    this.activeTransition = startTransition({ direction, fromMap: this.map, toMap: neighborMap, entry, player: this.player, camera: this.camera })
+  }
+
+  /** Null without a neighbor, or if it cannot be loaded. */
+  private async loadNeighbor(direction: ScreenTransitionDirection): Promise<LoadedMap | null> {
     try {
       const neighborId = await this.mapLoader.resolveNeighborId(this.map, direction)
-      if (!neighborId) {
-        this.pendingTransition = false
-        return
-      }
-
-      const neighborMap = await this.mapLoader.loadMap(neighborId)
-      if (!neighborMap) {
-        this.pendingTransition = false
-        return
-      }
-
-      const entry = entryPosition(direction, this.player.collisionBox, neighborMap)
-      if (!canEnter(this.player, entry, neighborMap, this.tileHitboxes, this.objectTypeMap)) {
-        this.pendingTransition = false
-        return
-      }
-
-      this.activeTransition = startTransition({ direction, fromMap: this.map, toMap: neighborMap, entry, player: this.player, camera: this.camera })
+      return neighborId ? await this.mapLoader.loadMap(neighborId) : null
     } catch {
-      this.pendingTransition = false
+      return null
     }
   }
 }

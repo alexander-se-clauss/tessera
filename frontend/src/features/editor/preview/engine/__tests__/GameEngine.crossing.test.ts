@@ -197,3 +197,36 @@ it('uses the position of the player after loading', async () => {
   await answer()
   expect(transition()).toMatchObject({ playerStartX: 20, playerStartY: 50, playerEntryX: 0, playerEntryY: 50 })
 })
+
+describe('dying in the tick in which the crossing begins', () => {
+  const lethal = { ...makeObject('spikes', 'spikes', 5, 2), properties: { ...makeObject('spikes', 'spikes', 5, 2).properties, damageHalfHearts: 6 } }
+
+  it('keeps the player at the respawn position when the next map is loaded', async () => {
+    const { advance, answer, delay, mapId, pending, position, press, release, state, transition } = setup('east', { objects: [lethal] })
+    delay()
+    press('d')
+    advance(FRAME)
+    release('d')
+    expect([pending(), position(), state.health.currentHalfHearts]).toEqual([false, [0, 0], 6])
+
+    await answer()
+    advance(1)
+    expect([transition(), mapId(), position()]).toEqual([null, 1, [0, 0]])
+  })
+
+  it('does not disturb the next crossing', async () => {
+    const { advance, answer, delay, mapId, pending, player, press, release, transition } = setup('east', { objects: [lethal] })
+    delay()
+    press('d')
+    advance(FRAME)
+    player.setCollisionPosition(WIDTH - 13, 1)
+    advance(FRAME)
+    release('d')
+    expect(pending()).toBe(true)
+
+    await answer()
+    expect(transition()).toMatchObject({ playerEntryX: 0, playerEntryY: 1 })
+    advance(0.34)
+    expect(mapId()).toBe(2)
+  })
+})
