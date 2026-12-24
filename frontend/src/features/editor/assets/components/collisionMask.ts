@@ -1,3 +1,4 @@
+import { hitboxFromMask } from '../../model/tileCollision'
 import type { TileType } from '../../model/types'
 import type { TileHitbox, TileOverride } from './types'
 
@@ -136,26 +137,5 @@ export function hasAnyCollision(mask: boolean[][]) {
 }
 
 export function deriveHitboxFromMask(mask: boolean[][]): TileHitbox {
-  let minX = TILE_SIZE
-  let minY = TILE_SIZE
-  let maxX = -1
-  let maxY = -1
-  for (let y = 0; y < TILE_SIZE; y += 1) {
-    for (let x = 0; x < TILE_SIZE; x += 1) {
-      if (!mask[y][x]) continue
-      minX = Math.min(minX, x)
-      minY = Math.min(minY, y)
-      maxX = Math.max(maxX, x)
-      maxY = Math.max(maxY, y)
-    }
-  }
-  if (maxX === -1 || maxY === -1) {
-    return { offsetX: 0, offsetY: 0, width: 0, height: 0 }
-  }
-  return {
-    offsetX: minX,
-    offsetY: minY,
-    width: maxX - minX + 1,
-    height: maxY - minY + 1,
-  }
+  return hitboxFromMask(mask.flat(), TILE_SIZE, TILE_SIZE) ?? { offsetX: 0, offsetY: 0, width: 0, height: 0 }
 }

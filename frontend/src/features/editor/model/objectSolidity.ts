@@ -1,3 +1,4 @@
+import { isComposed, objectTileIsSolid } from './tileCollision'
 import { findTileInGroups, tileStates } from './tileSettings'
 import type { MapObject, ObjectStateDef, ObjectType, Tileset } from './types'
 
@@ -51,14 +52,7 @@ export function resolveObjectTypes(objectTypes: ObjectType[], tilesets: Tileset[
 }
 
 function composedTileIsSolid(tileset: Tileset | undefined, tileIndex: number): boolean {
-  if (!tileset?.tileMap || Object.keys(tileset.tileMap).length === 0) return false
+  if (!tileset || !isComposed(tileset)) return false
   const [found] = findTileInGroups(tileset, tileIndex)
-  if (!found) return false
-  const { group, settings } = found
-  return Boolean(
-    settings?.solid ??
-    group.solid ??
-    group.metadata?.solid ??
-    (String(group.metadata?.defaultCollision ?? 'none') === 'solid' || group.type === 'wall' || tileset.type === 'object'),
-  )
+  return found ? objectTileIsSolid(tileset, found.group, found.settings) : false
 }
