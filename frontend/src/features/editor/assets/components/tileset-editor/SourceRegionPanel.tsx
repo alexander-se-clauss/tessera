@@ -3,12 +3,12 @@ import AdjustIcon from '@mui/icons-material/Adjust'
 import FitScreenIcon from '@mui/icons-material/FitScreen'
 import PanToolIcon from '@mui/icons-material/PanTool'
 import RemoveIcon from '@mui/icons-material/Remove'
-import { Box, TextField, Tooltip, Typography } from '@mui/material'
+import { Box, Button, TextField, Tooltip, Typography } from '@mui/material'
 import { useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { ExtractedTile } from '../../../model/types'
 import { EditorToolbar, EditorToolbarButton, EditorToolbarLabel, EditorToolbarSeparator } from '../../../components/EditorToolbar'
 import { useCanvasViewport } from '../../../hooks/useCanvasViewport'
-import { previewPatternSx } from './tilesetEditorStyles'
+import { miniActionSx, previewPatternSx } from './tilesetEditorStyles'
 
 export function SourceRegionPanel({
   toolbarContent,
@@ -19,9 +19,10 @@ export function SourceRegionPanel({
   gridH,
   tiles,
   selectedTileIds,
-  isPickingAnimationFrame,
+  picking,
+  onCancelPicking,
   onToggleSourceRegion,
-  onPickAnimationFrameRegion,
+  onPickRegion,
   onAssignSelected,
   assignDisabled,
 }: {
@@ -33,9 +34,11 @@ export function SourceRegionPanel({
   gridH: number
   tiles: ExtractedTile[]
   selectedTileIds: number[]
-  isPickingAnimationFrame: boolean
+  /** What the next click is used for. Without it, a click selects regions. */
+  picking: 'frame' | 'state' | null
+  onCancelPicking: () => void
   onToggleSourceRegion: (regions: Array<{ sourceX: number; sourceY: number; width: number; height: number; imageUrl: string }>) => void
-  onPickAnimationFrameRegion: (region: { sourceX: number; sourceY: number; width: number; height: number; imageUrl: string }) => void
+  onPickRegion: (region: { sourceX: number; sourceY: number; width: number; height: number; imageUrl: string }) => void
   onAssignSelected: () => void
   assignDisabled: boolean
 }) {
@@ -106,10 +109,10 @@ export function SourceRegionPanel({
   const handleClick = (event: MouseEvent<HTMLDivElement>) => {
     if (event.button !== 0) return
     if (panMode || panning) return
-    if (isPickingAnimationFrame) {
+    if (picking) {
       const anchor = singleTileAnchorFromMouse(event)
       if (!anchor) return
-      onPickAnimationFrameRegion({ sourceX: anchor.x, sourceY: anchor.y, width: gridW, height: gridH, imageUrl: cropRegion(anchor.x, anchor.y) })
+      onPickRegion({ sourceX: anchor.x, sourceY: anchor.y, width: gridW, height: gridH, imageUrl: cropRegion(anchor.x, anchor.y) })
       return
     }
     const anchor = anchorFromMouse(event)
@@ -126,7 +129,7 @@ export function SourceRegionPanel({
   }
 
   const handleMouseDown = (event: MouseEvent<HTMLDivElement>) => {
-    if (!panMode && event.button === 0 && !isPickingAnimationFrame) {
+    if (!panMode && event.button === 0 && !picking) {
       event.preventDefault()
       setMatrixDragging(true)
       setHoverAnchor(anchorFromMouse(event))
@@ -144,7 +147,7 @@ export function SourceRegionPanel({
       setHoverAnchor(anchorFromMouse(event))
       return
     }
-    setHoverAnchor(isPickingAnimationFrame ? singleTileAnchorFromMouse(event) : anchorFromMouse(event))
+    setHoverAnchor(picking ? singleTileAnchorFromMouse(event) : anchorFromMouse(event))
   }
 
   const handleMouseUp = () => {
@@ -154,10 +157,13 @@ export function SourceRegionPanel({
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%', maxWidth: '100%', minHeight: 0, flex: 1 }}>
-      {isPickingAnimationFrame ? (
-        <Typography sx={{ fontSize: 11, color: '#378ADD', textAlign: 'center' }}>
-          Click a tile to add to animation sequence
-        </Typography>
+      {picking ? (
+        <Box role="status" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1.5, flexShrink: 0, borderRadius: '8px', bgcolor: 'rgba(93,158,255,0.10)', px: 1.5, py: 0.5 }}>
+          <Typography sx={{ fontSize: 12, color: '#5d9eff' }}>
+            {picking === 'frame' ? 'Click the image to add a frame to the selected tile.' : 'Click the image to choose the tile of the state.'}
+          </Typography>
+          <Button onClick={onCancelPicking} sx={miniActionSx}>Cancel (Esc)</Button>
+        </Box>
       ) : null}
       <Box sx={{ display: 'grid', gridTemplateColumns: toolbarContent ? 'auto minmax(0, 1fr)' : '1fr', alignItems: 'center', width: '100%', flexShrink: 0, columnGap: 1.5 }}>
         {toolbarContent ? (
@@ -234,7 +240,7 @@ export function SourceRegionPanel({
           setHoverAnchor(null)
           handleMouseUp()
         }}
-        sx={{ width: '100%', flex: 1, minHeight: 0, overflow: 'hidden', position: 'relative', ...previewPatternSx }}
+        sx={{ width: '100%', flex: 1, minHeight: 0, overflow: 'hidden', position: 'relative', ...previewPatternSx, ...(picking && { outline: '2px solid #5d9eff', outlineOffset: -2 }) }}
       >
         <Box
           onClick={handleClick}
@@ -248,7 +254,7 @@ export function SourceRegionPanel({
             height: imageHeight,
             transform: `scale(${zoom})`,
             transformOrigin: 'top left',
-            cursor: panning || matrixDragging ? 'grabbing' : panMode ? 'grab' : isPickingAnimationFrame ? 'copy' : 'crosshair',
+            cursor: panning || matrixDragging ? 'grabbing' : panMode ? 'grab' : picking ? 'copy' : 'crosshair',
           }}
         >
           <Box
@@ -265,11 +271,11 @@ export function SourceRegionPanel({
                 position: 'absolute',
                 left: hoverAnchor.x,
                 top: hoverAnchor.y,
-                width: isPickingAnimationFrame ? gridW : matrixW,
-                height: isPickingAnimationFrame ? gridH : matrixH,
+                width: picking ? gridW : matrixW,
+                height: picking ? gridH : matrixH,
                 pointerEvents: 'none',
-                bgcolor: isPickingAnimationFrame ? 'rgba(55,138,221,0.20)' : 'rgba(77,156,255,0.16)',
-                outline: isPickingAnimationFrame ? '2px solid rgba(55,138,221,0.95)' : '2px solid rgba(77,156,255,0.85)',
+                bgcolor: picking ? 'rgba(93,158,255,0.20)' : 'rgba(77,156,255,0.16)',
+                outline: picking ? '2px solid rgba(93,158,255,0.95)' : '2px solid rgba(77,156,255,0.85)',
                 outlineOffset: -1,
                 backgroundImage: `
                   linear-gradient(rgba(255,255,255,0.45) 1px, transparent 1px),

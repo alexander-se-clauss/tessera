@@ -19,7 +19,7 @@ type AnimationTabProps = {
   tileHeight: number
   animation: ReturnType<typeof useAnimationFrames>
   isPickingAnimationFrame: boolean
-  onStartAnimationFramePick: () => void
+  onToggleAnimationFramePick: () => void
   onUpdateTileOverride: (tileId: number, groupId: string, updates: Partial<TileOverride>) => void
 }
 
@@ -33,7 +33,7 @@ export function AnimationTab({
   tileHeight,
   animation,
   isPickingAnimationFrame,
-  onStartAnimationFramePick,
+  onToggleAnimationFramePick,
   onUpdateTileOverride,
 }: AnimationTabProps) {
   const {
@@ -75,17 +75,17 @@ export function AnimationTab({
       </Box>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: '30px minmax(0, 1fr) 30px', gap: 0.75, alignItems: 'center', minWidth: 0 }}>
-        <Tooltip title={isPickingAnimationFrame ? 'Click a tile on canvas' : 'Add frame'}>
+        <Tooltip title={isPickingAnimationFrame ? 'Cancel adding a frame' : 'Add frame'}>
           <IconButton
-            onClick={onStartAnimationFramePick}
+            onClick={onToggleAnimationFramePick}
             sx={{
               width: 30,
               height: 30,
               borderRadius: '8px',
-              border: isPickingAnimationFrame ? '1px solid rgba(55,138,221,0.55)' : '1px solid rgba(255,255,255,0.07)',
-              bgcolor: isPickingAnimationFrame ? 'rgba(55,138,221,0.12)' : 'transparent',
-              color: isPickingAnimationFrame ? '#378ADD' : '#8b949e',
-              '&:hover': { bgcolor: isPickingAnimationFrame ? 'rgba(55,138,221,0.18)' : 'rgba(255,255,255,0.08)' },
+              border: isPickingAnimationFrame ? '1px solid rgba(93,158,255,0.55)' : '1px solid rgba(255,255,255,0.07)',
+              bgcolor: isPickingAnimationFrame ? 'rgba(93,158,255,0.12)' : 'transparent',
+              color: isPickingAnimationFrame ? '#5d9eff' : '#8b949e',
+              '&:hover': { bgcolor: isPickingAnimationFrame ? 'rgba(93,158,255,0.18)' : 'rgba(255,255,255,0.08)' },
             }}
           >
             <AddIcon sx={{ fontSize: 17 }} />
@@ -120,13 +120,13 @@ export function AnimationTab({
                     border: isPreviewFrame
                       ? '1px solid rgba(246,196,83,0.82)'
                       : isSelectedFrame
-                        ? '1px solid rgba(55,138,221,0.72)'
+                        ? '1px solid rgba(93,158,255,0.72)'
                         : '1px solid rgba(255,255,255,0.08)',
                     borderRadius: 1,
                     bgcolor: isPreviewFrame
                       ? 'rgba(246,196,83,0.13)'
                       : isSelectedFrame
-                        ? 'rgba(55,138,221,0.10)'
+                        ? 'rgba(93,158,255,0.10)'
                         : 'rgba(255,255,255,0.03)',
                     boxShadow: isPreviewFrame ? '0 0 0 2px rgba(246,196,83,0.10)' : 'none',
                     cursor: 'pointer',
@@ -193,11 +193,11 @@ export function AnimationTab({
                 width: 30,
                 height: 30,
                 borderRadius: '8px',
-                border: isAnimationPreviewing ? '1px solid rgba(226,75,74,0.55)' : '1px solid rgba(55,138,221,0.45)',
-                bgcolor: animationFrames.length === 0 ? 'transparent' : isAnimationPreviewing ? 'rgba(226,75,74,0.12)' : 'rgba(55,138,221,0.10)',
-                color: animationFrames.length === 0 ? 'rgba(255,255,255,0.22)' : isAnimationPreviewing ? '#E24B4A' : '#378ADD',
+                border: isAnimationPreviewing ? '1px solid rgba(226,75,74,0.55)' : '1px solid rgba(93,158,255,0.45)',
+                bgcolor: animationFrames.length === 0 ? 'transparent' : isAnimationPreviewing ? 'rgba(226,75,74,0.12)' : 'rgba(93,158,255,0.10)',
+                color: animationFrames.length === 0 ? 'rgba(255,255,255,0.22)' : isAnimationPreviewing ? '#E24B4A' : '#5d9eff',
                 '&:hover': {
-                  bgcolor: animationFrames.length === 0 ? 'transparent' : isAnimationPreviewing ? 'rgba(226,75,74,0.20)' : 'rgba(55,138,221,0.16)',
+                  bgcolor: animationFrames.length === 0 ? 'transparent' : isAnimationPreviewing ? 'rgba(226,75,74,0.20)' : 'rgba(93,158,255,0.16)',
                 },
               }}
             >

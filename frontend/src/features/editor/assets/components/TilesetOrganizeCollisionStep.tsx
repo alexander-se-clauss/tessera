@@ -1,6 +1,6 @@
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, Typography } from '@mui/material'
 import { useState } from 'react'
-import type { ExtractedTile, TileType } from '../../model/types'
+import type { TileType } from '../../model/types'
 import type { GroupDraft, TileOverride, TilesetOrganizeCollisionStepProps } from './types'
 import { EmptySourceCanvas } from './tileset-editor/EmptySourceCanvas'
 import { LayoutTileContextMenu, type LayoutTileContextMenuState, type LayoutTileMenuMode } from './tileset-editor/LayoutTileContextMenu'
@@ -9,7 +9,9 @@ import { TileLayoutPreview } from './tileset-editor/TileLayoutPreview'
 import { miniActionSx } from './tileset-editor/tilesetEditorStyles'
 import { GroupPropertiesPanel } from './tileset-editor/GroupPropertiesPanel'
 import { TileCollisionEditor } from './tileset-editor/TileCollisionEditor'
+import type { SourceRegion } from './sourceRegionTiles'
 import { isUploaded } from './uploadedTile'
+import { useSourcePicker } from './useSourcePicker'
 
 const TILE_SIZE = 16
 
@@ -55,8 +57,7 @@ export function TilesetOrganizeCollisionStep({
   const effectiveType = (tileOverride.tileType ?? activeGroup?.metadata.tileType ?? 'floor') as TileType
   const defaultCollision = String(activeGroup?.metadata.defaultCollision ?? ((activeGroup?.metadata.solid ?? false) ? 'solid' : 'none'))
   const effectiveSolid = (tileOverride.solid ?? (defaultCollision === 'solid')) as boolean
-  const [animationFramePickerTileId, setAnimationFramePickerTileId] = useState<number | null>(null)
-  const [stateSpritePickerIdx, setStateSpritePickerIdx] = useState<number | null>(null)
+  const sourcePicker = useSourcePicker({ activeGroup, selectedTileId: selectedLayoutTileId, sourceImageUrl })
   const [layoutContextMenu, setLayoutContextMenu] = useState<LayoutTileContextMenuState>(null)
   const [layoutMenuMode, setLayoutMenuMode] = useState<LayoutTileMenuMode>('root')
   const [pendingLastTileRemoval, setPendingLastTileRemoval] = useState<{ tileId: number; group: GroupDraft } | null>(null)
@@ -64,9 +65,17 @@ export function TilesetOrganizeCollisionStep({
   const [flashGroupId, setFlashGroupId] = useState<string | null>(null)
   const [fadingTileId, setFadingTileId] = useState<number | null>(null)
 
-  const appendAnimationFrameTile = (frameTile: ExtractedTile) => {
-    if (animationFramePickerTileId == null || !activeGroup) return
-    onAppendAnimationFrame(animationFramePickerTileId, activeGroup.id, { tileId: frameTile.id, tileIndex: frameTile.index, x: 0, y: 0 })
+  const pickSourceRegion = (region: SourceRegion) => {
+    const { picker, stateIndex, cancel } = sourcePicker
+    if (!picker) return
+    if (stateIndex != null) {
+      onPickStateSprite(region, stateIndex)
+    } else {
+      const tile = onCreateSourceRegionTile?.(region)
+      if (!tile) return
+      onAppendAnimationFrame(picker.tileId, picker.groupId, { tileId: tile.id, tileIndex: tile.index, x: 0, y: 0 })
+    }
+    cancel()
   }
 
   const handleLayoutTileSelect = (tileId: number | null) => {
@@ -185,19 +194,10 @@ export function TilesetOrganizeCollisionStep({
             gridH={sourceGridH}
             tiles={approvedTiles}
             selectedTileIds={organizeSelectedTileIds}
-            isPickingAnimationFrame={animationFramePickerTileId != null || stateSpritePickerIdx != null}
+            picking={sourcePicker.kind}
+            onCancelPicking={sourcePicker.cancel}
             onToggleSourceRegion={onToggleSourceRegion}
-            onPickAnimationFrameRegion={(region) => {
-              if (stateSpritePickerIdx != null) {
-                onPickStateSprite(region, stateSpritePickerIdx)
-                setStateSpritePickerIdx(null)
-                return
-              }
-              const tile = onCreateSourceRegionTile?.(region)
-              if (!tile) return
-              appendAnimationFrameTile(tile)
-              setAnimationFramePickerTileId(null)
-            }}
+            onPickRegion={pickSourceRegion}
             onAssignSelected={onAssignSelectedToGroup}
             assignDisabled={!activeGroup || organizeSelectedTileIds.length === 0}
           />
@@ -282,14 +282,13 @@ export function TilesetOrganizeCollisionStep({
               tileHeight={sourceGridH}
               effectiveType={effectiveType}
               effectiveSolid={effectiveSolid}
-              isPickingAnimationFrame={animationFramePickerTileId === selectedLayoutTileId}
-              onStartAnimationFramePick={() => {
-                if (selectedLayoutTileId != null) setAnimationFramePickerTileId(selectedLayoutTileId)
-              }}
+              isPickingAnimationFrame={sourcePicker.kind === 'frame'}
+              onToggleAnimationFramePick={sourcePicker.toggleFrame}
               onUpdateTileOverride={onUpdateTileOverride}
               onUpdateGroupMeta={onUpdateGroupMeta}
-              stateSpritePickerIdx={stateSpritePickerIdx}
-              onStartStateSpritePick={(idx) => setStateSpritePickerIdx(idx)}
+              stateSpritePickerIdx={sourcePicker.stateIndex}
+              onToggleStateSpritePick={sourcePicker.toggleState}
+              onCancelPick={sourcePicker.cancel}
             />
           </>
         )}

@@ -328,10 +328,10 @@ describe('animation', () => {
   it('adds a region of the image as a frame and uploads all frames', async () => {
     const { api, changes, dialog, savedSettings } = await openTile({ tab: 'Animation' })
     await dialog.click('Add frame')
-    expect(dialog.hasText('Click a tile to add to animation sequence')).toBe(true)
+    expect(dialog.hasText('Click the image to add a frame to the selected tile.')).toBe(true)
     await dialog.clickSource([32, 16])
 
-    expect(dialog.hasText('Click a tile to add to animation sequence')).toBe(false)
+    expect(dialog.hasText('Click the image to add a frame to the selected tile.')).toBe(false)
     expect(dialog.frames()).toEqual(['0,0', 'tiles.png@32,16'])
     expect(savedSettings('ground', 1)).toEqual({
       animationFrames: [{ tileId: 1, tileIndex: 0, x: 0, y: 0 }, { tileId: 5, tileIndex: 4, x: 0, y: 0 }],
@@ -632,5 +632,88 @@ describe('object states', () => {
     ])
     await dialog.deleteTransition(1)
     expect(savedGroup('objects').metadata.stateTransitions).toMatchObject([{ fromStateId: 'open' }])
+  })
+})
+
+describe('picking a frame or a state sprite', () => {
+  const HINT = 'Cancel (Esc)'
+  const STATES = { isStateful: true, stateDefs: [
+    { id: 'closed', name: 'Closed', sprite: { tileIndex: 3, x: 0, y: 0 }, collision: 'solid' },
+    { id: 'open', name: 'Open', sprite: { tileIndex: 0, x: 0, y: 0 }, collision: 'passable' },
+  ] }
+
+  async function startPicker(kind: 'frame' | 'state') {
+    const app = await openTile({ group: 'Objects', tab: kind === 'frame' ? 'Animation' : 'States', metadata: STATES })
+    const toggle = () => (kind === 'frame' ? app.dialog.click(app.dialog.hasText(HINT) ? 'Cancel adding a frame' : 'Add frame') : app.dialog.pickStateSprite(2))
+    await toggle()
+    expect(app.dialog.hasText(HINT)).toBe(true)
+    return { ...app, toggle }
+  }
+
+  async function expectNormalClick({ changes, dialog }: Awaited<ReturnType<typeof startPicker>>, before = 0) {
+    expect(dialog.hasText(HINT)).toBe(false)
+    await dialog.clickSource([16, 0])
+    expect(dialog.selectedRegions()).toEqual(['16,0 16x16'])
+    expect(changes()).toHaveLength(before)
+  }
+
+  describe.each(['frame', 'state'] as const)('%s', (kind) => {
+    it('ends when another group is chosen, and does not come back', async () => {
+      const app = await startPicker(kind)
+      await app.dialog.choose('Target group', 'Ground')
+      await app.dialog.choose('Target group', 'Objects')
+      await app.dialog.selectTile([0, 0])
+      await expectNormalClick(app)
+    })
+
+    it('ends when another tile is chosen', async () => {
+      const app = await startPicker(kind)
+      await app.dialog.type('W', '2')
+      expect(app.dialog.hasText(HINT)).toBe(true)
+      await app.dialog.selectTile([1, 0])
+      await expectNormalClick(app, 1)
+    })
+
+    it('ends when another tab is opened', async () => {
+      const app = await startPicker(kind)
+      await app.dialog.openTab('Pixels')
+      await expectNormalClick(app)
+    })
+
+    it('ends when another tileset is chosen', async () => {
+      const app = await startPicker(kind)
+      await app.dialog.selectTileset('Cave')
+      await expectNormalClick(app)
+    })
+
+    it('ends when another image is chosen', async () => {
+      const app = await startPicker(kind)
+      await app.dialog.chooseFile(makePng('other.png'))
+      await expectNormalClick(app)
+    })
+
+    it('ends when the dialog is closed', async () => {
+      const app = await startPicker(kind)
+      await app.dialog.close()
+      await app.dialog.openImport('Outdoor')
+      await app.dialog.chooseFile(makePng('tiles.png'))
+      await expectNormalClick(app)
+    })
+
+    it('is cancelled with Escape, which does not close the dialog', async () => {
+      const app = await startPicker(kind)
+      await app.dialog.pressEscape()
+      expect(app.editor.openDialogs()).toEqual(['Import tiles'])
+      await expectNormalClick(app)
+      await app.dialog.pressEscape()
+      await app.editor.wait(1000)
+      expect(app.editor.openDialogs()).toEqual([])
+    })
+
+    it('is cancelled with a second click on the button', async () => {
+      const app = await startPicker(kind)
+      await app.toggle()
+      await expectNormalClick(app)
+    })
   })
 })
