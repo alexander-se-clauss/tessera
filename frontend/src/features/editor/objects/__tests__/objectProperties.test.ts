@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
-import { objectIsSolid } from '../../../model/objectSolidity'
-import type { ObjectInstanceProperties, ObjectStateDef } from '../../../model/types'
-import { GameEngine } from '../../../preview/engine/GameEngine'
+import { makeObject, makeObjectType } from '../../__tests__/harness/fixtures'
+import { objectIsSolid } from '../../model/objectSolidity'
+import type { ObjectInstanceProperties, ObjectStateDef } from '../../model/types'
+import { GameEngine } from '../../preview/engine/GameEngine'
 import { renderObjectInspector } from './objectInspectorHarness'
 
 const CLOSED: ObjectStateDef = { id: 'closed', name: 'Closed', sprite: { tileIndex: 1 }, collision: 'solid' }

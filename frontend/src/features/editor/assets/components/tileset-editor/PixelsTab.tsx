@@ -4,7 +4,8 @@ import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material'
 import type { ExtractedTile } from '../../../model/types'
 import type { GroupDraft, RenderRegion, TileOverride } from '../types'
 import { normalizeColorHex } from '../../../model/tilePixels'
-import { miniActionSx, pixelModeButtonSx } from './tilesetEditorStyles'
+import { miniActionSx } from '../../../components/miniActionSx'
+import { pixelModeButtonSx } from './tilesetEditorStyles'
 import { PixelEditorCanvas, type PixelEditMode } from './PixelEditorCanvas'
 
 type PixelsTabProps = {

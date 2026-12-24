@@ -7,9 +7,9 @@ import { isUploaded } from '../uploadedTile'
 import type { TileActions } from '../useTileActions'
 import type { TilePicker } from '../useTilePicker'
 import type { TilesetWorkspace } from '../useTilesetWorkspace'
+import { miniActionSx } from '../../../components/miniActionSx'
 import { LayoutTileContextMenu, type LayoutTileContextMenuState, type LayoutTileMenuMode } from './LayoutTileContextMenu'
 import { TileLayoutPreview } from './TileLayoutPreview'
-import { miniActionSx } from './tilesetEditorStyles'
 
 type LayoutPanelProps = {
   workspace: TilesetWorkspace

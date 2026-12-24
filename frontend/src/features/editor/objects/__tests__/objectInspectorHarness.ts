@@ -1,8 +1,8 @@
 import { act, createElement, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, onTestFinished, vi } from 'vitest'
-import { makeObject, makeObjectType, makeTileset, PROPS_ID } from '../../../__tests__/harness/fixtures'
-import type { MapEvent, MapObject, ObjectInstanceProperties, ObjectTypeConfig, Tileset } from '../../../model/types'
+import { makeObject, makeObjectType, makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
+import type { MapEvent, MapObject, ObjectInstanceProperties, ObjectTypeConfig, Tileset } from '../../model/types'
 import { ObjectInstanceEditor } from '../ObjectInstanceEditor'
 
 type Options = {

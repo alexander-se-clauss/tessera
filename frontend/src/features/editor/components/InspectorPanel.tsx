@@ -15,8 +15,8 @@ import { composedTileDefaultSolid } from '../model/mapEdits'
 import { tileSection } from '../model/tilePixels'
 import { positionOfTile, refByTilePosition, savedTileSettings, slotKey, slotOfTile } from '../model/tileSlots'
 import { getCellDisplay } from '../model/utils'
-import { EventInstanceEditor } from '../assets/components/EventInstanceEditor'
-import { ObjectInstanceEditor } from '../assets/components/ObjectInstanceEditor'
+import { EventInstanceEditor } from '../events'
+import { ObjectInstanceEditor } from '../objects'
 import { ObjectTypeThumbnail } from './ObjectTypeThumbnail'
 
 const INSPECTOR_LABEL_SIZE = 11

@@ -1,6 +1,6 @@
 import { Box, FormControl, InputLabel, MenuItem, Select, Switch, TextField, Typography } from '@mui/material'
-import type { MapEvent, MapObject, ObjectInstanceProperties, ObjectStateDef, TriggerCondition } from '../../model/types'
-import { firedTriggerIds, unusedTriggerId } from '../../model/triggerIds'
+import type { MapEvent, MapObject, ObjectInstanceProperties, ObjectStateDef, TriggerCondition } from '../model/types'
+import { firedTriggerIds, unusedTriggerId } from '../model/triggerIds'
 import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
 
 const CONDITION_LABELS: Record<TriggerCondition, string> = {
