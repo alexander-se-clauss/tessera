@@ -312,6 +312,7 @@ Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `E
 | `PlayerEntity` | Position, movement, collision with the map, sprite animation |
 | `PlayerState` | Health and inventory |
 | `InputHandler` | Keyboard state |
+| `PreviewMapLoader` | Loads neighboring maps and caches them. Closing the preview cancels its requests |
 | `Camera` | Follows the player within the map borders |
 | `CollisionMap` | Hitboxes from tiles and the collision layer |
 | `ObjectCollisionMap` | Cells blocked by solid objects, rebuilt when objects change. The Collision tab uses the same rules from `editor:model/objectSolidity.ts` |

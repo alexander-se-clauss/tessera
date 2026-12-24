@@ -4,6 +4,7 @@ import type { LoadedMap, NeighborCacheKey, ScreenTransitionDirection } from './t
 export class PreviewMapLoader {
   readonly initialMap: LoadedMap
   private readonly authToken: string | null
+  private readonly abortController = new AbortController()
   private readonly mapCache = new Map<number, LoadedMap>()
   private readonly eventCache = new Map<number, MapEvent[]>()
   private readonly neighborCache = new Map<NeighborCacheKey, GroupNeighbors>()
@@ -14,6 +15,11 @@ export class PreviewMapLoader {
     this.authToken = authToken
     this.mapCache.set(this.initialMap.id, this.initialMap)
     this.eventCache.set(this.initialMap.id, cloneEvents(events))
+  }
+
+  /** Cancels all requests. Pending and later calls that need one reject and leave the caches as they are. */
+  cancel(): void {
+    this.abortController.abort()
   }
 
   eventsFor(mapId: number): MapEvent[] {
@@ -64,11 +70,16 @@ export class PreviewMapLoader {
   }
 
   private async fetchJson<T>(url: string): Promise<T | null> {
+    const { signal } = this.abortController
+    signal.throwIfAborted()
     const response = await fetch(url, {
       headers: this.authToken ? { Authorization: `Bearer ${this.authToken}` } : undefined,
+      signal,
     })
-    if (!response.ok) return null
-    return (await response.json()) as T
+    const data = response.ok ? (await response.json()) as T : null
+    // A response can arrive in the same moment as the cancellation.
+    signal.throwIfAborted()
+    return data
   }
 }
 

@@ -140,6 +140,7 @@ export class GameEngine {
     this.running = false
     cancelAnimationFrame(this.rafId)
     this.input.destroy()
+    this.mapLoader.cancel()
   }
 
   private loop(timestamp: number): void {
