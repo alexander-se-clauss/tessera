@@ -1,6 +1,5 @@
 package tessera.tile.backend.editor;
 
-import static tessera.tile.backend.editor.ComposedTilesetSlots.animationFrameSlots;
 import static tessera.tile.backend.editor.ComposedTilesetSlots.ownedSlots;
 import static tessera.tile.backend.editor.ComposedTilesetSlots.reserveSlots;
 
@@ -62,7 +61,7 @@ final class TilesetComposer {
             Function<TileFrameRequest, TileSourceReader.Region> source) {
         ComposedSheet next = withOwnTileMap(sheet);
         Map<String, Object> tileMap = next.tileMap();
-        for (int[] oldSlot : animationFrameSlots(slotData(tileMap, key(col, row)), col, row, next.columns())) {
+        for (int[] oldSlot : ownedSlots(tileMap, col, row, next.columns())) {
             tileMap.remove(key(oldSlot));
             clearSlot(next, oldSlot);
         }
@@ -96,10 +95,7 @@ final class TilesetComposer {
     /** Copies a tile with all its frames into the first free slots of the target. The source stays as it is. */
     static CopiedTile copyTile(ComposedSheet source, Long sourceTilesetId, int col, int row, ComposedSheet target) {
         Map<String, Object> tileData = slotData(source.tileMap(), key(col, row));
-        List<int[]> sourceSlots = new ArrayList<>(animationFrameSlots(tileData, col, row, source.columns()));
-        // Older moves kept the slots of the previous tileset, so only the slot of the tile itself is reliable.
-        if (!sourceSlots.isEmpty()) sourceSlots.removeFirst();
-        sourceSlots.addFirst(new int[] { col, row });
+        List<int[]> sourceSlots = ownedSlots(source.tileMap(), col, row, source.columns());
         ComposedSheet next = withOwnTileMap(target);
         List<int[]> targetSlots = reserveSlots(next.tileMap(), next.columns(), sourceSlots.size());
         next = growFor(next, targetSlots);
@@ -119,7 +115,8 @@ final class TilesetComposer {
             data.put("sourceRef", "moved/" + sourceTilesetId + "/" + key(col, row) + "/" + frame);
             next.tileMap().put(key(targetSlots.get(frame)), data);
         }
-        if (sourceSlots.size() > 1) {
+        // The record of the source can name slots that are not its own anymore.
+        if (tileData.containsKey("frameCount") || tileData.containsKey("frameSlots")) {
             tileData.put("frameCount", targetSlots.size());
             tileData.put("frameSlots", positions(targetSlots));
         }
