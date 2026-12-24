@@ -140,7 +140,7 @@ describe('choosing a tileset', () => {
     await act(async () => { store.dispatch(setActiveTilesetId(OUTDOOR_ID)) })
     await dialog.openImport('Cave')
     // Saving loads the list of tilesets again.
-    await dialog.type('W', '2')
+    await dialog.resize('W', '2')
     expect(api.requests(`PUT /api/tilesets/${CAVE_ID}/groups`)).toHaveLength(1)
     expect(dialog.selectedTileset()).toBe('Cave')
     await dialog.selectTileset('Select tileset')
@@ -206,7 +206,7 @@ describe('choosing a tileset', () => {
     await dialog.clickSource([16, 0])
     await dialog.click('Assign selected')
     expect(dialog.layout()).toEqual(['0,0 | 1,0', 'tiles.png@16,0 | -'])
-    await dialog.type('H', '3')
+    await dialog.resize('H', '3')
     expect(savedGroups()[0]).toBe('Ground floor 2x3: 0,0>0,0 1,0>1,0 4,0>0,1')
     await reopen({ dialog })
     expect(dialog.layout()).toEqual(['0,0 | 1,0', '4,0 | -', '- | -'])
@@ -249,7 +249,7 @@ describe('assigning regions', () => {
     api.when(ASSIGN, { delay: 2000 })
     await dialog.clickSource([0, 0])
     await dialog.click('Assign selected')
-    await dialog.type('W', '3')
+    await dialog.resize('W', '3')
     expect(changes()).toEqual([ASSIGN])
     await editor.wait(2000)
     expect(changes()).toEqual([ASSIGN, PUT_GROUPS])
@@ -263,7 +263,7 @@ describe('assigning regions', () => {
     api.when(ASSIGN, { delay: 2000, status: 500 })
     await dialog.clickSource([0, 0])
     await dialog.click('Assign selected')
-    await dialog.type('W', '3')
+    await dialog.resize('W', '3')
     await editor.wait(2000)
     expect(dialog.error()).toBe('Failed to assign the tile.')
     expect(savedGroups()[0]).toBe('Ground floor 3x1: 0,0>0,0 1,0>1,0')
@@ -273,7 +273,7 @@ describe('assigning regions', () => {
     const { dialog, savedGroups } = await openWithImage()
     await dialog.clickSource([0, 0])
     await dialog.click('Assign selected')
-    await dialog.type('H', '3')
+    await dialog.resize('H', '3')
     expect(savedGroups()[0]).toBe('Ground floor 2x3: 0,0>0,0 1,0>1,0 4,0>0,1')
   })
 
@@ -282,7 +282,7 @@ describe('assigning regions', () => {
     await dialog.setMatrix(2, 1)
     await dialog.clickSource([0, 0])
     await dialog.click('Assign selected')
-    await dialog.type('H', '3')
+    await dialog.resize('H', '3')
     expect(savedGroups()[0]).toBe('Ground floor 2x3: 0,0>0,0 1,0>1,0 4,0>0,1 5,0>1,1')
   })
 
@@ -299,7 +299,7 @@ describe('assigning regions', () => {
 
   it('keeps the place of a tile that was assigned to a gap', async () => {
     const { dialog } = await openWithImage()
-    await dialog.type('W', '3')
+    await dialog.resize('W', '3')
     await dialog.dragTile([1, 0], [2, 0])
     await dialog.clickSource([0, 0])
     await dialog.click('Assign selected')
@@ -337,9 +337,9 @@ describe('assigning regions', () => {
   it('saves only the latest state after a slow save', async () => {
     const { api, changes, dialog, editor, savedGroups } = await openWithImage()
     api.when(PUT_GROUPS, { delay: 2000 })
-    await dialog.type('W', '3')
-    await dialog.type('W', '4')
-    await dialog.type('W', '5')
+    await dialog.resize('W', '3')
+    await dialog.resize('W', '4')
+    await dialog.resize('W', '5')
     expect(changes()).toEqual([PUT_GROUPS])
     await editor.wait(2000)
     expect(changes()).toEqual([PUT_GROUPS, PUT_GROUPS])
@@ -351,7 +351,7 @@ describe('assigning regions', () => {
   it('assigns a tile only after the running save', async () => {
     const { api, changes, dialog, editor } = await openWithImage()
     api.when(PUT_GROUPS, { delay: 2000 })
-    await dialog.type('W', '3')
+    await dialog.resize('W', '3')
     await dialog.clickSource([0, 0])
     await dialog.click('Assign selected')
     expect(changes()).toEqual([PUT_GROUPS])
@@ -362,11 +362,11 @@ describe('assigning regions', () => {
   it('saves the changes of a failed save with the next one', async () => {
     const { api, changes, dialog, savedGroups } = await openWithImage()
     api.when(PUT_GROUPS, { status: 500 })
-    await dialog.type('W', '3')
+    await dialog.resize('W', '3')
     expect(dialog.error()).not.toBeNull()
     expect(changes()).toEqual([PUT_GROUPS])
     api.when(PUT_GROUPS, {})
-    await dialog.type('H', '3')
+    await dialog.resize('H', '3')
     expect(savedGroups()[0]).toContain('Ground floor 3x3')
   })
 
@@ -375,7 +375,7 @@ describe('assigning regions', () => {
     api.when(ASSIGN, { delay: 2000 })
     await dialog.clickSource([0, 0])
     await dialog.click('Assign selected')
-    await dialog.type('W', '3')
+    await dialog.resize('W', '3')
     if (action === 'closing the dialog') await dialog.close()
     else await dialog.selectTileset('Cave')
     expect(changes()).toEqual([ASSIGN])
@@ -398,7 +398,7 @@ describe('assigning regions', () => {
         makeTileGroup('walls', 'Walls', 'wall', 1, 1, ['2,0'], { tileOverrides: { 1: { animationLoop: true }, 3: { solid: false } } }),
       ],
     })
-    await dialog.type('W', '2')
+    await dialog.resize('W', '2')
     expect(Object.keys(savedGroup('ground').metadata.tileOverrides!)).toEqual(['1'])
     expect(savedGroup('walls').metadata.tileOverrides).toEqual({ 3: { solid: false } })
   })
@@ -523,7 +523,7 @@ describe('groups', () => {
     await dialog.openImport('Outdoor')
     await dialog.click('New group')
     await dialog.type('New group', 'Lake')
-    await dialog.type('W', '3')
+    await dialog.resize('W', '3')
     api.when(create, { status: 500 })
     await dialog.click('Create group')
     expect(dialog.error()).toBe('Could not create the group. Check your connection and try again.')
@@ -556,14 +556,14 @@ describe('groups', () => {
     await reopen({ dialog })
     expect(await dialog.options('Target group')).toEqual(['Choose group', 'Ground', 'Walls', 'Objects', 'Lake'])
     await dialog.choose('Target group', 'Lake')
-    await dialog.type('H', '2')
+    await dialog.resize('H', '2')
     expect(savedGroups()).toHaveLength(4)
     expect(storedGroups()).toEqual(['Ground', 'Walls', 'Objects', 'Lake'])
   })
 
   it('saves all groups when a group is enlarged', async () => {
     const { api, changes, dialog, savedGroups } = await openImport()
-    await dialog.type('W', '3')
+    await dialog.resize('W', '3')
     expect(changes()).toEqual([PUT_GROUPS])
     expect(savedGroups()).toEqual(['Ground floor 3x1: 0,0>0,0 1,0>1,0', 'Walls wall 1x1: 2,0>0,0', 'Objects object 1x1: 3,0>0,0'])
     expect(api.requests<unknown[]>(PUT_GROUPS)[0][2]).toEqual({
@@ -579,18 +579,58 @@ describe('groups', () => {
     expect(dialog.layout()).toEqual(['0,0 | 1,0 | -'])
   })
 
-  it('moves tiles into free cells when a group gets smaller', async () => {
-    const { dialog, savedGroups } = await openImport({ outdoorGroups: [makeTileGroup('ground', 'Ground', 'floor', 2, 2, ['0,0', '1,0'])] })
-    await dialog.type('W', '1')
-    expect(savedGroups()).toEqual(['Ground floor 1x2: 0,0>0,0 1,0>0,1'])
+  const ROW = [makeTileGroup('ground', 'Ground', 'floor', 4, 1, ['0,0', '1,0', '2,0', '3,0'])]
+
+  it('keeps tiles outside of a smaller group as unplaced tiles, and restores them', async () => {
+    const { dialog, editor, savedGroups, store } = await setupTilesets({ outdoorGroups: ROW })
+    await act(async () => { store.dispatch(setActiveTilesetId(OUTDOOR_ID)) })
+    await dialog.openImport()
+    expect(dialog.unplaced()).toEqual([])
+    await dialog.resize('W', '2')
+    expect(savedGroups()).toEqual(['Ground floor 2x1: 0,0>0,0 1,0>1,0 2,0>2,0 unplaced 3,0>3,0 unplaced'])
+    expect([dialog.layout(), dialog.unplaced()]).toEqual([['0,0 | 1,0'], ['2,0', '3,0']])
+
+    await dialog.close()
+    expect(editor.paletteSize()).toBe(2)
+    await dialog.openImport()
+    expect([dialog.layout(), dialog.unplaced()]).toEqual([['0,0 | 1,0'], ['2,0', '3,0']])
+    await dialog.resize('W', '4')
+    expect([dialog.layout(), dialog.unplaced()]).toEqual([['0,0 | 1,0 | 2,0 | 3,0'], []])
+    expect(savedGroups()).toEqual(['Ground floor 4x1: 0,0>0,0 1,0>1,0 2,0>2,0 3,0>3,0'])
   })
 
-  it('keeps both tiles after shrinking and reopening', async () => {
-    const { dialog, savedGroups } = await openImport()
+  it('moves unplaced tiles back into the layout', async () => {
+    const { dialog } = await openImport({ outdoorGroups: ROW })
+    await dialog.resize('W', '2')
+    await dialog.removeTile([0, 0])
+    await dialog.dragUnplaced(1, [0, 0])
+    expect([dialog.layout(), dialog.unplaced()]).toEqual([['3,0 | 1,0'], ['2,0']])
+    await dialog.dragUnplaced(0, [1, 0])
+    expect([dialog.layout(), dialog.unplaced()]).toEqual([['3,0 | 2,0'], ['1,0']])
+  })
+
+  it('keeps the settings of an unplaced tile and can change them', async () => {
+    const { dialog, savedSettings } = await openImport({ outdoorGroups: [makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '1,0'], { tileOverrides: { 2: { solid: true } } })] })
+    await dialog.resize('W', '1')
+    expect(savedSettings('ground', 2)).toEqual({ solid: true })
+    await dialog.selectUnplaced(0)
+    await dialog.openTab('Collision')
+    expect(dialog.value('Collision')).toBe('Solid')
+  })
+
+  it('applies a new size only with Enter or when leaving the field', async () => {
+    const { changes, dialog, savedGroups } = await openImport()
     await dialog.type('W', '1')
-    expect(savedGroups()[0]).toBe('Ground floor 1x2: 0,0>0,0 1,0>0,1')
-    await reopen({ dialog })
-    expect(dialog.layout()).toEqual(['0,0', '1,0'])
+    await dialog.type('W', '')
+    await dialog.type('W', '12')
+    expect(changes()).toEqual([])
+    expect(dialog.layout()).toEqual(['0,0 | 1,0'])
+    await dialog.leave('W')
+    expect(savedGroups()[0]).toContain('Ground floor 12x1')
+
+    await dialog.resize('W', '0')
+    expect(dialog.value('W')).toBe('12')
+    expect(changes()).toHaveLength(1)
   })
 
   it.each([
@@ -628,12 +668,12 @@ describe('groups', () => {
 
   it('reports a failed save and keeps the change on the screen', async () => {
     const { api, dialog } = await openImport({ api: (mock) => mock.when(PUT_GROUPS, { status: 500 }) })
-    await dialog.type('W', '3')
+    await dialog.resize('W', '3')
     expect(dialog.hasText('Could not save the tileset. Check your connection and try again.')).toBe(true)
     expect(dialog.layout()).toEqual(['0,0 | 1,0 | -'])
 
     api.when(PUT_GROUPS, {})
-    await dialog.type('W', '4')
+    await dialog.resize('W', '4')
     expect(dialog.error()).toBeNull()
     await reopen({ dialog })
     expect(dialog.value('W')).toBe('4')
@@ -653,7 +693,7 @@ describe('groups', () => {
 
   it('saves the groups with "Try again"', async () => {
     const { api, dialog, savedGroups } = await openImport({ api: (mock) => mock.when(PUT_GROUPS, { status: 500 }) })
-    await dialog.type('W', '3')
+    await dialog.resize('W', '3')
     api.when(PUT_GROUPS, {})
     await dialog.clickText('Try again')
     expect(dialog.error()).toBeNull()
@@ -833,7 +873,7 @@ describe('context menu of a tile', () => {
 
   it('does not open on an empty cell', async () => {
     const { dialog } = await openImport()
-    await dialog.type('W', '3')
+    await dialog.resize('W', '3')
     await dialog.openTileMenu([2, 0])
     expect(dialog.menu()).toEqual([])
   })

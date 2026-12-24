@@ -3,7 +3,7 @@ import type { MouseEvent } from 'react'
 import type { ExtractedTile } from '../../../model/types'
 import type { GroupDraft, TileOverride } from '../types'
 import { EmptySurface } from './EmptySurface'
-import { LayoutGrid } from './LayoutGrid'
+import { LayoutGrid, UnplacedTiles, type LayoutCellOptions } from './LayoutGrid'
 
 export function TileLayoutPreview({
   activeGroup,
@@ -40,10 +40,25 @@ export function TileLayoutPreview({
   onRemoveTile: (tileId: number) => void
   onOpenContextMenu: (tileId: number, event: MouseEvent<HTMLElement>, mobile?: boolean, groupId?: string) => void
 }) {
+  const cellOptions: LayoutCellOptions = {
+    draggedItem,
+    selectedTileId,
+    tileOverrides,
+    tileWidth,
+    tileHeight,
+    highlightedTileId,
+    fadingTileId,
+    onDragStart: onSetDraggedLayoutItem,
+    onDropItem: onMoveLayoutItem,
+    onRemove: onRemoveTile,
+    onSelectTile: onSetSelectedTileId,
+    onOpenContextMenu: (tileId, event, mobile = false) => onOpenContextMenu(tileId, event, mobile, activeGroup?.id),
+  }
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        <Typography sx={{ fontSize: 11, fontWeight: 650, color: 'rgba(220,230,245,0.42)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+        <Typography sx={captionSx}>
           Layout preview
         </Typography>
       </Box>
@@ -64,27 +79,33 @@ export function TileLayoutPreview({
           }}
         >
           <LayoutGrid
+            {...cellOptions}
             tileRefs={activeGroup.tileRefs}
             tiles={tiles}
             width={Math.max(1, Number(activeGroup.metadata.width ?? 1))}
             height={Math.max(1, Number(activeGroup.metadata.height ?? 1))}
-            draggedItem={draggedItem}
-            selectedTileId={selectedTileId}
-            tileOverrides={tileOverrides}
-            tileWidth={tileWidth}
-            tileHeight={tileHeight}
-            highlightedTileId={highlightedTileId}
-            fadingTileId={fadingTileId}
-            onDragStart={onSetDraggedLayoutItem}
-            onDropItem={onMoveLayoutItem}
-            onRemove={onRemoveTile}
-            onSelectTile={onSetSelectedTileId}
-            onOpenContextMenu={(tileId, event, mobile = false) => onOpenContextMenu(tileId, event, mobile, activeGroup.id)}
           />
         </Box>
       ) : (
         <EmptySurface message={groups.length > 0 ? 'Choose a group to arrange its tiles.' : 'Create a group first. Tiles are always assigned to a group.'} />
       )}
+      {activeGroup?.tileRefs.some((ref) => ref.unplaced) ? (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mt: 1.5 }}>
+          <Typography sx={captionSx}>Unplaced tiles</Typography>
+          <Typography sx={{ fontSize: 12, color: '#8f9baa', lineHeight: 1.45 }}>
+            Outside of the group size and hidden in the palettes. Drag them into the layout, or enlarge the group.
+          </Typography>
+          <UnplacedTiles {...cellOptions} tileRefs={activeGroup.tileRefs} tiles={tiles} />
+        </Box>
+      ) : null}
     </Box>
   )
+}
+
+const captionSx = {
+  fontSize: 11,
+  fontWeight: 650,
+  color: 'rgba(220,230,245,0.42)',
+  letterSpacing: '0.1em',
+  textTransform: 'uppercase',
 }

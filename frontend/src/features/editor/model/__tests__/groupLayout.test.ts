@@ -35,6 +35,12 @@ describe('layoutSlots', () => {
     expect(layoutSlots(group(1, 1, { tiles: ['0,0'], tileRefs: refs([2, 1]) }))).toMatchObject({ width: 3, height: 2 })
   })
 
+  it('lists unplaced tiles without a cell', () => {
+    const tileRefs = [{ tileId: 1, x: 0, y: 0 }, { tileId: 2, x: 3, y: 0, unplaced: true }]
+    expect(layoutSlots(group(1, 1, { tiles: ['0,0', '1,0'], tileRefs })))
+      .toEqual({ width: 1, height: 1, items: [{ key: '0,0', x: 0, y: 0 }], unplaced: [{ key: '1,0', x: 3, y: 0 }] })
+  })
+
   it('shows a repeated slot once', () => {
     expect(cellsOf(group(2, 1, { tiles: ['0,0', '0,0'] }))).toEqual(['0,0', null])
   })

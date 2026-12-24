@@ -1,4 +1,4 @@
-import { layoutSlots, placeInGrid } from '../../model/groupLayout'
+import { layoutSlots, placedRefs, placeInGrid, type PlacedItem } from '../../model/groupLayout'
 import type { ExtractedTile, TileGroup, TileRef, Tileset } from '../../model/types'
 import type { AssetType } from '../../model/types'
 import type { GroupDraft, TileOverride } from './types'
@@ -146,13 +146,17 @@ export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): Gro
     .map((group) => {
       const visibleSlots = Array.from(new Set((group.tiles ?? []).map((slot) => baseSlotByFrameSlot.get(slot) ?? slot)))
       const slotLayout = layoutSlots(group, visibleSlots.filter((slot) => tileIdBySlot.has(slot)))
+      const withTileId = (item: PlacedItem<string>) => ({ ...item, key: tileIdBySlot.get(item.key)! })
       const hasSlots = tileset.tileMap && group.tiles
       const layout = hasSlots || slotLayout.items.length
-        ? { ...slotLayout, items: slotLayout.items.map((item) => ({ ...item, key: tileIdBySlot.get(item.key)! })) }
+        ? { ...slotLayout, items: slotLayout.items.map(withTileId), unplaced: slotLayout.unplaced.map(withTileId) }
         : placeInGrid(group, (group.tileRefs ?? [])
             .filter((ref) => tiles.some((tile) => tile.id === ref.tileId))
-            .map(({ tileId, x, y }) => ({ key: tileId, x, y })))
-      const draft = mapExistingGroupToDraft({ ...group, tileRefs: layout.items.map(({ key, x, y }) => ({ tileId: key, x, y })) })
+            .map(({ tileId, ...position }) => ({ key: tileId, ...position })))
+      const draft = mapExistingGroupToDraft({ ...group, tileRefs: [
+        ...layout.items.map(({ key, x, y }) => ({ tileId: key, x, y })),
+        ...layout.unplaced.map(({ key, x, y }) => ({ tileId: key, x, y, unplaced: true })),
+      ] })
       if (hasSlots) {
         Object.assign(draft.metadata, resolveOverrides(group, draft, tileIdBySlot, orderedIds))
       }
@@ -324,7 +328,7 @@ function compareTileSlots(a: string, b: string): number {
 export function applyTilesToLayout<T extends { tileRefs: TileRef[]; metadata: Record<string, unknown> }>(target: T, tileIds: number[]) {
   const existingIds = new Set(target.tileRefs.map((ref) => ref.tileId))
   const nextTileRefs = [...target.tileRefs]
-  const nextCount = existingIds.size + tileIds.filter((tileId) => !existingIds.has(tileId)).length
+  const nextCount = placedRefs(target.tileRefs).length + tileIds.filter((tileId) => !existingIds.has(tileId)).length
   const currentWidth = Math.max(1, Number(target.metadata.width ?? 1))
   let width = currentWidth
   let height = Math.max(1, Number(target.metadata.height ?? 1))
@@ -349,62 +353,26 @@ export function applyTilesToLayout<T extends { tileRefs: TileRef[]; metadata: Re
     existingIds.add(tileId)
   }
 
-  return normalizeLayout({
+  return {
     ...target,
     tileRefs: nextTileRefs,
     metadata: { ...target.metadata, width, height },
-  })
-}
-
-export function normalizeLayout<T extends { tileRefs: TileRef[]; metadata: Record<string, unknown> }>(target: T) {
-  const width = Math.max(1, Number(target.metadata.width ?? 1))
-  const orderedTileIds = Array.from(new Set(target.tileRefs.map((ref) => ref.tileId)))
-  const height = Math.max(1, Number(target.metadata.height ?? 1), Math.ceil(orderedTileIds.length / width))
-  const used = new Set<string>()
-  const preserved: TileRef[] = []
-  const overflowTileIds: number[] = []
-
-  for (const tileId of orderedTileIds) {
-    const ref = target.tileRefs.find((entry) => entry.tileId === tileId)
-    if (!ref) continue
-    const key = slotKey(ref.x, ref.y)
-    const insideBounds = ref.x >= 0 && ref.x < width && ref.y >= 0 && ref.y < height
-    if (insideBounds && !used.has(key)) {
-      preserved.push({ tileId, x: ref.x, y: ref.y })
-      used.add(key)
-    } else {
-      overflowTileIds.push(tileId)
-    }
-  }
-
-  for (const tileId of overflowTileIds) {
-    const slot = findNextEmptySlot(used, width, height)
-    if (!slot) break
-    preserved.push({ tileId, x: slot.x, y: slot.y })
-    used.add(slotKey(slot.x, slot.y))
-  }
-
-  const maxOccupiedRow = preserved.reduce((max, ref) => Math.max(max, ref.y), 0)
-  const minHeight = preserved.length > 0 ? maxOccupiedRow + 1 : 1
-
-  return {
-    ...target,
-    tileRefs: preserved,
-    metadata: { ...target.metadata, width, height: Math.max(height, minHeight) },
   }
 }
 
+/** Moves a tile to a cell. A tile that is there already changes places with it. */
 export function moveLayoutItem<T extends { tileRefs: TileRef[] }>(target: T, source: { tileId: number | null; x: number; y: number }, destination: { tileId: number | null; x: number; y: number }) {
-  if (source.x === destination.x && source.y === destination.y) return target
-  const sourceRef = source.tileId != null ? target.tileRefs.find((ref) => ref.tileId === source.tileId) : null
-  const destinationRef = destination.tileId != null ? target.tileRefs.find((ref) => ref.tileId === destination.tileId) : null
+  const sourceRef = target.tileRefs.find((ref) => ref.tileId === source.tileId)
+  const destinationRef = target.tileRefs.find((ref) => ref.tileId === destination.tileId)
   if (source.tileId != null && !sourceRef) return target
   if (destination.tileId != null && !destinationRef) return target
+  if (!sourceRef?.unplaced && source.x === destination.x && source.y === destination.y) return target
   return {
     ...target,
     tileRefs: target.tileRefs.map((ref) => {
-      if (source.tileId != null && ref.tileId === source.tileId) return { ...ref, x: destination.x, y: destination.y }
-      if (destination.tileId != null && ref.tileId === destination.tileId) return { ...ref, x: source.x, y: source.y }
+      if (ref === sourceRef) return { tileId: ref.tileId, x: destination.x, y: destination.y }
+      // The other tile gets the free cell, or takes the place among the unplaced tiles.
+      if (ref === destinationRef) return sourceRef?.unplaced ? { ...ref, unplaced: true } : { ...ref, x: source.x, y: source.y }
       return ref
     }),
   }
@@ -416,7 +384,7 @@ function slotKey(x: number, y: number) {
 
 function buildOccupiedSet(tileRefs: TileRef[], width: number, height: number) {
   return new Set(
-    tileRefs
+    placedRefs(tileRefs)
       .filter((ref) => ref.x >= 0 && ref.x < width && ref.y >= 0 && ref.y < height)
       .map((ref) => slotKey(ref.x, ref.y)),
   )

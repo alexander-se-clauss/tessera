@@ -3,7 +3,6 @@ import {
   tilesFromTileset,
   normalizeGroupList,
   applyTilesToLayout,
-  normalizeLayout,
   moveLayoutItem,
 } from '../tilesetImportUtils'
 import type { TileRef, Tileset, TilesetTile } from '../../../model/types'
@@ -116,62 +115,6 @@ describe('tilesFromTileset', () => {
   })
 })
 
-// --- normalizeLayout ---
-
-describe('normalizeLayout', () => {
-  it('preserves refs that are within bounds', () => {
-    const layout = { tileRefs: [{ tileId: 1, x: 0, y: 0 }, { tileId: 2, x: 1, y: 0 }], metadata: { width: 2, height: 1 } }
-    const result = normalizeLayout(layout)
-    expect(result.tileRefs).toHaveLength(2)
-    expect(result.tileRefs).toContainEqual({ tileId: 1, x: 0, y: 0 })
-    expect(result.tileRefs).toContainEqual({ tileId: 2, x: 1, y: 0 })
-  })
-
-  it('repositions out-of-bounds refs to the next empty slot', () => {
-    const layout = {
-      tileRefs: [
-        { tileId: 1, x: 0, y: 0 },
-        { tileId: 2, x: 5, y: 5 }, // out of bounds for 2×2
-      ],
-      metadata: { width: 2, height: 2 },
-    }
-    const result = normalizeLayout(layout)
-    const ref2 = result.tileRefs.find(r => r.tileId === 2)
-    expect(ref2).toBeDefined()
-    expect(ref2!.x).toBeGreaterThanOrEqual(0)
-    expect(ref2!.x).toBeLessThan(2)
-    expect(ref2!.y).toBeGreaterThanOrEqual(0)
-    expect(ref2!.y).toBeLessThan(2)
-  })
-
-  it('removes duplicate tileIds, keeping the first occurrence', () => {
-    const layout = {
-      tileRefs: [
-        { tileId: 1, x: 0, y: 0 },
-        { tileId: 1, x: 1, y: 0 }, // duplicate
-        { tileId: 2, x: 0, y: 1 },
-      ],
-      metadata: { width: 2, height: 2 },
-    }
-    const result = normalizeLayout(layout)
-    const count1 = result.tileRefs.filter(r => r.tileId === 1).length
-    expect(count1).toBe(1)
-    expect(result.tileRefs).toHaveLength(2)
-  })
-
-  it('returns height ≥ 1 even for an empty tileRefs array', () => {
-    const layout = { tileRefs: [], metadata: { width: 2, height: 2 } }
-    const result = normalizeLayout(layout)
-    expect(Number(result.metadata.height)).toBeGreaterThanOrEqual(1)
-  })
-
-  it('preserves extra metadata fields', () => {
-    const layout = { tileRefs: [], metadata: { width: 1, height: 1, tileType: 'floor', solid: false } }
-    const result = normalizeLayout(layout)
-    expect(result.metadata.tileType).toBe('floor')
-  })
-})
-
 // --- applyTilesToLayout ---
 
 describe('applyTilesToLayout', () => {
@@ -206,6 +149,11 @@ describe('applyTilesToLayout', () => {
     expect(unique.size).toBe(slots.length)
   })
 
+  it('does not reserve cells for unplaced tiles', () => {
+    const layout = { tileRefs: [{ tileId: 1, x: 0, y: 0, unplaced: true }], metadata: { width: 1, height: 1 } }
+    expect(applyTilesToLayout(layout, [2])).toEqual({ ...layout, tileRefs: [...layout.tileRefs, { tileId: 2, x: 0, y: 0 }] })
+  })
+
   it('is a no-op when all provided tileIds already exist', () => {
     const layout = makeLayout([1, 2], 2, 1)
     const result = applyTilesToLayout(layout, [1, 2])
@@ -220,6 +168,18 @@ describe('moveLayoutItem', () => {
     const layout = { tileRefs: [{ tileId: 1, x: 0, y: 0 }] }
     const result = moveLayoutItem(layout, { tileId: 1, x: 0, y: 0 }, { tileId: null, x: 0, y: 0 })
     expect(result).toBe(layout)
+  })
+
+  it('puts an unplaced tile into the grid, also into the cell that it remembers', () => {
+    const layout = { tileRefs: [{ tileId: 1, x: 2, y: 0, unplaced: true }] }
+    expect(moveLayoutItem(layout, { tileId: 1, x: 2, y: 0 }, { tileId: null, x: 0, y: 0 }).tileRefs).toEqual([{ tileId: 1, x: 0, y: 0 }])
+    expect(moveLayoutItem(layout, { tileId: 1, x: 2, y: 0 }, { tileId: null, x: 2, y: 0 }).tileRefs).toEqual([{ tileId: 1, x: 2, y: 0 }])
+  })
+
+  it('replaces a tile with an unplaced one, which is unplaced then', () => {
+    const layout = { tileRefs: [{ tileId: 1, x: 2, y: 0, unplaced: true }, { tileId: 2, x: 0, y: 0 }] }
+    expect(moveLayoutItem(layout, { tileId: 1, x: 2, y: 0 }, { tileId: 2, x: 0, y: 0 }).tileRefs)
+      .toEqual([{ tileId: 1, x: 0, y: 0 }, { tileId: 2, x: 0, y: 0, unplaced: true }])
   })
 
   it('moves a tile to an empty destination slot', () => {
