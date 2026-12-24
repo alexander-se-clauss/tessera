@@ -9,11 +9,6 @@ export class Camera {
     this.viewportH = viewportH
   }
 
-  reset(): void {
-    this.x = 0
-    this.y = 0
-  }
-
   follow(centerX: number, centerY: number, mapPixelW: number, mapPixelH: number): void {
     this.x = centerX - this.viewportW / 2
     this.y = centerY - this.viewportH / 2
