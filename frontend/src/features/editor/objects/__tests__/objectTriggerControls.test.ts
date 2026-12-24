@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { makeEvent } from '../../../__tests__/harness/fixtures'
-import type { ObjectStateDef } from '../../../model/types'
+import { makeEvent } from '../../__tests__/harness/fixtures'
+import type { ObjectStateDef } from '../../model/types'
 import { makeEmitter, renderObjectInspector } from './objectInspectorHarness'
 
 const EMITS = 'Sends trigger'

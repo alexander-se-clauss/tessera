@@ -14,9 +14,9 @@ import type {
   ObjectType,
   PushDirections,
   Tileset,
-} from '../../model/types'
-import { ObjectTypeThumbnail } from '../../components/ObjectTypeThumbnail'
-import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemHasId } from './gameplayItems'
+} from '../model/types'
+import { ObjectTypeThumbnail } from '../components/ObjectTypeThumbnail'
+import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemHasId } from '../model/gameplayItems'
 import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
 import { ObjectStateSummary } from './ObjectStateSummary'
 import { ObjectTransitionRules } from './ObjectTransitionRules'

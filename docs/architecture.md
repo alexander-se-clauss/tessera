@@ -192,6 +192,7 @@ Every change of the image of a composed tileset writes a new file. After the com
 | `editor:assets`, `sprites` | Tileset import and editing, sprite import |
 | `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes and `mapTools.ts` what the brush and the eraser do on each tab. `useMapPainter` uses both. `placement.ts` builds the requests for new object types and events. `tileSlots.ts` converts between slots and tile indexes and finds the reference and settings of a tile in its group. `tileCollision.ts` holds the rules for solid tiles |
 | `editor:preview` | `GameOverlay` and the engine |
+| `editor:objects`, `events` | Settings of a placed object and of an event in the inspector. Other folders import only from their `index.ts`. `InspectorPanel` decides what is selected; `useMapAutosave` and `useEventSaves` save the changes |
 
 ### Routes
 

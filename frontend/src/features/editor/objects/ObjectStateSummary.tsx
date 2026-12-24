@@ -1,6 +1,6 @@
 import { Box, Button, Typography } from '@mui/material'
-import type { ObjectStateDef } from '../../model/types'
-import { miniActionSx } from './tileset-editor/tilesetEditorStyles'
+import type { ObjectStateDef } from '../model/types'
+import { miniActionSx } from '../components/miniActionSx'
 
 type ObjectStateSummaryProps = {
   stateDefs: ObjectStateDef[]
