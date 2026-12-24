@@ -18,6 +18,7 @@ import {
 import { useCallback, useEffect } from 'react'
 import type { ExtractedTile } from '../../../model/types'
 import { tileOverridesOf } from '../tileOverrideEdits'
+import { isUploaded } from '../uploadedTile'
 import type { GroupDraft, ObjectStateDraftDef, ObjectStateTransitionDraft, TileOverride } from '../types'
 import { TilePreviewImage } from './TilePreviewImage'
 import { inspectorSelectSx, stateCollisionSelectSx, stateInlineFieldSx, stateOffsetFieldSx } from './tilesetEditorStyles'
@@ -32,7 +33,6 @@ export function StatesTabContent({
   allTiles,
   tileWidth,
   tileHeight,
-  sourceImageUrl,
   onUpdateGroupMeta,
   stateSpritePickerIdx,
   onStartStateSpritePick,
@@ -44,7 +44,6 @@ export function StatesTabContent({
   allTiles: ExtractedTile[]
   tileWidth: number
   tileHeight: number
-  sourceImageUrl?: string
   onUpdateGroupMeta: (groupId: string, key: string, value: unknown) => void
   stateSpritePickerIdx: number | null
   onStartStateSpritePick: (stateIdx: number) => void
@@ -55,7 +54,7 @@ export function StatesTabContent({
   const defaultStateName = objectKind === 'door' ? 'Closed' : 'Default'
 
   const createDefaultState = useCallback((): ObjectStateDraftDef | null => {
-    if (!selectedTile) return null
+    if (!selectedTile || !isUploaded(selectedTile)) return null
     return {
       id: `state-${Date.now().toString(36)}`,
       name: defaultStateName,
@@ -149,7 +148,7 @@ export function StatesTabContent({
               <Typography sx={{ fontSize: 11, color: 'text.disabled' }}>No states defined.</Typography>
             )}
             {stateDefs.map((state, idx) => {
-              const spriteTile = state.sprite.tileIndex >= 0 ? allTiles.find((t) => t.index === state.sprite.tileIndex) ?? null : null
+              const spriteTile = allTiles.find((t) => isUploaded(t) && t.index === state.sprite.tileIndex) ?? null
               const isPicking = stateSpritePickerIdx === idx
               const isDefault = idx === 0
               return (
@@ -163,7 +162,6 @@ export function StatesTabContent({
                       override={spriteTile ? tileOverridesOf(activeGroup)[String(spriteTile.id)] : undefined}
                       tileWidth={tileWidth}
                       tileHeight={tileHeight}
-                      sourceImageUrl={sourceImageUrl}
                       offsetX={Number(state.sprite.x ?? 0)}
                       offsetY={Number(state.sprite.y ?? 0)}
                       isPicking={isPicking}
@@ -276,7 +274,6 @@ function StateTileSlot({
   tile,
   tileWidth,
   tileHeight,
-  sourceImageUrl,
   offsetX,
   offsetY,
   isPicking,
@@ -286,7 +283,6 @@ function StateTileSlot({
   tile: ExtractedTile | null
   tileWidth: number
   tileHeight: number
-  sourceImageUrl?: string
   offsetX: number
   offsetY: number
   isPicking: boolean
@@ -321,7 +317,6 @@ function StateTileSlot({
             tileWidth={tileWidth}
             tileHeight={tileHeight}
             size={34}
-            sourceImageUrl={sourceImageUrl}
             sourceOffsetX={offsetX}
             sourceOffsetY={offsetY}
             blockedColors={override?.blockedColors}

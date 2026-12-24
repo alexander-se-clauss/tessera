@@ -243,6 +243,31 @@ describe('assigning regions', () => {
     await editor.wait(3000)
   })
 
+  it('keeps a tile when the group changes during its upload', async () => {
+    const { api, changes, dialog, editor, savedGroups } = await openWithImage()
+    api.when(ASSIGN, { delay: 2000 })
+    await dialog.clickSource([0, 0])
+    await dialog.click('Assign selected')
+    await dialog.type('W', '3')
+    expect(changes()).toEqual([ASSIGN])
+    await editor.wait(2000)
+    expect(changes()).toEqual([ASSIGN, PUT_GROUPS])
+    expect(savedGroups()[0]).toBe('Ground floor 3x2: 0,0>0,0 1,0>1,0 4,0>0,1')
+    await reopen({ dialog })
+    expect(dialog.layout()).toEqual(['0,0 | 1,0 | -', '4,0 | - | -'])
+  })
+
+  it('removes a failed tile, but keeps the other changes made during its upload', async () => {
+    const { api, dialog, editor, savedGroups } = await openWithImage()
+    api.when(ASSIGN, { delay: 2000, status: 500 })
+    await dialog.clickSource([0, 0])
+    await dialog.click('Assign selected')
+    await dialog.type('W', '3')
+    await editor.wait(2000)
+    expect(dialog.error()).toBe('Failed to assign the tile.')
+    expect(savedGroups()[0]).toBe('Ground floor 3x2: 0,0>0,0 1,0>1,0')
+  })
+
   it('saves the new slot with the next change of the groups', async () => {
     const { dialog, savedGroups } = await openWithImage()
     await dialog.clickSource([0, 0])

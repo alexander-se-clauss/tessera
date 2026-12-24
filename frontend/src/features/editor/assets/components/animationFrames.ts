@@ -1,5 +1,6 @@
 import type { ExtractedTile } from '../../model/types'
 import type { AnimationFrameRef, GroupDraft, TileOverride } from './types'
+import { tileImage } from './uploadedTile'
 
 export function resolveAnimationFrames(baseTile: ExtractedTile, override: TileOverride, tiles: ExtractedTile[]): AnimationFrameRef[] {
   const baseFrame: AnimationFrameRef = { tileId: baseTile.id, tileIndex: baseTile.index, x: 0, y: 0 }
@@ -39,19 +40,17 @@ export function tileOverridesForFrames(groups: GroupDraft[]): Record<string, Til
   return overrides
 }
 
-/** Draws the frames next to each other, with their original pixels. */
+/** Draws the frames next to each other, with the original pixels of the image that each tile comes from. */
 export async function createAnimationBlob({
   frames,
   tiles,
   tileOverrides,
-  sourceFile,
   width,
   height,
 }: {
   frames: AnimationFrameRef[]
   tiles: ExtractedTile[]
   tileOverrides: Record<string, TileOverride>
-  sourceFile: File | null
   width: number
   height: number
 }): Promise<Blob | null> {
@@ -65,7 +64,7 @@ export async function createAnimationBlob({
   renderCtx.imageSmoothingEnabled = false
   renderCtx.clearRect(0, 0, canvas.width, canvas.height)
 
-  const sourceFileUrl = sourceFile ? URL.createObjectURL(sourceFile) : null
+  const fileUrls = new Map<File, string>()
   const imageCache = new Map<string, HTMLImageElement>()
   try {
     for (const [index, frame] of frames.entries()) {
@@ -74,23 +73,27 @@ export async function createAnimationBlob({
       await drawFrame(frame, index, tile)
     }
   } finally {
-    if (sourceFileUrl) URL.revokeObjectURL(sourceFileUrl)
+    for (const url of fileUrls.values()) URL.revokeObjectURL(url)
   }
 
   return new Promise((resolve) => {
     canvas.toBlob((blob) => resolve(blob), 'image/png')
   })
 
+  function fileUrl(file: File): string {
+    const url = fileUrls.get(file) ?? URL.createObjectURL(file)
+    fileUrls.set(file, url)
+    return url
+  }
+
   async function drawFrame(frame: AnimationFrameRef, index: number, tile: ExtractedTile): Promise<void> {
     const tileOverride = tileOverrides[String(tile.id)] ?? {}
-    const isExistingTile = String(tile.hash).startsWith('existing-')
-    const sourceUrl = isExistingTile ? `${tile.imageUrl}?v=${Date.now()}` : sourceFileUrl
-    if (!sourceUrl) return
+    const sourceUrl = tile.source ? fileUrl(tile.source.file) : `${tile.imageUrl}?v=${Date.now()}`
     const image = imageCache.get(sourceUrl) ?? await loadImage(sourceUrl)
     imageCache.set(sourceUrl, image)
-    const occurrence = tile.sourceOccurrences[0]
-    const sourceX = (occurrence?.x ?? 0) + (isExistingTile ? 0 : Number(tileOverride.sourceOffsetX ?? 0)) + Number(frame.x ?? 0)
-    const sourceY = (occurrence?.y ?? 0) + (isExistingTile ? 0 : Number(tileOverride.sourceOffsetY ?? 0)) + Number(frame.y ?? 0)
+    const { x, y } = tileImage(tile)
+    const sourceX = x + (tile.source ? Number(tileOverride.sourceOffsetX ?? 0) : 0) + Number(frame.x ?? 0)
+    const sourceY = y + (tile.source ? Number(tileOverride.sourceOffsetY ?? 0) : 0) + Number(frame.y ?? 0)
     const destX = index * width
     renderCtx.drawImage(image, sourceX, sourceY, width, height, destX, 0, width, height)
   }

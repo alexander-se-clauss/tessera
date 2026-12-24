@@ -9,6 +9,7 @@ import { TileLayoutPreview } from './tileset-editor/TileLayoutPreview'
 import { miniActionSx } from './tileset-editor/tilesetEditorStyles'
 import { GroupPropertiesPanel } from './tileset-editor/GroupPropertiesPanel'
 import { TileCollisionEditor } from './tileset-editor/TileCollisionEditor'
+import { isUploaded } from './uploadedTile'
 
 const TILE_SIZE = 16
 
@@ -250,7 +251,6 @@ export function TilesetOrganizeCollisionStep({
               selectedTileId={selectedLayoutTileId}
               draggedItem={draggedLayoutItem}
               tileOverrides={tileOverrides}
-              sourceImageUrl={sourceImageUrl}
               tileWidth={sourceGridW}
               tileHeight={sourceGridH}
               highlightedTileId={layoutContextMenu?.tileId ?? null}
@@ -278,7 +278,6 @@ export function TilesetOrganizeCollisionStep({
               selectedTileId={selectedLayoutTileId}
               allTiles={allTiles}
               activeGroup={activeGroup}
-              sourceImageUrl={sourceImageUrl}
               tileWidth={sourceGridW}
               tileHeight={sourceGridH}
               effectiveType={effectiveType}
@@ -302,7 +301,7 @@ export function TilesetOrganizeCollisionStep({
       mode={layoutMenuMode}
       group={contextMenuGroup}
       targetGroups={contextMenuTargetGroups}
-      crossTilesetTargets={crossTilesetTargets}
+      crossTilesetTargets={contextMenuTile && isUploaded(contextMenuTile) ? crossTilesetTargets : []}
       onModeChange={setLayoutMenuMode}
       onClose={closeLayoutContextMenu}
       onMove={handleMoveTileToGroup}

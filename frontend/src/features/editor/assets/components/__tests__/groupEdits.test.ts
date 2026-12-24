@@ -175,7 +175,8 @@ describe('updateGroupDimension', () => {
   ] as const)('keeps every tile after shrinking %s and reloading %j', (axis, rows) => {
     const original = group('a', rows.map((row) => [...row]))
     const resized = updateGroupDimension([original], 'a', axis, 1)
-    const [saved] = groupDraftsToServerGroups(resized, tileset(), [])
+    const tiles = original.tileRefs.map(({ tileId }) => ({ id: tileId, index: tileId, hash: `existing-${tileId}`, imageUrl: '', sourceOccurrences: [] }))
+    const [saved] = groupDraftsToServerGroups(resized, tileset(), tiles)
     const loaded = mapExistingGroupToDraft(saved)
     expect(loaded.tileRefs.map((ref) => ref.tileId).sort()).toEqual(original.tileRefs.map((ref) => ref.tileId))
     expect(loaded.metadata).toMatchObject({ width: 1, height: original.tileRefs.length })
@@ -214,8 +215,18 @@ describe('groupDraftsToServerGroups', () => {
   it('sends slots, skips unknown tiles and removes offsets', () => {
     const [saved] = groupDraftsToServerGroups([group('a', [[1, 2, 7]], { tileType: 'wall', tileOverrides: { 1: { solid: true, sourceOffsetX: 4 } } })], tileset(), tiles)
     expect(saved).toMatchObject({ id: 'a', name: 'a', type: 'wall', orderIndex: 0, solid: true, tiles: ['0,1', '1,1'] })
-    expect(saved.tileRefs).toHaveLength(3)
+    expect(saved.tileRefs).toHaveLength(2)
     expect(saved.metadata.tileOverrides).toEqual({ 1: { solid: true } })
+  })
+
+  it('leaves out tiles that are not uploaded yet, also as animation frames', () => {
+    const pending: ExtractedTile = { id: 3, index: -1, hash: 'source-0-0-16-16', imageUrl: '', sourceOccurrences: [] }
+    const frame = (tileId: number, tileIndex: number) => ({ tileId, tileIndex, x: 0, y: 0 })
+    const tileOverrides = { 1: { animationFrames: [frame(1, 0), frame(2, -1), frame(3, -1)], animationFrameTileIds: [1, 2, 3] } }
+    const [saved] = groupDraftsToServerGroups([group('a', [[1, 3]], { tileOverrides })], tileset(), [...tiles, pending])
+    expect(saved).toMatchObject({ tiles: ['0,1'], tileRefs: [{ tileId: 1 }] })
+    expect(saved.tileRefs).toHaveLength(1)
+    expect(saved.metadata.tileOverrides).toEqual({ 1: { animationFrames: [frame(1, 4), frame(2, 5)], animationFrameTileIds: [1, 2] } })
   })
 
   it('sends an empty group as floor', () => {

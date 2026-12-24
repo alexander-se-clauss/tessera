@@ -2,6 +2,7 @@ import type { ExtractedTile, TileType, Tileset } from '../../model/types'
 import { cleanAnimationRefs, tileOverridesOf } from './tileOverrideEdits'
 import { applyTilesToLayout, moveLayoutItem, normalizeLayout, slotForTileIndex, stripImportOffsets } from './tilesetImportUtils'
 import type { GroupDraft, TileOverride } from './types'
+import { isUploaded } from './uploadedTile'
 
 export type LayoutItem = { tileId: number | null; x: number; y: number }
 
@@ -121,11 +122,16 @@ export function updateGroupTileType(groups: GroupDraft[], groupId: string, tileT
   })
 }
 
-/** The groups in the form in which the API saves them. */
+/** The groups in the form in which the API saves them. Tiles without a slot on the tileset are left out. */
 export function groupDraftsToServerGroups(drafts: GroupDraft[], tileset: Tileset, tiles: ExtractedTile[]) {
+  const tileById = new Map(tiles.map((tile) => [tile.id, tile]))
   return drafts.map((group, orderIndex) => {
     const isObjectTileset = tilesetKind(tileset) === 'object'
-    const tileOverrides = stripImportOffsets(tileOverridesOf(group))
+    const tileOverrides = withUploadedFrameRefs(stripImportOffsets(tileOverridesOf(group)), tileById)
+    const placed = group.tileRefs.flatMap((ref) => {
+      const tile = tileById.get(ref.tileId)
+      return tile && isUploaded(tile) ? [{ ref, tile }] : []
+    })
     const tileType = isObjectTileset ? 'object' : String(group.metadata.tileType ?? 'floor')
     return {
       id: group.id,
@@ -138,13 +144,8 @@ export function groupDraftsToServerGroups(drafts: GroupDraft[], tileset: Tileset
         tileType,
         tileOverrides,
       },
-      tileRefs: group.tileRefs,
-      tiles: group.tileRefs
-        .map((ref) => {
-          const tile = tiles.find((candidate) => candidate.id === ref.tileId)
-          return tile ? slotForTileIndex(tile.index, tileset) : null
-        })
-        .filter((slot): slot is string => slot != null),
+      tileRefs: placed.map(({ ref }) => ref),
+      tiles: placed.map(({ tile }) => slotForTileIndex(tile.index, tileset)),
     }
   })
 }
@@ -152,4 +153,21 @@ export function groupDraftsToServerGroups(drafts: GroupDraft[], tileset: Tileset
 function findTileOverride(groups: GroupDraft[], groupId: string, tileId: number): TileOverride | undefined {
   const group = groups.find((candidate) => candidate.id === groupId)
   return group ? tileOverridesOf(group)[String(tileId)] : undefined
+}
+
+/** Frames refer to their tile by ID while editing, so their slot is only known here. */
+function withUploadedFrameRefs(overrides: Record<string, TileOverride>, tileById: Map<number, ExtractedTile>): Record<string, TileOverride> {
+  const isPending = (tileId: number) => {
+    const tile = tileById.get(tileId)
+    return tile !== undefined && !isUploaded(tile)
+  }
+  return Object.fromEntries(Object.entries(overrides).map(([key, override]) => [key, {
+    ...override,
+    ...(override.animationFrames && {
+      animationFrames: override.animationFrames
+        .filter((frame) => !isPending(frame.tileId))
+        .map((frame) => ({ ...frame, tileIndex: tileById.get(frame.tileId)?.index ?? frame.tileIndex })),
+    }),
+    ...(override.animationFrameTileIds && { animationFrameTileIds: override.animationFrameTileIds.filter((tileId) => !isPending(tileId)) }),
+  }]))
 }

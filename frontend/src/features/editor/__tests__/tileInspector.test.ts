@@ -339,7 +339,8 @@ describe('animation', () => {
       animationFrameDuration: 120,
       animationLoop: true,
     })
-    expect(changes()).toEqual([PUT_GROUPS, UPLOAD])
+    // The groups are saved after the upload, because the slot of the frame is not known before.
+    expect(changes()).toEqual([UPLOAD, PUT_GROUPS])
     const frame = { sourceY: 0, width: 16, height: 16, blockedColors: [], deletedPixels: [] }
     expect(api.requests(UPLOAD)).toEqual([{
       sourceImage: '/assets/40.png 0,0 16x16 | blob:tiles.png 32,16 16x16',
@@ -387,14 +388,53 @@ describe('animation', () => {
   })
 
   it('moves the region of the selected frame', async () => {
-    const { api, dialog, savedSettings } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
-    await dialog.selectFrame(2)
-    expect(dialog.preview()).toBe('1,0')
+    const { api, dialog, savedSettings } = await openTile({ tab: 'Animation' })
+    await dialog.click('Add frame')
+    await dialog.clickSource([32, 16])
+    expect(dialog.preview()).toBe('tiles.png@32,16')
     await dialog.type('X', '8')
-    expect(dialog.preview()).toBe('1.5,0')
+    await dialog.type('X', '4')
+    expect(dialog.preview()).toBe('tiles.png@36,16')
     // The offset is part of the uploaded pixels and not saved.
-    expect(savedSettings('ground', 1)).toEqual(FRAMES)
-    expect(api.requests<Upload>(UPLOAD).at(-1)!.sourceImage).toBe('/assets/40.png 0,0 16x16 | /assets/40.png 24,0 16x16')
+    expect(savedSettings('ground', 1)!.animationFrames).toEqual([{ tileId: 1, tileIndex: 0, x: 0, y: 0 }, { tileId: 5, tileIndex: 4, x: 0, y: 0 }])
+    expect(api.requests<Upload>(UPLOAD).at(-1)!.sourceImage).toMatch(/ 0,0 16x16 \| blob:tiles.png 36,16 16x16$/)
+  })
+
+  it('has no offset for a saved frame, because its region is unknown', async () => {
+    const { dialog } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
+    await dialog.selectFrame(2)
+    expect(dialog.hasControl('X')).toBe(false)
+  })
+
+  it('keeps each picture when another tile is assigned after a frame was added', async () => {
+    const { dialog } = await openTile({ tab: 'Animation' })
+    await dialog.click('Add frame')
+    await dialog.clickSource([32, 16])
+    await dialog.clickSource([48, 0])
+    await dialog.click('Assign selected')
+    expect(dialog.frames()).toEqual(['0,0', 'tiles.png@32,16'])
+    await dialog.type('W', '3')
+    await dialog.close()
+    await dialog.openImport('Outdoor')
+    expect(dialog.layout()[0]).toBe('0,0 | 1,0 | -')
+    expect(dialog.layout()[1]).toBe('5,0 | - | -')
+    await dialog.selectTile([0, 0])
+    await dialog.openTab('Animation')
+    expect(dialog.frames()).toEqual(['0,0', '4,0'])
+  })
+
+  it('uploads the pixels of the original image after another one was chosen', async () => {
+    const { api, dialog } = await openTile()
+    await dialog.clickSource([16, 0])
+    await dialog.click('Assign selected')
+    await dialog.chooseFile(makePng('other.png'))
+    expect(dialog.layout()[1]).toBe('tiles.png@16,0 | -')
+    await dialog.selectTile([0, 1])
+    await dialog.openTab('Animation')
+    await dialog.click('Add frame')
+    await dialog.clickSource([32, 0])
+    expect(api.requests<Upload>(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/4/0`)[0].sourceImage).toBe('blob:tiles.png 16,0 16x16 | blob:other.png 32,0 16x16')
+    expect(dialog.frames()).toEqual(['tiles.png@16,0', 'other.png@32,0'])
   })
 
   it.each([['300', 300], ['5', 20], ['', 120]])('changes the duration to "%s"', async (value, duration) => {
@@ -575,7 +615,7 @@ describe('object states', () => {
     await dialog.click('Delete state')
     expect(dialog.states()).toEqual(['Closed 3,0 +0+0 Solid'])
     expect(savedGroup('objects').metadata).toMatchObject({ stateDefs: [CLOSED], stateTransitions: [] })
-    expect(changes()).toEqual([PUT_GROUPS, PUT_GROUPS])
+    expect(changes()).toEqual([PUT_GROUPS])
     expect(() => dialog.isEnabled('Delete state')).toThrow('Not found')
   })
 

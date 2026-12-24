@@ -16,7 +16,6 @@ export function TileCollisionEditor({
   selectedTileId,
   allTiles,
   activeGroup,
-  sourceImageUrl,
   tileWidth,
   tileHeight,
   effectiveType,
@@ -32,7 +31,6 @@ export function TileCollisionEditor({
   selectedTileId: number | null
   allTiles: ExtractedTile[]
   activeGroup: GroupDraft | null
-  sourceImageUrl?: string
   tileWidth: number
   tileHeight: number
   effectiveType: TileType
@@ -116,7 +114,6 @@ export function TileCollisionEditor({
               selectedTileId={selectedTileId}
               activeGroup={activeGroup}
               activeOverride={activeOverride}
-              sourceImageUrl={sourceImageUrl}
               tileWidth={tileWidth}
               tileHeight={tileHeight}
               effectiveType={effectiveType}
@@ -132,7 +129,6 @@ export function TileCollisionEditor({
               selectedTileId={selectedTileId}
               activeGroup={activeGroup}
               activeOverride={activeOverride}
-              sourceImageUrl={sourceImageUrl}
               tileWidth={tileWidth}
               tileHeight={tileHeight}
               animation={animation}
@@ -151,7 +147,6 @@ export function TileCollisionEditor({
               allTiles={allTiles}
               tileWidth={tileWidth}
               tileHeight={tileHeight}
-              sourceImageUrl={sourceImageUrl}
               onUpdateGroupMeta={onUpdateGroupMeta}
               stateSpritePickerIdx={stateSpritePickerIdx}
               onStartStateSpritePick={onStartStateSpritePick}
@@ -164,7 +159,6 @@ export function TileCollisionEditor({
               selectedTileId={selectedTileId}
               activeGroup={activeGroup}
               activeOverride={activeOverride}
-              sourceImageUrl={sourceImageUrl}
               tileWidth={tileWidth}
               tileHeight={tileHeight}
               pixelEditMode={pixelEditMode}

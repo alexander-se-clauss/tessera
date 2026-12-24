@@ -12,7 +12,6 @@ type PixelsTabProps = {
   selectedTileId: number
   activeGroup: GroupDraft
   activeOverride: TileOverride
-  sourceImageUrl?: string
   tileWidth: number
   tileHeight: number
   pixelEditMode: PixelEditMode
@@ -26,15 +25,14 @@ export function PixelsTab({
   selectedTileId,
   activeGroup,
   activeOverride,
-  sourceImageUrl,
   tileWidth,
   tileHeight,
   pixelEditMode,
   setPixelEditMode,
   onUpdateTileOverride,
 }: PixelsTabProps) {
-  // The offset moves the region on the chosen PNG. A tile of the tileset has no such region.
-  const canMoveRegion = !String(selectedTile.hash).startsWith('existing-')
+  // The offset moves the region on the source image, which is only known for a tile that was just imported.
+  const canMoveRegion = Boolean(selectedTile.source)
   const sourceOffsetX = Number(activeOverride.sourceOffsetX ?? 0)
   const sourceOffsetY = Number(activeOverride.sourceOffsetY ?? 0)
   const blockedColors = activeOverride.blockedColors ?? []
@@ -69,7 +67,6 @@ export function PixelsTab({
         tile={selectedTile}
         tileWidth={tileWidth}
         tileHeight={tileHeight}
-        sourceImageUrl={sourceImageUrl}
         sourceOffsetX={sourceOffsetX}
         sourceOffsetY={sourceOffsetY}
         blockedColors={blockedColors}
