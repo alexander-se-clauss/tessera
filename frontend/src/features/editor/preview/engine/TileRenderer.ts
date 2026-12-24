@@ -3,7 +3,7 @@ import type { TileImageMap } from './types'
 import { tileAssetKey } from './types'
 import type { AnimatedTileTracker } from './AnimatedTileTracker'
 
-type CameraView = {
+export type CameraView = {
   x: number
   y: number
   viewportW: number

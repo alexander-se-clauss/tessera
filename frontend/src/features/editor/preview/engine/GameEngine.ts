@@ -10,12 +10,11 @@ import { HudRenderer } from './HudRenderer'
 import { InputHandler } from './InputHandler'
 import { MenuRenderer } from './MenuRenderer'
 import { ObjectCollisionMap } from './ObjectCollisionMap'
-import { OffscreenMapRenderer } from './OffscreenMapRenderer'
 import { type Direction, PlayerEntity } from './PlayerEntity'
 import { addInventoryItem, inventoryScopeId, tryUseInventoryItem } from './inventory'
 import { PlayerState } from './PlayerState'
-import { TileRenderer } from './TileRenderer'
-import { TransitionRenderer, easeInOut } from './TransitionRenderer'
+import { easeInOut, newMapOrigin } from './screenTransition'
+import { type CameraView, TileRenderer } from './TileRenderer'
 import type {
   GameEngineApi,
   GameEngineAssets,
@@ -51,7 +50,6 @@ export class GameEngine {
   private readonly animatedTileTracker: AnimatedTileTracker
   private readonly tileImages: GameEngineAssets['tileImages']
   private readonly tileHitboxes: GameEngineAssets['tileHitboxes']
-  private readonly objectTypes: ObjectType[]
   private readonly objectTypeMap: Map<string, ObjectType>
   private readonly spriteImage: HTMLCanvasElement | HTMLImageElement
   private readonly camera: Camera
@@ -61,8 +59,6 @@ export class GameEngine {
   private readonly renderer: TileRenderer
   private readonly hudRenderer: HudRenderer
   private readonly menuRenderer: MenuRenderer
-  private readonly offscreenRenderer: OffscreenMapRenderer
-  private readonly transitionRenderer: TransitionRenderer
   private readonly mapLoader: PreviewMapLoader
 
   private map: LoadedMap
@@ -101,7 +97,6 @@ export class GameEngine {
     this.animatedTileTracker = new AnimatedTileTracker(assets.tilesets)
     this.tileImages = assets.tileImages
     this.tileHitboxes = assets.tileHitboxes
-    this.objectTypes = assets.objectTypes
     this.objectTypeMap = new Map(assets.objectTypes.map((objectType) => [String(objectType.id), objectType]))
     this.spriteImage = spriteImage
 
@@ -113,8 +108,6 @@ export class GameEngine {
     this.renderer = new TileRenderer()
     this.hudRenderer = new HudRenderer(this.ctx, this.playerState, inventoryScopeId(this.map))
     this.menuRenderer = new MenuRenderer(this.ctx, this.playerState, inventoryScopeId(this.map))
-    this.offscreenRenderer = new OffscreenMapRenderer()
-    this.transitionRenderer = new TransitionRenderer()
     this.player = new PlayerEntity(spawnPoint.x, spawnPoint.y, map.tileWidth, map.tileHeight, playerConfig, sprite)
     this.respawnPoint = spawnPoint
   }
@@ -263,32 +256,50 @@ export class GameEngine {
   private renderMap(): void {
     this.ctx.save()
     this.ctx.translate(0, HUD_H)
-    const bgLayer = this.map.layers.find((l) => l.type === 'background' && l.visible)
-    if (bgLayer) {
-      this.renderer.drawLayer(this.ctx, bgLayer, this.tileImages, this.map.tileWidth, this.map.tileHeight, this.camera, this.animatedTileTracker)
-    }
-
-    this.renderObjects(this.ctx, this.map, 0, 0)
-
+    this.renderBelowPlayer(this.map, this.camera)
     this.player.draw(this.ctx, this.spriteImage, this.camera.x, this.camera.y)
-
-    const fgLayer = this.map.layers.find((l) => l.type === 'foreground' && l.visible)
-    if (fgLayer) {
-      this.renderer.drawLayer(this.ctx, fgLayer, this.tileImages, this.map.tileWidth, this.map.tileHeight, this.camera, this.animatedTileTracker)
-    }
+    this.renderAbovePlayer(this.map, this.camera)
     this.ctx.restore()
   }
 
+  /** Draws both maps like in normal play. The camera moves from the old map to the new one. */
   private renderTransition(transition: ScreenTransition): void {
+    const origin = newMapOrigin(transition)
+    const eased = easeInOut(transition.progress)
+    const cameraX = origin.x * eased
+    const cameraY = origin.y * eased
+    const view = (x: number, y: number): CameraView => ({ x, y, viewportW: this.camera.viewportW, viewportH: this.camera.viewportH })
+    const fromView = view(cameraX, cameraY)
+    const toView = view(cameraX - origin.x, cameraY - origin.y)
+
     this.ctx.save()
     this.ctx.translate(0, HUD_H)
-    const offset = this.transitionRenderer.render(this.ctx, transition)
+    this.renderBelowPlayer(transition.fromMap, fromView)
+    this.renderBelowPlayer(transition.toMap, toView)
     const player = this.transitionPlayerPosition(transition)
-    this.player.drawAt(this.ctx, this.spriteImage, Math.round(player.x - offset.offsetX), Math.round(player.y - offset.offsetY))
+    this.player.drawAt(this.ctx, this.spriteImage, Math.round(player.x - cameraX), Math.round(player.y - cameraY))
+    this.renderAbovePlayer(transition.fromMap, fromView)
+    this.renderAbovePlayer(transition.toMap, toView)
     this.ctx.restore()
   }
 
-  private renderObjects(ctx: CanvasRenderingContext2D, map: LoadedMap, offsetX: number, offsetY: number): void {
+  private renderBelowPlayer(map: LoadedMap, camera: CameraView): void {
+    this.renderLayer(map, 'background', camera)
+    this.renderObjects(map, camera)
+  }
+
+  private renderAbovePlayer(map: LoadedMap, camera: CameraView): void {
+    this.renderLayer(map, 'foreground', camera)
+  }
+
+  private renderLayer(map: LoadedMap, type: 'background' | 'foreground', camera: CameraView): void {
+    const layer = map.layers.find((candidate) => candidate.type === type && candidate.visible)
+    if (!layer) return
+    this.renderer.drawLayer(this.ctx, layer, this.tileImages, map.tileWidth, map.tileHeight, camera, this.animatedTileTracker)
+  }
+
+  private renderObjects(map: LoadedMap, camera: CameraView): void {
+    const ctx = this.ctx
     ctx.imageSmoothingEnabled = false
 
     const sortedObjects = [...(map.objects ?? [])].sort((a, b) => a.y - b.y || a.x - b.x)
@@ -319,13 +330,13 @@ export class GameEngine {
 
       const spanX = objectType.config.visual.spanX ?? objectType.spanX ?? 1
       const spanY = objectType.config.visual.spanY ?? objectType.spanY ?? 1
-      const screenX = renderTileX * map.tileWidth - this.camera.x + offsetX
-      const screenY = renderTileY * map.tileHeight - this.camera.y + offsetY + spawnOffsetY
+      const screenX = renderTileX * map.tileWidth - camera.x
+      const screenY = renderTileY * map.tileHeight - camera.y + spawnOffsetY
       const width = map.tileWidth * spanX
       const height = map.tileHeight * spanY
 
-      if (screenX + width < 0 || screenX > this.camera.viewportW) continue
-      if (screenY + height < 0 || screenY > this.camera.viewportH) continue
+      if (screenX + width < 0 || screenX > camera.viewportW) continue
+      if (screenY + height < 0 || screenY > camera.viewportH) continue
 
       ctx.drawImage(img, 0, 0, sourceW, sourceH, Math.round(screenX), Math.round(screenY), width, height)
     }
@@ -758,12 +769,6 @@ export class GameEngine {
   private beginTransition(direction: ScreenTransitionDirection, toMap: LoadedMap): void {
     const fromMap = this.map
     const entry = this.computeEntryPosition(direction, toMap)
-    const fromCanvas = document.createElement('canvas')
-    const toCanvas = document.createElement('canvas')
-
-    this.offscreenRenderer.renderToCanvas(fromMap, this.tileImages, this.objectTypes, fromCanvas)
-    this.offscreenRenderer.renderToCanvas(toMap, this.tileImages, this.objectTypes, toCanvas)
-
     this.activeTransition = {
       direction,
       fromMap,
@@ -775,8 +780,6 @@ export class GameEngine {
       progress: 0,
       duration: TRANSITION_DURATION_MS,
       elapsed: 0,
-      fromCanvas,
-      toCanvas,
     }
   }
 
@@ -797,16 +800,10 @@ export class GameEngine {
   }
 
   private transitionPlayerPosition(transition: ScreenTransition): { x: number; y: number } {
-    const fromW = transition.fromMap.width * transition.fromMap.tileWidth
-    const fromH = transition.fromMap.height * transition.fromMap.tileHeight
+    const origin = newMapOrigin(transition)
     const eased = easeInOut(transition.progress)
-    let targetX = transition.playerEntryX
-    let targetY = transition.playerEntryY
-
-    if (transition.direction === 'east') targetX += fromW
-    if (transition.direction === 'west') targetX -= fromW
-    if (transition.direction === 'south') targetY += fromH
-    if (transition.direction === 'north') targetY -= fromH
+    const targetX = transition.playerEntryX + origin.x
+    const targetY = transition.playerEntryY + origin.y
 
     return {
       x: transition.playerStartX + (targetX - transition.playerStartX) * eased - this.player.collisionOffsetX,

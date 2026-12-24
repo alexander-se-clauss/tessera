@@ -15,8 +15,6 @@ export interface ScreenTransition {
   progress: number
   duration: number
   elapsed: number
-  fromCanvas: HTMLCanvasElement
-  toCanvas: HTMLCanvasElement
 }
 
 export type TileImageKey = `${number}:${number}`

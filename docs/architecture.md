@@ -300,7 +300,7 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 4. **Neighboring map loading:** only animate the player.
 5. **Otherwise:** move the player, then check map borders, collectibles, touch transitions, the action key and hazards.
 
-`render` draws the background, objects, player and foreground, followed by the menu, the HUD and the pause overlay. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers.
+`render` draws the background, objects, player and foreground, followed by the menu, the HUD and the pause overlay. During a screen transition, it draws both maps in the same way. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers.
 
 Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `Escape` to close. `F10` starts and pauses the preview (`usePreviewLauncher`).
 
@@ -319,7 +319,7 @@ Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `E
 | `planBlockSlide` | Decides where a pushed block slides to and how long it takes |
 | `TileRenderer`, `AnimatedTileTracker` | Draw tile layers and select animation frames |
 | `HudRenderer`, `MenuRenderer` | HUD and pause menu |
-| `OffscreenMapRenderer`, `TransitionRenderer` | Draw two maps and slide between them |
+| `screenTransition` | Position of the new map and timing of the slide between two maps |
 
 ### Changing maps
 
@@ -338,8 +338,6 @@ An action can fire a trigger ID. The engine then looks for objects on the curren
 - Doors opened by a signal, which only log a warning
 - "Talk", which writes the text to the browser console
 
-**Gap:** Transitions draw maps differently from normal play. They include tiles in the `object` layer, draw objects above the foreground and ignore the states of stateful objects.
-
 ## Known gaps
 
 | Area | Gap | Ticket |
@@ -349,7 +347,6 @@ An action can fire a trigger ID. The engine then looks for objects on the curren
 | Assets | The reset script leaves composed tileset images behind | |
 | Map editing | Foreground cells cannot be painted | |
 | Preview | Several editor settings have no effect | |
-| Preview | Transitions draw maps differently from normal play | |
 
 **Unclear:**
 
