@@ -44,6 +44,7 @@ export function makeMap(id: number, name: string, overrides: Partial<GameMap> = 
     mapGroupId: null,
     gridCol: null,
     gridRow: null,
+    version: 0,
     ...timestamps,
     ...overrides,
   }

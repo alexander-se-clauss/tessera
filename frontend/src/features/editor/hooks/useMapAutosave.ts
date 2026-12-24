@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type SetStateAction } from 'react'
-import { createSaveQueue, isTemporaryError, type SaveQueueState } from '../model/saveQueue'
-import { useGetMapQuery, useUpdateMapMutation } from '../api/editorApi'
+import { useAppDispatch } from '../../../app/hooks'
+import { createSaveQueue, errorStatus, isTemporaryError, type SaveQueueState } from '../model/saveQueue'
+import { editorApi, useGetMapQuery, useUpdateMapMutation } from '../api/editorApi'
 import type { GameMap, MapUpdateRequest } from '../model/types'
 
 const AUTOSAVE_DELAY_MS = 800
 const LEAVE_TIMEOUT_MS = 5000
 
-function toMapUpdateRequest(map: GameMap): MapUpdateRequest {
+/** The map was changed elsewhere since this version was loaded. */
+const isConflict = (error: unknown) => errorStatus(error) === 409
+
+function toMapUpdateRequest(map: GameMap, version: number): MapUpdateRequest {
   return {
     name: map.name,
     width: map.width,
@@ -16,34 +20,51 @@ function toMapUpdateRequest(map: GameMap): MapUpdateRequest {
     layers: map.layers,
     objects: map.objects ?? [],
     spawnPoint: map.spawnPoint ?? null,
+    version,
   }
 }
 
 /** Why the active map is not shown. */
 export type MapLoadState = 'loading' | 'failed'
 
-export type MapSaveState = { status: 'saved' | 'saving' } | { status: 'failed'; mapNames: string[] }
+export type MapSaveState =
+  | { status: 'saved' | 'saving' }
+  | { status: 'failed'; mapNames: string[] }
+  /** The user has to choose between the own and the stored version. */
+  | { status: 'conflict'; map: GameMap }
+
+export type ConflictChoice = 'keepMine' | 'loadOther'
 
 /** Loads the active map into a local draft and saves the draft after each change. */
 export function useMapAutosave(activeMapId: number | null) {
+  const dispatch = useAppDispatch()
   const [draft, setDraftState] = useState<GameMap | null>(null)
   /** The current draft, also between an edit and the next render. */
   const draftMapRef = useRef(draft)
   /** The version of the draft that was loaded or sent last. Edits always create a new object. */
   const savedMapRef = useRef<GameMap | null>(null)
   const [savedMap, setSavedMap] = useState<GameMap | null>(null)
-  const [queueState, setQueueState] = useState<SaveQueueState<GameMap>>({ isSaving: false, failed: [] })
+  const [queueState, setQueueState] = useState<SaveQueueState<GameMap> & { conflicts: GameMap[] }>({ isSaving: false, failed: [], conflicts: [] })
+  /** The stored version that the local content of each map is based on. Drafts are older than that after a save. */
+  const [versions] = useState(() => new Map<number, number>())
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const { data: response, startedTimeStamp = 0, isError, isFetching, refetch } = useGetMapQuery(activeMapId as number, { skip: !activeMapId })
   const responseId = response?.id ?? null
   const responseUpdatedAt = response?.updatedAt ?? null
   const [updateMap, { fulfilledTimeStamp: lastSavedAt = 0 }] = useUpdateMapMutation()
-  const [saveQueue] = useState(() => createSaveQueue<GameMap>({
-    send: async (map) => { await updateMap({ mapId: map.id, body: toMapUpdateRequest(map) }).unwrap() },
-    isRetryable: isTemporaryError,
-    onChange: setQueueState,
-  }))
+  const [saveQueue] = useState(() => {
+    const queue = createSaveQueue<GameMap>({
+      send: async (map) => {
+        const version = versions.get(map.id) ?? map.version
+        const saved = await updateMap({ mapId: map.id, body: toMapUpdateRequest(map, version) }).unwrap()
+        versions.set(map.id, saved.version)
+      },
+      isRetryable: isTemporaryError,
+      onChange: (state) => setQueueState({ ...state, conflicts: queue.failedWith(isConflict) }),
+    })
+    return queue
+  })
   const readResponse = useEffectEvent(() => ({ loaded: response, wasRequestedBeforeSave: startedTimeStamp < lastSavedAt }))
 
   const hasUnsavedChanges = () => draftMapRef.current !== null && draftMapRef.current !== savedMapRef.current
@@ -70,6 +91,11 @@ export function useMapAutosave(activeMapId: number | null) {
   const showSavedMap = (map: GameMap) => {
     markAsSaved(map)
     replaceDraft(map)
+  }
+
+  const showLoadedMap = (map: GameMap) => {
+    versions.set(map.id, map.version)
+    showSavedMap({ ...map, objects: map.objects ?? [] })
   }
 
   /** Hands the draft over to the queue, which is responsible for it from then on, also if saving fails. */
@@ -116,7 +142,7 @@ export function useMapAutosave(activeMapId: number | null) {
     // The response may be older than the draft. Every save loads the map again, so a current one will follow.
     const isOutdated = hasUnsavedChanges() || pending !== undefined || wasRequestedBeforeSave
     if (draftMapRef.current?.id === loaded.id && isOutdated) return
-    showSavedMap({ ...loaded, objects: loaded.objects ?? [] })
+    showLoadedMap(loaded)
   }, [activeMapId, responseId, responseUpdatedAt]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The browser asks before closing the tab while a change is not stored yet.
@@ -131,11 +157,33 @@ export function useMapAutosave(activeMapId: number | null) {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Saves all changes, but waits only a few seconds. Then drops what could not be saved. */
-  const finishSaves = async () => {
+  /**
+   * Saves all changes, but waits only a few seconds. Then drops what could not be saved.
+   * Returns false and keeps everything if the user has to resolve a conflict first.
+   */
+  const finishSaves = async (): Promise<boolean> => {
+    const hasConflict = () => saveQueue.failedWith(isConflict).length > 0
     persistDraft()
-    await saveQueue.finish(LEAVE_TIMEOUT_MS)
+    await saveQueue.finish(LEAVE_TIMEOUT_MS, hasConflict)
+    if (hasConflict()) return false
     replaceDraft(null)
+    return true
+  }
+
+  /** Replaces the version that was stored elsewhere, or drops the own changes. Rejects if a request fails. */
+  const resolveConflict = async (mapId: number, choice: ConflictChoice) => {
+    const stored = await dispatch(editorApi.endpoints.getMap.initiate(mapId, { forceRefetch: true, subscribe: false })).unwrap()
+    const draft = draftMapRef.current?.id === mapId ? draftMapRef.current : null
+    if (choice === 'loadOther') {
+      saveQueue.drop(mapId)
+      if (draft) showLoadedMap(stored)
+      return
+    }
+    const own = draft ?? saveQueue.pending(mapId)
+    if (!own) return
+    versions.set(mapId, stored.version)
+    if (draft) markAsSaved(draft)
+    await saveQueue.save(mapId, own, { keepOnFailure: true })
   }
 
   /** Drops the draft and its running save, because its map was deleted. */
@@ -180,9 +228,11 @@ export function useMapAutosave(activeMapId: number | null) {
   const loadState: MapLoadState | null = !activeMapId || draftMap ? null : isError && !isFetching ? 'failed' : 'loading'
 
   const isEdited = draft !== null && draft !== savedMap
-  const saveState: MapSaveState = queueState.failed.length > 0
+  const saveState: MapSaveState = queueState.conflicts.length > 0
+    ? { status: 'conflict', map: queueState.conflicts[0] }
+    : queueState.failed.length > 0
     ? { status: 'failed', mapNames: queueState.failed.map((map) => map.name) }
     : { status: isEdited || queueState.isSaving ? 'saving' : 'saved' }
 
-  return { draftMap, saveState, retrySaves: () => saveQueue.retry(), loadState, retryLoad: refetch, setDraftMap, flushDraft, finishSaves, discardDraft, renameMap }
+  return { draftMap, saveState, retrySaves: () => saveQueue.retry(), loadState, retryLoad: refetch, setDraftMap, flushDraft, finishSaves, resolveConflict, discardDraft, renameMap }
 }

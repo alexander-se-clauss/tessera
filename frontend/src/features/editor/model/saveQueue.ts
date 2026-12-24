@@ -7,6 +7,7 @@ type Entry<T> = {
   next: Promise<void> | null
   /** Failed saves since the last successful one. */
   failures: number
+  lastError?: unknown
   retryTimer?: ReturnType<typeof setTimeout>
 }
 
@@ -23,9 +24,11 @@ type SaveQueueOptions<T> = {
   onChange: (state: SaveQueueState<T>) => void
 }
 
+export const errorStatus = (error: unknown) => (error as { status?: unknown } | null)?.status
+
 /** The server rejects the same request again on 4xx. Everything else, like a lost connection, can be temporary. */
 export function isTemporaryError(error: unknown) {
-  const status = (error as { status?: unknown } | null)?.status
+  const status = errorStatus(error)
   return !(typeof status === 'number' && status >= 400 && status < 500)
 }
 
@@ -55,6 +58,7 @@ export function createSaveQueue<T>({ send, isRetryable, onChange }: SaveQueueOpt
     } catch (error) {
       if (keepOnFailure) {
         entry.failures += 1
+        entry.lastError = error
         if (isRetrying && !entry.next && entries.get(key) === entry && isRetryable(error, latest)) {
           const delay = Math.min(FIRST_RETRY_MS * 2 ** (entry.failures - 1), LONGEST_RETRY_MS)
           entry.retryTimer = setTimeout(() => void start(key, entry).catch(() => {}), delay)
@@ -124,15 +128,22 @@ export function createSaveQueue<T>({ send, isRetryable, onChange }: SaveQueueOpt
     /** The newest version that is not stored yet: it is being saved, waits for it, or could not be saved. */
     pending: (key: number): T | undefined => entries.get(key)?.latest,
     isEmpty: () => entries.size === 0,
+    /** The failed versions whose last error matches. */
+    failedWith: (matches: (error: unknown) => boolean): T[] => (
+      all().filter((entry) => entry.failures > 0 && matches(entry.lastError)).map((entry) => entry.latest)
+    ),
     settled,
     retry,
-    /** Sends everything again and waits for it, but not longer than the timeout. Then drops what could not be saved. */
-    async finish(timeoutMs: number): Promise<void> {
+    /**
+     * Sends everything again and waits for it, but not longer than the timeout.
+     * Then drops what could not be saved, unless `keepAll` returns true.
+     */
+    async finish(timeoutMs: number, keepAll: () => boolean = () => false): Promise<void> {
       retry()
       let timeout: ReturnType<typeof setTimeout> | undefined
       await Promise.race([settled(), new Promise((resolve) => { timeout = setTimeout(resolve, timeoutMs) })])
       clearTimeout(timeout)
-      dropAll()
+      if (!keepAll()) dropAll()
     },
     /** Turns the automatic retries on or off. */
     setRetrying(enabled: boolean) {

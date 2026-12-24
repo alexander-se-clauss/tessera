@@ -9,6 +9,7 @@ type EditorDialogData = {
   createMap: { groupId: number | null }
   mapProperties: null
   deleteMap: null
+  mapConflict: null
   createGroup: null
   createTileset: null
   /** Edits the tileset, or imports tiles without one. */

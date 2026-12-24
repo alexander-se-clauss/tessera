@@ -237,8 +237,17 @@ export function createMockApi(data: EditorData) {
         return created(data.objectTypes, { spanX: 1, spanY: 1, ...request, id: String(nextId++), projectId: id, createdAt: now, updatedAt: now })
       }
       case 'GET maps/:id': return found(data.maps.find((map) => map.id === id))
-      case 'PUT maps/:id':
-        return found(data.maps.find((map) => map.id === id), (map) => update<GameMap>(map, body as MapUpdateRequest))
+      case 'PUT maps/:id': {
+        const map = data.maps.find((candidate) => candidate.id === id)
+        if (!map) return { status: 404 }
+        if ((body as MapUpdateRequest).version !== map.version) {
+          return { status: 409, body: { message: 'The map was changed elsewhere in the meantime.' } }
+        }
+        const before = map.updatedAt
+        const response = update<GameMap>(map, body as MapUpdateRequest)
+        if (map.updatedAt !== before) map.version += 1
+        return { status: 200, body: { ...response, version: map.version } }
+      }
       case 'PUT maps/:id/group': {
         const request = body as AssignMapToGroupRequest
         const occupied = request.gridCol != null && data.maps.some((map) => (
@@ -312,6 +321,11 @@ export function createMockApi(data: EditorData) {
     requests: <T = unknown>(route: string) => calls.filter((call) => `${call.method} ${call.path}` === route).map((call) => call.body as T),
     /** Bodies of all saves of a map, oldest first. */
     saves: (mapId: number) => calls.filter((call) => call.method === 'PUT' && call.path === `/api/maps/${mapId}`).map((call) => call.body as MapUpdateRequest),
+    /** Changes the content of a map like another browser tab does. */
+    changeMapElsewhere: (mapId: number, changes: Partial<GameMap>) => {
+      const map = data.maps.find((candidate) => candidate.id === mapId)!
+      update(map, { ...changes, version: map.version + 1 })
+    },
     /** The map as it is stored on the server. */
     storedMap: (mapId: number) => {
       const map = data.maps.find((candidate) => candidate.id === mapId)
