@@ -384,6 +384,25 @@ describe('assigning regions', () => {
     expect(savedGroups()[0]).toBe('Ground floor 3x2: 0,0>0,0 1,0>1,0 4,0>0,1')
   })
 
+  it('saves only the settings of the own tiles in each group', async () => {
+    const { dialog, savedGroup } = await openImport({
+      outdoor: {
+        tileMap: {
+          '0,0': { animated: true, frameCount: 2, frameDuration: 120, frameSlots: [{ col: 0, row: 0 }, { col: 1, row: 0 }] },
+          '1,0': { animated: false, blockedColors: ['#ff0000'] },
+          '2,0': { animated: false },
+        },
+      },
+      outdoorGroups: [
+        makeTileGroup('ground', 'Ground', 'floor', 1, 1, ['0,0']),
+        makeTileGroup('walls', 'Walls', 'wall', 1, 1, ['2,0'], { tileOverrides: { 1: { animationLoop: true }, 3: { solid: false } } }),
+      ],
+    })
+    await dialog.type('W', '2')
+    expect(Object.keys(savedGroup('ground').metadata.tileOverrides!)).toEqual(['1'])
+    expect(savedGroup('walls').metadata.tileOverrides).toEqual({ 3: { solid: false } })
+  })
+
   it('needs a group', async () => {
     const { dialog } = await openWithImage({ outdoorGroups: [] })
     await dialog.clickSource([0, 0])
