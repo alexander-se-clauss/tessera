@@ -209,7 +209,9 @@ public final class EditorDtos {
             List<@Valid LayerRequest> layers,
             List<@Valid MapObjectRequest> objects,
             @Valid
-            SpawnPointRequest spawnPoint
+            SpawnPointRequest spawnPoint,
+            @NotNull(message = "Map version is required.")
+            Long version
     ) {
     }
 
@@ -264,6 +266,7 @@ public final class EditorDtos {
             Long mapGroupId,
             Integer gridCol,
             Integer gridRow,
+            long version,
             Instant createdAt,
             Instant updatedAt
     ) {

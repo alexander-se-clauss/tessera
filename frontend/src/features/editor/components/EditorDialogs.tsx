@@ -24,6 +24,7 @@ import {
   setSelectedCell,
   setSelectedEventId,
 } from '../model/editorSlice'
+import type { ConflictChoice } from '../hooks/useMapAutosave'
 import { STANDARD_MAP_COLUMNS, STANDARD_MAP_ROWS } from '../model/mapConstants'
 import { recordRecentProject } from '../model/recentProjectsSlice'
 import type { EntryPoint, GameMap, MapGroup, MapGroupType, PlayerConfig, Project, Tileset } from '../model/types'
@@ -36,6 +37,7 @@ import { CreateGroupDialog } from './dialogs/CreateGroupDialog'
 import { CreateMapDialog } from './dialogs/CreateMapDialog'
 import { CreateProjectDialog } from './dialogs/CreateProjectDialog'
 import { LoadProjectDialog } from './dialogs/LoadProjectDialog'
+import { MapConflictDialog } from './dialogs/MapConflictDialog'
 import { MapPropertiesDialog } from './dialogs/MapPropertiesDialog'
 import { ProjectPropertiesDialog } from './dialogs/ProjectPropertiesDialog'
 
@@ -52,6 +54,9 @@ type EditorDialogsProps = {
   sprites: Tileset[]
   activeTilesetId: number | null
   playerConfig: PlayerConfig | null
+  /** A map that was changed here and elsewhere. */
+  conflictMap: GameMap | null
+  resolveConflict: (mapId: number, choice: ConflictChoice) => Promise<void>
   renameMap: (name: string) => Promise<void>
   /** Called before the active map changes, so that the deleted map is not saved again. */
   onMapDeleted: () => void
@@ -72,6 +77,8 @@ export function EditorDialogs({
   sprites,
   activeTilesetId,
   playerConfig,
+  conflictMap,
+  resolveConflict,
   renameMap,
   onMapDeleted,
   onPlayerConfigSaved,
@@ -216,6 +223,13 @@ export function EditorDialogs({
           Delete "{draftMap?.name ?? 'this map'}"? This cannot be undone.
         </Typography>
       </AppDialog>
+
+      <MapConflictDialog
+        open={dialogs.isOpen('mapConflict') && conflictMap !== null}
+        map={conflictMap}
+        onClose={() => dialogs.close('mapConflict')}
+        onResolve={resolveConflict}
+      />
 
       <CreateGroupDialog
         open={dialogs.isOpen('createGroup')}

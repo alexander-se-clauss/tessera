@@ -24,6 +24,7 @@ type EditorTopBarProps = {
   saveState?: MapSaveState | null
   eventSaveState?: EventSaveState
   onRetrySaves?: () => void
+  onResolveConflict?: () => void
   onLogout: () => void
   onOpenCreateProject?: () => void
   onOpenLoadProject?: () => void
@@ -53,6 +54,7 @@ export function EditorTopBar({
   saveState = null,
   eventSaveState = { isSaving: false, failedEventNames: [] },
   onRetrySaves = () => {},
+  onResolveConflict = () => {},
   onLogout,
   onOpenCreateProject,
   onOpenLoadProject,
@@ -129,7 +131,7 @@ export function EditorTopBar({
           )}
 
           <Box sx={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'flex-end', px: '16px' }}>
-            {saveState ? <SaveStatus state={saveState} eventState={eventSaveState} onRetry={onRetrySaves} /> : null}
+            {saveState ? <SaveStatus state={saveState} eventState={eventSaveState} onRetry={onRetrySaves} onResolveConflict={onResolveConflict} /> : null}
           </Box>
 
           <IconButton sx={{ p: 0 }} onClick={(event) => setMenuAnchor(event.currentTarget)}>

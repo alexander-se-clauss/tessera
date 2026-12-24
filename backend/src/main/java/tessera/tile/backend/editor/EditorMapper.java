@@ -66,6 +66,7 @@ final class EditorMapper {
                 map.getMapGroupId(),
                 map.getGridCol(),
                 map.getGridRow(),
+                map.getVersion(),
                 map.getCreatedAt(),
                 map.getUpdatedAt()
         );

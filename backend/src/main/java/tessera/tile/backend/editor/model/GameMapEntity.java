@@ -10,16 +10,29 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.util.List;
 import org.hibernate.annotations.ColumnTransformer;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.OptimisticLock;
 
+/**
+ * The version counts the changes of the content. The position in a group is changed independently of it, so it does
+ * not raise the version. Only changed columns are written, so an update of the content keeps a position that was
+ * changed in the meantime.
+ */
 @Entity
+@DynamicUpdate
 @Table(name = "game_map")
 public class GameMapEntity extends TimestampedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Version
+    @Column(nullable = false)
+    private long version;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "project_id", nullable = false)
@@ -55,16 +68,21 @@ public class GameMapEntity extends TimestampedEntity {
     @ColumnTransformer(write = "?::jsonb")
     private SpawnPointData spawnPoint;
 
+    @OptimisticLock(excluded = true)
     @Column(name = "map_group_id", nullable = true)
     private Long mapGroupId;
 
+    @OptimisticLock(excluded = true)
     @Column(name = "grid_col", nullable = true)
     private Integer gridCol;
 
+    @OptimisticLock(excluded = true)
     @Column(name = "grid_row", nullable = true)
     private Integer gridRow;
 
     public Long getId() { return id; }
+
+    public long getVersion() { return version; }
 
     public ProjectEntity getProject() { return project; }
     public void setProject(ProjectEntity project) { this.project = project; }

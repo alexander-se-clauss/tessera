@@ -44,6 +44,7 @@ class MapServiceTest {
         when(access.requireOwnedProject(1L, "alex")).thenReturn(project);
         when(access.requireOwnedMap(7L, "alex")).thenReturn(map);
         when(maps.save(any(GameMapEntity.class))).thenAnswer(call -> call.getArgument(0));
+        when(maps.saveAndFlush(any(GameMapEntity.class))).thenAnswer(call -> call.getArgument(0));
     }
 
     @Test
@@ -99,7 +100,7 @@ class MapServiceTest {
                 new MapLayerData(3L, "Foreground", MapLayerType.FOREGROUND, true, false, 2, List.of()),
                 new MapLayerData(4L, "Collision", MapLayerType.COLLISION, true, false, 3, List.of()),
                 new MapLayerData(5L, "Events", MapLayerType.EVENT, true, false, 4, List.of())
-        ), List.of(), null, null, null, null, null, null));
+        ), List.of(), null, null, null, null, 0, null, null));
     }
 
     @Test
@@ -161,7 +162,7 @@ class MapServiceTest {
                 .isThrownBy(() -> service.createMap(1L, "alex", new MapCreateRequest(" ", null, null, null, null, null, null, null)))
                 .withMessage("Name is required.");
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> service.updateMap(7L, "alex", new MapUpdateRequest(null, 4, 3, 16, 16, layers(), null, null)))
+                .isThrownBy(() -> service.updateMap(7L, "alex", new MapUpdateRequest(null, 4, 3, 16, 16, layers(), null, null, 0L)))
                 .withMessage("Name is required.");
         verifyNoInteractions(maps);
     }
@@ -175,12 +176,12 @@ class MapServiceTest {
         map.setGridCol(2);
         map.setGridRow(3);
         var result = service.updateMap(7L, "alex", new MapUpdateRequest(
-                " City ", 4, 3, 32, 48, layers(), List.of(object(OBJECT_ID, 1, 2)), new SpawnPointRequest(3, 2)));
+                " City ", 4, 3, 32, 48, layers(), List.of(object(OBJECT_ID, 1, 2)), new SpawnPointRequest(3, 2), 0L));
 
         assertThat(result).isEqualTo(new MapResponse(7L, 1L, "City", 4, 3, 32, 48, map.getLayers(),
                 List.of(new MapObjectData(OBJECT_ID, TYPE_ID, 1, 2, Map.of())),
-                new SpawnPointData(3, 2), 9L, 2, 3, null, null));
-        verify(maps).save(map);
+                new SpawnPointData(3, 2), 9L, 2, 3, 0, null, null));
+        verify(maps).saveAndFlush(map);
     }
 
     @Test
@@ -222,7 +223,7 @@ class MapServiceTest {
         event.setY(2);
         when(events.findByMapIdOrderByUpdatedAtDesc(7L)).thenReturn(List.of(event));
         service.updateMap(7L, "alex", update(layers(), null, null));
-        verify(maps).save(map);
+        verify(maps).saveAndFlush(map);
     }
 
     @Test
@@ -353,7 +354,7 @@ class MapServiceTest {
     }
 
     private MapUpdateRequest update(List<LayerRequest> layers, List<MapObjectRequest> objects, SpawnPointRequest spawn) {
-        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers, objects, spawn);
+        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers, objects, spawn, 0L);
     }
 
     /** The four required layers without IDs. Their order leaves position 1 free for the object layer. */

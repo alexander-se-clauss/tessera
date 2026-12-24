@@ -6,10 +6,15 @@ type SaveStatusProps = {
   state: MapSaveState
   eventState: EventSaveState
   onRetry: () => void
+  onResolveConflict: () => void
 }
 
 /** Shows in the top bar whether the changes of the map and its events are stored. */
-export function SaveStatus({ state, eventState, onRetry }: SaveStatusProps) {
+export function SaveStatus({ state, eventState, onRetry, onResolveConflict }: SaveStatusProps) {
+  if (state.status === 'conflict') {
+    return <Problem text={`"${state.map.name}" was changed elsewhere`} action="Resolve" onAction={onResolveConflict} />
+  }
+
   const mapNames = state.status === 'failed' ? state.mapNames : []
   const { failedEventNames } = eventState
   const failed = [
@@ -24,13 +29,15 @@ export function SaveStatus({ state, eventState, onRetry }: SaveStatusProps) {
     )
   }
 
+  return <Problem text={`Changes to ${failed.join(' and ')} are not saved`} action="Save again" onAction={onRetry} />
+}
+
+function Problem({ text, action, onAction }: { text: string; action: string; onAction: () => void }) {
   return (
     <Box role="alert" sx={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-      <Typography noWrap sx={{ fontSize: 12, color: 'error.main' }}>
-        {`Changes to ${failed.join(' and ')} are not saved`}
-      </Typography>
-      <Button size="small" onClick={onRetry} sx={{ fontSize: 12, textTransform: 'none', flexShrink: 0, borderRadius: '8px' }}>
-        Save again
+      <Typography noWrap sx={{ fontSize: 12, color: 'error.main' }}>{text}</Typography>
+      <Button size="small" onClick={onAction} sx={{ fontSize: 12, textTransform: 'none', flexShrink: 0, borderRadius: '8px' }}>
+        {action}
       </Button>
     </Box>
   )

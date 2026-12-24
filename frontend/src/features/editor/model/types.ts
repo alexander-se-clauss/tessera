@@ -106,6 +106,8 @@ export type GameMap = {
   mapGroupId: number | null
   gridCol: number | null
   gridRow: number | null
+  /** Raised by the server with every change of the content. */
+  version: number
   createdAt: string
   updatedAt: string
 }
@@ -426,6 +428,8 @@ export type MapUpdateRequest = {
   layers: MapLayer[]
   objects: MapObject[]
   spawnPoint: SpawnPoint | null
+  /** The version that the changes are based on. */
+  version: number
 }
 
 export type TilesetRequest = {
