@@ -436,10 +436,9 @@ describe('groups', () => {
       id: 'objects',
       name: 'Objects',
       type: 'object',
-      system: true,
       orderIndex: 2,
       solid: true,
-      metadata: { width: 1, height: 1, tileType: 'object', solid: true, defaultCollision: 'solid', collisionBehavior: 'group', systemRole: 'objects', tileOverrides: {} },
+      metadata: { width: 1, height: 1, tileType: 'object', solid: true, defaultCollision: 'solid', collisionBehavior: 'group', tileOverrides: {} },
       tileRefs: [{ tileId: 4, x: 0, y: 0 }],
       tiles: ['3,0'],
     })
@@ -477,11 +476,20 @@ describe('groups', () => {
     expect(dialog.value('Target group')).toBe('Ground')
   })
 
-  it('does not change the type of the group "Objects" or delete it', async () => {
-    const { dialog } = await openImport()
+  it('deletes a group with the name "Objects" like any other', async () => {
+    const { dialog, savedGroups } = await openImport()
     await dialog.choose('Target group', 'Objects')
-    expect(dialog.hasControl('Type')).toBe(false)
-    expect(() => dialog.isEnabled('Delete group')).toThrow('Not found')
+    await dialog.click('Delete group')
+    expect(savedGroups()).toEqual(['Ground floor 2x1: 0,0>0,0 1,0>1,0', 'Walls wall 1x1: 2,0>0,0'])
+  })
+
+  it('asks for a group first in a tileset without groups', async () => {
+    const { dialog } = await openImport({ outdoorGroups: [] })
+    expect(await dialog.options('Target group')).toEqual(['Choose group'])
+    expect(dialog.hasText('Create a group first. Tiles are always assigned to a group.')).toBe(true)
+    await dialog.chooseFile(TILES)
+    await dialog.clickSource([16, 0])
+    expect(dialog.isEnabled('Assign selected')).toBe(false)
   })
 
   it('reports a failed save and keeps the change on the screen', async () => {

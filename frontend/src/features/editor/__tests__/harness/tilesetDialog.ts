@@ -17,7 +17,7 @@ export const PUT_GROUPS = `PUT /api/tilesets/${OUTDOOR_ID}/groups`
 
 /**
  * Three tilesets made of single tiles:
- * - Outdoor: "Ground" (2x1, floor) with two tiles, "Walls" (1x1, wall) with one, and one tile in "Objects"
+ * - Outdoor: "Ground" (2x1, floor) with two tiles, "Walls" (1x1, wall) with one, and "Objects" (1x1, object) with one
  * - Cave: "Rocks" (1x1, wall) with one tile
  * - Furniture, an object tileset: "Chairs" (1x1) with one tile
  *

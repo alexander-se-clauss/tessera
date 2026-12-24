@@ -53,7 +53,7 @@ export function TileCollisionEditor({
   )
 
   const objectKind = activeOverride.objectKind ?? 'object'
-  const isObjectsGroup = effectiveType === 'object' || String(activeGroup?.metadata.tileType) === 'object' || String(activeGroup?.metadata.systemRole) === 'objects' || activeGroup?.name === 'Objects'
+  const isObjectsGroup = effectiveType === 'object' || String(activeGroup?.metadata.tileType) === 'object'
 
   // Called here and not in the tabs, so that their state survives a change of the tab.
   const collisionMask = useCollisionMask({ activeOverride, activeGroup, selectedTileId, effectiveType, effectiveSolid, onUpdateTileOverride })

@@ -85,6 +85,12 @@ class TilesetServiceTest {
         return service.createTileset(7L, "owner", defaults);
     }
 
+    /** A tileset with the empty group "ground". */
+    private TilesetResponse createWithGroup() {
+        return service.updateTilesetGroups(create().id(), "owner",
+                List.of(Map.of("id", "ground", "name", "Ground", "tiles", List.of())));
+    }
+
     private BufferedImage pixels(String url) {
         return storage.read(url);
     }
@@ -133,10 +139,10 @@ class TilesetServiceTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void unreadableImagesStopEveryEditWithoutChanges(boolean corrupt) throws IOException {
-        create();
-        create();
-        service.assignTileToTilesetGroup(1L, "objects", "owner", png, red);
-        service.assignTileToTilesetGroup(2L, "objects", "owner", png, red);
+        createWithGroup();
+        createWithGroup();
+        service.assignTileToTilesetGroup(1L, "ground", "owner", png, red);
+        service.assignTileToTilesetGroup(2L, "ground", "owner", png, red);
         var broken = service.getTileset(1L, "owner");
         var intact = service.getTileset(2L, "owner");
         Path file = root.resolve(broken.imageUrl().substring("/assets/".length()));
@@ -148,8 +154,8 @@ class TilesetServiceTest {
                 () -> service.addTiles(1L, "owner", png, List.of(red)),
                 () -> service.removeTile(1L, 0, 0, "owner"),
                 () -> service.restitchTile(1L, 0, 0, "owner", png, red),
-                () -> service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(2L, "objects", false)),
-                () -> service.moveTileToTilesetGroup(2L, "objects", 0, 0, "owner", new MoveTileRequest(1L, "objects", false)));
+                () -> service.moveTileToTilesetGroup(1L, "ground", 0, 0, "owner", new MoveTileRequest(2L, "ground", false)),
+                () -> service.moveTileToTilesetGroup(2L, "ground", 0, 0, "owner", new MoveTileRequest(1L, "ground", false)));
         edits.forEach(edit -> assertThatThrownBy(edit).isInstanceOfSatisfying(ResponseStatusException.class,
                 error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT)));
 
@@ -213,23 +219,23 @@ class TilesetServiceTest {
 
     @Test
     void reusedSlotDoesNotInheritDeletedCollisionSettings() {
-        create();
+        createWithGroup();
         service.addTiles(1L, "owner", png, List.of(red, red));
         service.updateTilesetGroups(1L, "owner", List.of(Map.of(
-                "id", "objects", "tiles", List.of("0,0", "1,0"),
+                "id", "ground", "tiles", List.of("0,0", "1,0"),
                 "tileRefs", List.of(Map.of("tileId", 1), Map.of("tileId", 2)),
                 "metadata", Map.of("tileOverrides", Map.of("1", Map.of("solid", true), "2", Map.of("solid", false))))));
         service.removeTile(1L, 0, 0, "owner");
-        var group = service.assignTileToTilesetGroup(1L, "objects", "owner", png, red).groups().getFirst();
+        var group = service.assignTileToTilesetGroup(1L, "ground", "owner", png, red).groups().getFirst();
         assertThat(group).containsEntry("tiles", List.of("1,0", "0,0"))
                 .containsEntry("tileRefSlots", List.of("1,0"))
                 .containsEntry("tileRefs", List.of(Map.of("tileId", 2)))
                 .containsEntry("metadata", Map.of("tileOverrides", Map.of("2", Map.of("solid", false))));
     }
 
-    /** The group "objects" with the tiles 1 and 2 in the slots 0,0 and 1,0. */
+    /** The group "ground" with the tiles 1 and 2 in the slots 0,0 and 1,0. */
     private List<Map<String, Object>> groupWithSettings(Map<String, Object> settingsOfFirstTile) {
-        return List.of(Map.of("id", "objects", "tiles", List.of("0,0", "1,0"),
+        return List.of(Map.of("id", "ground", "tiles", List.of("0,0", "1,0"),
                 "tileRefs", List.of(Map.of("tileId", 1), Map.of("tileId", 2)),
                 "metadata", Map.of("tileOverrides", Map.of("1", settingsOfFirstTile, "2", Map.of("solid", true)))));
     }
@@ -257,12 +263,12 @@ class TilesetServiceTest {
 
     @Test
     void ignoresSettingsWhoseSlotIsUnknown() {
-        create();
+        createWithGroup();
         var before = service.addTiles(1L, "owner", png, List.of(red)).addedTiles();
         assertThat(before).hasSize(1);
         var overrides = Map.of("tileOverrides", Map.of("1", Map.of("deletedPixels", List.of("0,0"))));
         var sheet = service.updateTilesetGroups(1L, "owner", List.of(
-                Map.of("id", "objects", "tiles", List.of("0,0"), "metadata", overrides),
+                Map.of("id", "ground", "tiles", List.of("0,0"), "metadata", overrides),
                 Map.of("id", "unpaired", "tiles", List.of("0,0"), "tileRefs", List.of(), "metadata", overrides),
                 Map.of("id", "gone", "tiles", List.of("9,9"), "tileRefs", List.of(Map.of("tileId", 1)), "metadata", overrides)));
         assertThat(sheet.tileMap()).containsOnlyKeys("0,0");
@@ -271,14 +277,14 @@ class TilesetServiceTest {
 
     @Test
     void movesTheSettingsOfAllFramesToAnotherTileset() {
-        create();
+        createWithGroup();
         var animation = new TileRegionRequest("anim", 0, 0, 1, 1, null, null, true, 100, List.of(
                 new TileFrameRequest(0, 0, 1, 1, List.of("#ff0000"), null),
                 new TileFrameRequest(1, 0, 1, 1, null, List.of("1,2"))));
-        service.assignTileToTilesetGroup(1L, "objects", "owner", png, animation);
-        create();
+        service.assignTileToTilesetGroup(1L, "ground", "owner", png, animation);
+        createWithGroup();
 
-        var target = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(2L, "objects", false));
+        var target = service.moveTileToTilesetGroup(1L, "ground", 0, 0, "owner", new MoveTileRequest(2L, "ground", false));
 
         assertThat(row(target)).startsWith(RED, BLUE);
         assertThat(metadata(target, "0,0")).containsEntry("blockedColors", List.of("#ff0000"));
@@ -287,18 +293,18 @@ class TilesetServiceTest {
 
     /** Red at 0,0, an animation in the slots 1,0 and 3,0, and blue at 2,0. */
     private void createWithSplitAnimation() {
-        create();
+        createWithGroup();
         service.addTiles(1L, "owner", png, List.of(red, red, region(1)));
         service.removeTile(1L, 1, 0, "owner");
-        service.assignTileToTilesetGroup(1L, "objects", "owner", png, animation());
+        service.assignTileToTilesetGroup(1L, "ground", "owner", png, animation());
     }
 
     @Test
     void removalFreesAllFramesForReuse() {
         createWithSplitAnimation();
-        service.updateTilesetGroups(1L, "owner", List.of(Map.of("id", "objects", "tiles", List.of("0,0", "1,0", "3,0"))));
+        service.updateTilesetGroups(1L, "owner", List.of(Map.of("id", "ground", "tiles", List.of("0,0", "1,0", "3,0"))));
 
-        var sheet = service.removeTileFromTilesetGroup(1L, "objects", 1, 0, "owner");
+        var sheet = service.removeTileFromTilesetGroup(1L, "ground", 1, 0, "owner");
         assertThat(sheet.tileMap()).containsOnlyKeys("0,0", "2,0");
         assertThat(sheet.groups().getFirst()).containsEntry("tiles", List.of("0,0"));
         assertThat(row(sheet)).containsExactly(RED, 0, BLUE, 0);
@@ -338,10 +344,8 @@ class TilesetServiceTest {
     }
 
     @Test
-    void groupLifecyclePreservesObjects() {
-        create();
-        var reset = service.updateTilesetGroups(1L, "owner", List.of());
-        assertThat(reset.groups()).singleElement().satisfies(g -> assertThat(g).containsEntry("id", "objects"));
+    void groupLifecycle() {
+        assertThat(create().groups()).isEmpty();
         var group = service.createTilesetGroup(1L, "owner",
                 new TilesetGroupRequest("Grass", null, null, null, null, null)).groups().getLast();
         var id = (String) group.get("id");
@@ -354,19 +358,18 @@ class TilesetServiceTest {
         var removed = service.removeTileFromTilesetGroup(1L, id, 0, 0, "owner");
         assertThat(removed.groups().getLast()).containsEntry("tiles", List.of());
         assertThat(removed.tileMap()).isEmpty();
-        service.deleteTilesetGroup(1L, id, "owner");
-        assertThat(service.deleteTilesetGroup(1L, "objects", "owner").groups()).isEqualTo(reset.groups());
+        assertThat(service.deleteTilesetGroup(1L, id, "owner").groups()).isEmpty();
     }
 
     @Test
     void outdatedReferencesChangeNothing() throws IOException {
-        create();
-        create();
+        createWithGroup();
+        createWithGroup();
         service.updateTilesetGroups(1L, "owner", List.of(
-                Map.of("id", "objects", "name", "Objects", "tiles", List.of()),
+                Map.of("id", "ground", "name", "Ground", "tiles", List.of()),
                 Map.of("id", "empty", "name", "Empty", "tiles", List.of())));
-        service.assignTileToTilesetGroup(1L, "objects", "owner", png, red);
-        service.assignTileToTilesetGroup(2L, "objects", "owner", png, red);
+        service.assignTileToTilesetGroup(1L, "ground", "owner", png, red);
+        service.assignTileToTilesetGroup(2L, "ground", "owner", png, red);
         var source = service.getTileset(1L, "owner");
         var target = service.getTileset(2L, "owner");
         var filesBefore = storedFiles();
@@ -375,17 +378,17 @@ class TilesetServiceTest {
                 "group no longer exists", List.of(
                         () -> service.assignTileToTilesetGroup(1L, "missing", "owner", png, red),
                         () -> service.removeTileFromTilesetGroup(1L, "missing", 0, 0, "owner"),
-                        () -> move("missing", 0, 2L, "objects", false),
-                        () -> move("objects", 0, 2L, "missing", false),
-                        () -> move("objects", 0, 2L, "missing", true),
-                        () -> move("objects", 0, 1L, "missing", false)),
+                        () -> move("missing", 0, 2L, "ground", false),
+                        () -> move("ground", 0, 2L, "missing", false),
+                        () -> move("ground", 0, 2L, "missing", true),
+                        () -> move("ground", 0, 1L, "missing", false)),
                 "no longer belongs to the group \"Empty\"", List.of(
                         () -> service.removeTileFromTilesetGroup(1L, "empty", 0, 0, "owner"),
-                        () -> move("empty", 0, 2L, "objects", false),
-                        () -> move("empty", 0, 1L, "objects", false)),
+                        () -> move("empty", 0, 2L, "ground", false),
+                        () -> move("empty", 0, 1L, "ground", false)),
                 "tile no longer exists", List.of(
-                        () -> service.removeTileFromTilesetGroup(1L, "objects", 5, 0, "owner"),
-                        () -> move("objects", 5, 2L, "objects", false)));
+                        () -> service.removeTileFromTilesetGroup(1L, "ground", 5, 0, "owner"),
+                        () -> move("ground", 5, 2L, "ground", false)));
         changes.forEach((message, calls) -> calls.forEach(call -> assertThatThrownBy(call)
                 .isInstanceOf(NotFoundException.class).hasMessageContaining(message)));
 
@@ -403,11 +406,11 @@ class TilesetServiceTest {
     void movesAndDuplicatesAllFrames(boolean duplicate) {
         createWithSplitAnimation();
         var before = service.getTileset(1L, "owner");
-        create();
+        createWithGroup();
         service.addTiles(2L, "owner", png, List.of(red, red, red));
         service.removeTile(2L, 0, 0, "owner");
 
-        service.moveTileToTilesetGroup(1L, "objects", 1, 0, "owner", new MoveTileRequest(2L, "objects", duplicate));
+        service.moveTileToTilesetGroup(1L, "ground", 1, 0, "owner", new MoveTileRequest(2L, "ground", duplicate));
 
         var target = service.getTileset(2L, "owner");
         assertThat(target.tileMap()).containsOnlyKeys("0,0", "1,0", "2,0", "3,0");
@@ -438,8 +441,8 @@ class TilesetServiceTest {
         createWithSplitAnimation();
         service.removeTile(1L, 3, 0, "owner");
         service.addTiles(1L, "owner", png, List.of(red));
-        create();
-        service.moveTileToTilesetGroup(1L, "objects", 1, 0, "owner", new MoveTileRequest(2L, "objects", false));
+        createWithGroup();
+        service.moveTileToTilesetGroup(1L, "ground", 1, 0, "owner", new MoveTileRequest(2L, "ground", false));
 
         var source = service.getTileset(1L, "owner");
         assertThat(source.tileMap()).containsOnlyKeys("0,0", "2,0", "3,0");
@@ -448,15 +451,15 @@ class TilesetServiceTest {
 
     @Test
     void movesLegacyContiguousFramesAndGrowsTheTarget() {
-        create();
+        createWithGroup();
         service.addTiles(1L, "owner", png, List.of(red, region(1)));
         access.requireOwnedTileset(1L, "owner").setTileMap(Map.of(
                 "0,0", Map.of("animated", true, "frameCount", 2, "frameDuration", 80), "1,0", Map.of()));
-        service.updateTilesetGroups(1L, "owner", List.of(Map.of("id", "objects", "tiles", List.of("0,0"))));
-        create();
+        service.updateTilesetGroups(1L, "owner", List.of(Map.of("id", "ground", "tiles", List.of("0,0"))));
+        createWithGroup();
         service.addTiles(2L, "owner", png, java.util.Collections.nCopies(15, red));
 
-        var target = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(2L, "objects", false));
+        var target = service.moveTileToTilesetGroup(1L, "ground", 0, 0, "owner", new MoveTileRequest(2L, "ground", false));
         assertThat(target.rows()).isEqualTo(2);
         assertThat(metadata(target, "15,0"))
                 .containsEntry("frameDuration", 80)
@@ -468,16 +471,16 @@ class TilesetServiceTest {
 
     @Test
     void keepsTheFirstFrameOfAnimationsThatOlderVersionsMoved() {
-        create();
+        createWithGroup();
         service.addTiles(1L, "owner", png, List.of(region(1), red, red));
         access.requireOwnedTileset(1L, "owner").setTileMap(Map.of(
                 "0,0", Map.of("animated", true, "frameCount", 2, "sourceRef", "moved/9/1,0",
                         "frameSlots", List.of(Map.of("col", 1, "row", 0), Map.of("col", 2, "row", 0))),
                 "1,0", Map.of("sourceRef", "upload/a/0"), "2,0", Map.of("sourceRef", "upload/b/0")));
-        service.updateTilesetGroups(1L, "owner", List.of(Map.of("id", "objects", "tiles", List.of("0,0"))));
-        create();
+        service.updateTilesetGroups(1L, "owner", List.of(Map.of("id", "ground", "tiles", List.of("0,0"))));
+        createWithGroup();
 
-        var target = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(2L, "objects", false));
+        var target = service.moveTileToTilesetGroup(1L, "ground", 0, 0, "owner", new MoveTileRequest(2L, "ground", false));
         assertThat(pixels(target.imageUrl()).getRGB(0, 0)).isEqualTo(BLUE);
         assertThat(service.getTileset(1L, "owner").tileMap()).containsOnlyKeys("1,0", "2,0");
     }
@@ -490,13 +493,14 @@ class TilesetServiceTest {
     @Test
     void moveWithinOneTilesetChangesOnlyTheGroups() {
         create();
-        service.updateTilesetGroups(1L, "owner", List.of(Map.of("id", "other", "tiles", List.of())));
-        var before = service.assignTileToTilesetGroup(1L, "objects", "owner", png, animation());
+        service.updateTilesetGroups(1L, "owner", List.of(
+                Map.of("id", "other", "tiles", List.of()), Map.of("id", "ground", "tiles", List.of())));
+        var before = service.assignTileToTilesetGroup(1L, "ground", "owner", png, animation());
 
-        service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(1L, "other", false));
+        service.moveTileToTilesetGroup(1L, "ground", 0, 0, "owner", new MoveTileRequest(1L, "other", false));
         var moved = service.getTileset(1L, "owner");
         assertThat(moved.groups().getFirst()).containsEntry("id", "other").containsEntry("tiles", List.of("0,0"));
-        assertThat(moved.groups().getLast()).containsEntry("id", "objects").containsEntry("tiles", List.of());
+        assertThat(moved.groups().getLast()).containsEntry("id", "ground").containsEntry("tiles", List.of());
         assertThat(moved.tileMap()).isEqualTo(before.tileMap());
         assertThat(moved.imageUrl()).isEqualTo(before.imageUrl());
         assertThat(pixels(moved.imageUrl()).getRGB(0, 0)).isEqualTo(RED);
@@ -508,17 +512,17 @@ class TilesetServiceTest {
 
     @Test
     void moveWithinOneTilesetCleansOnlyTheSourceReference() {
-        create();
+        createWithGroup();
         service.addTiles(1L, "owner", png, List.of(red));
         var refs = List.of(Map.of("tileId", 1, "x", 0, "y", 0));
         var metadata = Map.of("tileOverrides", Map.of("1", Map.of("solid", true)));
         Map<String, Object> shared = Map.of("id", "shared", "tiles", List.of("0,0"),
                 "tileRefs", refs, "metadata", metadata);
         service.updateTilesetGroups(1L, "owner", List.of(
-                Map.of("id", "objects", "tiles", List.of("0,0"), "tileRefs", refs, "metadata", metadata),
+                Map.of("id", "ground", "tiles", List.of("0,0"), "tileRefs", refs, "metadata", metadata),
                 Map.of("id", "target", "tiles", List.of()), shared));
 
-        var moved = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(1L, "target", false));
+        var moved = service.moveTileToTilesetGroup(1L, "ground", 0, 0, "owner", new MoveTileRequest(1L, "target", false));
 
         assertThat(moved.groups().getFirst()).containsEntry("tiles", List.of())
                 .containsEntry("tileRefs", List.of())
@@ -529,9 +533,9 @@ class TilesetServiceTest {
 
     @Test
     void duplicateWithinOneTilesetUsesASecondSlot() {
-        create();
-        service.assignTileToTilesetGroup(1L, "objects", "owner", png, red);
-        var result = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(1L, "objects", true));
+        createWithGroup();
+        service.assignTileToTilesetGroup(1L, "ground", "owner", png, red);
+        var result = service.moveTileToTilesetGroup(1L, "ground", 0, 0, "owner", new MoveTileRequest(1L, "ground", true));
         assertThat(result.tileMap()).containsOnlyKeys("0,0", "1,0");
         assertThat(result.groups().getFirst()).containsEntry("tiles", List.of("0,0", "1,0"));
         assertThat(pixels(result.imageUrl()).getRGB(0, 0)).isEqualTo(RED);

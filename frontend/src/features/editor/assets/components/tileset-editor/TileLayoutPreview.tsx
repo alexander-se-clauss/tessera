@@ -86,7 +86,7 @@ export function TileLayoutPreview({
           />
         </Box>
       ) : (
-        <EmptySurface message={groups.length > 0 ? 'This group is empty.' : 'Select or create a group to arrange its tiles.'} />
+        <EmptySurface message={groups.length > 0 ? 'Choose a group to arrange its tiles.' : 'Create a group first. Tiles are always assigned to a group.'} />
       )}
     </Box>
   )

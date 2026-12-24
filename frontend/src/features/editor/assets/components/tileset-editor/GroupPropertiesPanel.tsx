@@ -19,12 +19,12 @@ export function GroupPropertiesPanel({
     return null
   }
 
-  const isObjectsGroup = String(activeGroup.metadata.tileType) === 'object' || String(activeGroup.metadata.systemRole) === 'objects' || activeGroup.name === 'Objects'
+  const isObjectGroup = String(activeGroup.metadata.tileType) === 'object'
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, width: '100%', minWidth: 0, maxWidth: '100%', overflowX: 'hidden' }}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: isObjectsGroup ? '52px 52px 28px' : 'minmax(0, 1fr) 52px 52px 28px', alignItems: 'end', gap: 1, width: '100%', minWidth: 0 }}>
-        {!isObjectsGroup ? (
+      <Box sx={{ display: 'grid', gridTemplateColumns: isObjectGroup ? '52px 52px 28px' : 'minmax(0, 1fr) 52px 52px 28px', alignItems: 'end', gap: 1, width: '100%', minWidth: 0 }}>
+        {!isObjectGroup ? (
           <FormControl variant="standard" size="small" fullWidth sx={{ minWidth: 0 }}>
             <InputLabel>Type</InputLabel>
             <Select
@@ -57,7 +57,7 @@ export function GroupPropertiesPanel({
           onChange={(event) => onUpdateGroupDimension(activeGroup.id, 'height', Math.max(1, Number(event.target.value || 1)))}
           sx={inspectorFieldSx}
         />
-        {!isObjectsGroup ? <Tooltip title="Delete group">
+        <Tooltip title="Delete group">
           <IconButton
             onClick={() => onDeleteGroup(activeGroup.id)}
             sx={{
@@ -77,7 +77,7 @@ export function GroupPropertiesPanel({
           >
             <CloseIcon sx={{ fontSize: 14 }} />
           </IconButton>
-        </Tooltip> : <Box />}
+        </Tooltip>
       </Box>
 
     </Box>

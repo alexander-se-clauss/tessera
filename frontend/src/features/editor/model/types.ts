@@ -198,7 +198,6 @@ export type TileGroup = {
   tileRefSlots?: string[]
   tiles?: string[]
   solid?: boolean
-  system?: boolean
   metadata?: Record<string, unknown>
   orderIndex?: number
 }

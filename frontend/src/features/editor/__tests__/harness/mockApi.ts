@@ -73,10 +73,6 @@ export function createMockApi(data: EditorData) {
   /** Every change of the pixels creates a new image file. */
   const nextImage = (tileset: Tileset) => ({ imageUrl: `/assets/${tileset.id}-v${revision + 1}.png` })
 
-  const withObjectsGroup = (groups: TileGroup[]) => (
-    groups.some((group) => group.system || group.id === 'objects') ? groups : [...groups, { id: 'objects', name: 'Objects', type: 'object', system: true, tiles: [] }]
-  )
-
   const changeSlots = (tileset: Tileset, groupId: string, change: (slots: string[]) => string[]) => tileset.groups.map((group) => (
     String(group.id) === groupId ? { ...group, tiles: change(group.tiles ?? []) } : group
   ))
@@ -131,11 +127,11 @@ export function createMockApi(data: EditorData) {
     }
 
     if (child === 'groups' && !first) {
-      if (method === 'PUT') return respond({ groups: withObjectsGroup(body as TileGroup[]), tileMap: tileMapWithSettings(tileset, body as TileGroup[]) })
+      if (method === 'PUT') return respond({ groups: body as TileGroup[], tileMap: tileMapWithSettings(tileset, body as TileGroup[]) })
       if (method === 'POST') {
         const { name, type, width, height, metadata } = body as TilesetGroupRequest
         const group = { id: `group-${nextId++}`, name: name!, type: type!, orderIndex: tileset.groups.length, metadata: { ...metadata, width, height, tileType: type }, tiles: [] }
-        return respond({ groups: withObjectsGroup([...tileset.groups, group]) })
+        return respond({ groups: [...tileset.groups, group] })
       }
     }
     if (method === 'POST' && child === 'groups' && second === 'tiles' && !col) {
@@ -271,7 +267,7 @@ export function createMockApi(data: EditorData) {
         // Without an image, the backend creates an empty sheet that tiles are added to.
         return created(data.tilesets, request.imageUrl
           ? makeTileset(nextId++, '', 0, request)
-          : makeComposedTileset(nextId++, '', [], withObjectsGroup([]), request))
+          : makeComposedTileset(nextId++, '', [], [], request))
       }
       case 'GET tilesets/:id': return found(data.tilesets.find((tileset) => tileset.id === id))
       case 'PUT tilesets/:id':

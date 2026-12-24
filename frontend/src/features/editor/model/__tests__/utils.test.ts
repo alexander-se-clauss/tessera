@@ -266,28 +266,21 @@ describe('findObjectAtCell', () => {
 // --- isObjectGroup ---
 
 describe('isObjectGroup', () => {
-  it('returns true when system flag is set', () => {
-    expect(isObjectGroup({ name: 'Anything', system: true })).toBe(true)
-  })
-
   it('returns true when type is "object"', () => {
-    expect(isObjectGroup({ name: 'G', type: 'object' })).toBe(true)
+    expect(isObjectGroup({ type: 'object' })).toBe(true)
   })
 
   it('returns true when metadata.tileType is "object"', () => {
-    expect(isObjectGroup({ name: 'G', metadata: { tileType: 'object' } })).toBe(true)
+    expect(isObjectGroup({ metadata: { tileType: 'object' } })).toBe(true)
   })
 
-  it('returns true when metadata.systemRole is "objects"', () => {
-    expect(isObjectGroup({ name: 'G', metadata: { systemRole: 'objects' } })).toBe(true)
-  })
-
-  it('returns true when name is "Objects"', () => {
-    expect(isObjectGroup({ name: 'Objects' })).toBe(true)
+  it('ignores the name', () => {
+    const group = { name: 'Objects', type: 'floor' }
+    expect(isObjectGroup(group)).toBe(false)
   })
 
   it('returns false for a regular terrain group', () => {
-    expect(isObjectGroup({ name: 'Terrain', type: 'environment' })).toBe(false)
+    expect(isObjectGroup({ type: 'environment' })).toBe(false)
   })
 })
 
