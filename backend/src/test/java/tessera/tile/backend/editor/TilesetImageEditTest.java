@@ -37,11 +37,11 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.server.ResponseStatusException;
 import tessera.tile.backend.assets.AssetStorageConfig;
 import tessera.tile.backend.assets.AssetStorageProperties;
-import tessera.tile.backend.editor.EditorDtos.AddedTileResponse;
-import tessera.tile.backend.editor.EditorDtos.MoveTileRequest;
-import tessera.tile.backend.editor.EditorDtos.SourceRegion;
-import tessera.tile.backend.editor.EditorDtos.TileFrameRequest;
-import tessera.tile.backend.editor.EditorDtos.TileRegionRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.AddedTileResponse;
+import tessera.tile.backend.editor.tileset.TilesetDtos.MoveTileRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.SourceRegion;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TileFrameRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
 

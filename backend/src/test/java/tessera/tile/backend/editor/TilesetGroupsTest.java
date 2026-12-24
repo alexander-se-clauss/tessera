@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import tessera.tile.backend.editor.EditorDtos.TilesetGroupRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetGroupRequest;
 
 /** {@link TilesetGroupPersistenceTest} covers the exact JSON after each change of a tileset. */
 class TilesetGroupsTest {

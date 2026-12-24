@@ -11,9 +11,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import tessera.tile.backend.editor.EditorDtos.AddedTileResponse;
-import tessera.tile.backend.editor.EditorDtos.TileFrameRequest;
-import tessera.tile.backend.editor.EditorDtos.TileRegionRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.AddedTileResponse;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TileFrameRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
 
 /**
  * Edits the tiles of a composed tileset in memory: allocates the slots of all frames, copies the pixels and describes

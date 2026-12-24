@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import tessera.tile.backend.editor.EditorDtos.TilesetGroupRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetGroupRequest;
 
 /**
  * Changes the tile groups that a tileset stores as JSON. The input is never modified, and a missing list counts as

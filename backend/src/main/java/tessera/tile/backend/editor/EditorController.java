@@ -1,10 +1,5 @@
 package tessera.tile.backend.editor;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import tessera.tile.backend.editor.EditorDtos.AddTilesResponse;
 import tessera.tile.backend.editor.EditorDtos.AssignMapToGroupRequest;
 import tessera.tile.backend.editor.EditorDtos.EntryPointRequest;
 import tessera.tile.backend.editor.EditorDtos.EventRequest;
@@ -15,23 +10,17 @@ import tessera.tile.backend.editor.EditorDtos.MapGroupRequest;
 import tessera.tile.backend.editor.EditorDtos.MapGroupResponse;
 import tessera.tile.backend.editor.EditorDtos.MapResponse;
 import tessera.tile.backend.editor.EditorDtos.MapUpdateRequest;
-import tessera.tile.backend.editor.EditorDtos.MoveTileRequest;
 import tessera.tile.backend.editor.EditorDtos.ObjectTypeRequest;
 import tessera.tile.backend.editor.EditorDtos.ObjectTypeResponse;
 import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectResponse;
 import tessera.tile.backend.editor.EditorDtos.SaveTilesetRequest;
-import tessera.tile.backend.editor.EditorDtos.TilesetRequest;
 import tessera.tile.backend.editor.EditorDtos.TilesetResponse;
-import tessera.tile.backend.editor.EditorDtos.TilesetGroupRequest;
-import tessera.tile.backend.editor.EditorDtos.TileRegionRequest;
 import tessera.tile.backend.editor.model.AssetType;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -50,17 +39,12 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api")
 public class EditorController {
-    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().findAndAddModules().build();
-    private static final TypeReference<TileRegionRequest> TILE_REGION = new TypeReference<>() {};
-    private static final TypeReference<List<TileRegionRequest>> TILE_REGION_LIST = new TypeReference<>() {};
-    private static final TypeReference<List<Map<String, Object>>> GROUP_LIST = new TypeReference<>() {};
 
     private final ProjectService projectService;
     private final MapService mapService;
     private final MapGroupService mapGroupService;
     private final MapEventService mapEventService;
     private final ObjectTypeService objectTypeService;
-    private final TilesetService tilesetService;
     private final AssetImportService assetImportService;
     private final SourceImageService sourceImageService;
 
@@ -70,7 +54,6 @@ public class EditorController {
             MapGroupService mapGroupService,
             MapEventService mapEventService,
             ObjectTypeService objectTypeService,
-            TilesetService tilesetService,
             AssetImportService assetImportService,
             SourceImageService sourceImageService
     ) {
@@ -79,7 +62,6 @@ public class EditorController {
         this.mapGroupService = mapGroupService;
         this.mapEventService = mapEventService;
         this.objectTypeService = objectTypeService;
-        this.tilesetService = tilesetService;
         this.assetImportService = assetImportService;
         this.sourceImageService = sourceImageService;
     }
@@ -208,113 +190,6 @@ public class EditorController {
         return mapGroupService.getGroupNeighbors(groupId, principal.getName(), col, row);
     }
 
-    // ── Tilesets ──────────────────────────────────────────────────────────────
-
-    @GetMapping("/projects/{projectId}/tilesets")
-    public List<TilesetResponse> listTilesets(@PathVariable Long projectId, Principal principal) {
-        return tilesetService.listTilesets(projectId, principal.getName());
-    }
-
-    @PostMapping("/projects/{projectId}/tilesets")
-    @ResponseStatus(HttpStatus.CREATED)
-    public TilesetResponse createTileset(
-            @PathVariable Long projectId, Principal principal, @Valid @RequestBody TilesetRequest request) {
-        return tilesetService.createTileset(projectId, principal.getName(), request);
-    }
-
-    @GetMapping("/tilesets/{tilesetId}")
-    public TilesetResponse getTileset(@PathVariable Long tilesetId, Principal principal) {
-        return tilesetService.getTileset(tilesetId, principal.getName());
-    }
-
-    @PutMapping("/tilesets/{tilesetId}")
-    public TilesetResponse updateTileset(
-            @PathVariable Long tilesetId, Principal principal, @Valid @RequestBody TilesetRequest request) {
-        return tilesetService.updateTileset(tilesetId, principal.getName(), request);
-    }
-
-    @DeleteMapping("/tilesets/{tilesetId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteTileset(@PathVariable Long tilesetId, Principal principal) {
-        tilesetService.deleteTileset(tilesetId, principal.getName());
-    }
-
-    @PostMapping(value = "/tilesets/{tilesetId}/tiles", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public AddTilesResponse addTiles(
-            @PathVariable Long tilesetId,
-            Principal principal,
-            @RequestParam(value = "sourceImage", required = false) MultipartFile sourceImage,
-            @RequestParam("tiles") String tiles
-    ) {
-        return tilesetService.addTiles(tilesetId, principal.getName(), sourceImage, parseJson(tiles, TILE_REGION_LIST));
-    }
-
-    @DeleteMapping("/tilesets/{tilesetId}/tiles/{col}/{row}")
-    public TilesetResponse removeTile(@PathVariable Long tilesetId, @PathVariable int col, @PathVariable int row, Principal principal) {
-        return tilesetService.removeTile(tilesetId, col, row, principal.getName());
-    }
-
-    @PutMapping(value = "/tilesets/{tilesetId}/tiles/{col}/{row}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public TilesetResponse restitchTile(
-            @PathVariable Long tilesetId,
-            @PathVariable int col,
-            @PathVariable int row,
-            Principal principal,
-            @RequestParam(value = "sourceImage", required = false) MultipartFile sourceImage,
-            @RequestParam("tile") String tile
-    ) {
-        return tilesetService.restitchTile(tilesetId, col, row, principal.getName(), sourceImage, parseJson(tile, TILE_REGION));
-    }
-
-    @PutMapping("/tilesets/{tilesetId}/groups")
-    public TilesetResponse updateTilesetGroups(@PathVariable Long tilesetId, Principal principal, @RequestBody String body) {
-        return tilesetService.updateTilesetGroups(tilesetId, principal.getName(), parseJson(body, GROUP_LIST));
-    }
-
-    @PostMapping("/tilesets/{tilesetId}/groups")
-    @ResponseStatus(HttpStatus.CREATED)
-    public TilesetResponse createTilesetGroup(@PathVariable Long tilesetId, Principal principal, @RequestBody TilesetGroupRequest request) {
-        return tilesetService.createTilesetGroup(tilesetId, principal.getName(), request);
-    }
-
-    @PutMapping("/tilesets/{tilesetId}/groups/{groupId}")
-    public TilesetResponse updateTilesetGroup(@PathVariable Long tilesetId, @PathVariable String groupId, Principal principal, @RequestBody TilesetGroupRequest request) {
-        return tilesetService.updateTilesetGroup(tilesetId, groupId, principal.getName(), request);
-    }
-
-    @DeleteMapping("/tilesets/{tilesetId}/groups/{groupId}")
-    public TilesetResponse deleteTilesetGroup(@PathVariable Long tilesetId, @PathVariable String groupId, Principal principal) {
-        return tilesetService.deleteTilesetGroup(tilesetId, groupId, principal.getName());
-    }
-
-    @PostMapping(value = "/tilesets/{tilesetId}/groups/{groupId}/tiles", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public TilesetResponse assignTileToTilesetGroup(
-            @PathVariable Long tilesetId,
-            @PathVariable String groupId,
-            Principal principal,
-            @RequestParam(value = "sourceImage", required = false) MultipartFile sourceImage,
-            @RequestParam("tile") String tile
-    ) {
-        return tilesetService.assignTileToTilesetGroup(tilesetId, groupId, principal.getName(), sourceImage, parseJson(tile, TILE_REGION));
-    }
-
-    @DeleteMapping("/tilesets/{tilesetId}/groups/{groupId}/tiles/{col}/{row}")
-    public TilesetResponse removeTileFromTilesetGroup(@PathVariable Long tilesetId, @PathVariable String groupId, @PathVariable int col, @PathVariable int row, Principal principal) {
-        return tilesetService.removeTileFromTilesetGroup(tilesetId, groupId, col, row, principal.getName());
-    }
-
-    @PostMapping("/tilesets/{tilesetId}/groups/{groupId}/tiles/{col}/{row}/move")
-    public TilesetResponse moveTileToTilesetGroup(
-            @PathVariable Long tilesetId,
-            @PathVariable String groupId,
-            @PathVariable int col,
-            @PathVariable int row,
-            Principal principal,
-            @RequestBody MoveTileRequest request
-    ) {
-        return tilesetService.moveTileToTilesetGroup(tilesetId, groupId, col, row, principal.getName(), request);
-    }
-
     // ── Events ────────────────────────────────────────────────────────────────
 
     @GetMapping("/maps/{mapId}/events")
@@ -424,19 +299,5 @@ public class EditorController {
             @Valid @RequestBody SaveTilesetRequest request
     ) {
         return assetImportService.saveImportAsTileset(importId, principal.getName(), request);
-    }
-
-    /** Reads JSON that Spring does not convert itself. {@code null} is rejected too, also inside a list. */
-    private static <T> T parseJson(String json, TypeReference<T> type) {
-        T value;
-        try {
-            value = OBJECT_MAPPER.readValue(json, type);
-        } catch (JsonProcessingException exception) {
-            throw new IllegalArgumentException("Malformed request body.", exception);
-        }
-        if (value == null || (value instanceof List<?> list && list.stream().anyMatch(Objects::isNull))) {
-            throw new IllegalArgumentException("Malformed request body.");
-        }
-        return value;
     }
 }

@@ -5,8 +5,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.web.multipart.MultipartFile;
-import tessera.tile.backend.editor.EditorDtos.SourceRegion;
-import tessera.tile.backend.editor.EditorDtos.TileFrameRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.SourceRegion;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TileFrameRequest;
 
 /**
  * Finds the pixels of tiles. They come from a stored source image, or from the uploaded image if their original is

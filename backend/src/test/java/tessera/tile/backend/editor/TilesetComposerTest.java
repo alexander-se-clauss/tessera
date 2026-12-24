@@ -8,9 +8,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
-import tessera.tile.backend.editor.EditorDtos.AddedTileResponse;
-import tessera.tile.backend.editor.EditorDtos.TileFrameRequest;
-import tessera.tile.backend.editor.EditorDtos.TileRegionRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.AddedTileResponse;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TileFrameRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
 
 /** Without files and database. {@link TilesetImageEditTest} covers what a tileset stores after each edit. */
 class TilesetComposerTest {
