@@ -18,7 +18,7 @@ type ObjectTriggerControlsProps = {
   isPushable: boolean
   /** Empty for an object without states. */
   stateDefs: ObjectStateDef[]
-  /** Whether the tile has transitions "On Trigger". */
+  /** Whether a transition of the object starts "On trigger". */
   hasTriggerTransitions: boolean
   /** Receives the complete next draft. */
   onChange: (next: ObjectInstanceProperties) => void
@@ -158,13 +158,13 @@ export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, 
                   value={draft.listener.targetStateId ?? ''}
                   onChange={(event) => onChange({ ...draft, listener: { ...draft.listener!, targetStateId: event.target.value || undefined } })}
                 >
-                  <MenuItem value="">Follow the transitions of the tile</MenuItem>
+                  <MenuItem value="">Follow the transitions</MenuItem>
                   {stateDefs.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
                 </Select>
               </FormControl>
               {!draft.listener.targetStateId && !hasTriggerTransitions ? (
                 <Typography sx={{ fontSize: 12, color: '#8f9baa' }}>
-                  The tile has no transition "On trigger". Add one in the tileset, or choose a state here.
+                  No transition starts "On trigger". Set one above, or choose a state here.
                 </Typography>
               ) : null}
             </>

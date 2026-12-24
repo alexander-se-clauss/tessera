@@ -40,7 +40,7 @@ describe('Objects tab', () => {
           { id: 'off', name: 'Off', sprite: { tileIndex: 2 }, collision: 'passable' },
           { id: 'on', name: 'On', sprite: { tileIndex: 1 }, collision: 'passable' },
         ],
-        stateTransitions: [{ id: 't', fromStateId: 'off', toStateId: 'on', condition: 'on_touched' }],
+        stateTransitions: [{ id: 't', fromStateId: 'off', toStateId: 'on' }],
       }),
     })
     await app.editor.selectTile(TILE_WITHOUT_OBJECT_TYPE)

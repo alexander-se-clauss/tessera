@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
-import { makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
+import { makeMap, makeObject, makeObjectType, withRules } from '../../../__tests__/harness/fixtures'
 import type { MapObject, ObjectStateDef, ObjectStateTransitionCondition, ObjectType } from '../../../model/types'
 import { createEngine, groupMap } from './harness/createEngine'
 
@@ -14,7 +14,7 @@ function stateful(id: string, states: Array<Partial<ObjectStateDef> & { id: stri
       ...type.config,
       isStateful: true,
       stateDefs: states.map((state) => ({ name: state.id, sprite: { tileIndex: 0 }, collision: 'passable', ...state })),
-      stateTransitions: steps.map(([fromStateId, toStateId, condition = 'on_trigger'], index) => ({ id: String(index), fromStateId, toStateId, condition })),
+      stateTransitions: withRules(steps.map(([fromStateId, toStateId, condition = 'on_trigger'], index) => ({ id: String(index), fromStateId, toStateId, condition }))),
     },
   }
 }

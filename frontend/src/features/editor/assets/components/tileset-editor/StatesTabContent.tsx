@@ -16,8 +16,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useEffect, useEffectEvent } from 'react'
-import type { ExtractedTile, ItemRequirement } from '../../../model/types'
-import { GAMEPLAY_ITEM_OPTIONS, itemHasId } from '../gameplayItems'
+import type { ExtractedTile } from '../../../model/types'
 import { tileOverridesOf } from '../tileOverrideEdits'
 import { isUploaded } from '../uploadedTile'
 import type { GroupDraft, ObjectStateDraftDef, ObjectStateTransitionDraft, RenderRegion, TileOverride } from '../types'
@@ -27,7 +26,7 @@ import { inspectorSelectSx, stateCollisionSelectSx, stateInlineFieldSx } from '.
 
 const EMPTY_STATE_TILE_INDEX = -1
 
-const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}`
+const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`
 
 export function StatesTabContent({
   activeGroup,
@@ -109,7 +108,6 @@ export function StatesTabContent({
       id: newId('tr'),
       fromStateId: stateDefs[0].id,
       toStateId: stateDefs[1].id,
-      condition: 'on_interact',
     }
     update({ stateTransitions: [...stateTransitions, newTransition] })
   }
@@ -260,64 +258,11 @@ export function StatesTabContent({
                     </Select>
                   </FormControl>
                 </Box>
-                <FormControl variant="standard" size="small" fullWidth>
-                  <InputLabel>Condition</InputLabel>
-                  <Select value={tr.condition} onChange={(e) => updateTransition(idx, { condition: e.target.value as ObjectStateTransitionDraft['condition'] })} sx={inspectorSelectSx}>
-                    <MenuItem value="on_interact">On Interact</MenuItem>
-                    <MenuItem value="on_touched">On Touched</MenuItem>
-                    <MenuItem value="on_pushed">On Pushed</MenuItem>
-                    <MenuItem value="on_trigger">On Trigger</MenuItem>
-                  </Select>
-                </FormControl>
-                <RequirementFields value={tr.requirement} onChange={(requirement) => updateTransition(idx, { requirement })} />
               </Box>
             ))}
           </Box>
         </>
       )}
-    </Box>
-  )
-}
-
-function RequirementFields({ value, onChange }: { value: ItemRequirement | undefined; onChange: (value: ItemRequirement | undefined) => void }) {
-  return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 1 }}>
-      <FormControl variant="standard" size="small" sx={{ flex: '1 1 124px' }}>
-        <InputLabel shrink>Required item</InputLabel>
-        <Select
-          displayEmpty
-          value={value?.item ?? ''}
-          onChange={(e) => onChange(e.target.value ? { item: e.target.value, consume: value?.consume ?? true } : undefined)}
-          sx={inspectorSelectSx}
-        >
-          <MenuItem value="">None</MenuItem>
-          {GAMEPLAY_ITEM_OPTIONS.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
-        </Select>
-      </FormControl>
-      {value && itemHasId(value.item) ? (
-        <TextField
-          label="Item ID"
-          variant="standard"
-          size="small"
-          value={value.itemId ?? ''}
-          onChange={(e) => onChange({ ...value, itemId: e.target.value || undefined })}
-          sx={{ ...stateInlineFieldSx, flex: '1 1 100px' }}
-        />
-      ) : null}
-      {value ? (
-        <FormControlLabel
-          control={
-            <Checkbox
-              size="small"
-              checked={value.consume}
-              onChange={(e) => onChange({ ...value, consume: e.target.checked })}
-              sx={{ p: 0.5, color: 'rgba(220,230,245,0.36)', '&.Mui-checked': { color: '#5d9eff' } }}
-            />
-          }
-          label={<Typography sx={{ fontSize: 11, color: 'rgba(220,230,245,0.62)' }}>Use up</Typography>}
-          sx={{ mx: 0, gap: 0.25 }}
-        />
-      ) : null}
     </Box>
   )
 }

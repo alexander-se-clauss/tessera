@@ -338,10 +338,15 @@ export type ItemRequirement = {
   consume: boolean
 }
 
+/** Defined for the tile. What starts it is set for each placed object (`TransitionRule`). */
 export type ObjectStateTransition = {
   id: string
   fromStateId: string
   toStateId: string
+}
+
+/** What starts a transition of a placed object. */
+export type TransitionRule = {
   condition: ObjectStateTransitionCondition
   requirement?: ItemRequirement
 }
@@ -367,6 +372,8 @@ export type ObjectInstanceProperties = {
   listener?: TriggerListener
   // Stateful instance config (only meaningful when objectType.config.isStateful).
   initialStateId?: string
+  /** By transition ID. A transition without a rule never starts. */
+  transitionRules?: Record<string, TransitionRule>
   resetBehavior?: 'never' | 'on_room_exit' | 'on_respawn'
 }
 export type ObjectType = {

@@ -19,6 +19,7 @@ import { ObjectTypeThumbnail } from '../../components/ObjectTypeThumbnail'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemHasId } from './gameplayItems'
 import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
 import { ObjectStateSummary } from './ObjectStateSummary'
+import { ObjectTransitionRules } from './ObjectTransitionRules'
 import { ObjectTriggerControls } from './ObjectTriggerControls'
 
 type ObjectInstanceEditorProps = {
@@ -59,6 +60,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
   const isStateful = Boolean(objectType.config.isStateful)
   const stateDefs: ObjectStateDef[] = objectType.config.stateDefs ?? []
   const stateTransitions = objectType.config.stateTransitions ?? []
+  const transitionRules = draft.transitionRules ?? {}
   const hasStates = isStateful && stateDefs.length > 0
   const isPushable = movementKind === 'push_once' || movementKind === 'push_infinite'
   const pushDirections: PushDirections = draft.pushDirections ?? { up: true, down: true, left: true, right: true }
@@ -120,8 +122,19 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
               {stateDefs.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
             </Select>
           </FormControl>
-          <ObjectStateSummary stateDefs={stateDefs} stateTransitions={stateTransitions} onEdit={() => onEditTile(objectType)} />
+          <ObjectStateSummary stateDefs={stateDefs} hasTransitions={stateTransitions.length > 0} onEdit={() => onEditTile(objectType)} />
         </Box>
+      ) : null}
+
+      {hasStates && stateTransitions.length > 0 ? (
+        <ObjectTransitionRules
+          stateDefs={stateDefs}
+          transitions={stateTransitions}
+          rules={transitionRules}
+          isPushable={isPushable}
+          hasListener={Boolean(draft.listener)}
+          onChange={(rules) => updateProperties({ ...draft, transitionRules: rules })}
+        />
       ) : null}
 
       <ObjectTriggerControls
@@ -131,7 +144,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         mapEvents={mapEvents}
         isPushable={isPushable}
         stateDefs={hasStates ? stateDefs : []}
-        hasTriggerTransitions={stateTransitions.some(({ condition }) => condition === 'on_trigger')}
+        hasTriggerTransitions={stateTransitions.some(({ id }) => transitionRules[id]?.condition === 'on_trigger')}
         onChange={updateProperties}
       />
 

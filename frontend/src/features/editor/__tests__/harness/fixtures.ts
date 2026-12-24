@@ -1,4 +1,4 @@
-import type { GameMap, LayerType, MapEvent, MapGroup, MapGroupType, MapObject, ObjectType, SourceImage, Project, TileCell, TileGroup, Tileset } from '../../model/types'
+import type { GameMap, LayerType, MapEvent, MapGroup, MapGroupType, MapObject, ObjectStateTransition, ObjectType, Project, SourceImage, TileCell, TileGroup, Tileset, TransitionRule } from '../../model/types'
 
 export const PROJECT_ID = 1
 export const VILLAGE_ID = 1
@@ -114,6 +114,11 @@ export function tileImageUrl(tilesetId: number, tileIndex: number) {
 }
 
 /** An object type with the states "closed" and "open", like the ones that migration V24 creates from old key doors. */
+/** Transitions of a tile together with their rules. `createEngine` gives the rules to all objects of the type. */
+export function withRules(transitions: Array<ObjectStateTransition & TransitionRule>): ObjectStateTransition[] {
+  return transitions
+}
+
 export function makeKeyDoorType(id: string, item = 'small_key', consume = true): ObjectType {
   const type = makeObjectType(id, id, 0)
   return {
@@ -125,9 +130,9 @@ export function makeKeyDoorType(id: string, item = 'small_key', consume = true):
         { id: 'closed', name: 'Closed', collision: 'solid', sprite: { tileIndex: 0, x: 0, y: 0 } },
         { id: 'open', name: 'Open', collision: 'passable', sprite: { tileIndex: 0, x: 0, y: 0 }, absent: true },
       ],
-      stateTransitions: [
+      stateTransitions: withRules([
         { id: 'use-item', fromStateId: 'closed', toStateId: 'open', condition: 'on_interact', requirement: { item, consume } },
-      ],
+      ]),
     },
   }
 }

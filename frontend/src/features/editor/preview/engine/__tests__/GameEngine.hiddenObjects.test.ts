@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeEvent, makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
+import { makeEvent, makeMap, makeObject, makeObjectType, withRules } from '../../../__tests__/harness/fixtures'
 import type { MapObject, ObjectStateTransitionCondition, ObjectType } from '../../../model/types'
 import { createEngine } from './harness/createEngine'
 
@@ -14,7 +14,7 @@ function switchType(id: string, condition: ObjectStateTransitionCondition): Obje
         { id: 'off', name: 'Off', sprite: { tileIndex: 0 }, collision: 'passable' },
         { id: 'on', name: 'On', sprite: { tileIndex: 1 }, collision: 'passable' },
       ],
-      stateTransitions: [{ id: 't', fromStateId: 'off', toStateId: 'on', condition }],
+      stateTransitions: withRules([{ id: 't', fromStateId: 'off', toStateId: 'on', condition }]),
     },
   }
 }

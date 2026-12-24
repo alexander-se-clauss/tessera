@@ -109,6 +109,7 @@ export async function renderObjectInspector({ properties, config, others = [], e
     },
     hasSection: (name: string) => caption(name) !== undefined,
     hasText: (text: string) => caption(text) !== undefined,
+    hasLabel: (text: string) => [...container.querySelectorAll('label')].some((element) => element.textContent === text),
     /** Labels of the fields in a section. */
     fields: (name: string) => [...section(name).querySelectorAll('label')].map((element) => element.textContent),
     value: (name: string, label: string) => input(name, label).value,

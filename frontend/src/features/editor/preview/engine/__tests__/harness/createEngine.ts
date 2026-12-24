@@ -1,6 +1,6 @@
 import { onTestFinished, vi } from 'vitest'
 import { makeMap } from '../../../../__tests__/harness/fixtures'
-import type { GameMap, MapEvent, ObjectType, PlayerConfig, Tileset } from '../../../../model/types'
+import type { GameMap, MapEvent, ObjectStateTransition, ObjectType, PlayerConfig, Tileset, TransitionRule } from '../../../../model/types'
 import type { SpriteDefinition } from '../../../../sprites/types/sprite'
 import { GameEngine } from '../../GameEngine'
 import type { GameEngineApi, TileHitboxMap, TileImageMap } from '../../types'
@@ -39,7 +39,7 @@ export function createEngine({
   const drawnOn = recordDrawing()
   const request = vi.fn(async (url: string, init?: RequestInit) => {
     void init
-    return { ok: true, json: async () => structuredClone(respond(url, maps)) }
+    return { ok: true, json: async () => structuredClone(respond(url, maps.map((saved) => withTestRules(saved, objectTypes)))) }
   })
   vi.stubGlobal('fetch', request)
 
@@ -54,7 +54,7 @@ export function createEngine({
   canvas.width = 160
   canvas.height = 144
   const engine = new GameEngine(
-    canvas, map, events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes }, { authToken: 'token', ...api },
+    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes }, { authToken: 'token', ...api },
     sprite, image('player') as unknown as HTMLCanvasElement, spawn,
     { spriteId: 1, moveSpeed: 4, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE }, ...player },
   )
@@ -88,6 +88,17 @@ export function createEngine({
       return drawnOn(canvas).map((item) => ({ ...item, y: item.y - 16 }))
     },
   }
+}
+
+/** Gives the rules of `withRules` to the objects that have none. */
+export function withTestRules(map: GameMap, objectTypes: ObjectType[]): GameMap {
+  const objects = map.objects.map((object) => {
+    const transitions = (objectTypes.find(({ id }) => id === object.objectTypeId)?.config.stateTransitions ?? []) as Array<ObjectStateTransition & Partial<TransitionRule>>
+    const rules = transitions.flatMap(({ id, condition, requirement }) => (condition ? [[id, { condition, requirement }] as const] : []))
+    if (object.properties.transitionRules || rules.length === 0) return object
+    return { ...object, properties: { ...object.properties, transitionRules: Object.fromEntries(rules) } }
+  })
+  return { ...map, objects }
 }
 
 function respond(url: string, maps: GameMap[]) {

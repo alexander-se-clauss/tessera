@@ -1,10 +1,13 @@
 import { currentStateDef } from '../../model/objectSolidity'
-import type { ItemRequirement, MapObject, ObjectStateTransition, ObjectStateTransitionCondition, ObjectType } from '../../model/types'
+import { ruledTransitions } from '../../model/objectTransitions'
+import type { ItemRequirement, MapObject, ObjectStateTransition, ObjectStateTransitionCondition, ObjectType, TransitionRule } from '../../model/types'
 
 const SECONDS_PER_STEP = 0.15
 
 /** The objects that already changed because of the same event. Each changes only once, so trigger cycles end. */
 export type TriggerChain = Set<string>
+
+type RuledTransition = ObjectStateTransition & TransitionRule
 
 type StateRun = {
   object: MapObject
@@ -93,7 +96,7 @@ export class StateRuns {
     this.events.onEnd(run.object, run.chain)
   }
 
-  private nextTransition(run: StateRun): ObjectStateTransition | undefined {
+  private nextTransition(run: StateRun): RuledTransition | undefined {
     return candidates(run).find(({ requirement }) => (
       !requirement || run.usedItems.has(itemKey(requirement)) || this.events.useItem({ ...requirement, consume: false })
     ))
@@ -101,10 +104,10 @@ export class StateRuns {
 }
 
 /** The transitions from the current state to states that are new in this run. */
-function candidates({ object, objectType, condition, visited }: StateRun): ObjectStateTransition[] {
-  const { stateDefs = [], stateTransitions = [] } = objectType.config
+function candidates({ object, objectType, condition, visited }: StateRun): RuledTransition[] {
+  const { stateDefs = [] } = objectType.config
   const current = currentStateDef(object, objectType)?.id
-  return stateTransitions.filter((transition) => (
+  return ruledTransitions(object, objectType).filter((transition) => (
     transition.condition === condition &&
     transition.fromStateId === current &&
     !visited.has(transition.toStateId) &&
