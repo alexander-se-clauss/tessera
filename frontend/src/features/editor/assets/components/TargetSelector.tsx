@@ -16,6 +16,8 @@ type Props = {
   selectedTilesetId: number | ''
   selectedGroupId: string | null
   groups: GroupDraft[]
+  /** Runs a request after all earlier changes of the tileset. */
+  runRequest: (request: () => Promise<void>) => Promise<void>
   onSelectGroup: (groupId: string | null) => void
   onLocalGroupCreated: (id: string, name: string, tileType: TileType | 'object', width: number, height: number) => void
 }
@@ -26,6 +28,7 @@ export function TargetSelector({
   selectedTilesetId,
   selectedGroupId,
   groups,
+  runRequest,
   onSelectGroup,
   onLocalGroupCreated,
 }: Props) {
@@ -53,15 +56,17 @@ export function TargetSelector({
       solid: type === 'wall' || type === 'object',
       defaultCollision: type === 'wall' || type === 'object' ? 'solid' : 'none',
     }
-    const updated = await createGroup({
-      projectId,
-      tilesetId: selectedTileset.id,
-      body: { name, width, height, type, metadata },
-    }).unwrap()
-    const createdGroup = [...(updated.groups ?? [])].reverse().find((group) => group.name === name)
-    const groupId = createdGroup ? String(createdGroup.id) : crypto.randomUUID()
-    onLocalGroupCreated(groupId, name, type, width, height)
-    onSelectGroup(groupId)
+    await runRequest(async () => {
+      const updated = await createGroup({
+        projectId,
+        tilesetId: selectedTileset.id,
+        body: { name, width, height, type, metadata },
+      }).unwrap()
+      const createdGroup = [...(updated.groups ?? [])].reverse().find((group) => group.name === name)
+      const groupId = createdGroup ? String(createdGroup.id) : crypto.randomUUID()
+      onLocalGroupCreated(groupId, name, type, width, height)
+      onSelectGroup(groupId)
+    })
     setGroupName('')
     setCreatingGroup(false)
   }

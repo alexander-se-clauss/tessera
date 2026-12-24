@@ -166,6 +166,8 @@ Browsers do not cache them because of Spring Security's default `no-store` heade
 
 Blocked colors and deleted pixels are only settings (`blockedColors` and `deletedPixels` of a slot in `tile_map`). The image keeps the original pixels, and everything that draws a tile applies the settings (`editor:model/tilePixels.ts`), so pixels can be restored. The import dialog edits them in the tile overrides of a group, and `TilePixelSettings` copies them to the slot when the groups are saved. They stay with a tile that moves to another tileset. Tiles that were edited before TESS-237 have lost these pixels in the image.
 
+The import dialog sends all changes of a tileset one after the other (`useTilesetDraft`), because each request changes the same groups and tiles on the server. The groups are saved when nothing else is running, so a save always has the latest state and the final slots. Requests that are still waiting are sent after the dialog is closed.
+
 Every change of the image of a composed tileset writes a new file. After the commit, `TilesetService` deletes the previous file, unless another tileset uses it. Deleting a tileset or a project also deletes its composed images. After a rollback, the previous files are still there.
 
 **Gap:** Files below `imports/` are never deleted, and a file written before a rollback stays behind. `scripts/reset_editor_data.sh` removes only `imports/`, not `projects/`.

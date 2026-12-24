@@ -296,6 +296,56 @@ describe('assigning regions', () => {
     expect(dialog.layout()).toEqual(['2,0 | tiles.png@0,0'])
   })
 
+  it('saves only the latest state after a slow save', async () => {
+    const { api, changes, dialog, editor, savedGroups } = await openWithImage()
+    api.when(PUT_GROUPS, { delay: 2000 })
+    await dialog.type('W', '3')
+    await dialog.type('W', '4')
+    await dialog.type('W', '5')
+    expect(changes()).toEqual([PUT_GROUPS])
+    await editor.wait(2000)
+    expect(changes()).toEqual([PUT_GROUPS, PUT_GROUPS])
+    expect(savedGroups()[0]).toContain('Ground floor 5x')
+    await editor.wait(2000)
+    expect(changes()).toHaveLength(2)
+  })
+
+  it('assigns a tile only after the running save', async () => {
+    const { api, changes, dialog, editor } = await openWithImage()
+    api.when(PUT_GROUPS, { delay: 2000 })
+    await dialog.type('W', '3')
+    await dialog.clickSource([0, 0])
+    await dialog.click('Assign selected')
+    expect(changes()).toEqual([PUT_GROUPS])
+    await editor.wait(2000)
+    expect(changes()).toEqual([PUT_GROUPS, ASSIGN])
+  })
+
+  it('saves the changes of a failed save with the next one', async () => {
+    const { api, changes, dialog, savedGroups } = await openWithImage()
+    api.when(PUT_GROUPS, { status: 500 })
+    await dialog.type('W', '3')
+    expect(dialog.error()).not.toBeNull()
+    expect(changes()).toEqual([PUT_GROUPS])
+    api.when(PUT_GROUPS, {})
+    await dialog.type('H', '3')
+    expect(savedGroups()[0]).toContain('Ground floor 3x3')
+  })
+
+  it.each(['closing the dialog', 'changing the tileset'])('finishes a waiting save after %s', async (action) => {
+    const { api, changes, dialog, editor, savedGroups } = await openWithImage()
+    api.when(ASSIGN, { delay: 2000 })
+    await dialog.clickSource([0, 0])
+    await dialog.click('Assign selected')
+    await dialog.type('W', '3')
+    if (action === 'closing the dialog') await dialog.close()
+    else await dialog.selectTileset('Cave')
+    expect(changes()).toEqual([ASSIGN])
+    await editor.wait(3000)
+    expect(changes()).toEqual([ASSIGN, PUT_GROUPS])
+    expect(savedGroups()[0]).toBe('Ground floor 3x2: 0,0>0,0 1,0>1,0 4,0>0,1')
+  })
+
   it('needs a group', async () => {
     const { dialog } = await openWithImage({ outdoorGroups: [] })
     await dialog.clickSource([0, 0])
