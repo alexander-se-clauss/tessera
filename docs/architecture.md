@@ -186,12 +186,19 @@ Every change of the image of a composed tileset writes a new file. After the com
 |---|---|
 | `frontend/src/app` | Store, router, theme, API base query, route guards |
 | `frontend/src/features/auth`, `landing` | Login, registration, landing page |
+| `editor:tilesets` | Endpoints and request types for tilesets and source images. Other folders import only from `index.ts` |
 | `editor:pages` | `ProjectsStartPage` and `EditorPage` |
 | `editor:hooks` | `useEditorSession` (project data, active map and leaving the editor), `useMapAutosave` (draft and saving), `useEventSaves` (saving events), `useMapPainter` (routes the input of the map area to the tile tools and the placement), `useObjectPlacement`, `useEventPlacement` and `useSpawnPoint` (place, select and change objects, events and the "Test from here" cell), `useObjectTypes` (list of object types, creates missing ones), `useCanvasGestures` (brush strokes and dragged areas, without knowledge of the map), `useCanvasViewport` (zoom and pan), `usePreviewLauncher` (start, pause and stop the preview), `useEditorDialogs` (open dialogs) |
 | `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor. `MapCellGrid` holds the hovered cell and handles the mouse for all cells. It looks up the content of each cell in an index by position (`model/mapCells.ts`), so that hovering and painting render only the affected cells. `EditorDialogs` renders all dialogs of the editor and sends their changes to the API |
 | `editor:assets`, `sprites` | Tileset import and editing, sprite import |
 | `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes and `mapTools.ts` what the brush and the eraser do on each tab. `useMapPainter` uses both. `placement.ts` builds the requests for new object types and events. `tileSlots.ts` converts between slots and tile indexes and finds the reference and settings of a tile in its group. `tileCollision.ts` holds the rules for solid tiles |
 | `editor:preview` | `GameOverlay` and the engine |
+
+**Tilesets** are split into three layers. Each one imports only from the ones above it:
+
+1. `model/tileset.ts` has the domain types, and `tileSlots.ts` and `tileCollision.ts` the rules. They use neither React nor requests. `model/types.ts` exports the types again.
+2. `editor:tilesets` has the requests. `tilesetApi.ts` adds its endpoints to `editorApi`, so there is one cache, and other endpoints such as `deleteProject` can invalidate tilesets. `editorApi.ts` must not import from here.
+3. `editor:assets`, `sprites`, `hooks` and `components` use the hooks. Code without React, such as `TilesetPersistence`, imports only types from `editor:tilesets` and gets the requests as parameters.
 
 ### Routes
 
@@ -213,7 +220,7 @@ Unknown paths redirect to `/`. The active project is not part of the URL, so rel
 | Session: token, user, status | `authSlice` | Token only, in `localStorage` |
 | Selection: project, map, group, tileset, tab, tile, cell, event, object | `editorSlice` | No |
 | Recent projects | `recentProjectsSlice` | Yes, in `localStorage` |
-| Server data | RTK Query: `authApi`, `editorApi` | No |
+| Server data | RTK Query: `authApi`, `editorApi` (with the endpoints of `tilesetApi`) | No |
 | Map being edited (`draftMap`) | `useMapAutosave`, used by `useEditorSession` | No |
 | Event changes that are not stored yet | `useEventSaves`, used by `useEditorSession` | No |
 | Open dialogs | `useEditorDialogs`, used by `EditorPage` | No |

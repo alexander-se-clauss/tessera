@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import type { TilesetRequest } from '../model/types'
+import type { TilesetRequest } from '../tilesets'
 import type { SpriteState } from '../sprites/types/sprite'
 import { HERO_ID } from './harness/fixtures'
 import { makePng, stubCanvas } from './harness/canvasStub'

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useAuthErrorMessage } from '../../../auth/hooks/useAuthErrorMessage'
-import { useStoreSourceImageMutation } from '../../api/editorApi'
+import { useStoreSourceImageMutation } from '../../tilesets'
 import type { SourceImage } from '../../model/types'
 
 type SourceImageOptions = {

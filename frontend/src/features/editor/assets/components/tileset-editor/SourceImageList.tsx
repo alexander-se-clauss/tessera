@@ -1,6 +1,6 @@
 import { Box, Button, ButtonBase, Typography } from '@mui/material'
 import { useState } from 'react'
-import { useListSourceImagesQuery } from '../../../api/editorApi'
+import { useListSourceImagesQuery } from '../../../tilesets'
 import type { SourceImage } from '../../../model/types'
 import { EmptySurface } from './EmptySurface'
 import { miniActionSx, previewPatternSx } from './tilesetEditorStyles'

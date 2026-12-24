@@ -2,14 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import { useLogout } from '../../auth/hooks/useLogout'
-import {
-  useListEventsQuery,
-  useListMapGroupsQuery,
-  useListMapsQuery,
-  useListObjectTypesQuery,
-  useListProjectsQuery,
-  useListTilesetsQuery,
-} from '../api/editorApi'
+import { useListEventsQuery, useListMapGroupsQuery, useListMapsQuery, useListObjectTypesQuery, useListProjectsQuery } from '../api/editorApi'
+import { useListTilesetsQuery } from '../tilesets'
 import {
   clearProjectSelection,
   selectActiveGroupId,

@@ -1,4 +1,4 @@
-import type { TilesetRequest } from '../../model/types'
+import type { TilesetRequest } from '../../tilesets'
 import { getSpriteFrameSourceRect, type SpriteFrame, type SpriteState } from '../types/sprite'
 import { makeInitialStates, type SpriteDraft } from '../utils/spriteDefinition'
 

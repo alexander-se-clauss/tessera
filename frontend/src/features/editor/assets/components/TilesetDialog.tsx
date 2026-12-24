@@ -2,7 +2,7 @@ import AddPhotoAlternateIcon from '@mui/icons-material/AddPhotoAlternateOutlined
 import CloseIcon from '@mui/icons-material/Close'
 import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { useGetTilesetQuery } from '../../api/editorApi'
+import { useGetTilesetQuery } from '../../tilesets'
 import { AppDialog } from '../../components/AppDialog'
 import type { Tileset } from '../../model/types'
 import type { SourceRegion } from './sourceRegionTiles'

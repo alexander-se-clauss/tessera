@@ -5,9 +5,9 @@ import { makeTileset } from '../../__tests__/harness/fixtures'
 import { TEST_TOKEN, TEST_USER } from '../../__tests__/harness/mockApi'
 import { createTestStore } from '../../__tests__/harness/renderEditor'
 import { editorApi } from '../../api/editorApi'
-import * as tilesets from '../../api/editorApi'
+import * as tilesets from '..'
 
-const { endpoints } = tilesets.editorApi
+const { endpoints } = tilesets.tilesetApi
 const PROJECT = 1
 const image = new File(['x'], 'sheet.png', { type: 'image/png' })
 const tile = { clientId: 'a', sourceX: 0, sourceY: 0, width: 16, height: 16 }
@@ -212,4 +212,8 @@ it('exports these hooks for tilesets', () => {
     'useUpdateTilesetMutation',
     'useUploadStateSpriteMutation',
   ])
+})
+
+it('uses the cache of the editor API', () => {
+  expect(tilesets.tilesetApi).toBe(editorApi)
 })

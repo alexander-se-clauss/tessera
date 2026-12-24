@@ -1,4 +1,5 @@
-import type { AssignMapToGroupRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, ProjectRequest, TileGroup, Tileset, TilesetRequest } from '../../model/types'
+import type { AssignMapToGroupRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, ProjectRequest, TileGroup, Tileset } from '../../model/types'
+import type { TilesetRequest } from '../../tilesets'
 import type { PixelSettings } from '../../model/tilePixels'
 import { makeComposedTileset, makeSourceImage, makeMap, makeTileset, type EditorData } from './fixtures'
 
