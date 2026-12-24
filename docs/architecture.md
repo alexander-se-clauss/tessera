@@ -97,7 +97,7 @@ user_account
 Solid lines are parents whose deletion also deletes the children in the database. Dotted arrows are other references.
 
 - **`game_map`**: Contains its tile layers and placed objects as JSON.
-- **`map_groups`**: Arranges maps on a grid (`grid_col`, `grid_row` on the map). At most one group per project is the overworld. The service enforces this rule. The only stored designation is `map_groups.is_overworld`. Project responses derive `overworldGroupId` from that flag. Project settings ignore the ID sent by older clients.
+- **`map_groups`**: Arranges maps on a grid (`grid_col`, `grid_row` on the map). At most one group per project is the overworld, and each cell holds at most one map. The service checks both rules, and unique indexes stop simultaneous requests. Both answer 409. The only stored designation is `map_groups.is_overworld`. Project responses derive `overworldGroupId` from that flag. Project settings ignore the ID sent by older clients.
 - **`map_event`**: Has its own table and endpoints, unlike placed objects.
 - **`object_type`**: Template for placed objects. Its ID is a UUID.
 - **`tileset`**: Represents both environment tilesets and character sprites, distinguished by `asset_type`.
