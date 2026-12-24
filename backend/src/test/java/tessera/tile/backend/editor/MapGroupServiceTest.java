@@ -40,7 +40,8 @@ class MapGroupServiceTest {
         when(access.requireOwnedMap(7L, "alex")).thenReturn(map);
         when(groups.findById(GROUP_ID)).thenReturn(Optional.of(group));
         when(maps.save(any(GameMapEntity.class))).thenAnswer(call -> call.getArgument(0));
-        when(groups.save(any(MapGroupEntity.class))).thenAnswer(call -> {
+        when(maps.saveAndFlush(any(GameMapEntity.class))).thenAnswer(call -> call.getArgument(0));
+        when(groups.saveAndFlush(any(MapGroupEntity.class))).thenAnswer(call -> {
             MapGroupEntity saved = call.getArgument(0);
             if (saved.getId() == null) setField(saved, "id", 20L);
             return saved;
@@ -107,7 +108,7 @@ class MapGroupServiceTest {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> service.createMapGroup(1L, "alex", new MapGroupRequest(" ", "world", false, null, null)))
                 .withMessage("Name is required.");
-        verify(groups, never()).save(any());
+        verify(groups, never()).saveAndFlush(any());
     }
 
     @Test
@@ -120,7 +121,7 @@ class MapGroupServiceTest {
         when(groups.existsByProjectIdAndIsOverworldTrue(1L)).thenReturn(true);
 
         assertConflict(() -> service.createMapGroup(1L, "alex", request(true)), OVERWORLD_CONFLICT);
-        verify(groups, never()).save(any());
+        verify(groups, never()).saveAndFlush(any());
         assertThat(service.createMapGroup(1L, "alex", request(false)).isOverworld()).isFalse();
     }
 
@@ -146,7 +147,7 @@ class MapGroupServiceTest {
     void updateRejectsASecondOverworldButKeepsTheCurrentOne() {
         when(groups.existsByProjectIdAndIsOverworldTrue(1L)).thenReturn(true);
         assertConflict(() -> service.updateMapGroup(GROUP_ID, "alex", request(true)), OVERWORLD_CONFLICT);
-        verify(groups, never()).save(any());
+        verify(groups, never()).saveAndFlush(any());
 
         group.setOverworld(true);
         assertThat(service.updateMapGroup(GROUP_ID, "alex", request(true)).isOverworld()).isTrue();
@@ -193,7 +194,7 @@ class MapGroupServiceTest {
         var result = service.assignMapToGroup(7L, "alex", assign(GROUP_ID, 0, 63));
         assertThat(result.mapGroupId()).isEqualTo(GROUP_ID);
         assertThat(List.of(result.gridCol(), result.gridRow())).containsExactly(0, 63);
-        verify(maps).save(map);
+        verify(maps).saveAndFlush(map);
     }
 
     @Test
@@ -202,7 +203,7 @@ class MapGroupServiceTest {
 
         assertConflict(() -> service.assignMapToGroup(7L, "alex", assign(GROUP_ID, 1, 2)),
                 "Another map already occupies position (1, 2) in this group.");
-        verify(maps, never()).save(any());
+        verify(maps, never()).saveAndFlush(any());
     }
 
     @Test
@@ -226,7 +227,7 @@ class MapGroupServiceTest {
 
         service.assignMapToGroup(7L, "alex", assign(GROUP_ID, null, null));
         assertPosition(map, GROUP_ID, null, null);
-        verify(maps).save(map);
+        verify(maps).saveAndFlush(map);
     }
 
     @Test
@@ -235,18 +236,18 @@ class MapGroupServiceTest {
 
         service.assignMapToGroup(7L, "alex", assign(null, 3, 4));
         assertPosition(map, null, null, null);
-        verify(maps).save(map);
+        verify(maps).saveAndFlush(map);
         verifyNoInteractions(groups);
     }
 
     // ── Neighbors ───────────────────────────────────────────────────────────
 
     @Test
-    void returnsTheFirstMapOfEachNeighborCell() {
+    void returnsTheMapOfEachNeighborCell() {
         var north = new GroupNeighborCell(1L, "North", 5, 4);
         var east = new GroupNeighborCell(3L, "East", 6, 5);
         when(maps.findNeighborCells(GROUP_ID, 5, 5, List.of(4, 6), List.of(4, 6)))
-                .thenReturn(List.of(east, north, new GroupNeighborCell(2L, "Older north", 5, 4)));
+                .thenReturn(List.of(east, north));
 
         assertThat(service.getGroupNeighbors(GROUP_ID, "alex", 5, 5))
                 .isEqualTo(new GroupNeighborsResponse(north, null, east, null));

@@ -7,9 +7,14 @@ import jakarta.persistence.EntityManagerFactory;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +28,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import tessera.tile.backend.editor.EditorDtos.AssignMapToGroupRequest;
 import tessera.tile.backend.editor.EditorDtos.GroupNeighborCell;
 import tessera.tile.backend.editor.EditorDtos.GroupNeighborsResponse;
+import tessera.tile.backend.editor.EditorDtos.MapGroupRequest;
 import tessera.tile.backend.editor.model.GameMapEntity;
 
 /** Runs the map group queries on PostgreSQL with the real migrations. Skipped when Docker is not available. */
@@ -94,15 +100,6 @@ class MapGroupPostgresTest {
     }
 
     @Test
-    void returnsTheMostRecentlyChangedMapOfASharedCell() {
-        map("Old", groupId, 1, 0, 30);
-        long newest = map("Newest", groupId, 1, 0, 10);
-        map("Older", groupId, 1, 0, 20);
-
-        assertThat(neighbors(0, 0).east()).isEqualTo(new GroupNeighborCell(newest, "Newest", 1, 0));
-    }
-
-    @Test
     void acceptsNegativeAndExtremePositions() {
         long west = map("West", groupId, -3, -1, 0);
 
@@ -159,6 +156,38 @@ class MapGroupPostgresTest {
         assertThat(mapsLoadedBy(() -> assign(id, 1, 2))).isEqualTo(1);
     }
 
+    // ── Simultaneous requests ───────────────────────────────────────────────
+
+    @RepeatedTest(5)
+    void onlyOneOfTwoSimultaneousRequestsCreatesAnOverworld() {
+        var request = new MapGroupRequest("World", "world", true, null, null);
+
+        assertThat(statusesOf(
+                () -> service.createMapGroup(projectId, "alex", request),
+                () -> service.createMapGroup(projectId, "alex", request))).containsExactlyInAnyOrder(200, 409);
+        assertThat(countOverworlds()).isEqualTo(1);
+    }
+
+    @RepeatedTest(5)
+    void onlyOneOfTwoSimultaneousRequestsMarksItsGroupAsOverworld() {
+        var request = new MapGroupRequest("World", "world", true, null, null);
+
+        assertThat(statusesOf(
+                () -> service.updateMapGroup(groupId, "alex", request),
+                () -> service.updateMapGroup(otherGroupId, "alex", request))).containsExactlyInAnyOrder(200, 409);
+        assertThat(countOverworlds()).isEqualTo(1);
+    }
+
+    @RepeatedTest(5)
+    void onlyOneOfTwoSimultaneousRequestsPlacesItsMapInACell() {
+        long town = map("Town", null, null, null, 0);
+        long cave = map("Cave", null, null, null, 0);
+
+        assertThat(statusesOf(() -> assign(town, 1, 2), () -> assign(cave, 1, 2))).containsExactlyInAnyOrder(200, 409);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM game_map WHERE grid_col = 1 AND grid_row = 2", Long.class))
+                .isEqualTo(1);
+    }
+
     // ── Delete ──────────────────────────────────────────────────────────────
 
     @Test
@@ -199,6 +228,32 @@ class MapGroupPostgresTest {
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────
+
+    /** Runs both actions at the same time. */
+    private List<Integer> statusesOf(Runnable first, Runnable second) {
+        var barrier = new CyclicBarrier(2);
+        return Stream.of(first, second)
+                .map(action -> CompletableFuture.supplyAsync(() -> status(barrier, action)))
+                .toList().stream()
+                .map(CompletableFuture::join)
+                .toList();
+    }
+
+    private static int status(CyclicBarrier barrier, Runnable action) {
+        try {
+            barrier.await(10, TimeUnit.SECONDS);
+            action.run();
+            return 200;
+        } catch (ResponseStatusException exception) {
+            return exception.getStatusCode().value();
+        } catch (Exception exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    private long countOverworlds() {
+        return jdbc.queryForObject("SELECT count(*) FROM map_groups WHERE is_overworld", Long.class);
+    }
 
     private GroupNeighborsResponse neighbors(int col, int row) {
         return service.getGroupNeighbors(groupId, "alex", col, row);
