@@ -13,10 +13,13 @@ export type SlideObstacles = {
   objectCollisionWithout: (objectId: string) => Pick<ObjectCollisionMap, 'isSolid'>
 }
 
+/** Size of the block in cells. Its position is the upper left cell. */
+export type BlockSpan = { x: number; y: number }
+
 export type BlockSlide = { toX: number; toY: number; duration: number }
 
 /** Where a pushed block slides to and for how many seconds, or null if it does not move. */
-export function planBlockSlide(block: MapObject, direction: Direction, obstacles: SlideObstacles): BlockSlide | null {
+export function planBlockSlide(block: MapObject, span: BlockSpan, direction: Direction, obstacles: SlideObstacles): BlockSlide | null {
   const pattern = block.properties.movement?.pattern
   if (pattern !== 'push_once' && pattern !== 'push_infinite') return null
   if (block.properties.pushDirections?.[direction] === false) return null
@@ -25,14 +28,22 @@ export function planBlockSlide(block: MapObject, direction: Direction, obstacles
   const objectCollision = obstacles.objectCollisionWithout(block.id)
   const isCellBlocked = (x: number, y: number) =>
     x < 0 || x >= map.width || y < 0 || y >= map.height || Boolean(collision.getHitbox(x, y)) || objectCollision.isSolid(x, y)
+  const isBlockedAt = (left: number, top: number) => {
+    for (let y = top; y < top + span.y; y += 1) {
+      for (let x = left; x < left + span.x; x += 1) {
+        if (isCellBlocked(x, y)) return true
+      }
+    }
+    return false
+  }
 
   const delta = directionDelta(direction)
   let toX = block.x + delta.x
   let toY = block.y + delta.y
-  if (isCellBlocked(toX, toY)) return null
+  if (isBlockedAt(toX, toY)) return null
 
   if (pattern === 'push_infinite') {
-    while (!isCellBlocked(toX + delta.x, toY + delta.y)) {
+    while (!isBlockedAt(toX + delta.x, toY + delta.y)) {
       toX += delta.x
       toY += delta.y
     }

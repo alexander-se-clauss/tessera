@@ -382,7 +382,10 @@ export class GameEngine {
   private tryPushBlock(blockedObj: MapObject, direction: Direction): boolean {
     if (this.activeSlide) return false
 
-    const slide = planBlockSlide(blockedObj, direction, {
+    const objectType = this.objectTypeMap.get(String(blockedObj.objectTypeId))
+    if (!objectType) return false
+
+    const slide = planBlockSlide(blockedObj, objectSpan(objectType), direction, {
       map: this.map,
       collision: this.collision,
       objectCollisionWithout: (objectId) => this.buildObjectCollisionMap(objectId ? new Set([objectId]) : undefined),
@@ -671,9 +674,8 @@ export class GameEngine {
   private objectOccupiesCell(object: MapObject, x: number, y: number): boolean {
     const objectType = this.objectTypeMap.get(String(object.objectTypeId))
     if (!objectType) return false
-    const spanX = objectType.config.visual.spanX ?? objectType.spanX ?? 1
-    const spanY = objectType.config.visual.spanY ?? objectType.spanY ?? 1
-    return x >= object.x && x < object.x + spanX && y >= object.y && y < object.y + spanY
+    const span = objectSpan(objectType)
+    return x >= object.x && x < object.x + span.x && y >= object.y && y < object.y + span.y
   }
 
   private playerOverlapsCollectibleHitbox(object: MapObject): boolean {
@@ -804,6 +806,13 @@ export class GameEngine {
       x: transition.playerStartX + (targetX - transition.playerStartX) * eased - this.player.collisionOffsetX,
       y: transition.playerStartY + (targetY - transition.playerStartY) * eased - this.player.collisionOffsetY,
     }
+  }
+}
+
+function objectSpan(objectType: ObjectType): { x: number; y: number } {
+  return {
+    x: objectType.config.visual.spanX ?? objectType.spanX ?? 1,
+    y: objectType.config.visual.spanY ?? objectType.spanY ?? 1,
   }
 }
 

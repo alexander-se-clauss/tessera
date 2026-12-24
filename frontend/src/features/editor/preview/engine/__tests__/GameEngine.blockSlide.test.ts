@@ -158,11 +158,11 @@ describe.each(['push_once', 'push_infinite'] as const)('rejections of %s', (patt
     }
   })
 
-  it('TESS-198: checks only the upper left cell of a wide block, which does not block itself', () => {
-    const beside = setup([block('a', 1, 1, pattern, {}, 'wide')], { walls: [[3, 1]] })
-    expect(beside.push('a', 'right')).toBe(true)
-    // The right half of the block is now in the wall.
-    expect(beside.slide()).toMatchObject({ to: [2, 1] })
+  it('checks all cells of a wide block, which does not block itself', () => {
+    const wide = [block('a', 1, 1, pattern, {}, 'wide')]
+    expect(setup(wide).push('a', 'right')).toBe(true)
+    expect(setup(wide, { walls: [[3, 1]] }).push('a', 'right')).toBe(false)
+    expect(setup([block('a', 4, 1, pattern, {}, 'wide')]).push('a', 'right')).toBe(false)
   })
 })
 
