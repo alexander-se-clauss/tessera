@@ -19,6 +19,7 @@ export type BlockSlide = { toX: number; toY: number; duration: number }
 export function planBlockSlide(block: MapObject, direction: Direction, obstacles: SlideObstacles): BlockSlide | null {
   const pattern = block.properties.movement?.pattern
   if (pattern !== 'push_once' && pattern !== 'push_infinite') return null
+  if (block.properties.pushDirections?.[direction] === false) return null
 
   const { map, collision } = obstacles
   const objectCollision = obstacles.objectCollisionWithout(block.id)
