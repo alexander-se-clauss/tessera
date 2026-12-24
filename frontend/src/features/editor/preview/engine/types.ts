@@ -27,8 +27,11 @@ export type TileImageMap = Map<TileImageKey, TileImageSource>
 export type TileHitboxKey = `${number}:${number}`
 export type TileHitboxMap = Map<TileHitboxKey, TileHitbox>
 
+/** What the engine needs to know about a tileset. Its images and hitboxes are prepared before. */
+export type AnimatedTileset = Pick<Tileset, 'id' | 'columns' | 'tileMap'>
+
 export type GameEngineAssets = {
-  tilesets: Tileset[]
+  tilesets: AnimatedTileset[]
   objectTypes: ObjectType[]
   tileImages: TileImageMap
   tileHitboxes: TileHitboxMap

@@ -1,4 +1,4 @@
-import { applyColorRemoval } from './colorRemoval'
+import { applyColorRemoval } from '../../model/colorRemoval'
 
 export function drawSpriteFrame(
   canvas: HTMLCanvasElement,

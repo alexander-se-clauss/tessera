@@ -1,34 +1,49 @@
 import type { MapObject } from '../../model/types'
+import { type Box, isPresent, type ObjectTypes, objectSpan, occupiesCell, type TileSize, typeOfObject } from './mapObjects'
+import type { PlayerEntity } from './PlayerEntity'
 
 /** The player stands on an object, or walked against a solid one and is still beside it. */
 export type Contact = 'on' | 'against'
 
-type Box = { x: number; y: number; width: number; height: number }
+/** The objects that the player touches, by ID. */
+export type Contacts = ReadonlyMap<string, Contact>
 
 type ContactInput = {
-  previous: ReadonlyMap<string, Contact>
-  /** Objects that can be touched. */
+  previous: Contacts
   objects: MapObject[]
+  objectTypes: ObjectTypes
+  tileSize: TileSize
+  player: Pick<PlayerEntity, 'tileX' | 'tileY' | 'collisionBox'>
   /** The object that stopped the player in this step. */
   blockedBy: MapObject | null
-  isPlayerOn: (object: MapObject) => boolean
-  isPlayerBeside: (object: MapObject) => boolean
 }
 
 /**
- * The objects that the player touches now. An object that was not in contact before counts as touched once.
+ * The objects that the player touches now, and those of them that were not in contact before. They count as touched once.
  * Walking along a solid object is no contact, but one that began by walking against it lasts until the player leaves.
  */
-export function currentContacts({ previous, objects, blockedBy, isPlayerOn, isPlayerBeside }: ContactInput): Map<string, Contact> {
+export function updateContacts({ previous, objects, objectTypes, tileSize, player, blockedBy }: ContactInput): { contacts: Contacts; touched: MapObject[] } {
   const contacts = new Map<string, Contact>()
-  for (const object of objects) {
-    if (isPlayerOn(object)) contacts.set(object.id, 'on')
-    else if (object === blockedBy || (previous.get(object.id) === 'against' && isPlayerBeside(object))) contacts.set(object.id, 'against')
+  const present = objects.filter((object) => isPresent(object, objectTypes))
+  for (const object of present) {
+    if (occupiesCell(object, objectTypes, player.tileX, player.tileY)) contacts.set(object.id, 'on')
+    else if (object === blockedBy || (previous.get(object.id) === 'against' && isBeside(player.collisionBox, object, objectTypes, tileSize))) {
+      contacts.set(object.id, 'against')
+    }
   }
-  return contacts
+  return { contacts, touched: present.filter(({ id }) => contacts.has(id) && !previous.has(id)) }
+}
+
+function isBeside(playerBox: Box, object: MapObject, objectTypes: ObjectTypes, { tileWidth, tileHeight }: TileSize): boolean {
+  const objectType = typeOfObject(object, objectTypes)
+  if (!objectType) return false
+  const span = objectSpan(objectType)
+  return areBoxesTouching(playerBox, {
+    x: object.x * tileWidth, y: object.y * tileHeight, width: span.x * tileWidth, height: span.y * tileHeight,
+  })
 }
 
 /** Whether two boxes overlap or have a gap of less than 1 px. The player stops up to 1 px before an obstacle. */
-export function areBoxesTouching(a: Box, b: Box): boolean {
+function areBoxesTouching(a: Box, b: Box): boolean {
   return a.x < b.x + b.width + 1 && b.x < a.x + a.width + 1 && a.y < b.y + b.height + 1 && b.y < a.y + a.height + 1
 }

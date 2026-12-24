@@ -1,8 +1,8 @@
 import { Box, Button, Typography } from '@mui/material'
 import { useEffect, useRef, useState } from 'react'
+import { applyColorRemoval } from '../../model/colorRemoval'
+import type { SpriteDefinition } from '../../model/sprite'
 import type { GameMap, MapEvent, ObjectType, PlayerConfig, Tileset } from '../../model/types'
-import type { SpriteDefinition } from '../../sprites/types/sprite'
-import { applyColorRemoval } from '../../sprites/utils/colorRemoval'
 import { useAppSelector } from '../../../../app/hooks'
 import { selectAuthToken } from '../../../auth/model/authSlice'
 import { dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
@@ -10,7 +10,8 @@ import { resolveObjectTypes } from '../../model/objectSolidity'
 import { drawFilteredTile } from '../../model/tilePixels'
 import { buildTileHitboxMap } from '../collisionMetadata'
 import { GameEngine } from '../engine/GameEngine'
-import { tileAssetKey, type TileImageMap } from '../engine/types'
+import type { TileImageMap } from '../engine/types'
+import { mapWithTileSize, tileImageSources } from '../runtimeTiles'
 
 interface GameOverlayProps {
   map: GameMap
@@ -84,27 +85,22 @@ export function GameOverlay(props: GameOverlayProps) {
       const tileImages: TileImageMap = new Map()
       await Promise.all(
         tilesets.flatMap((tileset) => {
-          if (tileset.tileMap && Object.keys(tileset.tileMap).length > 0) {
+          const { sheetTiles, singleTiles } = tileImageSources(tileset)
+          if (sheetTiles) {
             return [loadImage(tileset.imageUrl, tileset.name).then((image) => {
-              for (const key of Object.keys(tileset.tileMap ?? {})) {
-                const [col, row] = key.split(',').map(Number)
-                const tileIndex = row * tileset.columns + col
+              for (const { key, source, pixels } of sheetTiles) {
                 const canvas = document.createElement('canvas')
-                canvas.width = tileset.tileWidth
-                canvas.height = tileset.tileHeight
+                canvas.width = source.width
+                canvas.height = source.height
                 const ctx = canvas.getContext('2d')
-                const source = { x: col * tileset.tileWidth, y: row * tileset.tileHeight, width: tileset.tileWidth, height: tileset.tileHeight }
-                if (ctx) drawFilteredTile(ctx, image, source, tileset.tileMap?.[key])
-                const assetKey = tileAssetKey(tileset.id, tileIndex)
-                if (assetKey) tileImages.set(assetKey, canvas)
+                if (ctx) drawFilteredTile(ctx, image, source, pixels)
+                tileImages.set(key, canvas)
               }
             })]
           }
-          return tileset.tiles.map(async (tile) => {
-            const key = tileAssetKey(tileset.id, tile.index)
-            if (!key) return
+          return singleTiles.map(async ({ key, imageUrl }) => {
             // The game also works without a single tile, which is then not drawn.
-            const img = await loadImage(tile.imageUrl, tileset.name).catch(() => null)
+            const img = await loadImage(imageUrl, tileset.name).catch(() => null)
             if (img) tileImages.set(key, img)
           })
         }),
@@ -112,22 +108,11 @@ export function GameOverlay(props: GameOverlayProps) {
 
       if (cancelled || !canvasRef.current) return
 
-      // Use the tileset's tile dimensions for the engine — the extracted tile
-      // images are authoritative over whatever tileWidth/tileHeight the map
-      // was created with (they may differ if the map default was 16 but the
-      // tileset uses 32×32 tiles).
-      const primaryTileset = tilesets[0]
-      const engineMap = primaryTileset && (primaryTileset.tileWidth !== map.tileWidth || primaryTileset.tileHeight !== map.tileHeight)
-        ? { ...map, tileWidth: primaryTileset.tileWidth, tileHeight: primaryTileset.tileHeight }
-        : map
-
-      const tileHitboxMap = buildTileHitboxMap(tilesets)
-
       engine = new GameEngine(
         canvasRef.current,
-        engineMap,
+        mapWithTileSize(map, tilesets),
         events,
-        { tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: tileHitboxMap },
+        { tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: buildTileHitboxMap(tilesets) },
         { authToken, onMapChange: (nextMap) => setMapName(nextMap.name) },
         sprite,
         processedSprite,

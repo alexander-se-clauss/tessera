@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { loadImage } from './useLoadedImage'
-import { samplePixelColor } from '../utils/colorRemoval'
+import { samplePixelColor } from '../../model/colorRemoval'
 import type { Point } from '../utils/frameGeometry'
 
 export function useColorPicker(imageUrl: string, blockedColors: string[], onAdd: (color: string) => void) {

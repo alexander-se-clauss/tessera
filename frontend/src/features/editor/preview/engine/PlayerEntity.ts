@@ -1,6 +1,5 @@
+import { getSpriteFrameSourceRect, type SpriteDefinition, type SpriteFrame, type SpriteState } from '../../model/sprite'
 import type { MapObject, PlayerConfig } from '../../model/types'
-import type { SpriteDefinition, SpriteFrame, SpriteState } from '../../sprites/types/sprite'
-import { getSpriteFrameSourceRect } from '../../sprites/types/sprite'
 import type { CollisionMap } from './CollisionMap'
 import { directionDelta } from './directionDelta'
 import type { InputHandler } from './InputHandler'
@@ -83,6 +82,10 @@ export class PlayerEntity {
 
   get collisionHeight(): number {
     return this.collisionH
+  }
+
+  get collisionBox(): { x: number; y: number; width: number; height: number } {
+    return { x: this.collisionX, y: this.collisionY, width: this.collisionW, height: this.collisionH }
   }
 
   get collisionOffsetX(): number {

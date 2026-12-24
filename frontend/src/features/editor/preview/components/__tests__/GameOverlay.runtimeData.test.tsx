@@ -1,0 +1,158 @@
+import { act, type ComponentProps } from 'react'
+import { createRoot } from 'react-dom/client'
+import { Provider } from 'react-redux'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { pixelColor, stubCanvas } from '../../../__tests__/harness/canvasStub'
+import { makeComposedTileset, makeMap, makeObjectType, makeTileGroup, makeTileset } from '../../../__tests__/harness/fixtures'
+import { createTestStore } from '../../../__tests__/harness/renderEditor'
+import type { GameEngine } from '../../engine/GameEngine'
+import { GameOverlay } from '../GameOverlay'
+
+type Props = ComponentProps<typeof GameOverlay>
+type EngineArguments = ConstructorParameters<typeof GameEngine>
+
+const { engines } = vi.hoisted(() => ({ engines: [] as EngineArguments[] }))
+
+vi.mock('../../engine/GameEngine', () => ({
+  GameEngine: class {
+    constructor(...args: EngineArguments) { engines.push(args) }
+    start() {}
+    pause() {}
+    resume() {}
+    stop() {}
+  },
+}))
+
+const sprite: Props['sprite'] = {
+  id: '1', projectId: '1', name: 'Hero', imageUrl: '/assets/hero.png', blockedColors: [], baseFrameWidth: 16, baseFrameHeight: 16,
+  columns: 1, rows: 1, states: [], createdAt: '', updatedAt: '',
+}
+
+beforeEach(() => { engines.length = 0 })
+
+/** Opens the preview and returns what the engine gets. */
+async function openPreview(props: Partial<Props>, { hold, damaged }: { hold?: string; damaged?: string[] } = {}) {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const images = stubCanvas({ damaged, sizes: { '/assets/hero.png': { width: 20, height: 10 } } })
+  if (hold) images.hold(hold)
+  const requested: string[] = []
+  vi.stubGlobal('Image', class extends Image {
+    get src() { return super.src }
+    set src(path: string) {
+      requested.push(path)
+      super.src = path
+    }
+  })
+  const root = createRoot(document.createElement('div'))
+  const store = createTestStore()
+  const render = (changes: Partial<Props> = {}) => act(async () => root.render(
+    <Provider store={store}>
+      <GameOverlay
+        map={makeMap(1, 'Village')} events={[]} tilesets={[]} objectTypes={[]} sprite={sprite} spriteImageSrc="/assets/hero.png"
+        spawnPoint={{ x: 0, y: 0 }} playerConfig={{ spriteId: 1, moveSpeed: 3, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 } }}
+        paused={false} onClose={() => {}} {...props} {...changes}
+      />
+    </Provider>,
+  ))
+  onTestFinished(async () => {
+    await act(async () => root.unmount())
+    vi.unstubAllGlobals()
+  })
+  await render()
+  return {
+    images,
+    requested,
+    render,
+    release: (path: string) => act(async () => { images.release(path) }),
+    /** Each tile image by key: the section of a sheet, or the file of a single tile. */
+    tiles: () => Object.fromEntries([...engines[0][3].tileImages].map(([key, image]) => (
+      [key, image instanceof HTMLCanvasElement ? `${images.sectionsOn(image)} on ${image.width}x${image.height}` : new URL(image.src).pathname]
+    ))),
+  }
+}
+
+describe('tile images', () => {
+  it('are cut out of a composed sheet, with the columns of the tileset', async () => {
+    const sheet = makeComposedTileset(10, 'Terrain', ['2,1', '0,0'], [], { columns: 4, tileWidth: 8, tileHeight: 24 })
+    const { tiles, requested } = await openPreview({ tilesets: [sheet] })
+    expect(tiles()).toEqual({ '10:0': '/assets/10.png 0,0 8x24 on 8x24', '10:6': '/assets/10.png 16,24 8x24 on 8x24' })
+    expect(requested).toEqual(['/assets/hero.png', '/assets/10.png'])
+  })
+
+  it('come from the sheet when a composed tileset also has single tiles', async () => {
+    const both = { ...makeTileset(10, 'Both', 3), tileMap: { '1,0': {} } }
+    const { tiles } = await openPreview({ tilesets: [both] })
+    expect(tiles()).toEqual({ '10:1': '/assets/10.png 16,0 16x16 on 16x16' })
+  })
+
+  it.each([['without a tile map', undefined], ['with an empty tile map', {}]])('are single files for a tileset %s', async (_name, tileMap) => {
+    const old = { ...makeTileset(11, 'Old', 2), tileMap }
+    old.tiles[1] = { ...old.tiles[1], index: 7 }
+    const { tiles, requested } = await openPreview({ tilesets: [old] })
+    expect(tiles()).toEqual({ '11:0': '/assets/11-0.png', '11:7': '/assets/11-1.png' })
+    expect(requested).toEqual(['/assets/hero.png', '/assets/11-0.png', '/assets/11-1.png'])
+  })
+
+  it('have no rows on a sheet without columns', async () => {
+    const { tiles } = await openPreview({ tilesets: [makeComposedTileset(10, 'Terrain', ['1,2'], [], { columns: 0 })] })
+    expect(tiles()).toEqual({ '10:1': '/assets/10.png 16,32 16x16 on 16x16' })
+  })
+
+  it('lose their blocked colors and deleted pixels, each tile its own', async () => {
+    const tileMap = { '0,0': { deletedPixels: ['1,2'], blockedColors: [pixelColor(3, 4)] }, '1,0': {} }
+    const { images } = await openPreview({ tilesets: [makeComposedTileset(10, 'Terrain', [], [], { tileMap })] })
+    const { tileImages } = engines[0][3]
+    const transparent = (key: '10:0' | '10:1') => images.transparentOn(tileImages.get(key) as HTMLCanvasElement)
+    expect([transparent('10:0'), transparent('10:1')]).toEqual([['1,2', '3,4'], []])
+  })
+
+  it('are requested after the player sprite is loaded', async () => {
+    const { release, requested } = await openPreview({ tilesets: [makeTileset(11, 'Old', 1)] }, { hold: '/assets/hero.png' })
+    expect(requested).toEqual(['/assets/hero.png'])
+    await release('/assets/hero.png')
+    expect(requested).toEqual(['/assets/hero.png', '/assets/11-0.png'])
+    expect(engines).toHaveLength(1)
+  })
+})
+
+describe('the map', () => {
+  const large = makeTileset(10, 'Large', 0, { tileWidth: 32, tileHeight: 24 })
+  const normal = makeTileset(11, 'Normal', 0)
+
+  it.each([['the first tileset', [large, normal], [32, 24]], ['its own', [normal, large], [16, 16]], ['its own, without a tileset', [], [16, 16]]])('has the tile size of %s', async (_name, tilesets, expected) => {
+    const map = makeMap(1, 'Village')
+    await openPreview({ map, tilesets })
+    const [, engineMap] = engines[0]
+    expect(engineMap).toEqual({ ...map, tileWidth: expected[0], tileHeight: expected[1] })
+    expect(engineMap === map).toBe(expected[0] === 16)
+    expect(map.tileWidth).toBe(16)
+  })
+
+  it('stays the one from the start when the editor shows another one', async () => {
+    const map = makeMap(1, 'Village')
+    const { render } = await openPreview({ map })
+    await render({ map: makeMap(2, 'Forest'), tilesets: [large] })
+    expect(engines).toHaveLength(1)
+    expect(engines[0][1]).toBe(map)
+  })
+})
+
+it('hitboxes and solid objects come from the settings of the tilesets', async () => {
+  const walls = makeComposedTileset(20, 'Walls', ['0,0', '1,0'], [makeTileGroup('g', 'Wall', 'wall', 1, 1, ['1,0'])])
+  await openPreview({ tilesets: [walls], objectTypes: [makeObjectType('floor', 'Floor', 0), makeObjectType('wall', 'Wall', 1)] })
+  const { objectTypes, tileHitboxes, tilesets } = engines[0][3]
+  expect([...tileHitboxes]).toEqual([['20:1', { offsetX: 0, offsetY: 0, width: 16, height: 16 }]])
+  expect(objectTypes.map(({ config }) => config.defaultSolid)).toEqual([false, true])
+  expect(tilesets).toEqual([walls])
+})
+
+it.each([['without', [], []], ['with', [pixelColor(0, 0)], expect.arrayContaining(['0,0', '12,9'])]])('the player sprite is a copy of the image %s blocked colors', async (_name, blockedColors, transparent) => {
+  const { images } = await openPreview({ sprite: { ...sprite, blockedColors } })
+  const [, , , , , engineSprite, image, spawnPoint] = engines[0]
+  const canvas = image as HTMLCanvasElement
+  expect([canvas.width, canvas.height, images.sectionsOn(canvas).split(' ')[0]]).toEqual([20, 10, '/assets/hero.png'])
+  // The colors of neighboring pixels are within the tolerance.
+  expect(images.transparentOn(canvas)).toEqual(transparent)
+  expect(engineSprite).toMatchObject({ states: [], baseFrameWidth: 16, baseFrameHeight: 16 })
+  expect(spawnPoint).toEqual({ x: 0, y: 0 })
+})

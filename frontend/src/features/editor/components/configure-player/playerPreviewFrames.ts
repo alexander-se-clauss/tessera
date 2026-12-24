@@ -1,7 +1,5 @@
+import { getSpriteFrameSourceRect, tilesetToSpriteDefinition, type SpriteDefinition, type SpriteFrame } from '../../model/sprite'
 import type { Tileset } from '../../model/types'
-import type { SpriteDefinition, SpriteFrame } from '../../sprites/types/sprite'
-import { getSpriteFrameSourceRect } from '../../sprites/types/sprite'
-import { tilesetToSpriteDefinition } from '../../sprites/utils/spriteDefinition'
 import type { SpriteFrameSource, SpriteOption } from './types'
 
 const PREVIEW_SIZE = 144

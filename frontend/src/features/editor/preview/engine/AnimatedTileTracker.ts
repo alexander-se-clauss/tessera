@@ -1,9 +1,11 @@
-import type { Tileset } from '../../model/types'
+import { compareSlots, slotKey, slotOfTile, type SlotPosition } from '../../model/tileSlots'
+import type { ComposedTileMetadata } from '../../model/types'
+import type { AnimatedTileset } from './types'
 
 export interface AnimatedTileState {
   baseCol: number
   baseRow: number
-  frameSlots: Array<{ col: number; row: number }>
+  frameSlots: SlotPosition[]
   frameCount: number
   frameDuration: number
   currentFrame: number
@@ -14,34 +16,34 @@ export class AnimatedTileTracker {
   private readonly animatedTiles = new Map<string, AnimatedTileState>()
   private readonly columnsByTilesetId = new Map<number, number>()
 
-  constructor(tilesets: Tileset[]) {
+  constructor(tilesets: AnimatedTileset[]) {
     for (const tileset of tilesets) {
       this.columnsByTilesetId.set(tileset.id, Math.max(1, tileset.columns))
 
       const coveredFrameSlots = new Set<string>()
-      for (const [slot, metadata] of Object.entries(tileset.tileMap ?? {}).sort(([left], [right]) => compareTileSlots(left, right))) {
+      for (const [slot, metadata] of Object.entries(tileset.tileMap ?? {}).sort(([left], [right]) => compareSlots(left, right))) {
         if (coveredFrameSlots.has(slot)) continue
         if (!metadata.animated || !metadata.frameCount || metadata.frameCount <= 1) {
           continue
         }
 
-        const [colRaw, rowRaw] = slot.split(',')
-        const baseCol = Number(colRaw)
-        const baseRow = Number(rowRaw)
+        // Not `slotPosition`, which reads an invalid slot as 0,0.
+        const [baseCol, baseRow] = slot.split(',').map(Number)
         if (!Number.isFinite(baseCol) || !Number.isFinite(baseRow)) {
           continue
         }
 
-        this.animatedTiles.set(this.key(tileset.id, baseCol, baseRow), {
+        const frameSlots = animationFrameSlots({ col: baseCol, row: baseRow }, metadata, tileset.columns)
+        this.animatedTiles.set(`${tileset.id}:${slotKey(baseCol, baseRow)}`, {
           baseCol,
           baseRow,
-          frameSlots: animationFrameSlots(`${baseCol},${baseRow}`, metadata, tileset.columns),
+          frameSlots,
           frameCount: metadata.frameCount,
           frameDuration: metadata.frameDuration && metadata.frameDuration > 0 ? metadata.frameDuration : 120,
           currentFrame: 0,
           timer: 0,
         })
-        for (const frameSlot of animationFrameSlots(`${baseCol},${baseRow}`, metadata, tileset.columns).slice(1)) coveredFrameSlots.add(`${frameSlot.col},${frameSlot.row}`)
+        for (const { col, row } of frameSlots.slice(1)) coveredFrameSlots.add(slotKey(col, row))
       }
     }
   }
@@ -65,39 +67,21 @@ export class AnimatedTileTracker {
     const columns = this.columnsByTilesetId.get(tilesetId)
     if (!columns) return tileIndex
 
-    const baseCol = tileIndex % columns
-    const baseRow = Math.floor(tileIndex / columns)
-    const state = this.getState(tilesetId, `${baseCol},${baseRow}`)
+    const state = this.getState(tilesetId, slotOfTile(tileIndex, columns))
     if (!state) return tileIndex
 
     const slot = state.frameSlots[state.currentFrame] ?? state.frameSlots[0]
     return slot.row * columns + slot.col
   }
-
-  private key(tilesetId: number, col: number, row: number): string {
-    return `${tilesetId}:${col},${row}`
-  }
 }
 
-function animationFrameSlots(slot: string, metadata: NonNullable<Tileset['tileMap']>[string], columns: number): Array<{ col: number; row: number }> {
+/** The saved slots of the frames, else the tiles to the right in the same row. */
+function animationFrameSlots({ col, row }: SlotPosition, metadata: ComposedTileMetadata, columns: number): SlotPosition[] {
   if (metadata.frameSlots?.length) return metadata.frameSlots
-  const [colRaw, rowRaw] = slot.split(',')
-  const col = Number(colRaw) || 0
-  const row = Number(rowRaw) || 0
   const frameCount = Math.max(1, Number(metadata.frameCount ?? 1))
-  const slots: Array<{ col: number; row: number }> = []
+  const slots: SlotPosition[] = []
   for (let frame = 0; frame < frameCount && col + frame < Math.max(1, columns); frame += 1) {
     slots.push({ col: col + frame, row })
   }
   return slots
-}
-
-function compareTileSlots(left: string, right: string): number {
-  const [leftColRaw, leftRowRaw] = left.split(',')
-  const [rightColRaw, rightRowRaw] = right.split(',')
-  const leftCol = Number(leftColRaw) || 0
-  const leftRow = Number(leftRowRaw) || 0
-  const rightCol = Number(rightColRaw) || 0
-  const rightRow = Number(rightRowRaw) || 0
-  return leftRow - rightRow || leftCol - rightCol
 }

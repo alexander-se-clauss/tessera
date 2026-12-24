@@ -1,0 +1,95 @@
+import type { Tileset } from './types'
+
+export type SpriteStateTag =
+  | 'idle' | 'walk' | 'run' | 'jump' | 'fall'
+  | 'attack' | 'hurt' | 'die' | 'swim'
+  | 'climb' | 'push' | 'carry' | 'sit' | 'sleep' | 'custom'
+
+export interface SpriteFrame {
+  col: number
+  row: number
+  spanX: number
+  spanY: number
+  offsetX: number
+  offsetY: number
+  pixelX?: number
+  pixelY?: number
+  pixelW?: number
+  pixelH?: number
+  duration: number
+}
+
+export interface SpriteState {
+  id: string
+  name: string
+  tag: SpriteStateTag
+  frames: SpriteFrame[]
+}
+
+export interface SpriteDefinition {
+  id: string
+  projectId: string
+  name: string
+  imageUrl: string
+  blockedColors: string[]
+  baseFrameWidth: number
+  baseFrameHeight: number
+  columns: number
+  rows: number
+  states: SpriteState[]
+  createdAt: string
+  updatedAt: string
+}
+
+/** The area of a frame on the image of the sprite, in pixels. */
+export function getSpriteFrameSourceRect(
+  frame: SpriteFrame,
+  baseFrameWidth: number,
+  baseFrameHeight: number,
+) {
+  if (
+    frame.pixelX !== undefined &&
+    frame.pixelY !== undefined &&
+    frame.pixelW !== undefined &&
+    frame.pixelH !== undefined
+  ) {
+    return {
+      x: frame.pixelX + frame.offsetX,
+      y: frame.pixelY + frame.offsetY,
+      width: frame.pixelW,
+      height: frame.pixelH,
+    }
+  }
+
+  return {
+    x: frame.col * baseFrameWidth + frame.offsetX,
+    y: frame.row * baseFrameHeight + frame.offsetY,
+    width: frame.spanX * baseFrameWidth,
+    height: frame.spanY * baseFrameHeight,
+  }
+}
+
+/** Sprites are stored as tilesets with their states in `metadata`. Does not check the types of the metadata. */
+export function tilesetToSpriteDefinition(tileset: Tileset): SpriteDefinition {
+  const meta = tileset.metadata as {
+    states?: SpriteDefinition['states']
+    blockedColors?: string[]
+    baseFrameWidth?: number
+    baseFrameHeight?: number
+  }
+
+  return {
+    id: String(tileset.id),
+    projectId: String(tileset.projectId),
+    name: tileset.name,
+    imageUrl: tileset.imageUrl,
+    blockedColors: meta.blockedColors ?? [],
+    baseFrameWidth: meta.baseFrameWidth ?? tileset.tileWidth,
+    baseFrameHeight: meta.baseFrameHeight ?? tileset.tileHeight,
+    columns: tileset.columns,
+    rows: tileset.rows,
+    states: meta.states ?? [],
+    createdAt: tileset.createdAt,
+    updatedAt: tileset.updatedAt,
+  }
+}
