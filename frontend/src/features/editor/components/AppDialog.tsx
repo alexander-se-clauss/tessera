@@ -10,6 +10,8 @@ type AppDialogProps = {
   titleAdornment?: ReactNode
   /** Shown above the content when the last action failed. */
   error?: string | null
+  /** Shown next to the error, usually a button to try again. */
+  errorAction?: ReactNode
   actions?: ReactNode
   actionsJustify?: 'space-between' | 'flex-end' | 'flex-start'
   paperSx?: SxProps<Theme>
@@ -26,6 +28,7 @@ export function AppDialog({
   title,
   titleAdornment,
   error,
+  errorAction,
   actions,
   actionsJustify = 'space-between',
   paperSx,
@@ -71,7 +74,7 @@ export function AppDialog({
 
       {error ? (
         <Box sx={{ px: 3, pt: 1.5, flexShrink: 0 }}>
-          <Alert severity="error">{error}</Alert>
+          <Alert severity="error" action={errorAction}>{error}</Alert>
         </Box>
       ) : null}
 
