@@ -296,12 +296,17 @@ describe('pixels', () => {
     expect(api.requests<Upload>(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/4/0`).at(-1)!.sourceImage).toBe('blob:tiles.png 20,-2 16x16')
   })
 
-  it('TESS-238: moves the region of an existing tile only on the screen', async () => {
-    const { api, dialog, savedSettings } = await openTile()
-    await dialog.type('X', '16')
-    expect(dialog.preview()).toBe('1,0')
-    expect(savedSettings('ground', 1)).toEqual({})
-    expect(api.requests<Upload>(UPLOAD).map((upload) => upload.sourceImage)).toEqual(['/assets/40.png 0,0 16x16'])
+  it('has no offset for an existing tile, because its region cannot be moved', async () => {
+    const { dialog } = await openTile()
+    expect(['X', 'Y'].map(dialog.hasControl)).toEqual([false, false])
+    await dialog.clickSource([16, 0])
+    await dialog.click('Assign selected')
+    await dialog.selectTile([0, 1])
+    expect(['X', 'Y'].map(dialog.hasControl)).toEqual([true, true])
+    await dialog.close()
+    await dialog.openImport('Outdoor')
+    await dialog.selectTile([0, 1])
+    expect(['X', 'Y'].map(dialog.hasControl)).toEqual([false, false])
   })
 })
 
