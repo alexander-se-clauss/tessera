@@ -1,0 +1,56 @@
+import { useAppDispatch, useAppSelector } from '../../../app/hooks'
+import { selectSelectedEventTypeForPlacement, setSelectedCell, setSelectedEventId } from '../model/editorSlice'
+import { eventsInArea } from '../model/mapTools'
+import { newEventRequest } from '../model/placement'
+import type { EventRequest, MapEvent, SelectedArea, SelectedCell } from '../model/types'
+import { findEventAt } from '../model/utils'
+
+type UseEventPlacementParams = {
+  events: MapEvent[]
+  /** Saves the event. Returns its ID, or null if it could not be created. */
+  createEvent: (mapId: number, event: EventRequest) => Promise<number | null>
+  /** Saves the deletion. */
+  deleteEvent: (event: MapEvent) => void
+}
+
+/** Places, selects and deletes events. Leaves saving to its caller. */
+export function useEventPlacement({ events, createEvent, deleteEvent }: UseEventPlacementParams) {
+  const dispatch = useAppDispatch()
+  const chosenType = useAppSelector(selectSelectedEventTypeForPlacement)
+
+  const selectEvent = ({ x, y }: SelectedCell) => {
+    dispatch(setSelectedCell(null))
+    dispatch(setSelectedEventId(findEventAt(events, x, y)?.id ?? null))
+  }
+
+  /** Places an event of the chosen type. Selects the event in the cell if none is chosen. */
+  const brushEvent = (mapId: number, cell: SelectedCell) => {
+    if (!chosenType) {
+      selectEvent(cell)
+      return
+    }
+    dispatch(setSelectedCell(null))
+    void createEvent(mapId, newEventRequest(chosenType, cell)).then((createdId) => {
+      if (createdId !== null) dispatch(setSelectedEventId(createdId))
+    })
+  }
+
+  const removeEvent = (event: MapEvent) => {
+    deleteEvent(event)
+    dispatch(setSelectedEventId(null))
+  }
+
+  const eraseEventAt = ({ x, y }: SelectedCell) => {
+    dispatch(setSelectedCell(null))
+    const event = findEventAt(events, x, y)
+    if (event) deleteEvent(event)
+    dispatch(setSelectedEventId(null))
+  }
+
+  const eraseEventsInArea = (area: SelectedArea) => {
+    for (const event of eventsInArea(events, area)) deleteEvent(event)
+    dispatch(setSelectedEventId(null))
+  }
+
+  return { selectEvent, brushEvent, removeEvent, eraseEventAt, eraseEventsInArea }
+}

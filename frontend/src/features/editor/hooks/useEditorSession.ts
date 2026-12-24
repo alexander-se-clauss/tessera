@@ -1,0 +1,191 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAppDispatch, useAppSelector } from '../../../app/hooks'
+import { useLogout } from '../../auth/hooks/useLogout'
+import {
+  useListEventsQuery,
+  useListMapGroupsQuery,
+  useListMapsQuery,
+  useListObjectTypesQuery,
+  useListProjectsQuery,
+  useListTilesetsQuery,
+} from '../api/editorApi'
+import {
+  clearProjectSelection,
+  selectActiveGroupId,
+  selectActiveMapId,
+  selectActiveProjectId,
+  selectActiveTilesetId,
+  selectSelectedEventId,
+  setActiveGroupId,
+  setActiveMapId,
+} from '../model/editorSlice'
+import type { MapEvent, PlayerConfig } from '../model/types'
+import { useActiveTileset } from './useActiveTileset'
+import { useEventSaves } from './useEventSaves'
+import { useMapAutosave } from './useMapAutosave'
+
+const NO_EVENTS: MapEvent[] = []
+
+type UseEditorSessionParams = {
+  /** Called instead of leaving the editor while a map has a conflict. */
+  onConflict: () => void
+}
+
+/**
+ * Loads the active project with its open map, and keeps the active project, map and tileset valid.
+ * The only place that leaves the editor, because the changes of the map and its events must be saved before.
+ */
+export function useEditorSession({ onConflict }: UseEditorSessionParams) {
+  const dispatch = useAppDispatch()
+  const navigate = useNavigate()
+  const logout = useLogout()
+  const activeProjectId = useAppSelector(selectActiveProjectId)
+  const activeMapId = useAppSelector(selectActiveMapId)
+  const activeGroupId = useAppSelector(selectActiveGroupId)
+  const activeTilesetId = useAppSelector(selectActiveTilesetId)
+  const selectedEventId = useAppSelector(selectSelectedEventId)
+
+  /** Used until the project list is loaded again. */
+  const [savedPlayerConfig, setSavedPlayerConfig] = useState<PlayerConfig | null>(null)
+
+  const projectQuery = useListProjectsQuery()
+  const { data: projects = [], isFetching: isFetchingProjects } = projectQuery
+  const { data: maps = [], isFetching: isFetchingMaps } = useListMapsQuery(activeProjectId as number, { skip: !activeProjectId })
+  const { data: tilesets = [], isFetching: isFetchingTilesets } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
+  const {
+    data: mapGroups = [],
+    currentData: loadedMapGroups,
+    isError: hasMapGroupsError,
+    isFetching: isFetchingMapGroups,
+    refetch: retryLoadMapGroups,
+  } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
+  const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
+  const { draftMap, saveState, retrySaves, loadState, retryLoad, setDraftMap, flushDraft, finishSaves, resolveConflict, discardDraft, renameMap } = useMapAutosave(activeMapId)
+  // Unlike `data`, this contains a change that was just stored while the list is reloaded.
+  const { currentData: serverEvents = NO_EVENTS } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
+  const { events, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, discardEventsOfMap, retryEventSaves } = useEventSaves(serverEvents, selectedEventId)
+
+  const activeProject = projects.find((project) => project.id === activeProjectId) ?? null
+  // Every cell of the map gets this list, so it must stay the same while painting.
+  const environmentTilesets = useMemo(() => tilesets.filter((tileset) => tileset.assetType === 'environment'), [tilesets])
+  const hasEventChanges = eventSaveState.isSaving || eventSaveState.failedEventNames.length > 0
+
+  useEffect(() => {
+    setSavedPlayerConfig(null)
+  }, [activeProjectId, activeProject?.playerConfig])
+
+  useEffect(() => {
+    if (activeGroupId || isFetchingMaps) return
+    if (!activeProjectId || maps.length === 0) {
+      if (activeProjectId && maps.length === 0) dispatch(setActiveMapId(null))
+      return
+    }
+    if (!activeMapId || !maps.some((map) => map.id === activeMapId)) {
+      dispatch(setActiveMapId(maps[0].id))
+    }
+  }, [activeGroupId, activeMapId, activeProjectId, dispatch, isFetchingMaps, maps])
+
+  useActiveTileset(environmentTilesets, isFetchingTilesets, draftMap)
+
+  useEffect(() => {
+    if (activeProjectId && !isFetchingProjects && !activeProject) {
+      dispatch(clearProjectSelection())
+      navigate('/projects', { replace: true })
+    }
+  }, [activeProject, activeProjectId, dispatch, isFetchingProjects, navigate])
+
+  /** Without the editor, a conflict could not be resolved anymore and the changes would be lost. */
+  const canLeaveEditor = async () => {
+    const isFinished = await finishSaves()
+    if (!isFinished) onConflict()
+    return isFinished
+  }
+
+  const closeProject = async () => {
+    if (!(await canLeaveEditor())) return
+    dispatch(clearProjectSelection())
+    navigate('/projects')
+  }
+
+  const logOut = async () => {
+    // Saving needs the token.
+    if (!(await canLeaveEditor())) return
+    await finishEventSaves()
+    logout()
+  }
+
+  const openMap = (mapId: number) => {
+    dispatch(setActiveGroupId(null))
+    dispatch(setActiveMapId(mapId))
+  }
+
+  /** Closes the group if it is open already. */
+  const toggleGroup = (groupId: number) => {
+    if (activeGroupId === groupId) {
+      dispatch(setActiveGroupId(null))
+    } else {
+      dispatch(setActiveMapId(null))
+      dispatch(setActiveGroupId(groupId))
+    }
+  }
+
+  return {
+    // Project
+    projectQuery,
+    activeProjectId,
+    activeProject,
+    playerConfig: savedPlayerConfig ?? activeProject?.playerConfig ?? null,
+    setSavedPlayerConfig,
+    closeProject,
+    logOut,
+
+    // Maps and groups
+    maps,
+    mapGroups,
+    canCreateGroup: loadedMapGroups !== undefined,
+    mapGroupsFailed: hasMapGroupsError && !isFetchingMapGroups,
+    retryLoadMapGroups,
+    activeMapId,
+    activeGroupId,
+    activeGroup: mapGroups.find((group) => group.id === activeGroupId) ?? null,
+    openMap,
+    toggleGroup,
+
+    // Tilesets and object types
+    tilesets,
+    environmentTilesets,
+    sprites: tilesets.filter((tileset) => tileset.assetType === 'character'),
+    activeTilesetId,
+    activeTileset: environmentTilesets.find((tileset) => tileset.id === activeTilesetId) ?? null,
+    serverObjectTypes,
+
+    // Open map
+    draftMap,
+    mapLoadState: loadState,
+    retryLoadMap: retryLoad,
+    setDraftMap,
+    flushDraft,
+    renameMap,
+    /** Drops all changes of the open map, because it was deleted. */
+    discardOpenMap: () => {
+      if (draftMap) discardEventsOfMap(draftMap.id)
+      discardDraft()
+    },
+    events,
+    createEvent,
+    updateEvent,
+    deleteEvent,
+
+    // Saving
+    /** Null while there is nothing to report. */
+    saveState: draftMap || saveState.status !== 'saved' || hasEventChanges ? saveState : null,
+    eventSaveState,
+    retrySaves: () => {
+      retrySaves()
+      retryEventSaves()
+    },
+    conflictMap: saveState.status === 'conflict' ? saveState.map : null,
+    resolveConflict,
+  }
+}
