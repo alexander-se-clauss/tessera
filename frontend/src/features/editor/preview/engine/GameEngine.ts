@@ -115,6 +115,8 @@ export class GameEngine {
   start(): void {
     this.running = true
     this.paused = false
+    // The first frame can be a paused one, which does not move the camera.
+    this.updateCamera()
     this.lastTimestamp = performance.now()
     this.rafId = requestAnimationFrame((t) => this.loop(t))
   }

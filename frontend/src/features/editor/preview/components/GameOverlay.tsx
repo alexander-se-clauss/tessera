@@ -45,6 +45,7 @@ export function GameOverlay(props: GameOverlayProps) {
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<GameEngine | null>(null)
+  const pausedRef = useRef(paused)
   const authToken = useAppSelector(selectAuthToken)
   const [scale, setScale] = useState(computeScale)
   const [failure, setFailure] = useState<string | null>(null)
@@ -132,6 +133,8 @@ export function GameOverlay(props: GameOverlayProps) {
       )
       engineRef.current = engine
       engine.start()
+      // The preview can be paused while the images load.
+      if (pausedRef.current) engine.pause()
     }
 
     run().catch((error: unknown) => {
@@ -151,6 +154,7 @@ export function GameOverlay(props: GameOverlayProps) {
   }, [attempt])
 
   useEffect(() => {
+    pausedRef.current = paused
     const engine = engineRef.current
     if (!engine) return
     if (paused) {

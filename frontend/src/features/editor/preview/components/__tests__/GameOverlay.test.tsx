@@ -147,3 +147,24 @@ it.each([
   await release(SPRITE_URL)
   expect(engines).toHaveLength(0)
 })
+
+describe('pausing while the images load', () => {
+  it.each([
+    ['paused', [true], ['start', 'pause']],
+    ['paused and resumed', [true, false], ['start']],
+    ['paused, resumed and paused', [true, false, true], ['start', 'pause']],
+  ])('starts in the latest state: %s', async (_name, states, calls) => {
+    const { render, release } = await openPreview({ hold: SPRITE_URL })
+    for (const paused of states) await render(paused)
+    expect(engines).toHaveLength(0)
+    await release(SPRITE_URL)
+    expect(engines[0].calls).toEqual(calls)
+  })
+
+  it('still pauses and resumes a running game', async () => {
+    const { render } = await openPreview()
+    await render(true)
+    await render(false)
+    expect(engines[0].calls).toEqual(['start', 'pause', 'resume'])
+  })
+})
