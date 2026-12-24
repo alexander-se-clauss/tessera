@@ -343,6 +343,24 @@ describe('groups', () => {
     expect(dialog.hasControl('Type')).toBe(false)
   })
 
+  it('reports a group that could not be created and keeps the input', async () => {
+    const { api, dialog } = await setupTilesets()
+    const create = `POST /api/tilesets/${OUTDOOR_ID}/groups`
+    await dialog.openImport('Outdoor')
+    await dialog.click('New group')
+    await dialog.type('New group', 'Lake')
+    await dialog.type('W', '3')
+    api.when(create, { status: 500 })
+    await dialog.click('Create group')
+    expect(dialog.error()).toBe('Could not create the group. Check your connection and try again.')
+    expect([dialog.value('New group'), dialog.value('W')]).toEqual(['Lake', '3'])
+
+    api.when(create, {})
+    await dialog.pressKeyIn('New group', 'Enter')
+    expect(dialog.error()).toBeNull()
+    expect(dialog.value('Target group')).toBe('Lake')
+  })
+
   it('cancels creating a group', async () => {
     const { changes, dialog } = await openImport()
     await dialog.click('New group')

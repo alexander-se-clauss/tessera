@@ -70,6 +70,99 @@ describe('creating a tileset', () => {
   })
 })
 
+it('reports a tileset that could not be created and keeps the input', async () => {
+  const { api, editor } = await renderEditor()
+  await editor.openMenu('Assets', 'New Tileset…')
+  await editor.typeInto('Name', 'Chairs')
+  await editor.typeInto('Tile width', '32')
+  api.when(CREATE, { status: 500 })
+  await editor.clickButton('Create')
+  await editor.wait(1000)
+  expect(document.querySelector('[role="alert"]')?.textContent).toBe('Could not create the tileset. Check your connection and try again.')
+  expect(['Name', 'Tile width'].map(editor.fieldValue)).toEqual(['Chairs', '32'])
+
+  api.when(CREATE, {})
+  await editor.clickButton('Create')
+  await editor.wait(1000)
+  expect(api.requests(CREATE)).toHaveLength(2)
+  expect(document.querySelector('[role="alert"]')).toBeNull()
+})
+
+describe('changes of a tileset that could not be saved', () => {
+  const MESSAGE = 'Could not save the tileset. Check your connection and try again.'
+  const tileset = (api: Awaited<ReturnType<typeof openEdit>>['api']) => api.data.tilesets.find((candidate) => candidate.id === OUTDOOR_ID)!
+
+  it('keeps changed groups on the screen and saves them with "Try again"', async () => {
+    const { api, dialog } = await openEdit()
+    api.when(PUT_GROUPS, { status: 500 })
+    await dialog.type('Name', 'Grass')
+    expect(dialog.hasText(MESSAGE)).toBe(true)
+    expect(dialog.value('Name')).toBe('Grass')
+
+    api.when(PUT_GROUPS, {})
+    await dialog.clickText('Try again')
+    expect(dialog.error()).toBeNull()
+    expect(tileset(api).groups[0].name).toBe('Grass')
+  })
+
+  it('keeps a changed name, and saves it with "Try again"', async () => {
+    const { api, dialog } = await openEdit()
+    api.when(UPDATE, { status: 500 })
+    await dialog.type('Tileset name', 'Meadow')
+    await dialog.leave('Tileset name')
+    expect(dialog.hasText(MESSAGE)).toBe(true)
+    expect(dialog.value('Tileset name')).toBe('Meadow')
+
+    api.when(UPDATE, {})
+    await dialog.clickText('Try again')
+    expect(dialog.error()).toBeNull()
+    expect(tileset(api).name).toBe('Meadow')
+  })
+
+  it('saves a changed type with "Try again"', async () => {
+    const { api, dialog } = await openEdit()
+    api.when(UPDATE, { status: 409, body: { message: 'The tileset is in use.' } })
+    await dialog.choose('Type', 'Object')
+    expect(dialog.hasText('Could not save the tileset. The tileset is in use.')).toBe(true)
+
+    api.when(UPDATE, {})
+    await dialog.clickText('Try again')
+    expect(dialog.error()).toBeNull()
+    expect(dialog.value('Type')).toBe('Object')
+  })
+
+  it('does not lose the groups when another change is saved', async () => {
+    const { api, dialog } = await openEdit()
+    api.when(PUT_GROUPS, { status: 500 })
+    await dialog.type('Name', 'Grass')
+    await dialog.type('Tileset name', 'Meadow')
+    await dialog.leave('Tileset name')
+    expect(tileset(api).name).toBe('Meadow')
+    expect(dialog.value('Name')).toBe('Grass')
+    expect(dialog.hasText(MESSAGE)).toBe(true)
+  })
+
+  it('is saved together with the next change, which removes the message', async () => {
+    const { api, dialog, savedGroups } = await openEdit()
+    api.when(PUT_GROUPS, { status: 500 })
+    await dialog.type('Name', 'Grass')
+    api.when(PUT_GROUPS, {})
+    await dialog.type('Rows', '2')
+    expect(dialog.error()).toBeNull()
+    expect(savedGroups()[0]).toBe('Grass floor 2x2: 0,0>0,0 1,0>1,0')
+  })
+
+  it('has no message after opening the dialog again', async () => {
+    const { api, dialog } = await openEdit()
+    api.when(PUT_GROUPS, { status: 500 })
+    await dialog.type('Name', 'Grass')
+    await dialog.close()
+    await dialog.openEdit('Outdoor')
+    expect(dialog.error()).toBeNull()
+    expect(dialog.value('Name')).toBe('Ground')
+  })
+})
+
 describe('editing a tileset', () => {
   it('shows the groups and the layout of the selected group', async () => {
     const { dialog } = await openEdit()
