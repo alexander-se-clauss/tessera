@@ -293,29 +293,21 @@ public class TilesetService {
     @Transactional
     public TilesetResponse createTilesetGroup(Long tilesetId, String username, TilesetGroupRequest request) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        List<Map<String, Object>> groups = new ArrayList<>(tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups());
-        groups.add(groupFromRequest(UUID.randomUUID().toString(), request, groups.size(), List.of()));
-        tileset.setEditorGroups(groups);
+        tileset.setEditorGroups(TilesetGroups.create(tileset.getEditorGroups(), UUID.randomUUID().toString(), request));
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
 
     @Transactional
     public TilesetResponse updateTilesetGroup(Long tilesetId, String groupId, String username, TilesetGroupRequest request) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        List<Map<String, Object>> groups = new ArrayList<>(tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups());
-        changeGroups(tileset, groups.stream().map(group -> groupId.equals(String.valueOf(group.get("id")))
-                ? mergeGroupRequest(group, request)
-                : group).toList());
+        changeGroups(tileset, TilesetGroups.update(tileset.getEditorGroups(), groupId, request));
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
 
     @Transactional
     public TilesetResponse deleteTilesetGroup(Long tilesetId, String groupId, String username) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        List<Map<String, Object>> groups = new ArrayList<>(tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups());
-        changeGroups(tileset, groups.stream()
-                .filter(group -> !groupId.equals(String.valueOf(group.get("id"))))
-                .toList());
+        changeGroups(tileset, TilesetGroups.delete(tileset.getEditorGroups(), groupId));
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
 
@@ -327,10 +319,7 @@ public class TilesetService {
         AddedTileResponse added = response.addedTiles().isEmpty() ? null : response.addedTiles().get(0);
         if (added == null) return toTilesetResponse(tileset);
         String slot = added.col() + "," + added.row();
-        List<Map<String, Object>> groups = new ArrayList<>(tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups());
-        tileset.setEditorGroups(groups.stream().map(group -> groupId.equals(String.valueOf(group.get("id")))
-                ? addSlotToGroup(group, slot)
-                : group).toList());
+        tileset.setEditorGroups(TilesetGroups.addSlot(tileset.getEditorGroups(), groupId, slot));
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
 
@@ -411,10 +400,7 @@ public class TilesetService {
         targetTileset.setComposedHeight(Math.max(targetTileset.getComposedHeight(), targetImage.getHeight()));
         targetTileset.setRows(Math.max(1, targetImage.getHeight() / targetTileset.getTileHeight()));
         replaceImage(targetTileset, targetImage);
-        List<Map<String, Object>> targetGroups = new ArrayList<>(targetTileset.getEditorGroups() == null ? List.of() : targetTileset.getEditorGroups());
-        targetTileset.setEditorGroups(targetGroups.stream().map(group -> request.targetGroupId().equals(String.valueOf(group.get("id")))
-                ? addSlotToGroup(group, targetSlotKey)
-                : group).toList());
+        targetTileset.setEditorGroups(TilesetGroups.addSlot(targetTileset.getEditorGroups(), request.targetGroupId(), targetSlotKey));
 
         if (!Boolean.TRUE.equals(request.duplicate())) {
             List<String> freed = clearSlots(sourceImage, sourceTileset, sourceTileMap, sourceCol, sourceRow);
@@ -428,10 +414,7 @@ public class TilesetService {
     }
 
     private static Map<String, Object> requireGroup(TilesetEntity tileset, String groupId) {
-        List<Map<String, Object>> groups = tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups();
-        return groups.stream()
-                .filter(group -> groupId.equals(String.valueOf(group.get("id"))))
-                .findFirst()
+        return TilesetGroups.find(tileset.getEditorGroups(), groupId)
                 .orElseThrow(() -> new NotFoundException(
                         "The tile group no longer exists in tileset \"%s\".".formatted(tileset.getName())));
     }
@@ -441,19 +424,14 @@ public class TilesetService {
             throw new NotFoundException("The tile no longer exists in tileset \"%s\".".formatted(tileset.getName()));
         }
         Map<String, Object> group = requireGroup(tileset, groupId);
-        if (!(group.get("tiles") instanceof List<?> tiles) || !tiles.contains(slot)) {
+        if (!TilesetGroups.containsSlot(group, slot)) {
             throw new NotFoundException("The tile no longer belongs to the group \"%s\".".formatted(group.get("name")));
         }
     }
 
     /** The tile keeps its slot, so that its pixels and the map cells that use it stay valid. */
     private TilesetResponse moveBetweenGroups(TilesetEntity tileset, String sourceGroupId, String targetGroupId, String slot) {
-        List<Map<String, Object>> groups = tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups();
-        changeGroups(tileset, groups.stream().map(group -> {
-            String groupId = String.valueOf(group.get("id"));
-            if (targetGroupId.equals(groupId)) return addSlotToGroup(group, slot);
-            return sourceGroupId.equals(groupId) ? removeSlotFromGroup(group, slot) : group;
-        }).toList());
+        changeGroups(tileset, TilesetGroups.moveSlot(tileset.getEditorGroups(), sourceGroupId, targetGroupId, slot));
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
 
@@ -530,95 +508,14 @@ public class TilesetService {
         }
     }
 
-    private Map<String, Object> groupFromRequest(String id, TilesetGroupRequest request, int orderIndex, List<String> tiles) {
-        Map<String, Object> metadata = new LinkedHashMap<>(request.metadata() == null ? Map.of() : request.metadata());
-        metadata.put("width", request.width() == null ? 1 : Math.max(1, request.width()));
-        metadata.put("height", request.height() == null ? 1 : Math.max(1, request.height()));
-        metadata.put("tileType", request.type() == null || request.type().isBlank() ? "floor" : request.type());
-        Map<String, Object> group = new LinkedHashMap<>();
-        group.put("id", id);
-        group.put("name", request.name() == null || request.name().isBlank() ? "Group" : request.name().trim());
-        group.put("type", request.type() == null || request.type().isBlank() ? "floor" : request.type());
-        group.put("orderIndex", request.orderIndex() == null ? orderIndex : request.orderIndex());
-        group.put("metadata", metadata);
-        group.put("tiles", tiles);
-        return group;
-    }
-
-    private Map<String, Object> mergeGroupRequest(Map<String, Object> group, TilesetGroupRequest request) {
-        Map<String, Object> next = new LinkedHashMap<>(group);
-        if (request.name() != null && !request.name().isBlank()) next.put("name", request.name().trim());
-        if (request.type() != null && !request.type().isBlank()) next.put("type", request.type());
-        if (request.orderIndex() != null) next.put("orderIndex", request.orderIndex());
-        Map<String, Object> metadata = new LinkedHashMap<>((Map<String, Object>) next.getOrDefault("metadata", Map.of()));
-        if (request.metadata() != null) metadata.putAll(request.metadata());
-        if (request.width() != null) metadata.put("width", Math.max(1, request.width()));
-        if (request.height() != null) metadata.put("height", Math.max(1, request.height()));
-        if (request.type() != null && !request.type().isBlank()) metadata.put("tileType", request.type());
-        next.put("metadata", metadata);
-        return next;
-    }
-
-    private Map<String, Object> addSlotToGroup(Map<String, Object> group, String slot) {
-        Map<String, Object> next = new LinkedHashMap<>(group);
-        List<String> tiles = new ArrayList<>(((List<?>) next.getOrDefault("tiles", List.of())).stream().map(String::valueOf).toList());
-        // Appending a slot does not create an editor layout reference. Keep the
-        // original pairing until the editor saves a complete layout again.
-        if (group.get("tileRefs") instanceof List<?> refs && refs.size() == tiles.size()) {
-            next.putIfAbsent("tileRefSlots", List.copyOf(tiles));
-        }
-        if (!tiles.contains(slot)) tiles.add(slot);
-        next.put("tiles", tiles);
-        return next;
-    }
-
     private void changeGroups(TilesetEntity tileset, List<Map<String, Object>> groups) {
         objectTypeUsage.requireNoRemovedTileStateInUse(tileset, groups);
         tileset.setEditorGroups(groups);
     }
 
-    // A deleted sheet slot can be reused before the next editor save. Retire
-    // its reference and settings in every group that pointed at those pixels.
-    private void removeGroupSlot(TilesetEntity sheet, String slot) {
-        if (sheet.getEditorGroups() == null) return;
-        changeGroups(sheet, sheet.getEditorGroups().stream()
-                .map(group -> removeSlotFromGroup(group, slot))
-                .toList());
-    }
-
-    private Map<String, Object> removeSlotFromGroup(Map<String, Object> group, String slot) {
-        if (!(group.get("tiles") instanceof List<?> slots) || !slots.contains(slot)) return group;
-        List<?> refSlots = group.get("tileRefSlots") instanceof List<?> saved ? saved : slots;
-        int index = refSlots.indexOf(slot);
-        Map<String, Object> next = new LinkedHashMap<>(group);
-        next.put("tiles", slots.stream().filter(value -> !slot.equals(value)).toList());
-        if (index < 0) return next;
-        if (group.containsKey("tileRefSlots")) {
-            next.put("tileRefSlots", refSlots.stream().filter(value -> !slot.equals(value)).toList());
-        }
-        String removedId = null;
-        if (group.get("tileRefs") instanceof List<?> refs && refs.size() == refSlots.size()) {
-            var remaining = new ArrayList<>(refs);
-            if (remaining.remove(index) instanceof Map<?, ?> ref) removedId = String.valueOf(ref.get("tileId"));
-            next.put("tileRefs", remaining);
-        }
-        if (group.get("metadata") instanceof Map<?, ?> metadata
-                && metadata.get("tileOverrides") instanceof Map<?, ?> overrides && !overrides.isEmpty()) {
-            Map<Object, Object> updated = new LinkedHashMap<>(metadata);
-            var active = new LinkedHashMap<>(overrides);
-            if (removedId != null) {
-                active.remove(removedId);
-            } else {
-                Map<Object, Object> unresolved = new LinkedHashMap<>();
-                if (metadata.get("unresolvedTileOverrides") instanceof Map<?, ?> prior) unresolved.putAll(prior);
-                unresolved.putAll(active);
-                updated.put("unresolvedTileOverrides", unresolved);
-                active.clear();
-            }
-            updated.put("tileOverrides", active);
-            next.put("metadata", updated);
-        }
-        return next;
+    private void removeGroupSlot(TilesetEntity tileset, String slot) {
+        if (tileset.getEditorGroups() == null) return;
+        changeGroups(tileset, TilesetGroups.removeSlot(tileset.getEditorGroups(), slot));
     }
 
     private TilesetResponse toTilesetResponse(TilesetEntity tileset) {
