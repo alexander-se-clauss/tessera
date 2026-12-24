@@ -326,7 +326,7 @@ Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `E
 
 | Class | Responsibility |
 |---|---|
-| `GameEngine` | Loop and order of the steps in a tick, owner of the current map and its objects, sends triggers to the current map, map changes |
+| `GameEngine` | Loop and order of the steps in a tick, owner of the current map and its objects, sends triggers to the current map, loads the next map and changes to it |
 | `interactions` | What the action key does with the object or event in front of the player |
 | `ObjectTriggers`, `StateRuns` | How objects react to triggers and to being touched, used or pushed: state changes, resets and the triggers that they send |
 | `hazards`, `collectibles` | Which hazard hurts the player or which object is collected in a tick, and the effect on health and inventory |
@@ -342,7 +342,8 @@ Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `E
 | `planBlockSlide` | Decides where a pushed block slides to and how long it takes |
 | `TileRenderer`, `AnimatedTileTracker` | Draw tile layers and select animation frames |
 | `HudRenderer`, `MenuRenderer` | HUD and pause menu |
-| `screenTransition` | Position of the new map and timing of the slide between two maps |
+| `mapCrossing` | When the player leaves the map, and where and whether the next map can be entered |
+| `screenTransition` | Start, progress, camera and player position of the slide between two maps |
 
 ### Changing maps
 

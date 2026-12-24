@@ -12,6 +12,7 @@ import { hazardDamage, hurtPlayer } from './hazards'
 import { HudRenderer } from './HudRenderer'
 import { InputHandler } from './InputHandler'
 import { interact } from './interactions'
+import { canEnter, crossingDirection, entryPosition } from './mapCrossing'
 import { isPresent, objectSpan } from './mapObjects'
 import { MenuRenderer } from './MenuRenderer'
 import { ObjectCollisionMap } from './ObjectCollisionMap'
@@ -19,7 +20,7 @@ import { ObjectTriggers } from './objectTriggers'
 import { type Direction, PlayerEntity } from './PlayerEntity'
 import { inventoryScopeId, tryUseInventoryItem } from './inventory'
 import { PlayerState } from './PlayerState'
-import { easeInOut, newMapOrigin } from './screenTransition'
+import { advanceTransition, easeInOut, startTransition, transitionCamera, transitionPlayerPosition } from './screenTransition'
 import type { TriggerChain } from './stateRuns'
 import { type CameraView, TileRenderer } from './TileRenderer'
 import { type Contacts, updateContacts } from './touchContacts'
@@ -35,7 +36,6 @@ const VIEWPORT_W = 160
 const VIEWPORT_H = 144
 const HUD_H = 16
 const GAME_VIEWPORT_H = VIEWPORT_H - HUD_H
-const TRANSITION_DURATION_MS = 320
 
 interface ActiveSlide {
   object: MapObject
@@ -204,7 +204,7 @@ export class GameEngine {
         blockedBy.push(object)
         return this.tryPushBlock(object, direction)
       })
-      const crossing = this.detectCrossing()
+      const crossing = crossingDirection(this.input, this.player.collisionBox, this.map)
       if (crossing) {
         this.handleCrossing(crossing)
       }
@@ -231,11 +231,10 @@ export class GameEngine {
     const transition = this.activeTransition
     if (!transition) return
 
-    transition.elapsed += dt * 1000
-    transition.progress = Math.min(1, transition.elapsed / transition.duration)
+    const isComplete = advanceTransition(transition, dt)
     this.player.updateAnimation(dt, true)
 
-    if (transition.progress < 1) return
+    if (!isComplete) return
 
     this.triggers.finish()
     this.triggers.reset(this.map.objects ?? [], 'on_room_exit')
@@ -289,22 +288,22 @@ export class GameEngine {
     this.ctx.restore()
   }
 
-  /** Draws both maps like in normal play. The camera moves from its last view of the old map to its first view of the new one. */
+  /** Draws both maps like in normal play. */
   private renderTransition(transition: ScreenTransition): void {
-    const { origin, cameraFrom, cameraTo } = transition
-    const eased = easeInOut(transition.progress)
-    const cameraX = cameraFrom.x + (cameraTo.x - cameraFrom.x) * eased
-    const cameraY = cameraFrom.y + (cameraTo.y - cameraFrom.y) * eased
+    const { origin } = transition
+    const camera = transitionCamera(transition)
     const view = (x: number, y: number): CameraView => ({ x, y, viewportW: this.camera.viewportW, viewportH: this.camera.viewportH })
-    const fromView = view(cameraX, cameraY)
-    const toView = view(cameraX - origin.x, cameraY - origin.y)
+    const fromView = view(camera.x, camera.y)
+    const toView = view(camera.x - origin.x, camera.y - origin.y)
 
     this.ctx.save()
     this.ctx.translate(0, HUD_H)
     this.renderBelowPlayer(transition.fromMap, fromView)
     this.renderBelowPlayer(transition.toMap, toView)
-    const player = this.transitionPlayerPosition(transition)
-    this.player.drawAt(this.ctx, this.spriteImage, Math.round(player.x - cameraX), Math.round(player.y - cameraY))
+    const box = transitionPlayerPosition(transition)
+    const playerX = box.x - this.player.collisionOffsetX
+    const playerY = box.y - this.player.collisionOffsetY
+    this.player.drawAt(this.ctx, this.spriteImage, Math.round(playerX - camera.x), Math.round(playerY - camera.y))
     this.renderAbovePlayer(transition.fromMap, fromView)
     this.renderAbovePlayer(transition.toMap, toView)
     this.ctx.restore()
@@ -517,35 +516,6 @@ export class GameEngine {
     this.triggers.reset(this.mapLoader.loadedMaps().flatMap((map) => map.objects ?? []), 'on_respawn')
   }
 
-  private detectCrossing(): ScreenTransitionDirection | null {
-    const requestedDirection = this.requestedTransitionDirection()
-    if (!requestedDirection) return null
-
-    const mapPixelW = this.map.width * this.map.tileWidth
-    const mapPixelH = this.map.height * this.map.tileHeight
-    const crossEast = this.player.collisionX + this.player.collisionWidth >= mapPixelW
-    const crossWest = this.player.collisionX <= 0
-    const crossSouth = this.player.collisionY + this.player.collisionHeight >= mapPixelH
-    const crossNorth = this.player.collisionY <= 0
-
-    if (requestedDirection === 'east' && crossEast) return 'east'
-    if (requestedDirection === 'west' && crossWest) return 'west'
-    if (requestedDirection === 'south' && crossSouth) return 'south'
-    if (requestedDirection === 'north' && crossNorth) return 'north'
-    return null
-  }
-
-  private requestedTransitionDirection(): ScreenTransitionDirection | null {
-    const left = this.input.isDown('a')
-    const right = this.input.isDown('d')
-    const up = this.input.isDown('w')
-    const down = this.input.isDown('s')
-
-    if (left || right) return right ? 'east' : 'west'
-    if (up || down) return down ? 'south' : 'north'
-    return null
-  }
-
   private async handleCrossing(direction: ScreenTransitionDirection): Promise<void> {
     if (this.pendingTransition || this.activeTransition) return
     this.pendingTransition = true
@@ -567,79 +537,15 @@ export class GameEngine {
         return
       }
 
-      const entry = this.computeEntryPosition(direction, neighborMap)
-      if (!this.canEnter(neighborMap, entry)) {
+      const entry = entryPosition(direction, this.player.collisionBox, neighborMap)
+      if (!canEnter(this.player, entry, neighborMap, this.tileHitboxes, this.objectTypeMap)) {
         this.pendingTransition = false
         return
       }
 
-      this.beginTransition(direction, neighborMap, entry)
+      this.activeTransition = startTransition({ direction, fromMap: this.map, toMap: neighborMap, entry, player: this.player, camera: this.camera })
     } catch {
       this.pendingTransition = false
-    }
-  }
-
-  /** Whether the player fits on the map at the position, without touching a solid tile or object. */
-  private canEnter(map: LoadedMap, { x, y }: { x: number; y: number }): boolean {
-    if (x < 0 || x + this.player.collisionWidth > map.width * map.tileWidth) return false
-    if (y < 0 || y + this.player.collisionHeight > map.height * map.tileHeight) return false
-    const collision = new CollisionMap(map, this.tileHitboxes)
-    const objectCollision = new ObjectCollisionMap(map.objects ?? [], this.objectTypeMap)
-    return !this.player.isBlockedAt(x, y, collision, objectCollision)
-  }
-
-  private beginTransition(direction: ScreenTransitionDirection, toMap: LoadedMap, entry: { x: number; y: number }): void {
-    const fromMap = this.map
-    const { viewportW, viewportH } = this.camera
-    const origin = newMapOrigin(direction, fromMap, toMap, { w: viewportW, h: viewportH })
-    const entryCamera = new Camera(viewportW, viewportH)
-    entryCamera.follow(
-      this.player.centerX - this.player.collisionX + entry.x,
-      this.player.centerY - this.player.collisionY + entry.y,
-      toMap.width * toMap.tileWidth,
-      toMap.height * toMap.tileHeight,
-    )
-    this.activeTransition = {
-      direction,
-      fromMap,
-      toMap,
-      origin,
-      cameraFrom: { x: this.camera.x, y: this.camera.y },
-      cameraTo: { x: origin.x + entryCamera.x, y: origin.y + entryCamera.y },
-      playerEntryX: entry.x,
-      playerEntryY: entry.y,
-      playerStartX: this.player.collisionX,
-      playerStartY: this.player.collisionY,
-      progress: 0,
-      duration: TRANSITION_DURATION_MS,
-      elapsed: 0,
-    }
-  }
-
-  private computeEntryPosition(direction: ScreenTransitionDirection, toMap: LoadedMap): { x: number; y: number } {
-    const mapPixelW = toMap.width * toMap.tileWidth
-    const mapPixelH = toMap.height * toMap.tileHeight
-
-    switch (direction) {
-      case 'east':
-        return { x: 0, y: this.player.collisionY }
-      case 'west':
-        return { x: mapPixelW - this.player.collisionWidth, y: this.player.collisionY }
-      case 'south':
-        return { x: this.player.collisionX, y: 0 }
-      case 'north':
-        return { x: this.player.collisionX, y: mapPixelH - this.player.collisionHeight }
-    }
-  }
-
-  private transitionPlayerPosition(transition: ScreenTransition): { x: number; y: number } {
-    const eased = easeInOut(transition.progress)
-    const targetX = transition.playerEntryX + transition.origin.x
-    const targetY = transition.playerEntryY + transition.origin.y
-
-    return {
-      x: transition.playerStartX + (targetX - transition.playerStartX) * eased - this.player.collisionOffsetX,
-      y: transition.playerStartY + (targetY - transition.playerStartY) * eased - this.player.collisionOffsetY,
     }
   }
 }
