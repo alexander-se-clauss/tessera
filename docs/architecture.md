@@ -89,6 +89,7 @@ user_account
     ├── tileset ·············▶ asset_import (optional)
     │   ├── object_type        (also belongs to project)
     │   └── tileset_tile ····▶ extracted_tile
+    ├── source_image
     └── asset_import
         ├── extracted_tile
         └── tile_group
@@ -148,6 +149,7 @@ Files are stored below `asset.storage.base-path`, by default `backend/data/asset
 | Path below the base path | Content |
 |---|---|
 | `projects/{projectId}/tilesets/` | Composed tileset images |
+| `projects/{projectId}/sources/` | Original images that tiles are cut from, named by their SHA-256 |
 | `imports/{uuid}/` | Source image and extracted tiles of an asset import |
 
 Images are private to the owner of the project. `SecurityConfig` asks `AssetAccessService` for every request below `/assets`. Signed-out users get 401, and other accounts 403. Files at other locations are not served.
@@ -158,11 +160,13 @@ Browsers do not cache them because of Spring Security's default `no-store` heade
 
 ### Three ways to store images
 
-- **Composed tilesets** are what the UI creates today. The backend copies selected regions of an uploaded PNG into one image that is 256 px wide and grows in height (`TilesetImageStorage`, `TilesetService.addTiles`). `tile_map` describes each used slot by its `"col,row"` key, including animation frames. `editor_groups` assigns slots to groups with collision settings. The tile index is `row * columns + col`. An edit starts from the stored image. If that cannot be read, the edit fails with 409 and changes nothing.
+- **Composed tilesets** are what the UI creates today. The backend copies selected regions of a stored source image into one image that is 256 px wide and grows in height (`TilesetImageStorage`, `TilesetService.addTiles`). `tile_map` describes each used slot by its `"col,row"` key, including animation frames. `editor_groups` assigns slots to groups with collision settings. The tile index is `row * columns + col`. An edit starts from the stored image. If that cannot be read, the edit fails with 409 and changes nothing.
 - **Character sprites** are not stored as files. `ImportSpriteDialog` sends the PNG as a data URL, which is saved in `tileset.image_url`. Animation states are in `tileset.metadata`.
 - **Asset imports** split a PNG into unique 16×16 tiles, each stored as a file (`AssetImportService`). If an import fails, its files are deleted after the rollback. The API and the read paths still exist, but no UI component calls this import anymore.
 
 `EditorMapper` returns `editor_groups` as the tileset's groups. If they are empty, it falls back to the `tile_group` rows of the asset import.
+
+The original images are kept in `source_image` (`SourceImageService`). A project stores the same file only once, whatever its name is, and keeps it until the project is deleted. The import dialog stores an image as soon as it is chosen. Each slot remembers its region: `"source": {"imageId", "x", "y", "width", "height"}`. Every animation frame and state sprite has its own slot and its own region. The region stays with a tile that is moved or duplicated to another tileset. Changing X or Y in the dialogs cuts the tile again into the same slot (`TilesetService.restitchTile`), so maps show the corrected tile. Tiles that were imported before TESS-257 have no source. Their pixels are uploaded by the browser when their animation changes (`createAnimationBlob`), and they have no X and Y.
 
 Blocked colors and deleted pixels are only settings (`blockedColors` and `deletedPixels` of a slot in `tile_map`). The image keeps the original pixels, and everything that draws a tile applies the settings (`editor:model/tilePixels.ts`), so pixels can be restored. The import dialog edits them in the tile overrides of a group, and `TilePixelSettings` copies them to the slot when the groups are saved. They stay with a tile that moves to another tileset. Tiles that were edited before TESS-237 have lost these pixels in the image.
 
@@ -356,7 +360,7 @@ An action can fire a trigger ID. Objects send theirs from the `emitter` when the
 |---|---|---|
 | Data | JSON references can point to deleted entities | |
 | Assets | Imported files, and files written before a rollback, are never deleted | |
-| Assets | The reset script leaves composed tileset images behind | |
+| Assets | The reset script leaves composed tileset images and source images behind | |
 | Map editing | Foreground cells cannot be painted | |
 | Preview | Several editor settings have no effect | |
 

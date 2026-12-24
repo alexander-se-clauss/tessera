@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import type { TileType } from '../../model/types'
+import { useStoreSourceImageMutation } from '../../api/editorApi'
+import type { SourceImage, TileType } from '../../model/types'
+import { useAuthErrorMessage } from '../../../auth/hooks/useAuthErrorMessage'
 import { createGroupDraft } from './groupEdits'
 import type { TilesetImportDialogProps } from './types'
 import { useAssignRegions } from './useAssignRegions'
@@ -14,16 +16,18 @@ export function useTilesetImport({
   initialTilesetId = null,
 }: TilesetImportDialogProps) {
 
-  const [file, setFile] = useState<File | null>(null)
-  const [imageUrl, setImageUrl] = useState('')
-  const [imageSize, setImageSize] = useState({ width: 0, height: 0 })
+  const { getMessage, isAuthFailure } = useAuthErrorMessage()
+  const [storeSourceImage] = useStoreSourceImageMutation()
+  const [sourceImage, setSourceImage] = useState<SourceImage | null>(null)
+  /** Name of the file while it is uploaded. */
+  const [uploadingFileName, setUploadingFileName] = useState<string | null>(null)
+  const imageRequest = useRef(0)
   const [approvedTileIds, setApprovedTileIds] = useState<number[]>([])
   const [organizeSelectedTileIds, setOrganizeSelectedTileIds] = useState<number[]>([])
   const [error, setError] = useState<string | null>(null)
   const [gridW, setGridW] = useState(16)
   const [gridH, setGridH] = useState(16)
   const [selectedDestinationTilesetId, setSelectedDestinationTilesetId] = useState<number | ''>('')
-  const objectUrls = useRef<string[]>([])
   const selectedDestinationTileset = availableTilesets.find((tileset) => tileset.id === selectedDestinationTilesetId) ?? null
   const workspace = useTilesetWorkspace({
     projectId,
@@ -40,20 +44,33 @@ export function useTilesetImport({
   })
   const { tiles: syntheticTiles, setTiles: setSyntheticTiles, activeGroup } = workspace
 
-  const selectFile = (next: File | null) => {
-    if (next === file) return
+  /** Drops the current image, and an upload that is still running. */
+  const clearSourceImage = () => {
     setOrganizeSelectedTileIds([])
-    setImageUrl('')
-    setImageSize({ width: 0, height: 0 })
+    setSourceImage(null)
+    setUploadingFileName(null)
+    return ++imageRequest.current
+  }
+
+  /** The image is stored first, because the tiles refer to it. */
+  const selectFile = async (file: File | null) => {
+    const request = clearSourceImage()
     setError(null)
-    setFile(next)
+    if (!file) return
+    setUploadingFileName(file.name)
+    try {
+      const stored = await storeSourceImage({ projectId, file }).unwrap()
+      if (request === imageRequest.current) setSourceImage(stored)
+    } catch (reason) {
+      if (request === imageRequest.current && !isAuthFailure(reason)) setError(getMessage(reason))
+    } finally {
+      if (request === imageRequest.current) setUploadingFileName(null)
+    }
   }
 
   const resetDialog = useEffectEvent(() => {
     workspace.load(null)
-    setFile(null)
-    setImageUrl('')
-    setImageSize({ width: 0, height: 0 })
+    clearSourceImage()
     setGridW(16)
     setGridH(16)
     setSelectedDestinationTilesetId('')
@@ -62,32 +79,6 @@ export function useTilesetImport({
 
   useEffect(() => {
     if (!open) resetDialog()
-  }, [open])
-
-  useEffect(() => {
-    if (!open || !file) return
-    const objectUrl = URL.createObjectURL(file)
-    objectUrls.current.push(objectUrl)
-    const image = new Image()
-    image.onload = () => {
-      setImageSize({ width: image.naturalWidth, height: image.naturalHeight })
-      setImageUrl(objectUrl)
-    }
-    image.onerror = () => setError('Failed to load image. Make sure it is a valid PNG.')
-    image.src = objectUrl
-    return () => {
-      image.onload = null
-      image.onerror = null
-    }
-  }, [file, open])
-
-  // Tiles cut from an image are drawn from it even after another one is chosen.
-  useEffect(() => {
-    if (!open) return
-    const urls = objectUrls.current
-    return () => {
-      for (const url of urls.splice(0)) URL.revokeObjectURL(url)
-    }
   }, [open])
 
   const approvedTiles = useMemo(
@@ -117,8 +108,7 @@ export function useTilesetImport({
   }, [availableTilesets, initialTilesetId, open])
 
   const sourceRegionTiles = useSourceRegionTiles({
-    file,
-    imageUrl,
+    sourceImage,
     syntheticTiles,
     setSyntheticTiles,
     setApprovedTileIds,
@@ -131,7 +121,7 @@ export function useTilesetImport({
     workspace.addGroup(createGroupDraft(id, normalizedName, workspace.isObjectTileset ? 'object' : tileType, width, height), true)
   }
 
-  const actions = useTileActions({ projectId, workspace, sourceFile: file, setError })
+  const actions = useTileActions({ projectId, workspace, sourceImage, setError })
   const assignRegions = useAssignRegions({ projectId, draft: workspace, activeGroup, setError })
   const handleAssignSelectedToGroup = () => {
     assignRegions(syntheticTiles.filter((tile) => organizeSelectedTileIds.includes(tile.id)))
@@ -149,10 +139,9 @@ export function useTilesetImport({
     error,
     saveError: workspace.saveError,
     retrySave: workspace.retrySave,
-    file,
-    setFile: selectFile,
-    imageUrl,
-    imageSize,
+    sourceImage,
+    uploadingFileName,
+    selectFile,
     selectedDestinationTilesetId,
     setSelectedDestinationTilesetId: handleSelectDestinationTileset,
     approvedTiles,

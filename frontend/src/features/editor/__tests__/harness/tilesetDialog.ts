@@ -40,8 +40,7 @@ type SetupOptions = Parameters<typeof addTilesets>[1] & { api?: (api: MockApi) =
 /** Opens the editor with these tilesets. The source images "tiles.png" and "other.png" have 64x32 px. */
 export async function setupTilesets({ api: configureApi, damaged, knownError, ...tilesets }: SetupOptions = {}) {
   const app = await renderEditor({ data: (data) => addTilesets(data, tilesets), api: configureApi, knownError })
-  const size = { width: 64, height: 32 }
-  const canvas = stubCanvas({ damaged, sizes: { 'blob:tiles.png': size, 'blob:other.png': size } })
+  const canvas = stubCanvas({ damaged })
   return { ...app, canvas, dialog: createTilesetDialogDriver(app.editor, canvas), ...readRequests(app.api) }
 }
 
@@ -62,8 +61,8 @@ function readRequests(api: MockApi) {
     return group
   }
   return {
-    /** Method and path of all requests that change data, oldest first. */
-    changes: () => api.calls.filter((call) => call.method !== 'GET').map((call) => `${call.method} ${call.path}`),
+    /** Method and path of all requests that change data, oldest first. Stored source images are left out. */
+    changes: () => api.calls.filter((call) => call.method !== 'GET' && !call.path.endsWith('/source-images')).map((call) => `${call.method} ${call.path}`),
     /** Groups of the last save with the slot and the position of each tile, e.g. "Ground floor 2x1: 0,0>0,0 1,0>1,0". */
     savedGroups: () => lastSave().map(({ name, type, metadata, tiles, tileRefs }) => (
       `${name} ${type} ${metadata.width}x${metadata.height}: ${tiles.map((slot, index) => `${slot}>${tileRefs[index].x},${tileRefs[index].y}${tileRefs[index].unplaced ? ' unplaced' : ''}`).join(' ')}`.trim()
@@ -158,7 +157,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     if (!element) return '-'
     if (element.matches('img')) return element.getAttribute('src')
     const [image, position] = canvas.sectionsOn(element as HTMLCanvasElement).split(' ')
-    if (image.startsWith('blob:')) return `${image.slice('blob:'.length)}@${position}`
+    if (image.startsWith('/assets/sources/')) return `${image.slice('/assets/sources/'.length)}@${position}`
     return position.split(',').map((value) => Number(value) / 16).join()
   }
 
@@ -181,7 +180,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
   const frames = () => [...required(dialog().querySelector('[aria-label="Add frame"], [aria-label="Click a tile on canvas"]'), 'frame button').nextElementSibling!.children]
   const stateRows = () => all('p').filter((element) => /^(Default state|State \d+)$/.test(element.textContent ?? '')).map((element) => element.parentElement!)
   const stateField = (state: number, field: 'name' | 'x' | 'y') => {
-    const inputs = [...stateRows()[state].querySelectorAll<HTMLInputElement>('input:not([aria-hidden])')]
+    const inputs = [...stateRows()[state].querySelectorAll<HTMLInputElement>('input:not([aria-hidden]):not([type="checkbox"])')]
     return inputs[['name', 'x', 'y'].indexOf(field)]
   }
   const absentBox = (row: Element) => required(row.querySelector<HTMLInputElement>('input[type="checkbox"]'), 'option "No sprite"')
@@ -360,11 +359,11 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
       await mouse(checkbox('Stateful object'), 'click')
       await editor.wait(SETTLE_TIME)
     },
-    /** Name, sprite, offset and collision of each state, e.g. "Closed 3,0 +0+0 Solid" or "Open absent". */
+    /** Name, sprite, position on the source image if known, and collision of each state, e.g. "Closed 3,0 Solid", "Lit 4,0 @16,0 Solid" or "Open absent". */
     states: () => stateRows().map((row, index) => (isAbsent(row) ? `${stateField(index, 'name').value} absent` : [
       stateField(index, 'name').value,
       tileOn(row.querySelector('canvas, img')),
-      `+${stateField(index, 'x').value}+${stateField(index, 'y').value}`,
+      ...(stateField(index, 'x') ? [`@${stateField(index, 'x').value},${stateField(index, 'y').value}`] : []),
       combobox(row).textContent,
     ].join(' '))),
     toggleAbsent: async (state: number) => {

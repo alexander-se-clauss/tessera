@@ -51,7 +51,7 @@ class TilesetServiceTest {
         storage = new TilesetImageStorage(new AssetStorageConfig(properties));
         service = new TilesetService(repository, mock(TilesetTileRepository.class),
                 mock(TileGroupRepository.class),
-                access, storage, assetAccess, mock(ObjectTypeRepository.class), mock(ObjectTypeUsage.class));
+                access, storage, assetAccess, mock(ObjectTypeRepository.class), mock(ObjectTypeUsage.class), mock(SourceImageService.class));
         var project = new ProjectEntity();
         ReflectionTestUtils.setField(project, "id", 7L);
         when(access.requireOwnedProject(7L, "owner")).thenReturn(project);
@@ -72,13 +72,13 @@ class TilesetServiceTest {
     }
 
     private TileRegionRequest region(int x) {
-        return new TileRegionRequest("tile", x, 0, 1, 1, null, null, false, null, null);
+        return new TileRegionRequest("tile", x, 0, 1, 1, null, null, false, null, null, null);
     }
 
     private TileRegionRequest animation() {
         return new TileRegionRequest("anim", 0, 0, 1, 1, null, null, true, 100, List.of(
-                new TileFrameRequest(0, 0, 1, 1, null, null),
-                new TileFrameRequest(1, 0, 1, 1, null, null)));
+                new TileFrameRequest(0, 0, 1, 1, null, null, null),
+                new TileFrameRequest(1, 0, 1, 1, null, null, null)), null);
     }
 
     private TilesetResponse create() {
@@ -200,7 +200,7 @@ class TilesetServiceTest {
     @Test
     void addClipsInvalidRegionsAndRestitchReplacesPixels() {
         create();
-        var blocked = new TileRegionRequest("masked", 0, 0, 2, 1, List.of(" FF0000 "), null, false, null, null);
+        var blocked = new TileRegionRequest("masked", 0, 0, 2, 1, List.of(" FF0000 "), null, false, null, null, null);
         var result = service.addTiles(1L, "owner", png, List.of(blocked, region(99)));
         var sheet = service.getTileset(1L, "owner");
         assertThat(result.addedTiles().getLast().col()).isOne();
@@ -292,8 +292,8 @@ class TilesetServiceTest {
     void movesTheSettingsOfAllFramesToAnotherTileset() {
         createWithGroup();
         var animation = new TileRegionRequest("anim", 0, 0, 1, 1, null, null, true, 100, List.of(
-                new TileFrameRequest(0, 0, 1, 1, List.of("#ff0000"), null),
-                new TileFrameRequest(1, 0, 1, 1, null, List.of("1,2"))));
+                new TileFrameRequest(0, 0, 1, 1, List.of("#ff0000"), null, null),
+                new TileFrameRequest(1, 0, 1, 1, null, List.of("1,2"), null)), null);
         service.assignTileToTilesetGroup(1L, "ground", "owner", png, animation);
         createWithGroup();
 

@@ -26,10 +26,11 @@ export function mapExistingGroupToDraft(group: TileGroup): GroupDraft {
   }
 }
 
+/** Older groups can have offsets that are already part of the image. */
 export function stripImportOffsets(overrides: Record<string, TileOverride>): Record<string, TileOverride> {
   return Object.fromEntries(
     Object.entries(overrides).map(([tileId, override]) => {
-      const persistedOverride = { ...override }
+      const persistedOverride: TileOverride & { sourceOffsetX?: number; sourceOffsetY?: number } = { ...override }
       delete persistedOverride.sourceOffsetX
       delete persistedOverride.sourceOffsetY
       const normalizedAnimationFrames = persistedOverride.animationFrames?.map((frame) => ({
@@ -61,12 +62,13 @@ export function tilesFromTileset(tileset: Tileset): ExtractedTile[] {
     const col = Number(colRaw) || 0
     const row = Number(rowRaw) || 0
     const tileIndex = row * Math.max(1, tileset.columns) + col
+    const source = tileset.tileMap?.[slot]?.source
     return {
       id: tileIndex + 1,
       index: tileIndex,
       hash: hiddenFrameSlots.has(slot) ? `existing-frame-${tileIndex}` : `existing-${tileIndex}`,
       imageUrl: tileset.imageUrl,
-      sourceOccurrences: [{ x: col * tileset.tileWidth, y: row * tileset.tileHeight }],
+      sourceOccurrences: [{ x: col * tileset.tileWidth, y: row * tileset.tileHeight }],      ...(source && { source }),
     }
   })
 }

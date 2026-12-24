@@ -60,7 +60,7 @@ describe('tile options in "Edit tileset"', () => {
     await showGroup('Objects')
     await dialog.selectTile([0, 0])
     await dialog.openTab('States')
-    expect(dialog.states()).toEqual(['Closed 3,0 +0+0 Solid', 'Ajar 3,0 +0+0 Passable'])
+    expect(dialog.states()).toEqual(['Closed 3,0 Solid', 'Ajar 3,0 Passable'])
     expect(dialog.value('From')).toBe('Closed')
   })
 
@@ -142,12 +142,12 @@ describe.each<DialogName>(['Import tiles', 'Edit tileset'])('picking from the la
     await dialog.selectTile([0, 0])
     expect(changes()).toEqual([SPRITE_UPLOAD, PUT_GROUPS])
     expect(api.requests<Upload>(SPRITE_UPLOAD)[0].sourceImage).toMatch(/ 32,0 16x16$/)
-    expect(dialog.states()).toEqual(['Closed 3,0 +0+0 Solid', 'Open 4,0 +0+0 Passable'])
+    expect(dialog.states()).toEqual(['Closed 3,0 Solid', 'Open 4,0 Passable'])
     expect(savedSettings('objects', 4)).toMatchObject({ stateDefs: [{ id: 'closed' }, { id: 'open', sprite: { tileIndex: 4 } }] })
   })
 })
 
-it('uploads the picture of a tile that was just imported when it is picked', async () => {
+it('copies the source of a picked tile', async () => {
   const { api, dialog } = await openTileset('Import tiles')
   await dialog.clickSource([16, 16])
   await dialog.click('Assign selected')
@@ -155,7 +155,12 @@ it('uploads the picture of a tile that was just imported when it is picked', asy
   await dialog.openTab('Animation')
   await dialog.click('Add frame')
   await dialog.selectTile([0, 1])
-  expect(api.requests<Upload>(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/0/0`)[0].sourceImage).toMatch(/ \| blob:tiles.png 16,16 16x16$/)
+  const source = { imageId: api.data.sourceImages[0].id, x: 16, y: 16 }
+  expect(api.requests<Upload>(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/0/0`)[0].tile.frames).toMatchObject([{}, { source }])
+  // Moving the copy does not move the original.
+  await dialog.type('X', '20')
+  expect(dialog.frames()).toEqual(['0,0', 'tiles.png@20,16'])
+  expect(dialog.layout()[1]).toBe('tiles.png@16,16 | -')
 })
 
 it('sends a picked frame with the latest image after another upload', async () => {

@@ -4,8 +4,9 @@ import FitScreenIcon from '@mui/icons-material/FitScreen'
 import PanToolIcon from '@mui/icons-material/PanTool'
 import RemoveIcon from '@mui/icons-material/Remove'
 import { Box, Button, TextField, Tooltip, Typography } from '@mui/material'
-import { useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import type { ExtractedTile } from '../../../model/types'
+import type { SourceRegion } from '../sourceRegionTiles'
 import { EditorToolbar, EditorToolbarButton, EditorToolbarLabel, EditorToolbarSeparator } from '../../../components/EditorToolbar'
 import { useCanvasViewport } from '../../../hooks/useCanvasViewport'
 import { miniActionSx, previewPatternSx } from './tilesetEditorStyles'
@@ -37,12 +38,11 @@ export function SourceRegionPanel({
   /** What the next click is used for. Without it, a click selects regions. */
   picking: 'frame' | 'state' | null
   onCancelPicking: () => void
-  onToggleSourceRegion: (regions: Array<{ sourceX: number; sourceY: number; width: number; height: number; imageUrl: string }>) => void
-  onPickRegion: (region: { sourceX: number; sourceY: number; width: number; height: number; imageUrl: string }) => void
+  onToggleSourceRegion: (regions: SourceRegion[]) => void
+  onPickRegion: (region: SourceRegion) => void
   onAssignSelected: () => void
   assignDisabled: boolean
 }) {
-  const imageRef = useRef<HTMLImageElement | null>(null)
   const [matrixCols, setMatrixCols] = useState(1)
   const [matrixRows, setMatrixRows] = useState(1)
   const [hoverAnchor, setHoverAnchor] = useState<{ x: number; y: number } | null>(null)
@@ -63,19 +63,6 @@ export function SourceRegionPanel({
   } = useCanvasViewport({ contentWidth: imageWidth, contentHeight: imageHeight })
   const matrixW = Math.max(1, matrixCols) * gridW
   const matrixH = Math.max(1, matrixRows) * gridH
-
-  const cropRegion = (sourceX: number, sourceY: number, width = gridW, height = gridH) => {
-    const image = imageRef.current
-    if (!image) return ''
-    const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = height
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return ''
-    ctx.imageSmoothingEnabled = false
-    ctx.drawImage(image, sourceX, sourceY, width, height, 0, 0, width, height)
-    return canvas.toDataURL('image/png')
-  }
 
   const anchorFromMouse = (event: MouseEvent<HTMLDivElement>) => {
     const point = imagePointFromMouse(event)
@@ -112,17 +99,17 @@ export function SourceRegionPanel({
     if (picking) {
       const anchor = singleTileAnchorFromMouse(event)
       if (!anchor) return
-      onPickRegion({ sourceX: anchor.x, sourceY: anchor.y, width: gridW, height: gridH, imageUrl: cropRegion(anchor.x, anchor.y) })
+      onPickRegion({ sourceX: anchor.x, sourceY: anchor.y, width: gridW, height: gridH })
       return
     }
     const anchor = anchorFromMouse(event)
     if (!anchor) return
-    const regions: Array<{ sourceX: number; sourceY: number; width: number; height: number; imageUrl: string }> = []
+    const regions: SourceRegion[] = []
     for (let row = 0; row < matrixRows; row += 1) {
       for (let col = 0; col < matrixCols; col += 1) {
         const sourceX = anchor.x + col * gridW
         const sourceY = anchor.y + row * gridH
-        regions.push({ sourceX, sourceY, width: gridW, height: gridH, imageUrl: cropRegion(sourceX, sourceY) })
+        regions.push({ sourceX, sourceY, width: gridW, height: gridH })
       }
     }
     onToggleSourceRegion(regions)
@@ -259,7 +246,6 @@ export function SourceRegionPanel({
         >
           <Box
             component="img"
-            ref={imageRef}
             src={imageUrl}
             draggable={false}
             onDragStart={(event) => event.preventDefault()}

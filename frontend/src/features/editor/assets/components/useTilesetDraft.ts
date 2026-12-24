@@ -158,6 +158,7 @@ export function useTilesetDraft({ projectId, tileset, setError }: TilesetDraftOp
     },
     /** Uploads the image of a tile again. */
     requestUpload: (tileId: number) => {
+      if (session.current) session.current.isChanged = true
       const outdated = session.current?.outdatedTileIds
       if (outdated && !outdated.includes(tileId)) outdated.push(tileId)
       setOutdatedRevision((current) => current + 1)

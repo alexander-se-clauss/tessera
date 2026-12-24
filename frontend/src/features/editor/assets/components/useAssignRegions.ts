@@ -5,7 +5,7 @@ import { pixelSettings } from './animationFrames'
 import { assignTilesToGroup, removeFailedTiles } from './groupEdits'
 import { tileOverridesOf } from './tileOverrideEdits'
 import type { GroupDraft } from './types'
-import { isUploaded, withSlot, withTilesetImage } from './uploadedTile'
+import { isUploaded, regionToUpload, withSlot, withTilesetImage } from './uploadedTile'
 import type { TilesetDraft } from './useTilesetDraft'
 
 type AssignRegionsOptions = {
@@ -28,19 +28,16 @@ export function useAssignRegions({ projectId, draft, activeGroup, setError }: As
     const overrides = tileOverridesOf(activeGroup)
 
     const assign = async (tile: ExtractedTile) => {
-      if (!tile.source) throw new Error('The tile has no source image.')
+      const region = regionToUpload(tile)
+      if (!region) throw new Error('The tile has no source image.')
       const override = overrides[String(tile.id)]
       const updated = await assignTileToGroup({
         projectId,
         tilesetId: tileset.id,
         groupId,
-        sourceImage: tile.source.file,
         tile: {
           clientId: String(tile.id),
-          sourceX: tile.source.x + Number(override?.sourceOffsetX ?? 0),
-          sourceY: tile.source.y + Number(override?.sourceOffsetY ?? 0),
-          width: tileset.tileWidth,
-          height: tileset.tileHeight,
+          ...region,
           ...pixelSettings(override),
           animated: false,
           frames: null,

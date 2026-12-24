@@ -2,12 +2,14 @@
 import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { makePng } from './harness/canvasStub'
-import { makeTileGroup } from './harness/fixtures'
+import { makeTileGroup, PROJECT_ID } from './harness/fixtures'
 import { clearActiveTileset, setActiveTilesetId } from '../model/editorSlice'
 import { CAVE_ID, OUTDOOR_ID, PUT_GROUPS, setupTilesets } from './harness/tilesetDialog'
 
 const TILES = makePng('tiles.png')
 const ASSIGN = `POST /api/tilesets/${OUTDOOR_ID}/groups/ground/tiles`
+const STORE_IMAGE = `POST /api/projects/${PROJECT_ID}/source-images`
+const NO_PNG = 'The uploaded file is not a valid PNG image.'
 const CREATE_GROUP = `POST /api/tilesets/${OUTDOOR_ID}/groups`
 const MOVE = `POST /api/tilesets/${OUTDOOR_ID}/groups/ground/tiles/0/0/move`
 
@@ -108,10 +110,21 @@ describe('source image', () => {
     expect(dialog.view()).toBe('-8,-4 25%')
   })
 
-  it('reports an image that cannot be loaded', async () => {
-    const { dialog } = await openImport({ damaged: ['blob:broken.png'] })
+  it('is stored once, also when it is chosen again', async () => {
+    const { api, dialog } = await openWithImage()
+    await dialog.chooseFile(makePng('other.png'))
+    await dialog.chooseFile(TILES)
+    expect(dialog.hasText('tiles.png')).toBe(true)
+    expect(api.requests(STORE_IMAGE)).toEqual([{ file: 'tiles.png' }, { file: 'other.png' }, { file: 'tiles.png' }])
+    expect(api.data.sourceImages.map((image) => image.fileName)).toEqual(['other.png', 'tiles.png'])
+  })
+
+  it('reports an image that could not be stored', async () => {
+    const { api, dialog } = await openImport()
+    api.when(STORE_IMAGE, { status: 400, body: { message: NO_PNG } })
     await dialog.chooseFile(makePng('broken.png'))
-    expect(dialog.error()).toBe('Failed to load image. Make sure it is a valid PNG.')
+    expect(dialog.error()).toBe(NO_PNG)
+    expect(dialog.hasText('Choose PNG')).toBe(true)
   })
 
   it('is empty again after closing', async () => {
@@ -223,8 +236,7 @@ describe('assigning regions', () => {
     // The second request saves the position in the layout.
     expect(changes()).toEqual([ASSIGN, PUT_GROUPS])
     expect(api.requests(ASSIGN)).toEqual([{
-      sourceImage: 'tiles.png',
-      tile: { clientId: '5', sourceX: 20, sourceY: 3, width: 16, height: 16, blockedColors: [], deletedPixels: [], animated: false, frames: null },
+      tile: { clientId: '5', sourceX: 20, sourceY: 3, width: 16, height: 16, source: { imageId: api.data.sourceImages[0].id, x: 20, y: 3 }, blockedColors: [], deletedPixels: [], animated: false, frames: null },
     }])
     expect(dialog.layout()).toEqual(['0,0 | 1,0', 'tiles.png@20,3 | -'])
     expect(dialog.selectedRegions()).toEqual([])
@@ -451,30 +463,40 @@ describe('assigning regions', () => {
     expect(dialog.layout()).toEqual(['0,0 | 1,0', 'tiles.png@0,0 | -'])
   })
 
-  it('discards the previous selection until a different-sized replacement loads', async () => {
-    const { api, dialog, canvas, editor } = await openWithImage()
+  it('discards the previous selection until a different-sized replacement is stored', async () => {
+    const { api, dialog, editor } = await openWithImage()
     await dialog.clickSource([16, 0])
-    canvas.hold('blob:larger.png')
-    const replacement = makePng('larger.png')
-    await dialog.chooseFile(replacement)
+    api.when(STORE_IMAGE, { delay: 2000 })
+    await dialog.chooseFile(makePng('larger.png'))
+    expect(dialog.hasText('larger.png')).toBe(true)
     expect(dialog.hasText('Assign selected')).toBe(false)
     expect(api.requests(ASSIGN)).toEqual([])
-    await act(async () => canvas.release('blob:larger.png'))
-    await editor.wait(1)
+    await editor.wait(2000)
     expect(dialog.selectedRegions()).toEqual([])
     expect(dialog.isEnabled('Assign selected')).toBe(false)
     await dialog.clickSource([0, 48])
     await dialog.click('Assign selected')
-    expect(api.requests(ASSIGN)).toMatchObject([{ sourceImage: 'larger.png', tile: { sourceX: 0, sourceY: 48 } }])
-    expect(await api.sourceImages[0].arrayBuffer()).toEqual(await replacement.arrayBuffer())
+    expect(api.requests(ASSIGN)).toMatchObject([{ tile: { source: { imageId: api.data.sourceImages[0].id, x: 0, y: 48 } } }])
+  })
+
+  it('ignores an image that is stored after the dialog was closed', async () => {
+    const { api, dialog, editor } = await openImport()
+    api.when(STORE_IMAGE, { delay: 2000 })
+    await dialog.chooseFile(TILES)
+    await dialog.close()
+    await dialog.openImport('Outdoor')
+    await editor.wait(3000)
+    expect(dialog.hasText('Choose PNG')).toBe(true)
   })
 
   it('keeps assignment unavailable after a broken replacement and recovers on a valid PNG', async () => {
-    const { api, dialog } = await openWithImage({ damaged: ['blob:broken.png'] })
+    const { api, dialog } = await openWithImage()
     await dialog.clickSource([16, 0])
+    api.when(STORE_IMAGE, { status: 400, body: { message: NO_PNG } })
     await dialog.chooseFile(makePng('broken.png'))
-    expect(dialog.error()).toBe('Failed to load image. Make sure it is a valid PNG.')
+    expect(dialog.error()).toBe(NO_PNG)
     expect(dialog.hasText('Assign selected')).toBe(false)
+    api.when(STORE_IMAGE, {})
     await dialog.chooseFile(makePng('other.png'))
     expect(dialog.error()).toBeNull()
     expect(dialog.selectedRegions()).toEqual([])

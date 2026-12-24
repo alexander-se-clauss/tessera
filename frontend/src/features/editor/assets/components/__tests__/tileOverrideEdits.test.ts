@@ -32,8 +32,8 @@ describe('cleanAnimationRefs', () => {
 
 describe('updateTileOverride', () => {
   it('merges the change into the settings of the tile', () => {
-    const [next, untouched] = updateTileOverride([group('a', { 1: { solid: true }, 2: { solid: false } }), other], 'a', 1, { sourceOffsetX: 3 })
-    expect(next.metadata).toEqual({ width: 1, tileOverrides: { 1: { solid: true, sourceOffsetX: 3 }, 2: { solid: false } } })
+    const [next, untouched] = updateTileOverride([group('a', { 1: { solid: true }, 2: { solid: false } }), other], 'a', 1, { objectKind: 'door' })
+    expect(next.metadata).toEqual({ width: 1, tileOverrides: { 1: { solid: true, objectKind: 'door' }, 2: { solid: false } } })
     expect(untouched).toBe(other)
   })
 
@@ -50,7 +50,7 @@ describe('updateTileOverride', () => {
 })
 
 describe('changesTileImage', () => {
-  it.each(['sourceOffsetX', 'sourceOffsetY', 'animationFrames', 'animationFrameTileIds', 'animationFrameDuration'])('is true for %s, also when it is removed', (key) => {
+  it.each(['animationFrames', 'animationFrameTileIds', 'animationFrameDuration'])('is true for %s, also when it is removed', (key) => {
     expect(changesTileImage({ [key]: undefined })).toBe(true)
   })
 

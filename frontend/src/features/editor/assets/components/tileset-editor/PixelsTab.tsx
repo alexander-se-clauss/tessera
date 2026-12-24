@@ -1,10 +1,10 @@
 import ColorizeIcon from '@mui/icons-material/Colorize'
 import DeleteIcon from '@mui/icons-material/Delete'
-import { Box, Button, IconButton, TextField, Tooltip, Typography } from '@mui/material'
+import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material'
 import type { ExtractedTile } from '../../../model/types'
-import type { GroupDraft, TileOverride } from '../types'
+import type { GroupDraft, RenderRegion, TileOverride } from '../types'
 import { normalizeColorHex } from '../../../model/tilePixels'
-import { inspectorFieldSx, miniActionSx, pixelModeButtonSx } from './tilesetEditorStyles'
+import { miniActionSx, pixelModeButtonSx } from './tilesetEditorStyles'
 import { PixelEditorCanvas, type PixelEditMode } from './PixelEditorCanvas'
 
 type PixelsTabProps = {
@@ -16,10 +16,11 @@ type PixelsTabProps = {
   tileHeight: number
   pixelEditMode: PixelEditMode
   setPixelEditMode: (mode: PixelEditMode) => void
+  renderRegion: RenderRegion
   onUpdateTileOverride: (tileId: number, groupId: string, updates: Partial<TileOverride>) => void
 }
 
-/** Deleted pixels and blocked colors of the selected tile, and the offset of a tile that was just imported. */
+/** Deleted pixels, blocked colors and the position of the selected tile. */
 export function PixelsTab({
   selectedTile,
   selectedTileId,
@@ -29,12 +30,9 @@ export function PixelsTab({
   tileHeight,
   pixelEditMode,
   setPixelEditMode,
+  renderRegion,
   onUpdateTileOverride,
 }: PixelsTabProps) {
-  // The offset moves the region on the source image, which is only known for a tile that was just imported.
-  const canMoveRegion = Boolean(selectedTile.source)
-  const sourceOffsetX = Number(activeOverride.sourceOffsetX ?? 0)
-  const sourceOffsetY = Number(activeOverride.sourceOffsetY ?? 0)
   const blockedColors = activeOverride.blockedColors ?? []
   const deletedPixels = activeOverride.deletedPixels ?? []
 
@@ -67,22 +65,15 @@ export function PixelsTab({
         tile={selectedTile}
         tileWidth={tileWidth}
         tileHeight={tileHeight}
-        sourceOffsetX={sourceOffsetX}
-        sourceOffsetY={sourceOffsetY}
         blockedColors={blockedColors}
         deletedPixels={deletedPixels}
         mode={pixelEditMode}
         onTogglePixel={toggleDeletedPixel}
         onPickColor={addBlockedColor}
       />
-      <Box sx={{ display: 'grid', gridTemplateColumns: canMoveRegion ? '58px 58px minmax(0, 1fr)' : 'minmax(0, 1fr)', gap: 1, alignItems: 'end', minWidth: 0 }}>
-        {canMoveRegion ? (
-          <>
-            <TextField label="X" variant="standard" size="small" type="number" value={sourceOffsetX} onChange={(event) => onUpdateTileOverride(selectedTileId, activeGroup.id, { sourceOffsetX: Number(event.target.value) || 0 })} sx={inspectorFieldSx} />
-            <TextField label="Y" variant="standard" size="small" type="number" value={sourceOffsetY} onChange={(event) => onUpdateTileOverride(selectedTileId, activeGroup.id, { sourceOffsetY: Number(event.target.value) || 0 })} sx={inspectorFieldSx} />
-          </>
-        ) : null}
-        <Box sx={{ display: 'flex', gap: 0.75, justifyContent: 'flex-end', minWidth: 0, flexWrap: 'wrap' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'end', minWidth: 0 }}>
+        {renderRegion(selectedTile)}
+        <Box sx={{ display: 'flex', gap: 0.75, flexShrink: 0 }}>
           <Tooltip title="Delete pixel">
             <IconButton onClick={() => setPixelEditMode('delete')} sx={pixelModeButtonSx(pixelEditMode === 'delete')}>
               <DeleteIcon sx={{ fontSize: 17 }} />

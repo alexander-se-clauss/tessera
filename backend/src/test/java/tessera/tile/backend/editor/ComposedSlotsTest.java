@@ -25,7 +25,7 @@ class ComposedSlotsTest {
     private final EditorAccessService access = mock(EditorAccessService.class);
     private final TilesetService service = new TilesetService(repository, mock(TilesetTileRepository.class),
             mock(TileGroupRepository.class),
-            access, storage, mock(AssetAccessService.class), mock(ObjectTypeRepository.class), mock(ObjectTypeUsage.class));
+            access, storage, mock(AssetAccessService.class), mock(ObjectTypeRepository.class), mock(ObjectTypeUsage.class), mock(SourceImageService.class));
     private MockMultipartFile source;
 
     @BeforeEach
@@ -48,9 +48,9 @@ class ComposedSlotsTest {
     }
 
     private TileRegionRequest region(int count) {
-        var frame = new TileFrameRequest(0, 0, 1, 1, null, null);
+        var frame = new TileFrameRequest(0, 0, 1, 1, null, null, null);
         return new TileRegionRequest("tile", 0, 0, 1, 1, null, null, count > 1, 120,
-                Collections.nCopies(count, frame));
+                Collections.nCopies(count, frame), null);
     }
 
     private Map<String, Integer> slot(int col, int row) {

@@ -1,7 +1,7 @@
 import { Box, Tab, Tabs, Typography } from '@mui/material'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import type { ExtractedTile, TileType } from '../../../model/types'
-import type { GroupDraft, TileOverride } from '../types'
+import type { GroupDraft, RenderRegion, TileOverride } from '../types'
 import { EmptySurface } from './EmptySurface'
 import { AnimationTab } from './AnimationTab'
 import { CollisionTab } from './CollisionTab'
@@ -22,6 +22,7 @@ export function TileCollisionEditor({
   effectiveSolid,
   isPickingAnimationFrame,
   onToggleAnimationFramePick,
+  renderRegion,
   onUpdateTileOverride,
   stateSpritePickerIdx,
   onToggleStateSpritePick,
@@ -37,6 +38,7 @@ export function TileCollisionEditor({
   effectiveSolid: boolean
   isPickingAnimationFrame: boolean
   onToggleAnimationFramePick: () => void
+  renderRegion: RenderRegion
   onUpdateTileOverride: (tileId: number, groupId: string, updates: Partial<TileOverride>) => void
   stateSpritePickerIdx: number | null
   onToggleStateSpritePick: (stateIdx: number) => void
@@ -137,6 +139,7 @@ export function TileCollisionEditor({
               animation={animation}
               isPickingAnimationFrame={isPickingAnimationFrame}
               onToggleAnimationFramePick={onToggleAnimationFramePick}
+              renderRegion={renderRegion}
               onUpdateTileOverride={onUpdateTileOverride}
             />
           ) : null}
@@ -150,6 +153,7 @@ export function TileCollisionEditor({
               allTiles={allTiles}
               tileWidth={tileWidth}
               tileHeight={tileHeight}
+              renderRegion={renderRegion}
               onUpdateTileOverride={onUpdateTileOverride}
               stateSpritePickerIdx={stateSpritePickerIdx}
               onToggleStateSpritePick={onToggleStateSpritePick}
@@ -166,6 +170,7 @@ export function TileCollisionEditor({
               tileHeight={tileHeight}
               pixelEditMode={pixelEditMode}
               setPixelEditMode={setPixelEditMode}
+              renderRegion={renderRegion}
               onUpdateTileOverride={onUpdateTileOverride}
             />
           ) : null}

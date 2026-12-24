@@ -1,6 +1,5 @@
 import type { ExtractedTile, Tileset } from '../../model/types'
 import { slotForTileIndex } from './tilesetImportUtils'
-import type { TileOverride } from './types'
 
 /** The index of a tile without a slot on the tileset. */
 export const NO_INDEX = -1
@@ -25,19 +24,19 @@ export function withSlot(tile: ExtractedTile, slot: string, tileset: Tileset): E
 
 /** Every upload creates a new image of the tileset and deletes the previous one, so all its tiles need the new address. */
 export function withTilesetImage(tiles: ExtractedTile[], imageUrl: string): ExtractedTile[] {
-  return tiles.map((tile) => (isUploaded(tile) || !tile.source ? { ...tile, imageUrl } : tile))
+  return tiles.map((tile) => (isUploaded(tile) || !tile.source?.url ? { ...tile, imageUrl } : tile))
 }
 
 /** A new tile with the same picture and no slot of its own yet. */
-export function copyTile(tiles: ExtractedTile[], tile: ExtractedTile, { sourceOffsetX = 0, sourceOffsetY = 0 }: TileOverride): ExtractedTile {
-  const source = tile.source && { ...tile.source, x: tile.source.x + sourceOffsetX, y: tile.source.y + sourceOffsetY }
-  return {
-    ...tile,
-    id: Math.max(0, ...tiles.map((candidate) => candidate.id)) + 1,
-    index: NO_INDEX,
-    hash: `copy-${tile.hash}`,
-    ...(source && { source, sourceOccurrences: [{ x: source.x, y: source.y }] }),
-  }
+export function copyTile(tiles: ExtractedTile[], tile: ExtractedTile): ExtractedTile {
+  return { ...tile, id: Math.max(0, ...tiles.map((candidate) => candidate.id)) + 1, index: NO_INDEX, hash: `copy-${tile.hash}` }
+}
+
+/** The region of a tile in the form in which it is uploaded. Without a known source, the pixels are uploaded as well. */
+export function regionToUpload({ source }: ExtractedTile) {
+  if (!source) return null
+  const { imageId, x, y, width, height } = source
+  return { sourceX: x, sourceY: y, width, height, source: { imageId, x, y } }
 }
 
 /** Applies the response to an upload of a tile. Its frames get new slots with each upload. */
@@ -54,8 +53,8 @@ export function withUploadedFrames(tiles: ExtractedTile[], tileId: number, frame
   })
 }
 
-/** Where the pixels of a tile come from. A region that was just imported is still drawn from its own source image. */
+/** Where the pixels of a tile are drawn from. */
 export function tileImage(tile: ExtractedTile): { url: string; x: number; y: number } {
-  if (tile.source) return tile.source
+  if (tile.source?.url) return { url: tile.source.url, x: tile.source.x, y: tile.source.y }
   return { url: tile.imageUrl, x: tile.sourceOccurrences[0]?.x ?? 0, y: tile.sourceOccurrences[0]?.y ?? 0 }
 }

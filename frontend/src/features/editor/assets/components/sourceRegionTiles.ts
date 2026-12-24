@@ -1,18 +1,16 @@
-import type { ExtractedTile } from '../../model/types'
+import type { ExtractedTile, SourceImage } from '../../model/types'
 import { isUploaded, NO_INDEX } from './uploadedTile'
 
-export type SourceRegion = { sourceX: number; sourceY: number; width: number; height: number; imageUrl: string }
+export type SourceRegion = { sourceX: number; sourceY: number; width: number; height: number }
 
-export type SourceImage = { file: File; url: string }
-
-export function createSourceRegionTile(tiles: ExtractedTile[], region: SourceRegion, image: SourceImage): ExtractedTile {
+export function createSourceRegionTile(tiles: ExtractedTile[], { sourceX: x, sourceY: y, width, height }: SourceRegion, image: SourceImage): ExtractedTile {
   return {
     id: tiles.reduce((max, tile) => Math.max(max, tile.id), 0) + 1,
     index: NO_INDEX,
-    hash: `source-${region.sourceX}-${region.sourceY}-${region.width}-${region.height}`,
-    imageUrl: region.imageUrl,
-    sourceOccurrences: [{ x: region.sourceX, y: region.sourceY }],
-    source: { ...image, x: region.sourceX, y: region.sourceY },
+    hash: `source-${x}-${y}-${width}-${height}`,
+    imageUrl: image.imageUrl,
+    sourceOccurrences: [{ x, y }],
+    source: { imageId: image.id, url: image.imageUrl, x, y, width, height },
   }
 }
 
@@ -23,7 +21,7 @@ export function addSourceRegionTiles(tiles: ExtractedTile[], regions: SourceRegi
   for (const region of regions) {
     const existing = nextTiles.find((tile) =>
       !isUploaded(tile) &&
-      tile.source?.file === image.file &&
+      tile.source?.imageId === image.id &&
       tile.source.x === region.sourceX &&
       tile.source.y === region.sourceY,
     )

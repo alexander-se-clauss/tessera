@@ -153,6 +153,8 @@ export type ComposedTileMetadata = {
   /** Applied when the tile is drawn. The image keeps the original pixels. */
   blockedColors?: string[]
   deletedPixels?: string[]
+  /** Unknown for tiles that were imported before source images were stored. */
+  source?: SourceImageRegion
 }
 
 export type TileHitbox = {
@@ -209,14 +211,28 @@ export type SourceOccurrence = {
   y: number
 }
 
+/** An original image of the project that tiles are cut from. */
+export type SourceImage = {
+  id: number
+  fileName: string
+  imageUrl: string
+  width: number
+  height: number
+}
+
+export type SourceImageRegion = { imageId: number; x: number; y: number; width: number; height: number }
+
+/** With an URL, the tile is drawn from the source image, because the tileset can still have other pixels. */
+export type TileSource = SourceImageRegion & { url?: string }
+
 export type ExtractedTile = {
   id: number
   index: number
   hash: string
   imageUrl: string
   sourceOccurrences: SourceOccurrence[]
-  /** The region of the chosen image that the tile was cut from. Known only until the dialog is closed. */
-  source?: { file: File; url: string; x: number; y: number }
+  /** The region of a source image that the tile was cut from, if it is known. */
+  source?: TileSource
 }
 
 export type IconTile = {
@@ -453,7 +469,7 @@ export type AssignTileToGroupRequest = {
   tilesetId: number
   groupId: string
   projectId: number
-  sourceImage: File | Blob
+  sourceImage?: Blob
   tile: TileInstruction
 }
 
@@ -462,7 +478,7 @@ export type RestitchTilesetTileRequest = {
   projectId: number
   col: number
   row: number
-  sourceImage: File | Blob
+  sourceImage?: Blob
   tile: TileInstruction
 }
 
@@ -477,7 +493,10 @@ export type MoveTileToTilesetGroupRequest = {
   duplicate?: boolean
 }
 
-/** Where the image of a tile is in the uploaded source image, and how it is changed. */
+/** Position on a stored source image. Without it, the pixels come from the uploaded image. */
+type InstructionSource = { imageId: number; x: number; y: number }
+
+/** Where the pixels of a tile come from, and how they are changed. */
 export type TileInstruction = {
   clientId: string
   sourceX: number
@@ -487,8 +506,9 @@ export type TileInstruction = {
   blockedColors?: string[]
   deletedPixels?: string[]
   animated?: boolean
+  source?: InstructionSource
   frameDuration?: number
-  frames?: Array<{ sourceX: number; sourceY: number; width: number; height: number; blockedColors?: string[]; deletedPixels?: string[] }> | null
+  frames?: Array<{ sourceX: number; sourceY: number; width: number; height: number; blockedColors?: string[]; deletedPixels?: string[]; source?: InstructionSource }> | null
 }
 
 export type EventRequest = {

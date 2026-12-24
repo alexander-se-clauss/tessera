@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useState, type Dispatch, type SetStateAction } from 'react'
+import { useListSourceImagesQuery } from '../../api/editorApi'
 import type { ExtractedTile, Tileset, TileType } from '../../model/types'
 import {
   moveItemInGroup,
@@ -28,6 +29,7 @@ type TilesetWorkspaceOptions = {
 export function useTilesetWorkspace({ projectId, tileset, setError, onLoad }: TilesetWorkspaceOptions) {
   const draft = useTilesetDraft({ projectId, tileset, setError })
   const { groups, setGroups, tiles, setTiles, editGroups } = draft
+  const { data: sourceImages = [] } = useListSourceImagesQuery(projectId, { skip: !tileset })
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null)
   const [selectedTileId, setSelectedTileId] = useState<number | null>(null)
   const [draggedItem, setDraggedItem] = useState<LayoutItem | null>(null)
@@ -67,6 +69,8 @@ export function useTilesetWorkspace({ projectId, tileset, setError, onLoad }: Ti
   return {
     ...draft,
     tileset,
+    /** The original images of the project. */
+    sourceImages,
     activeGroup,
     selectedTileId,
     setSelectedTileId,

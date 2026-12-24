@@ -45,7 +45,7 @@ class TilesetImagesPostgresTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private PlatformTransactionManager transactions;
 
-    private final TileRegionRequest region = new TileRegionRequest("tile", 0, 0, 16, 16, null, null, false, null, null);
+    private final TileRegionRequest region = new TileRegionRequest("tile", 0, 0, 16, 16, null, null, false, null, null, null);
     private MockMultipartFile png;
     private long projectId;
     private long id;

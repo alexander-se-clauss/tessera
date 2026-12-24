@@ -1,6 +1,6 @@
 import type { AssignMapToGroupRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, ProjectRequest, TileGroup, Tileset, TilesetGroupRequest, TilesetRequest } from '../../model/types'
 import type { PixelSettings } from '../../model/tilePixels'
-import { makeComposedTileset, makeMap, makeTileset, type EditorData } from './fixtures'
+import { makeComposedTileset, makeSourceImage, makeMap, makeTileset, type EditorData } from './fixtures'
 
 export const TEST_TOKEN = 'test-token'
 export const TEST_USER = { id: 1, username: 'tester', role: 'USER', createdAt: '2026-01-01T00:00:00.000Z' }
@@ -9,7 +9,8 @@ export type ApiCall = { method: string; path: string; body: unknown }
 type ApiRule = { delay?: number; status?: number; body?: unknown }
 type ApiResult = { status: number; body?: unknown }
 type Slot = { col: number; row: number }
-type TileRegion = { clientId: string; animated?: boolean; frameDuration?: number; frames?: PixelSettings[] | null } & PixelSettings
+type TileSettings = PixelSettings & { width: number; height: number; source?: { imageId: number; x: number; y: number } }
+type TileRegion = { clientId: string; animated?: boolean; frameDuration?: number; frames?: TileSettings[] | null } & TileSettings
 
 /** Multipart requests are recorded as an object: files by their name, everything else as parsed JSON. */
 function readForm(form: FormData) {
@@ -92,7 +93,9 @@ export function createMockApi(data: EditorData) {
       tileMap[slotKey(slot)] = slots.length > 1 && index === 0
         ? { animated: true, frameCount: slots.length, frameDuration: frameDuration ?? 120, frameSlots: slots }
         : { animated: false }
-      writePixels(tileMap, slotKey(slot), slots.length > 1 ? tile.frames![index] : tile)
+      const region = slots.length > 1 ? tile.frames![index] : tile
+      writePixels(tileMap, slotKey(slot), region)
+      if (region.source) tileMap[slotKey(slot)].source = { ...region.source, width: region.width, height: region.height }
     })
   }
 
@@ -226,6 +229,15 @@ export function createMockApi(data: EditorData) {
         }
         return remove(data.mapGroups, id)
       case 'GET projects/:id/tilesets': return { status: 200, body: data.tilesets }
+      case 'GET projects/:id/source-images': return { status: 200, body: data.sourceImages }
+      case 'POST projects/:id/source-images': {
+        // Files with the same name have the same content in the tests.
+        const { file } = body as { file: string }
+        const known = data.sourceImages.find((image) => image.fileName === file)
+        if (known) return { status: 200, body: known }
+        data.sourceImages.unshift(makeSourceImage(nextId++, file))
+        return { status: 200, body: data.sourceImages[0] }
+      }
       case 'GET projects/:id/object-types': return { status: 200, body: data.objectTypes }
       case 'POST projects/:id/object-types': {
         const request = body as ObjectTypeRequest

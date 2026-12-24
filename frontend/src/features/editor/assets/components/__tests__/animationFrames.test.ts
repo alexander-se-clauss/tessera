@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
-import { makePng, stubCanvas } from '../../../__tests__/harness/canvasStub'
+import { stubCanvas } from '../../../__tests__/harness/canvasStub'
 import type { ExtractedTile } from '../../../model/types'
 import { animationFrameTilesReady, createAnimationBlob, resolveAnimationFrames, tileOverridesForFrames } from '../animationFrames'
 import type { AnimationFrameRef, GroupDraft, TileOverride } from '../types'
@@ -13,10 +13,8 @@ const existingTile = (id: number): ExtractedTile => ({
   imageUrl: '/assets/40.png',
   sourceOccurrences: [{ x: (id - 1) * 16, y: 0 }] as ExtractedTile['sourceOccurrences'],
 })
-/** A tile that was just imported. It has a slot, but its pixels come from the PNG. */
-const importedTile = (id: number, x: number, y: number, file = makePng('tiles.png')): ExtractedTile => ({
-  ...existingTile(id), source: { file, url: 'blob:shown', x, y },
-})
+/** A tile whose region of a source image is known. The server cuts it out. */
+const tileWithSource = (id: number): ExtractedTile => ({ ...existingTile(id), source: { imageId: 5, x: 10, y: 20, width: 16, height: 16 } })
 const frame = (tileId: number, x = 0, y = 0): AnimationFrameRef => ({ tileId, tileIndex: tileId - 1, x, y })
 
 const TILES = [existingTile(1), existingTile(2), existingTile(3)]
@@ -73,9 +71,9 @@ it('tileOverridesForFrames merges all groups, and the last group wins', () => {
 describe('createAnimationBlob', () => {
   type Input = Parameters<typeof createAnimationBlob>[0]
 
-  /** Describes the image: the sections drawn from left to right, followed by transparent pixels. */
+  /** Describes the image: the sections drawn from left to right. */
   async function render(input: Partial<Input>) {
-    const blob = await createAnimationBlob({ frames: [frame(1)], tiles: TILES, tileOverrides: {}, width: 16, height: 16, ...input })
+    const blob = await createAnimationBlob({ frames: [frame(1)], tiles: TILES, width: 16, height: 16, ...input })
     return blob && (blob as File).name
   }
 
@@ -104,28 +102,19 @@ describe('createAnimationBlob', () => {
     expect(canvas.drawnOn(element).map(({ target }) => target[0])).toEqual([0, 32])
   })
 
-  it('adds the offset of the frame, but ignores the offset of an existing tile', async () => {
-    stubCanvas()
-    const tileOverrides = { 2: { sourceOffsetX: 5, sourceOffsetY: 6 } }
-    expect(await render({ frames: [frame(2, 3, -4)], tileOverrides })).toBe('/assets/40.png 19,-4 16x16')
+  it('leaves a gap for a frame that the server cuts out of its source image', async () => {
+    const canvas = stubCanvas()
+    const createElement = vi.spyOn(document, 'createElement')
+    await render({ frames: [frame(7), frame(2)], tiles: [...TILES, tileWithSource(7)] })
+    const element = createElement.mock.results[0].value as HTMLCanvasElement
+    createElement.mockRestore()
+    expect(element.width).toBe(32)
+    expect(canvas.drawnOn(element).map(({ image, target }) => [image, target[0]])).toEqual([['/assets/40.png', 16]])
   })
 
-  it('cuts an imported tile out of the PNG with both offsets, and releases its URL', async () => {
+  it('is null when the sources of all frames are known', async () => {
     stubCanvas()
-    const name = await render({
-      frames: [frame(1), frame(7, 1, 2)],
-      tiles: [...TILES, importedTile(7, 10, 20)],
-      tileOverrides: { 7: { sourceOffsetX: 5, sourceOffsetY: 6 } },
-    })
-    expect(name).toBe('/assets/40.png 0,0 16x16 | blob:tiles.png 16,28 16x16')
-    expect(vi.mocked(URL.createObjectURL)).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(URL.revokeObjectURL).mock.calls).toEqual([['blob:tiles.png']])
-  })
-
-  it('cuts each tile out of its own PNG', async () => {
-    stubCanvas()
-    const name = await render({ frames: [frame(7), frame(8)], tiles: [importedTile(7, 10, 20), importedTile(8, 1, 2, makePng('other.png'))] })
-    expect(name).toBe('blob:tiles.png 10,20 16x16 | blob:other.png 1,2 16x16')
+    expect(await render({ frames: [frame(7)], tiles: [tileWithSource(7)] })).toBeNull()
   })
 
   it('reads from the corner of the image when a tile has no position', async () => {
@@ -133,22 +122,16 @@ describe('createAnimationBlob', () => {
     expect(await render({ frames: [frame(3)], tiles: [{ ...existingTile(3), sourceOccurrences: [] }] })).toBe('/assets/40.png 0,0 16x16')
   })
 
-  it('keeps deleted pixels and blocked colors', async () => {
-    stubCanvas()
-    const tileOverrides = { 1: { deletedPixels: ['3,2'], blockedColors: ['#0302ff'] } }
-    expect(await render({ tileOverrides })).toBe('/assets/40.png 0,0 16x16')
-  })
-
-  it('fails when an image cannot be loaded, and still releases the URL of the PNG', async () => {
-    stubCanvas({ damaged: ['blob:broken.png'] })
-    await expect(render({ frames: [frame(7)], tiles: [importedTile(7, 0, 0, makePng('broken.png'))] })).rejects.toThrow('Could not load tile image.')
-    expect(vi.mocked(URL.revokeObjectURL).mock.calls).toEqual([['blob:broken.png']])
+  it('fails when an image cannot be loaded', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(0)
+    stubCanvas({ damaged: ['/assets/broken.png?v=0'] })
+    await expect(render({ tiles: [{ ...existingTile(1), imageUrl: '/assets/broken.png' }] })).rejects.toThrow('Could not load tile image.')
+    vi.mocked(Date.now).mockRestore()
   })
 
   it('is null when the browser has no canvas context', async () => {
     stubCanvas()
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null)
-    expect(await render({ frames: [frame(7)], tiles: [importedTile(7, 0, 0)] })).toBeNull()
-    expect(vi.mocked(URL.createObjectURL)).not.toHaveBeenCalled()
+    expect(await render({})).toBeNull()
   })
 })

@@ -62,6 +62,7 @@ public class EditorController {
     private final ObjectTypeService objectTypeService;
     private final TilesetService tilesetService;
     private final AssetImportService assetImportService;
+    private final SourceImageService sourceImageService;
 
     public EditorController(
             ProjectService projectService,
@@ -70,7 +71,8 @@ public class EditorController {
             MapEventService mapEventService,
             ObjectTypeService objectTypeService,
             TilesetService tilesetService,
-            AssetImportService assetImportService
+            AssetImportService assetImportService,
+            SourceImageService sourceImageService
     ) {
         this.projectService = projectService;
         this.mapService = mapService;
@@ -79,6 +81,7 @@ public class EditorController {
         this.objectTypeService = objectTypeService;
         this.tilesetService = tilesetService;
         this.assetImportService = assetImportService;
+        this.sourceImageService = sourceImageService;
     }
 
     // ── Projects ─────────────────────────────────────────────────────────────
@@ -240,7 +243,7 @@ public class EditorController {
     public AddTilesResponse addTiles(
             @PathVariable Long tilesetId,
             Principal principal,
-            @RequestParam("sourceImage") MultipartFile sourceImage,
+            @RequestParam(value = "sourceImage", required = false) MultipartFile sourceImage,
             @RequestParam("tiles") String tiles
     ) {
         return tilesetService.addTiles(tilesetId, principal.getName(), sourceImage, parseJson(tiles, TILE_REGION_LIST));
@@ -257,7 +260,7 @@ public class EditorController {
             @PathVariable int col,
             @PathVariable int row,
             Principal principal,
-            @RequestParam("sourceImage") MultipartFile sourceImage,
+            @RequestParam(value = "sourceImage", required = false) MultipartFile sourceImage,
             @RequestParam("tile") String tile
     ) {
         return tilesetService.restitchTile(tilesetId, col, row, principal.getName(), sourceImage, parseJson(tile, TILE_REGION));
@@ -289,7 +292,7 @@ public class EditorController {
             @PathVariable Long tilesetId,
             @PathVariable String groupId,
             Principal principal,
-            @RequestParam("sourceImage") MultipartFile sourceImage,
+            @RequestParam(value = "sourceImage", required = false) MultipartFile sourceImage,
             @RequestParam("tile") String tile
     ) {
         return tilesetService.assignTileToTilesetGroup(tilesetId, groupId, principal.getName(), sourceImage, parseJson(tile, TILE_REGION));
@@ -370,6 +373,20 @@ public class EditorController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteObjectType(@PathVariable UUID id, Principal principal) {
         objectTypeService.deleteObjectType(id, principal.getName());
+    }
+
+    // ── Source images ─────────────────────────────────────────────────────────
+
+    @GetMapping("/projects/{projectId}/source-images")
+    public List<EditorDtos.SourceImageResponse> listSourceImages(@PathVariable Long projectId, Principal principal) {
+        return sourceImageService.listSourceImages(projectId, principal.getName());
+    }
+
+    /** Returns the stored image if the project has the same file already. */
+    @PostMapping(value = "/projects/{projectId}/source-images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public EditorDtos.SourceImageResponse storeSourceImage(
+            @PathVariable Long projectId, Principal principal, @RequestParam("file") MultipartFile file) {
+        return sourceImageService.storeSourceImage(projectId, principal.getName(), file);
     }
 
     // ── Asset imports ─────────────────────────────────────────────────────────
