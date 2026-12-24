@@ -4,6 +4,7 @@ import { eventsInArea } from '../model/mapTools'
 import { newEventRequest } from '../model/placement'
 import type { EventRequest, MapEvent, SelectedArea, SelectedCell } from '../model/types'
 import { findEventAt } from '../model/utils'
+import { useSameView } from './useSameView'
 
 type UseEventPlacementParams = {
   events: MapEvent[]
@@ -16,6 +17,7 @@ type UseEventPlacementParams = {
 /** Places, selects and deletes events. Leaves saving to its caller. */
 export function useEventPlacement({ events, createEvent, deleteEvent }: UseEventPlacementParams) {
   const dispatch = useAppDispatch()
+  const watchView = useSameView()
   const chosenType = useAppSelector(selectSelectedEventTypeForPlacement)
 
   const selectEvent = ({ x, y }: SelectedCell) => {
@@ -30,8 +32,9 @@ export function useEventPlacement({ events, createEvent, deleteEvent }: UseEvent
       return
     }
     dispatch(setSelectedCell(null))
+    const isSameView = watchView()
     void createEvent(mapId, newEventRequest(chosenType, cell)).then((createdId) => {
-      if (createdId !== null) dispatch(setSelectedEventId(createdId))
+      if (createdId !== null && isSameView()) dispatch(setSelectedEventId(createdId))
     })
   }
 
