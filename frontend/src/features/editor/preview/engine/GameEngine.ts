@@ -8,7 +8,7 @@ import { Camera } from './Camera'
 import { collectReward, findCollectible } from './collectibles'
 import { CollisionMap } from './CollisionMap'
 import { directionDelta } from './directionDelta'
-import { hazardDamage, hurtPlayer } from './hazards'
+import { hazardAt, hazardDamage, hurtPlayer } from './hazards'
 import { HudRenderer } from './HudRenderer'
 import { InputHandler } from './InputHandler'
 import { interact } from './interactions'
@@ -19,6 +19,7 @@ import { ObjectCollisionMap } from './ObjectCollisionMap'
 import { ObjectTriggers } from './objectTriggers'
 import { type Direction, PlayerEntity } from './PlayerEntity'
 import { inventoryScopeId, tryUseInventoryItem } from './inventory'
+import { safePosition } from './respawn'
 import { PlayerState } from './PlayerState'
 import { advanceTransition, easeInOut, startTransition, transitionCamera, transitionPlayerPosition } from './screenTransition'
 import type { TriggerChain } from './stateRuns'
@@ -87,7 +88,8 @@ export class GameEngine {
   private contacts: Contacts = new Map()
   private readonly spawnAnimations: SpawnAnimation[] = []
   private readonly triggers: ObjectTriggers
-  private readonly respawnPoint: { x: number; y: number }
+  /** Where the player came to the current map, in pixels. Used to respawn if the map has no spawn point. */
+  private entrance: { x: number; y: number }
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -128,7 +130,7 @@ export class GameEngine {
     this.hudRenderer = new HudRenderer(this.ctx, this.playerState, inventoryScopeId(this.map))
     this.menuRenderer = new MenuRenderer(this.ctx, this.playerState, inventoryScopeId(this.map))
     this.player = new PlayerEntity(spawnPoint.x, spawnPoint.y, map.tileWidth, map.tileHeight, playerConfig, sprite)
-    this.respawnPoint = spawnPoint
+    this.entrance = { x: spawnPoint.x * map.tileWidth, y: spawnPoint.y * map.tileHeight }
   }
 
   start(): void {
@@ -246,7 +248,8 @@ export class GameEngine {
     this.rebuildObjectCollisionMap()
     this.hudRenderer.setActiveMapGroupId(inventoryScopeId(this.map))
     this.menuRenderer.setActiveMapGroupId(inventoryScopeId(this.map))
-    this.player.setCollisionPosition(transition.playerEntryX, transition.playerEntryY)
+    this.entrance = { x: transition.playerEntryX, y: transition.playerEntryY }
+    this.player.setCollisionPosition(this.entrance.x, this.entrance.y)
     this.updateCamera()
     this.activeTransition = null
     this.pendingTransition = false
@@ -511,18 +514,32 @@ export class GameEngine {
   }
 
   private handleGameOver(): void {
-    const spawn = this.map.spawnPoint ?? this.respawnPoint
-    this.player.placeOnTile(spawn.x, spawn.y, this.map.tileWidth, this.map.tileHeight)
     this.playerState.heal(this.playerState.health.maxHalfHearts)
     this.player.invincibleTimer = 0
     this.triggers.reset(this.mapLoader.loadedMaps().flatMap((map) => map.objects ?? []), 'on_respawn')
     this.cancelCrossing()
+    // After the reset, because it can close a door.
+    this.placeAtRespawn()
   }
 
   /** The player stays on the current map, also when the next one is still loading. */
   private cancelCrossing(): void {
     this.crossingId += 1
     this.pendingTransition = false
+  }
+
+  private placeAtRespawn(): void {
+    const { spawnPoint, tileWidth, tileHeight } = this.map
+    if (spawnPoint) {
+      this.player.placeOnTile(spawnPoint.x, spawnPoint.y, tileWidth, tileHeight)
+      return
+    }
+    // A hazard at the entrance would kill the player again and again.
+    const { x, y } = safePosition(this.entrance, this.map, (position) => (
+      canEnter(this.player, position, this.map, this.tileHitboxes, this.objectTypeMap)
+      && !hazardAt(this.map.objects ?? [], this.objectTypeMap, Math.floor(position.x / tileWidth), Math.floor(position.y / tileHeight))
+    ))
+    this.player.setCollisionPosition(x, y)
   }
 
   private async handleCrossing(direction: ScreenTransitionDirection): Promise<void> {

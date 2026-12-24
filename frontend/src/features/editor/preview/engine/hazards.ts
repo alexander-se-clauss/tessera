@@ -4,14 +4,19 @@ import type { PlayerEntity } from './PlayerEntity'
 import type { PlayerState } from './PlayerState'
 import { readNumberProperty } from './readProperty'
 
+/** The first hazard in the cell. */
+export function hazardAt(objects: MapObject[], objectTypes: ObjectTypes, x: number, y: number): MapObject | undefined {
+  return objects.find((object) => (
+    isPresent(object, objectTypes) &&
+    typeOfObject(object, objectTypes)?.category === 'hazard' &&
+    occupiesCell(object, objectTypes, x, y)
+  ))
+}
+
 /** Half hearts that the player loses now, or null without a hazard. The first hazard in the cell of the player counts. */
 export function hazardDamage(objects: MapObject[], objectTypes: ObjectTypes, player: Pick<PlayerEntity, 'tileX' | 'tileY' | 'invincibleTimer'>): number | null {
   if (player.invincibleTimer > 0) return null
-  const hazard = objects.find((object) => (
-    isPresent(object, objectTypes) &&
-    typeOfObject(object, objectTypes)?.category === 'hazard' &&
-    occupiesCell(object, objectTypes, player.tileX, player.tileY)
-  ))
+  const hazard = hazardAt(objects, objectTypes, player.tileX, player.tileY)
   return hazard ? readNumberProperty(hazard.properties, 'damageHalfHearts') ?? 1 : null
 }
 
