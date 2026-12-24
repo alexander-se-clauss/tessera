@@ -1,7 +1,7 @@
 import type { ProjectQuery } from './ProjectList'
 import { Button, Typography } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
-import { useAppDispatch } from '../../../app/hooks'
+import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import {
   useCreateMapGroupMutation,
   useCreateMapMutation,
@@ -17,6 +17,7 @@ import { TilesetImportDialog } from '../assets/components/TilesetImportDialog'
 import { useDialogAction } from '../hooks/useDialogAction'
 import type { EditorDialogsState } from '../hooks/useEditorDialogs'
 import {
+  selectActiveTab,
   setActiveGroupId,
   setActiveMapId,
   setActiveProjectId,
@@ -26,10 +27,11 @@ import {
 } from '../model/editorSlice'
 import { STANDARD_MAP_COLUMNS, STANDARD_MAP_ROWS } from '../model/mapConstants'
 import { recordRecentProject } from '../model/recentProjectsSlice'
-import type { EntryPoint, GameMap, MapGroup, MapGroupType, PlayerConfig, Project, Tileset } from '../model/types'
+import type { EditorTab, EntryPoint, GameMap, MapGroup, MapGroupType, PlayerConfig, Project, Tileset } from '../model/types'
 import { ImportSpriteDialog } from '../sprites/components/ImportSpriteDialog'
 import { AppDialog } from './AppDialog'
 import { ConfigurePlayerDialog } from './configure-player/ConfigurePlayerDialog'
+import { tilesetsForTab } from './palette/tiles'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from './dialogButtonStyles'
 import { AssetChooserDialog } from './dialogs/AssetChooserDialog'
 import { CreateGroupDialog } from './dialogs/CreateGroupDialog'
@@ -53,6 +55,7 @@ type EditorDialogsProps = {
   activeTilesetId: number | null
   playerConfig: PlayerConfig | null
   renameMap: (name: string) => Promise<void>
+  onSelectTab: (tab: EditorTab) => void
   /** Called before the active map changes, so that the deleted map is not saved again. */
   onMapDeleted: () => void
   onPlayerConfigSaved: (config: PlayerConfig) => void
@@ -73,11 +76,13 @@ export function EditorDialogs({
   activeTilesetId,
   playerConfig,
   renameMap,
+  onSelectTab,
   onMapDeleted,
   onPlayerConfigSaved,
 }: EditorDialogsProps) {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
+  const activeTab = useAppSelector(selectActiveTab)
   const [createProject, { isLoading: isCreatingProject }] = useCreateProjectMutation()
   const [updateEntryPoint] = useUpdateEntryPointMutation()
   const [updatePlayerConfig] = useUpdatePlayerConfigMutation()
@@ -172,6 +177,9 @@ export function EditorDialogs({
   const handleCreateTileset = async (body: { name: string; type: 'background' | 'object'; tileWidth: number; tileHeight: number }) => {
     if (!activeProjectId) return
     const tileset = await createTileset({ projectId: activeProjectId, body }).unwrap()
+    // A tab only offers its own type of tilesets.
+    const fitsTab = tilesetsForTab([tileset], activeTab)?.length !== 0
+    if (!fitsTab) onSelectTab(body.type === 'object' ? 'objects' : 'background')
     dispatch(setActiveTilesetId(tileset.id))
     dialogs.open('tileset', { editing: null })
   }

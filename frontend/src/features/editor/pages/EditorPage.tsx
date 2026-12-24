@@ -68,7 +68,7 @@ export function EditorPage() {
   const projectQuery = useListProjectsQuery()
   const { data: projects = [], isLoading: isProjectsLoading } = projectQuery
   const { data: maps = [], isFetching: isFetchingMaps } = useListMapsQuery(activeProjectId as number, { skip: !activeProjectId })
-  const { data: tilesets = [] } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
+  const { data: tilesets = [], isFetching: isFetchingTilesets } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: mapGroups = [] as MapGroup[], currentData: loadedMapGroups } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
   const { draftMap, saveState, retrySaves, loadState, retryLoad, setDraftMap, flushDraft, finishSaves, discardDraft, renameMap } = useMapAutosave(activeMapId)
@@ -108,7 +108,7 @@ export function EditorPage() {
     }
   }, [activeGroupId, activeMapId, activeProjectId, dispatch, isFetchingMaps, maps])
 
-  useActiveTileset(environmentTilesets, draftMap)
+  useActiveTileset(environmentTilesets, isFetchingTilesets, draftMap)
 
   useEffect(() => {
     if (activeProjectId && !isProjectsLoading && !activeProject) {
@@ -290,6 +290,7 @@ export function EditorPage() {
         activeTilesetId={activeTilesetId}
         playerConfig={effectivePlayerConfig}
         renameMap={renameMap}
+        onSelectTab={painter.handleSelectTab}
         onMapDeleted={discardDraft}
         onPlayerConfigSaved={(config) => {
           setSavedPlayerConfig(config)

@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
+import { act } from 'react'
 import { describe, expect, it } from 'vitest'
-import { selectActiveProjectId, selectActiveTilesetId } from '../model/editorSlice'
-import { TERRAIN_ID, tileImageUrl } from './harness/fixtures'
-import { renderEditor, type EditorDriver } from './harness/renderEditor'
+import { editorApi } from '../api/editorApi'
+import { selectActiveProjectId, selectActiveTab, selectActiveTilesetId } from '../model/editorSlice'
+import { PROPS_ID, TERRAIN_ID, tileImageUrl } from './harness/fixtures'
+import { AUTOSAVE_DELAY, renderEditor, type EditorDriver } from './harness/renderEditor'
 
 const TRANSITION = 500
 
@@ -99,19 +101,47 @@ describe('closing a dialog resets it', () => {
 
 // Creating maps and groups is tested in `mapGroupTree.test.ts`.
 describe('creating and loading', () => {
-  it('TESS-235: continues with importing tiles after creating a tileset, but does not keep it selected', async () => {
+  it.each([
+    ['fast', {}],
+    ['slow', { 'GET /api/projects/1/tilesets': 3000 }],
+    ['delayed by another request', { 'GET /api/projects/1/tilesets': 1000, 'PUT /api/maps/1': 3000 }],
+  ])('selects a new tileset and continues with importing tiles when the tileset list is %s', async (_name, delays) => {
     const { api, editor, store } = await renderEditor()
-    const selected: unknown[] = []
-    store.subscribe(() => selected.push(selectActiveTilesetId(store.getState())))
+    for (const [route, delay] of Object.entries(delays)) api.when(route, { delay })
+    await editor.selectTool('Eraser')
+    await editor.click([0, 0])
+    await editor.wait(AUTOSAVE_DELAY)
+    const selected = new Set([selectActiveTilesetId(store.getState())])
+    store.subscribe(() => selected.add(selectActiveTilesetId(store.getState())))
     await editor.openMenu('Assets', 'New Tileset…')
     await editor.typeInto('Name', 'Desert')
     await editor.clickButton('Create')
-    await editor.wait(1000)
+    await editor.wait(6000)
 
     expect(api.requests('POST /api/projects/1/tilesets')).toEqual([{ name: 'Desert', type: 'background', tileWidth: 16, tileHeight: 16 }])
     expect(openDialogs(editor)).toEqual(['Import tiles'])
-    expect(selected).toContain(api.data.tilesets.at(-1)!.id)
-    expect(selected.at(-1)).toBe(TERRAIN_ID)
+    expect([...selected]).toEqual([TERRAIN_ID, api.data.tilesets.at(-1)!.id])
+  })
+
+  it('opens the Objects tab for a new object tileset', async () => {
+    const { api, editor, store } = await renderEditor()
+    await editor.openMenu('Assets', 'New Tileset…')
+    await editor.typeInto('Name', 'Furniture')
+    await editor.chooseInDialog('Object')
+    await editor.clickButton('Create')
+    await editor.wait(1000)
+    expect(selectActiveTab(store.getState())).toBe('objects')
+    expect(selectActiveTilesetId(store.getState())).toBe(api.data.tilesets.at(-1)!.id)
+  })
+
+  it('selects another tileset when the selected one no longer exists', async () => {
+    const { api, editor, store } = await renderEditor()
+    await editor.selectTab('Events')
+    expect(selectActiveTilesetId(store.getState())).toBe(TERRAIN_ID)
+    api.data.tilesets = api.data.tilesets.filter((tileset) => tileset.id !== TERRAIN_ID)
+    await act(async () => { store.dispatch(editorApi.util.invalidateTags([{ type: 'Tileset', id: 'PROJECT-1' }])) })
+    await editor.wait(1000)
+    expect(selectActiveTilesetId(store.getState())).toBe(PROPS_ID)
   })
 
   it('keeps a rejected project draft and activates the corrected project once', async () => {
