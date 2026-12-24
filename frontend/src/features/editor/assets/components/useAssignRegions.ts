@@ -51,6 +51,7 @@ export function useAssignRegions({ projectId, draft, activeGroup, setError }: As
 
     setError(null)
     const tileIds = regions.map((tile) => tile.id)
+    draft.saveNewGroup(session, groupId)
     draft.addUnsavedAssignment(session)
     draft.setGroups((current) => assignTilesToGroup(current, groupId, tileIds))
     void draft.enqueue(async () => {

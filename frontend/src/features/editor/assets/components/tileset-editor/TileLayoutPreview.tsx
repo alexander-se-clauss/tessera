@@ -90,7 +90,7 @@ export function TileLayoutPreview({
           />
         </Box>
       ) : (
-        <EmptySurface message={groups.length > 0 ? 'Choose a group to arrange its tiles.' : 'Create a group first. Tiles are always assigned to a group.'} />
+        <EmptySurface message={groups.length > 0 ? 'Select a group to arrange its tiles.' : 'Add a group first. Tiles are always assigned to a group.'} />
       )}
       {activeGroup?.tileRefs.some((ref) => ref.unplaced) ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mt: 1.5 }}>

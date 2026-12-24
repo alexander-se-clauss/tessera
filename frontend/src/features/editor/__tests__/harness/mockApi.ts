@@ -1,4 +1,4 @@
-import type { AssignMapToGroupRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, ProjectRequest, TileGroup, Tileset, TilesetGroupRequest, TilesetRequest } from '../../model/types'
+import type { AssignMapToGroupRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, ProjectRequest, TileGroup, Tileset, TilesetRequest } from '../../model/types'
 import type { PixelSettings } from '../../model/tilePixels'
 import { makeComposedTileset, makeSourceImage, makeMap, makeTileset, type EditorData } from './fixtures'
 
@@ -131,13 +131,9 @@ export function createMockApi(data: EditorData) {
 
     if (child === 'groups' && !first) {
       if (method === 'PUT') return respond({ groups: body as TileGroup[], tileMap: tileMapWithSettings(tileset, body as TileGroup[]) })
-      if (method === 'POST') {
-        const { name, type, width, height, metadata } = body as TilesetGroupRequest
-        const group = { id: `group-${nextId++}`, name: name!, type: type!, orderIndex: tileset.groups.length, metadata: { ...metadata, width, height, tileType: type }, tiles: [] }
-        return respond({ groups: [...tileset.groups, group] })
-      }
     }
     if (method === 'POST' && child === 'groups' && second === 'tiles' && !col) {
+      if (!tileset.groups.some((group) => String(group.id) === first)) return { status: 404 }
       const { tile } = body as { tile: TileRegion }
       const slots = reserveSlots(tileMap, tileset.columns, frameCount(tile))
       putTile(tileMap, slots, tile)

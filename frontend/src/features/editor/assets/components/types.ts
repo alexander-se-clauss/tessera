@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { AssetType, ExtractedTile, ItemRequirement, TileRef, TileType, Tileset } from '../../model/types'
+import type { AssetType, ExtractedTile, ItemRequirement, TileRef, TileType } from '../../model/types'
 
 export type TileHitbox = {
   offsetX: number
@@ -42,15 +42,6 @@ export type GroupDraft = {
   type: AssetType
   tileRefs: TileRef[]
   metadata: Record<string, unknown>
-}
-
-export type TilesetImportDialogProps = {
-  open: boolean
-  projectId: number
-  availableTilesets?: Tileset[]
-  /** Selected when the dialog opens. Can still be missing in the available tilesets if it was just created. */
-  initialTilesetId?: number | null
-  onClose: () => void
 }
 
 /** Fields for the position of a tile on its source image, or a hint if that is not known. The owner of a frame is its tile. */

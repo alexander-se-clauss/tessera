@@ -10,7 +10,6 @@ const TILES = makePng('tiles.png')
 const ASSIGN = `POST /api/tilesets/${OUTDOOR_ID}/groups/ground/tiles`
 const STORE_IMAGE = `POST /api/projects/${PROJECT_ID}/source-images`
 const NO_PNG = 'The uploaded file is not a valid PNG image.'
-const CREATE_GROUP = `POST /api/tilesets/${OUTDOOR_ID}/groups`
 const MOVE = `POST /api/tilesets/${OUTDOOR_ID}/groups/ground/tiles/0/0/move`
 
 type Options = Parameters<typeof setupTilesets>[0]
@@ -143,7 +142,7 @@ describe('choosing a tileset', () => {
     await act(async () => { store.dispatch(setActiveTilesetId(OUTDOOR_ID)) })
     await dialog.openImport()
     expect(dialog.selectedTileset()).toBe('Outdoor')
-    expect(dialog.value('Target group')).toBe('Ground')
+    expect(dialog.selectedGroup()).toBe('Ground')
     expect(dialog.layout()).toEqual(['0,0 | 1,0'])
     expect(changes()).toEqual([])
   })
@@ -166,15 +165,15 @@ describe('choosing a tileset', () => {
   it('shows the first group of the tileset', async () => {
     const { dialog } = await openImport()
     expect(dialog.selectedTileset()).toBe('Outdoor')
-    expect(await dialog.options('Target group')).toEqual(['Choose group', 'Ground', 'Walls', 'Objects'])
-    expect(dialog.value('Target group')).toBe('Ground')
+    expect(dialog.groups()).toEqual(['Ground', 'Walls', 'Objects'])
+    expect(dialog.selectedGroup()).toBe('Ground')
     expect(['W', 'H', 'Type'].map((label) => dialog.value(label))).toEqual(['2', '1', 'Floor'])
     expect(dialog.layout()).toEqual(['0,0 | 1,0'])
   })
 
   it('shows another group', async () => {
     const { dialog } = await openImport()
-    await dialog.choose('Target group', 'Walls')
+    await dialog.selectGroup('Walls')
     expect(dialog.value('Type')).toBe('Wall')
     expect(dialog.layout()).toEqual(['2,0'])
   })
@@ -182,7 +181,7 @@ describe('choosing a tileset', () => {
   it('shows another tileset', async () => {
     const { dialog } = await openImport()
     await dialog.selectTileset('Cave')
-    expect(dialog.value('Target group')).toBe('Rocks')
+    expect(dialog.selectedGroup()).toBe('Rocks')
     expect(dialog.layout()).toEqual(['0,0'])
   })
 
@@ -302,7 +301,7 @@ describe('assigning regions', () => {
     const { changes, dialog } = await openWithImage()
     await dialog.clickSource([0, 0])
     await dialog.click('Assign selected')
-    await dialog.choose('Target group', 'Walls')
+    await dialog.selectGroup('Walls')
     await dialog.clickSource([0, 0])
     await dialog.click('Assign selected')
     expect(changes()).toEqual([ASSIGN, PUT_GROUPS, `POST /api/tilesets/${OUTDOOR_ID}/groups/walls/tiles`, PUT_GROUPS])
@@ -505,82 +504,44 @@ describe('assigning regions', () => {
 })
 
 describe('groups', () => {
-  it('creates a group and selects it', async () => {
-    const { api, changes, dialog } = await openImport()
-    await dialog.click('New group')
-    expect(dialog.isEnabled('Create group')).toBe(false)
-    await dialog.type('New group', ' Lake ')
-    await dialog.type('W', '2')
-    await dialog.type('H', '3')
+  it('adds a group and selects it', async () => {
+    const { api, changes, dialog, savedGroup, savedGroups } = await openImport()
+    await dialog.click('Add group')
+    expect(changes()).toEqual([PUT_GROUPS])
+    expect(dialog.selectedGroup()).toBe('Group 4')
+    await dialog.type('Name', 'Lake')
+    await dialog.resize('W', '2')
+    await dialog.resize('H', '3')
     await dialog.choose('Type', 'Water')
-    await dialog.click('Create group')
-
-    expect(changes()).toEqual([CREATE_GROUP])
-    expect(api.requests(CREATE_GROUP)).toEqual([{
-      name: 'Lake',
-      width: 2,
-      height: 3,
-      type: 'water',
-      metadata: { width: 2, height: 3, tileType: 'water', solid: false, defaultCollision: 'none' },
-    }])
-    expect(dialog.value('Target group')).toBe('Lake')
-    expect(['W', 'H', 'Type'].map((label) => dialog.value(label))).toEqual(['2', '3', 'Water'])
+    expect(dialog.selectedGroup()).toBe('Lake')
     expect(dialog.layout()).toEqual(['- | -', '- | -', '- | -'])
+    expect(savedGroups()[3]).toBe('Lake water 2x3:')
+    const { id } = api.requests<Array<{ id: string }>>(PUT_GROUPS).at(-1)![3]
+    expect(savedGroup(id)).toMatchObject({ type: 'water', solid: false, metadata: { width: 2, height: 3, tileType: 'water', solid: false } })
+
+    await reopen({ dialog })
+    expect(dialog.groups()).toEqual(['Ground', 'Walls', 'Objects', 'Lake'])
   })
 
-  it('creates only object groups in an object tileset', async () => {
+  it('adds only object groups in an object tileset', async () => {
     const { api, dialog } = await openImport({}, 'Furniture')
-    await dialog.click('New group')
-    expect(dialog.value('Type')).toBe('Object')
-    await dialog.type('New group', 'Tables')
-    await dialog.pressKeyIn('New group', 'Enter')
-    expect(api.requests('POST /api/tilesets/42/groups')).toMatchObject([{ name: 'Tables', type: 'object', metadata: { solid: true, defaultCollision: 'solid' } }])
-    expect(dialog.value('Target group')).toBe('Tables')
+    await dialog.click('Add group')
+    expect(api.requests<unknown[]>('PUT /api/tilesets/42/groups').at(-1)![1]).toMatchObject({ name: 'Group 2', type: 'object', solid: true, metadata: { tileType: 'object' } })
     expect(dialog.hasControl('Type')).toBe(false)
   })
 
-  it('reports a group that could not be created and keeps the input', async () => {
-    const { api, dialog } = await setupTilesets()
-    const create = `POST /api/tilesets/${OUTDOOR_ID}/groups`
-    await dialog.openImport('Outdoor')
-    await dialog.click('New group')
-    await dialog.type('New group', 'Lake')
+  it('assigns a tile to a new group that was not saved yet', async () => {
+    const { api, changes, dialog, editor } = await openWithImage({ api: (mock) => mock.when(PUT_GROUPS, { delay: 2000 }) })
+    // The new group has to wait for this save.
     await dialog.resize('W', '3')
-    api.when(create, { status: 500 })
-    await dialog.click('Create group')
-    expect(dialog.error()).toBe('Could not create the group. Check your connection and try again.')
-    expect([dialog.value('New group'), dialog.value('W')]).toEqual(['Lake', '3'])
-
-    api.when(create, {})
-    await dialog.pressKeyIn('New group', 'Enter')
+    await dialog.click('Add group')
+    await dialog.clickSource([16, 0])
+    await dialog.click('Assign selected')
+    await editor.wait(8000)
+    expect(changes()).toEqual([PUT_GROUPS, PUT_GROUPS, expect.stringMatching(/^POST .*\/tiles$/), PUT_GROUPS])
     expect(dialog.error()).toBeNull()
-    expect(dialog.value('Target group')).toBe('Lake')
-  })
-
-  it('cancels creating a group', async () => {
-    const { changes, dialog } = await openImport()
-    await dialog.click('New group')
-    await dialog.type('New group', 'Lake')
-    await dialog.click('Cancel')
-    await dialog.click('New group')
-    expect(dialog.value('New group')).toBe('')
-    expect(changes()).toEqual([])
-  })
-
-  it('keeps an empty group selectable across reopen and save', async () => {
-    const { api, dialog, savedGroups } = await openImport()
-    await dialog.click('New group')
-    await dialog.type('New group', 'Lake')
-    await dialog.click('Create group')
-    const storedGroups = () => api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.groups.map((group) => group.name)
-    expect(storedGroups()).toEqual(['Ground', 'Walls', 'Objects', 'Lake'])
-
-    await reopen({ dialog })
-    expect(await dialog.options('Target group')).toEqual(['Choose group', 'Ground', 'Walls', 'Objects', 'Lake'])
-    await dialog.choose('Target group', 'Lake')
-    await dialog.resize('H', '2')
-    expect(savedGroups()).toHaveLength(4)
-    expect(storedGroups()).toEqual(['Ground', 'Walls', 'Objects', 'Lake'])
+    expect(dialog.layout()).toEqual(['tiles.png@16,0'])
+    expect(api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.groups[3].tiles).toEqual(['4,0'])
   })
 
   it('saves all groups when a group is enlarged', async () => {
@@ -666,23 +627,23 @@ describe('groups', () => {
 
   it('deletes a group and selects the first one', async () => {
     const { dialog, savedGroups } = await openImport()
-    await dialog.choose('Target group', 'Walls')
+    await dialog.selectGroup('Walls')
     await dialog.click('Delete group')
     expect(savedGroups()).toEqual(['Ground floor 2x1: 0,0>0,0 1,0>1,0', 'Objects object 1x1: 3,0>0,0'])
-    expect(dialog.value('Target group')).toBe('Ground')
+    expect(dialog.selectedGroup()).toBe('Ground')
   })
 
   it('deletes a group with the name "Objects" like any other', async () => {
     const { dialog, savedGroups } = await openImport()
-    await dialog.choose('Target group', 'Objects')
+    await dialog.selectGroup('Objects')
     await dialog.click('Delete group')
     expect(savedGroups()).toEqual(['Ground floor 2x1: 0,0>0,0 1,0>1,0', 'Walls wall 1x1: 2,0>0,0'])
   })
 
   it('asks for a group first in a tileset without groups', async () => {
     const { dialog } = await openImport({ outdoorGroups: [] })
-    expect(await dialog.options('Target group')).toEqual(['Choose group'])
-    expect(dialog.hasText('Create a group first. Tiles are always assigned to a group.')).toBe(true)
+    expect(dialog.groups()).toEqual([])
+    expect(dialog.hasText('Add a group first. Tiles are always assigned to a group.')).toBe(true)
     await dialog.chooseFile(TILES)
     await dialog.clickSource([16, 0])
     expect(dialog.isEnabled('Assign selected')).toBe(false)
@@ -706,7 +667,7 @@ describe('groups', () => {
     await dialog.type('Name', 'Big ')
     await dialog.type('Name', 'Big rocks')
     expect(savedGroups()[0]).toContain('Big rocks floor 2x1')
-    expect(dialog.value('Target group')).toBe('Big rocks')
+    expect(dialog.selectedGroup()).toBe('Big rocks')
     await dialog.type('Name', '')
     await dialog.leave('Name')
     await reopen({ dialog })
@@ -777,12 +738,12 @@ describe('tiles of a group', () => {
   it.each(['Duplicate to...', 'Move to...'])('%s fills a gap and preserves positions on reload', async (action) => {
     const { dialog, savedGroups } = await openImport({ outdoorGroups: SPARSE })
     await dialog.dragTile([0, 0], [1, 0])
-    await dialog.choose('Target group', 'Walls')
+    await dialog.selectGroup('Walls')
     await dialog.openTileMenu([0, 0])
     await dialog.clickMenu(action)
     await dialog.clickMenu('Ground (2x1)')
     expect(savedGroups()[0]).toBe('Ground floor 2x1: 0,0>1,0 2,0>0,0')
-    await dialog.choose('Target group', 'Ground')
+    await dialog.selectGroup('Ground')
     expect(dialog.layout()).toEqual(['2,0 | 0,0'])
     await reopen({ dialog })
     expect(dialog.layout()).toEqual(['2,0 | 0,0'])
@@ -805,7 +766,7 @@ describe('tiles of a group', () => {
 
   it('asks before the menu removes the last tile', async () => {
     const { changes, dialog, editor, savedGroups } = await openImport()
-    await dialog.choose('Target group', 'Walls')
+    await dialog.selectGroup('Walls')
     await dialog.openTileMenu([0, 0])
     await dialog.clickMenu('Remove from group')
     expect(editor.hasText('Remove last tile?')).toBe(true)
@@ -869,15 +830,15 @@ describe('tiles of a group', () => {
         makeTileGroup('walls', 'Walls', 'wall', 1, 1, ['2,0'], { tileOverrides: { 3: { solid: false } } }),
       ],
     })
-    await dialog.choose('Target group', 'Walls')
+    await dialog.selectGroup('Walls')
     expect(dialog.hasSettings([0, 0])).toBe(true)
-    await dialog.choose('Target group', 'Ground')
+    await dialog.selectGroup('Ground')
     await dialog.openTileMenu([0, 0])
     await dialog.clickMenu('Move to tileset...')
     await dialog.clickMenu('Cave / Rocks (1x1)')
 
     await reopen({ dialog })
-    await dialog.choose('Target group', 'Walls')
+    await dialog.selectGroup('Walls')
     expect(dialog.layout()).toEqual(['2,0'])
     expect(dialog.hasSettings([0, 0])).toBe(true)
     expect(api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.groups[1].metadata!.tileOverrides).toEqual({ 3: { solid: false } })
@@ -958,5 +919,64 @@ describe('context menu of a tile', () => {
     expect(dialog.menu()).toEqual([])
     await dialog.openTileMenu([0, 0])
     expect(dialog.activeMenuEntry()).toBe(0)
+  })
+})
+
+describe('one dialog for import and edit', () => {
+  it('opens the source image from "Edit Tileset…", adds a tile and continues without it', async () => {
+    const { changes, dialog } = await setupTilesets()
+    await dialog.openEdit('Outdoor')
+    expect(dialog.hasText('Choose PNG')).toBe(false)
+    await dialog.clickText('Add tiles from image')
+    await dialog.chooseFile(TILES)
+    await dialog.clickSource([16, 0])
+    await dialog.click('Assign selected')
+    expect(changes()).toEqual([ASSIGN, PUT_GROUPS])
+    expect(dialog.layout()).toEqual(['0,0 | 1,0', 'tiles.png@16,0 | -'])
+
+    await dialog.click('Close source image')
+    expect(dialog.hasText('tiles.png')).toBe(false)
+    await dialog.selectTile([0, 1])
+    await dialog.type('X', '20')
+    expect(dialog.layout()[1]).toBe('tiles.png@20,0 | -')
+
+    // The image is still there, but not the selection.
+    await dialog.clickText('Add tiles from image')
+    expect(dialog.hasText('tiles.png')).toBe(true)
+    expect(dialog.selectedRegions()).toEqual([])
+  })
+
+  it('changes name and type of the tileset in "Import Tiles…"', async () => {
+    const { api, dialog } = await openImport()
+    await dialog.type('Tileset name', 'Meadow')
+    await dialog.leave('Tileset name')
+    await dialog.choose('Tileset type', 'Object')
+    expect(api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)).toMatchObject({ name: 'Meadow', type: 'object' })
+    expect(dialog.selectedTileset()).toBe('Meadow')
+    await dialog.selectTileset('Cave')
+    expect([dialog.value('Tileset name'), dialog.value('Tileset type')]).toEqual(['Cave', 'Background'])
+  })
+
+  it('keeps the rows of tiles that were assigned just before the name was changed', async () => {
+    const { api, dialog, editor } = await openWithImage({ api: (mock) => mock.when(ASSIGN, { delay: 2000 }) })
+    await dialog.clickSource([16, 0])
+    await dialog.click('Assign selected')
+    api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.rows = 7
+    await dialog.type('Tileset name', 'Meadow')
+    await dialog.leave('Tileset name')
+    await editor.wait(3000)
+    expect(api.requests(`PUT /api/tilesets/${OUTDOOR_ID}`)).toMatchObject([{ name: 'Meadow', rows: 7 }])
+  })
+
+  it('chooses the first image while a frame is picked', async () => {
+    const { dialog } = await setupTilesets()
+    await dialog.openEdit('Outdoor')
+    await dialog.selectTile([0, 0])
+    await dialog.openTab('Animation')
+    await dialog.click('Add frame')
+    await dialog.clickText('Add tiles from image')
+    await dialog.chooseFile(TILES)
+    await dialog.clickSource([32, 0])
+    expect(dialog.frames()).toEqual(['0,0', 'tiles.png@32,0'])
   })
 })

@@ -7,7 +7,7 @@ import type { TilesetWorkspace } from '../useTilesetWorkspace'
 import { GroupSizeFields } from './GroupSizeFields'
 import { inspectorFieldSx, inspectorSelectSx } from './tilesetEditorStyles'
 
-/** Options of the selected group in the dialogs "Import tiles" and "Edit tileset". */
+/** Options of the selected group in the tileset dialog. */
 export function GroupForm({ workspace }: { workspace: TilesetWorkspace }) {
   const { activeGroup: group, isObjectTileset } = workspace
   if (!group) return null

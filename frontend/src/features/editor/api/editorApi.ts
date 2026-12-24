@@ -248,17 +248,6 @@ export const editorApi = createApi({
         { type: 'Tileset', id: `PROJECT-${projectId}` },
       ],
     }),
-    createTilesetGroup: builder.mutation<Tileset, { tilesetId: number; projectId: number; body: TilesetGroupRequest }>({
-      query: ({ tilesetId, body }) => ({
-        url: `/tilesets/${tilesetId}/groups`,
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: (_result, _error, { tilesetId, projectId }) => [
-        { type: 'Tileset', id: tilesetId },
-        { type: 'Tileset', id: `PROJECT-${projectId}` },
-      ],
-    }),
     updateTilesetGroup: builder.mutation<Tileset, { tilesetId: number; groupId: string; projectId: number; body: TilesetGroupRequest }>({
       query: ({ tilesetId, groupId, body }) => ({
         url: `/tilesets/${tilesetId}/groups/${groupId}`,
@@ -518,7 +507,6 @@ export const {
   useListTilesetsQuery,
   useCreateTilesetMutation,
   useUpdateTilesetGroupsMutation,
-  useCreateTilesetGroupMutation,
   useUpdateTilesetGroupMutation,
   useDeleteTilesetGroupMutation,
   useListSourceImagesQuery,

@@ -4,15 +4,14 @@ import FitScreenIcon from '@mui/icons-material/FitScreen'
 import PanToolIcon from '@mui/icons-material/PanTool'
 import RemoveIcon from '@mui/icons-material/Remove'
 import { Box, Button, TextField, Tooltip, Typography } from '@mui/material'
-import { useState, type MouseEvent, type ReactNode } from 'react'
+import { useState, type MouseEvent } from 'react'
 import type { ExtractedTile } from '../../../model/types'
 import type { SourceRegion } from '../sourceRegionTiles'
-import { EditorToolbar, EditorToolbarButton, EditorToolbarLabel, EditorToolbarSeparator } from '../../../components/EditorToolbar'
+import { EditorToolbar, EditorToolbarButton, EditorToolbarLabel } from '../../../components/EditorToolbar'
 import { useCanvasViewport } from '../../../hooks/useCanvasViewport'
 import { miniActionSx, previewPatternSx } from './tilesetEditorStyles'
 
 export function SourceRegionPanel({
-  toolbarContent,
   imageUrl,
   imageWidth,
   imageHeight,
@@ -27,7 +26,6 @@ export function SourceRegionPanel({
   onAssignSelected,
   assignDisabled,
 }: {
-  toolbarContent?: ReactNode
   imageUrl: string
   imageWidth: number
   imageHeight: number
@@ -152,13 +150,7 @@ export function SourceRegionPanel({
           <Button onClick={onCancelPicking} sx={miniActionSx}>Cancel (Esc)</Button>
         </Box>
       ) : null}
-      <Box sx={{ display: 'grid', gridTemplateColumns: toolbarContent ? 'auto minmax(0, 1fr)' : '1fr', alignItems: 'center', width: '100%', flexShrink: 0, columnGap: 1.5 }}>
-        {toolbarContent ? (
-          <Box sx={{ display: 'inline-flex', alignItems: 'center', minWidth: 0 }}>
-            {toolbarContent}
-          </Box>
-        ) : null}
-        <EditorToolbar sx={{ justifySelf: 'center', maxWidth: '100%', overflowX: 'auto', minHeight: 40, py: 0 }}>
+        <EditorToolbar sx={{ alignSelf: 'center', maxWidth: '100%', overflowX: 'auto', flexShrink: 0, minHeight: 40, py: 0, px: 0, gap: 1.5 }}>
           <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
             <Typography sx={{ fontSize: 11, color: '#8b949e', whiteSpace: 'nowrap' }}>Matrix</Typography>
             <TextField
@@ -180,8 +172,6 @@ export function SourceRegionPanel({
             />
           </Box>
 
-          <EditorToolbarSeparator />
-
           <Box sx={{ display: 'flex' }}>
             <Tooltip title="Pan">
               <Box sx={{ display: 'inline-flex' }}>
@@ -190,15 +180,13 @@ export function SourceRegionPanel({
             </Tooltip>
           </Box>
 
-          <EditorToolbarSeparator />
-
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             <Tooltip title="Zoom out">
               <Box sx={{ display: 'inline-flex' }}>
                 <EditorToolbarButton icon={<RemoveIcon />} label="Zoom out" onClick={() => updateZoom(zoom - 0.25)} />
               </Box>
             </Tooltip>
-            <EditorToolbarLabel text={`${Math.round(zoom * 100)}%`} width={72} />
+            <EditorToolbarLabel text={`${Math.round(zoom * 100)}%`} width={60} />
             <Tooltip title="Zoom in">
               <Box sx={{ display: 'inline-flex' }}>
                 <EditorToolbarButton icon={<AddIcon />} label="Zoom in" onClick={() => updateZoom(zoom + 0.25)} />
@@ -211,14 +199,12 @@ export function SourceRegionPanel({
             </Tooltip>
           </Box>
 
-          <EditorToolbarSeparator />
           <Tooltip title="Assign selected">
             <Box sx={{ display: 'inline-flex' }}>
               <EditorToolbarButton icon={<AdjustIcon />} label="Assign selected" disabled={assignDisabled || selectedTileIds.length === 0} onClick={onAssignSelected} />
             </Box>
           </Tooltip>
         </EditorToolbar>
-      </Box>
       <Box
         ref={viewportRef}
         onContextMenu={(event) => event.preventDefault()}
