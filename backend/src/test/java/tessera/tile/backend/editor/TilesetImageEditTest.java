@@ -37,10 +37,11 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.server.ResponseStatusException;
 import tessera.tile.backend.assets.AssetStorageConfig;
 import tessera.tile.backend.assets.AssetStorageProperties;
-import tessera.tile.backend.editor.EditorDtos.MoveTileRequest;
-import tessera.tile.backend.editor.EditorDtos.SourceRegion;
-import tessera.tile.backend.editor.EditorDtos.TileFrameRequest;
-import tessera.tile.backend.editor.EditorDtos.TileRegionRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.AddedTileResponse;
+import tessera.tile.backend.editor.tileset.TilesetDtos.MoveTileRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.SourceRegion;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TileFrameRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
 
@@ -168,9 +169,9 @@ class TilesetImageEditTest {
         assertThat(((Map<?, ?>) sheet.getTileMap().get("1,0")).keySet().stream().map(String::valueOf))
                 .containsExactly("sourceRef", "animated", "frameCount", "frameDuration", "frameSlots");
         assertThat(response.addedTiles()).containsExactly(
-                new EditorDtos.AddedTileResponse("t", 1, 0, List.of(
+                new AddedTileResponse("t", 1, 0, List.of(
                         Map.of("col", 1, "row", 0), Map.of("col", 3, "row", 0), Map.of("col", 0, "row", 1))),
-                new EditorDtos.AddedTileResponse("t", 1, 1, List.of(Map.of("col", 1, "row", 1))));
+                new AddedTileResponse("t", 1, 1, List.of(Map.of("col", 1, "row", 1))));
         assertThat(List.of(response.newComposedHeight(), response.newRows())).containsExactly(4, 2);
         assertThat(response.composedImageUrl()).isEqualTo(sheet.getImageUrl());
     }

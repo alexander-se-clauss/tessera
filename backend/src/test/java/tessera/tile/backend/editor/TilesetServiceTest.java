@@ -28,6 +28,7 @@ import tessera.tile.backend.editor.EditorDtos.*;
 import tessera.tile.backend.editor.model.AssetType;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
+import tessera.tile.backend.editor.tileset.TilesetDtos.*;
 
 class TilesetServiceTest {
     private static final int RED = 0xffff0000;

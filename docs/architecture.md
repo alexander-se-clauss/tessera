@@ -38,6 +38,7 @@ The preview engine runs entirely in the browser. The backend stores data and com
 | `auth` | Registration, login, current user, `UserAccount`, bootstrap user created at startup |
 | `security` | Security filter chain, JWT creation and validation, CORS |
 | `editor` | REST API, services, repositories and DTOs for everything inside a project |
+| `editor.tileset` | Endpoints of the tilesets and the DTOs that only they use |
 | `editor.model` | JPA entities, records stored as JSON, and their converters |
 | `assets` | Asset base path and the `/assets/**` resource handler |
 | `common` | `ApiExceptionHandler`, `NotFoundException` |
@@ -47,9 +48,9 @@ The preview engine runs entirely in the browser. The backend stores data and com
 
 1. `JwtAuthenticationFilter` reads the `Authorization: Bearer` header. For a valid token, it sets the username and role from the token without a database lookup. An invalid token is ignored, so the request continues as anonymous.
 2. `SecurityConfig` allows login, registration, logout and `/actuator/health` without a token. `/assets/**` has [its own rule](#assets-and-images). Everything else needs authentication. There are no server sessions. The health endpoint includes the database and shows no details.
-3. `EditorController` validates the request body and passes the username to a service.
+3. `EditorController`, or `TilesetController` for tilesets with their tiles and tile groups, validates the request body and passes the username to a service.
 4. `ProjectService` handles projects, `MapService` handles maps, and `MapGroupService` handles map groups, including the group of a map. `TilesetService` handles tilesets and tile groups. `TilesetGroups` computes the changed groups, without access to the database or to images. `TilesetComposer` changes the image and the slots of a tileset in memory, while `TilesetService` loads and stores them. `MapEventService` handles map events and `ObjectTypeService` handles object types. `AssetImportService` handles the asset import endpoints. Their public methods are transactional.
-5. `EditorMapper` turns entities into the response records in `EditorDtos`.
+5. `EditorMapper` turns entities into the response records in `EditorDtos`. The requests and other responses of the tileset endpoints are in `TilesetDtos`. `TilesetResponse` stays in `EditorDtos`, because the asset import returns it too.
 
 Tokens are signed with HS256 and expire after 8 hours (`app.jwt.expiration`). There is no refresh or revocation. All accounts get the role `USER`, and no endpoint checks roles.
 

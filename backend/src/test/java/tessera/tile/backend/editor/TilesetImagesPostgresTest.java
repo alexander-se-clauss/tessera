@@ -24,9 +24,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-import tessera.tile.backend.editor.EditorDtos.MoveTileRequest;
-import tessera.tile.backend.editor.EditorDtos.TileRegionRequest;
-import tessera.tile.backend.editor.EditorDtos.TilesetRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.MoveTileRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetRequest;
 import tessera.tile.backend.editor.EditorDtos.TilesetResponse;
 
 /** Which image files remain after committed and rolled back changes. Skipped when Docker is not available. */

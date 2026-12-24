@@ -26,9 +26,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
-import tessera.tile.backend.editor.EditorDtos.MoveTileRequest;
-import tessera.tile.backend.editor.EditorDtos.TileRegionRequest;
-import tessera.tile.backend.editor.EditorDtos.TilesetGroupRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.MoveTileRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetGroupRequest;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
 
