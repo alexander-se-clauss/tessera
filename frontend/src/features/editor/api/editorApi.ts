@@ -223,6 +223,17 @@ export const editorApi = createApi({
         method: 'POST',
         body,
       }),
+      // The list is reloaded only after all running requests have finished. Until then, the editor would select another tileset.
+      async onQueryStarted({ projectId }, { dispatch, queryFulfilled }) {
+        try {
+          const { data: tileset } = await queryFulfilled
+          dispatch(editorApi.util.updateQueryData('listTilesets', projectId, (draft) => {
+            if (!draft.some((candidate) => candidate.id === tileset.id)) draft.push(tileset)
+          }))
+        } catch {
+          // The dialog reports the error.
+        }
+      },
       invalidatesTags: (_result, _error, { projectId }) => [{ type: 'Tileset', id: `PROJECT-${projectId}` }],
     }),
     updateTilesetGroups: builder.mutation<Tileset, { tilesetId: number; projectId: number; groups: Array<Record<string, unknown>> }>({

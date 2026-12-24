@@ -71,7 +71,7 @@ export function EditorPage() {
   const projectQuery = useListProjectsQuery()
   const { data: projects = [], isFetching: isFetchingProjects } = projectQuery
   const { data: maps = [], isFetching: isFetchingMaps } = useListMapsQuery(activeProjectId as number, { skip: !activeProjectId })
-  const { data: tilesets = [] } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
+  const { data: tilesets = [], isFetching: isFetchingTilesets } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
   const {
     data: mapGroups = [] as MapGroup[],
     currentData: loadedMapGroups,
@@ -122,7 +122,7 @@ export function EditorPage() {
     }
   }, [activeGroupId, activeMapId, activeProjectId, dispatch, isFetchingMaps, maps])
 
-  useActiveTileset(environmentTilesets, draftMap)
+  useActiveTileset(environmentTilesets, isFetchingTilesets, draftMap)
 
   useEffect(() => {
     if (activeProjectId && !isFetchingProjects && !activeProject) {
@@ -322,6 +322,7 @@ export function EditorPage() {
         conflictMap={saveState.status === 'conflict' ? saveState.map : null}
         resolveConflict={resolveConflict}
         renameMap={renameMap}
+        onSelectTab={painter.handleSelectTab}
         onMapDeleted={() => {
           if (draftMap) discardEventsOfMap(draftMap.id)
           discardDraft()
