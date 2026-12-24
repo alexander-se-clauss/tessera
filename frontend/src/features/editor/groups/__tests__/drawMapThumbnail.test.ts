@@ -29,6 +29,15 @@ describe('drawMapThumbnail', () => {
     ])
   })
 
+  it('hides the deleted pixels of a tile', async () => {
+    const stub = stubCanvas()
+    const canvas = document.createElement('canvas')
+    const tileset = makeComposedTileset(1, 'Composed', [], [], { columns: 4, tileMap: { '1,0': { deletedPixels: ['3,2'] } } })
+    await drawMapThumbnail(canvas, layersWith([{ x: 0, y: 0, tilesetId: 1, tileIndex: 1 }]), [tileset], 10)
+    expect(stub.transparentOn(canvas)).toEqual(['3,2'])
+    expect(stub.drawnOn(canvas)).toEqual([{ image: tileset.imageUrl, source: [16, 0, 16, 16], target: [0, 0, 10, 10] }])
+  })
+
   it('draws sections of a composed tileset and complete images of an asset import', async () => {
     const stub = stubCanvas({ sizes: { [tileImageUrl(3, 5)]: { width: 32, height: 24 } } })
     const canvas = document.createElement('canvas')

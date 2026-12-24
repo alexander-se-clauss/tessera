@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
-import { makePng, pixelColor, stubCanvas } from '../../../__tests__/harness/canvasStub'
+import { makePng, stubCanvas } from '../../../__tests__/harness/canvasStub'
 import type { ExtractedTile } from '../../../model/types'
-import { animationFrameTilesReady, createFilteredAnimationBlob, resolveAnimationFrames, tileOverridesForFrames } from '../animationFrames'
+import { animationFrameTilesReady, createAnimationBlob, resolveAnimationFrames, tileOverridesForFrames } from '../animationFrames'
 import type { AnimationFrameRef, GroupDraft, TileOverride } from '../types'
 
 /** Tile `id` of the sheet "/assets/40.png", at the position 16 * (id - 1) and with the index id - 1. */
@@ -70,12 +70,12 @@ it('tileOverridesForFrames merges all groups, and the last group wins', () => {
   ])).toEqual({ 1: { solid: false }, 2: { solid: true } })
 })
 
-describe('createFilteredAnimationBlob', () => {
-  type Input = Parameters<typeof createFilteredAnimationBlob>[0]
+describe('createAnimationBlob', () => {
+  type Input = Parameters<typeof createAnimationBlob>[0]
 
-  /** Describes the image: the sections drawn from left to right, followed by the transparent pixels. */
+  /** Describes the image: the sections drawn from left to right, followed by transparent pixels. */
   async function render(input: Partial<Input>) {
-    const blob = await createFilteredAnimationBlob({ frames: [frame(1)], tiles: TILES, tileOverrides: {}, sourceFile: null, width: 16, height: 16, ...input })
+    const blob = await createAnimationBlob({ frames: [frame(1)], tiles: TILES, tileOverrides: {}, sourceFile: null, width: 16, height: 16, ...input })
     return blob && (blob as File).name
   }
 
@@ -134,18 +134,10 @@ describe('createFilteredAnimationBlob', () => {
     expect(await render({ frames: [frame(3)], tiles: [{ ...existingTile(3), sourceOccurrences: [] }] })).toBe('/assets/40.png 0,0 16x16')
   })
 
-  it('removes deleted pixels and blocked colors of each tile only from its own frame', async () => {
+  it('keeps deleted pixels and blocked colors', async () => {
     stubCanvas()
-    // The stub colors a pixel by its position on the canvas. The second frame starts at x = 16.
-    const [hash, upperCase] = [pixelColor(17, 3), pixelColor(18, 4).slice(1).toUpperCase()]
-    const name = await render({
-      frames: [frame(1), frame(2)],
-      tileOverrides: {
-        1: { deletedPixels: ['3,2', '20,2'] },
-        2: { deletedPixels: ['0,0'], blockedColors: [hash, ` ${upperCase} `, 'red', '#fff'] },
-      },
-    })
-    expect(name).toBe('/assets/40.png 0,0 16x16 | /assets/40.png 16,0 16x16 -3,2 -16,0 -17,3 -18,4')
+    const tileOverrides = { 1: { deletedPixels: ['3,2'], blockedColors: ['#0302ff'] } }
+    expect(await render({ tileOverrides })).toBe('/assets/40.png 0,0 16x16')
   })
 
   it('fails when an image cannot be loaded, and still releases the URL of the PNG', async () => {

@@ -1,11 +1,12 @@
 import { Box, type SxProps, type Theme } from '@mui/material'
 import { useEffect, useRef } from 'react'
 import { loadSharedImage } from '../model/sharedImage'
+import { drawTile, type PixelSettings } from '../model/tilePixels'
 
 export type TileCanvasProps = {
   imageUrl: string
   /** Omit to draw the entire image. Null preserves a blank map canvas for missing dimensions. */
-  section?: { col: number; row: number; tileWidth: number; tileHeight: number } | null
+  section?: { col: number; row: number; tileWidth: number; tileHeight: number; pixels?: PixelSettings } | null
   size: number
   label: string
   sx?: SxProps<Theme>
@@ -14,7 +15,7 @@ export type TileCanvasProps = {
 
 export function TileCanvas({ imageUrl, section, size, label, sx, onClick }: TileCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const { col, row, tileWidth, tileHeight } = section ?? {}
+  const { col, row, tileWidth, tileHeight, pixels } = section ?? {}
   const unavailable = section === null
 
   useEffect(() => {
@@ -25,9 +26,10 @@ export function TileCanvas({ imageUrl, section, size, label, sx, onClick }: Tile
       const height = tileHeight ?? image.naturalHeight
       ctx.clearRect(0, 0, size, size)
       ctx.imageSmoothingEnabled = false
-      ctx.drawImage(image, (col ?? 0) * width, (row ?? 0) * height, width, height, 0, 0, size, size)
+      const source = { x: (col ?? 0) * width, y: (row ?? 0) * height, width, height }
+      drawTile(ctx, image, source, { x: 0, y: 0, width: size, height: size }, pixels)
     })
-  }, [imageUrl, col, row, tileWidth, tileHeight, size, unavailable])
+  }, [imageUrl, col, row, tileWidth, tileHeight, pixels, size, unavailable])
 
   return (
     <Box

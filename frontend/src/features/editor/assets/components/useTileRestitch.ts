@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateA
 import { useAuthErrorMessage } from '../../../auth/hooks/useAuthErrorMessage'
 import { useRestitchTilesetTileMutation } from '../../api/editorApi'
 import type { ExtractedTile, Tileset } from '../../model/types'
-import { animationFrameTilesReady, createFilteredAnimationBlob, resolveAnimationFrames, tileOverridesForFrames } from './animationFrames'
+import { animationFrameTilesReady, createAnimationBlob, pixelSettings, resolveAnimationFrames, tileOverridesForFrames } from './animationFrames'
 import { slotForTileIndex } from './tilesetImportUtils'
 import type { GroupDraft, TileOverride } from './types'
 
@@ -19,7 +19,7 @@ type TileRestitchOptions = {
   setError: Dispatch<SetStateAction<string | null>>
 }
 
-/** Uploads the image of a tile again after its pixels, offset or animation changed. */
+/** Uploads the image of a tile again after its offset or animation changed. */
 export function useTileRestitch({
   open,
   projectId,
@@ -35,16 +35,14 @@ export function useTileRestitch({
   const { getMessage, isAuthFailure } = useAuthErrorMessage()
   const [restitchTile] = useRestitchTilesetTileMutation()
   const [restitchRevision, setRestitchRevision] = useState(0)
-  const restitchedFilterKeysRef = useRef(new Set<string>())
   const pendingRestitchTileIdsRef = useRef(new Set<number>())
 
   const reset = useCallback(() => {
     setRestitchRevision(0)
-    restitchedFilterKeysRef.current.clear()
     pendingRestitchTileIdsRef.current.clear()
   }, [])
 
-  // Has to stay before the other effects, which must not see the tiles of a closed dialog.
+  // Has to stay before the other effect, which must not see the tiles of a closed dialog.
   useEffect(() => {
     if (!open) reset()
   }, [open, reset])
@@ -56,10 +54,11 @@ export function useTileRestitch({
     if (!tileset || !tile || !occurrence) return
     const [colRaw, rowRaw] = slotForTileIndex(tile.index, tileset).split(',')
     const frames = resolveAnimationFrames(tile, override, syntheticTiles)
-    void createFilteredAnimationBlob({
+    const tileOverrides = tileOverridesForFrames(groups)
+    void createAnimationBlob({
       frames,
       tiles: syntheticTiles,
-      tileOverrides: tileOverridesForFrames(groups),
+      tileOverrides,
       sourceFile: file,
       width: gridW,
       height: gridH,
@@ -77,18 +76,16 @@ export function useTileRestitch({
           sourceY: 0,
           width: gridW,
           height: gridH,
-          blockedColors: [],
-          deletedPixels: [],
+          ...pixelSettings(override),
           animated: frames.length > 1,
           frameDuration: Number(override.animationFrameDuration ?? 120),
           frames: frames.length > 1
-            ? frames.map((_frame, index) => ({
+            ? frames.map((frame, index) => ({
                 sourceX: index * gridW,
                 sourceY: 0,
                 width: gridW,
                 height: gridH,
-                blockedColors: [],
-                deletedPixels: [],
+                ...pixelSettings(tileOverrides[String(frame.tileId)]),
               }))
             : null,
         },
@@ -121,22 +118,6 @@ export function useTileRestitch({
       restitchTileFromOverride(tileId, override)
     }
   }, [groups, restitchRevision, restitchTileFromOverride, syntheticTiles])
-
-  useEffect(() => {
-    if (!open || !selectedDestinationTileset) return
-    for (const group of groups) {
-      const overrides = (group.metadata.tileOverrides ?? {}) as Record<string, TileOverride>
-      for (const [tileIdRaw, override] of Object.entries(overrides)) {
-        if ((override.blockedColors?.length ?? 0) === 0 && (override.deletedPixels?.length ?? 0) === 0) continue
-        const key = `${selectedDestinationTileset.id}:${tileIdRaw}:${JSON.stringify(override.blockedColors ?? [])}:${JSON.stringify(override.deletedPixels ?? [])}`
-        if (restitchedFilterKeysRef.current.has(key)) continue
-        const tileId = Number(tileIdRaw)
-        if (!syntheticTiles.some((tile) => tile.id === tileId && String(tile.hash).startsWith('existing-'))) continue
-        restitchedFilterKeysRef.current.add(key)
-        restitchTileFromOverride(tileId, override)
-      }
-    }
-  }, [groups, open, restitchTileFromOverride, selectedDestinationTileset, syntheticTiles])
 
   const requestRestitch = (tileId: number) => {
     pendingRestitchTileIdsRef.current.add(tileId)

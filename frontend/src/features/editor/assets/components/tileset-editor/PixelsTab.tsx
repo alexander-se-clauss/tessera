@@ -3,7 +3,7 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import { Box, Button, IconButton, TextField, Tooltip, Typography } from '@mui/material'
 import type { ExtractedTile } from '../../../model/types'
 import type { GroupDraft, TileOverride } from '../types'
-import { normalizeColorHex } from './drawFilteredTile'
+import { normalizeColorHex } from '../../../model/tilePixels'
 import { inspectorFieldSx, miniActionSx, pixelModeButtonSx } from './tilesetEditorStyles'
 import { PixelEditorCanvas, type PixelEditMode } from './PixelEditorCanvas'
 

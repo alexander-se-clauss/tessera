@@ -148,6 +148,9 @@ export type ComposedTileMetadata = {
   frameCount?: number
   frameDuration?: number
   frameSlots?: Array<{ col: number; row: number }>
+  /** Applied when the tile is drawn. The image keeps the original pixels. */
+  blockedColors?: string[]
+  deletedPixels?: string[]
 }
 
 export type TileHitbox = {

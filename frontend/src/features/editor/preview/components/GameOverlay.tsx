@@ -7,6 +7,7 @@ import { useAppSelector } from '../../../../app/hooks'
 import { selectAuthToken } from '../../../auth/model/authSlice'
 import { dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
 import { resolveObjectTypeSolidity } from '../../model/objectSolidity'
+import { drawFilteredTile } from '../../model/tilePixels'
 import { buildTileHitboxMap } from '../collisionMetadata'
 import { GameEngine } from '../engine/GameEngine'
 import { tileAssetKey, type TileImageMap } from '../engine/types'
@@ -92,7 +93,8 @@ export function GameOverlay(props: GameOverlayProps) {
                 canvas.width = tileset.tileWidth
                 canvas.height = tileset.tileHeight
                 const ctx = canvas.getContext('2d')
-                ctx?.drawImage(image, col * tileset.tileWidth, row * tileset.tileHeight, tileset.tileWidth, tileset.tileHeight, 0, 0, tileset.tileWidth, tileset.tileHeight)
+                const source = { x: col * tileset.tileWidth, y: row * tileset.tileHeight, width: tileset.tileWidth, height: tileset.tileHeight }
+                if (ctx) drawFilteredTile(ctx, image, source, tileset.tileMap?.[key])
                 const assetKey = tileAssetKey(tileset.id, tileIndex)
                 if (assetKey) tileImages.set(assetKey, canvas)
               }

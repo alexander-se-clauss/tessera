@@ -4,10 +4,10 @@ import type { TileRenderSource } from '../model/tileRenderSource'
 import { MAP_CELL_DISPLAY_SIZE as MAP_CELL_SIZE } from '../model/mapConstants'
 
 export function TileImage({ source, alt, opacity = 1, absolute = false }: { source: TileRenderSource; alt: string; opacity?: number; absolute?: boolean }) {
-  const { tileIndex, columns, tileWidth, tileHeight } = source
+  const { tileIndex, columns, tileWidth, tileHeight, pixels } = source
   if (tileIndex != null) {
     const section = columns && tileWidth && tileHeight
-      ? { col: tileIndex % columns, row: Math.floor(tileIndex / columns), tileWidth, tileHeight }
+      ? { col: tileIndex % columns, row: Math.floor(tileIndex / columns), tileWidth, tileHeight, pixels }
       : null
     return (
       <TileCanvas
