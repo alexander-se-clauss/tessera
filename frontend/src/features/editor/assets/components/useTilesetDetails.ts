@@ -1,54 +1,29 @@
 import { useRef, useState } from 'react'
 import { useAuthErrorMessage } from '../../../auth/hooks/useAuthErrorMessage'
-import { useLazyGetTilesetQuery, useUpdateTilesetMutation } from '../../api/editorApi'
 import { requestErrorMessage } from '../../model/requestErrorMessage'
-import { tilesetKind } from './groupEdits'
+import { tilesetKind, type TilesetKind } from './groupEdits'
+import type { TilesetDetailChanges } from './tilesetPersistence'
 import type { TilesetWorkspace } from './useTilesetWorkspace'
 
-type TilesetKind = 'background' | 'object'
-type Details = { name?: string; type?: TilesetKind }
-
 /** Name and type of the edited tileset. */
-export function useTilesetDetails({ enqueue, tileset }: Pick<TilesetWorkspace, 'enqueue' | 'tileset'>) {
-  const [getTileset] = useLazyGetTilesetQuery()
-  const [updateTileset] = useUpdateTilesetMutation()
+export function useTilesetDetails({ persistence, tileset }: Pick<TilesetWorkspace, 'persistence' | 'tileset'>) {
   const { isAuthFailure } = useAuthErrorMessage()
   const [error, setError] = useState<string | null>(null)
   /** The name in the text field, once it was changed. */
   const [draftName, setDraftName] = useState<string | null>(null)
   /** All changes of this tileset since it was opened. */
-  const details = useRef<Details>({})
+  const details = useRef<TilesetDetailChanges>({})
   const type: TilesetKind = tileset ? tilesetKind(tileset) : 'background'
 
-  /** Saved after the requests that are still waiting, because all of them change the same tileset. */
-  const save = (changes: Details) => {
-    if (!tileset) return
+  const save = (changes: TilesetDetailChanges) => {
     Object.assign(details.current, changes)
     const changed = details.current
-    void enqueue(async () => {
-      const nextType = changed.type ?? type
-      try {
-        // The request replaces the number of rows as well, which grows with each new tile.
-        const { data: latest = tileset } = await getTileset(tileset.id)
-        await updateTileset({
-          tilesetId: tileset.id,
-          body: {
-            name: changed.name ?? latest.name,
-            type: nextType,
-            assetType: latest.assetType,
-            tileWidth: latest.tileWidth,
-            tileHeight: latest.tileHeight,
-            columns: latest.columns,
-            rows: latest.rows,
-            margin: latest.margin,
-            spacing: latest.spacing,
-            metadata: { ...(latest.metadata ?? {}), type: nextType },
-          },
-        }).unwrap()
-        if (changed === details.current) setError(null)
-      } catch (reason) {
+    persistence.saveDetails({
+      changes: changed,
+      onSaved: () => { if (changed === details.current) setError(null) },
+      onError: (reason) => {
         if (changed === details.current && !isAuthFailure(reason)) setError(requestErrorMessage('Could not save the tileset.', reason))
-      }
+      },
     })
   }
 

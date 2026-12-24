@@ -53,7 +53,7 @@ export function useTilesetWorkspace({ projectId, tileset, setError, onLoad }: Ti
 
   // The dialog can be opened while a save from before is still running. Changes made here are never replaced.
   const showLatest = useEffectEvent(() => {
-    if (!tileset || !draft.session.current || draft.session.current.isChanged) return
+    if (!tileset || !draft.persistence.isUntouched) return
     if (tiles.every(isUploaded)) show(tileset, activeGroupId, tiles.find((tile) => tile.id === selectedTileId)?.index)
   })
   useEffect(() => { showLatest() }, [tileset?.updatedAt])
