@@ -21,7 +21,6 @@ import {
   convertTileToObject,
   defaultEventProperties,
   eraseObjectAt,
-  eraseObjectsInArea,
   eraseTiles,
   makeMapObject,
   paintTileLine,
@@ -29,15 +28,11 @@ import {
   placeObject,
   SOLID_CELL,
 } from '../model/mapEdits'
+import { brushTile, eraseAreaOnTab, eventsInArea, isTileTab } from '../model/mapTools'
 import { resolveObjectTypeStates } from '../model/objectSolidity'
-import { findEventAt, findObjectAtCell, getLayerByType, normalizeSelectedArea, objectTypeForTile } from '../model/utils'
+import { findEventAt, findObjectAtCell, getLayerByType, objectTypeForTile } from '../model/utils'
 import { useCreateObjectTypeMutation } from '../api/editorApi'
-
-function layerTypeForTab(tab: EditorTab) {
-  if (tab === 'events') return 'event'
-  if (tab === 'objects') return 'object'
-  return tab
-}
+import { useCanvasGestures } from './useCanvasGestures'
 
 export type UseMapPainterParams = {
   draftMap: GameMap | null
@@ -53,6 +48,7 @@ export type UseMapPainterParams = {
   activeProjectId: number | null
 }
 
+/** Connects the tools of the map area with the draft, the events and the selection. */
 export function useMapPainter({
   draftMap,
   onUpdateDraftMap: setDraftMap,
@@ -72,18 +68,10 @@ export function useMapPainter({
   const selectedEventTypeForPlacement = useAppSelector(selectSelectedEventTypeForPlacement)
 
   const [drawMode, setDrawMode] = useState<DrawMode>('single')
-  const [selectedArea, setSelectedArea] = useState<SelectedArea | null>(null)
-  const [isAreaDragging, setIsAreaDragging] = useState(false)
   const [contextMenu, setContextMenu] = useState<{ mouseX: number; mouseY: number; cellX: number; cellY: number } | null>(null)
   const [selectedObjectTypeId, setSelectedObjectTypeId] = useState<string | null>(null)
   const [localObjectTypes, setLocalObjectTypes] = useState<ObjectType[]>([])
 
-  const drawModeRef = useRef(drawMode)
-  const dragAreaRef = useRef<SelectedArea | null>(null)
-  const activeTabRef = useRef(activeTab)
-  const isPaintDraggingRef = useRef(false)
-  /** Where the brush was last during a drag over the map. */
-  const lastPaintedCellRef = useRef<SelectedCell | null>(null)
   /** Running and successful requests by project, tileset and tile, so that a tile gets only one object type. */
   const objectTypeRequestsRef = useRef(new Map<string, Promise<ObjectType>>())
 
@@ -98,66 +86,6 @@ export function useMapPainter({
   useEffect(() => {
     setLocalObjectTypes([])
   }, [activeProjectId])
-
-  useEffect(() => {
-    drawModeRef.current = drawMode
-    activeTabRef.current = activeTab
-  }, [activeTab, drawMode])
-
-  const resetSelectedArea = () => {
-    setSelectedArea(null)
-    setIsAreaDragging(false)
-    dragAreaRef.current = null
-  }
-
-  useEffect(() => {
-    resetSelectedArea()
-  }, [activeMapId, activeTilesetId, drawMode])
-
-  useEffect(() => {
-    if (!isAreaDragging) return
-
-    const previousUserSelect = document.body.style.userSelect
-    const previousWebkitUserSelect = document.body.style.webkitUserSelect
-    document.body.style.userSelect = 'none'
-    document.body.style.webkitUserSelect = 'none'
-
-    const handlePointerUp = () => {
-      if (drawModeRef.current === 'erase') {
-        const area = dragAreaRef.current
-        const layerType = layerTypeForTab(activeTabRef.current)
-        if (area && activeTabRef.current === 'events') {
-          const norm = normalizeSelectedArea(area)
-          const eventsToDelete = events.filter((event) => (
-            event.x >= norm.minX && event.x <= norm.maxX && event.y >= norm.minY && event.y <= norm.maxY
-          ))
-          for (const event of eventsToDelete) {
-            deleteEvent(event)
-          }
-          dispatch(setSelectedEventId(null))
-        } else if (area && activeTabRef.current === 'objects') {
-          setDraftMap((current) => (current ? eraseTiles(eraseObjectsInArea(current, objectTypes, area), 'object', area) : current))
-          dispatch(setSelectedObjectId(null))
-        } else if (area && layerType !== 'event' && layerType !== 'object') {
-          setDraftMap((current) => (current ? eraseTiles(current, layerType, area) : current))
-        }
-        setSelectedArea(null)
-      } else if (drawModeRef.current === 'area' && activeTabRef.current === 'collision') {
-        const area = dragAreaRef.current
-        if (area) setDraftMap((current) => (current ? paintTiles(current, 'collision', area, SOLID_CELL) : current))
-        setSelectedArea(null)
-      }
-      dragAreaRef.current = null
-      setIsAreaDragging(false)
-    }
-
-    window.addEventListener('mouseup', handlePointerUp)
-    return () => {
-      document.body.style.userSelect = previousUserSelect
-      document.body.style.webkitUserSelect = previousWebkitUserSelect
-      window.removeEventListener('mouseup', handlePointerUp)
-    }
-  }, [deleteEvent, dispatch, events, isAreaDragging, objectTypes]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const findObjectLayerTileAtCell = (map: GameMap | null, x: number, y: number) => {
     const objectLayer = map ? getLayerByType(map, 'object') : null
@@ -195,8 +123,7 @@ export function useMapPainter({
     }
 
     dispatch(setSelectedCell({ x, y }))
-    const layerType = layerTypeForTab(activeTab)
-    setDraftMap((current) => (current ? eraseTiles(current, layerType, cellArea(x, y)) : current))
+    setDraftMap((current) => (current ? eraseTiles(current, activeTab, cellArea(x, y)) : current))
   }
 
   const placeObjectAtCell = (objectType: ObjectType, x: number, y: number) => {
@@ -257,11 +184,129 @@ export function useMapPainter({
 
   const ensureObjectTypeForSelectedTile = () => ensureObjectTypeForTile(activeTilesetId, selectedTileIndex)
 
+  const selectObjectAt = ({ x, y }: SelectedCell) => {
+    dispatch(setSelectedCell(null))
+    const existingObject = findObjectAtCell(draftMap?.objects ?? [], objectTypes, x, y)
+    const objectLayerTile = existingObject ? null : findObjectLayerTileAtCell(draftMap, x, y)
+    if (objectLayerTile) {
+      void ensureObjectTypeForTile(objectLayerTile.tilesetId, objectLayerTile.tileIndex).then((objectType) => {
+        if (!objectType) return
+        const nextObject = makeMapObject(crypto.randomUUID(), objectType, x, y)
+        setDraftMap((current) => (current ? convertTileToObject(current, nextObject) : current))
+        dispatch(setSelectedObjectId(nextObject.id))
+      }).catch(() => {})
+    } else {
+      dispatch(setSelectedObjectId(existingObject?.id ?? null))
+    }
+    dispatch(setSelectedEventId(null))
+    dispatch(setSelectedTileIndex(null))
+    setSelectedObjectTypeId(null)
+  }
+
+  /** Places the chosen object type or tile. Selects the object in the cell if nothing is chosen. */
+  const brushObject = ({ x, y }: SelectedCell) => {
+    dispatch(setSelectedCell(null))
+    const selectedObjectType = selectedObjectTypeId
+      ? objectTypes.find((objectType) => String(objectType.id) === String(selectedObjectTypeId)) ?? null
+      : null
+    if (selectedObjectType) {
+      placeObjectAtCell(selectedObjectType, x, y)
+      return
+    }
+    if (selectedTileIndex != null) {
+      void ensureObjectTypeForSelectedTile().then((objectType) => {
+        if (objectType) {
+          placeObjectAtCell(objectType, x, y)
+          setSelectedObjectTypeId(objectType.id)
+          dispatch(setSelectedTileIndex(null))
+        }
+      }).catch(() => {})
+      return
+    }
+    const existingObject = findObjectAtCell(draftMap?.objects ?? [], objectTypes, x, y)
+    dispatch(setSelectedObjectId(existingObject?.id ?? null))
+  }
+
+  /** Places an event of the chosen type. Selects the event in the cell if none is chosen. */
+  const brushEvent = (mapId: number, { x, y }: SelectedCell) => {
+    dispatch(setSelectedCell(null))
+    if (selectedEventTypeForPlacement) {
+      void createEvent(mapId, {
+        name: selectedEventTypeForPlacement,
+        x,
+        y,
+        type: selectedEventTypeForPlacement,
+        iconTile: null,
+        properties: defaultEventProperties(selectedEventTypeForPlacement),
+      }).then((createdId) => {
+        if (createdId !== null) dispatch(setSelectedEventId(createdId))
+      })
+      return
+    }
+    dispatch(setSelectedEventId(findEventAt(events, x, y)?.id ?? null))
+  }
+
+  const handleSelectCell = (cell: SelectedCell) => {
+    if (activeTab === 'objects') {
+      selectObjectAt(cell)
+      return
+    }
+    const isEventsTab = activeTab === 'events'
+    dispatch(setSelectedCell(isEventsTab ? null : cell))
+    dispatch(setSelectedEventId(isEventsTab ? findEventAt(events, cell.x, cell.y)?.id ?? null : null))
+    dispatch(setSelectedObjectId(null))
+  }
+
+  const handleBrushCell = (cell: SelectedCell, from: SelectedCell): boolean => {
+    if (!draftMap) return false
+    if (activeTab === 'objects') {
+      brushObject(cell)
+      return false
+    }
+    if (activeTab === 'events') {
+      brushEvent(draftMap.id, cell)
+      return false
+    }
+    dispatch(setSelectedCell(cell))
+    const tile = brushTile(activeTab, activeTilesetId, selectedTileIndex)
+    if (!tile) return false
+    setDraftMap((current) => (current ? paintTileLine(current, activeTab, from, cell, tile) : current))
+    return true
+  }
+
+  /** The eraser and, on the Collision tab, the rectangle change the map at once. Otherwise, the rectangle waits for a tile. */
+  const handleAreaEnd = (area: SelectedArea): boolean => {
+    if (drawMode === 'area') {
+      if (activeTab !== 'collision') return true
+      setDraftMap((current) => (current ? paintTiles(current, 'collision', area, SOLID_CELL) : current))
+      return false
+    }
+    if (activeTab === 'events') {
+      for (const event of eventsInArea(events, area)) deleteEvent(event)
+      dispatch(setSelectedEventId(null))
+      return false
+    }
+    setDraftMap((current) => (current ? eraseAreaOnTab(current, activeTab, objectTypes, area) : current))
+    if (activeTab === 'objects') dispatch(setSelectedObjectId(null))
+    return false
+  }
+
+  const { selectedArea, isAreaDragging, resetArea, handleCellDown, handleCellHover, handleCellUp, handleMapLeave } = useCanvasGestures({
+    drawMode,
+    onSelectCell: handleSelectCell,
+    onBrushCell: handleBrushCell,
+    onAreaStart: (cell) => dispatch(setSelectedCell(isTileTab(activeTab) ? cell : null)),
+    onAreaEnd: handleAreaEnd,
+  })
+
+  useEffect(() => {
+    resetArea()
+  }, [activeMapId, activeTilesetId, drawMode, resetArea])
+
   const handleSelectTab = (tab: EditorTab) => {
     dispatch(setActiveTab(tab))
     dispatch(setSelectedCell(null))
-    setSelectedArea(null)
-    setIsAreaDragging(false)
+    resetArea()
     if (tab !== 'background') dispatch(setSelectedTileIndex(null))
     if (tab !== 'objects') {
       setSelectedObjectTypeId(null)
@@ -273,170 +318,16 @@ export function useMapPainter({
     }
   }
 
-  /** Runs the select tool or the brush. */
-  const handlePaintCell = (x: number, y: number) => {
-    if (drawMode === 'select') {
-      if (activeTab === 'events') {
-        dispatch(setSelectedCell(null))
-        const existingEvent = findEventAt(events, x, y)
-        dispatch(setSelectedEventId(existingEvent?.id ?? null))
-        dispatch(setSelectedObjectId(null))
-      } else if (activeTab === 'objects') {
-        dispatch(setSelectedCell(null))
-        const existingObject = findObjectAtCell(draftMap?.objects ?? [], objectTypes, x, y)
-        if (existingObject) {
-          dispatch(setSelectedObjectId(existingObject.id))
-          dispatch(setSelectedEventId(null))
-          dispatch(setSelectedTileIndex(null))
-          setSelectedObjectTypeId(null)
-          return
-        }
-        const objectLayerTile = findObjectLayerTileAtCell(draftMap, x, y)
-        if (objectLayerTile) {
-          void ensureObjectTypeForTile(objectLayerTile.tilesetId, objectLayerTile.tileIndex).then((objectType) => {
-            if (!objectType) return
-            const nextObject = makeMapObject(crypto.randomUUID(), objectType, x, y)
-            setDraftMap((current) => (current ? convertTileToObject(current, nextObject) : current))
-            dispatch(setSelectedObjectId(nextObject.id))
-          }).catch(() => {})
-        } else {
-          dispatch(setSelectedObjectId(null))
-        }
-        dispatch(setSelectedEventId(null))
-        dispatch(setSelectedTileIndex(null))
-        setSelectedObjectTypeId(null)
-      } else {
-        dispatch(setSelectedCell({ x, y }))
-        dispatch(setSelectedObjectId(null))
-        dispatch(setSelectedEventId(null))
-      }
-      return
-    }
-
-    if (!draftMap) return
-
-    if (activeTab === 'objects') {
-      dispatch(setSelectedCell(null))
-      const selectedObjectType = selectedObjectTypeId
-        ? objectTypes.find((objectType) => String(objectType.id) === String(selectedObjectTypeId)) ?? null
-        : null
-      if (selectedObjectType) {
-        placeObjectAtCell(selectedObjectType, x, y)
-        return
-      }
-      if (selectedTileIndex != null) {
-        void ensureObjectTypeForSelectedTile().then((objectType) => {
-          if (objectType) {
-            placeObjectAtCell(objectType, x, y)
-            setSelectedObjectTypeId(objectType.id)
-            dispatch(setSelectedTileIndex(null))
-          }
-        }).catch(() => {})
-        return
-      }
-      const existingObject = findObjectAtCell(draftMap?.objects ?? [], objectTypes, x, y)
-      dispatch(setSelectedObjectId(existingObject?.id ?? null))
-      return
-    }
-
-    if (activeTab === 'events') {
-      dispatch(setSelectedCell(null))
-      if (selectedEventTypeForPlacement) {
-        void createEvent(draftMap.id, {
-          name: selectedEventTypeForPlacement,
-          x,
-          y,
-          type: selectedEventTypeForPlacement,
-          iconTile: null,
-          properties: defaultEventProperties(selectedEventTypeForPlacement),
-        }).then((createdId) => {
-          if (createdId !== null) dispatch(setSelectedEventId(createdId))
-        })
-        return
-      }
-      const existingEvent = findEventAt(events, x, y)
-      dispatch(setSelectedEventId(existingEvent?.id ?? null))
-      return
-    }
-
-    dispatch(setSelectedCell({ x, y }))
-    const paintLayerType = layerTypeForTab(activeTab)
-    const selectedTile = selectedTileIndex !== null && activeTilesetId ? { tilesetId: activeTilesetId, tileIndex: selectedTileIndex } : null
-    const tile = activeTab === 'collision' ? SOLID_CELL : selectedTile
-    if (!tile) return
-    const cell = { x, y }
-    const from = lastPaintedCellRef.current ?? cell
-    lastPaintedCellRef.current = cell
-    setDraftMap((current) => (current ? paintTileLine(current, paintLayerType, from, cell, tile) : current))
-  }
-
   const handlePaintSelectedArea = (tileIndex: number) => {
-    if (!selectedArea || !draftMap || !activeTilesetId) { resetSelectedArea(); return }
-    const layerType = layerTypeForTab(activeTab)
-    if (layerType === 'event' || layerType === 'object') { resetSelectedArea(); return }
-    if (!getLayerByType(draftMap, layerType)) return
-    setDraftMap(paintTiles(draftMap, layerType, selectedArea, { tilesetId: activeTilesetId, tileIndex }))
-    resetSelectedArea()
+    if (!selectedArea || !draftMap || !activeTilesetId || !isTileTab(activeTab)) { resetArea(); return }
+    if (!getLayerByType(draftMap, activeTab)) return
+    setDraftMap(paintTiles(draftMap, activeTab, selectedArea, { tilesetId: activeTilesetId, tileIndex }))
+    resetArea()
   }
 
   const handleEraseSelectedArea = () => {
-    if (!selectedArea || !draftMap) { resetSelectedArea(); return }
-    const layerType = layerTypeForTab(activeTab)
-    if (layerType === 'event' || layerType === 'object') { resetSelectedArea(); return }
-    if (!getLayerByType(draftMap, layerType)) { resetSelectedArea(); return }
-    setDraftMap(eraseTiles(draftMap, layerType, selectedArea))
-    resetSelectedArea()
-  }
-
-  const handleAreaSelectionStart = (x: number, y: number) => {
-    if (drawMode === 'select') {
-      handlePaintCell(x, y)
-      return
-    }
-    if (drawMode !== 'area' && drawMode !== 'erase') {
-      if (drawMode === 'single') {
-        isPaintDraggingRef.current = true
-        lastPaintedCellRef.current = null
-        handlePaintCell(x, y)
-        const onUp = () => {
-          isPaintDraggingRef.current = false
-          window.removeEventListener('mouseup', onUp)
-        }
-        window.addEventListener('mouseup', onUp)
-      }
-      return
-    }
-    if (activeTab === 'objects' || activeTab === 'events') {
-      dispatch(setSelectedCell(null))
-    } else {
-      dispatch(setSelectedCell({ x, y }))
-    }
-    const startArea = { start: { x, y }, end: { x, y } }
-    setSelectedArea(startArea)
-    setIsAreaDragging(true)
-    dragAreaRef.current = startArea
-  }
-
-  const handleCellHover = (x: number, y: number) => {
-    if (drawMode === 'single' && isPaintDraggingRef.current) {
-      handlePaintCell(x, y)
-      return
-    }
-    if ((drawMode !== 'area' && drawMode !== 'erase') || !isAreaDragging) return
-    setSelectedArea((current) => (current ? { ...current, end: { x, y } } : current))
-    if (dragAreaRef.current) dragAreaRef.current = { ...dragAreaRef.current, end: { x, y } }
-  }
-
-  /** A running drag continues when the mouse returns, but without a line to where it left. */
-  const handleMapLeave = () => {
-    lastPaintedCellRef.current = null
-  }
-
-  /** Only sets the last cell. The `mouseup` listener of the window ends the drag, also outside the map. */
-  const handleAreaSelectionEnd = (x: number, y: number) => {
-    if ((drawMode !== 'area' && drawMode !== 'erase') || !isAreaDragging) return
-    setSelectedArea((current) => (current ? { ...current, end: { x, y } } : current))
-    if (dragAreaRef.current) dragAreaRef.current = { ...dragAreaRef.current, end: { x, y } }
+    if (selectedArea && draftMap && isTileTab(activeTab)) setDraftMap(eraseTiles(draftMap, activeTab, selectedArea))
+    resetArea()
   }
 
   const handleSetTemporaryEntryPoint = (x: number, y: number) => {
@@ -499,8 +390,8 @@ export function useMapPainter({
     handleSelectTab,
     handlePaintSelectedArea,
     handleEraseSelectedArea,
-    handleAreaSelectionStart,
-    handleAreaSelectionEnd,
+    handleAreaSelectionStart: handleCellDown,
+    handleAreaSelectionEnd: handleCellUp,
     handleCellHover,
     handleMapLeave,
     handleEraseCell,
