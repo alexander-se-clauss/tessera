@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { makeComposedTileset, makeObject, makeObjectType, makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
 import { ObjectCollisionMap } from '../../preview/engine/ObjectCollisionMap'
 import { resolveObjectTypeSolidity } from '../objectSolidity'
-import { findSolidObjectAtCell } from '../solidity'
+import { cellKey, solidObjectCells } from '../mapCells'
 import type { MapObject, ObjectType, TileGroup, Tileset } from '../types'
 
 type Case = {
@@ -55,7 +55,7 @@ it.each<[string, Case, boolean]>([
   for (const [x, y, isCovered] of [[2, 1, true], [3, 1, true], [1, 1, false], [4, 1, false], [2, 0, false], [2, 2, false]] as const) {
     const expected = solid && isCovered ? object : null
     expect(preview.getSolidObjectAt(x, y)).toBe(expected)
-    expect(findSolidObjectAtCell([object], [objectType], tilesets, x, y)).toBe(expected)
+    expect(solidObjectCells([object], [objectType], tilesets).has(cellKey(x, y))).toBe(solid && isCovered)
   }
 })
 
@@ -64,5 +64,4 @@ it('uses the last solid object of a cell', () => {
   const above = { ...object, id: 'gate-2' }
   const preview = new ObjectCollisionMap([object, above], new Map([['gate', resolveObjectTypeSolidity([objectType], tilesets)[0]]]))
   expect(preview.getSolidObjectAt(2, 1)).toBe(above)
-  expect(findSolidObjectAtCell([object, above], [objectType], tilesets, 2, 1)).toBe(above)
 })

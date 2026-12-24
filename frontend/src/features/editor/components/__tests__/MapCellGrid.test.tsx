@@ -32,7 +32,7 @@ async function renderGrid() {
   const show = (tiles: TileCell[]) => act(async () => root.render(
     <MapCellGrid
       activeMap={makeMap(1, 'Map', { width: 3, height: 1 }, { background: tiles })} tilesets={tilesets} activeTab="background"
-      drawMode="single" showGrid selectedCell={null} normalizedArea={null} wiredObjectIds={new Set()} selectedObjectId={null} events={[]} objectTypes={[]}
+      drawMode="single" showGrid selectedCell={null} normalizedArea={null} selectedObjectId={null} events={[]} objectTypes={[]}
       spawnPoint={null} temporaryEntryPoint={null}
       onCellMouseDown={noop} onCellHover={noop} onMapLeave={noop} onCellMouseUp={noop}
     />,

@@ -1,6 +1,6 @@
 import { Box } from '@mui/material'
 import { GameOverlay } from '../preview/components/GameOverlay'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import { editorTokens } from '../../../app/theme'
@@ -88,7 +88,8 @@ export function EditorPage() {
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null
   const effectivePlayerConfig = savedPlayerConfig ?? activeProject?.playerConfig ?? null
   const activeGroup = mapGroups.find((g) => g.id === activeGroupId) ?? null
-  const environmentTilesets = tilesets.filter((t) => t.assetType === 'environment')
+  // Every cell of the map gets this list, so it must stay the same while painting.
+  const environmentTilesets = useMemo(() => tilesets.filter((t) => t.assetType === 'environment'), [tilesets])
   const sprites = tilesets.filter((t) => t.assetType === 'character')
   const activeTileset = environmentTilesets.find((t) => t.id === activeTilesetId) ?? null
   const selectedEvent = events.find((e) => e.id === selectedEventId) ?? null
