@@ -85,6 +85,10 @@ export class PlayerEntity {
     return this.collisionH
   }
 
+  get collisionBox(): { x: number; y: number; width: number; height: number } {
+    return { x: this.collisionX, y: this.collisionY, width: this.collisionW, height: this.collisionH }
+  }
+
   get collisionOffsetX(): number {
     return this.boxOffsetX
   }

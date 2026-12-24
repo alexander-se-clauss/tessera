@@ -1,24 +1,28 @@
 import type { GameMap, MapEvent, MapObject, ObjectInstanceProperties, ObjectStateTransitionCondition, ObjectType, PlayerConfig, TriggerCondition } from '../../model/types'
-import { currentStateDef, objectIsPresent } from '../../model/objectSolidity'
+import { currentStateDef } from '../../model/objectSolidity'
 import { ruledTransitions } from '../../model/objectTransitions'
 import type { SpriteDefinition } from '../../sprites/types/sprite'
 import { AnimatedTileTracker } from './AnimatedTileTracker'
 import { PreviewMapLoader } from './PreviewMapLoader'
 import { planBlockSlide } from './blockSlide'
 import { Camera } from './Camera'
+import { collectReward, findCollectible } from './collectibles'
 import { CollisionMap } from './CollisionMap'
 import { directionDelta } from './directionDelta'
+import { hazardDamage, hurtPlayer } from './hazards'
 import { HudRenderer } from './HudRenderer'
 import { InputHandler } from './InputHandler'
+import { isPresent, objectSpan, occupiesCell } from './mapObjects'
 import { MenuRenderer } from './MenuRenderer'
 import { ObjectCollisionMap } from './ObjectCollisionMap'
 import { type Direction, PlayerEntity } from './PlayerEntity'
-import { addInventoryItem, inventoryScopeId, tryUseInventoryItem } from './inventory'
+import { inventoryScopeId, tryUseInventoryItem } from './inventory'
 import { PlayerState } from './PlayerState'
+import { readStringProperty } from './readProperty'
 import { easeInOut, newMapOrigin } from './screenTransition'
 import { type StartResult, StateRuns, type TriggerChain } from './stateRuns'
 import { type CameraView, TileRenderer } from './TileRenderer'
-import { areBoxesTouching, type Contact, currentContacts } from './touchContacts'
+import { type Contacts, updateContacts } from './touchContacts'
 import type {
   GameEngineApi,
   GameEngineAssets,
@@ -78,8 +82,7 @@ export class GameEngine {
   private activeTransition: ScreenTransition | null = null
   private pendingTransition = false
   private activeSlide: ActiveSlide | null = null
-  /** The objects that the player touches, by ID. */
-  private contacts: ReadonlyMap<string, Contact> = new Map()
+  private contacts: Contacts = new Map()
   private readonly spawnAnimations: SpawnAnimation[] = []
   private readonly stateRuns = new StateRuns({
     useItem: ({ item, itemId, consume }) => tryUseInventoryItem(this.playerState, inventoryScopeId(this.map), item, 1, consume, itemId),
@@ -204,7 +207,7 @@ export class GameEngine {
         this.handleCrossing(crossing)
       }
       this.checkCollectibleContact()
-      this.updateContacts(blockedBy[0] ?? null)
+      this.checkTouchedObjects(blockedBy[0] ?? null)
       if (this.input.isActionJustPressed()) {
         this.handleInteraction()
       }
@@ -326,7 +329,7 @@ export class GameEngine {
 
     const sortedObjects = [...(map.objects ?? [])].sort((a, b) => a.y - b.y || a.x - b.x)
     for (const object of sortedObjects) {
-      if (!this.isPresent(object)) continue
+      if (!isPresent(object, this.objectTypeMap)) continue
 
       const objectType = this.objectTypeMap.get(String(object.objectTypeId))
       if (!objectType) continue
@@ -430,56 +433,31 @@ export class GameEngine {
   }
 
   private checkHazardContact(): void {
-    if (this.player.invincibleTimer > 0) return
-
-    const playerTileX = this.player.tileX
-    const playerTileY = this.player.tileY
-
-    for (const obj of this.map.objects ?? []) {
-      if (!this.isPresent(obj)) continue
-      const objectType = this.objectTypeMap.get(String(obj.objectTypeId))
-      if (!objectType || objectType.category !== 'hazard') continue
-      if (!this.objectOccupiesCell(obj, playerTileX, playerTileY)) continue
-
-      const damage = readNumberProperty(obj.properties, 'damageHalfHearts') ?? 1
-      this.playerState.takeDamage(damage)
-      this.player.invincibleTimer = this.player.INVINCIBLE_DURATION
-
-      if (this.playerState.isDead()) {
-        this.handleGameOver()
-      }
-      break
-    }
+    const damage = hazardDamage(this.map.objects ?? [], this.objectTypeMap, this.player)
+    if (damage !== null && hurtPlayer(this.player, this.playerState, damage)) this.handleGameOver()
   }
 
   private checkCollectibleContact(): void {
-    const target = [...(this.map.objects ?? [])].reverse().find((object) => {
-      if (!this.isPresent(object)) return false
-      if (object.properties.interaction?.type !== 'collect') return false
-      return this.playerOverlapsCollectibleHitbox(object)
-    })
+    const target = findCollectible(this.map.objects ?? [], this.objectTypeMap, this.player.collisionBox, this.map)
+    if (!target) return
 
-    if (target) {
-      // The object disappears before the player stands on it.
-      if (!this.contacts.has(target.id)) this.sendFromEmitter(target, 'on_touched')
-      this.collectObject(target)
-    }
+    // The object disappears before the player stands on it.
+    if (!this.contacts.has(target.id)) this.sendFromEmitter(target, 'on_touched')
+    this.collectObject(target)
   }
 
   /** Every contact with an object counts as one touch, until it ends. */
-  private updateContacts(blockedBy: MapObject | null): void {
-    const previous = this.contacts
-    const objects = (this.map.objects ?? []).filter((object) => this.isPresent(object))
-    this.contacts = currentContacts({
-      previous,
-      objects,
+  private checkTouchedObjects(blockedBy: MapObject | null): void {
+    const { contacts, touched } = updateContacts({
+      previous: this.contacts,
+      objects: this.map.objects ?? [],
+      objectTypes: this.objectTypeMap,
+      tileSize: this.map,
+      player: this.player,
       blockedBy,
-      isPlayerOn: (object) => this.objectOccupiesCell(object, this.player.tileX, this.player.tileY),
-      isPlayerBeside: (object) => this.isPlayerBeside(object),
     })
-    for (const object of objects) {
-      if (this.contacts.has(object.id) && !previous.has(object.id)) this.touchObject(object)
-    }
+    this.contacts = contacts
+    for (const object of touched) this.touchObject(object)
   }
 
   private touchObject(object: MapObject): void {
@@ -502,8 +480,8 @@ export class GameEngine {
     const facingX = this.player.tileX + delta.x
     const facingY = this.player.tileY + delta.y
     const target = [...(this.map.objects ?? [])].reverse().find((object) => {
-      if (!this.isPresent(object)) return false
-      if (!this.objectOccupiesCell(object, facingX, facingY)) return false
+      if (!isPresent(object, this.objectTypeMap)) return false
+      if (!occupiesCell(object, this.objectTypeMap, facingX, facingY)) return false
       if (object.properties.interaction != null || object.properties.emitter?.condition === 'on_interact') return true
       const ot = this.objectTypeMap.get(String(object.objectTypeId))
       return ruledTransitions(object, ot).some((t) => t.condition === 'on_interact')
@@ -551,18 +529,14 @@ export class GameEngine {
   }
 
   private collectObject(target: MapObject): void {
-    const interaction = target.properties.interaction
-    if (!interaction || interaction.type !== 'collect') return
-
-    const itemType = interaction.lootType ?? readStringProperty(interaction, 'itemType')
-    const amount = interaction.lootAmount ?? readNumberProperty(interaction, 'amount') ?? 1
-    addInventoryItem(this.playerState, inventoryScopeId(this.map), itemType ?? undefined, amount, readStringProperty(interaction, 'itemId'))
+    const reward = collectReward(target, this.playerState, inventoryScopeId(this.map))
+    if (!reward) return
 
     this.stateRuns.cancel(target)
     this.mapLoader.markCollected(this.map.id, target.id)
     this.map.objects = (this.map.objects ?? []).filter((object) => object.id !== target.id)
     this.rebuildObjectCollisionMap()
-    this.fireTrigger(readStringProperty(target.properties, 'firesTriggerId') ?? interaction.triggerId)
+    this.fireTrigger(reward.triggerId)
   }
 
   private handleEventInteraction(x: number, y: number): void {
@@ -674,43 +648,6 @@ export class GameEngine {
       object.properties.currentState = object.properties.initialStateId ?? config.stateDefs?.[0]?.id ?? null
     }
     this.rebuildObjectCollisionMap()
-  }
-
-  private isPresent(object: MapObject): boolean {
-    return objectIsPresent(object, this.objectTypeMap.get(String(object.objectTypeId)))
-  }
-
-  private isPlayerBeside(object: MapObject): boolean {
-    const objectType = this.objectTypeMap.get(String(object.objectTypeId))
-    if (!objectType) return false
-    const { tileWidth, tileHeight } = this.map
-    const span = objectSpan(objectType)
-    const { collisionX: x, collisionY: y, collisionWidth: width, collisionHeight: height } = this.player
-    return areBoxesTouching({ x, y, width, height }, {
-      x: object.x * tileWidth, y: object.y * tileHeight, width: span.x * tileWidth, height: span.y * tileHeight,
-    })
-  }
-
-  private objectOccupiesCell(object: MapObject, x: number, y: number): boolean {
-    const objectType = this.objectTypeMap.get(String(object.objectTypeId))
-    if (!objectType) return false
-    const span = objectSpan(objectType)
-    return x >= object.x && x < object.x + span.x && y >= object.y && y < object.y + span.y
-  }
-
-  private playerOverlapsCollectibleHitbox(object: MapObject): boolean {
-    const hitboxSize = Math.min(8, this.map.tileWidth, this.map.tileHeight)
-    const hitboxLeft = object.x * this.map.tileWidth + (this.map.tileWidth - hitboxSize) / 2
-    const hitboxTop = object.y * this.map.tileHeight + (this.map.tileHeight - hitboxSize) / 2
-    const hitboxRight = hitboxLeft + hitboxSize
-    const hitboxBottom = hitboxTop + hitboxSize
-
-    const playerLeft = this.player.collisionX
-    const playerTop = this.player.collisionY
-    const playerRight = playerLeft + this.player.collisionWidth
-    const playerBottom = playerTop + this.player.collisionHeight
-
-    return playerLeft < hitboxRight && playerRight > hitboxLeft && playerTop < hitboxBottom && playerBottom > hitboxTop
   }
 
   private detectCrossing(): ScreenTransitionDirection | null {
@@ -840,26 +777,9 @@ export class GameEngine {
   }
 }
 
-function objectSpan(objectType: ObjectType): { x: number; y: number } {
-  return {
-    x: objectType.config.visual.spanX ?? objectType.spanX ?? 1,
-    y: objectType.config.visual.spanY ?? objectType.spanY ?? 1,
-  }
-}
-
 function spawnDropOffset(progress: number, tileHeight: number): number {
   const t = Math.max(0, Math.min(1, progress))
   return t < 0.7
     ? -(1 - t / 0.7) * tileHeight
     : Math.sin(((t - 0.7) / 0.3) * Math.PI) * tileHeight * 0.2
-}
-
-function readStringProperty(properties: unknown, key: string): string | null {
-  const value = (properties as Record<string, unknown> | null)?.[key]
-  return typeof value === 'string' && value.length > 0 ? value : null
-}
-
-function readNumberProperty(properties: unknown, key: string): number | null {
-  const value = (properties as Record<string, unknown> | null)?.[key]
-  return typeof value === 'number' ? value : null
 }

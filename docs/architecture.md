@@ -326,7 +326,10 @@ Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `E
 
 | Class | Responsibility |
 |---|---|
-| `GameEngine` | Loop, interactions, triggers, inventory rules, map changes |
+| `GameEngine` | Loop and order of the steps in a tick, owner of the current map and its objects, interactions, triggers, map changes |
+| `hazards`, `collectibles` | Which hazard hurts the player or which object is collected in a tick, and the effect on health and inventory |
+| `touchContacts` | Which objects the player touches, and which of these contacts are new |
+| `mapObjects` | Type, presence and cells of placed objects, shared by the rules |
 | `PlayerEntity` | Position, movement, collision with the map, sprite animation |
 | `PlayerState` | Health and inventory |
 | `InputHandler` | Keyboard state |
