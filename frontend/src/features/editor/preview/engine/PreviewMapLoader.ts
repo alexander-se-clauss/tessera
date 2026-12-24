@@ -11,7 +11,7 @@ export class PreviewMapLoader {
   private readonly collectedObjectIdsByMap = new Map<number, Set<string>>()
 
   constructor(map: LoadedMap, events: MapEvent[], authToken: string | null) {
-    this.initialMap = cloneLoadedMap(map)
+    this.initialMap = withInitialStates(cloneLoadedMap(map))
     this.authToken = authToken
     this.mapCache.set(this.initialMap.id, this.initialMap)
     this.eventCache.set(this.initialMap.id, cloneEvents(events))
@@ -24,6 +24,11 @@ export class PreviewMapLoader {
 
   eventsFor(mapId: number): MapEvent[] {
     return this.eventCache.get(mapId) ?? []
+  }
+
+  /** All maps that the preview has loaded, with their changes. */
+  loadedMaps(): LoadedMap[] {
+    return [...this.mapCache.values()]
   }
 
   markCollected(mapId: number, objectId: string): void {
@@ -64,7 +69,7 @@ export class PreviewMapLoader {
       }
       const events = await this.fetchJson<MapEvent[]>(`/api/maps/${map.id}/events`)
       this.eventCache.set(map.id, cloneEvents(events ?? []))
-      this.mapCache.set(map.id, map)
+      this.mapCache.set(map.id, withInitialStates(map))
     }
     return map
   }
@@ -81,6 +86,14 @@ export class PreviewMapLoader {
     signal.throwIfAborted()
     return data
   }
+}
+
+/** Older objects have only a current state. It is remembered as the initial one, because it changes in the preview. */
+function withInitialStates(map: LoadedMap): LoadedMap {
+  for (const { properties } of map.objects ?? []) {
+    if (properties?.currentState) properties.initialStateId ??= properties.currentState
+  }
+  return map
 }
 
 function cloneLoadedMap<T extends LoadedMap>(map: T): T {

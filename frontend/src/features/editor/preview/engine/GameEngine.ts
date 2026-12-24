@@ -1,4 +1,4 @@
-import type { GameMap, MapEvent, MapObject, ObjectStateTransitionCondition, ObjectType, PlayerConfig, TriggerCondition } from '../../model/types'
+import type { GameMap, MapEvent, MapObject, ObjectInstanceProperties, ObjectStateTransitionCondition, ObjectType, PlayerConfig, TriggerCondition } from '../../model/types'
 import { currentStateDef, objectIsPresent } from '../../model/objectSolidity'
 import type { SpriteDefinition } from '../../sprites/types/sprite'
 import { AnimatedTileTracker } from './AnimatedTileTracker'
@@ -233,6 +233,7 @@ export class GameEngine {
     if (transition.progress < 1) return
 
     this.stateRuns.finish()
+    this.resetStates([this.map], 'on_room_exit')
     this.map = transition.toMap
     this.events = this.mapLoader.eventsFor(this.map.id)
     this.collision = new CollisionMap(this.map, this.tileHitboxes)
@@ -706,6 +707,18 @@ export class GameEngine {
     this.player.placeOnTile(spawn.x, spawn.y, this.map.tileWidth, this.map.tileHeight)
     this.playerState.heal(this.playerState.health.maxHalfHearts)
     this.player.invincibleTimer = 0
+    this.resetStates(this.mapLoader.loadedMaps(), 'on_respawn')
+  }
+
+  /** Brings objects back to their initial state, without sending triggers. */
+  private resetStates(maps: LoadedMap[], moment: ObjectInstanceProperties['resetBehavior']): void {
+    for (const object of maps.flatMap((map) => map.objects ?? [])) {
+      const { config } = this.objectTypeMap.get(String(object.objectTypeId)) ?? {}
+      if (object.properties.resetBehavior !== moment || !config?.isStateful) continue
+      this.stateRuns.cancel(object)
+      object.properties.currentState = object.properties.initialStateId ?? config.stateDefs?.[0]?.id ?? null
+    }
+    this.rebuildObjectCollisionMap()
   }
 
   private isPresent(object: MapObject): boolean {
