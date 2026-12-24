@@ -17,9 +17,9 @@ export function TileGroupGrid({
   selectedTileIndex: number | null
   onSelectTile: (tileIndex: number | null) => void
 }) {
-  const layout = placeInGrid(group, (group.tileRefs ?? []).flatMap(({ tileId, x, y }) => {
+  const layout = placeInGrid(group, (group.tileRefs ?? []).flatMap(({ tileId, ...position }) => {
     const tile = tileByExtractedId.get(tileId)
-    return tile ? [{ key: tile, x, y }] : []
+    return tile ? [{ key: tile, ...position }] : []
   }))
 
   return (

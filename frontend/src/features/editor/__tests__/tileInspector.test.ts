@@ -40,7 +40,7 @@ describe('selecting a tile', () => {
     const { dialog } = await openTile()
     expect(dialog.tabs()).toEqual(['Pixels', 'Collision', 'Animation'])
     expect(dialog.preview()).toBe('0,0')
-    await dialog.type('W', '3')
+    await dialog.resize('W', '3')
     await dialog.selectTile([2, 0])
     expect(dialog.hasText('Select a tile in the layout preview to edit its properties.')).toBe(true)
   })
@@ -413,7 +413,7 @@ describe('animation', () => {
     await dialog.clickSource([48, 0])
     await dialog.click('Assign selected')
     expect(dialog.frames()).toEqual(['0,0', 'tiles.png@32,16'])
-    await dialog.type('W', '3')
+    await dialog.resize('W', '3')
     await dialog.close()
     await dialog.openImport('Outdoor')
     expect(dialog.layout()[0]).toBe('0,0 | 1,0 | -')
@@ -564,7 +564,7 @@ describe('object states', () => {
 
   it('belong to one tile of the group', async () => {
     const { dialog, savedSettings } = await openStates()
-    await dialog.type('W', '2')
+    await dialog.resize('W', '2')
     await dialog.clickSource([32, 0])
     await dialog.click('Assign selected')
     await dialog.selectTile([1, 0])
@@ -725,7 +725,7 @@ describe('picking a frame or a state sprite', () => {
 
     it('ends when another tile is chosen', async () => {
       const app = await startPicker(kind)
-      await app.dialog.type('W', '2')
+      await app.dialog.resize('W', '2')
       expect(app.dialog.hasText(HINT)).toBe(true)
       await app.dialog.selectTile([1, 0])
       await expectNormalClick(app, 1)

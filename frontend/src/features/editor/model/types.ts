@@ -187,6 +187,8 @@ export type TileRef = {
   tileId: number
   x: number
   y: number
+  /** The tile was outside when its group got smaller. It remembers its cell, but is not in the grid and not in the palettes. */
+  unplaced?: boolean
 }
 
 export type TileGroup = {

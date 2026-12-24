@@ -1,10 +1,13 @@
-import type { TileGroup } from './types'
+import type { TileGroup, TileRef } from './types'
 
-type GridItem<K> = { key: K; x?: number; y?: number }
+type GridItem<K> = { key: K; x?: number; y?: number; unplaced?: boolean }
 export type PlacedItem<K> = { key: K; x: number; y: number }
-export type GridLayout<K> = { width: number; height: number; items: PlacedItem<K>[] }
+export type GridLayout<K> = { width: number; height: number; items: PlacedItem<K>[]; unplaced: PlacedItem<K>[] }
 
-/** Gives each item a cell of its own: the saved one if it is free, else the next free cell. Adds rows when the grid is full. */
+/**
+ * Gives each item a cell of its own: the saved one if it is free, else the next free cell. Adds rows when the grid is full.
+ * Unplaced items are only listed.
+ */
 export function placeInGrid<K>(group: Pick<TileGroup, 'metadata'>, items: GridItem<K>[]): GridLayout<K> {
   const { metadata } = group
   const placed = new Map<K, PlacedItem<K>>()
@@ -14,7 +17,9 @@ export function placeInGrid<K>(group: Pick<TileGroup, 'metadata'>, items: GridIt
     occupied.add(`${x},${y}`)
   }
 
-  const unique = items.filter((item, index) => items.findIndex((other) => other.key === item.key) === index)
+  const all = items.filter((item, index) => items.findIndex((other) => other.key === item.key) === index)
+  const isUnplaced = (item: GridItem<K>): item is PlacedItem<K> => Boolean(item.unplaced) && item.x != null && item.y != null
+  const unique = all.filter((item) => !isUnplaced(item))
   for (const { key, x, y } of unique) {
     if (x != null && y != null && x >= 0 && y >= 0 && !occupied.has(`${x},${y}`)) place(key, x, y)
   }
@@ -33,6 +38,7 @@ export function placeInGrid<K>(group: Pick<TileGroup, 'metadata'>, items: GridIt
     width,
     height: Math.max(1, Number(metadata?.height ?? metadata?.rows ?? 1), ...cells.map(({ y }) => y + 1)),
     items: cells,
+    unplaced: all.filter(isUnplaced).map(({ key, x, y }) => ({ key, x, y })),
   }
 }
 
@@ -41,8 +47,13 @@ export function layoutSlots(group: TileGroup, slots: string[] = group.tiles ?? [
   const refSlots = group.tileRefSlots ?? group.tiles ?? []
   return placeInGrid(group, slots.map((slot) => {
     const ref = group.tileRefs?.[refSlots.indexOf(slot)]
-    return { key: slot, x: ref?.x, y: ref?.y }
+    return { key: slot, x: ref?.x, y: ref?.y, unplaced: ref?.unplaced }
   }))
+}
+
+/** The references of a group that are in its grid. */
+export function placedRefs(refs: TileRef[]): TileRef[] {
+  return refs.filter((ref) => !ref.unplaced)
 }
 
 /** The items of all cells in row order. Empty cells are null. */

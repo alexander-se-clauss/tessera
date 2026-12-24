@@ -1,6 +1,7 @@
-import type { ExtractedTile, TileType, Tileset } from '../../model/types'
+import { placedRefs } from '../../model/groupLayout'
+import type { ExtractedTile, TileRef, TileType, Tileset } from '../../model/types'
 import { cleanAnimationRefs, tileOverridesOf } from './tileOverrideEdits'
-import { applyTilesToLayout, moveLayoutItem, normalizeLayout, slotForTileIndex, stripImportOffsets } from './tilesetImportUtils'
+import { applyTilesToLayout, moveLayoutItem, slotForTileIndex, stripImportOffsets } from './tilesetImportUtils'
 import type { GroupDraft, TileOverride } from './types'
 import { isUploaded } from './uploadedTile'
 
@@ -32,7 +33,7 @@ export function createGroupDraft(id: string, name: string, tileType: TileType | 
 export function appendTileToGroup(group: GroupDraft, tileId: number, sourceOverride?: TileOverride): GroupDraft {
   if (group.tileRefs.some((ref) => ref.tileId === tileId)) return group
   const width = Math.max(1, Number(group.metadata.width ?? 1))
-  const occupied = new Set(group.tileRefs.map(({ x, y }) => y * width + x))
+  const occupied = new Set(placedRefs(group.tileRefs).map(({ x, y }) => y * width + x))
   let nextIndex = 0
   while (occupied.has(nextIndex)) nextIndex++
   const nextHeight = Math.max(Number(group.metadata.height ?? 1), Math.floor(nextIndex / width) + 1)
@@ -62,8 +63,8 @@ export function restoreTile(groups: GroupDraft[], before: GroupDraft, tileId: nu
   if (!ref) return groups
   return groups.map((group) => {
     if (group.id !== before.id || group.tileRefs.some((candidate) => candidate.tileId === tileId)) return group
-    const isFree = ref.x < Number(group.metadata.width ?? 1) && ref.y < Number(group.metadata.height ?? 1) &&
-      !group.tileRefs.some(({ x, y }) => x === ref.x && y === ref.y)
+    const isFree = ref.unplaced || ref.x < Number(group.metadata.width ?? 1) && ref.y < Number(group.metadata.height ?? 1) &&
+      !placedRefs(group.tileRefs).some(({ x, y }) => x === ref.x && y === ref.y)
     const override = tileOverridesOf(before)[String(tileId)]
     if (!isFree) return appendTileToGroup(group, tileId, override)
     const tileOverrides = { ...tileOverridesOf(group), ...(override && { [String(tileId)]: override }) }
@@ -80,6 +81,7 @@ export function removeFailedTiles(groups: GroupDraft[], failedIds: number[], bef
   return groups.map((group) => {
     if (group.id !== before.id) return group
     const tileRefs = group.tileRefs.filter((ref) => !failedIds.includes(ref.tileId))
+    const placed = placedRefs(tileRefs)
     const size = (key: 'width' | 'height', used: number) => {
       const current = Number(group.metadata[key] ?? 1)
       if (current !== Number(assigned.metadata[key] ?? 1)) return current
@@ -90,8 +92,8 @@ export function removeFailedTiles(groups: GroupDraft[], failedIds: number[], bef
       tileRefs,
       metadata: {
         ...group.metadata,
-        width: size('width', Math.max(0, ...tileRefs.map((ref) => ref.x + 1))),
-        height: size('height', Math.max(0, ...tileRefs.map((ref) => ref.y + 1))),
+        width: size('width', Math.max(0, ...placed.map((ref) => ref.x + 1))),
+        height: size('height', Math.max(0, ...placed.map((ref) => ref.y + 1))),
       },
     }
   })
@@ -119,10 +121,25 @@ export function moveItemInGroup(groups: GroupDraft[], groupId: string, source: L
   return groups.map((group) => (group.id !== groupId ? group : moveLayoutItem(group, source, target)))
 }
 
+/**
+ * Changes the size of a group without rearranging its tiles. Tiles outside of the new size become unplaced.
+ * They remember their cell and return to it as soon as it exists again and is free.
+ */
 export function updateGroupDimension(groups: GroupDraft[], groupId: string, key: 'width' | 'height', value: number): GroupDraft[] {
-  return groups.map((group) => (
-    group.id !== groupId ? group : normalizeLayout({ ...group, metadata: { ...group.metadata, [key]: Math.max(1, value) } })
-  ))
+  return groups.map((group) => {
+    if (group.id !== groupId) return group
+    const metadata = { ...group.metadata, [key]: Math.max(1, value) }
+    const isInside = ({ x, y }: TileRef) => x < Number(metadata.width ?? 1) && y < Number(metadata.height ?? 1)
+    const occupied = new Set(placedRefs(group.tileRefs).filter(isInside).map(({ x, y }) => `${x},${y}`))
+    const tileRefs = group.tileRefs.map((ref) => {
+      if (!ref.unplaced) return isInside(ref) ? ref : { ...ref, unplaced: true }
+      const cell = `${ref.x},${ref.y}`
+      if (!isInside(ref) || occupied.has(cell)) return ref
+      occupied.add(cell)
+      return { tileId: ref.tileId, x: ref.x, y: ref.y }
+    })
+    return { ...group, tileRefs, metadata }
+  })
 }
 
 export function renameGroup(groups: GroupDraft[], groupId: string, name: string): GroupDraft[] {

@@ -16,7 +16,6 @@ import {
   updateGroupTileType,
 } from '../groupEdits'
 import { tileOverridesOf } from '../tileOverrideEdits'
-import { mapExistingGroupToDraft } from '../tilesetImportUtils'
 import type { GroupDraft } from '../types'
 
 /** A group whose rows contain tile ids; 0 is an empty cell. */
@@ -31,7 +30,7 @@ function group(id: string, rows: number[][], metadata: Record<string, unknown> =
 }
 
 function layout({ tileRefs, metadata }: GroupDraft) {
-  return { size: `${metadata.width}x${metadata.height}`, tiles: tileRefs.map((ref) => `${ref.tileId}@${ref.x},${ref.y}`) }
+  return { size: `${metadata.width}x${metadata.height}`, tiles: tileRefs.map((ref) => `${ref.tileId}@${ref.x},${ref.y}${ref.unplaced ? ' unplaced' : ''}`) }
 }
 
 function tileset(overrides: Partial<Tileset> = {}): Tileset {
@@ -149,6 +148,11 @@ describe('moving and duplicating tiles', () => {
   })
 })
 
+it('ignores unplaced tiles when a tile is added to the first free cell', () => {
+  const [small] = updateGroupDimension([group('a', [[1, 2]])], 'a', 'width', 1)
+  expect(layout(appendTileToGroup(small, 3))).toEqual({ size: '1x2', tiles: ['1@0,0', '2@1,0 unplaced', '3@0,1'] })
+})
+
 describe('assignTilesToGroup', () => {
   it('fills free cells and enlarges only the given group', () => {
     const [next, untouched] = assignTilesToGroup([group('a', [[1, 0]]), other], 'a', [2, 3])
@@ -163,23 +167,18 @@ describe('updateGroupDimension', () => {
     expect(layout(updateGroupDimension([group('a', [])], 'a', 'height', 0)[0])).toEqual({ size: '1x1', tiles: [] })
   })
 
-  it('moves tiles outside into free cells', () => {
-    expect(layout(updateGroupDimension([group('a', [[1, 0, 2]]), other], 'a', 'width', 2)[0])).toEqual({ size: '2x1', tiles: ['1@0,0', '2@1,0'] })
+  it('keeps the cells of tiles outside, and restores them when the group is enlarged again', () => {
+    const before = [group('a', [[1, 0, 2], [0, 3, 0]]), other]
+    const small = updateGroupDimension(before, 'a', 'width', 1)
+    expect(layout(small[0])).toEqual({ size: '1x2', tiles: ['1@0,0', '2@2,0 unplaced', '3@1,1 unplaced'] })
+    expect(layout(updateGroupDimension(small, 'a', 'width', 2)[0]).tiles).toEqual(['1@0,0', '2@2,0 unplaced', '3@1,1'])
+    expect(updateGroupDimension(small, 'a', 'width', 3)).toEqual(before)
   })
 
-  it.each([
-    ['width', [[1, 2]]],
-    ['height', [[1], [2]]],
-    ['width', [[1, 0, 2], [0, 3, 0]]],
-  ] as const)('keeps every tile after shrinking %s and reloading %j', (axis, rows) => {
-    const original = group('a', rows.map((row) => [...row]))
-    const resized = updateGroupDimension([original], 'a', axis, 1)
-    const tiles = original.tileRefs.map(({ tileId }) => ({ id: tileId, index: tileId, hash: `existing-${tileId}`, imageUrl: '', sourceOccurrences: [] }))
-    const [saved] = groupDraftsToServerGroups(resized, tileset(), tiles)
-    const loaded = mapExistingGroupToDraft(saved)
-    expect(loaded.tileRefs.map((ref) => ref.tileId).sort()).toEqual(original.tileRefs.map((ref) => ref.tileId))
-    expect(loaded.metadata).toMatchObject({ width: 1, height: original.tileRefs.length })
-    expect(loaded.tileRefs.map(({ x, y }) => [x, y])).toEqual(original.tileRefs.map((_, y) => [0, y]))
+  it('leaves a tile unplaced whose cell has another tile now', () => {
+    const [small] = updateGroupDimension([group('a', [[1, 2]])], 'a', 'width', 1)
+    const [moved] = updateGroupDimension([{ ...small, tileRefs: [...small.tileRefs, { tileId: 3, x: 1, y: 0, unplaced: true }] }], 'a', 'width', 2)
+    expect(layout(moved).tiles).toEqual(['1@0,0', '2@1,0', '3@1,0 unplaced'])
   })
 })
 

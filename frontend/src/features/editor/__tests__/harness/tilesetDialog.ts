@@ -66,7 +66,7 @@ function readRequests(api: MockApi) {
     changes: () => api.calls.filter((call) => call.method !== 'GET').map((call) => `${call.method} ${call.path}`),
     /** Groups of the last save with the slot and the position of each tile, e.g. "Ground floor 2x1: 0,0>0,0 1,0>1,0". */
     savedGroups: () => lastSave().map(({ name, type, metadata, tiles, tileRefs }) => (
-      `${name} ${type} ${metadata.width}x${metadata.height}: ${tiles.map((slot, index) => `${slot}>${tileRefs[index].x},${tileRefs[index].y}`).join(' ')}`.trim()
+      `${name} ${type} ${metadata.width}x${metadata.height}: ${tiles.map((slot, index) => `${slot}>${tileRefs[index].x},${tileRefs[index].y}${tileRefs[index].unplaced ? ' unplaced' : ''}`).join(' ')}`.trim()
     )),
     savedGroup,
     /** Settings of one tile in the last save. */
@@ -108,9 +108,13 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
   ).parentElement!
   const input = (label: string, index?: number) => required(control(label, index).querySelector('input'), `input "${label}"`)
 
-  async function type(target: HTMLInputElement, value: string) {
+  async function dispatchInput(target: HTMLInputElement, value: string) {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(target, value)
     await dispatch(target, new Event('input', { bubbles: true }))
+  }
+
+  async function type(target: HTMLInputElement, value: string) {
+    await dispatchInput(target, value)
     await editor.wait(SETTLE_TIME)
   }
 
@@ -163,6 +167,8 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
   const layoutCell = ([x, y]: Point) => required(layoutGrid().children[y * layoutColumns() + x], `layout cell ${x},${y}`)
   const layoutTile = (point: Point) => required(layoutCell(point).querySelector('canvas'), `tile at ${point}`)
 
+  const unplacedCells = () => [...dialog().querySelector('[data-testid="unplaced-tiles"]')?.children ?? []]
+
   // ── Context menu ───────────────────────────────────────────────────────
   const menu = () => [...document.body.children].find((element) => getComputedStyle(element).zIndex === '5000') ?? null
   const menuEntries = () => [...menu()?.children ?? []].filter((element) => element.textContent !== '')
@@ -211,6 +217,12 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
       return select ? select.textContent : input(label, index).value
     },
     type: (label: string, value: string, index?: number) => type(input(label, index), value),
+    /** Types a new size of the group and applies it with Enter. */
+    async resize(label: 'W' | 'H', value: string) {
+      await dispatchInput(input(label), value)
+      await dispatch(input(label), new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+      await editor.wait(SETTLE_TIME)
+    },
     choose: (label: string, option: string, index?: number) => choose(control(label, index), option),
     /** Opens the list, reads it and closes it again. */
     async options(label: string, index?: number) {
@@ -279,6 +291,14 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
       return Array.from({ length: cells.length / columns }, (_, row) => cells.slice(row * columns, (row + 1) * columns).join(' | '))
     },
     layoutTile,
+    /** Slots of the tiles outside of the group size. */
+    unplaced: () => unplacedCells().map((cell) => tileOn(cell.querySelector('canvas, img'))),
+    selectUnplaced: async (index: number) => { await click(unplacedCells()[index]) },
+    async dragUnplaced(index: number, to: Point) {
+      await dispatch(required(unplacedCells()[index].querySelector('canvas'), 'unplaced tile'), new Event('dragstart', { bubbles: true }))
+      await dispatch(layoutCell(to), new Event('drop', { bubbles: true }))
+      await editor.wait(SETTLE_TIME)
+    },
     selectTile: async (point: Point) => { await click(layoutCell(point)) },
     removeTile: async (point: Point) => { await click(required(layoutCell(point).querySelector('button'), 'remove button')) },
     /** Tiles with their own settings have a dot. */

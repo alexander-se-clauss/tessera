@@ -43,6 +43,7 @@ export function GroupForm({ workspace }: { workspace: TilesetWorkspace }) {
           </FormControl>
         ) : null}
         <GroupSizeFields
+          key={group.id}
           width={Number(group.metadata.width ?? 1)}
           height={Number(group.metadata.height ?? 1)}
           onChange={(key, value) => workspace.updateGroupDimension(group.id, key, value)}
