@@ -190,7 +190,7 @@ Every change of the image of a composed tileset writes a new file. After the com
 | `editor:hooks` | `useMapAutosave` (draft and saving), `useEventSaves` (saving events), `useMapPainter` (editing), `useCanvasViewport` (zoom and pan), `usePreviewLauncher` (start, pause and stop the preview), `useEditorDialogs` (open dialogs) |
 | `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor. `MapCellGrid` holds the hovered cell and handles the mouse for all cells. It looks up the content of each cell in an index by position (`model/mapCells.ts`), so that hovering and painting render only the affected cells. `EditorDialogs` renders all dialogs of the editor and sends their changes to the API |
 | `editor:assets`, `sprites` | Tileset import and editing, sprite import |
-| `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes used by `useMapPainter`. `tileSlots.ts` converts between slots and tile indexes and finds the reference and settings of a tile in its group. `tileCollision.ts` holds the rules for solid tiles. `sprite.ts` holds the sprite types, reads a sprite from its tileset and finds the area of a frame, for the preview and the sprite dialog |
+| `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes used by `useMapPainter`. `tileSlots.ts` converts between slots and tile indexes and finds the reference and settings of a tile in its group. `tileCollision.ts` holds the rules for solid tiles |
 | `editor:preview` | `GameOverlay` and the engine |
 
 ### Routes
@@ -288,7 +288,7 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 
 `usePreviewLauncher` starts the preview when there is an entry point, a player configuration with a sprite and at least one environment tileset. The spawn point of the open map ("Test from here") has priority over the project entry point until it is cleared in the context menu of the map.
 
-`GameOverlay` then loads the images and creates the `GameEngine`. `runtimeTiles.ts` decides where each tile image comes from and which tile size the map has, and `collisionMetadata.ts` creates the hitboxes. Both are pure functions. The engine uses only `editor:model` and its own files, nothing from the dialogs (`editor:assets`, `editor:sprites`):
+`GameOverlay` then loads the images and creates the `GameEngine`. `runtimeTiles.ts` decides where each tile image comes from and which tile size the map has, and `collisionMetadata.ts` creates the hitboxes. Both are pure functions. The engine uses only `editor:model` and its own files, nothing from the dialogs (`editor:assets`, `editor:sprites`). The sprite types and the reading of a sprite from its tileset are therefore in `model/sprite.ts`:
 
 | Data | Source |
 |---|---|
