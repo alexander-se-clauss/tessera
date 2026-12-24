@@ -150,11 +150,14 @@ export function groupDraftsToServerGroups(drafts: GroupDraft[], tileset: Tileset
   const tileById = new Map(tiles.map((tile) => [tile.id, tile]))
   return drafts.map((group, orderIndex) => {
     const isObjectTileset = tilesetKind(tileset) === 'object'
-    const tileOverrides = withUploadedFrameRefs(stripImportOffsets(tileOverridesOf(group)), tileById)
     const placed = group.tileRefs.flatMap((ref) => {
       const tile = tileById.get(ref.tileId)
       return tile && isUploaded(tile) ? [{ ref, tile }] : []
     })
+    // Settings of animation frames and state sprites are stored with their slots.
+    const ownIds = new Set(placed.map(({ ref }) => String(ref.tileId)))
+    const ownOverrides = Object.fromEntries(Object.entries(tileOverridesOf(group)).filter(([tileId]) => ownIds.has(tileId)))
+    const tileOverrides = withUploadedFrameRefs(stripImportOffsets(ownOverrides), tileById)
     const tileType = isObjectTileset ? 'object' : String(group.metadata.tileType ?? 'floor')
     return {
       id: group.id,

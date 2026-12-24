@@ -167,7 +167,9 @@ export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): Gro
           height: layout.height,
           tileOverrides: mergeReconstructedAnimationOverrides(
             (draft.metadata.tileOverrides as Record<string, TileOverride> | undefined) ?? {},
-            animationOverrides,
+            Object.fromEntries(draft.tileRefs.flatMap(({ tileId }) => (
+              animationOverrides[tileId] ? [[tileId, animationOverrides[tileId]]] : []
+            ))),
           ),
         },
       }
