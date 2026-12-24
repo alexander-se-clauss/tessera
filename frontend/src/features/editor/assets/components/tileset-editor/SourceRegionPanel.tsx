@@ -9,6 +9,7 @@ import type { ExtractedTile } from '../../../model/types'
 import type { SourceRegion } from '../sourceRegionTiles'
 import { EditorToolbar, EditorToolbarButton, EditorToolbarLabel } from '../../../components/EditorToolbar'
 import { useCanvasViewport } from '../../../hooks/useCanvasViewport'
+import { EmptySurface } from './EmptySurface'
 import { miniActionSx, previewPatternSx } from './tilesetEditorStyles'
 
 export function SourceRegionPanel({
@@ -44,6 +45,7 @@ export function SourceRegionPanel({
   const [matrixCols, setMatrixCols] = useState(1)
   const [matrixRows, setMatrixRows] = useState(1)
   const [hoverAnchor, setHoverAnchor] = useState<{ x: number; y: number } | null>(null)
+  const [hasFailed, setHasFailed] = useState(false)
   const [panMode, setPanMode] = useState(false)
   const [matrixDragging, setMatrixDragging] = useState(false)
   const {
@@ -140,6 +142,8 @@ export function SourceRegionPanel({
     stopPan()
   }
 
+  if (hasFailed) return <EmptySurface message="This image cannot be loaded. Choose another one, or upload it again." />
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%', maxWidth: '100%', minHeight: 0, flex: 1 }}>
       {picking ? (
@@ -233,6 +237,7 @@ export function SourceRegionPanel({
           <Box
             component="img"
             src={imageUrl}
+            onError={() => setHasFailed(true)}
             draggable={false}
             onDragStart={(event) => event.preventDefault()}
             sx={{ display: 'block', width: imageWidth, height: imageHeight, imageRendering: 'pixelated' }}

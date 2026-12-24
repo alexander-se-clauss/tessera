@@ -1,5 +1,5 @@
 import { act } from 'react'
-import type { TileGroup, TileRef, Tileset } from '../../model/types'
+import type { SourceImage, TileGroup, TileRef, Tileset } from '../../model/types'
 import { stubCanvas, type CanvasStub } from './canvasStub'
 import { makeComposedTileset, makeTileGroup, type EditorData } from './fixtures'
 import type { MockApi } from './mockApi'
@@ -35,11 +35,11 @@ export function addTilesets(data: EditorData, { outdoorGroups, outdoor }: { outd
   )
 }
 
-type SetupOptions = Parameters<typeof addTilesets>[1] & { api?: (api: MockApi) => void; damaged?: string[]; knownError?: string }
+type SetupOptions = Parameters<typeof addTilesets>[1] & { sourceImages?: SourceImage[]; api?: (api: MockApi) => void; damaged?: string[]; knownError?: string }
 
 /** Opens the editor with these tilesets. The source images "tiles.png" and "other.png" have 64x32 px. */
-export async function setupTilesets({ api: configureApi, damaged, knownError, ...tilesets }: SetupOptions = {}) {
-  const app = await renderEditor({ data: (data) => addTilesets(data, tilesets), api: configureApi, knownError })
+export async function setupTilesets({ api: configureApi, damaged, knownError, sourceImages = [], ...tilesets }: SetupOptions = {}) {
+  const app = await renderEditor({ data: (data) => { addTilesets(data, tilesets); data.sourceImages.push(...sourceImages) }, api: configureApi, knownError })
   const canvas = stubCanvas({ damaged })
   return { ...app, canvas, dialog: createTilesetDialogDriver(app.editor, canvas), ...readRequests(app.api) }
 }
@@ -246,6 +246,14 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
       await dispatch(field, new Event('change', { bubbles: true }))
       await editor.wait(SETTLE_TIME)
     },
+    /** Stored images with their size, e.g. "tiles.png 64 x 32 px". Null if no list is shown. */
+    storedImages: () => {
+      const list = dialog().querySelector('[data-testid="source-images"]')
+      return list && [...list.children].map((card) => [...card.lastElementChild!.children].map((line) => line.textContent).join(' '))
+    },
+    chooseImage: (name: string) => click(labeledButton(`Use ${name}`)),
+    /** Lets the browser fail to load the shown image, or the preview of a stored one. */
+    failImage: async (name?: string) => { await dispatch(required((name ? labeledButton(`Use ${name}`) : dialog()).querySelector('img'), 'image'), new Event('error')) },
     selectedTileset: () => combobox(tilesetSelect()).textContent,
     selectTileset: (name: string) => choose(tilesetSelect(), name),
     async setMatrix(columns: number, rows: number) {
