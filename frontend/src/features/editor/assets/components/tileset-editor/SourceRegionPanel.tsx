@@ -9,6 +9,7 @@ import type { ExtractedTile } from '../../../model/types'
 import type { SourceRegion } from '../sourceRegionTiles'
 import { EditorToolbar, EditorToolbarButton, EditorToolbarLabel } from '../../../components/EditorToolbar'
 import { useCanvasViewport } from '../../../hooks/useCanvasViewport'
+import { placeOnImage } from '../uploadedTile'
 import { EmptySurface } from './EmptySurface'
 import { miniActionSx, previewPatternSx } from './tilesetEditorStyles'
 
@@ -263,10 +264,9 @@ export function SourceRegionPanel({
             />
           ) : null}
           {tiles.map((tile) => {
-            const occurrence = tile.sourceOccurrences[0]
-            if (!occurrence) return null
-            const x = occurrence.x
-            const y = occurrence.y
+            const place = placeOnImage(tile)
+            if (!place) return null
+            const { x, y } = place
             const selected = selectedTileIds.includes(tile.id)
             if (!selected) return null
             return (
