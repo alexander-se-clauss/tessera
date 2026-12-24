@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeComposedTileset, makeObjectType, makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
 import { buildTileHitboxMap } from '../../preview/collisionMetadata'
-import { composedTileDefaultSolid } from '../mapEdits'
+import { composedTileDefaultSolid } from '../tileCollision'
 import { resolveObjectTypes } from '../objectSolidity'
 import { solidTileResult } from '../solidity'
 import type { TileGroup, Tileset } from '../types'
@@ -53,29 +53,30 @@ describe('collision of a tile in the editor, the preview and for objects', () =>
     expect(read(sheet([{ solid: false }], { type: 'object' })).solid).toEqual(everywhere(false))
   })
 
-  it('uses the first group of a tile, but any solid group in the preview', () => {
-    expect(read(sheet([{ solid: false }, { solid: true }])).solid).toEqual({ ...everywhere(false), preview: true })
+  it('is solid if any group of the tile is solid', () => {
+    expect(read(sheet([{ solid: false }, { solid: true }])).solid).toEqual(everywhere(true))
+    expect(read(sheet([{ solid: false }, { solid: false }])).solid).toEqual(everywhere(false))
     expect(read(sheet([{ solid: true }, { solid: false }])).solid).toEqual(everywhere(true))
   })
 
-  it('uses the hitbox of the last solid group in the preview', () => {
+  it('uses the hitbox of the last solid group', () => {
     const hitbox = (offsetX: number) => ({ offsetX, offsetY: 0, width: 1, height: 1 })
-    const groups = [1, 2].map((x) => ({ solid: true, ...settings({ hitbox: hitbox(x) }) }))
-    expect(read(sheet(groups)).hitbox).toEqual({ editor: hitbox(1), preview: hitbox(2) })
+    const groups = [1, 2, 3].map((x) => ({ solid: x < 3, ...settings({ hitbox: hitbox(x) }) }))
+    expect(read(sheet(groups)).hitbox).toEqual({ editor: hitbox(2), preview: hitbox(2) })
   })
 
-  it('uses every reference of a repeated slot in the preview, else the first one', () => {
+  it('uses the first reference of a repeated slot', () => {
     const group = {
       tiles: ['1,1', '1,1'], tileRefs: [{ tileId: 77, x: 0, y: 0 }, { tileId: 78, x: 1, y: 0 }],
       metadata: { tileOverrides: { 78: { solid: true } } },
     }
-    expect(read(sheet([group])).solid).toEqual({ ...everywhere(false), preview: true })
+    expect(read(sheet([group])).solid).toEqual(everywhere(false))
   })
 
-  it('uses solid tiles of the old format only in the editor when there is a tile map', () => {
+  it('uses solid tiles of the old format only without a tile map', () => {
     const legacy = makeTileset(PROPS_ID, 'Old', 6)
     legacy.tiles[TILE].metadata.solid = true
-    expect(read(sheet([{}], { tiles: legacy.tiles })).solid).toEqual({ ...everywhere(false), editor: true })
+    expect(read(sheet([{}], { tiles: legacy.tiles })).solid).toEqual(everywhere(false))
     expect(read(legacy).solid).toEqual({ editor: true, preview: true, placed: false, objectType: false })
     expect(read({ ...legacy, tileMap: {} }).solid).toEqual({ editor: true, preview: true, placed: false, objectType: false })
   })

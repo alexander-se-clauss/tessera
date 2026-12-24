@@ -1,3 +1,4 @@
+import { findTileInGroups } from './tileSettings'
 import type { TileGroup, TileHitbox, Tileset } from './types'
 
 /** Cells of a mask in each direction, whatever the tile size of the tileset is. */
@@ -31,17 +32,36 @@ function solidByDefault(group: TileGroup): boolean {
 }
 
 /** Rule for tiles that are painted on a map. */
-export function terrainIsSolid(group: TileGroup, saved: SavedCollision | undefined): boolean {
+function terrainIsSolid(group: TileGroup, saved: SavedCollision | undefined): boolean {
   return Boolean(explicitSolid(group, saved) ?? solidByDefault(group))
 }
 
-/** Rule for tiles that are placed as objects. They are solid by default if they come from an object tileset. */
-export function objectTileIsSolid(tileset: Tileset, group: TileGroup, saved: SavedCollision | undefined): boolean {
-  return Boolean(explicitSolid(group, saved) ?? (solidByDefault(group) || tileset.type === 'object'))
+/**
+ * The collision of a tile that is painted on a map, or null if it is not solid. Without a hitbox, the whole tile is solid.
+ * A tile in several groups is solid if any of them is solid, and the last one of these sets the hitbox.
+ */
+export function terrainCollision(tileset: Tileset, tileIndex: number): { hitbox: TileHitbox | null } | null {
+  if (!isComposed(tileset)) {
+    const metadata = tileset.tiles.find((tile) => tile.index === tileIndex)?.metadata
+    return metadata?.solid ? { hitbox: metadata.hitbox ?? null } : null
+  }
+  const solid = findTileInGroups(tileset, tileIndex).filter(({ group, settings }) => terrainIsSolid(group, settings)).at(-1)
+  return solid ? { hitbox: savedHitbox(solid.settings, tileset) } : null
+}
+
+/**
+ * Whether a tile is solid when it is placed as an object: if it is solid in any of its groups.
+ * It is solid by default if it comes from an object tileset.
+ */
+export function composedTileDefaultSolid(tileset: Tileset | undefined, tileIndex: number): boolean {
+  if (!tileset || !isComposed(tileset)) return false
+  return findTileInGroups(tileset, tileIndex).some(({ group, settings }) => (
+    Boolean(explicitSolid(group, settings) ?? (solidByDefault(group) || tileset.type === 'object'))
+  ))
 }
 
 /** The part of a solid tile that blocks the player, or null for the whole tile. */
-export function savedHitbox(saved: SavedCollision | undefined, tileset: Tileset): TileHitbox | null {
+function savedHitbox(saved: SavedCollision | undefined, tileset: Tileset): TileHitbox | null {
   return saved?.hitbox ?? hitboxFromMask(saved?.collisionMask, tileset.tileWidth, tileset.tileHeight)
 }
 

@@ -1,6 +1,4 @@
-import { isComposed, objectTileIsSolid } from './tileCollision'
-import { refByTilePosition, savedTileSettings, slotOfTile } from './tileSlots'
-import type { EventType, GameMap, LayerType, MapObject, ObjectInstanceProperties, ObjectType, SelectedArea, SelectedCell, TileCell, Tileset } from './types'
+import type { EventType, GameMap, LayerType, MapObject, ObjectInstanceProperties, ObjectType, SelectedArea, SelectedCell, TileCell } from './types'
 import { findObjectAtCell, getLayerByType, normalizeSelectedArea, removeTileCell, updateLayerTiles, upsertTileCell } from './utils'
 
 /** The area that covers a single cell. */
@@ -109,13 +107,4 @@ export function defaultEventProperties(eventType: EventType): Record<string, unk
     return { interaction: { type: 'trigger', triggerId: '' } }
   }
   return {}
-}
-
-/** Whether a tile is solid when it is placed as an object. */
-export function composedTileDefaultSolid(tileset: Tileset | undefined, tileIndex: number): boolean {
-  if (!tileset || !isComposed(tileset)) return false
-  const slot = slotOfTile(tileIndex, tileset.columns)
-  const group = tileset.groups?.find((candidate) => candidate.tiles?.includes(slot))
-  if (!group) return false
-  return objectTileIsSolid(tileset, group, savedTileSettings(group, refByTilePosition(group, slot)?.tileId))
 }

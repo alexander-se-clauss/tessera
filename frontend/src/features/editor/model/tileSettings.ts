@@ -1,9 +1,10 @@
-import { refByRefSlots, savedTileSettings, slotOfTile } from './tileSlots'
+import type { SavedCollision } from './tileCollision'
+import { refOfSlot, savedTileSettings, slotOfTile } from './tileSlots'
 import type { ObjectStateDef, ObjectStateTransition, TileGroup, Tileset } from './types'
 
 /** Settings of one tile in its group, stored by tile ID in `metadata.tileOverrides`. */
-export type StoredTileSettings = {
-  solid?: boolean
+export type StoredTileSettings = SavedCollision & {
+  tileType?: string
   isStateful?: boolean
   stateDefs?: ObjectStateDef[]
   stateTransitions?: ObjectStateTransition[]
@@ -14,7 +15,7 @@ export function findTileInGroups(tileset: Tileset, tileIndex: number): Array<{ g
   const slot = slotOfTile(tileIndex, tileset.columns)
   return (tileset.groups ?? []).filter((group) => group.tiles?.includes(slot)).map((group) => {
     // A tile without a position has the ID of its slot.
-    const tileId = refByRefSlots(group, slot)?.tileId ?? tileIndex + 1
+    const tileId = refOfSlot(group, slot)?.tileId ?? tileIndex + 1
     return { group, settings: savedTileSettings<StoredTileSettings>(group, tileId) }
   })
 }
