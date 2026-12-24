@@ -15,7 +15,7 @@ import { dataUrlLength, fileToDataUrl, useSpriteImage } from '../hooks/useSprite
 import { DiscardChangesDialog } from './DiscardChangesDialog'
 import { StepIndicator } from './StepIndicator'
 import type { SelectionMode } from '../hooks/useFrameSelection'
-import { useCreateTilesetMutation, useUpdateTilesetMutation } from '../../api/editorApi'
+import { useCreateTilesetMutation, useUpdateTilesetMutation } from '../../tilesets'
 import PresetPicker from './PresetPicker'
 import { UploadStep } from './steps/UploadStep'
 import { StatesStep } from './steps/StatesStep'

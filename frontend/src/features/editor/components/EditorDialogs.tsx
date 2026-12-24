@@ -6,11 +6,11 @@ import {
   useCreateMapGroupMutation,
   useCreateMapMutation,
   useCreateProjectMutation,
-  useCreateTilesetMutation,
   useDeleteMapMutation,
   useUpdateEntryPointMutation,
   useUpdatePlayerConfigMutation,
 } from '../api/editorApi'
+import { useCreateTilesetMutation } from '../tilesets'
 import { CreateTilesetDialog } from '../assets/components/CreateTilesetDialog'
 import { TilesetDialog } from '../assets/components/TilesetDialog'
 import { useDialogAction } from '../hooks/useDialogAction'

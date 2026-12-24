@@ -6,7 +6,7 @@ import {
   useUpdateTilesetGroupsMutation,
   useUpdateTilesetMutation,
   useUploadStateSpriteMutation,
-} from '../../api/editorApi'
+} from '../../tilesets'
 import { slotForTileIndex, slotPosition } from '../../model/tileSlots'
 import type { ExtractedTile } from '../../model/types'
 import { animationFrameTilesReady, createAnimationBlob, pixelSettings, resolveAnimationFrames, tileOverridesForFrames } from './animationFrames'

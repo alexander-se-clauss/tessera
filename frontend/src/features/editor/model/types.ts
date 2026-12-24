@@ -1,10 +1,9 @@
+export * from './tileset'
+
 export type LayerType = 'background' | 'foreground' | 'object' | 'collision' | 'event'
 export type EditorTab = 'background' | 'objects' | 'events' | 'collision'
-export type TileType = 'floor' | 'wall' | 'water' | 'object'
 export type EventType = 'npc' | 'door' | 'teleport' | 'trigger' | 'item' | 'script' | 'warp' | 'checkpoint' | 'custom'
-export type AssetType = 'environment' | 'character'
 export type MapGroupType = 'world' | 'dungeon' | 'area'
-export type TileGroupCategory = 'GROUP' | 'CHARACTER_STATE'
 export type DrawMode = 'select' | 'single' | 'area' | 'erase'
 
 export type TileCell = {
@@ -118,121 +117,6 @@ export type MapObject = {
   x: number
   y: number
   properties: ObjectInstanceProperties
-}
-
-export type Tileset = {
-  id: number
-  projectId: number
-  name: string
-  imageUrl: string
-  assetType: AssetType
-  type?: 'background' | 'object'
-  tileWidth: number
-  tileHeight: number
-  columns: number
-  rows: number
-  composedWidth?: number
-  composedHeight?: number
-  margin: number
-  spacing: number
-  sourceImportId: number | null
-  metadata?: Record<string, unknown>
-  tileMap?: Record<string, ComposedTileMetadata>
-  tiles: TilesetTile[]
-  groups: TileGroup[]
-  createdAt: string
-  updatedAt: string
-}
-
-export type ComposedTileMetadata = {
-  sourceRef?: string
-  animated?: boolean
-  frameCount?: number
-  frameDuration?: number
-  frameSlots?: Array<{ col: number; row: number }>
-  /** Applied when the tile is drawn. The image keeps the original pixels. */
-  blockedColors?: string[]
-  deletedPixels?: string[]
-  /** Unknown for tiles that were imported before source images were stored. */
-  source?: SourceImageRegion
-}
-
-export type TileHitbox = {
-  offsetX: number
-  offsetY: number
-  width: number
-  height: number
-}
-
-export type TileMetadata = {
-  tileType: TileType
-  solid: boolean
-  hitbox?: TileHitbox
-  groupId?: number
-  groupName?: string
-  groupCategory?: string
-  groupX?: number
-  groupY?: number
-  defaultSolid?: boolean
-  defaultCollision?: string
-}
-
-export type TilesetTile = {
-  id: number
-  extractedTileId: number
-  index: number
-  imageUrl: string
-  metadata: TileMetadata
-}
-
-export type TileRef = {
-  tileId: number
-  x: number
-  y: number
-  /** The tile was outside when its group got smaller. It remembers its cell, but is not in the grid and not in the palettes. */
-  unplaced?: boolean
-}
-
-export type TileGroup = {
-  id: number | string
-  name: string
-  type: AssetType | TileType | 'object' | string
-  category?: TileGroupCategory
-  tileRefs?: TileRef[]
-  tileRefSlots?: string[]
-  tiles?: string[]
-  solid?: boolean
-  metadata?: Record<string, unknown>
-  orderIndex?: number
-}
-
-export type SourceOccurrence = {
-  x: number
-  y: number
-}
-
-/** An original image of the project that tiles are cut from. */
-export type SourceImage = {
-  id: number
-  fileName: string
-  imageUrl: string
-  width: number
-  height: number
-}
-
-export type SourceImageRegion = { imageId: number; x: number; y: number; width: number; height: number }
-
-/** With an URL, the tile is drawn from the source image, because the tileset can still have other pixels. */
-export type TileSource = SourceImageRegion & { url?: string }
-
-export type ExtractedTile = {
-  id: number
-  index: number
-  hash: string
-  imageUrl: string
-  sourceOccurrences: SourceOccurrence[]
-  /** The region of a source image that the tile was cut from, if it is known. */
-  source?: TileSource
 }
 
 export type IconTile = {
@@ -447,75 +331,6 @@ export type MapUpdateRequest = {
   spawnPoint: SpawnPoint | null
   /** The version that the changes are based on. */
   version: number
-}
-
-export type TilesetRequest = {
-  name: string
-  type?: 'background' | 'object'
-  imageUrl?: string
-  assetType?: AssetType
-  tileWidth: number
-  tileHeight: number
-  columns?: number
-  rows?: number
-  margin?: number
-  spacing?: number
-  metadata?: Record<string, unknown>
-}
-
-export type TilesetGroupRequest = {
-  name?: string
-  width?: number
-  height?: number
-  type?: TileType | 'object' | string
-  orderIndex?: number
-  metadata?: Record<string, unknown>
-}
-
-export type AssignTileToGroupRequest = {
-  tilesetId: number
-  groupId: string
-  projectId: number
-  sourceImage?: Blob
-  tile: TileInstruction
-}
-
-export type RestitchTilesetTileRequest = {
-  tilesetId: number
-  projectId: number
-  col: number
-  row: number
-  sourceImage?: Blob
-  tile: TileInstruction
-}
-
-export type MoveTileToTilesetGroupRequest = {
-  sourceTilesetId: number
-  sourceGroupId: string
-  projectId: number
-  col: number
-  row: number
-  targetTilesetId: number
-  targetGroupId: string
-  duplicate?: boolean
-}
-
-/** Position on a stored source image. Without it, the pixels come from the uploaded image. */
-type InstructionSource = { imageId: number; x: number; y: number }
-
-/** Where the pixels of a tile come from, and how they are changed. */
-export type TileInstruction = {
-  clientId: string
-  sourceX: number
-  sourceY: number
-  width: number
-  height: number
-  blockedColors?: string[]
-  deletedPixels?: string[]
-  animated?: boolean
-  source?: InstructionSource
-  frameDuration?: number
-  frames?: Array<{ sourceX: number; sourceY: number; width: number; height: number; blockedColors?: string[]; deletedPixels?: string[]; source?: InstructionSource }> | null
 }
 
 export type EventRequest = {

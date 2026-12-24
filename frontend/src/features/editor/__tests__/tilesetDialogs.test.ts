@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import type { TilesetRequest } from '../model/types'
+import type { TilesetRequest } from '../tilesets'
 import { makeTileGroup } from './harness/fixtures'
 import { renderEditor } from './harness/renderEditor'
 import { OUTDOOR_ID, PUT_GROUPS, setupTilesets } from './harness/tilesetDialog'

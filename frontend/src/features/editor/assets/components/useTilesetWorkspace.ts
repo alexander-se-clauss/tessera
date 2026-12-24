@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState, type Dispatch, type SetStateAction } from 'react'
-import { useListSourceImagesQuery } from '../../api/editorApi'
+import { useListSourceImagesQuery } from '../../tilesets'
 import type { Tileset, TileType } from '../../model/types'
 import {
   moveItemInGroup,
