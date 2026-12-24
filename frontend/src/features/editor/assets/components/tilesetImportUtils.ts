@@ -1,8 +1,9 @@
 import { layoutSlots, placedRefs, placeInGrid, type PlacedItem } from '../../model/groupLayout'
-import { compareSlots, positionOfTile, refSlotsOf, slotKey, slotOfTile, slotPosition, tileOfSlot } from '../../model/tileSlots'
+import { compareSlots, refSlotsOf, slotForTileIndex, slotKey, slotOfTile, slotPosition, tileOfSlot } from '../../model/tileSlots'
 import type { ExtractedTile, TileGroup, TileRef, Tileset } from '../../model/types'
 import type { AssetType } from '../../model/types'
 import type { GroupDraft, TileOverride } from './types'
+import { storedTile } from './uploadedTile'
 
 export function normalizeGroupList(groups: GroupDraft[]): GroupDraft[] {
   return groups
@@ -47,33 +48,23 @@ export function stripImportOffsets(overrides: Record<string, TileOverride>): Rec
 export function tilesFromTileset(tileset: Tileset): ExtractedTile[] {
   const hasComposedTiles = Object.keys(tileset.tileMap ?? {}).length > 0
   if (!hasComposedTiles && tileset.tiles.length > 0) {
-    return tileset.tiles.map((tile) => {
-      const { col, row } = positionOfTile(tile.index, tileset.columns)
-      return {
-        id: tile.extractedTileId || tile.index + 1,
-        index: tile.index,
-        hash: `existing-${tile.index}`,
-        imageUrl: tile.imageUrl,
-        sourceOccurrences: [{ x: col * tileset.tileWidth, y: row * tileset.tileHeight }],
-      }
-    })
+    return tileset.tiles.map((tile) => storedTile({
+      id: tile.extractedTileId || tile.index + 1,
+      slot: slotOfTile(tile.index, tileset.columns),
+      tileset,
+      imageUrl: tile.imageUrl,
+    }))
   }
 
   const hiddenFrameSlots = buildHiddenFrameSlots(tileset)
 
-  return Object.keys(tileset.tileMap ?? {}).sort(compareSlots).map((slot) => {
-    const { col, row } = slotPosition(slot)
-    const tileIndex = tileOfSlot(slot, tileset.columns)
-    const source = tileset.tileMap?.[slot]?.source
-    return {
-      id: tileIndex + 1,
-      index: tileIndex,
-      hash: hiddenFrameSlots.has(slot) ? `existing-frame-${tileIndex}` : `existing-${tileIndex}`,
-      imageUrl: tileset.imageUrl,
-      sourceOccurrences: [{ x: col * tileset.tileWidth, y: row * tileset.tileHeight }],
-      ...(source && { source }),
-    }
-  })
+  return Object.keys(tileset.tileMap ?? {}).sort(compareSlots).map((slot) => storedTile({
+    id: tileOfSlot(slot, tileset.columns) + 1,
+    slot,
+    tileset,
+    source: tileset.tileMap?.[slot]?.source,
+    isHiddenFrame: hiddenFrameSlots.has(slot),
+  }))
 }
 
 function buildHiddenFrameSlots(tileset: Tileset): Set<string> {
@@ -306,10 +297,6 @@ function animationFrameSlots(slot: string, metadata: NonNullable<Tileset['tileMa
     slots.push(slotKey(col + frame, row))
   }
   return slots
-}
-
-export function slotForTileIndex(tileIndex: number, tileset: Tileset) {
-  return slotOfTile(tileIndex, tileset.columns || Math.floor((tileset.composedWidth ?? 256) / Math.max(1, tileset.tileWidth)))
 }
 
 export function applyTilesToLayout<T extends { tileRefs: TileRef[]; metadata: Record<string, unknown> }>(target: T, tileIds: number[]) {

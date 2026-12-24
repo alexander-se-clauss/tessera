@@ -1,6 +1,6 @@
 import type { ExtractedTile } from '../../model/types'
 import type { AnimationFrameRef, GroupDraft, TileOverride } from './types'
-import { tileImage } from './uploadedTile'
+import { hasKnownSource, tileImage } from './uploadedTile'
 
 export function resolveAnimationFrames(baseTile: ExtractedTile, override: TileOverride, tiles: ExtractedTile[]): AnimationFrameRef[] {
   const baseFrame: AnimationFrameRef = { tileId: baseTile.id, tileIndex: baseTile.index, x: 0, y: 0 }
@@ -52,7 +52,7 @@ export async function createAnimationBlob({ frames, tiles, width, height }: {
 }): Promise<Blob | null> {
   const drawn = frames.map((frame) => {
     const tile = tiles.find((candidate) => candidate.id === frame.tileId)
-    return tile && !tile.source ? tile : null
+    return tile && !hasKnownSource(tile) ? tile : null
   })
   if (!drawn.some(Boolean)) return null
   const canvas = document.createElement('canvas')

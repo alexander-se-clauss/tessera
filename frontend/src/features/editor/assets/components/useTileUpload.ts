@@ -1,10 +1,10 @@
 import { useRestitchTilesetTileMutation } from '../../api/editorApi'
+import { slotForTileIndex, slotPosition } from '../../model/tileSlots'
 import type { ExtractedTile } from '../../model/types'
 import { animationFrameTilesReady, createAnimationBlob, pixelSettings, resolveAnimationFrames, tileOverridesForFrames } from './animationFrames'
 import { tileOverridesOf } from './tileOverrideEdits'
-import { slotForTileIndex } from './tilesetImportUtils'
 import type { DraftSession } from './useTilesetDraft'
-import { isUploaded, regionToUpload, withUploadedFrames } from './uploadedTile'
+import { hasKnownSource, isUploaded, regionToUpload, withUploadedFrames } from './uploadedTile'
 
 /** Uploads the image of a tile again after its position or animation changed. Resolves to the change of the tiles, because the frames get new slots. */
 export function useTileUpload(projectId: number) {
@@ -20,12 +20,12 @@ export function useTileUpload(projectId: number) {
     const override = (group ? tileOverridesOf(group) : settings)[String(tileId)] ?? {}
     if (!animationFrameTilesReady(tile, override, tiles)) return null
 
-    const [col, row] = slotForTileIndex(tile.index, tileset).split(',').map(Number)
+    const { col, row } = slotPosition(slotForTileIndex(tile.index, tileset))
     const size = { width: tileset.tileWidth, height: tileset.tileHeight }
     const frames = resolveAnimationFrames(tile, override, tiles)
     const frameTiles = frames.map((frame) => tiles.find((candidate) => candidate.id === frame.tileId)!)
     const sourceImage = await createAnimationBlob({ frames, tiles, ...size })
-    if (!sourceImage && frameTiles.some((frame) => !frame.source)) return null
+    if (!sourceImage && !frameTiles.every(hasKnownSource)) return null
     const updatedTileset = await restitchTile({
       projectId,
       tilesetId: tileset.id,

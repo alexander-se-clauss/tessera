@@ -1,14 +1,14 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 import { useAuthErrorMessage } from '../../../auth/hooks/useAuthErrorMessage'
 import { useLazyGetTilesetQuery, useMoveTileToTilesetGroupMutation, useUploadStateSpriteMutation } from '../../api/editorApi'
+import { slotForTileIndex, slotKey, slotPosition, tileOfSlot } from '../../model/tileSlots'
 import type { ExtractedTile, SourceImage, TileInstruction } from '../../model/types'
 import { createAnimationBlob, pixelSettings } from './animationFrames'
 import { duplicateTileToGroup, moveTileToGroup, removeTile, restoreTile } from './groupEdits'
 import { appendAnimationFrame, changesTileImage, tileOverridesOf, updateTileOverride } from './tileOverrideEdits'
-import { slotForTileIndex } from './tilesetImportUtils'
 import type { TileOverride } from './types'
 import type { SourceRegion } from './sourceRegionTiles'
-import { copyTile, regionToUpload, withTilesetImage } from './uploadedTile'
+import { copyTile, nextTileId, regionToUpload, storedTile, withRegionAt, withTilesetImage } from './uploadedTile'
 import type { TilesetWorkspace } from './useTilesetWorkspace'
 
 /** The tile that gets a frame, or a sprite for one of its states. */
@@ -62,22 +62,22 @@ export function useTileActions({ projectId, workspace, sourceImage = null, setEr
         }).unwrap()
         workspace.updateTiles(session, (current) => withTilesetImage(current, result.composedImageUrl))
         if (!isCurrent()) return
-        const slot = result.addedTiles[0]
-        if (!slot) {
+        const added = result.addedTiles[0]
+        if (!added) {
           setError('No tile was allocated for the state sprite.')
           return
         }
-        const tileIndex = slot.row * tileset.columns + slot.col
+        const slot = slotKey(added.col, added.row)
+        const tileIndex = tileOfSlot(slot, tileset.columns)
         const { source } = sprite.region
-        const spriteId = Math.max(0, ...session.tiles.map((tile) => tile.id)) + 1
-        workspace.updateTiles(session, (current) => [{
+        const spriteId = nextTileId(session.tiles)
+        workspace.updateTiles(session, (current) => [storedTile({
           id: spriteId,
-          index: tileIndex,
-          hash: `existing-${tileIndex}`,
+          slot,
+          tileset,
           imageUrl: result.composedImageUrl,
-          sourceOccurrences: [{ x: slot.col * tileset.tileWidth, y: slot.row * tileset.tileHeight }],
-          ...(source && { source: { ...source, width: sprite.region.width, height: sprite.region.height } }),
-        }, ...current])
+          source: source && { ...source, width: sprite.region.width, height: sprite.region.height },
+        }), ...current])
         editGroups((current) => {
           const group = current.find((candidate) => candidate.id === groupId)
           if (!group) return current
@@ -106,8 +106,8 @@ export function useTileActions({ projectId, workspace, sourceImage = null, setEr
     moveRegion: (tileId: number, ownerId: number, position: { x: number; y: number }) => {
       setTiles((current) => current.map((tile) => {
         if (tile.id !== tileId || !tile.source) return tile
-        const url = workspace.sourceImages.find((image) => image.id === tile.source!.imageId)?.imageUrl
-        return { ...tile, source: { ...tile.source, ...position, url } }
+        const { imageId } = tile.source
+        return withRegionAt(tile, position, workspace.sourceImages.find((image) => image.id === imageId)?.imageUrl)
       }))
       requestUpload(ownerId)
       // In older data, a frame can be a tile of a group as well.
@@ -153,7 +153,7 @@ export function useTileActions({ projectId, workspace, sourceImage = null, setEr
       const sourceGroup = groups.find((group) => group.id === sourceGroupId)
       if (!session || !sourceGroup || !tile) return
       const sourceTilesetId = session.tileset.id
-      const [col, row] = slotForTileIndex(tile.index, session.tileset).split(',').map(Number)
+      const { col, row } = slotPosition(slotForTileIndex(tile.index, session.tileset))
       editGroups((current) => removeTile(current, sourceGroupId, tileId))
       deselectTile(tileId)
       void enqueue(async () => {
