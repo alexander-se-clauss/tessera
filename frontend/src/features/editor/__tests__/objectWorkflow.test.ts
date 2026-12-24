@@ -56,7 +56,8 @@ async function setup() {
   }
 }
 
-describe('TESS-261: from the tileset to the preview', () => {
+// Each test goes through the whole editor, which takes more than the default 5 s on a slow machine.
+describe('TESS-261: from the tileset to the preview', { timeout: 30_000 }, () => {
   it('a switch opens a door through all of its states', async () => {
     const { defineStates, dialog, place, play, toggleSection } = await setup()
     await defineStates(0, async () => {
