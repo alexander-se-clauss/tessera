@@ -261,6 +261,7 @@ export function useTilesetImport({
   }
 
   return {
+    workspace,
     error,
     saveError: workspace.saveError,
     retrySave: workspace.retrySave,
@@ -284,10 +285,7 @@ export function useTilesetImport({
     handleSetActiveGroupId,
     enqueue,
     handleCreateLocalGroup,
-    handleDeleteGroup: workspace.deleteGroup,
     handleAssignSelectedToGroup,
-    handleUpdateGroupDimension: workspace.updateGroupDimension,
-    handleUpdateGroupTileType: workspace.updateGroupTileType,
     handleUpdateTileOverride,
     handleAppendAnimationFrame,
     handleMoveLayoutItem: workspace.moveLayoutItem,

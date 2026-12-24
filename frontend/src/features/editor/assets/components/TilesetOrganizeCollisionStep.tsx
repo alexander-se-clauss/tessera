@@ -7,7 +7,6 @@ import { LayoutTileContextMenu, type LayoutTileContextMenuState, type LayoutTile
 import { SourceRegionPanel } from './tileset-editor/SourceRegionPanel'
 import { TileLayoutPreview } from './tileset-editor/TileLayoutPreview'
 import { miniActionSx } from './tileset-editor/tilesetEditorStyles'
-import { GroupPropertiesPanel } from './tileset-editor/GroupPropertiesPanel'
 import { TileCollisionEditor } from './tileset-editor/TileCollisionEditor'
 import type { SourceRegion } from './sourceRegionTiles'
 import { isUploaded } from './uploadedTile'
@@ -37,10 +36,8 @@ export function TilesetOrganizeCollisionStep({
   draggedLayoutItem,
   onSetSelectedLayoutTileId,
   onSetDraggedLayoutItem,
-  onDeleteGroup,
+  groupForm,
   onAssignSelectedToGroup,
-  onUpdateGroupDimension,
-  onUpdateGroupTileType,
   onUpdateTileOverride,
   onAppendAnimationFrame,
   onMoveLayoutItem,
@@ -237,12 +234,7 @@ export function TilesetOrganizeCollisionStep({
         ) : (
           <>
             {targetSelector}
-            <GroupPropertiesPanel
-              activeGroup={activeGroup}
-              onUpdateGroupDimension={onUpdateGroupDimension}
-              onUpdateGroupTileType={onUpdateGroupTileType}
-              onDeleteGroup={onDeleteGroup}
-            />
+            {groupForm}
             <TileLayoutPreview
               activeGroup={activeGroup}
               groups={groups}

@@ -639,6 +639,18 @@ describe('groups', () => {
     expect(dialog.value('W')).toBe('4')
   })
 
+  it('renames a group', async () => {
+    const { dialog, savedGroups } = await openImport()
+    await dialog.type('Name', 'Big ')
+    await dialog.type('Name', 'Big rocks')
+    expect(savedGroups()[0]).toContain('Big rocks floor 2x1')
+    expect(dialog.value('Target group')).toBe('Big rocks')
+    await dialog.type('Name', '')
+    await dialog.leave('Name')
+    await reopen({ dialog })
+    expect(dialog.value('Name')).toBe('Big rocks')
+  })
+
   it('saves the groups with "Try again"', async () => {
     const { api, dialog, savedGroups } = await openImport({ api: (mock) => mock.when(PUT_GROUPS, { status: 500 }) })
     await dialog.type('W', '3')

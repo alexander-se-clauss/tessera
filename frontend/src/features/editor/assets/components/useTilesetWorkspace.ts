@@ -6,6 +6,7 @@ import {
   renameGroup,
   tilesetKind,
   updateGroupDimension,
+  updateGroupSolid,
   updateGroupTileType,
   withObjectType,
   type LayoutItem,
@@ -98,6 +99,7 @@ export function useTilesetWorkspace({ projectId, tileset, setError, onLoad }: Ti
       editGroups((current) => updateGroupDimension(current, groupId, key, value))
     ),
     updateGroupTileType: (groupId: string, tileType: TileType) => editGroups((current) => updateGroupTileType(current, groupId, tileType)),
+    updateGroupSolid: (groupId: string, solid: boolean) => editGroups((current) => updateGroupSolid(current, groupId, solid)),
     moveLayoutItem: (source: LayoutItem, target: LayoutItem) => {
       if (activeGroup) editGroups((current) => moveItemInGroup(current, activeGroup.id, source, target))
     },
@@ -108,3 +110,5 @@ export function useTilesetWorkspace({ projectId, tileset, setError, onLoad }: Ti
     },
   }
 }
+
+export type TilesetWorkspace = ReturnType<typeof useTilesetWorkspace>
