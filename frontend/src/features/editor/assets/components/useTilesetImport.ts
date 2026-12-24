@@ -15,12 +15,11 @@ import {
   restoreTile,
   tilesetKind,
   updateGroupDimension,
-  updateGroupMeta,
   updateGroupTileType,
   type LayoutItem,
 } from './groupEdits'
-import { appendAnimationFrame, changesTileImage, updateTileOverride } from './tileOverrideEdits'
-import type { AnimationFrameRef, ObjectStateDraftDef, TileOverride, TilesetImportDialogProps } from './types'
+import { appendAnimationFrame, changesTileImage, tileOverridesOf, updateTileOverride } from './tileOverrideEdits'
+import type { AnimationFrameRef, TileOverride, TilesetImportDialogProps } from './types'
 import {
   groupsFromTileset,
   slotForTileIndex,
@@ -247,12 +246,10 @@ export function useTilesetImport({
     spriteRequest.current++
   }, [open, selectedDestinationTilesetId, file])
 
-  const handlePickStateSprite = async (region: SourceRegion, stateIndex: number) => {
+  const handlePickStateSprite = async (region: SourceRegion, tileId: number, stateId: string) => {
     const session = draft.session.current
     const sheet = selectedDestinationTileset
     if (!activeGroup || !sheet || !file) return
-    const state = (activeGroup.metadata.stateDefs as ObjectStateDraftDef[] | undefined)?.[stateIndex]
-    if (!state) return
     const request = ++spriteRequest.current
     const { sourceX, sourceY, width, height } = region
     setError(null)
@@ -260,7 +257,7 @@ export function useTilesetImport({
       try {
         const result = await uploadStateSprite({
           projectId, tilesetId: sheet.id, sourceImage: file,
-          tile: { clientId: state.id, sourceX, sourceY, width, height },
+          tile: { clientId: stateId, sourceX, sourceY, width, height },
         }).unwrap()
         if (session) draft.updateTiles(session, (current) => withTilesetImage(current, result.composedImageUrl))
         if (request !== spriteRequest.current) return
@@ -279,11 +276,11 @@ export function useTilesetImport({
         }, ...current])
         editGroups((current) => current.map((group) => {
           if (group.id !== activeGroup.id) return group
-          const defs = (group.metadata.stateDefs ?? []) as ObjectStateDraftDef[]
-          const stateDefs = defs.map((def) => def.id === state.id
-            ? { ...def, sprite: { x: 0, y: 0, ...def.sprite, tileIndex } }
-            : def)
-          return { ...group, metadata: { ...group.metadata, stateDefs } }
+          return updateTileOverride([group], group.id, tileId, {
+            stateDefs: tileOverridesOf(group)[String(tileId)]?.stateDefs?.map((def) => def.id === stateId
+              ? { ...def, sprite: { x: 0, y: 0, ...def.sprite, tileIndex } }
+              : def),
+          })[0]
         }))
       } catch (error) {
         if (request === spriteRequest.current && !isAuthFailure(error)) setError(getMessage(error))
@@ -368,10 +365,6 @@ export function useTilesetImport({
     editGroups((current) => updateGroupDimension(current, groupId, key, value))
   }
 
-  const handleUpdateGroupMeta = (groupId: string, key: string, value: unknown) => {
-    editGroups((current) => updateGroupMeta(current, groupId, key, value))
-  }
-
   const handleUpdateGroupTileType = (groupId: string, tileType: TileType) => {
     editGroups((current) => updateGroupTileType(current, groupId, tileType))
   }
@@ -420,7 +413,6 @@ export function useTilesetImport({
     handleAssignSelectedToGroup,
     handleUpdateGroupDimension,
     handleUpdateGroupTileType,
-    handleUpdateGroupMeta,
     handleUpdateTileOverride,
     handleAppendAnimationFrame,
     handleMoveLayoutItem,

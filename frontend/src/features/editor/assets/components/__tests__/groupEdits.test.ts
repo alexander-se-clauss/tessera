@@ -13,7 +13,6 @@ import {
   restoreTile,
   tilesetKind,
   updateGroupDimension,
-  updateGroupMeta,
   updateGroupTileType,
 } from '../groupEdits'
 import { tileOverridesOf } from '../tileOverrideEdits'
@@ -184,23 +183,7 @@ describe('updateGroupDimension', () => {
   })
 })
 
-describe('updateGroupMeta and updateGroupTileType', () => {
-  it('changes the name', () => {
-    const [next, untouched] = updateGroupMeta([group('a', []), other], 'a', 'name', 'Ground')
-    expect(next.name).toBe('Ground')
-    expect(next.metadata).toEqual({ width: 1, height: 1 })
-    expect(untouched).toBe(other)
-  })
-
-  it('sets solid together with the default collision', () => {
-    expect(updateGroupMeta([group('a', [])], 'a', 'defaultCollision', 'solid')[0].metadata).toMatchObject({ defaultCollision: 'solid', solid: true })
-    expect(updateGroupMeta([group('a', [], { solid: true })], 'a', 'defaultCollision', 'none')[0].metadata).toMatchObject({ defaultCollision: 'none', solid: false })
-  })
-
-  it('stores any other value', () => {
-    expect(updateGroupMeta([group('a', [])], 'a', 'isStateful', true)[0].metadata).toEqual({ width: 1, height: 1, isStateful: true })
-  })
-
+describe('updateGroupTileType', () => {
   it('sets the collision that belongs to the tile type', () => {
     const [wall, untouched] = updateGroupTileType([group('a', []), other], 'a', 'wall')
     expect(wall.metadata).toMatchObject({ tileType: 'wall', solid: true, defaultCollision: 'solid' })

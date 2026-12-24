@@ -23,7 +23,6 @@ export function TileCollisionEditor({
   isPickingAnimationFrame,
   onToggleAnimationFramePick,
   onUpdateTileOverride,
-  onUpdateGroupMeta,
   stateSpritePickerIdx,
   onToggleStateSpritePick,
   onCancelPick,
@@ -39,7 +38,6 @@ export function TileCollisionEditor({
   isPickingAnimationFrame: boolean
   onToggleAnimationFramePick: () => void
   onUpdateTileOverride: (tileId: number, groupId: string, updates: Partial<TileOverride>) => void
-  onUpdateGroupMeta: (groupId: string, key: string, value: unknown) => void
   stateSpritePickerIdx: number | null
   onToggleStateSpritePick: (stateIdx: number) => void
   onCancelPick: () => void
@@ -152,7 +150,7 @@ export function TileCollisionEditor({
               allTiles={allTiles}
               tileWidth={tileWidth}
               tileHeight={tileHeight}
-              onUpdateGroupMeta={onUpdateGroupMeta}
+              onUpdateTileOverride={onUpdateTileOverride}
               stateSpritePickerIdx={stateSpritePickerIdx}
               onToggleStateSpritePick={onToggleStateSpritePick}
             />

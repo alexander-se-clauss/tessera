@@ -6,7 +6,7 @@ import { applyColorRemoval } from '../../sprites/utils/colorRemoval'
 import { useAppSelector } from '../../../../app/hooks'
 import { selectAuthToken } from '../../../auth/model/authSlice'
 import { dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
-import { resolveObjectTypeSolidity } from '../../model/objectSolidity'
+import { resolveObjectTypes } from '../../model/objectSolidity'
 import { drawFilteredTile } from '../../model/tilePixels'
 import { buildTileHitboxMap } from '../collisionMetadata'
 import { GameEngine } from '../engine/GameEngine'
@@ -127,7 +127,7 @@ export function GameOverlay(props: GameOverlayProps) {
         canvasRef.current,
         engineMap,
         events,
-        { tilesets, objectTypes: resolveObjectTypeSolidity(objectTypes, tilesets), tileImages, tileHitboxes: tileHitboxMap },
+        { tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: tileHitboxMap },
         { authToken, onMapChange: (nextMap) => setMapName(nextMap.name) },
         sprite,
         processedSprite,

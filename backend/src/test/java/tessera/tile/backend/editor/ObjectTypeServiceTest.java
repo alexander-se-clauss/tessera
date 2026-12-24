@@ -19,7 +19,7 @@ class ObjectTypeServiceTest {
     private final EditorAccessService access = mock(EditorAccessService.class);
     private final ObjectTypeRepository types = mock(ObjectTypeRepository.class);
     private final GameMapRepository maps = mock(GameMapRepository.class);
-    private final ObjectTypeService service = new ObjectTypeService(types, access, new ObjectTypeUsage(maps));
+    private final ObjectTypeService service = new ObjectTypeService(types, access, new ObjectTypeUsage(maps, types));
     private final UUID id = UUID.randomUUID();
     private final ObjectTypeEntity type = new ObjectTypeEntity();
     private final ObjectTypeRequest defaults = new ObjectTypeRequest(" Door ", " Exit ", 2L, null, null, null);

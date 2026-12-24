@@ -36,7 +36,6 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
     handleAssignSelectedToGroup,
     handleUpdateGroupDimension,
     handleUpdateGroupTileType,
-    handleUpdateGroupMeta,
     handleUpdateTileOverride,
     handleAppendAnimationFrame,
     handleMoveLayoutItem,
@@ -128,7 +127,6 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
             onAssignSelectedToGroup={handleAssignSelectedToGroup}
             onUpdateGroupDimension={handleUpdateGroupDimension}
             onUpdateGroupTileType={handleUpdateGroupTileType}
-            onUpdateGroupMeta={handleUpdateGroupMeta}
             onUpdateTileOverride={handleUpdateTileOverride}
             onAppendAnimationFrame={handleAppendAnimationFrame}
             onMoveLayoutItem={handleMoveLayoutItem}

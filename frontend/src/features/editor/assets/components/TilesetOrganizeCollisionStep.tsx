@@ -41,7 +41,6 @@ export function TilesetOrganizeCollisionStep({
   onAssignSelectedToGroup,
   onUpdateGroupDimension,
   onUpdateGroupTileType,
-  onUpdateGroupMeta,
   onUpdateTileOverride,
   onAppendAnimationFrame,
   onMoveLayoutItem,
@@ -66,10 +65,10 @@ export function TilesetOrganizeCollisionStep({
   const [fadingTileId, setFadingTileId] = useState<number | null>(null)
 
   const pickSourceRegion = (region: SourceRegion) => {
-    const { picker, stateIndex, cancel } = sourcePicker
+    const { picker, cancel } = sourcePicker
     if (!picker) return
-    if (stateIndex != null) {
-      onPickStateSprite(region, stateIndex)
+    if (picker.stateId !== undefined) {
+      onPickStateSprite(region, picker.tileId, picker.stateId)
     } else {
       const tile = onCreateSourceRegionTile?.(region)
       if (!tile) return
@@ -285,7 +284,6 @@ export function TilesetOrganizeCollisionStep({
               isPickingAnimationFrame={sourcePicker.kind === 'frame'}
               onToggleAnimationFramePick={sourcePicker.toggleFrame}
               onUpdateTileOverride={onUpdateTileOverride}
-              onUpdateGroupMeta={onUpdateGroupMeta}
               stateSpritePickerIdx={sourcePicker.stateIndex}
               onToggleStateSpritePick={sourcePicker.toggleState}
               onCancelPick={sourcePicker.cancel}

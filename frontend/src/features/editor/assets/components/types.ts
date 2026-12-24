@@ -34,6 +34,9 @@ export type TileOverride = {
   animationFrameTileIds?: number[]
   animationFrameDuration?: number
   animationLoop?: boolean
+  isStateful?: boolean
+  stateDefs?: ObjectStateDraftDef[]
+  stateTransitions?: ObjectStateTransitionDraft[]
 }
 
 export type GroupDraft = {
@@ -66,7 +69,7 @@ export type TilesetOrganizeCollisionStepProps = {
   targetSelector?: ReactNode
   crossTilesetTargets?: Array<{ tilesetId: number; tilesetName: string; groups: Array<{ id: string; name: string; width: number; height: number }> }>
   onToggleSourceRegion?: (regions: Array<{ sourceX: number; sourceY: number; width: number; height: number; imageUrl: string }>) => void
-  onPickStateSprite: (region: SourceRegion, stateIndex: number) => void
+  onPickStateSprite: (region: SourceRegion, tileId: number, stateId: string) => void
   onCreateSourceRegionTile?: (region: { sourceX: number; sourceY: number; width: number; height: number; imageUrl: string }) => ExtractedTile | null
   activeGroup: GroupDraft | null
   groups: GroupDraft[]
@@ -79,7 +82,6 @@ export type TilesetOrganizeCollisionStepProps = {
   onAssignSelectedToGroup: () => void
   onUpdateGroupDimension: (groupId: string, key: 'width' | 'height', value: number) => void
   onUpdateGroupTileType: (groupId: string, tileType: TileType) => void
-  onUpdateGroupMeta: (groupId: string, key: string, value: unknown) => void
   onUpdateTileOverride: (tileId: number, groupId: string, updates: Partial<TileOverride>) => void
   onAppendAnimationFrame: (baseTileId: number, groupId: string, frame: AnimationFrameRef) => void
   onMoveLayoutItem: (source: { tileId: number | null; x: number; y: number }, target: { tileId: number | null; x: number; y: number }) => void

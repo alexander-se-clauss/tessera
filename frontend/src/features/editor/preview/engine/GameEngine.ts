@@ -1,4 +1,5 @@
 import type { GameMap, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
+import { currentStateDef } from '../../model/objectSolidity'
 import type { SpriteDefinition } from '../../sprites/types/sprite'
 import { AnimatedTileTracker } from './AnimatedTileTracker'
 import { PreviewMapLoader } from './PreviewMapLoader'
@@ -376,7 +377,7 @@ export class GameEngine {
     // Fire on_pushed state transition for stateful objects
     const pushedObjectType = this.objectTypeMap.get(String(slide.object.objectTypeId))
     if (pushedObjectType?.config.isStateful && pushedObjectType.config.stateTransitions) {
-      const currentState = slide.object.properties.currentState ?? slide.object.properties.initialStateId ?? pushedObjectType.config.stateDefs?.[0]?.id
+      const currentState = currentStateDef(slide.object, pushedObjectType)?.id
       const transition = pushedObjectType.config.stateTransitions.find((t) =>
         t.condition === 'on_pushed' && t.fromStateId === currentState,
       )
@@ -468,7 +469,7 @@ export class GameEngine {
       if (!this.objectOccupiesCell(obj, playerTileX, playerTileY)) continue
       const objectType = this.objectTypeMap.get(String(obj.objectTypeId))
       if (!objectType?.config.isStateful || !objectType.config.stateTransitions) continue
-      const currentState = obj.properties.currentState ?? obj.properties.initialStateId ?? objectType.config.stateDefs?.[0]?.id
+      const currentState = currentStateDef(obj, objectType)?.id
       const transition = objectType.config.stateTransitions.find((t) =>
         t.condition === 'on_touched' && t.fromStateId === currentState,
       )
@@ -495,7 +496,7 @@ export class GameEngine {
     // Check stateful on_interact transition
     const targetObjectType = this.objectTypeMap.get(String(target.objectTypeId))
     if (targetObjectType?.config.isStateful && targetObjectType.config.stateTransitions) {
-      const currentState = target.properties.currentState ?? target.properties.initialStateId ?? targetObjectType.config.stateDefs?.[0]?.id
+      const currentState = currentStateDef(target, targetObjectType)?.id
       const transition = targetObjectType.config.stateTransitions.find((t) =>
         t.condition === 'on_interact' && t.fromStateId === currentState,
       )
@@ -651,8 +652,7 @@ export class GameEngine {
 
   private applyStateTransition(obj: MapObject, toStateId: string): void {
     // Emitting only on a real change also ends trigger cycles: every listener has one fixed target state.
-    const stateDefs = this.objectTypeMap.get(String(obj.objectTypeId))?.config.stateDefs
-    const currentState = obj.properties.currentState ?? obj.properties.initialStateId ?? stateDefs?.[0]?.id
+    const currentState = currentStateDef(obj, this.objectTypeMap.get(String(obj.objectTypeId)))?.id
     if (currentState === toStateId) return
 
     obj.properties.currentState = toStateId
@@ -663,12 +663,8 @@ export class GameEngine {
   }
 
   private objectBaseTileIndex(object: MapObject, objectType: ObjectType): number {
-    // New stateful model: resolve sprite from stateDefs
-    if (objectType.config.isStateful && objectType.config.stateDefs?.length) {
-      const currentId = object.properties.currentState ?? object.properties.initialStateId ?? objectType.config.stateDefs[0].id
-      const stateDef = objectType.config.stateDefs.find((s) => s.id === currentId || s.name === currentId)
-      if (stateDef) return stateDef.sprite.tileIndex
-    }
+    const stateDef = currentStateDef(object, objectType)
+    if (stateDef) return stateDef.sprite.tileIndex
 
     // Legacy door model
     if (object.properties.interaction?.type === 'door') {
