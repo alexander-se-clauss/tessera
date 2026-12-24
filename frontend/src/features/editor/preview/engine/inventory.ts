@@ -63,7 +63,8 @@ export function tryUseInventoryItem(
     return state.inventory.equipment.some((slot) => slot === (itemId || 'equipment'))
   }
 
-  return true
+  // The inventory does not track this item, so the player cannot have it.
+  return false
 }
 
 function normalizeItemType(itemType: string | undefined | null): string {

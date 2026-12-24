@@ -62,10 +62,16 @@ it('overwrites only slot zero and checks either slot without consuming equipment
   expect(state.inventory.equipment).toEqual(['axe', 'bow'])
 })
 
-it('accepts unsupported requirements and ignores unknown pickups', () => {
-  const { state, add, use } = inventory()
+it('ignores unknown pickups', () => {
+  const { state, add } = inventory()
   add(undefined, 1)
   add('mystery', 2)
-  expect(use('mystery', 3, true)).toBe(true)
   expect(state).toEqual(new PlayerState())
+})
+
+it.each(['map', 'compass', 'custom', 'heart', 'mystery', ''])('rejects the requirement "%s", also after a pickup', (itemType) => {
+  const { add, use } = inventory()
+  expect(use(itemType, 1, true)).toBe(false)
+  add(itemType, 1)
+  expect(use(itemType, 1, false)).toBe(false)
 })
