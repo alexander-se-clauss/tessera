@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { describe, expect, it } from 'vitest'
-import { FOREST_ID, makeEvent, PROPS_ID, VILLAGE_ID } from './harness/fixtures'
+import { type EditorData, FOREST_ID, makeComposedTileset, makeEvent, makeTileGroup, PROPS_ID, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 import type { GameMap, MapObject } from '../model/types'
 
@@ -24,7 +24,34 @@ async function savedMap({ api, editor }: Awaited<ReturnType<typeof renderEditor>
   return api.storedMap(VILLAGE_ID)
 }
 
+/** Makes a tile of "Props" an object with states, like the tab "States" of the tileset. */
+function defineStates(data: EditorData, tileIndex: number, states: Record<string, unknown>) {
+  const slots = ['0,0', '1,0', '2,0']
+  data.tilesets = data.tilesets.map((tileset) => (tileset.id !== PROPS_ID ? tileset : makeComposedTileset(PROPS_ID, 'Props', slots, [
+    makeTileGroup('props', 'Props', 'object', 3, 1, slots, { tileOverrides: { [tileIndex + 1]: { isStateful: true, ...states } } }),
+  ], { type: 'object' })))
+}
+
 describe('Objects tab', () => {
+  it('TESS-273: shows the states of the tile for a new object', async () => {
+    const app = await openTab('Objects', {
+      data: (data) => defineStates(data, TILE_WITHOUT_OBJECT_TYPE, {
+        stateDefs: [
+          { id: 'off', name: 'Off', sprite: { tileIndex: 2 }, collision: 'passable' },
+          { id: 'on', name: 'On', sprite: { tileIndex: 1 }, collision: 'passable' },
+        ],
+        stateTransitions: [{ id: 't', fromStateId: 'off', toStateId: 'on', condition: 'on_touched' }],
+      }),
+    })
+    await app.editor.selectTile(TILE_WITHOUT_OBJECT_TYPE)
+    await app.editor.click([1, 2])
+    await app.editor.wait(100)
+    expect(app.editor.hasText('Off → On')).toBe(true)
+    expect(app.editor.hasText('Default from tile')).toBe(false)
+    const [{ config }] = app.api.requests<{ config: object }>('POST /api/projects/1/object-types')
+    expect(Object.keys(config)).toEqual(['visual', 'defaultSolid'])
+  })
+
   it('places an object of the chosen type and selects it', async () => {
     const app = await openTab('Objects')
     await app.editor.selectTile(CRATE_TILE)
@@ -237,9 +264,7 @@ describe('TESS-159: listening for the trigger of an event', () => {
     const app = await openTab('Objects', {
       data: (data) => {
         data.events = events
-        Object.assign(data.objectTypes.find((type) => type.id === '100')!.config, {
-          isStateful: true, stateDefs: [{ id: 'closed', name: 'Closed', sprite: { tileIndex: 0 }, collision: 'solid' }],
-        })
+        defineStates(data, CRATE_TILE, { stateDefs: [{ id: 'closed', name: 'Closed', sprite: { tileIndex: 0 }, collision: 'solid' }] })
         data.maps[0].objects.find((object) => object.id === 'crate-1')!.properties.listener = { triggerId: 'gate', targetStateId: 'closed' }
       },
     })

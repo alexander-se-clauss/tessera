@@ -140,6 +140,40 @@ class ObjectTypeUsagePostgresTest {
         assertThat(states()).containsExactly(state("a", "Locked"));
     }
 
+    @ParameterizedTest
+    @MethodSource("referencesToStateB")
+    void statesOfATileInUseCannotBeRemoved(Map<String, Object> properties) {
+        UUID gate = types.createObjectType(projectId, "alex", new ObjectTypeRequest("Gate", "decoration", tilesetId, null, null,
+                Map.of("visual", Map.of("tileIndex", 17)))).id();
+        var both = tileGroups(state("a", "Closed"), state("b", "Open"));
+        tilesets.updateTilesetGroups(tilesetId, "alex", both);
+        save(cave, List.of(new MapObjectData(UUID.randomUUID(), gate, 1, 2, properties)));
+        // Another tile has no states.
+        place(town, Map.of("currentState", "b"));
+
+        for (ThrowingCallable change : List.<ThrowingCallable>of(
+                () -> tilesets.updateTilesetGroups(tilesetId, "alex", tileGroups(state("a", "Closed"))),
+                () -> tilesets.updateTilesetGroups(tilesetId, "alex", List.of()),
+                () -> tilesets.deleteTilesetGroup(tilesetId, "props", "alex"))) {
+            assertThatThrownBy(change).isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                assertThat(error.getReason()).contains("\"Gate\"", "maps: Cave.");
+            });
+            assertThat(tilesets.getTileset(tilesetId, "alex").groups()).hasSize(1);
+        }
+        tilesets.updateTilesetGroups(tilesetId, "alex", tileGroups(state("a", "Locked"), state("b", "Open")));
+        save(cave, List.of());
+        tilesets.updateTilesetGroups(tilesetId, "alex", tileGroups(state("a", "Closed")));
+    }
+
+    /** Tile 77 is in the slot 1,1, which has the index 17. */
+    @SafeVarargs
+    private List<Map<String, Object>> tileGroups(Map<String, Object>... states) {
+        return List.of(Map.of("id", "props", "name", "Props", "type", "object", "tiles", List.of("0,0", "1,1"),
+                "tileRefs", List.of(Map.of("tileId", 1, "x", 0, "y", 0), Map.of("tileId", 77, "x", 1, "y", 0)),
+                "metadata", Map.of("tileOverrides", Map.of("77", Map.of("isStateful", true, "stateDefs", List.of(states))))));
+    }
+
     private Map<String, Object> state(String id, String name) {
         return Map.of("id", id, "name", name);
     }

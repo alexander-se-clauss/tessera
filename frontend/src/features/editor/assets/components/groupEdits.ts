@@ -125,18 +125,6 @@ export function updateGroupDimension(groups: GroupDraft[], groupId: string, key:
   ))
 }
 
-export function updateGroupMeta(groups: GroupDraft[], groupId: string, key: string, value: unknown): GroupDraft[] {
-  return groups.map((group) => {
-    if (group.id !== groupId) return group
-    if (key === 'name') return { ...group, name: String(value) }
-    if (key === 'defaultCollision') {
-      const defaultCollision = String(value)
-      return { ...group, metadata: { ...group.metadata, defaultCollision, solid: defaultCollision === 'solid' } }
-    }
-    return { ...group, metadata: { ...group.metadata, [key]: value } }
-  })
-}
-
 export function updateGroupTileType(groups: GroupDraft[], groupId: string, tileType: TileType): GroupDraft[] {
   return groups.map((group) => {
     if (group.id !== groupId) return group

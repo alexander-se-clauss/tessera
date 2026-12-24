@@ -278,7 +278,7 @@ public class TilesetService {
     @Transactional
     public TilesetResponse updateTilesetGroups(Long tilesetId, String username, List<Map<String, Object>> groups) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        tileset.setEditorGroups(groups == null ? List.of() : groups);
+        changeGroups(tileset, groups == null ? List.of() : groups);
         tileset.setTileMap(TilePixelSettings.fromGroups(tileset.getEditorGroups(), tileset.getTileMap()));
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
@@ -296,7 +296,7 @@ public class TilesetService {
     public TilesetResponse updateTilesetGroup(Long tilesetId, String groupId, String username, TilesetGroupRequest request) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
         List<Map<String, Object>> groups = new ArrayList<>(tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups());
-        tileset.setEditorGroups(groups.stream().map(group -> groupId.equals(String.valueOf(group.get("id")))
+        changeGroups(tileset, groups.stream().map(group -> groupId.equals(String.valueOf(group.get("id")))
                 ? mergeGroupRequest(group, request)
                 : group).toList());
         return toTilesetResponse(tilesetRepository.save(tileset));
@@ -306,7 +306,7 @@ public class TilesetService {
     public TilesetResponse deleteTilesetGroup(Long tilesetId, String groupId, String username) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
         List<Map<String, Object>> groups = new ArrayList<>(tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups());
-        tileset.setEditorGroups(groups.stream()
+        changeGroups(tileset, groups.stream()
                 .filter(group -> !groupId.equals(String.valueOf(group.get("id"))))
                 .toList());
         return toTilesetResponse(tilesetRepository.save(tileset));
@@ -438,7 +438,7 @@ public class TilesetService {
     /** The tile keeps its slot, so that its pixels and the map cells that use it stay valid. */
     private TilesetResponse moveBetweenGroups(TilesetEntity tileset, String sourceGroupId, String targetGroupId, String slot) {
         List<Map<String, Object>> groups = tileset.getEditorGroups() == null ? List.of() : tileset.getEditorGroups();
-        tileset.setEditorGroups(groups.stream().map(group -> {
+        changeGroups(tileset, groups.stream().map(group -> {
             String groupId = String.valueOf(group.get("id"));
             if (targetGroupId.equals(groupId)) return addSlotToGroup(group, slot);
             return sourceGroupId.equals(groupId) ? removeSlotFromGroup(group, slot) : group;
@@ -561,11 +561,16 @@ public class TilesetService {
         return next;
     }
 
+    private void changeGroups(TilesetEntity tileset, List<Map<String, Object>> groups) {
+        objectTypeUsage.requireNoRemovedTileStateInUse(tileset, groups);
+        tileset.setEditorGroups(groups);
+    }
+
     // A deleted sheet slot can be reused before the next editor save. Retire
     // its reference and settings in every group that pointed at those pixels.
     private void removeGroupSlot(TilesetEntity sheet, String slot) {
         if (sheet.getEditorGroups() == null) return;
-        sheet.setEditorGroups(sheet.getEditorGroups().stream()
+        changeGroups(sheet, sheet.getEditorGroups().stream()
                 .map(group -> removeSlotFromGroup(group, slot))
                 .toList());
     }

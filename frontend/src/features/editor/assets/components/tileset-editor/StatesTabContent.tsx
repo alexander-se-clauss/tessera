@@ -15,7 +15,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
-import { useCallback, useEffect } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 import type { ExtractedTile } from '../../../model/types'
 import { tileOverridesOf } from '../tileOverrideEdits'
 import { isUploaded } from '../uploadedTile'
@@ -25,6 +25,8 @@ import { inspectorSelectSx, stateCollisionSelectSx, stateInlineFieldSx, stateOff
 
 const EMPTY_STATE_TILE_INDEX = -1
 
+const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}`
+
 export function StatesTabContent({
   activeGroup,
   selectedTile,
@@ -33,85 +35,90 @@ export function StatesTabContent({
   allTiles,
   tileWidth,
   tileHeight,
-  onUpdateGroupMeta,
+  onUpdateTileOverride,
   stateSpritePickerIdx,
   onToggleStateSpritePick,
 }: {
   activeGroup: GroupDraft
-  selectedTile: ExtractedTile | null
+  selectedTile: ExtractedTile
   defaultCollision: 'solid' | 'passable'
   objectKind: 'object' | 'door'
   allTiles: ExtractedTile[]
   tileWidth: number
   tileHeight: number
-  onUpdateGroupMeta: (groupId: string, key: string, value: unknown) => void
+  onUpdateTileOverride: (tileId: number, groupId: string, updates: Partial<TileOverride>) => void
   stateSpritePickerIdx: number | null
   onToggleStateSpritePick: (stateIdx: number) => void
 }) {
-  const isStateful = Boolean(activeGroup.metadata.isStateful)
-  const stateDefs = (activeGroup.metadata.stateDefs ?? []) as ObjectStateDraftDef[]
-  const stateTransitions = (activeGroup.metadata.stateTransitions ?? []) as ObjectStateTransitionDraft[]
+  const settings = tileOverridesOf(activeGroup)[String(selectedTile.id)]
+  const isStateful = Boolean(settings?.isStateful)
+  const stateDefs = settings?.stateDefs ?? []
+  const stateTransitions = settings?.stateTransitions ?? []
+  const update = (updates: Partial<TileOverride>) => onUpdateTileOverride(selectedTile.id, activeGroup.id, updates)
   const defaultStateName = objectKind === 'door' ? 'Closed' : 'Default'
 
-  const createDefaultState = useCallback((): ObjectStateDraftDef | null => {
-    if (!selectedTile || !isUploaded(selectedTile)) return null
+  const createDefaultState = (): ObjectStateDraftDef | null => {
+    if (!isUploaded(selectedTile)) return null
     return {
-      id: `state-${Date.now().toString(36)}`,
+      id: newId('state'),
       name: defaultStateName,
       sprite: { tileIndex: selectedTile.index, x: 0, y: 0 },
       collision: defaultCollision,
     }
-  }, [defaultCollision, defaultStateName, selectedTile])
+  }
 
-  useEffect(() => {
+  // The tile can still be uploading when states are turned on.
+  const addDefaultState = useEffectEvent(() => {
     if (!isStateful || stateDefs.length > 0) return
     const initialState = createDefaultState()
-    if (!initialState) return
-    onUpdateGroupMeta(activeGroup.id, 'stateDefs', [initialState])
-  }, [activeGroup.id, createDefaultState, isStateful, onUpdateGroupMeta, stateDefs.length])
+    if (initialState) update({ stateDefs: [initialState] })
+  })
+  useEffect(() => { addDefaultState() }, [isStateful, selectedTile, stateDefs.length])
 
   const addState = () => {
     const newState: ObjectStateDraftDef = {
-      id: `state-${Date.now().toString(36)}`,
+      id: newId('state'),
       name: `State ${stateDefs.length + 1}`,
       sprite: { tileIndex: EMPTY_STATE_TILE_INDEX, x: 0, y: 0 },
       collision: 'solid',
     }
-    onUpdateGroupMeta(activeGroup.id, 'stateDefs', [...stateDefs, newState])
+    update({ stateDefs: [...stateDefs, newState] })
   }
 
   const updateState = (index: number, updates: Partial<ObjectStateDraftDef>) => {
-    onUpdateGroupMeta(activeGroup.id, 'stateDefs', stateDefs.map((s, i) => i === index ? { ...s, ...updates } : s))
+    update({ stateDefs: stateDefs.map((s, i) => i === index ? { ...s, ...updates } : s) })
   }
 
   const updateStateSprite = (index: number, updates: Partial<ObjectStateDraftDef['sprite']>) => {
-    onUpdateGroupMeta(activeGroup.id, 'stateDefs', stateDefs.map((s, i) => i === index ? { ...s, sprite: { ...s.sprite, ...updates } } : s))
+    update({ stateDefs: stateDefs.map((s, i) => i === index ? { ...s, sprite: { ...s.sprite, ...updates } } : s) })
   }
 
   const removeState = (index: number) => {
     if (stateDefs.length <= 1) return
     const removedId = stateDefs[index].id
-    onUpdateGroupMeta(activeGroup.id, 'stateDefs', stateDefs.filter((_, i) => i !== index))
-    onUpdateGroupMeta(activeGroup.id, 'stateTransitions', stateTransitions.filter(t => t.fromStateId !== removedId && t.toStateId !== removedId))
+    update({
+      stateDefs: stateDefs.filter((_, i) => i !== index),
+      stateTransitions: stateTransitions.filter(t => t.fromStateId !== removedId && t.toStateId !== removedId),
+    })
   }
 
   const addTransition = () => {
     if (stateDefs.length < 2) return
     const newTransition: ObjectStateTransitionDraft = {
-      id: `tr-${Date.now().toString(36)}`,
+      id: newId('tr'),
       fromStateId: stateDefs[0].id,
       toStateId: stateDefs[1].id,
       condition: 'on_interact',
     }
-    onUpdateGroupMeta(activeGroup.id, 'stateTransitions', [...stateTransitions, newTransition])
+    update({ stateTransitions: [...stateTransitions, newTransition] })
   }
 
   const updateTransition = (index: number, updates: Partial<ObjectStateTransitionDraft>) => {
-    onUpdateGroupMeta(activeGroup.id, 'stateTransitions', stateTransitions.map((t, i) => i === index ? { ...t, ...updates } : t))
+    update({ stateTransitions: stateTransitions.map((t, i) => i === index ? { ...t, ...updates } : t) })
   }
 
   const removeTransition = (index: number) => {
-    onUpdateGroupMeta(activeGroup.id, 'stateTransitions', stateTransitions.filter((_, i) => i !== index))
+    update({ stateTransitions: stateTransitions.filter((_, i) => i !== index) })
   }
 
   return (
@@ -123,10 +130,8 @@ export function StatesTabContent({
             checked={isStateful}
             onChange={(e) => {
               const enabled = e.target.checked
-              onUpdateGroupMeta(activeGroup.id, 'isStateful', enabled)
-              if (!enabled || stateDefs.length > 0) return
-              const initialState = createDefaultState()
-              if (initialState) onUpdateGroupMeta(activeGroup.id, 'stateDefs', [initialState])
+              const initialState = enabled && stateDefs.length === 0 ? createDefaultState() : null
+              update({ isStateful: enabled, ...(initialState && { stateDefs: [initialState] }) })
             }}
             sx={{ p: 0.5, color: 'rgba(220,230,245,0.36)', '&.Mui-checked': { color: '#5d9eff' } }}
           />

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { makeComposedTileset, makeObjectType, makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
-import { resolveObjectTypeSolidity } from '../../model/objectSolidity'
+import { resolveObjectTypes } from '../../model/objectSolidity'
 import type { TileGroup } from '../../model/types'
 import { buildTileHitboxMap } from '../collisionMetadata'
 
@@ -22,7 +22,7 @@ it('uses legacy solid flags and explicit boxes without inferring object solidity
   tileset.tiles[5].metadata = { ...tileset.tiles[5].metadata, solid: true }
   const before = structuredClone(tileset)
   expect(buildTileHitboxMap([tileset])).toEqual(new Map([['20:1', box], ['20:5', fullTile]]))
-  expect(resolveObjectTypeSolidity([object], [tileset])[0]).toBe(object)
+  expect(resolveObjectTypes([object], [tileset])[0]).toBe(object)
   expect(tileset).toEqual(before)
 })
 
@@ -37,7 +37,7 @@ it.each<[Partial<TileGroup>, boolean]>([
   const tileset = sheet(group)
   const before = structuredClone({ object, tileset })
   expect(buildTileHitboxMap([tileset]).get('20:5')).toEqual(solid ? fullTile : undefined)
-  const [resolved] = resolveObjectTypeSolidity([object], [tileset])
+  const [resolved] = resolveObjectTypes([object], [tileset])
   expect(resolved.config.defaultSolid).toBe(solid)
   expect({ object, tileset }).toEqual(before)
 })
@@ -45,10 +45,10 @@ it.each<[Partial<TileGroup>, boolean]>([
 it('applies the object sheet default only to objects and keeps existing solid objects', () => {
   const tileset = sheet({}, 'object')
   expect(buildTileHitboxMap([tileset]).size).toBe(0)
-  const [solid] = resolveObjectTypeSolidity([object], [tileset])
+  const [solid] = resolveObjectTypes([object], [tileset])
   expect(solid.config.defaultSolid).toBe(true)
-  expect(resolveObjectTypeSolidity([solid], [sheet({ solid: false })])[0]).toBe(solid)
-  expect(resolveObjectTypeSolidity([object], [sheet({ solid: false }, 'object')])[0]).toBe(object)
+  expect(resolveObjectTypes([solid], [sheet({ solid: false })])[0]).toBe(solid)
+  expect(resolveObjectTypes([object], [sheet({ solid: false }, 'object')])[0]).toBe(object)
 })
 
 it('rounds sparse mask origins down and extents up unless a hitbox takes precedence', () => {

@@ -1,16 +1,21 @@
-import type { MapObject, ObjectType, Tileset } from './types'
+import { findTileInGroups, tileStates } from './tileSettings'
+import type { MapObject, ObjectStateDef, ObjectType, Tileset } from './types'
+
+/** The state of an object with states: the current one, else the initial one, else the first one. */
+export function currentStateDef(obj: MapObject, objectType: ObjectType | undefined): ObjectStateDef | null {
+  const { isStateful, stateDefs } = objectType?.config ?? {}
+  if (!isStateful || !stateDefs?.length) return null
+  const currentId = obj.properties.currentState ?? obj.properties.initialStateId
+  return stateDefs.find((state) => state.id === currentId || state.name === currentId) ?? stateDefs[0]
+}
 
 /**
  * Whether an object blocks the player, in the preview and in the Collision tab.
- * `objectType` must come from `resolveObjectTypeSolidity`, which adds the settings of its tileset.
+ * `objectType` must come from `resolveObjectTypes`, which adds the settings of its tileset.
  */
 export function objectIsSolid(obj: MapObject, objectType: ObjectType): boolean {
-  // New stateful model: use current state's collision flag
-  if (objectType.config.isStateful && objectType.config.stateDefs?.length) {
-    const currentId = obj.properties.currentState ?? obj.properties.initialStateId ?? objectType.config.stateDefs[0].id
-    const stateDef = objectType.config.stateDefs.find((s) => s.id === currentId || s.name === currentId)
-    if (stateDef) return stateDef.collision === 'solid'
-  }
+  const state = currentStateDef(obj, objectType)
+  if (state) return state.collision === 'solid'
 
   // Legacy door model
   if (obj.properties.interaction?.type === 'door') {
@@ -20,9 +25,18 @@ export function objectIsSolid(obj: MapObject, objectType: ObjectType): boolean {
   return obj.properties.solidOverride ?? objectType.config.defaultSolid
 }
 
-/** Makes object types solid by default if their tile is solid in its tileset. */
-export function resolveObjectTypeSolidity(objectTypes: ObjectType[], tilesets: Tileset[]): ObjectType[] {
+/** Adds the states and transitions that are defined for the tile of each object type. They are stored only in the tileset. */
+export function resolveObjectTypeStates(objectTypes: ObjectType[], tilesets: Tileset[]): ObjectType[] {
   return objectTypes.map((objectType) => {
+    const states = tileStates(tilesets.find((candidate) => candidate.id === objectType.tilesetId), objectType.config.visual.tileIndex)
+    if (!states && !objectType.config.isStateful) return objectType
+    return { ...objectType, config: { ...objectType.config, isStateful: false, stateDefs: undefined, stateTransitions: undefined, ...states } }
+  })
+}
+
+/** Object types with the settings of their tile: its states, and solid by default if the tile is solid. */
+export function resolveObjectTypes(objectTypes: ObjectType[], tilesets: Tileset[]): ObjectType[] {
+  return resolveObjectTypeStates(objectTypes, tilesets).map((objectType) => {
     if (objectType.config.defaultSolid) return objectType
     const tileset = tilesets.find((candidate) => candidate.id === objectType.tilesetId)
     if (!composedTileIsSolid(tileset, objectType.config.visual.tileIndex)) return objectType
@@ -38,19 +52,13 @@ export function resolveObjectTypeSolidity(objectTypes: ObjectType[], tilesets: T
 
 function composedTileIsSolid(tileset: Tileset | undefined, tileIndex: number): boolean {
   if (!tileset?.tileMap || Object.keys(tileset.tileMap).length === 0) return false
-  const slot = `${tileIndex % Math.max(1, tileset.columns)},${Math.floor(tileIndex / Math.max(1, tileset.columns))}`
-  for (const group of tileset.groups ?? []) {
-    const slotIndex = (group.tiles ?? []).indexOf(slot)
-    if (slotIndex < 0) continue
-    const tileRef = group.tileRefs?.[slotIndex]
-    const overrides = (group.metadata?.tileOverrides ?? {}) as Record<string, { solid?: boolean }>
-    const override = tileRef ? overrides[String(tileRef.tileId)] : undefined
-    return Boolean(
-      override?.solid ??
-      group.solid ??
-      group.metadata?.solid ??
-      (String(group.metadata?.defaultCollision ?? 'none') === 'solid' || group.type === 'wall' || tileset.type === 'object'),
-    )
-  }
-  return false
+  const [found] = findTileInGroups(tileset, tileIndex)
+  if (!found) return false
+  const { group, settings } = found
+  return Boolean(
+    settings?.solid ??
+    group.solid ??
+    group.metadata?.solid ??
+    (String(group.metadata?.defaultCollision ?? 'none') === 'solid' || group.type === 'wall' || tileset.type === 'object'),
+  )
 }

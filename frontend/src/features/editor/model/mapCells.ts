@@ -1,4 +1,4 @@
-import { objectIsSolid, resolveObjectTypeSolidity } from './objectSolidity'
+import { objectIsSolid, resolveObjectTypes } from './objectSolidity'
 import type { LayerType, MapLayer, MapObject, ObjectType, TileCell, Tileset } from './types'
 
 // Indexes by position, so that a cell does not have to search all tiles and objects of the map.
@@ -49,7 +49,7 @@ export function coveredCells(objects: MapObject[], objectTypes: ObjectType[]): S
 
 /** The cells that an object blocks in the preview, like in `ObjectCollisionMap`. */
 export function solidObjectCells(objects: MapObject[], objectTypes: ObjectType[], tilesets: Tileset[]): Set<string> {
-  const types = new Map(resolveObjectTypeSolidity(objectTypes, tilesets).toReversed().map((objectType) => [String(objectType.id), objectType]))
+  const types = new Map(resolveObjectTypes(objectTypes, tilesets).toReversed().map((objectType) => [String(objectType.id), objectType]))
   return coveredCells(objects.filter((object) => {
     const objectType = types.get(String(object.objectTypeId))
     return objectType !== undefined && object.properties.visible !== false && objectIsSolid(object, objectType)

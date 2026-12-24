@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { GroupDraft, ObjectStateDraftDef } from './types'
+import { tileOverridesOf } from './tileOverrideEdits'
+import type { GroupDraft } from './types'
 
 /** What the next click on the source image is used for. */
 type SourcePicker = { groupId: string; tileId: number; sourceImageUrl?: string; stateId?: string }
@@ -13,7 +14,8 @@ type SourcePickerOptions = {
 /** Picks an animation frame or a state sprite for the selected tile. Ends as soon as something else is selected. */
 export function useSourcePicker({ activeGroup, selectedTileId, sourceImageUrl }: SourcePickerOptions) {
   const [picker, setPicker] = useState<SourcePicker | null>(null)
-  const stateDefs = activeGroup?.metadata.isStateful ? (activeGroup.metadata.stateDefs ?? []) as ObjectStateDraftDef[] : []
+  const settings = activeGroup && selectedTileId != null ? tileOverridesOf(activeGroup)[String(selectedTileId)] : undefined
+  const stateDefs = settings?.isStateful ? settings.stateDefs ?? [] : []
   const stateIndex = stateDefs.findIndex((state) => state.id === picker?.stateId)
 
   const isCurrent = picker != null &&

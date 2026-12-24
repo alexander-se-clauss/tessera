@@ -125,7 +125,7 @@ The database does not check references inside JSON:
 - The project entry point refers to `mapId`, and the player configuration to `spriteId`.
 - The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. `PUT /api/projects/{id}` replaces all settings and is not used by the frontend.
 
-An object type cannot be deleted while a map contains such an object, neither directly nor together with its tileset. A state of an object type cannot be removed while an object refers to it. In both cases, the API answers 409 and names the maps (`ObjectTypeUsage`).
+An object type cannot be deleted while a map contains such an object, neither directly nor together with its tileset. A state of a tile or of an object type cannot be removed while an object refers to it, neither directly nor together with the tile or its group. In all cases, the API answers 409 and names the maps (`ObjectTypeUsage`).
 
 **Gap:** Deleting a tileset through the API leaves the references of tile cells behind. Every later save of a map that uses it then fails with 404. The UI does not offer this deletion.
 
@@ -341,7 +341,7 @@ When the player walks over a border, the engine asks `/api/map-groups/{id}/neigh
 
 ### Triggers and object states
 
-An action can fire a trigger ID. The engine then looks for objects on the current map that listen to it, and changes their state or makes them appear. Stateful object types define their states and transitions in `config`. Older objects use a separate door model and the properties `firesTriggerId` and `respondsToTriggerId`. The engine supports both.
+An action can fire a trigger ID. The engine then looks for objects on the current map that listen to it, and changes their state or makes them appear. States and transitions are defined per tile in the import dialog and stored only in the settings of the tile (`isStateful`, `stateDefs` and `stateTransitions` in `tileOverrides` of its group). `resolveObjectTypes` in `editor:model/objectSolidity.ts` adds them to the `config` of the object types in memory, so placed objects follow every change. The collision of an object with states is the one of its current state. Older objects use a separate door model and the properties `firesTriggerId` and `respondsToTriggerId`. The engine supports both.
 
 **Gap:** The editor offers settings that the engine does not use:
 

@@ -29,6 +29,7 @@ import {
   placeObject,
   SOLID_CELL,
 } from '../model/mapEdits'
+import { resolveObjectTypeStates } from '../model/objectSolidity'
 import { findEventAt, findObjectAtCell, getLayerByType, normalizeSelectedArea, objectTypeForTile } from '../model/utils'
 import { useCreateObjectTypeMutation } from '../api/editorApi'
 
@@ -89,10 +90,10 @@ export function useMapPainter({
   const [createObjectType] = useCreateObjectTypeMutation()
 
   // Every cell of the map gets this list, so it must stay the same while painting.
-  const objectTypes: ObjectType[] = useMemo(() => [
+  const objectTypes: ObjectType[] = useMemo(() => resolveObjectTypeStates([
     ...serverObjectTypes,
     ...localObjectTypes.filter((local) => !serverObjectTypes.some((server) => String(server.id) === String(local.id))),
-  ], [localObjectTypes, serverObjectTypes])
+  ], environmentTilesets), [environmentTilesets, localObjectTypes, serverObjectTypes])
 
   useEffect(() => {
     setLocalObjectTypes([])

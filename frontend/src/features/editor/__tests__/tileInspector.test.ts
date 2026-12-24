@@ -13,13 +13,13 @@ type Tab = 'Pixels' | 'Collision' | 'Animation' | 'States'
 type Upload = { sourceImage: string; tile: Record<string, unknown> }
 
 /** Opens "Outdoor" with the first tile of a group selected. */
-async function openTile({ group = 'Ground', tab = 'Pixels' as Tab, settings = {} as Record<string, unknown>, metadata = {} as Record<string, unknown>, sparse = false } = {}) {
+async function openTile({ group = 'Ground', tab = 'Pixels' as Tab, settings = {} as Record<string, unknown>, states = {} as Record<string, unknown>, sparse = false } = {}) {
   const app = await setupTilesets({
     outdoor: sparse ? { tileMap: { '0,0': {}, '2,0': {}, '3,0': {} } } : undefined,
     outdoorGroups: [
       makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '1,0'], { tileOverrides: settings }),
       makeTileGroup('walls', 'Walls', 'wall', 1, 1, ['2,0']),
-      makeTileGroup('objects', 'Objects', 'object', 1, 1, ['3,0'], metadata),
+      makeTileGroup('objects', 'Objects', 'object', 1, 1, ['3,0'], { tileOverrides: { 4: states } }),
     ],
   })
   await app.dialog.openImport('Outdoor')
@@ -538,52 +538,78 @@ describe('object states', () => {
   const CLOSED = { id: 'closed', name: 'Closed', sprite: { tileIndex: 3, x: 0, y: 0 }, collision: 'solid' }
   const OPEN = { id: 'open', name: 'Open', sprite: { tileIndex: 0, x: 0, y: 0 }, collision: 'passable' }
   const TRANSITION = { id: 'unlock', fromStateId: 'closed', toStateId: 'open', condition: 'on_interact' }
-  const openStates = (metadata: Record<string, unknown> = { isStateful: true, stateDefs: [CLOSED, OPEN], stateTransitions: [TRANSITION] }) => (
-    openTile({ group: 'Objects', tab: 'States', metadata })
+  const openStates = (states: Record<string, unknown> = { isStateful: true, stateDefs: [CLOSED, OPEN], stateTransitions: [TRANSITION] }) => (
+    openTile({ group: 'Objects', tab: 'States', states })
   )
 
   it('starts with a default state when states are turned on', async () => {
-    const { dialog, savedGroup } = await openStates({})
+    const { dialog, savedSettings } = await openStates({})
     expect(dialog.states()).toEqual([])
     await dialog.toggleStateful()
     expect(dialog.states()).toEqual(['Default 3,0 +0+0 Solid'])
     expect(dialog.hasText('No transitions defined.')).toBe(true)
     expect(dialog.canAddTransition()).toBe(false)
-    expect(savedGroup('objects').metadata).toMatchObject({
+    expect(savedSettings('objects', 4)).toMatchObject({
       isStateful: true,
       stateDefs: [{ id: expect.stringMatching(/^state-/), name: 'Default', sprite: { tileIndex: 3, x: 0, y: 0 }, collision: 'solid' }],
     })
   })
 
   it('keeps the states when they are turned off', async () => {
-    const { dialog, savedGroup } = await openStates()
+    const { dialog, savedSettings } = await openStates()
     await dialog.toggleStateful()
     expect(dialog.states()).toEqual([])
-    expect(savedGroup('objects').metadata).toMatchObject({ isStateful: false, stateDefs: [CLOSED, OPEN] })
+    expect(savedSettings('objects', 4)).toMatchObject({ isStateful: false, stateDefs: [CLOSED, OPEN] })
+  })
+
+  it('belong to one tile of the group', async () => {
+    const { dialog, savedSettings } = await openStates()
+    await dialog.type('W', '2')
+    await dialog.clickSource([32, 0])
+    await dialog.click('Assign selected')
+    await dialog.selectTile([1, 0])
+    await dialog.openTab('States')
+    expect(dialog.states()).toEqual([])
+    await dialog.toggleStateful()
+    await dialog.typeInState(1, 'name', 'Lit')
+    expect(dialog.states()).toHaveLength(1)
+    await dialog.selectTile([0, 0])
+    await dialog.openTab('States')
+    expect(dialog.states()).toEqual(['Closed 3,0 +0+0 Solid', 'Open 0,0 +0+0 Passable'])
+    expect(savedSettings('objects', 4)).toMatchObject({ stateDefs: [CLOSED, OPEN], stateTransitions: [TRANSITION] })
+  })
+
+  it('keeps the input and shows the message when a used state cannot be removed', async () => {
+    const { api, dialog } = await openStates()
+    const message = 'Removed states of object type "Gate" are still used on these maps: Cave. Choose another state for these objects first.'
+    api.when(PUT_GROUPS, { status: 409, body: { message } })
+    await dialog.click('Delete state')
+    expect(dialog.error()).toBe(message)
+    expect(dialog.states()).toEqual(['Closed 3,0 +0+0 Solid'])
   })
 
   it('adds a state without a sprite', async () => {
-    const { dialog, savedGroup } = await openStates()
+    const { dialog, savedSettings } = await openStates()
     await dialog.addState()
     expect(dialog.states()).toEqual(['Closed 3,0 +0+0 Solid', 'Open 0,0 +0+0 Passable', 'State 3 - +0+0 Solid'])
-    expect(savedGroup('objects').metadata.stateDefs).toEqual([CLOSED, OPEN, { id: expect.any(String), name: 'State 3', sprite: { tileIndex: -1, x: 0, y: 0 }, collision: 'solid' }])
+    expect(savedSettings('objects', 4)?.stateDefs).toEqual([CLOSED, OPEN, { id: expect.any(String), name: 'State 3', sprite: { tileIndex: -1, x: 0, y: 0 }, collision: 'solid' }])
   })
 
   it('changes the name, the offset and the collision of a state', async () => {
-    const { dialog, savedGroup } = await openStates()
+    const { dialog, savedSettings } = await openStates()
     await dialog.typeInState(2, 'name', 'Ajar')
     await dialog.typeInState(2, 'x', '16')
     await dialog.typeInState(2, 'y', '3')
     await dialog.chooseStateCollision(2, 'Solid')
-    expect(savedGroup('objects').metadata.stateDefs).toEqual([CLOSED, { id: 'open', name: 'Ajar', sprite: { tileIndex: 0, x: 16, y: 3 }, collision: 'solid' }])
+    expect(savedSettings('objects', 4)?.stateDefs).toEqual([CLOSED, { id: 'open', name: 'Ajar', sprite: { tileIndex: 0, x: 16, y: 3 }, collision: 'solid' }])
     expect(dialog.states()[1]).toBe('Ajar 1,0.1875 +16+3 Solid')
   })
 
   const addSprite = `POST /api/tilesets/${OUTDOOR_ID}/tiles`
 
   it('saves the allocated sprite slot in a sparse sheet and shows it after reopening', async () => {
-    const { api, changes, dialog, savedGroup } = await openTile({
-      group: 'Objects', tab: 'States', sparse: true, metadata: { isStateful: true, stateDefs: [CLOSED, OPEN] },
+    const { api, changes, dialog, savedSettings } = await openTile({
+      group: 'Objects', tab: 'States', sparse: true, states: { isStateful: true, stateDefs: [CLOSED, OPEN] },
     })
     const sheet = api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!
     await dialog.pickStateSprite(2)
@@ -591,7 +617,7 @@ describe('object states', () => {
     expect(changes()).toEqual([addSprite, PUT_GROUPS])
     expect(api.requests(addSprite)).toMatchObject([{ sourceImage: 'tiles.png', tiles: [{ sourceX: 48, sourceY: 0, width: 16, height: 16 }] }])
     expect(sheet.tileMap).toHaveProperty('1,0')
-    expect(savedGroup('objects').metadata.stateDefs).toEqual([CLOSED, { ...OPEN, sprite: { tileIndex: 1, x: 0, y: 0 } }])
+    expect(savedSettings('objects', 4)?.stateDefs).toEqual([CLOSED, { ...OPEN, sprite: { tileIndex: 1, x: 0, y: 0 } }])
     await dialog.close()
     await dialog.openImport('Outdoor')
     await dialog.choose('Target group', 'Objects')
@@ -611,27 +637,27 @@ describe('object states', () => {
   })
 
   it('deletes a state with its transitions, but not the default state', async () => {
-    const { changes, dialog, savedGroup } = await openStates()
+    const { changes, dialog, savedSettings } = await openStates()
     await dialog.click('Delete state')
     expect(dialog.states()).toEqual(['Closed 3,0 +0+0 Solid'])
-    expect(savedGroup('objects').metadata).toMatchObject({ stateDefs: [CLOSED], stateTransitions: [] })
+    expect(savedSettings('objects', 4)).toMatchObject({ stateDefs: [CLOSED], stateTransitions: [] })
     expect(changes()).toEqual([PUT_GROUPS])
     expect(() => dialog.isEnabled('Delete state')).toThrow('Not found')
   })
 
   it('adds, changes and deletes transitions', async () => {
-    const { dialog, savedGroup } = await openStates()
+    const { dialog, savedSettings } = await openStates()
     expect(['From', 'To', 'Condition'].map((label) => dialog.value(label))).toEqual(['Closed', 'Open', 'On Interact'])
     await dialog.addTransition()
     await dialog.choose('From', 'Open', 1)
     await dialog.choose('To', 'Closed', 1)
     await dialog.choose('Condition', 'On Touched', 1)
-    expect(savedGroup('objects').metadata.stateTransitions).toEqual([
+    expect(savedSettings('objects', 4)?.stateTransitions).toEqual([
       TRANSITION,
       { id: expect.stringMatching(/^tr-/), fromStateId: 'open', toStateId: 'closed', condition: 'on_touched' },
     ])
     await dialog.deleteTransition(1)
-    expect(savedGroup('objects').metadata.stateTransitions).toMatchObject([{ fromStateId: 'open' }])
+    expect(savedSettings('objects', 4)?.stateTransitions).toMatchObject([{ fromStateId: 'open' }])
   })
 })
 
@@ -643,7 +669,7 @@ describe('picking a frame or a state sprite', () => {
   ] }
 
   async function startPicker(kind: 'frame' | 'state') {
-    const app = await openTile({ group: 'Objects', tab: kind === 'frame' ? 'Animation' : 'States', metadata: STATES })
+    const app = await openTile({ group: 'Objects', tab: kind === 'frame' ? 'Animation' : 'States', states: STATES })
     const toggle = () => (kind === 'frame' ? app.dialog.click(app.dialog.hasText(HINT) ? 'Cancel adding a frame' : 'Add frame') : app.dialog.pickStateSprite(2))
     await toggle()
     expect(app.dialog.hasText(HINT)).toBe(true)
@@ -722,7 +748,7 @@ describe('image of the tileset after an upload', () => {
   const STATES = { isStateful: true, stateDefs: [{ id: 'on', name: 'On', sprite: { tileIndex: 3, x: 0, y: 0 }, collision: 'solid' }] }
 
   it.each(['changing an animation', 'assigning a tile', 'choosing a state sprite', 'moving a tile to another tileset'])('is used for the next upload after %s', async (action) => {
-    const { api, dialog } = await openTile({ group: 'Objects', metadata: STATES })
+    const { api, dialog } = await openTile({ group: 'Objects', states: STATES })
     const image = () => api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.imageUrl
     const before = image()
     if (action === 'changing an animation') {

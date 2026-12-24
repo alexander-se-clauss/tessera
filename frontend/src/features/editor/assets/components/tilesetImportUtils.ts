@@ -1,7 +1,7 @@
 import { layoutSlots, placeInGrid } from '../../model/groupLayout'
 import type { ExtractedTile, TileGroup, TileRef, Tileset } from '../../model/types'
 import type { AssetType } from '../../model/types'
-import type { GroupDraft, ObjectStateDraftDef, TileOverride } from './types'
+import type { GroupDraft, TileOverride } from './types'
 
 export function normalizeGroupList(groups: GroupDraft[]): GroupDraft[] {
   return groups
@@ -22,9 +22,6 @@ export function mapExistingGroupToDraft(group: TileGroup): GroupDraft {
       defaultCollision: String(group.metadata?.defaultCollision ?? ((group.metadata?.solid ?? isObjectGroup) ? 'solid' : 'none')),
       collisionBehavior: String(group.metadata?.collisionBehavior ?? 'group'),
       tileOverrides: stripImportOffsets((group.metadata?.tileOverrides as Record<string, TileOverride> | undefined) ?? {}),
-      ...(group.metadata?.isStateful ? { isStateful: group.metadata.isStateful } : {}),
-      ...(group.metadata?.stateDefs ? { stateDefs: group.metadata.stateDefs } : {}),
-      ...(group.metadata?.stateTransitions ? { stateTransitions: group.metadata.stateTransitions } : {}),
     },
   }
 }
@@ -231,9 +228,8 @@ function mergeReconstructedAnimationOverrides(
 /** Adds the pixel settings that are stored with the slots of the tiles, their animation frames and state sprites. */
 function withPixelSettings(draft: GroupDraft, tileset: Tileset, tiles: ExtractedTile[]): GroupDraft {
   const overrides = draft.metadata.tileOverrides as Record<string, TileOverride>
-  const stateDefs = (draft.metadata.stateDefs ?? []) as ObjectStateDraftDef[]
   const usedIds = new Set(draft.tileRefs.flatMap(({ tileId }) => [tileId, ...overrides[tileId]?.animationFrameTileIds ?? []]))
-  const usedIndexes = new Set(stateDefs.map((state) => state.sprite?.tileIndex))
+  const usedIndexes = new Set(draft.tileRefs.flatMap(({ tileId }) => (overrides[tileId]?.stateDefs ?? []).map((state) => state.sprite?.tileIndex)))
   const tileOverrides = { ...overrides }
   for (const { id, index } of tiles) {
     if (!usedIds.has(id) && !usedIndexes.has(index)) continue

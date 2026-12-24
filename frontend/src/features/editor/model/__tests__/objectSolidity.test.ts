@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { makeComposedTileset, makeObject, makeObjectType, makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
 import { ObjectCollisionMap } from '../../preview/engine/ObjectCollisionMap'
-import { resolveObjectTypeSolidity } from '../objectSolidity'
+import { resolveObjectTypes } from '../objectSolidity'
 import { cellKey, solidObjectCells } from '../mapCells'
 import type { MapObject, ObjectType, TileGroup, Tileset } from '../types'
 
@@ -13,13 +13,13 @@ type Case = {
 }
 
 const door = { type: 'door' } as const
-const stateful: Case['config'] = {
+const stateful: Case['group'] = { solid: false, metadata: { tileOverrides: { 77: {
   isStateful: true,
   stateDefs: [
     { id: 'closed', name: 'Closed', collision: 'solid', sprite: { tileIndex: 5 } },
     { id: 'open', name: 'Open', collision: 'passable', sprite: { tileIndex: 5 } },
   ],
-}
+} } } }
 
 /** An object at (2,1) that covers two cells. Its tile belongs to a group of an object tileset. */
 function setup({ group, tileset, config, properties }: Case) {
@@ -45,13 +45,13 @@ it.each<[string, Case, boolean]>([
   ['an object set to solid', { group: { solid: false }, properties: { solidOverride: true } }, true],
   ['a closed door', { group: { solid: false }, properties: { interaction: door } }, true],
   ['an open door', { properties: { interaction: door, currentState: 'open' } }, false],
-  ['a solid state of an object set to passable', { config: stateful, properties: { currentState: 'closed', solidOverride: false } }, true],
-  ['a passable state', { config: stateful, properties: { currentState: 'open' } }, false],
-  ['the first state by default', { group: { solid: false }, config: stateful }, true],
+  ['a solid state of an object set to passable', { group: stateful, properties: { currentState: 'closed', solidOverride: false } }, true],
+  ['a passable state', { group: { ...stateful, solid: true }, properties: { currentState: 'open' } }, false],
+  ['the first state by default', { group: stateful }, true],
   ['a hidden object', { group: { solid: true }, properties: { visible: false } }, false],
 ])('TESS-64: the Collision tab and the preview agree on %s', (_name, given, solid) => {
   const { object, objectType, tilesets } = setup(given)
-  const preview = new ObjectCollisionMap([object], new Map([['gate', resolveObjectTypeSolidity([objectType], tilesets)[0]]]))
+  const preview = new ObjectCollisionMap([object], new Map([['gate', resolveObjectTypes([objectType], tilesets)[0]]]))
   for (const [x, y, isCovered] of [[2, 1, true], [3, 1, true], [1, 1, false], [4, 1, false], [2, 0, false], [2, 2, false]] as const) {
     const expected = solid && isCovered ? object : null
     expect(preview.getSolidObjectAt(x, y)).toBe(expected)
@@ -62,6 +62,6 @@ it.each<[string, Case, boolean]>([
 it('uses the last solid object of a cell', () => {
   const { object, objectType, tilesets } = setup({})
   const above = { ...object, id: 'gate-2' }
-  const preview = new ObjectCollisionMap([object, above], new Map([['gate', resolveObjectTypeSolidity([objectType], tilesets)[0]]]))
+  const preview = new ObjectCollisionMap([object, above], new Map([['gate', resolveObjectTypes([objectType], tilesets)[0]]]))
   expect(preview.getSolidObjectAt(2, 1)).toBe(above)
 })

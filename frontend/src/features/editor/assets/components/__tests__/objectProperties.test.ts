@@ -38,14 +38,14 @@ describe('TESS-153: initial state', () => {
   it('replaces a different current state with the next edit', async () => {
     const inspector = await renderObjectInspector({ config: STATEFUL, properties: { initialStateId: 'open', currentState: 'closed' } })
     expect(inspector.value('State', 'Initial state')).toBe('open')
-    await inspector.click('Collision', 'Solid')
+    await inspector.choose('State', 'Reset behavior', 'On respawn')
     expect(inspector.updated().currentState).toBe('open')
   })
 
   it.each(['open', 'Open'])('shows the saved current state "%s" if there is no initial state', async (currentState) => {
     const inspector = await renderObjectInspector({ config: STATEFUL, properties: { currentState } })
     expect(inspector.value('State', 'Initial state')).toBe('open')
-    await inspector.click('Collision', 'Solid')
+    await inspector.choose('State', 'Reset behavior', 'On respawn')
     expect(previewOf(inspector.updated())).toEqual({ tileIndex: 2, solid: false })
   })
 
@@ -54,7 +54,7 @@ describe('TESS-153: initial state', () => {
       config: { ...STATEFUL, states: [{ name: 'broken', tileIndex: 0 }] },
       properties: { initialStateId: 'open', currentState: 'broken' },
     })
-    await inspector.click('Collision', 'Solid')
+    await inspector.choose('State', 'Reset behavior', 'On respawn')
     expect(inspector.updated()).toMatchObject({ initialStateId: 'open', currentState: 'broken' })
   })
 })
@@ -62,10 +62,10 @@ describe('TESS-153: initial state', () => {
 describe('TESS-154: properties without a control', () => {
   const legacy = { firesTriggerId: 'bell', respondsToTriggerId: 'gate', dialogue: 'Hello' } as Partial<ObjectInstanceProperties>
 
-  it('are kept when the collision, the state and the movement change', async () => {
+  it('are kept when the reset behavior, the state and the movement change', async () => {
     const inspector = await renderObjectInspector({ config: STATEFUL, properties: legacy })
-    await inspector.click('Collision', 'Solid')
-    expect(inspector.updated()).toMatchObject({ ...legacy, solidOverride: true })
+    await inspector.choose('State', 'Reset behavior', 'On respawn')
+    expect(inspector.updated()).toMatchObject({ ...legacy, resetBehavior: 'on_respawn' })
     await inspector.choose('State', 'Initial state', 'Open')
     expect(inspector.updated()).toMatchObject({ ...legacy, initialStateId: 'open' })
     await inspector.choose('Movement', 'Pattern', 'Patrol')
@@ -79,10 +79,26 @@ describe('TESS-154: properties without a control', () => {
     })
     await inspector.toggle('Emits trigger')
     await inspector.toggle('Listens for trigger')
-    await inspector.click('Collision', 'Solid')
+    await inspector.choose('State', 'Reset behavior', 'On respawn')
     expect(inspector.updated()).not.toHaveProperty('emitter')
     expect(inspector.updated()).not.toHaveProperty('listener')
     expect(inspector.updated()).toMatchObject(legacy)
+  })
+})
+
+describe('TESS-273: states of the tile', () => {
+  it('are shown read-only instead of the collision of the object', async () => {
+    const inspector = await renderObjectInspector({
+      config: { ...STATEFUL, stateTransitions: [{ id: 't', fromStateId: 'closed', toStateId: 'open', condition: 'on_touched' }] },
+    })
+    expect(inspector.hasSection('Collision')).toBe(false)
+    expect(['Closed', 'Solid', 'Open', 'Passable', 'Closed → Open', 'On touched'].filter((text) => !inspector.hasText(text))).toEqual([])
+    expect(inspector.fields('State')).toEqual(['Initial state', 'Reset behavior'])
+  })
+
+  it('are not shown for other objects, which have a collision', async () => {
+    const inspector = await renderObjectInspector()
+    expect([inspector.hasSection('State'), inspector.hasSection('Collision')]).toEqual([false, true])
   })
 })
 

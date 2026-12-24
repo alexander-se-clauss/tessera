@@ -21,6 +21,7 @@ import { defaultDoorProperties } from './doorProperties'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount } from './gameplayItems'
 import { LegacyDoorControls } from './LegacyDoorControls'
 import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
+import { ObjectStateSummary } from './ObjectStateSummary'
 import { ObjectTriggerControls } from './ObjectTriggerControls'
 
 type ObjectInstanceEditorProps = {
@@ -58,6 +59,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
 
   const isStateful = Boolean(objectType.config.isStateful)
   const stateDefs: ObjectStateDef[] = objectType.config.stateDefs ?? []
+  const hasStates = isStateful && stateDefs.length > 0
   const isPushable = movementKind === 'push_once' || movementKind === 'push_infinite'
   const pushDirections: PushDirections = draft.pushDirections ?? { up: true, down: true, left: true, right: true }
 
@@ -90,20 +92,22 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         </FormControl>
       ) : null}
 
-      {/* Collision */}
-      <Box>
-        <Typography sx={sectionLabelSx}>Collision</Typography>
-        <CollisionToggle
-          value={solidValue ? 'solid' : 'passable'}
-          onChange={(option) => updateProperties({ ...draft, solidOverride: option === 'solid' })}
-        />
-        {(draft.solidOverride === null || draft.solidOverride === undefined) && (
-          <Typography sx={{ mt: 0.5, fontSize: 11, color: '#667383' }}>Default from tile</Typography>
-        )}
-      </Box>
+      {/* Collision. Objects with states follow their current state. */}
+      {!hasStates ? (
+        <Box>
+          <Typography sx={sectionLabelSx}>Collision</Typography>
+          <CollisionToggle
+            value={solidValue ? 'solid' : 'passable'}
+            onChange={(option) => updateProperties({ ...draft, solidOverride: option === 'solid' })}
+          />
+          {(draft.solidOverride === null || draft.solidOverride === undefined) && (
+            <Typography sx={{ mt: 0.5, fontSize: 11, color: '#667383' }}>Default from tile</Typography>
+          )}
+        </Box>
+      ) : null}
 
       {/* State — stateful objects only */}
-      {isStateful && stateDefs.length > 0 ? (
+      {hasStates ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Typography sx={sectionLabelSx}>State</Typography>
           <FormControl size="small" fullWidth sx={ctrlSx}>
@@ -128,6 +132,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
               <MenuItem value="on_respawn">On respawn</MenuItem>
             </Select>
           </FormControl>
+          <ObjectStateSummary stateDefs={stateDefs} stateTransitions={objectType.config.stateTransitions ?? []} />
         </Box>
       ) : null}
 
