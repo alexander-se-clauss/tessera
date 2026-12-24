@@ -8,7 +8,9 @@ import { isUploaded } from './uploadedTile'
 
 export type LayoutItem = { tileId: number | null; x: number; y: number }
 
-export function tilesetKind(tileset: Tileset): 'background' | 'object' {
+export type TilesetKind = 'background' | 'object'
+
+export function tilesetKind(tileset: Tileset): TilesetKind {
   return (tileset.type ?? tileset.metadata?.type) === 'object' ? 'object' : 'background'
 }
 

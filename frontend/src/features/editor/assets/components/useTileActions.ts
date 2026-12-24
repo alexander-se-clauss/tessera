@@ -1,23 +1,20 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 import { useAuthErrorMessage } from '../../../auth/hooks/useAuthErrorMessage'
-import { useLazyGetTilesetQuery, useMoveTileToTilesetGroupMutation, useUploadStateSpriteMutation } from '../../api/editorApi'
-import { slotForTileIndex, slotKey, slotPosition, tileOfSlot } from '../../model/tileSlots'
-import type { ExtractedTile, SourceImage, TileInstruction } from '../../model/types'
+import { slotForTileIndex, slotPosition } from '../../model/tileSlots'
+import type { ExtractedTile, SourceImage } from '../../model/types'
 import { createAnimationBlob, pixelSettings } from './animationFrames'
 import { duplicateTileToGroup, moveTileToGroup, removeTile, restoreTile } from './groupEdits'
 import { appendAnimationFrame, changesTileImage, tileOverridesOf, updateTileOverride } from './tileOverrideEdits'
 import type { TileOverride } from './types'
 import type { SourceRegion } from './sourceRegionTiles'
-import { copyTile, nextTileId, regionToUpload, storedTile, withRegionAt, withTilesetImage } from './uploadedTile'
+import type { StateSprite, TilesetDraftState } from './tilesetPersistence'
+import { copyTile, regionToUpload, withRegionAt } from './uploadedTile'
 import type { TilesetWorkspace } from './useTilesetWorkspace'
 
 /** The tile that gets a frame, or a sprite for one of its states. */
 export type PickTarget = { groupId: string; tileId: number; stateId?: string }
 
-type Sprite = { image?: Blob; region: Omit<TileInstruction, 'clientId'>; settings?: TileOverride }
-
 type TileActionsOptions = {
-  projectId: number
   workspace: TilesetWorkspace
   /** The chosen source image. A state sprite that is still uploading is dropped when it changes. */
   sourceImage?: SourceImage | null
@@ -25,12 +22,13 @@ type TileActionsOptions = {
 }
 
 /** Changes of single tiles in the tileset dialog. */
-export function useTileActions({ projectId, workspace, sourceImage = null, setError }: TileActionsOptions) {
+export function useTileActions({ workspace, sourceImage = null, setError }: TileActionsOptions) {
   const { getMessage, isAuthFailure } = useAuthErrorMessage()
-  const [uploadStateSprite] = useUploadStateSpriteMutation()
-  const [getTileset] = useLazyGetTilesetQuery()
-  const [moveTileToTilesetGroup] = useMoveTileToTilesetGroupMutation()
-  const { activeGroup, deselectTile, editGroups, enqueue, groups, requestUpload, setTiles, tiles } = workspace
+  const { activeGroup, deselectTile, editGroups, groups, persistence, requestUpload, setTiles, tiles, tileset } = workspace
+
+  const showError = (error: unknown) => {
+    if (!isAuthFailure(error)) setError(getMessage(error))
+  }
 
   const spriteRequest = useRef(0)
   useEffect(() => { spriteRequest.current++ }, [sourceImage?.id])
@@ -43,54 +41,25 @@ export function useTileActions({ projectId, workspace, sourceImage = null, setEr
     requestUpload(tileId)
   }
 
-  const setStateSprite = async ({ tileId, groupId, stateId }: PickTarget, readImage: () => Sprite | null | Promise<Sprite | null>) => {
-    const session = workspace.session.current
-    if (!session || stateId === undefined) return
-    const { tileset } = session
+  const setStateSprite = ({ tileId, groupId, stateId }: PickTarget, readSprite: (state: TilesetDraftState) => StateSprite | null | Promise<StateSprite | null>) => {
+    if (stateId === undefined) return
     const request = ++spriteRequest.current
-    const isCurrent = () => session === workspace.session.current && request === spriteRequest.current
     setError(null)
-    await enqueue(async () => {
-      try {
-        const sprite = await readImage()
-        if (!sprite) return
-        const result = await uploadStateSprite({
-          projectId,
-          tilesetId: tileset.id,
-          ...(sprite.image && { sourceImage: sprite.image }),
-          tile: { clientId: stateId, ...sprite.region, ...(sprite.settings && pixelSettings(sprite.settings)) },
-        }).unwrap()
-        workspace.updateTiles(session, (current) => withTilesetImage(current, result.composedImageUrl))
-        if (!isCurrent()) return
-        const added = result.addedTiles[0]
-        if (!added) {
-          setError('No tile was allocated for the state sprite.')
-          return
-        }
-        const slot = slotKey(added.col, added.row)
-        const tileIndex = tileOfSlot(slot, tileset.columns)
-        const { source } = sprite.region
-        const spriteId = nextTileId(session.tiles)
-        workspace.updateTiles(session, (current) => [storedTile({
-          id: spriteId,
-          slot,
-          tileset,
-          imageUrl: result.composedImageUrl,
-          source: source && { ...source, width: sprite.region.width, height: sprite.region.height },
-        }), ...current])
-        editGroups((current) => {
-          const group = current.find((candidate) => candidate.id === groupId)
-          if (!group) return current
-          const next = updateTileOverride(current, groupId, tileId, {
-            stateDefs: tileOverridesOf(group)[String(tileId)]?.stateDefs?.map((def) => def.id === stateId
-              ? { ...def, sprite: { x: 0, y: 0, tileIndex } }
-              : def),
-          })
-          return sprite.settings ? updateTileOverride(next, groupId, spriteId, pixelSettings(sprite.settings)) : next
+    persistence.addStateSprite({
+      stateId,
+      readSprite,
+      isWanted: () => request === spriteRequest.current,
+      onAdded: ({ id: spriteId, index: tileIndex }, { settings }) => editGroups((current) => {
+        const group = current.find((candidate) => candidate.id === groupId)
+        if (!group) return current
+        const next = updateTileOverride(current, groupId, tileId, {
+          stateDefs: tileOverridesOf(group)[String(tileId)]?.stateDefs?.map((def) => def.id === stateId
+            ? { ...def, sprite: { x: 0, y: 0, tileIndex } }
+            : def),
         })
-      } catch (error) {
-        if (isCurrent() && !isAuthFailure(error)) setError(getMessage(error))
-      }
+        return settings ? updateTileOverride(next, groupId, spriteId, pixelSettings(settings)) : next
+      }),
+      onError: showError,
     })
   }
 
@@ -126,19 +95,17 @@ export function useTileActions({ projectId, workspace, sourceImage = null, setEr
     setStateSpriteFromImage: (target: PickTarget, { sourceX, sourceY, width, height }: SourceRegion) => {
       if (!sourceImage) return
       const source = { imageId: sourceImage.id, x: sourceX, y: sourceY }
-      void setStateSprite(target, () => ({ region: { sourceX, sourceY, width, height, source } }))
+      setStateSprite(target, () => ({ region: { sourceX, sourceY, width, height, source } }))
     },
     /** Uses a copy of a tile of the active group as the sprite of a state. */
     setStateSpriteFromTile: (target: PickTarget, tileId: number) => {
-      const session = workspace.session.current
       const settings = activeGroup ? tileOverridesOf(activeGroup)[String(tileId)] ?? {} : {}
-      void setStateSprite(target, async () => {
-        // Read when it is sent, because earlier requests replace the image of the tileset.
-        const tile = session?.tiles.find((candidate) => candidate.id === tileId)
-        if (!session || !tile) return null
+      setStateSprite(target, async (current) => {
+        const tile = current.tiles.find((candidate) => candidate.id === tileId)
+        if (!tile) return null
         const region = regionToUpload(tile)
         if (region) return { region, settings }
-        const size = { width: session.tileset.tileWidth, height: session.tileset.tileHeight }
+        const size = { width: current.tileset.tileWidth, height: current.tileset.tileHeight }
         const image = await createAnimationBlob({ frames: [{ tileId, tileIndex: tile.index, x: 0, y: 0 }], tiles: [tile], ...size })
         return image && { image, region: { sourceX: 0, sourceY: 0, ...size }, settings }
       })
@@ -148,25 +115,16 @@ export function useTileActions({ projectId, workspace, sourceImage = null, setEr
       deselectTile(tileId)
     },
     moveToTileset: (tileId: number, sourceGroupId: string, targetTilesetId: number, targetGroupId: string) => {
-      const session = workspace.session.current
       const tile = tiles.find((candidate) => candidate.id === tileId)
       const sourceGroup = groups.find((group) => group.id === sourceGroupId)
-      if (!session || !sourceGroup || !tile) return
-      const sourceTilesetId = session.tileset.id
-      const { col, row } = slotPosition(slotForTileIndex(tile.index, session.tileset))
+      if (!tileset || !sourceGroup || !tile) return
+      const { col, row } = slotPosition(slotForTileIndex(tile.index, tileset))
       editGroups((current) => removeTile(current, sourceGroupId, tileId))
       deselectTile(tileId)
-      void enqueue(async () => {
-        try {
-          await moveTileToTilesetGroup({ projectId, sourceTilesetId, sourceGroupId, col, row, targetTilesetId, targetGroupId, duplicate: false }).unwrap()
-          // The response is the target tileset, but the image of this one changed as well.
-          const { data: updated } = await getTileset(sourceTilesetId)
-          if (updated) workspace.updateTiles(session, (current) => withTilesetImage(current, updated.imageUrl))
-        } catch (moveError) {
-          // Before the next save, which would remove the tile from its group.
-          workspace.updateGroups(session, (current) => restoreTile(current, sourceGroup, tileId))
-          if (!isAuthFailure(moveError)) setError(getMessage(moveError))
-        }
+      persistence.moveTile({
+        move: { sourceGroupId, col, row, targetTilesetId, targetGroupId },
+        restore: (current) => restoreTile(current, sourceGroup, tileId),
+        onError: showError,
       })
     },
     duplicateToGroup: (tileId: number, sourceGroupId: string, targetGroupId: string) => {
