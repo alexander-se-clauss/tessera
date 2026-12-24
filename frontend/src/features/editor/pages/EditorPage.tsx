@@ -72,7 +72,13 @@ export function EditorPage() {
   const { data: projects = [], isFetching: isFetchingProjects } = projectQuery
   const { data: maps = [], isFetching: isFetchingMaps } = useListMapsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: tilesets = [] } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
-  const { data: mapGroups = [] as MapGroup[], currentData: loadedMapGroups } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
+  const {
+    data: mapGroups = [] as MapGroup[],
+    currentData: loadedMapGroups,
+    isError: hasMapGroupsError,
+    isFetching: isFetchingMapGroups,
+    refetch: refetchMapGroups,
+  } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
   const { draftMap, saveState, retrySaves, loadState, retryLoad, setDraftMap, flushDraft, finishSaves, resolveConflict, discardDraft, renameMap } = useMapAutosave(activeMapId)
   // Unlike `data`, this contains a change that was just stored while the list is reloaded.
@@ -209,6 +215,8 @@ export function EditorPage() {
           maps={maps}
           mapGroups={mapGroups as MapGroup[]}
           canCreateGroup={loadedMapGroups !== undefined}
+          mapGroupsFailed={hasMapGroupsError && !isFetchingMapGroups}
+          onRetryLoadMapGroups={() => void refetchMapGroups()}
           activeMap={draftMap}
           mapLoadState={loadState}
           onRetryLoadMap={() => void retryLoad()}

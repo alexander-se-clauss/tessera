@@ -1,4 +1,4 @@
-import { Box, IconButton, Tooltip, Typography } from '@mui/material'
+import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material'
 import { editorTokens as tok } from '../../../app/theme'
 import AddIcon from '@mui/icons-material/Add'
 import MapIcon from '@mui/icons-material/Map'
@@ -10,6 +10,7 @@ import CreateNewFolderIcon from '@mui/icons-material/CreateNewFolder'
 import { useState } from 'react'
 import { sortGroups, sortMaps } from '../model/mapGroups'
 import type { GameMap, MapGroup, Project } from '../model/types'
+import { dialogSecondaryButtonSx } from './dialogButtonStyles'
 import { GroupTypeIcon } from './GroupTypeIcon'
 
 type ProjectTreePanelProps = {
@@ -18,6 +19,9 @@ type ProjectTreePanelProps = {
   mapGroups: MapGroup[]
   /** False until the groups are loaded: only then is it known whether there is an overworld. */
   canCreateGroup: boolean
+  /** The last attempt to load the groups failed. */
+  groupsFailed: boolean
+  onRetryLoadGroups: () => void
   activeMapId: number | null
   activeGroupId: number | null
   onSelectMap: (mapId: number) => void
@@ -32,6 +36,8 @@ export function ProjectTreePanel({
   maps,
   mapGroups,
   canCreateGroup,
+  groupsFailed,
+  onRetryLoadGroups,
   activeMapId,
   activeGroupId,
   onSelectMap,
@@ -124,7 +130,16 @@ export function ProjectTreePanel({
       ) : null}
 
       <Box sx={{ flex: 1, px: 1.5, pb: 1.5, overflowY: 'auto', pt: project ? 0 : 1 }}>
-        {!project || (mapGroups.length === 0 && maps.length === 0) ? (
+        {project && groupsFailed ? (
+          <Box role="alert" sx={{ px: 1.25, py: 1 }}>
+            <Typography variant="body2" sx={{ color: 'error.main' }}>Could not load the groups</Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
+              Maps in a group are not shown. Check your connection and try again.
+            </Typography>
+            <Button size="small" onClick={onRetryLoadGroups} sx={dialogSecondaryButtonSx}>Try again</Button>
+          </Box>
+        ) : null}
+        {!project || (mapGroups.length === 0 && maps.length === 0 && !groupsFailed) ? (
           <Typography variant="body2" sx={{ px: 1.25, py: 1, color: '#667383' }}>
             No data
           </Typography>
@@ -164,7 +179,7 @@ export function ProjectTreePanel({
               )
             })}
 
-            {ungroupedMaps.length > 0 || totalMaps === 0 ? (
+            {ungroupedMaps.length > 0 || (totalMaps === 0 && !groupsFailed) ? (
               <Box>
                 <UngroupedHeader
                   count={ungroupedMaps.length}
