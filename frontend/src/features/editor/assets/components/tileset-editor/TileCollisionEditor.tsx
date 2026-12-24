@@ -1,5 +1,5 @@
 import { Box, Tab, Tabs, Typography } from '@mui/material'
-import { useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import type { ExtractedTile, TileType } from '../../../model/types'
 import type { GroupDraft, TileOverride } from '../types'
 import { EmptySurface } from './EmptySurface'
@@ -21,11 +21,12 @@ export function TileCollisionEditor({
   effectiveType,
   effectiveSolid,
   isPickingAnimationFrame,
-  onStartAnimationFramePick,
+  onToggleAnimationFramePick,
   onUpdateTileOverride,
   onUpdateGroupMeta,
   stateSpritePickerIdx,
-  onStartStateSpritePick,
+  onToggleStateSpritePick,
+  onCancelPick,
 }: {
   selectedTile: ExtractedTile | null
   selectedTileId: number | null
@@ -36,11 +37,12 @@ export function TileCollisionEditor({
   effectiveType: TileType
   effectiveSolid: boolean
   isPickingAnimationFrame: boolean
-  onStartAnimationFramePick: () => void
+  onToggleAnimationFramePick: () => void
   onUpdateTileOverride: (tileId: number, groupId: string, updates: Partial<TileOverride>) => void
   onUpdateGroupMeta: (groupId: string, key: string, value: unknown) => void
   stateSpritePickerIdx: number | null
-  onStartStateSpritePick: (stateIdx: number) => void
+  onToggleStateSpritePick: (stateIdx: number) => void
+  onCancelPick: () => void
 }) {
   const activeOverride = useMemo(
     () =>
@@ -60,6 +62,9 @@ export function TileCollisionEditor({
   const [pixelEditMode, setPixelEditMode] = useState<PixelEditMode>('delete')
   // The chosen tab stays when the tile changes, but only object groups have states.
   const visibleTab = activeEditorTab === 'states' && !isObjectsGroup ? 'pixels' : activeEditorTab
+
+  const cancelPick = useEffectEvent(onCancelPick)
+  useEffect(() => () => cancelPick(), [visibleTab])
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, width: '100%', minWidth: 0, overflowX: 'hidden' }}>
@@ -133,7 +138,7 @@ export function TileCollisionEditor({
               tileHeight={tileHeight}
               animation={animation}
               isPickingAnimationFrame={isPickingAnimationFrame}
-              onStartAnimationFramePick={onStartAnimationFramePick}
+              onToggleAnimationFramePick={onToggleAnimationFramePick}
               onUpdateTileOverride={onUpdateTileOverride}
             />
           ) : null}
@@ -149,7 +154,7 @@ export function TileCollisionEditor({
               tileHeight={tileHeight}
               onUpdateGroupMeta={onUpdateGroupMeta}
               stateSpritePickerIdx={stateSpritePickerIdx}
-              onStartStateSpritePick={onStartStateSpritePick}
+              onToggleStateSpritePick={onToggleStateSpritePick}
             />
           ) : null}
 

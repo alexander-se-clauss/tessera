@@ -296,6 +296,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     activeMenuEntry: () => menuEntries().findIndex(isTinted),
     clickMenu: async (entry: string) => { await click(required(menuEntries().find((element) => element.textContent === entry), `menu entry "${entry}"`)) },
     pressKey: (key: string) => dispatch(window, new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })),
+    pressEscape: () => dispatch(dialog(), new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })),
     pressOutside: () => dispatch(document.body, new Event('pointerdown', { bubbles: true })),
 
     // Tile inspector
@@ -345,7 +346,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     addState: () => click(addButton('States')),
     typeInState: (state: number, field: 'name' | 'x' | 'y', value: string) => type(stateField(state - 1, field), value),
     chooseStateCollision: (state: number, option: string) => choose(stateRows()[state - 1], option),
-    pickStateSprite: async (state: number) => { await click(required(stateRows()[state - 1].querySelector('[aria-label="Assign tile"], [aria-label="Replace tile"]'), 'sprite slot')) },
+    pickStateSprite: async (state: number) => { await click(required(stateRows()[state - 1].querySelector('[aria-label="Assign tile"], [aria-label="Replace tile"], [aria-label="Cancel choosing a tile"]'), 'sprite slot')) },
     addTransition: () => click(addButton('Transitions')),
     canAddTransition: () => !addButton('Transitions').disabled,
     deleteTransition: async (number: number) => { await click(required(control('From', number - 1).parentElement!.parentElement!.querySelector('button'), `delete button of transition ${number}`)) },

@@ -35,7 +35,7 @@ export function StatesTabContent({
   tileHeight,
   onUpdateGroupMeta,
   stateSpritePickerIdx,
-  onStartStateSpritePick,
+  onToggleStateSpritePick,
 }: {
   activeGroup: GroupDraft
   selectedTile: ExtractedTile | null
@@ -46,7 +46,7 @@ export function StatesTabContent({
   tileHeight: number
   onUpdateGroupMeta: (groupId: string, key: string, value: unknown) => void
   stateSpritePickerIdx: number | null
-  onStartStateSpritePick: (stateIdx: number) => void
+  onToggleStateSpritePick: (stateIdx: number) => void
 }) {
   const isStateful = Boolean(activeGroup.metadata.isStateful)
   const stateDefs = (activeGroup.metadata.stateDefs ?? []) as ObjectStateDraftDef[]
@@ -165,7 +165,7 @@ export function StatesTabContent({
                       offsetX={Number(state.sprite.x ?? 0)}
                       offsetY={Number(state.sprite.y ?? 0)}
                       isPicking={isPicking}
-                      onClick={() => onStartStateSpritePick(idx)}
+                      onClick={() => onToggleStateSpritePick(idx)}
                     />
                     <TextField
                       placeholder="State name"
@@ -290,7 +290,7 @@ function StateTileSlot({
   override?: TileOverride
 }) {
   return (
-    <Tooltip title={isPicking ? 'Click a tile on the canvas' : tile ? 'Replace tile' : 'Assign tile'}>
+    <Tooltip title={isPicking ? 'Cancel choosing a tile' : tile ? 'Replace tile' : 'Assign tile'}>
       <Box
         onClick={onClick}
         sx={{
@@ -300,14 +300,14 @@ function StateTileSlot({
           display: 'grid',
           placeItems: 'center',
           p: 0.55,
-          border: isPicking ? '1px solid rgba(55,138,221,0.72)' : tile ? '1px solid rgba(255,255,255,0.08)' : '1px dashed rgba(255,255,255,0.18)',
+          border: isPicking ? '1px solid rgba(93,158,255,0.72)' : tile ? '1px solid rgba(255,255,255,0.08)' : '1px dashed rgba(255,255,255,0.18)',
           borderRadius: 1,
-          bgcolor: isPicking ? 'rgba(55,138,221,0.10)' : tile ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.018)',
-          boxShadow: isPicking ? '0 0 0 2px rgba(55,138,221,0.08)' : 'none',
+          bgcolor: isPicking ? 'rgba(93,158,255,0.10)' : tile ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.018)',
+          boxShadow: isPicking ? '0 0 0 2px rgba(93,158,255,0.08)' : 'none',
           cursor: 'pointer',
           '&:hover': {
-            borderColor: isPicking ? 'rgba(55,138,221,0.86)' : 'rgba(93,158,255,0.50)',
-            bgcolor: isPicking ? 'rgba(55,138,221,0.14)' : 'rgba(255,255,255,0.055)',
+            borderColor: isPicking ? 'rgba(93,158,255,0.86)' : 'rgba(93,158,255,0.50)',
+            bgcolor: isPicking ? 'rgba(93,158,255,0.14)' : 'rgba(255,255,255,0.055)',
           },
         }}
       >
@@ -324,7 +324,7 @@ function StateTileSlot({
             sx={{ border: '1px solid rgba(255,255,255,0.12)', borderRadius: '4px', bgcolor: '#0d0d0d' }}
           />
         ) : (
-          <AddIcon sx={{ fontSize: 18, color: isPicking ? '#378ADD' : 'rgba(220,230,245,0.46)' }} />
+          <AddIcon sx={{ fontSize: 18, color: isPicking ? '#5d9eff' : 'rgba(220,230,245,0.46)' }} />
         )}
       </Box>
     </Tooltip>
