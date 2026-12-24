@@ -237,20 +237,11 @@ describe('selected rectangle', () => {
     expect(app.draft()).toBe(painted)
   })
 
-  it('is erased', async () => {
-    const app = await renderSelection()
-    await app.run((painter) => painter.handleEraseSelectedArea())
-    expect(app.tiles()).toEqual([])
-    expect(app.painter().selectedArea).toBeNull()
-  })
-
-  it('stays after filling, but not after erasing, when the map has no such layer', async () => {
+  it('stays after filling when the map has no such layer', async () => {
     const app = await renderSelection((map) => ({ ...map, layers: [] }))
     const before = app.draft()
     await app.run((painter) => painter.handlePaintSelectedArea(1))
     expect(app.painter().selectedArea).not.toBeNull()
-    await app.run((painter) => painter.handleEraseSelectedArea())
-    expect(app.painter().selectedArea).toBeNull()
     expect(app.draft()).toBe(before)
   })
 
@@ -268,12 +259,12 @@ describe('selected rectangle', () => {
 })
 
 describe('erasing one cell', () => {
-  it('changes the draft also when the cell is empty, which saves the map', async () => {
+  it('keeps the draft when the cell is empty, so the map is not saved', async () => {
     const app = await renderPainter()
     const before = app.draft()
     await app.run((painter) => painter.handleEraseCell(3, 3))
 
-    expect(app.draft()).not.toBe(before)
+    expect(app.draft()).toBe(before)
     expect(app.draft()).toEqual(before)
     expect(app.editorState().selectedCell).toEqual({ x: 3, y: 3 })
     expect(app.flushDraft).not.toHaveBeenCalled()

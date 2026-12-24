@@ -11,6 +11,7 @@ export function cellArea(x: number, y: number): SelectedArea {
 /** The content of a cell in the `collision` layer. It blocks the whole cell. */
 export const SOLID_CELL: Pick<TileCell, 'tilesetId' | 'tileIndex'> = { tilesetId: null, tileIndex: 0 }
 
+/** Returns the same map if nothing changes, so that it is not saved. */
 function editTilesInArea(
   map: GameMap,
   layerType: LayerType,
@@ -26,7 +27,7 @@ function editTilesInArea(
       tiles = editCell(tiles, x, y)
     }
   }
-  return updateLayerTiles(map, layerType, tiles)
+  return tiles === layer.tiles ? map : updateLayerTiles(map, layerType, tiles)
 }
 
 /** Sets every cell of the area to the tile. Does not clip the area to the map size. */
@@ -52,10 +53,11 @@ export function eraseTiles(map: GameMap, layerType: LayerType, area: SelectedAre
   return editTilesInArea(map, layerType, area, removeTileCell)
 }
 
-/** Removes all objects that overlap the area with at least one of their cells. */
+/** Removes all objects that overlap the area with at least one of their cells. Returns the same map if there are none. */
 export function eraseObjectsInArea(map: GameMap, objectTypes: ObjectType[], area: SelectedArea): GameMap {
   const { minX, minY, maxX, maxY } = normalizeSelectedArea(area)
-  const objects = (map.objects ?? []).filter((object) => {
+  const before = map.objects ?? []
+  const objects = before.filter((object) => {
     const objectType = objectTypes.find((candidate) => String(candidate.id) === String(object.objectTypeId))
     const spanX = objectType?.config.visual.spanX ?? objectType?.spanX ?? 1
     const spanY = objectType?.config.visual.spanY ?? objectType?.spanY ?? 1
@@ -66,7 +68,7 @@ export function eraseObjectsInArea(map: GameMap, objectTypes: ObjectType[], area
       object.y + spanY - 1 >= minY
     return !overlaps
   })
-  return { ...map, objects }
+  return objects.length === before.length ? map : { ...map, objects }
 }
 
 /** Removes the topmost object that covers the cell. Returns the same map if there is none. */

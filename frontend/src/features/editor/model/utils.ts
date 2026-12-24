@@ -11,8 +11,10 @@ export function upsertTileCell(tiles: TileCell[], nextCell: TileCell) {
   return [...filtered, nextCell]
 }
 
+/** Returns the same list if the cell is empty. */
 export function removeTileCell(tiles: TileCell[], x: number, y: number) {
-  return tiles.filter((tile) => !(tile.x === x && tile.y === y))
+  const remaining = tiles.filter((tile) => !(tile.x === x && tile.y === y))
+  return remaining.length === tiles.length ? tiles : remaining
 }
 
 export function updateLayerTiles(map: GameMap, layerType: LayerType, nextTiles: TileCell[]) {

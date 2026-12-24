@@ -139,8 +139,6 @@ export function EditorPage() {
             dispatch(setSelectedTileIndex(tileIndex))
             if (painter.drawMode === 'area' && painter.selectedArea && tileIndex !== null) {
               painter.handlePaintSelectedArea(tileIndex)
-            } else if (painter.drawMode === 'area' && painter.selectedArea && tileIndex === null) {
-              painter.handleEraseSelectedArea()
             }
           }}
           onSelectObjectType={(objectTypeId) => {
