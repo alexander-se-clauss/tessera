@@ -1,6 +1,5 @@
 import type { ProjectQuery } from './ProjectList'
 import { Button, Typography } from '@mui/material'
-import { useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import {
   useCreateMapGroupMutation,
@@ -19,14 +18,12 @@ import {
   selectActiveTab,
   setActiveGroupId,
   setActiveMapId,
-  setActiveProjectId,
   setActiveTilesetId,
   setSelectedCell,
   setSelectedEventId,
 } from '../model/editorSlice'
 import type { ConflictChoice } from '../hooks/useMapAutosave'
 import { STANDARD_MAP_COLUMNS, STANDARD_MAP_ROWS } from '../model/mapConstants'
-import { recordRecentProject } from '../model/recentProjectsSlice'
 import type { EditorTab, EntryPoint, GameMap, MapGroup, MapGroupType, PlayerConfig, Project, Tileset } from '../model/types'
 import { ImportSpriteDialog } from '../sprites/components/ImportSpriteDialog'
 import { AppDialog } from './AppDialog'
@@ -59,6 +56,8 @@ type EditorDialogsProps = {
   conflictMap: GameMap | null
   resolveConflict: (mapId: number, choice: ConflictChoice) => Promise<void>
   renameMap: (name: string) => Promise<void>
+  /** Stays in the open project while a map has a conflict. */
+  onOpenProject: (id: number, name: string) => Promise<void>
   onSelectTab: (tab: EditorTab) => void
   /** Called before the active map changes, so that the deleted map is not saved again. */
   onMapDeleted: () => void
@@ -82,12 +81,12 @@ export function EditorDialogs({
   conflictMap,
   resolveConflict,
   renameMap,
+  onOpenProject,
   onSelectTab,
   onMapDeleted,
   onPlayerConfigSaved,
 }: EditorDialogsProps) {
   const dispatch = useAppDispatch()
-  const navigate = useNavigate()
   const activeTab = useAppSelector(selectActiveTab)
   const [createProject, { isLoading: isCreatingProject }] = useCreateProjectMutation()
   const [updateEntryPoint] = useUpdateEntryPointMutation()
@@ -106,15 +105,9 @@ export function EditorDialogs({
   const editingTileset = dialogs.data.tileset?.editing ?? null
   const editingSprite = dialogs.data.sprite?.editing ?? null
 
-  const openProject = (id: number, name: string) => {
-    dispatch(setActiveProjectId(id))
-    dispatch(recordRecentProject({ id, name }))
-    navigate('/dashboard', { replace: true })
-  }
-
   const handleCreateProject = async (name: string, description: string) => {
     const project = await createProject({ name, description: description || undefined }).unwrap()
-    openProject(project.id, project.name)
+    await onOpenProject(project.id, project.name)
   }
 
   const handleSaveProjectProperties = async (entryPoint: EntryPoint | null) => {
@@ -294,7 +287,7 @@ export function EditorDialogs({
         projectQuery={projectQuery}
         activeProjectId={activeProjectId}
         onClose={() => dialogs.close('loadProject')}
-        onLoad={openProject}
+        onLoad={(id, name) => void onOpenProject(id, name)}
       />
 
       <ProjectPropertiesDialog

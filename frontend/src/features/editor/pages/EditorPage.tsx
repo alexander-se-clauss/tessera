@@ -211,6 +211,7 @@ export function EditorPage() {
         conflictMap={session.conflictMap}
         resolveConflict={session.resolveConflict}
         renameMap={session.renameMap}
+        onOpenProject={session.openProject}
         onSelectTab={painter.handleSelectTab}
         onMapDeleted={session.discardOpenMap}
         onPlayerConfigSaved={(config) => {

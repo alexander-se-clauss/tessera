@@ -157,12 +157,23 @@ export function useMapAutosave(activeMapId: number | null) {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const hasConflict = () => saveQueue.failedWith(isConflict).length > 0
+
+  /**
+   * Saves all changes, but waits only a few seconds. Returns whether the user has to resolve a conflict.
+   * Keeps what could not be saved, so the editor must stay open.
+   */
+  const saveAndFindConflict = async (): Promise<boolean> => {
+    persistDraft()
+    await saveQueue.finish(LEAVE_TIMEOUT_MS, () => true)
+    return hasConflict()
+  }
+
   /**
    * Saves all changes, but waits only a few seconds. Then drops what could not be saved.
    * Returns false and keeps everything if the user has to resolve a conflict first.
    */
   const finishSaves = async (): Promise<boolean> => {
-    const hasConflict = () => saveQueue.failedWith(isConflict).length > 0
     persistDraft()
     await saveQueue.finish(LEAVE_TIMEOUT_MS, hasConflict)
     if (hasConflict()) return false
@@ -234,5 +245,5 @@ export function useMapAutosave(activeMapId: number | null) {
     ? { status: 'failed', mapNames: queueState.failed.map((map) => map.name) }
     : { status: isEdited || queueState.isSaving ? 'saving' : 'saved' }
 
-  return { draftMap, saveState, retrySaves: () => saveQueue.retry(), loadState, retryLoad: refetch, setDraftMap, flushDraft, finishSaves, resolveConflict, discardDraft, renameMap }
+  return { draftMap, saveState, retrySaves: () => saveQueue.retry(), loadState, retryLoad: refetch, setDraftMap, flushDraft, finishSaves, saveAndFindConflict, resolveConflict, discardDraft, renameMap }
 }
