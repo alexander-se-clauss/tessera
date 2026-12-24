@@ -1,6 +1,6 @@
 import { Box } from '@mui/material'
 import { GameOverlay } from '../preview/components/GameOverlay'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import { editorTokens } from '../../../app/theme'
@@ -72,9 +72,15 @@ export function EditorPage() {
   const { data: projects = [], isFetching: isFetchingProjects } = projectQuery
   const { data: maps = [], isFetching: isFetchingMaps } = useListMapsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: tilesets = [], isFetching: isFetchingTilesets } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
-  const { data: mapGroups = [] as MapGroup[], currentData: loadedMapGroups } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
+  const {
+    data: mapGroups = [] as MapGroup[],
+    currentData: loadedMapGroups,
+    isError: hasMapGroupsError,
+    isFetching: isFetchingMapGroups,
+    refetch: refetchMapGroups,
+  } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
-  const { draftMap, saveState, retrySaves, loadState, retryLoad, setDraftMap, flushDraft, finishSaves, discardDraft, renameMap } = useMapAutosave(activeMapId)
+  const { draftMap, saveState, retrySaves, loadState, retryLoad, setDraftMap, flushDraft, finishSaves, resolveConflict, discardDraft, renameMap } = useMapAutosave(activeMapId)
   // Unlike `data`, this contains a change that was just stored while the list is reloaded.
   const { currentData: serverEvents = NO_EVENTS } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
   const { events, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, discardEventsOfMap, retryEventSaves } = useEventSaves(serverEvents, selectedEventId)
@@ -82,7 +88,8 @@ export function EditorPage() {
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null
   const effectivePlayerConfig = savedPlayerConfig ?? activeProject?.playerConfig ?? null
   const activeGroup = mapGroups.find((g) => g.id === activeGroupId) ?? null
-  const environmentTilesets = tilesets.filter((t) => t.assetType === 'environment')
+  // Every cell of the map gets this list, so it must stay the same while painting.
+  const environmentTilesets = useMemo(() => tilesets.filter((t) => t.assetType === 'environment'), [tilesets])
   const sprites = tilesets.filter((t) => t.assetType === 'character')
   const activeTileset = environmentTilesets.find((t) => t.id === activeTilesetId) ?? null
   const selectedEvent = events.find((e) => e.id === selectedEventId) ?? null
@@ -136,14 +143,23 @@ export function EditorPage() {
     onTilesetMissing: () => dialogs.open('assetChooser', { assetType: 'environment' }),
   })
 
-  const handleCloseProject = () => {
+  /** Without the editor, a conflict could not be resolved anymore and the changes would be lost. */
+  const canLeaveEditor = async () => {
+    const isFinished = await finishSaves()
+    if (!isFinished) dialogs.open('mapConflict')
+    return isFinished
+  }
+
+  const handleCloseProject = async () => {
+    if (!(await canLeaveEditor())) return
     dispatch(clearProjectSelection())
     navigate('/projects')
   }
 
   const handleLogout = async () => {
     // Saving needs the token.
-    await Promise.all([finishSaves(), finishEventSaves()])
+    if (!(await canLeaveEditor())) return
+    await finishEventSaves()
     logout()
   }
 
@@ -179,11 +195,12 @@ export function EditorPage() {
             retrySaves()
             retryEventSaves()
           }}
+          onResolveConflict={() => dialogs.open('mapConflict')}
           onLogout={() => void handleLogout()}
           onOpenCreateProject={() => dialogs.open('createProject')}
           onOpenLoadProject={() => dialogs.open('loadProject')}
           onOpenProjectProperties={() => dialogs.open('projectProperties')}
-          onCloseProject={handleCloseProject}
+          onCloseProject={() => void handleCloseProject()}
           onOpenCreateMap={() => dialogs.open('createMap', { groupId: null })}
           onOpenMapProperties={() => { if (draftMap) dialogs.open('mapProperties') }}
           onDeleteMap={() => { if (draftMap) dialogs.open('deleteMap') }}
@@ -199,6 +216,8 @@ export function EditorPage() {
           maps={maps}
           mapGroups={mapGroups as MapGroup[]}
           canCreateGroup={loadedMapGroups !== undefined}
+          mapGroupsFailed={hasMapGroupsError && !isFetchingMapGroups}
+          onRetryLoadMapGroups={() => void refetchMapGroups()}
           activeMap={draftMap}
           mapLoadState={loadState}
           onRetryLoadMap={() => void retryLoad()}
@@ -300,6 +319,8 @@ export function EditorPage() {
         sprites={sprites}
         activeTilesetId={activeTilesetId}
         playerConfig={effectivePlayerConfig}
+        conflictMap={saveState.status === 'conflict' ? saveState.map : null}
+        resolveConflict={resolveConflict}
         renameMap={renameMap}
         onSelectTab={painter.handleSelectTab}
         onMapDeleted={() => {

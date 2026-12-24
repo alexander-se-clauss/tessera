@@ -33,6 +33,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -94,11 +95,23 @@ class ApiErrorTest {
                 .header("Content-Type", "application/json")
                 .method(method, BodyPublishers.ofString("""
                         {"name":"Town","width":5,"height":5,"tileWidth":16,"tileHeight":16,
-                         "layers":[],"objects":[{"x":1,"y":2}]}
+                         "layers":[],"objects":[{"x":1,"y":2}],"version":0}
                         """)));
 
         assertError(response, 400, "Object type id is required.");
         verifyNoInteractions(mapService);
+    }
+
+    @Test
+    void returnsConflictForSimultaneousChanges() throws Exception {
+        when(mapGroupService.createMapGroup(anyLong(), anyString(), any()))
+                .thenThrow(new OptimisticLockingFailureException("Row was updated or deleted by another transaction"));
+
+        var response = send(authorized("/api/projects/1/map-groups")
+                .header("Content-Type", "application/json")
+                .POST(BodyPublishers.ofString("{\"name\":\"World\",\"type\":\"overworld\",\"isOverworld\":true,\"minCols\":1,\"minRows\":1}")));
+
+        assertError(response, 409, "The data was changed elsewhere in the meantime.");
     }
 
     @Test

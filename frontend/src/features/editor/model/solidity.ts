@@ -1,19 +1,4 @@
-import { objectIsSolid, resolveObjectTypeSolidity } from './objectSolidity'
-import type { MapObject, ObjectType, TileHitbox, Tileset } from './types'
-import type { getCellDisplay } from './utils'
-
-/** The object that blocks the cell in the preview. The last one wins, like in `ObjectCollisionMap`. */
-export const findSolidObjectAtCell = (objects: MapObject[], objectTypes: ObjectType[], tilesets: Tileset[], x: number, y: number) => (
-  [...objects].reverse().find((object) => {
-    if (object.properties.visible === false) return false
-    const objectType = objectTypes.find((candidate) => String(candidate.id) === String(object.objectTypeId))
-    if (!objectType) return false
-    const spanX = objectType.config.visual.spanX ?? objectType.spanX ?? 1
-    const spanY = objectType.config.visual.spanY ?? objectType.spanY ?? 1
-    if (x < object.x || x >= object.x + spanX || y < object.y || y >= object.y + spanY) return false
-    return objectIsSolid(object, resolveObjectTypeSolidity([objectType], tilesets)[0])
-  }) ?? null
-)
+import type { TileCell, TileHitbox, Tileset } from './types'
 
 type SolidTileResult = { tile: { metadata?: { hitbox?: TileHitbox } } | null; tileset: Tileset | null }
 
@@ -73,8 +58,10 @@ function hitboxFromMask(mask: boolean[] | undefined, tileWidth: number, tileHeig
   }
 }
 
-export function cellSolidity(display: ReturnType<typeof getCellDisplay>, solidObject: MapObject | null, tilesets: Tileset[]): SolidTileResult | null {
-  if (solidObject || display.collision) return { tile: null, tileset: null }
+type CellTiles = Record<'background' | 'foreground' | 'collision', TileCell | null>
+
+export function cellSolidity(display: CellTiles, hasSolidObject: boolean, tilesets: Tileset[]): SolidTileResult | null {
+  if (hasSolidObject || display.collision) return { tile: null, tileset: null }
   for (const cell of [display.background, display.foreground]) {
     if (!cell?.tilesetId) continue
     const solidTile = solidTileResult(tilesets, cell.tilesetId, cell.tileIndex)

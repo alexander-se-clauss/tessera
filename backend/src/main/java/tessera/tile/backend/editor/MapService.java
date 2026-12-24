@@ -21,8 +21,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class MapService {
@@ -83,6 +85,9 @@ public class MapService {
     @Transactional
     public MapResponse updateMap(Long mapId, String username, MapUpdateRequest request) {
         GameMapEntity map = editorAccessService.requireOwnedMap(mapId, username);
+        if (request.version() != map.getVersion()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The map was changed elsewhere in the meantime.");
+        }
         if (map.getWidth() != request.width() || map.getHeight() != request.height()) {
             var entry = map.getProject().getEntryPoint();
             if (entry != null && mapId.equals(entry.mapId())) {
@@ -110,7 +115,8 @@ public class MapService {
         } else {
             map.setSpawnPoint(null);
         }
-        return EditorMapper.toMapResponse(gameMapRepository.save(map));
+        // Only the flush raises the version, which the next update needs.
+        return EditorMapper.toMapResponse(gameMapRepository.saveAndFlush(map));
     }
 
     @Transactional

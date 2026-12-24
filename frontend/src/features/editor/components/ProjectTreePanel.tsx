@@ -1,4 +1,4 @@
-import { Box, IconButton, Tooltip, Typography } from '@mui/material'
+import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material'
 import { editorTokens as tok } from '../../../app/theme'
 import AddIcon from '@mui/icons-material/Add'
 import MapIcon from '@mui/icons-material/Map'
@@ -10,7 +10,22 @@ import CreateNewFolderIcon from '@mui/icons-material/CreateNewFolder'
 import { useState } from 'react'
 import { sortGroups, sortMaps } from '../model/mapGroups'
 import type { GameMap, MapGroup, Project } from '../model/types'
+import { dialogSecondaryButtonSx } from './dialogButtonStyles'
 import { GroupTypeIcon } from './GroupTypeIcon'
+
+/** "Sidebar Rows" in design_system.md */
+const treeRowSx = (active: boolean) => ({
+  display: 'flex',
+  alignItems: 'center',
+  px: 1,
+  py: 0.75,
+  mt: 0.5,
+  borderRadius: '6px',
+  cursor: 'pointer',
+  background: active ? 'linear-gradient(90deg, rgba(93,158,255,0.20), rgba(93,158,255,0.08))' : 'rgba(255,255,255,0.025)',
+  border: `1px solid ${active ? 'rgba(93,158,255,0.28)' : 'rgba(255,255,255,0.035)'}`,
+  ...(active ? {} : { '&:hover': { background: 'rgba(255,255,255,0.045)' } }),
+})
 
 type ProjectTreePanelProps = {
   project: Project | null
@@ -18,6 +33,9 @@ type ProjectTreePanelProps = {
   mapGroups: MapGroup[]
   /** False until the groups are loaded: only then is it known whether there is an overworld. */
   canCreateGroup: boolean
+  /** The last attempt to load the groups failed. */
+  groupsFailed: boolean
+  onRetryLoadGroups: () => void
   activeMapId: number | null
   activeGroupId: number | null
   onSelectMap: (mapId: number) => void
@@ -32,6 +50,8 @@ export function ProjectTreePanel({
   maps,
   mapGroups,
   canCreateGroup,
+  groupsFailed,
+  onRetryLoadGroups,
   activeMapId,
   activeGroupId,
   onSelectMap,
@@ -124,7 +144,16 @@ export function ProjectTreePanel({
       ) : null}
 
       <Box sx={{ flex: 1, px: 1.5, pb: 1.5, overflowY: 'auto', pt: project ? 0 : 1 }}>
-        {!project || (mapGroups.length === 0 && maps.length === 0) ? (
+        {project && groupsFailed ? (
+          <Box role="alert" sx={{ px: 1.25, py: 1 }}>
+            <Typography variant="body2" sx={{ color: 'error.main' }}>Could not load the groups</Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
+              Maps in a group are not shown. Check your connection and try again.
+            </Typography>
+            <Button size="small" onClick={onRetryLoadGroups} sx={dialogSecondaryButtonSx}>Try again</Button>
+          </Box>
+        ) : null}
+        {!project || (mapGroups.length === 0 && maps.length === 0 && !groupsFailed) ? (
           <Typography variant="body2" sx={{ px: 1.25, py: 1, color: '#667383' }}>
             No data
           </Typography>
@@ -164,7 +193,7 @@ export function ProjectTreePanel({
               )
             })}
 
-            {ungroupedMaps.length > 0 || totalMaps === 0 ? (
+            {ungroupedMaps.length > 0 || (totalMaps === 0 && !groupsFailed) ? (
               <Box>
                 <UngroupedHeader
                   count={ungroupedMaps.length}
@@ -209,19 +238,7 @@ function GroupHeader({
 }) {
   return (
     <Box
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 0.5,
-        px: 1,
-        py: 0.75,
-        mx: 0,
-        mt: 0.5,
-        borderRadius: '6px',
-        cursor: 'pointer',
-        bgcolor: active ? 'action.selected' : 'transparent',
-        '&:hover': { bgcolor: active ? 'action.selected' : 'action.hover' },
-      }}
+      sx={{ ...treeRowSx(active), gap: 0.5 }}
     >
       <Box
         onClick={onToggleExpand}
@@ -280,17 +297,7 @@ function UngroupedHeader({
   return (
     <Box
       onClick={onToggle}
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 0.5,
-        px: 1,
-        py: 0.75,
-        mt: 0.5,
-        borderRadius: '6px',
-        cursor: 'pointer',
-        '&:hover': { bgcolor: 'action.hover' },
-      }}
+      sx={{ ...treeRowSx(false), gap: 0.5 }}
     >
       {expanded ? (
         <KeyboardArrowDownIcon sx={{ fontSize: 14, color: '#667383', flexShrink: 0 }} />
@@ -321,20 +328,10 @@ function MapTreeItem({
     <Box
       onClick={onClick}
       sx={{
-        display: 'flex',
-        alignItems: 'center',
+        ...treeRowSx(selected),
         gap: 0.75,
-        px: 1,
         pl: indent,
-        py: 0.75,
-        borderRadius: '6px',
-        cursor: 'pointer',
         color: selected ? 'text.primary' : 'text.secondary',
-        bgcolor: selected ? 'action.selected' : 'transparent',
-        '&:hover': {
-          bgcolor: selected ? 'action.selected' : 'action.hover',
-          color: 'text.primary',
-        },
       }}
     >
       <MapIcon sx={{ fontSize: 12, opacity: 0.6, flexShrink: 0 }} />

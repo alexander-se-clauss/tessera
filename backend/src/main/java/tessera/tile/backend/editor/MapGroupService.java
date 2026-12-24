@@ -13,6 +13,8 @@ import tessera.tile.backend.editor.model.MapGroupEntity;
 import tessera.tile.backend.editor.model.MapGroupType;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import java.util.List;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,8 +50,7 @@ public class MapGroupService {
         ProjectEntity project = editorAccessService.requireOwnedProject(projectId, username);
         MapGroupType type = MapGroupType.fromValue(request.type());
         if (request.isOverworld() && mapGroupRepository.existsByProjectIdAndIsOverworldTrue(projectId)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "This project already has a group marked as overworld.");
+            throw overworldConflict();
         }
         MapGroupEntity group = new MapGroupEntity();
         group.setProject(project);
@@ -58,7 +59,7 @@ public class MapGroupService {
         group.setOverworld(request.isOverworld());
         group.setMinCols(request.minCols() != null ? request.minCols() : 4);
         group.setMinRows(request.minRows() != null ? request.minRows() : 4);
-        MapGroupEntity saved = mapGroupRepository.save(group);
+        MapGroupEntity saved = saveGroup(group);
         return EditorMapper.toMapGroupResponse(saved);
     }
 
@@ -74,15 +75,14 @@ public class MapGroupService {
         MapGroupType type = MapGroupType.fromValue(request.type());
         if (request.isOverworld() && !group.isOverworld()
                 && mapGroupRepository.existsByProjectIdAndIsOverworldTrue(projectId)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "This project already has a group marked as overworld.");
+            throw overworldConflict();
         }
         group.setName(normalizeName(request.name()));
         group.setType(type.getValue());
         if (request.minCols() != null) group.setMinCols(request.minCols());
         if (request.minRows() != null) group.setMinRows(request.minRows());
         group.setOverworld(request.isOverworld());
-        MapGroupEntity saved = mapGroupRepository.save(group);
+        MapGroupEntity saved = saveGroup(group);
         return EditorMapper.toMapGroupResponse(saved);
     }
 
@@ -111,9 +111,7 @@ public class MapGroupService {
                 boolean occupied = gameMapRepository.existsByMapGroupIdAndGridColAndGridRowAndIdNot(
                         request.mapGroupId(), request.gridCol(), request.gridRow(), mapId);
                 if (occupied) {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT,
-                            "Another map already occupies position (%d, %d) in this group."
-                                    .formatted(request.gridCol(), request.gridRow()));
+                    throw cellConflict(request);
                 }
                 map.setGridCol(request.gridCol());
                 map.setGridRow(request.gridRow());
@@ -126,7 +124,11 @@ public class MapGroupService {
             map.setGridCol(null);
             map.setGridRow(null);
         }
-        return EditorMapper.toMapResponse(gameMapRepository.save(map));
+        try {
+            return EditorMapper.toMapResponse(gameMapRepository.saveAndFlush(map));
+        } catch (DataIntegrityViolationException exception) {
+            throw violates(exception, "game_map_one_per_cell") ? cellConflict(request) : exception;
+        }
     }
 
     @Transactional(readOnly = true)
@@ -140,6 +142,31 @@ public class MapGroupService {
                 firstAt(cells, col + 1, row),
                 firstAt(cells, col - 1, row)
         );
+    }
+
+    // The checks above cannot see simultaneous requests. The unique indexes of the database stop those when the change
+    // is flushed.
+
+    private MapGroupEntity saveGroup(MapGroupEntity group) {
+        try {
+            return mapGroupRepository.saveAndFlush(group);
+        } catch (DataIntegrityViolationException exception) {
+            throw violates(exception, "map_groups_one_overworld") ? overworldConflict() : exception;
+        }
+    }
+
+    private static boolean violates(DataIntegrityViolationException exception, String index) {
+        return exception.getCause() instanceof ConstraintViolationException cause && index.equals(cause.getConstraintName());
+    }
+
+    private static ResponseStatusException overworldConflict() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "This project already has a group marked as overworld.");
+    }
+
+    private static ResponseStatusException cellConflict(AssignMapToGroupRequest request) {
+        return new ResponseStatusException(HttpStatus.CONFLICT,
+                "Another map already occupies position (%d, %d) in this group."
+                        .formatted(request.gridCol(), request.gridRow()));
     }
 
     private static GroupNeighborCell firstAt(List<GroupNeighborCell> cells, int col, int row) {

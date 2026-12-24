@@ -17,14 +17,12 @@ public interface GameMapRepository extends JpaRepository<GameMapEntity, Long> {
 
     /**
      * Finds the maps in the given rows of a column and in the given columns of a row, without loading their layers.
-     * Several maps can share a cell. The most recently changed map comes first.
      */
     @Query("""
             SELECT new tessera.tile.backend.editor.EditorDtos$GroupNeighborCell(m.id, m.name, m.gridCol, m.gridRow)
             FROM GameMapEntity m
             WHERE m.mapGroupId = :groupId
               AND ((m.gridCol = :col AND m.gridRow IN :rows) OR (m.gridRow = :row AND m.gridCol IN :cols))
-            ORDER BY m.updatedAt DESC
             """)
     List<GroupNeighborCell> findNeighborCells(Long groupId, int col, int row, Collection<Integer> cols, Collection<Integer> rows);
 }

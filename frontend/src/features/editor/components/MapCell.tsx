@@ -1,39 +1,58 @@
 import { Box } from '@mui/material'
 import { memo } from 'react'
-import type { DrawMode, EditorTab, EntryPoint, GameMap, MapEvent, MapObject, ObjectType, SelectedCell, SpawnPoint, Tileset } from '../model/types'
-import { findEventAt, findObjectAtCell, getCellDisplay, type normalizeSelectedArea } from '../model/utils'
+import type { DrawMode, EditorTab, MapObject, ObjectType, TileCell, Tileset } from '../model/types'
 import { MAP_CELL_DISPLAY_SIZE as MAP_CELL_SIZE } from '../model/mapConstants'
-import { cellSolidity, findSolidObjectAtCell } from '../model/solidity'
+import { cellSolidity } from '../model/solidity'
 import { tileRenderSource } from '../model/tileRenderSource'
 import { TileImage } from './TileImage'
 
-export type MapCellInputs = {
+/** What all cells have in common. These values must stay the same objects while painting. */
+export type MapCellSettings = {
   tilesets: Tileset[]
   activeTab: EditorTab
   drawMode: DrawMode
   showGrid: boolean
-  selectedCell: SelectedCell | null
-  selectedObjectId: string | null
-  events: MapEvent[]
   objectTypes: ObjectType[]
-  spawnPoint: SpawnPoint | null
-  temporaryEntryPoint: EntryPoint | null
-  onCellMouseDown: (x: number, y: number) => void
-  onCellHover: (x: number, y: number) => void
-  onCellMouseUp: (x: number, y: number) => void
 }
 
-type MapCellProps = MapCellInputs & {
-  activeMap: GameMap
+type CellTiles = Record<'background' | 'object' | 'foreground' | 'collision', TileCell | null>
+
+type MapCellProps = MapCellSettings & CellTiles & {
   x: number
   y: number
-  normalizedArea: ReturnType<typeof normalizeSelectedArea> | null
+  /** The objects that start in this cell. */
+  objects: MapObject[]
+  /** An object covers this cell, but may start in another one. */
+  isCovered: boolean
+  hasSolidObject: boolean
+  hasEvent: boolean
+  isSelected: boolean
+  isAreaSelected: boolean
+  isSpawn: boolean
+  isTempEntry: boolean
   isHovered: boolean
-  /** The hovered object, if it starts in this cell. */
+  /** The selected and the hovered object, if they start in this cell. */
+  selectedObjectId: string | null
   hoveredObjectId: string | null
   wiredObjectIds: ReadonlySet<string>
   backgroundOpacity: number
   objectOpacity: number
+}
+
+const isSameTile = (left: TileCell | null, right: TileCell | null) => (
+  left === right || (left !== null && right !== null && left.tilesetId === right.tilesetId && left.tileIndex === right.tileIndex)
+)
+
+/** Compares tiles and objects by value, because loading the map again after a save creates new ones. */
+function hasSameProps(previous: MapCellProps, next: MapCellProps) {
+  const { background, object, foreground, collision, objects, ...others } = next
+  return isSameTile(previous.background, background)
+    && isSameTile(previous.object, object)
+    && isSameTile(previous.foreground, foreground)
+    && isSameTile(previous.collision, collision)
+    && previous.objects.length === objects.length
+    && previous.objects.every((candidate, index) => candidate === objects[index])
+    && (Object.keys(others) as (keyof typeof others)[]).every((key) => previous[key] === others[key])
 }
 
 const categoryColor = (category: string) => {
@@ -55,48 +74,23 @@ function objectTileIndex(object: MapObject, objectType: ObjectType): number {
 
 /** Renders only when its props change, because a map has thousands of cells. */
 export const MapCell = memo(function MapCell({
-  x, y, activeMap, tilesets, activeTab, drawMode, showGrid, selectedCell, normalizedArea,
-  selectedObjectId, events, objectTypes, spawnPoint, temporaryEntryPoint,
-  onCellMouseDown, onCellHover, onCellMouseUp,
-  isHovered, hoveredObjectId, wiredObjectIds, backgroundOpacity, objectOpacity,
+  x, y, background, object: objectTile, foreground, collision, objects, isCovered, hasSolidObject, hasEvent,
+  tilesets, activeTab, drawMode, showGrid, objectTypes,
+  isSelected, isAreaSelected, isSpawn, isTempEntry, isHovered,
+  selectedObjectId, hoveredObjectId, wiredObjectIds, backgroundOpacity, objectOpacity,
 }: MapCellProps) {
-  const display = getCellDisplay(activeMap, x, y, events)
-  const topTile = display.background
-  const eventAtCell = findEventAt(events, x, y)
-  const tileSource = topTile ? tileRenderSource(tilesets, topTile.tilesetId, topTile.tileIndex) : null
-  const objectLayerTile = display.object
-  const objectLayerSource = objectLayerTile ? tileRenderSource(tilesets, objectLayerTile.tilesetId, objectLayerTile.tileIndex) : null
-  const showCollisionOverlay = activeTab === 'collision'
-  const solidObject = showCollisionOverlay ? findSolidObjectAtCell(activeMap.objects ?? [], objectTypes, tilesets, x, y) : null
-  const solidResult = showCollisionOverlay ? cellSolidity(display, solidObject, tilesets) : null
-  const isSelected = selectedCell?.x === x && selectedCell?.y === y
-  const isAreaSelected = normalizedArea
-    ? x >= normalizedArea.minX && x <= normalizedArea.maxX && y >= normalizedArea.minY && y <= normalizedArea.maxY
-    : false
-  const isSpawn = spawnPoint?.x === x && spawnPoint?.y === y
-  const isTempEntry = temporaryEntryPoint?.x === x && temporaryEntryPoint?.y === y
-  const objectsAtCell = (activeMap.objects ?? []).filter((object) => object.x === x && object.y === y)
-  const objectAtCell = findObjectAtCell(activeMap.objects ?? [], objectTypes, x, y)
+  const tileSource = background ? tileRenderSource(tilesets, background.tilesetId, background.tileIndex) : null
+  const objectLayerSource = objectTile ? tileRenderSource(tilesets, objectTile.tilesetId, objectTile.tileIndex) : null
+  const solidResult = activeTab === 'collision' ? cellSolidity({ background, foreground, collision }, hasSolidObject, tilesets) : null
   const showCellHover =
     isHovered &&
     (activeTab === 'background' ||
       activeTab === 'collision' ||
-      (activeTab === 'objects' && Boolean(objectAtCell)) ||
-      (activeTab === 'events' && Boolean(eventAtCell)))
+      (activeTab === 'objects' && isCovered) ||
+      (activeTab === 'events' && hasEvent))
 
   return (
     <Box
-      onMouseDown={(event) => {
-        // On macOS, Ctrl+click opens the context menu.
-        if (event.button !== 0 || event.ctrlKey) return
-        onCellMouseDown(x, y)
-      }}
-      onMouseEnter={() => onCellHover(x, y)}
-      onMouseUp={(event) => {
-        if (event.button !== 0) return
-        onCellMouseUp(x, y)
-      }}
-      onDragStart={(event) => event.preventDefault()}
       data-cx={x}
       data-cy={y}
       sx={{
@@ -127,7 +121,7 @@ export const MapCell = memo(function MapCell({
       {objectLayerSource ? (
         <TileImage source={objectLayerSource} alt={`obj-${x}-${y}`} opacity={objectOpacity} absolute />
       ) : null}
-      {objectsAtCell.map((object) => {
+      {objects.map((object) => {
         const objectType = objectTypes.find((candidate) => String(candidate.id) === String(object.objectTypeId))
         if (!objectType) return null
         const tileIndex = objectTileIndex(object, objectType)
@@ -174,7 +168,7 @@ export const MapCell = memo(function MapCell({
           }}
         />
       ) : null}
-        {activeTab === 'events' && eventAtCell ? (
+        {activeTab === 'events' && hasEvent ? (
         <Box
           sx={{
             position: 'absolute',
@@ -233,4 +227,4 @@ export const MapCell = memo(function MapCell({
       ) : null}
     </Box>
   )
-})
+}, hasSameProps)

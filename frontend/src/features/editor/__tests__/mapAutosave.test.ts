@@ -32,6 +32,7 @@ describe('autosave', () => {
       )),
       objects: before.objects,
       spawnPoint: null,
+      version: 0,
     }])
   })
 

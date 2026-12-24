@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useCreateEventMutation, useDeleteEventMutation, useUpdateEventMutation } from '../api/editorApi'
-import { createSaveQueue, isTemporaryError, type SaveQueueState } from '../model/saveQueue'
+import { createSaveQueue, errorStatus, isTemporaryError, type SaveQueueState } from '../model/saveQueue'
 import type { EventRequest, MapEvent } from '../model/types'
 
 const SAVE_DELAY_MS = 500
@@ -12,8 +12,6 @@ type EventChange =
   | { type: 'delete'; mapId: number; event: MapEvent }
 
 export type EventSaveState = { isSaving: boolean; failedEventNames: string[] }
-
-const errorStatus = (error: unknown) => (error as { status?: unknown } | null)?.status
 
 /**
  * Creates, changes and deletes events, and keeps changes that could not be saved.

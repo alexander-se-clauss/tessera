@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { appTheme } from '../../../app/theme'
 import { makeGroup, makeMap, OVERWORLD_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
 import { renderEditor } from './harness/renderEditor'
 
@@ -72,20 +71,55 @@ describe('project tree', () => {
     expect(editor.tree().slice(-2)).toEqual(['Forest', 'Village'])
   })
 
-  it('gives the open map or group the selected background of the theme', async () => {
+  it('TESS-246: styles the rows like the design system', async () => {
     const { editor } = await renderEditor()
     const styleOf = (name: string) => {
       const css = [...document.querySelectorAll('style')].map((style) => style.textContent).join('')
       return css.split(`.${editor.treeRow(name).className.split(' ').at(-1)}{`)[1].split('}')[0]
     }
-    const selected = `background-color:${appTheme.palette.action.selected};`
-    expect(styleOf('Village')).toContain(selected)
-    expect(styleOf('Forest')).toContain('background-color:transparent;')
-    expect(styleOf('Overworld')).toContain('background-color:transparent;')
+    const active = ['background:linear-gradient(90deg, rgba(93,158,255,0.20), rgba(93,158,255,0.08));', 'border:1px solid rgba(93,158,255,0.28);']
+    const inactive = ['background:rgba(255,255,255,0.025);', 'border:1px solid rgba(255,255,255,0.035);']
+    const expectStyle = (name: string, parts: string[]) => { for (const part of parts) expect(styleOf(name)).toContain(part) }
+    expectStyle('Village', active)
+    expectStyle('Forest', inactive)
+    expectStyle('Overworld', inactive)
+    expectStyle('Ungrouped', inactive)
 
     await editor.clickTree('Overworld')
-    expect(styleOf('Overworld')).toContain(selected)
-    expect(styleOf('Village')).toContain('background-color:transparent;')
+    expectStyle('Overworld', active)
+    expectStyle('Village', inactive)
+  })
+})
+
+describe('TESS-245: a group list that could not be loaded', () => {
+  const MESSAGE = 'Could not load the groups'
+
+  it('is reported and can be loaded again', async () => {
+    const { api, editor } = await renderEditor({
+      data: (data) => { data.maps[0].mapGroupId = OVERWORLD_ID },
+      api: (api) => api.when('GET /api/projects/1/map-groups', { status: 500 }),
+    })
+    expect(editor.hasText(MESSAGE)).toBe(true)
+    expect(editor.hasText('Forest')).toBe(true)
+    expect(editor.isButtonDisabled('Add group')).toBe(true)
+
+    api.when('GET /api/projects/1/map-groups', {})
+    await editor.clickButton('Try again')
+    await editor.wait(100)
+    expect(editor.hasText(MESSAGE)).toBe(false)
+    expect(editor.tree()).toEqual(['Overworld 1', 'Village', 'Ungrouped 1', 'Forest'])
+    expect(editor.isButtonDisabled('Add group')).toBe(false)
+  })
+
+  it('is reported again when the retry fails, also without any maps', async () => {
+    const { editor } = await renderEditor({
+      data: (data) => { data.maps = [] },
+      api: (api) => api.when('GET /api/projects/1/map-groups', { status: 500 }),
+    })
+    expect(editor.hasText('No data')).toBe(false)
+    await editor.clickButton('Try again')
+    await editor.wait(100)
+    expect(editor.hasText(MESSAGE)).toBe(true)
   })
 })
 

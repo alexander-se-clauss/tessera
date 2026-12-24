@@ -97,7 +97,7 @@ user_account
 Solid lines are parents whose deletion also deletes the children in the database. Dotted arrows are other references.
 
 - **`game_map`**: Contains its tile layers and placed objects as JSON.
-- **`map_groups`**: Arranges maps on a grid (`grid_col`, `grid_row` on the map). At most one group per project is the overworld. The service enforces this rule. The only stored designation is `map_groups.is_overworld`. Project responses derive `overworldGroupId` from that flag. Project settings ignore the ID sent by older clients.
+- **`map_groups`**: Arranges maps on a grid (`grid_col`, `grid_row` on the map). At most one group per project is the overworld, and each cell holds at most one map. The service checks both rules, and unique indexes stop simultaneous requests. Both answer 409. The only stored designation is `map_groups.is_overworld`. Project responses derive `overworldGroupId` from that flag. Project settings ignore the ID sent by older clients.
 - **`map_event`**: Has its own table and endpoints, unlike placed objects.
 - **`object_type`**: Template for placed objects. Its ID is a UUID.
 - **`tileset`**: Represents both environment tilesets and character sprites, distinguished by `asset_type`.
@@ -180,7 +180,7 @@ Every change of the image of a composed tileset writes a new file. After the com
 | `frontend/src/features/auth`, `landing` | Login, registration, landing page |
 | `editor:pages` | `ProjectsStartPage` and `EditorPage` |
 | `editor:hooks` | `useMapAutosave` (draft and saving), `useEventSaves` (saving events), `useMapPainter` (editing), `useCanvasViewport` (zoom and pan), `usePreviewLauncher` (start, pause and stop the preview), `useEditorDialogs` (open dialogs) |
-| `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor. `MapCellGrid` holds the hovered cell, so that hovering does not render the rest of the editor. `EditorDialogs` renders all dialogs of the editor and sends their changes to the API |
+| `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor. `MapCellGrid` holds the hovered cell and handles the mouse for all cells. It looks up the content of each cell in an index by position (`model/mapCells.ts`), so that hovering and painting render only the affected cells. `EditorDialogs` renders all dialogs of the editor and sends their changes to the API |
 | `editor:assets`, `sprites` | Tileset import and editing, sprite import |
 | `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes used by `useMapPainter` |
 | `editor:preview` | `GameOverlay` and the engine |
@@ -238,7 +238,7 @@ getMap response ──▶ draftMap ◀── paint, erase, place object
 1. `useMapAutosave` copies the `getMap` response into `draftMap` when the map ID or `updatedAt` changes.
 2. Tiles, objects and the map spawn point are changed in `draftMap` only.
 3. Each change restarts an 800 ms timer. Then the whole map is sent, including all layers and objects.
-4. `MapService.updateMap` validates the map and replaces the stored version.
+4. `MapService.updateMap` validates the map and replaces the stored one. If the map was changed since the version in the request, it answers 409 instead.
 5. The refetch returns a new `updatedAt`. The response replaces `draftMap`, unless it is older than the draft: there are unsaved changes, a save is running, or the request was sent before the last save finished.
 
 Only a draft with unsaved changes is sent. `useMapAutosave` remembers the version that was loaded or sent last. Every edit creates a new object, so comparing the two is enough.
@@ -246,6 +246,10 @@ Only a draft with unsaved changes is sent. `useMapAutosave` remembers the versio
 Saves of one map never overlap. `saveQueue` keeps only the newest version while a save is running and sends it afterwards. If the map is opened again before that, the pending version is shown.
 
 If saving fails, `saveQueue` keeps the version, also when another map is opened. It tries again after 2, 4, 8, … seconds, at most every 60 seconds. A 4xx answer is not repeated automatically. The top bar shows "Saving…", "Saved" or which map is not saved, with a button to save again. After the editor is closed, there is one last attempt.
+
+Every map has a `version`, which the server raises with each change of the content. `useMapAutosave` remembers the stored version that its content is based on, and sends it with each save. The position in a map group does not raise the version, and an update writes only changed columns, so moving a map in its group and saving it do not disturb each other.
+
+After a 409, the draft stays in `saveQueue` and the top bar reports that the map was changed elsewhere. `MapConflictDialog` lets the user keep the own changes, which replaces the other version, or discard them. "Logout" and "Close Project" open the dialog instead of leaving while a conflict is open. If the response to a successful save is lost, the repeated save also ends in this dialog, because the server cannot tell the two cases apart.
 
 While the selected map is loading or could not be loaded, `draftMap` is `null`. The canvas shows a loading state or an error with a retry instead of the previous map. Edits that were started on another map, for example ones waiting for a new object type, are ignored.
 
@@ -258,14 +262,13 @@ Not everything goes through the draft:
 A pending save is sent early when the user leaves the map:
 
 - Whenever `activeMapId` changes, and when the editor unmounts. Deleting a map drops the draft instead.
-- Before a logout, because saving needs the token. The logout waits at most 5 seconds.
+- Before a logout, because saving needs the token. The logout waits at most 5 seconds for the maps and then for the events.
 - When the tab is closed. The browser also asks for confirmation while a change is not stored yet.
 
 The same applies to events.
 
 **Gaps:**
 
-- There is no version check. If a map is open twice, the last save wins.
 - Undo does not exist.
 - The `foreground` layer is saved and shown in the preview, but the editor has no tab to paint it and does not draw it.
 
