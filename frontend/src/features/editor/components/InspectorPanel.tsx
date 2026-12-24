@@ -53,8 +53,8 @@ type InspectorPanelProps = {
   selectedObject: MapObject | null
   events: MapEvent[]
   objectTypes: ObjectType[]
-  onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>) => Promise<void>
-  onDeleteEvent: (event: MapEvent) => Promise<void>
+  onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>) => void
+  onDeleteEvent: (event: MapEvent) => void
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
 }
 
@@ -230,7 +230,7 @@ export function InspectorPanel({
                           size="small"
                           onClick={(clickEvent) => {
                             clickEvent.stopPropagation()
-                            void onDeleteEvent(event)
+                            onDeleteEvent(event)
                           }}
                           sx={{
                             ml: 0.25,

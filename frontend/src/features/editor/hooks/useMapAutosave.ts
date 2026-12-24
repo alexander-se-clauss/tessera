@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type SetStateAction } from 'react'
-import { createSaveQueue, type SaveQueueState } from '../model/saveQueue'
+import { createSaveQueue, isTemporaryError, type SaveQueueState } from '../model/saveQueue'
 import { useGetMapQuery, useUpdateMapMutation } from '../api/editorApi'
 import type { GameMap, MapUpdateRequest } from '../model/types'
 
@@ -24,12 +24,6 @@ export type MapLoadState = 'loading' | 'failed'
 
 export type MapSaveState = { status: 'saved' | 'saving' } | { status: 'failed'; mapNames: string[] }
 
-/** The server rejects the same request again on 4xx. Everything else, like a lost connection, can be temporary. */
-function isRetryable(error: unknown) {
-  const status = (error as { status?: unknown } | null)?.status
-  return !(typeof status === 'number' && status >= 400 && status < 500)
-}
-
 /** Loads the active map into a local draft and saves the draft after each change. */
 export function useMapAutosave(activeMapId: number | null) {
   const [draft, setDraftState] = useState<GameMap | null>(null)
@@ -47,7 +41,7 @@ export function useMapAutosave(activeMapId: number | null) {
   const [updateMap, { fulfilledTimeStamp: lastSavedAt = 0 }] = useUpdateMapMutation()
   const [saveQueue] = useState(() => createSaveQueue<GameMap>({
     send: async (map) => { await updateMap({ mapId: map.id, body: toMapUpdateRequest(map) }).unwrap() },
-    isRetryable,
+    isRetryable: isTemporaryError,
     onChange: setQueueState,
   }))
   const readResponse = useEffectEvent(() => ({ loaded: response, wasRequestedBeforeSave: startedTimeStamp < lastSavedAt }))
@@ -140,15 +134,8 @@ export function useMapAutosave(activeMapId: number | null) {
   /** Saves all changes, but waits only a few seconds. Then drops what could not be saved. */
   const finishSaves = async () => {
     persistDraft()
-    saveQueue.retry()
-    let timeout: ReturnType<typeof setTimeout> | undefined
-    await Promise.race([
-      saveQueue.settled(),
-      new Promise((resolve) => { timeout = setTimeout(resolve, LEAVE_TIMEOUT_MS) }),
-    ])
-    clearTimeout(timeout)
+    await saveQueue.finish(LEAVE_TIMEOUT_MS)
     replaceDraft(null)
-    saveQueue.dropAll()
   }
 
   /** Drops the draft and its running save, because its map was deleted. */

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { FOREST_ID, makeEvent, PROPS_ID, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
@@ -455,5 +456,211 @@ describe('TESS-158: editing an event', () => {
     expect(sentTriggers(500)).toEqual(['x', 'xy'])
     expect(editor.fieldValue(TRIGGER_ID)).toBe('xy')
     expect(api.data.events[0].properties).toEqual({ interaction: { type: 'trigger', triggerId: 'xy' } })
+  })
+})
+
+describe('TESS-243: event changes that are not stored', () => {
+  const SAVE_DELAY = 500
+  const TRIGGER_ID = 'Fire trigger ID'
+  const UPDATE = 'PUT /api/events/500'
+  const CREATE = 'POST /api/maps/1/events'
+  const DELETE = 'DELETE /api/events/500'
+  const alert = () => document.querySelector('[role="alert"]')?.textContent ?? null
+
+  async function openEvent() {
+    const app = await openTab('Events', {
+      data: (data) => { data.events = [makeEvent(500, 2, 2, { name: 'gate', properties: { interaction: { type: 'trigger', triggerId: 'a' } } })] },
+    })
+    await app.editor.selectTool('Select')
+    await app.editor.click([2, 2])
+    const storedTrigger = () => (app.api.data.events[0].properties.interaction as { triggerId: string }).triggerId
+    return { ...app, storedTrigger }
+  }
+
+  async function closeTab() {
+    const event = new Event('beforeunload', { cancelable: true })
+    await act(async () => { window.dispatchEvent(event) })
+    return event.defaultPrevented ? 'asks' : 'closes'
+  }
+
+  it('reports a failed change, keeps it and repeats it until it succeeds', async () => {
+    const { api, editor, storedTrigger } = await openEvent()
+    api.when(UPDATE, { status: 500 })
+    await editor.typeInto(TRIGGER_ID, 'x')
+    expect(editor.hasText('Saving…')).toBe(true)
+    await editor.wait(SAVE_DELAY + 100)
+    expect(alert()).toContain('Changes to event "gate" are not saved')
+
+    // The change is still there after the event was deselected.
+    await editor.click([0, 0])
+    await editor.click([2, 2])
+    expect(editor.fieldValue(TRIGGER_ID)).toBe('x')
+
+    api.when(UPDATE, {})
+    await editor.wait(2000)
+    expect(storedTrigger()).toBe('x')
+    expect(api.requests(UPDATE)).toHaveLength(2)
+    expect(alert()).toBeNull()
+    expect(editor.hasText('Saved')).toBe(true)
+    expect(editor.fieldValue(TRIGGER_ID)).toBe('x')
+  })
+
+  it('repeats a rejected change only on request', async () => {
+    const { api, editor, storedTrigger } = await openEvent()
+    api.when(UPDATE, { status: 400 })
+    await editor.typeInto(TRIGGER_ID, 'x')
+    await editor.wait(100_000)
+    expect(api.requests(UPDATE)).toHaveLength(1)
+
+    api.when(UPDATE, {})
+    await editor.clickButton('Save again')
+    await editor.wait(100)
+    expect(storedTrigger()).toBe('x')
+    expect(alert()).toBeNull()
+  })
+
+  it('does not show the old value when the event list is reloaded late', async () => {
+    const { api, editor } = await openEvent()
+    api.when('GET /api/maps/1/events', { delay: 2000 })
+    await editor.typeInto(TRIGGER_ID, 'x')
+    for (let time = 0; time < 4000; time += 100) {
+      await editor.wait(100)
+      expect(editor.fieldValue(TRIGGER_ID), `after ${time + 100} ms`).toBe('x')
+    }
+  })
+
+  it('reports an event that could not be created, and creates it only on request', async () => {
+    const { api, editor } = await openTab('Events', { data: (data) => { data.events = [] } })
+    api.when(CREATE, { status: 500 })
+    await editor.clickText('NPC')
+    await editor.click([1, 1])
+    await editor.wait(100_000)
+    expect(alert()).toContain('Changes to event "npc" are not saved')
+    expect(api.requests(CREATE)).toHaveLength(1)
+
+    api.when(CREATE, {})
+    await editor.clickButton('Save again')
+    await editor.wait(100)
+    expect(api.data.events.map(({ x, y, type }) => [x, y, type])).toEqual([[1, 1, 'npc']])
+    expect(alert()).toBeNull()
+  })
+
+  it('places one event when a failed cell is clicked again', async () => {
+    const { api, editor } = await openTab('Events', { data: (data) => { data.events = [] } })
+    api.when(CREATE, { status: 500 })
+    await editor.clickText('NPC')
+    await editor.click([1, 1])
+    await editor.wait(100)
+    api.when(CREATE, {})
+    await editor.click([1, 1])
+    await editor.wait(100)
+    expect(api.data.events).toHaveLength(1)
+    expect(alert()).toBeNull()
+    expect(editor.hasText('col 1, row 1')).toBe(true)
+  })
+
+  it.each([
+    ['the eraser', async (editor: Editor) => {
+      await editor.selectTool('Eraser')
+      await editor.click([2, 2])
+    }],
+    ['the inspector', (editor: Editor) => editor.clickButton('Delete event')],
+  ])('reports and repeats a failed deletion with %s', async (_name, remove) => {
+    const { api, editor } = await openEvent()
+    api.when(DELETE, { status: 500 })
+    await remove(editor)
+    await editor.wait(100)
+    expect(alert()).toContain('Changes to event "gate" are not saved')
+    expect(api.data.events).toHaveLength(1)
+
+    api.when(DELETE, {})
+    await editor.clickButton('Save again')
+    await editor.wait(100)
+    expect(api.data.events).toEqual([])
+    expect(alert()).toBeNull()
+  })
+
+  it('does not report the deletion of an event that is already gone', async () => {
+    const { api, editor } = await openEvent()
+    api.data.events = []
+    await editor.clickButton('Delete event')
+    await editor.wait(100)
+    expect(alert()).toBeNull()
+  })
+
+  it('does not send a pending change of a deleted event', async () => {
+    const { api, editor } = await openEvent()
+    await editor.typeInto(TRIGGER_ID, 'x')
+    await editor.clickButton('Delete event')
+    await editor.wait(5000)
+    expect(api.requests(UPDATE)).toEqual([])
+    expect(api.data.events).toEqual([])
+    expect(alert()).toBeNull()
+  })
+
+  it('names the map and the number of events together', async () => {
+    const { api, editor } = await openEvent()
+    api.data.events.push(makeEvent(501, 3, 3))
+    api.when(CREATE, { status: 500 })
+    api.when(UPDATE, { status: 400 })
+    api.when('PUT /api/maps/1', { status: 400 })
+    await editor.typeInto(TRIGGER_ID, 'x')
+    await editor.selectTool('Brush')
+    await editor.clickText('NPC')
+    await editor.click([1, 1])
+    await editor.selectTab('Collision')
+    await editor.click([0, 0])
+    await editor.wait(AUTOSAVE_DELAY + 100)
+    expect(alert()).toContain('Changes to "Village" and 2 events are not saved')
+  })
+
+  it('forgets changes to the events of a deleted map', async () => {
+    const { api, editor } = await openEvent()
+    api.when(UPDATE, { status: 400 })
+    await editor.typeInto(TRIGGER_ID, 'x')
+    await editor.wait(SAVE_DELAY + 100)
+    expect(alert()).not.toBeNull()
+    await editor.openMenu('Maps', 'Delete Map')
+    await editor.clickButton('Delete map')
+    await editor.wait(1000)
+    expect(alert()).toBeNull()
+    expect(await closeTab()).toBe('closes')
+  })
+
+  it('stores a pending change before logging out', async () => {
+    const { api, editor, store, storedTrigger } = await openEvent()
+    api.when(UPDATE, { delay: 1000 })
+    await editor.typeInto(TRIGGER_ID, 'x')
+    await editor.clickButton('T')
+    await editor.clickMenuItem('Logout')
+    expect(store.getState().auth.token).not.toBeNull()
+    await editor.wait(1500)
+    expect(store.getState().auth.token).toBeNull()
+    expect(storedTrigger()).toBe('x')
+    expect(api.requests(UPDATE)).toHaveLength(1)
+  })
+
+  it('stores a pending change when the project is closed', async () => {
+    const { api, editor, storedTrigger } = await openEvent()
+    await editor.typeInto(TRIGGER_ID, 'x')
+    await editor.openMenu('Project', 'Close Project')
+    await editor.wait(5000)
+    expect(storedTrigger()).toBe('x')
+    expect(api.requests(UPDATE)).toHaveLength(1)
+  })
+
+  it('asks before the tab is closed only while a change is not stored', async () => {
+    const { api, editor } = await openEvent()
+    expect(await closeTab()).toBe('closes')
+    await editor.typeInto(TRIGGER_ID, 'x')
+    expect(await closeTab()).toBe('asks')
+    expect(api.requests(UPDATE)).toHaveLength(1)
+    await editor.wait(1000)
+    expect(await closeTab()).toBe('closes')
+
+    api.when(UPDATE, { status: 400 })
+    await editor.typeInto(TRIGGER_ID, 'y')
+    await editor.wait(5000)
+    expect(await closeTab()).toBe('asks')
   })
 })
