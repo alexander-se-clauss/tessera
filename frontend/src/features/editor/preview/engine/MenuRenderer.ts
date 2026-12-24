@@ -1,3 +1,4 @@
+import { drawHearts } from './hearts'
 import type { PlayerState } from './PlayerState'
 
 export class MenuRenderer {
@@ -29,12 +30,12 @@ export class MenuRenderer {
     ctx.textAlign = 'left'
     ctx.textBaseline = 'top'
     ctx.fillStyle = 'rgba(255,255,255,0.5)'
-    ctx.fillText('PLAYER', 28, 30)
+    ctx.fillText('PLAYER', 28, 27)
 
-    this.renderHearts(28, 45)
+    drawHearts(ctx, this.playerState.health, { x: 28, y: 38, size: 6, stepX: 8, stepY: 8 })
     ctx.font = '7px monospace'
     ctx.fillStyle = 'rgba(214,222,232,0.82)'
-    ctx.fillText(`${this.playerState.health.currentHalfHearts / 2} / ${this.playerState.health.maxHalfHearts / 2} hearts`, 28, 55)
+    ctx.fillText(`${this.playerState.health.currentHalfHearts / 2} / ${this.playerState.health.maxHalfHearts / 2} hearts`, 28, 56)
 
     this.renderStats()
     this.renderEquipment()
@@ -49,27 +50,6 @@ export class MenuRenderer {
     ctx.textAlign = 'center'
     ctx.fillStyle = 'rgba(255,255,255,0.35)'
     ctx.fillText('BACKSPACE to close', 80, 123)
-  }
-
-  private renderHearts(x: number, y: number): void {
-    const hearts = Math.ceil(this.playerState.health.maxHalfHearts / 2)
-    for (let i = 0; i < hearts; i += 1) {
-      const filledHalves = Math.max(0, Math.min(2, this.playerState.health.currentHalfHearts - i * 2))
-      this.drawHeart(x + i * 8, y, 6, filledHalves)
-    }
-  }
-
-  private drawHeart(x: number, y: number, size: number, filledHalves: number): void {
-    this.ctx.fillStyle = '#26313f'
-    this.ctx.fillRect(x, y, size, size)
-    if (filledHalves >= 1) {
-      this.ctx.fillStyle = '#d94b4b'
-      this.ctx.fillRect(x, y, Math.ceil(size / 2), size)
-    }
-    if (filledHalves >= 2) {
-      this.ctx.fillStyle = '#d94b4b'
-      this.ctx.fillRect(x + Math.ceil(size / 2), y, Math.floor(size / 2), size)
-    }
   }
 
   private renderStats(): void {

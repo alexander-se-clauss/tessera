@@ -1,3 +1,4 @@
+import { drawHearts, heartsAreSummarized } from './hearts'
 import type { PlayerState } from './PlayerState'
 
 export class HudRenderer {
@@ -18,34 +19,20 @@ export class HudRenderer {
   render(): void {
     this.ctx.fillStyle = '#0d1117'
     this.ctx.fillRect(0, 0, 160, 16)
-    this.renderHearts(2, 4, 5, 6)
+    this.renderHearts()
     this.renderKeys()
     this.renderRupees()
   }
 
-  private renderHearts(x: number, y: number, size: number, step: number): void {
-    const visibleHearts = Math.ceil(this.playerState.health.maxHalfHearts / 2)
-    for (let i = 0; i < visibleHearts; i += 1) {
-      const row = Math.floor(i / 8)
-      const col = i % 8
-      const heartX = x + col * step
-      const heartY = y + row * (size + 2)
-      const filledHalves = Math.max(0, Math.min(2, this.playerState.health.currentHalfHearts - i * 2))
-      this.drawHeart(heartX, heartY, size, filledHalves)
-    }
-  }
-
-  private drawHeart(x: number, y: number, size: number, filledHalves: number): void {
-    this.ctx.fillStyle = '#26313f'
-    this.ctx.fillRect(x, y, size, size)
-    if (filledHalves >= 1) {
-      this.ctx.fillStyle = '#d94b4b'
-      this.ctx.fillRect(x, y, Math.ceil(size / 2), size)
-    }
-    if (filledHalves >= 2) {
-      this.ctx.fillStyle = '#d94b4b'
-      this.ctx.fillRect(x + Math.ceil(size / 2), y, Math.floor(size / 2), size)
-    }
+  private renderHearts(): void {
+    const { health } = this.playerState
+    drawHearts(this.ctx, health, { x: 2, y: 4, size: 5, stepX: 6, stepY: 7 })
+    if (!heartsAreSummarized(health)) return
+    this.ctx.fillStyle = '#d6dee8'
+    this.ctx.font = '8px monospace'
+    this.ctx.textAlign = 'left'
+    this.ctx.textBaseline = 'top'
+    this.ctx.fillText(`${health.currentHalfHearts / 2}/${health.maxHalfHearts / 2}`, 10, 4)
   }
 
   private renderKeys(): void {
