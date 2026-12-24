@@ -1,4 +1,5 @@
 import { Box } from '@mui/material'
+import { tileSection } from '../../model/tilePixels'
 import type { Tileset } from '../../model/types'
 import { TileCanvas, type TileCanvasProps } from '../TileCanvas'
 import { groupGrid } from './tiles'
@@ -95,7 +96,7 @@ export function ComposedTileGroupGrid({
               key={`${group.id}-${slot}-${index}`}
               imageUrl={tileset.imageUrl}
               label={`Tile ${tileIndex}`}
-              section={{ col, row, tileWidth: tileset.tileWidth, tileHeight: tileset.tileHeight }}
+              section={tileSection(tileset, col, row)}
               selected={selectedTileIndex === tileIndex}
               onClick={() => onSelectTile(tileIndex)}
             />

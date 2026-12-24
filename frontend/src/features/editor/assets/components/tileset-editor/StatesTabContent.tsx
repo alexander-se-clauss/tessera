@@ -17,7 +17,8 @@ import {
 } from '@mui/material'
 import { useCallback, useEffect } from 'react'
 import type { ExtractedTile } from '../../../model/types'
-import type { GroupDraft, ObjectStateDraftDef, ObjectStateTransitionDraft } from '../types'
+import { tileOverridesOf } from '../tileOverrideEdits'
+import type { GroupDraft, ObjectStateDraftDef, ObjectStateTransitionDraft, TileOverride } from '../types'
 import { TilePreviewImage } from './TilePreviewImage'
 import { inspectorSelectSx, stateCollisionSelectSx, stateInlineFieldSx, stateOffsetFieldSx } from './tilesetEditorStyles'
 
@@ -159,6 +160,7 @@ export function StatesTabContent({
                   <Box sx={{ display: 'flex', gap: 0.9, alignItems: 'center', minWidth: 0, flexWrap: 'wrap' }}>
                     <StateTileSlot
                       tile={spriteTile}
+                      override={spriteTile ? tileOverridesOf(activeGroup)[String(spriteTile.id)] : undefined}
                       tileWidth={tileWidth}
                       tileHeight={tileHeight}
                       sourceImageUrl={sourceImageUrl}
@@ -279,6 +281,7 @@ function StateTileSlot({
   offsetY,
   isPicking,
   onClick,
+  override,
 }: {
   tile: ExtractedTile | null
   tileWidth: number
@@ -288,6 +291,7 @@ function StateTileSlot({
   offsetY: number
   isPicking: boolean
   onClick: () => void
+  override?: TileOverride
 }) {
   return (
     <Tooltip title={isPicking ? 'Click a tile on the canvas' : tile ? 'Replace tile' : 'Assign tile'}>
@@ -320,6 +324,8 @@ function StateTileSlot({
             sourceImageUrl={sourceImageUrl}
             sourceOffsetX={offsetX}
             sourceOffsetY={offsetY}
+            blockedColors={override?.blockedColors}
+            deletedPixels={override?.deletedPixels}
             sx={{ border: '1px solid rgba(255,255,255,0.12)', borderRadius: '4px', bgcolor: '#0d0d0d' }}
           />
         ) : (

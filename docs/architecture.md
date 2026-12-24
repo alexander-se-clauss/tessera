@@ -164,7 +164,9 @@ Browsers do not cache them because of Spring Security's default `no-store` heade
 
 `EditorMapper` returns `editor_groups` as the tileset's groups. If they are empty, it falls back to the `tile_group` rows of the asset import.
 
-Every edit of a composed tileset writes a new file. After the commit, `TilesetService` deletes the previous file, unless another tileset uses it. Deleting a tileset or a project also deletes its composed images. After a rollback, the previous files are still there.
+Blocked colors and deleted pixels are only settings (`blockedColors` and `deletedPixels` of a slot in `tile_map`). The image keeps the original pixels, and everything that draws a tile applies the settings (`editor:model/tilePixels.ts`), so pixels can be restored. The import dialog edits them in the tile overrides of a group, and `TilePixelSettings` copies them to the slot when the groups are saved. They stay with a tile that moves to another tileset. Tiles that were edited before TESS-237 have lost these pixels in the image.
+
+Every change of the image of a composed tileset writes a new file. After the commit, `TilesetService` deletes the previous file, unless another tileset uses it. Deleting a tileset or a project also deletes its composed images. After a rollback, the previous files are still there.
 
 **Gap:** Files below `imports/` are never deleted, and a file written before a rollback stays behind. `scripts/reset_editor_data.sh` removes only `imports/`, not `projects/`.
 
@@ -177,7 +179,7 @@ Every edit of a composed tileset writes a new file. After the commit, `TilesetSe
 | `frontend/src/app` | Store, router, theme, API base query, route guards |
 | `frontend/src/features/auth`, `landing` | Login, registration, landing page |
 | `editor:pages` | `ProjectsStartPage` and `EditorPage` |
-| `editor:hooks` | `useMapAutosave` (draft and saving), `useMapPainter` (editing), `useCanvasViewport` (zoom and pan), `usePreviewLauncher` (start, pause and stop the preview), `useEditorDialogs` (open dialogs) |
+| `editor:hooks` | `useMapAutosave` (draft and saving), `useEventSaves` (saving events), `useMapPainter` (editing), `useCanvasViewport` (zoom and pan), `usePreviewLauncher` (start, pause and stop the preview), `useEditorDialogs` (open dialogs) |
 | `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor. `MapCellGrid` holds the hovered cell, so that hovering does not render the rest of the editor. `EditorDialogs` renders all dialogs of the editor and sends their changes to the API |
 | `editor:assets`, `sprites` | Tileset import and editing, sprite import |
 | `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes used by `useMapPainter` |
@@ -205,6 +207,7 @@ Unknown paths redirect to `/`. The active project is not part of the URL, so rel
 | Recent projects | `recentProjectsSlice` | Yes, in `localStorage` |
 | Server data | RTK Query: `authApi`, `editorApi` | No |
 | Map being edited (`draftMap`) | `useMapAutosave`, used by `EditorPage` | No |
+| Event changes that are not stored yet | `useEventSaves`, used by `EditorPage` | No |
 | Open dialogs | `useEditorDialogs`, used by `EditorPage` | No |
 | Preview status | `usePreviewLauncher`, used by `EditorPage` | No |
 
@@ -248,7 +251,7 @@ While the selected map is loading or could not be loaded, `draftMap` is `null`. 
 
 Not everything goes through the draft:
 
-- **Events** are created, changed and deleted immediately through their own endpoints. Property edits wait 500 ms (`EventInstanceEditor`). A pending edit is sent at once when the event is deselected or its map is left.
+- **Events** are created, changed and deleted immediately through their own endpoints (`useEventSaves`). Property edits wait 500 ms. A pending edit is sent at once when the event is deselected or its map is left. Failed changes stay in their own `saveQueue`, and the top bar shows them together with the maps. A failed creation is repeated only with "Save again", because the server may have created the event although the response was lost.
 - **Object types** are created on the server when a tile without a matching type is placed as an object.
 - **Spawn point and map name** are saved immediately, together with the rest of the draft. A new name is applied to the draft only after the save succeeded. Save responses never replace the draft.
 
@@ -257,6 +260,8 @@ A pending save is sent early when the user leaves the map:
 - Whenever `activeMapId` changes, and when the editor unmounts. Deleting a map drops the draft instead.
 - Before a logout, because saving needs the token. The logout waits at most 5 seconds.
 - When the tab is closed. The browser also asks for confirmation while a change is not stored yet.
+
+The same applies to events.
 
 **Gaps:**
 
@@ -278,7 +283,7 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 |---|---|
 | Map | Current `draftMap`, including unsaved changes |
 | Events, object types, tilesets | RTK Query |
-| Tile images | Cut out of the composed image, or loaded per tile for asset imports |
+| Tile images | Cut out of the composed image without blocked colors and deleted pixels, or loaded per tile for asset imports |
 | Tile hitboxes | Group settings and tile overrides of each tileset |
 | Player sprite | Sprite image after removing the blocked colors |
 | Player configuration | Speed, collision box, mirrored movements |

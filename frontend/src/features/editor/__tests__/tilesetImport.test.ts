@@ -9,7 +9,6 @@ const TILES = makePng('tiles.png')
 const ASSIGN = `POST /api/tilesets/${OUTDOOR_ID}/groups/ground/tiles`
 const CREATE_GROUP = `POST /api/tilesets/${OUTDOOR_ID}/groups`
 const MOVE = `POST /api/tilesets/${OUTDOOR_ID}/groups/ground/tiles/0/0/move`
-const DUPLICATE_KEY = 'Encountered two children with the same key'
 
 type Options = Parameters<typeof setupTilesets>[0]
 
@@ -147,29 +146,42 @@ describe('choosing a tileset', () => {
     expect(dialog.layout()).toEqual(['0,0'])
   })
 
-  it('TESS-236: drops the selection on the image when the first tileset is chosen', async () => {
-    const { dialog } = await setupTilesets({ knownError: DUPLICATE_KEY })
+  it('drops the selected region when the first tileset is chosen', async () => {
+    const { dialog } = await setupTilesets()
     await dialog.openImport()
     await dialog.chooseFile(TILES)
     await dialog.clickSource([16, 0])
     expect(dialog.selectedRegions()).toEqual(['16,0 16x16'])
     expect(dialog.isEnabled('Assign selected')).toBe(false)
     await dialog.selectTileset('Outdoor')
+    expect(dialog.selectedRegions()).toEqual([])
     expect(dialog.isEnabled('Assign selected')).toBe(false)
   })
 
-  it('TESS-236: mixes up a selected region with a tile of the next tileset, which gets lost', async () => {
-    const { dialog, savedGroups } = await setupTilesets({ knownError: DUPLICATE_KEY })
+  it.each([['Cave', 'Outdoor'], ['Outdoor', 'Cave']])('drops the selected region when changing from %s to %s', async (from, to) => {
+    const { changes, dialog } = await setupTilesets()
+    await dialog.openImport(from)
+    await dialog.chooseFile(TILES)
+    await dialog.clickSource([16, 0])
+    await dialog.selectTileset(to)
+    expect(dialog.selectedRegions()).toEqual([])
+    expect(dialog.isEnabled('Assign selected')).toBe(false)
+    expect(changes()).toEqual([])
+  })
+
+  it('keeps all tiles when a region is assigned after changing the tileset', async () => {
+    const { dialog, savedGroups } = await setupTilesets()
     await dialog.openImport('Cave')
     await dialog.chooseFile(TILES)
     await dialog.clickSource([16, 0])
-    // Cave has one tile, so the region got the ID 2. The second tile of "Ground" has the same ID.
     await dialog.selectTileset('Outdoor')
-    expect(dialog.selectedRegions()).toEqual(['16,0 16x16', '16,0 16x16'])
+    await dialog.clickSource([16, 0])
     await dialog.click('Assign selected')
-    expect(dialog.layout()).toEqual(['0,0 | tiles.png@16,0'])
-    await dialog.type('H', '2')
-    expect(savedGroups()[0]).toBe('Ground floor 2x2: 0,0>0,0 4,0>1,0')
+    expect(dialog.layout()).toEqual(['0,0 | 1,0', 'tiles.png@16,0 | -'])
+    await dialog.type('H', '3')
+    expect(savedGroups()[0]).toBe('Ground floor 2x3: 0,0>0,0 1,0>1,0 4,0>0,1')
+    await reopen({ dialog })
+    expect(dialog.layout()).toEqual(['0,0 | 1,0', '4,0 | -', '- | -'])
   })
 })
 
@@ -341,6 +353,24 @@ describe('groups', () => {
     expect(api.requests('POST /api/tilesets/42/groups')).toMatchObject([{ name: 'Tables', type: 'object', metadata: { solid: true, defaultCollision: 'solid' } }])
     expect(dialog.value('Target group')).toBe('Tables')
     expect(dialog.hasControl('Type')).toBe(false)
+  })
+
+  it('reports a group that could not be created and keeps the input', async () => {
+    const { api, dialog } = await setupTilesets()
+    const create = `POST /api/tilesets/${OUTDOOR_ID}/groups`
+    await dialog.openImport('Outdoor')
+    await dialog.click('New group')
+    await dialog.type('New group', 'Lake')
+    await dialog.type('W', '3')
+    api.when(create, { status: 500 })
+    await dialog.click('Create group')
+    expect(dialog.error()).toBe('Could not create the group. Check your connection and try again.')
+    expect([dialog.value('New group'), dialog.value('W')]).toEqual(['Lake', '3'])
+
+    api.when(create, {})
+    await dialog.pressKeyIn('New group', 'Enter')
+    expect(dialog.error()).toBeNull()
+    expect(dialog.value('Target group')).toBe('Lake')
   })
 
   it('cancels creating a group', async () => {

@@ -14,7 +14,7 @@ import {
   setSelectedTileIndex,
   setTemporaryEntryPoint,
 } from '../model/editorSlice'
-import type { DrawMode, EditorTab, GameMap, MapEvent, MapObject, ObjectType, SelectedArea, SelectedCell, Tileset } from '../model/types'
+import type { DrawMode, EditorTab, EventRequest, GameMap, MapEvent, MapObject, ObjectType, SelectedArea, SelectedCell, Tileset } from '../model/types'
 import {
   cellArea,
   composedTileDefaultSolid,
@@ -29,14 +29,8 @@ import {
   placeObject,
   SOLID_CELL,
 } from '../model/mapEdits'
-import { createSaveQueue } from '../model/saveQueue'
 import { findEventAt, findObjectAtCell, getLayerByType, normalizeSelectedArea, objectTypeForTile } from '../model/utils'
-import {
-  useCreateEventMutation,
-  useCreateObjectTypeMutation,
-  useDeleteEventMutation,
-  useUpdateEventMutation,
-} from '../api/editorApi'
+import { useCreateObjectTypeMutation } from '../api/editorApi'
 
 function layerTypeForTab(tab: EditorTab) {
   if (tab === 'events') return 'event'
@@ -50,6 +44,9 @@ export type UseMapPainterParams = {
   /** Saves the changes of the draft at once. */
   flushDraft: () => void
   events: MapEvent[]
+  /** Returns the ID of the event, or null if it could not be created. */
+  createEvent: (mapId: number, event: EventRequest) => Promise<number | null>
+  deleteEvent: (event: MapEvent) => void
   serverObjectTypes: ObjectType[]
   environmentTilesets: Tileset[]
   activeProjectId: number | null
@@ -60,6 +57,8 @@ export function useMapPainter({
   onUpdateDraftMap: setDraftMap,
   flushDraft,
   events,
+  createEvent,
+  deleteEvent,
   serverObjectTypes,
   environmentTilesets,
   activeProjectId,
@@ -88,15 +87,6 @@ export function useMapPainter({
   const objectTypeRequestsRef = useRef(new Map<string, Promise<ObjectType>>())
 
   const [createObjectType] = useCreateObjectTypeMutation()
-  const [createEvent] = useCreateEventMutation()
-  const [updateEvent] = useUpdateEventMutation()
-  const [deleteEvent] = useDeleteEventMutation()
-  // Two saves of one event must not finish in the wrong order.
-  const [eventSaveQueue] = useState(() => createSaveQueue<Parameters<typeof updateEvent>[0]>({
-    send: async (update) => { await updateEvent(update).unwrap() },
-    isRetryable: () => false,
-    onChange: () => {},
-  }))
 
   const objectTypes: ObjectType[] = [
     ...serverObjectTypes,
@@ -140,7 +130,7 @@ export function useMapPainter({
             event.x >= norm.minX && event.x <= norm.maxX && event.y >= norm.minY && event.y <= norm.maxY
           ))
           for (const event of eventsToDelete) {
-            void deleteEvent({ eventId: event.id, mapId: event.mapId }).unwrap().catch(() => {})
+            deleteEvent(event)
           }
           dispatch(setSelectedEventId(null))
         } else if (area && activeTabRef.current === 'objects') {
@@ -183,7 +173,7 @@ export function useMapPainter({
       dispatch(setSelectedCell(null))
       const existingEvent = findEventAt(events, x, y)
       if (existingEvent) {
-        void deleteEvent({ eventId: existingEvent.id, mapId: existingEvent.mapId }).unwrap().catch(() => {})
+        deleteEvent(existingEvent)
       }
       dispatch(setSelectedEventId(null))
       return
@@ -350,19 +340,16 @@ export function useMapPainter({
     if (activeTab === 'events') {
       dispatch(setSelectedCell(null))
       if (selectedEventTypeForPlacement) {
-        void createEvent({
-          mapId: draftMap.id,
-          body: {
-            name: selectedEventTypeForPlacement,
-            x,
-            y,
-            type: selectedEventTypeForPlacement,
-            iconTile: null,
-            properties: defaultEventProperties(selectedEventTypeForPlacement),
-          },
-        }).unwrap().then((created) => {
-          dispatch(setSelectedEventId(created.id))
-        }).catch(() => {})
+        void createEvent(draftMap.id, {
+          name: selectedEventTypeForPlacement,
+          x,
+          y,
+          type: selectedEventTypeForPlacement,
+          iconTile: null,
+          properties: defaultEventProperties(selectedEventTypeForPlacement),
+        }).then((createdId) => {
+          if (createdId !== null) dispatch(setSelectedEventId(createdId))
+        })
         return
       }
       const existingEvent = findEventAt(events, x, y)
@@ -480,24 +467,8 @@ export function useMapPainter({
     })
   }, [setDraftMap])
 
-  /** The event may belong to a map that was left in the meantime, so this changes no selection. */
-  const handleUpdateEventProperties = (event: MapEvent, properties: Record<string, unknown>) => (
-    eventSaveQueue.save(event.id, {
-      eventId: event.id,
-      mapId: event.mapId,
-      body: {
-        name: event.name,
-        x: event.x,
-        y: event.y,
-        type: event.type,
-        iconTile: event.iconTile,
-        properties,
-      },
-    }, { keepOnFailure: false })
-  )
-
-  const handleDeleteEvent = async (event: MapEvent) => {
-    await deleteEvent({ eventId: event.id, mapId: event.mapId }).unwrap()
+  const handleDeleteEvent = (event: MapEvent) => {
+    deleteEvent(event)
     dispatch(setSelectedEventId(null))
   }
 
@@ -536,7 +507,6 @@ export function useMapPainter({
     handleSetTemporaryEntryPoint,
     handleClearTemporaryEntryPoint,
     handleUpdateObject,
-    handleUpdateEventProperties,
     handleDeleteEvent,
   }
 }

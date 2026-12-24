@@ -200,11 +200,13 @@ class TilesetServiceTest {
         assertThat(result.addedTiles().getLast().col()).isOne();
         assertThat(sheet.tileMap()).containsOnlyKeys("0,0", "1,0");
         var image = pixels(sheet.imageUrl());
-        assertThat(image.getRGB(0, 0)).isZero();
+        assertThat(image.getRGB(0, 0)).isEqualTo(RED);
         assertThat(image.getRGB(15, 0)).isEqualTo(BLUE);
+        assertThat(metadata(sheet, "0,0")).containsEntry("blockedColors", List.of(" FF0000 ")).doesNotContainKey("deletedPixels");
         assertThat(image.getRGB(16, 0)).isZero();
         var replaced = service.restitchTile(1L, 0, 0, "owner", png, red);
         assertThat(pixels(replaced.imageUrl()).getRGB(15, 0)).isEqualTo(RED);
+        assertThat(metadata(replaced, "0,0")).doesNotContainKey("blockedColors");
         var outside = service.restitchTile(1L, 0, 0, "owner", png, region(-1));
         assertThat(pixels(outside.imageUrl()).getRGB(0, 0)).isZero();
     }
@@ -223,6 +225,64 @@ class TilesetServiceTest {
                 .containsEntry("tileRefSlots", List.of("1,0"))
                 .containsEntry("tileRefs", List.of(Map.of("tileId", 2)))
                 .containsEntry("metadata", Map.of("tileOverrides", Map.of("2", Map.of("solid", false))));
+    }
+
+    /** The group "objects" with the tiles 1 and 2 in the slots 0,0 and 1,0. */
+    private List<Map<String, Object>> groupWithSettings(Map<String, Object> settingsOfFirstTile) {
+        return List.of(Map.of("id", "objects", "tiles", List.of("0,0", "1,0"),
+                "tileRefs", List.of(Map.of("tileId", 1), Map.of("tileId", 2)),
+                "metadata", Map.of("tileOverrides", Map.of("1", settingsOfFirstTile, "2", Map.of("solid", true)))));
+    }
+
+    @Test
+    void savesDeletedPixelsWithTheSlotAndRestoresThem() {
+        create();
+        var before = service.addTiles(1L, "owner", png, List.of(red, region(1))).composedImageUrl();
+
+        var deleted = service.updateTilesetGroups(1L, "owner", groupWithSettings(
+                Map.of("deletedPixels", List.of("0,0"), "blockedColors", List.of("#ff0000"))));
+        assertThat(metadata(deleted, "0,0")).containsEntry("animated", false)
+                .containsEntry("deletedPixels", List.of("0,0")).containsEntry("blockedColors", List.of("#ff0000"));
+        assertThat(metadata(deleted, "1,0")).doesNotContainKeys("deletedPixels", "blockedColors");
+
+        var unrelated = service.updateTilesetGroups(1L, "owner", groupWithSettings(Map.of("solid", true)));
+        assertThat(unrelated.tileMap()).isEqualTo(deleted.tileMap());
+
+        var restored = service.updateTilesetGroups(1L, "owner", groupWithSettings(
+                Map.of("deletedPixels", List.of(), "blockedColors", List.of())));
+        assertThat(metadata(restored, "0,0")).doesNotContainKeys("deletedPixels", "blockedColors");
+        assertThat(restored.imageUrl()).isEqualTo(before);
+        assertThat(pixels(restored.imageUrl()).getRGB(0, 0)).isEqualTo(RED);
+    }
+
+    @Test
+    void ignoresSettingsWhoseSlotIsUnknown() {
+        create();
+        var before = service.addTiles(1L, "owner", png, List.of(red)).addedTiles();
+        assertThat(before).hasSize(1);
+        var overrides = Map.of("tileOverrides", Map.of("1", Map.of("deletedPixels", List.of("0,0"))));
+        var sheet = service.updateTilesetGroups(1L, "owner", List.of(
+                Map.of("id", "objects", "tiles", List.of("0,0"), "metadata", overrides),
+                Map.of("id", "unpaired", "tiles", List.of("0,0"), "tileRefs", List.of(), "metadata", overrides),
+                Map.of("id", "gone", "tiles", List.of("9,9"), "tileRefs", List.of(Map.of("tileId", 1)), "metadata", overrides)));
+        assertThat(sheet.tileMap()).containsOnlyKeys("0,0");
+        assertThat(metadata(sheet, "0,0")).doesNotContainKey("deletedPixels");
+    }
+
+    @Test
+    void movesTheSettingsOfAllFramesToAnotherTileset() {
+        create();
+        var animation = new TileRegionRequest("anim", 0, 0, 1, 1, null, null, true, 100, List.of(
+                new TileFrameRequest(0, 0, 1, 1, List.of("#ff0000"), null),
+                new TileFrameRequest(1, 0, 1, 1, null, List.of("1,2"))));
+        service.assignTileToTilesetGroup(1L, "objects", "owner", png, animation);
+        create();
+
+        var target = service.moveTileToTilesetGroup(1L, "objects", 0, 0, "owner", new MoveTileRequest(2L, "objects", false));
+
+        assertThat(row(target)).startsWith(RED, BLUE);
+        assertThat(metadata(target, "0,0")).containsEntry("blockedColors", List.of("#ff0000"));
+        assertThat(metadata(target, "1,0")).containsEntry("deletedPixels", List.of("1,2")).doesNotContainKey("blockedColors");
     }
 
     /** Red at 0,0, an animation in the slots 1,0 and 3,0, and blue at 2,0. */

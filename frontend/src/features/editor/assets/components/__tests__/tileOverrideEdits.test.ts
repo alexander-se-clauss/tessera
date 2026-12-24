@@ -37,17 +37,25 @@ describe('updateTileOverride', () => {
     expect(untouched).toBe(other)
   })
 
+  it('changes the pixels in every group with the tile, but the collision only in one', () => {
+    const withTile = (id: string) => ({ ...group(id), tileRefs: [{ tileId: 1, x: 0, y: 0 }] })
+    const next = updateTileOverride([withTile('a'), withTile('b'), other], 'a', 1, { solid: true, deletedPixels: ['1,2'] })
+    expect(next.slice(0, 2).map(tileOverridesOf)).toEqual([{ 1: { solid: true, deletedPixels: ['1,2'] } }, { 1: { deletedPixels: ['1,2'] } }])
+    expect(next[2]).toBe(other)
+  })
+
   it('creates the settings of an empty group', () => {
     expect(tileOverridesOf(updateTileOverride([group('a')], 'a', 1, { solid: true })[0])).toEqual({ 1: { solid: true } })
   })
 })
 
 describe('changesTileImage', () => {
-  it.each(['blockedColors', 'deletedPixels', 'sourceOffsetX', 'sourceOffsetY', 'animationFrames', 'animationFrameTileIds', 'animationFrameDuration'])('is true for %s, also when it is removed', (key) => {
+  it.each(['sourceOffsetX', 'sourceOffsetY', 'animationFrames', 'animationFrameTileIds', 'animationFrameDuration'])('is true for %s, also when it is removed', (key) => {
     expect(changesTileImage({ [key]: undefined })).toBe(true)
   })
 
   it('is false for the other settings', () => {
+    expect(changesTileImage({ blockedColors: [], deletedPixels: [] })).toBe(false)
     expect(changesTileImage({ solid: true, collisionMask: [], tileType: 'wall', animationLoop: true })).toBe(false)
   })
 })

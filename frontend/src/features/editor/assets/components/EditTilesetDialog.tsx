@@ -1,13 +1,15 @@
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { Box, Button, FormControl, IconButton, InputLabel, MenuItem, Select, Stack, TextField, Tooltip, Typography } from '@mui/material'
-import { useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useAuthErrorMessage } from '../../../auth/hooks/useAuthErrorMessage'
 import { AppDialog } from '../../components/AppDialog'
 import {
   useGetTilesetQuery,
   useUpdateTilesetGroupsMutation,
   useUpdateTilesetMutation,
 } from '../../api/editorApi'
+import { requestErrorMessage } from '../../model/requestErrorMessage'
 import type { ExtractedTile, TileType, Tileset } from '../../model/types'
 import type { GroupDraft, TileOverride } from './types'
 import { TileLayoutPreview } from './tileset-editor/TileLayoutPreview'
@@ -26,6 +28,10 @@ type Props = {
   onClose: () => void
 }
 
+type Details = { name?: string; type?: 'background' | 'object' }
+/** The last changes that could not be saved. */
+type Unsaved = { groups?: GroupDraft[]; details?: Details }
+
 export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) {
   const { data: freshTileset } = useGetTilesetQuery(tileset?.id ?? 0, { skip: !open || !tileset })
   const activeTileset = freshTileset ?? tileset
@@ -38,8 +44,30 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
   const [selectedTileId, setSelectedTileId] = useState<number | null>(null)
   const [draggedItem, setDraggedItem] = useState<{ tileId: number | null; x: number; y: number } | null>(null)
 
+  const { isAuthFailure } = useAuthErrorMessage()
+  const [unsaved, setUnsaved] = useState<Unsaved>({})
+  const [error, setError] = useState('')
+  const latestSave = useRef({ groups: 0, details: 0 })
+  const hasFailed = Boolean(unsaved.groups || unsaved.details)
+
+  /** Only the latest request counts, because each one contains all earlier changes of its kind. */
+  const save = async <Kind extends keyof Unsaved>(kind: Kind, value: Unsaved[Kind], request: () => Promise<unknown>) => {
+    const version = ++latestSave.current[kind]
+    try {
+      await request()
+      if (version === latestSave.current[kind]) setUnsaved((current) => ({ ...current, [kind]: undefined }))
+    } catch (reason) {
+      if (version !== latestSave.current[kind] || isAuthFailure(reason)) return
+      setUnsaved((current) => ({ ...current, [kind]: value }))
+      setError(requestErrorMessage('Could not save the tileset.', reason))
+    }
+  }
+
   useEffect(() => {
     if (!open) {
+      latestSave.current.groups++
+      latestSave.current.details++
+      setUnsaved({})
       setDraftName('')
       setAllTiles([])
       setGroups([])
@@ -50,13 +78,14 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
   }, [open])
 
   // Only reset edits when the tileset identity or revision changes, or the dialog opens.
-  const readTileset = useEffectEvent(() => activeTileset)
+  const readState = useEffectEvent(() => ({ activeTileset, unsaved }))
   useEffect(() => {
-    const activeTileset = readTileset()
+    const { activeTileset, unsaved } = readState()
     if (!activeTileset || !open) return
     const tiles = tilesFromTileset(activeTileset)
     const nextGroups = groupsFromTileset(activeTileset, tiles)
-    setDraftName(activeTileset.name)
+    if (!unsaved.details) setDraftName(activeTileset.name)
+    if (unsaved.groups) return
     setAllTiles(tiles)
     setGroups(nextGroups)
     setSelectedGroupId((current) => current && nextGroups.some((group) => group.id === current) ? current : nextGroups[0]?.id ?? null)
@@ -73,7 +102,7 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
   const persistGroups = (nextGroups: GroupDraft[]) => {
     if (!activeTileset) return
     setGroups(nextGroups)
-    void updateGroups({
+    void save('groups', nextGroups, () => updateGroups({
       projectId,
       tilesetId: activeTileset.id,
       groups: nextGroups.map((group, orderIndex) => {
@@ -101,20 +130,21 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
             .filter((slot): slot is string => slot != null),
         }
       }),
-    }).unwrap()
+    }).unwrap())
   }
 
   const saveName = async () => {
     if (!activeTileset) return
     const name = draftName.trim()
-    if (!name || name === activeTileset.name) return
+    if (!name || (name === activeTileset.name && !unsaved.details)) return
     await saveTileset({ name })
   }
 
-  const saveTileset = async (updates: { name?: string; type?: 'background' | 'object' }) => {
+  const saveTileset = async (changes: Details) => {
     if (!activeTileset) return
+    const updates = { ...unsaved.details, ...changes }
     const nextType = updates.type ?? tilesetType
-    await updateTileset({
+    await save('details', updates, () => updateTileset({
       tilesetId: activeTileset.id,
       body: {
         name: updates.name ?? (draftName.trim() || activeTileset.name),
@@ -128,7 +158,12 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
         spacing: activeTileset.spacing,
         metadata: { ...(activeTileset.metadata ?? {}), type: nextType },
       },
-    }).unwrap()
+    }).unwrap())
+  }
+
+  const retry = () => {
+    if (unsaved.details) void saveTileset({})
+    if (unsaved.groups) persistGroups(unsaved.groups)
   }
 
   const updateGroup = (groupId: string, updater: (group: GroupDraft) => GroupDraft) => {
@@ -187,6 +222,8 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
       open={open}
       onClose={onClose}
       title="Edit tileset"
+      error={hasFailed ? error : null}
+      errorAction={<Button color="inherit" size="small" onClick={retry}>Try again</Button>}
       maxWidth="lg"
       height="min(860px, calc(100vh - 40px))"
       contentSx={{ overflow: 'hidden', p: 0 }}

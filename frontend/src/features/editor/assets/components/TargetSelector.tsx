@@ -1,9 +1,10 @@
 import AddIcon from '@mui/icons-material/Add'
 import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
-import { Box, FormControl, IconButton, InputLabel, MenuItem, Select, TextField, Tooltip, Typography } from '@mui/material'
+import { Alert, Box, FormControl, IconButton, InputLabel, MenuItem, Select, TextField, Tooltip, Typography } from '@mui/material'
 import { useState } from 'react'
 import { useCreateTilesetGroupMutation } from '../../api/editorApi'
+import { useDialogAction } from '../../hooks/useDialogAction'
 import type { TileType, Tileset } from '../../model/types'
 import type { GroupDraft } from './types'
 
@@ -30,6 +31,7 @@ export function TargetSelector({
 }: Props) {
   const [createGroup] = useCreateTilesetGroupMutation()
   const [creatingGroup, setCreatingGroup] = useState(false)
+  const { error, run } = useDialogAction(`${selectedTilesetId}:${creatingGroup}`, 'Could not create the group.')
   const [groupName, setGroupName] = useState('')
   const [groupType, setGroupType] = useState<TileType | 'object'>('floor')
   const [groupW, setGroupW] = useState(1)
@@ -84,6 +86,7 @@ export function TargetSelector({
       <Typography sx={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9aa6b5' }}>
         Assignment target
       </Typography>
+      {error ? <Alert severity="error">{error}</Alert> : null}
       <Box sx={selectorRowSx}>
         {creatingGroup ? (
           <TextField
@@ -95,7 +98,7 @@ export function TargetSelector({
             onChange={(event) => setGroupName(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Escape') cancelCreateGroup()
-              if (event.key === 'Enter') void handleCreateGroup()
+              if (event.key === 'Enter') void run(handleCreateGroup)
             }}
             sx={selectorControlSx}
           />
@@ -120,7 +123,7 @@ export function TargetSelector({
             <IconButton
               size="small"
               disabled={!selectedTileset || (creatingGroup && !groupName.trim())}
-              onClick={() => creatingGroup ? void handleCreateGroup() : setCreatingGroup(true)}
+              onClick={() => creatingGroup ? void run(handleCreateGroup) : setCreatingGroup(true)}
               sx={iconButtonSx}
             >
               {creatingGroup ? <CheckIcon sx={{ fontSize: 17 }} /> : <AddIcon sx={{ fontSize: 17 }} />}

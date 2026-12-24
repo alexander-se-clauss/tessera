@@ -1,5 +1,6 @@
 import { Box, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Switch, TextField, Typography } from '@mui/material'
-import { useEffect, useRef } from 'react'
+import { TileCanvas } from '../../components/TileCanvas'
+import { tileSection } from '../../model/tilePixels'
 import type { DoorPersistence, DoorSpriteRef, DoorTrigger, ObjectInstanceProperties, ObjectType, Tileset } from '../../model/types'
 import { normalizeDoorStates, normalizeDoorTrigger, tileIndicesForTileset } from './doorProperties'
 import { GAMEPLAY_ITEM_OPTIONS } from './gameplayItems'
@@ -185,36 +186,11 @@ function DoorSpriteControl({
 }
 
 function DoorSpritePreview({ sprite, tileset }: { sprite: DoorSpriteRef; tileset: Tileset | null }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
   const tile = tileset?.tiles.find((candidate) => candidate.index === sprite.tileIndex)
   const composedColumns = tileset ? Math.max(1, tileset.columns) : 1
   const composedCol = sprite.tileIndex % composedColumns
   const composedRow = Math.floor(sprite.tileIndex / composedColumns)
   const hasComposedTile = Boolean(tileset?.tileMap?.[`${composedCol},${composedRow}`])
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas || !tileset || !hasComposedTile || tile) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    const image = new Image()
-    image.onload = () => {
-      ctx.clearRect(0, 0, 32, 32)
-      ctx.imageSmoothingEnabled = false
-      ctx.drawImage(
-        image,
-        composedCol * tileset.tileWidth,
-        composedRow * tileset.tileHeight,
-        tileset.tileWidth,
-        tileset.tileHeight,
-        0,
-        0,
-        32,
-        32,
-      )
-    }
-    image.src = tileset.imageUrl
-  }, [composedCol, composedRow, hasComposedTile, tile, tileset])
 
   return (
     <Box
@@ -232,8 +208,8 @@ function DoorSpritePreview({ sprite, tileset }: { sprite: DoorSpriteRef; tileset
     >
       {tile ? (
         <Box component="img" src={tile.imageUrl} alt="" sx={{ width: 32, height: 32, display: 'block', imageRendering: 'pixelated' }} />
-      ) : hasComposedTile ? (
-        <Box component="canvas" ref={canvasRef} width={32} height={32} sx={{ width: 32, height: 32, display: 'block', imageRendering: 'pixelated' }} />
+      ) : tileset && hasComposedTile ? (
+        <TileCanvas imageUrl={tileset.imageUrl} section={tileSection(tileset, composedCol, composedRow)} size={32} label={`Tile ${sprite.tileIndex}`} sx={{ width: 32, height: 32, display: 'block' }} />
       ) : (
         <Typography sx={{ fontSize: 10, color: '#667383' }}>?</Typography>
       )}

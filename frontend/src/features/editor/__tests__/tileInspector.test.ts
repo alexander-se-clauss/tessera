@@ -186,17 +186,12 @@ describe('collision', () => {
 })
 
 describe('pixels', () => {
-  it('TESS-239: deletes a pixel, saves it and uploads the changed tile twice', async () => {
-    const { api, changes, dialog, savedSettings } = await openTile()
+  it('deletes a pixel with one request and does not change the image', async () => {
+    const { changes, dialog, savedSettings } = await openTile()
     await dialog.clickPixel([3, 2])
     expect(dialog.isMarked([3, 2])).toBe(true)
     expect(savedSettings('ground', 1)).toEqual({ deletedPixels: ['3,2'] })
-    expect(changes()).toEqual([PUT_GROUPS, UPLOAD, UPLOAD])
-    const upload = {
-      sourceImage: '/assets/40.png 0,0 16x16 -3,2',
-      tile: { clientId: '1', sourceX: 0, sourceY: 0, width: 16, height: 16, blockedColors: [], deletedPixels: [], animated: false, frameDuration: 120, frames: null },
-    }
-    expect(api.requests(UPLOAD)).toEqual([upload, upload])
+    expect(changes()).toEqual([PUT_GROUPS])
   })
 
   it('shows the tile without the deleted pixels', async () => {
@@ -207,14 +202,13 @@ describe('pixels', () => {
   })
 
   it('blocks the color of a pixel, and allows it again', async () => {
-    const { api, canvas, dialog, savedSettings } = await openTile()
+    const { api, canvas, changes, dialog, savedSettings } = await openTile()
     expect(dialog.hasText('No blocked colors.')).toBe(true)
     await dialog.click('Block color')
     await dialog.clickPixel([5, 6])
     expect(dialog.blockedColors()).toEqual([pixelColor(5, 6)])
     expect(savedSettings('ground', 1)).toEqual({ blockedColors: [pixelColor(5, 6)] })
     expect(canvas.transparentOn(dialog.layoutTile([0, 0]))).toEqual(['5,6'])
-    expect(api.requests<Upload>(UPLOAD)[0].sourceImage).toBe('/assets/40.png 0,0 16x16 -5,6')
 
     await dialog.clickPixel([5, 6])
     expect(api.requests(PUT_GROUPS)).toHaveLength(1)
@@ -222,30 +216,69 @@ describe('pixels', () => {
     await dialog.clickText(pixelColor(5, 6))
     expect(dialog.blockedColors()).toEqual([])
     expect(savedSettings('ground', 1)).toEqual({ blockedColors: [] })
+    expect(canvas.transparentOn(dialog.layoutTile([0, 0]))).toEqual([])
+    expect(changes()).toEqual([PUT_GROUPS, PUT_GROUPS])
   })
 
-  it('TESS-237: brings a deleted pixel back in the settings, but uploads the image it is missing in', async () => {
-    const { api, dialog, savedSettings } = await openTile()
+  it('brings a deleted pixel back', async () => {
+    const { canvas, changes, dialog, savedSettings } = await openTile()
     await dialog.clickPixel([3, 2])
-    const { imageUrl } = api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!
-    api.calls.length = 0
     await dialog.clickPixel([3, 2])
+    expect(dialog.isMarked([3, 2])).toBe(false)
     expect(savedSettings('ground', 1)).toEqual({ deletedPixels: [] })
-    expect(api.requests<Upload>(UPLOAD).map((upload) => upload.sourceImage)).toEqual([`${imageUrl} 0,0 16x16`])
+    expect(canvas.transparentOn(dialog.layoutTile([0, 0]))).toEqual([])
+    expect(changes()).toEqual([PUT_GROUPS, PUT_GROUPS])
   })
 
-  it('TESS-239: uploads a tile with deleted pixels again whenever its tileset is opened', async () => {
-    const { api, dialog } = await openTile({ settings: { 1: { deletedPixels: ['3,2'] } } })
-    await dialog.close()
+  it('brings pixels and colors back after the tileset was opened again', async () => {
+    const { api, canvas, changes, dialog } = await openTile()
+    const slot = () => api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.tileMap!['0,0']
+    const reopen = async () => {
+      await dialog.close()
+      await dialog.openImport('Outdoor')
+      await dialog.selectTile([0, 0])
+    }
+    await dialog.clickPixel([3, 2])
+    await dialog.click('Block color')
+    await dialog.clickPixel([5, 6])
+    expect(slot()).toMatchObject({ deletedPixels: ['3,2'], blockedColors: [pixelColor(5, 6)] })
+
     api.calls.length = 0
-    await dialog.openImport('Outdoor')
-    expect(api.requests(UPLOAD)).toHaveLength(1)
-    expect(api.requests(PUT_GROUPS)).toEqual([])
+    await reopen()
+    expect(changes()).toEqual([])
+    expect(canvas.transparentOn(dialog.layoutTile([0, 0]))).toEqual(['3,2', '5,6'])
+
+    await dialog.clickText(pixelColor(5, 6))
+    await dialog.click('Delete pixel')
+    await dialog.clickPixel([3, 2])
+    await reopen()
+    expect(slot()).toEqual({ animated: false })
+    expect(canvas.transparentOn(dialog.layoutTile([0, 0]))).toEqual([])
+    expect(changes()).toEqual([PUT_GROUPS, PUT_GROUPS])
   })
 
-  it('reports a failed upload', async () => {
+  it('shows the settings that are stored with the slot, for example of a moved tile', async () => {
+    const app = await setupTilesets({ outdoor: { tileMap: { '0,0': { deletedPixels: ['3,2'] }, '1,0': {}, '2,0': {}, '3,0': {} } } })
+    await app.dialog.openImport('Outdoor')
+    await app.dialog.selectTile([0, 0])
+    expect(app.dialog.isMarked([3, 2])).toBe(true)
+    await app.dialog.clickPixel([4, 2])
+    expect(app.savedSettings('ground', 1)).toMatchObject({ deletedPixels: ['3,2', '4,2'] })
+  })
+
+  it('assigns a region with its original pixels', async () => {
     const { api, dialog } = await openTile()
-    api.when(UPLOAD, { status: 500 })
+    await dialog.clickSource([16, 0])
+    await dialog.click('Assign selected')
+    await dialog.selectTile([0, 1])
+    await dialog.clickPixel([3, 2])
+    expect(api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.tileMap!['4,0']).toMatchObject({ deletedPixels: ['3,2'] })
+    expect(api.requests(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/4/0`)).toEqual([])
+  })
+
+  it('reports a pixel that could not be saved', async () => {
+    const { api, dialog } = await openTile()
+    api.when(PUT_GROUPS, { status: 500 })
     await dialog.clickPixel([3, 2])
     expect(dialog.error()).toBe('Request failed.')
     expect(dialog.isMarked([3, 2])).toBe(true)
@@ -263,12 +296,17 @@ describe('pixels', () => {
     expect(api.requests<Upload>(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/4/0`).at(-1)!.sourceImage).toBe('blob:tiles.png 20,-2 16x16')
   })
 
-  it('TESS-238: moves the region of an existing tile only on the screen', async () => {
-    const { api, dialog, savedSettings } = await openTile()
-    await dialog.type('X', '16')
-    expect(dialog.preview()).toBe('1,0')
-    expect(savedSettings('ground', 1)).toEqual({})
-    expect(api.requests<Upload>(UPLOAD).map((upload) => upload.sourceImage)).toEqual(['/assets/40.png 0,0 16x16'])
+  it('has no offset for an existing tile, because its region cannot be moved', async () => {
+    const { dialog } = await openTile()
+    expect(['X', 'Y'].map(dialog.hasControl)).toEqual([false, false])
+    await dialog.clickSource([16, 0])
+    await dialog.click('Assign selected')
+    await dialog.selectTile([0, 1])
+    expect(['X', 'Y'].map(dialog.hasControl)).toEqual([true, true])
+    await dialog.close()
+    await dialog.openImport('Outdoor')
+    await dialog.selectTile([0, 1])
+    expect(['X', 'Y'].map(dialog.hasControl)).toEqual([false, false])
   })
 })
 
@@ -310,6 +348,30 @@ describe('animation', () => {
         animated: true, frameDuration: 120, frames: [{ ...frame, sourceX: 0 }, { ...frame, sourceX: 16 }],
       },
     }])
+  })
+
+  it('uploads original pixels and sends the settings of each frame', async () => {
+    const { api, canvas, dialog } = await openTile({ tab: 'Animation', settings: { 1: { ...FRAMES, deletedPixels: ['1,1'] }, 2: { deletedPixels: ['3,2'] } } })
+    await dialog.type('Frame duration (ms)', '300')
+    expect(api.requests<Upload>(UPLOAD)).toMatchObject([{
+      sourceImage: '/assets/40.png 0,0 16x16 | /assets/40.png 16,0 16x16',
+      tile: { deletedPixels: ['1,1'], frames: [{ deletedPixels: ['1,1'] }, { deletedPixels: ['3,2'] }] },
+    }])
+
+    await dialog.close()
+    await dialog.openImport('Outdoor')
+    await dialog.selectTile([0, 0])
+    await dialog.openTab('Animation')
+    await dialog.selectFrame(2)
+    const frame = [...document.querySelectorAll<HTMLCanvasElement>('[role="dialog"] .MuiTabs-root + * canvas')][0]
+    expect(canvas.transparentOn(frame)).toEqual(['3,2'])
+  })
+
+  it('reports a failed upload', async () => {
+    const { api, dialog } = await openTile({ tab: 'Animation' })
+    api.when(UPLOAD, { status: 500 })
+    await dialog.type('Frame duration (ms)', '300')
+    expect(dialog.error()).toBe('Request failed.')
   })
 
   it('shows a saved animation after reopening, without its frames as tiles', async () => {

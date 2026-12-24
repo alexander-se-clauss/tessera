@@ -1,5 +1,6 @@
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField } from '@mui/material'
+import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField } from '@mui/material'
 import { useState } from 'react'
+import { useDialogAction } from '../../hooks/useDialogAction'
 
 type TilesetType = 'background' | 'object'
 
@@ -10,6 +11,7 @@ type CreateTilesetDialogProps = {
 }
 
 export function CreateTilesetDialog({ open, onClose, onCreate }: CreateTilesetDialogProps) {
+  const { error, run } = useDialogAction(open, 'Could not create the tileset.')
   const [name, setName] = useState('')
   const [type, setType] = useState<TilesetType>('background')
   const [tileWidth, setTileWidth] = useState(16)
@@ -40,6 +42,7 @@ export function CreateTilesetDialog({ open, onClose, onCreate }: CreateTilesetDi
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
       <DialogTitle>New Tileset</DialogTitle>
       <DialogContent sx={{ display: 'grid', gap: 2, pt: '20px !important' }}>
+        {error ? <Alert severity="error">{error}</Alert> : null}
         <TextField autoFocus label="Name" value={name} onChange={(event) => setName(event.target.value)} />
         <TextField select label="Type" value={type} onChange={(event) => setType(event.target.value as TilesetType)}>
           <MenuItem value="background">Background</MenuItem>
@@ -50,7 +53,7 @@ export function CreateTilesetDialog({ open, onClose, onCreate }: CreateTilesetDi
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" disabled={!name.trim() || saving} onClick={() => void submit()}>
+        <Button variant="contained" disabled={!name.trim() || saving} onClick={() => void run(submit)}>
           Create
         </Button>
       </DialogActions>

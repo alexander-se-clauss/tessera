@@ -1,6 +1,6 @@
 import type { ExtractedTile, TileGroup, TileRef, Tileset } from '../../model/types'
 import type { AssetType } from '../../model/types'
-import type { GroupDraft, TileOverride } from './types'
+import type { GroupDraft, ObjectStateDraftDef, TileOverride } from './types'
 
 export const OBJECTS_GROUP_ID = 'system-objects'
 
@@ -190,6 +190,7 @@ export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): Gro
         },
       }
     })
+    .map((draft) => withPixelSettings(draft, tileset, tiles))
 
   if (existingGroups.length > 0) {
     return normalizeGroupList(existingGroups)
@@ -241,6 +242,22 @@ function mergeReconstructedAnimationOverrides(
     }
   }
   return merged
+}
+
+/** Adds the pixel settings that are stored with the slots of the tiles, their animation frames and state sprites. */
+function withPixelSettings(draft: GroupDraft, tileset: Tileset, tiles: ExtractedTile[]): GroupDraft {
+  const overrides = draft.metadata.tileOverrides as Record<string, TileOverride>
+  const stateDefs = (draft.metadata.stateDefs ?? []) as ObjectStateDraftDef[]
+  const usedIds = new Set(draft.tileRefs.flatMap(({ tileId }) => [tileId, ...overrides[tileId]?.animationFrameTileIds ?? []]))
+  const usedIndexes = new Set(stateDefs.map((state) => state.sprite?.tileIndex))
+  const tileOverrides = { ...overrides }
+  for (const { id, index } of tiles) {
+    if (!usedIds.has(id) && !usedIndexes.has(index)) continue
+    const { blockedColors, deletedPixels } = tileset.tileMap?.[slotForTileIndex(index, tileset)] ?? {}
+    if (!blockedColors && !deletedPixels) continue
+    tileOverrides[id] = { ...tileOverrides[id], blockedColors: blockedColors ?? [], deletedPixels: deletedPixels ?? [] }
+  }
+  return { ...draft, metadata: { ...draft.metadata, tileOverrides } }
 }
 
 function buildAnimationOverrides(tileset: Tileset, tileIdBySlot: Map<string, number>): Record<string, TileOverride> {

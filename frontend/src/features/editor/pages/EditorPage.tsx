@@ -26,7 +26,7 @@ import {
   setSelectedEventTypeForPlacement,
   setSelectedTileIndex,
 } from '../model/editorSlice'
-import type { DrawMode, EventType, MapGroup, PlayerConfig } from '../model/types'
+import type { DrawMode, EventType, MapEvent, MapGroup, PlayerConfig } from '../model/types'
 import {
   useListEventsQuery,
   useListMapGroupsQuery,
@@ -41,9 +41,12 @@ import { EditorTopBar } from '../components/EditorTopBar'
 import { MapContextMenu } from '../components/MapContextMenu'
 import { useActiveTileset } from '../hooks/useActiveTileset'
 import { useEditorDialogs } from '../hooks/useEditorDialogs'
+import { useEventSaves } from '../hooks/useEventSaves'
 import { useMapAutosave } from '../hooks/useMapAutosave'
 import { useMapPainter } from '../hooks/useMapPainter'
 import { usePreviewLauncher } from '../hooks/usePreviewLauncher'
+
+const NO_EVENTS: MapEvent[] = []
 
 export function EditorPage() {
   const dispatch = useAppDispatch()
@@ -66,13 +69,15 @@ export function EditorPage() {
   const dialogs = useEditorDialogs()
 
   const projectQuery = useListProjectsQuery()
-  const { data: projects = [], isLoading: isProjectsLoading } = projectQuery
+  const { data: projects = [], isFetching: isFetchingProjects } = projectQuery
   const { data: maps = [], isFetching: isFetchingMaps } = useListMapsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: tilesets = [], isFetching: isFetchingTilesets } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: mapGroups = [] as MapGroup[], currentData: loadedMapGroups } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
   const { draftMap, saveState, retrySaves, loadState, retryLoad, setDraftMap, flushDraft, finishSaves, discardDraft, renameMap } = useMapAutosave(activeMapId)
-  const { data: events = [] } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
+  // Unlike `data`, this contains a change that was just stored while the list is reloaded.
+  const { currentData: serverEvents = NO_EVENTS } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
+  const { events, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, discardEventsOfMap, retryEventSaves } = useEventSaves(serverEvents, selectedEventId)
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null
   const effectivePlayerConfig = savedPlayerConfig ?? activeProject?.playerConfig ?? null
@@ -88,6 +93,8 @@ export function EditorPage() {
     onUpdateDraftMap: setDraftMap,
     flushDraft,
     events,
+    createEvent,
+    deleteEvent,
     serverObjectTypes,
     environmentTilesets,
     activeProjectId,
@@ -111,11 +118,11 @@ export function EditorPage() {
   useActiveTileset(environmentTilesets, isFetchingTilesets, draftMap)
 
   useEffect(() => {
-    if (activeProjectId && !isProjectsLoading && !activeProject) {
+    if (activeProjectId && !isFetchingProjects && !activeProject) {
       dispatch(clearProjectSelection())
       navigate('/projects', { replace: true })
     }
-  }, [activeProject, activeProjectId, dispatch, isProjectsLoading, navigate])
+  }, [activeProject, activeProjectId, dispatch, isFetchingProjects, navigate])
 
   const preview = usePreviewLauncher({
     activeMapId,
@@ -136,7 +143,7 @@ export function EditorPage() {
 
   const handleLogout = async () => {
     // Saving needs the token.
-    await finishSaves()
+    await Promise.all([finishSaves(), finishEventSaves()])
     logout()
   }
 
@@ -166,8 +173,12 @@ export function EditorPage() {
           temporaryEntryPoint={preview.mapTemporaryEntryPoint}
           gameRunning={preview.running}
           gamePaused={preview.paused}
-          saveState={draftMap || saveState.status !== 'saved' ? saveState : null}
-          onRetrySaves={retrySaves}
+          saveState={draftMap || saveState.status !== 'saved' || eventSaveState.isSaving || eventSaveState.failedEventNames.length > 0 ? saveState : null}
+          eventSaveState={eventSaveState}
+          onRetrySaves={() => {
+            retrySaves()
+            retryEventSaves()
+          }}
           onLogout={() => void handleLogout()}
           onOpenCreateProject={() => dialogs.open('createProject')}
           onOpenLoadProject={() => dialogs.open('loadProject')}
@@ -209,7 +220,7 @@ export function EditorPage() {
           gamePaused={preview.paused}
           canPlay={preview.canPlay}
           objectTypes={painter.objectTypes}
-          onUpdateEvent={painter.handleUpdateEventProperties}
+          onUpdateEvent={updateEvent}
           onDeleteEvent={painter.handleDeleteEvent}
           onSelectMap={handleSelectMap}
           onSelectGroup={handleSelectGroup}
@@ -291,7 +302,10 @@ export function EditorPage() {
         playerConfig={effectivePlayerConfig}
         renameMap={renameMap}
         onSelectTab={painter.handleSelectTab}
-        onMapDeleted={discardDraft}
+        onMapDeleted={() => {
+          if (draftMap) discardEventsOfMap(draftMap.id)
+          discardDraft()
+        }}
         onPlayerConfigSaved={(config) => {
           setSavedPlayerConfig(config)
           preview.stop()

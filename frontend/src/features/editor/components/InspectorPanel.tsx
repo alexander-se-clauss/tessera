@@ -12,6 +12,7 @@ import Inventory2Icon from '@mui/icons-material/Inventory2'
 import CodeIcon from '@mui/icons-material/Code'
 import type { EditorTab, GameMap, MapEvent, MapObject, ObjectType, SelectedCell, Tileset } from '../model'
 import { composedTileDefaultSolid } from '../model/mapEdits'
+import { tileSection } from '../model/tilePixels'
 import { getCellDisplay } from '../model/utils'
 import { EventInstanceEditor } from '../assets/components/EventInstanceEditor'
 import { ObjectInstanceEditor } from '../assets/components/ObjectInstanceEditor'
@@ -53,8 +54,8 @@ type InspectorPanelProps = {
   selectedObject: MapObject | null
   events: MapEvent[]
   objectTypes: ObjectType[]
-  onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>) => Promise<void>
-  onDeleteEvent: (event: MapEvent) => Promise<void>
+  onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>) => void
+  onDeleteEvent: (event: MapEvent) => void
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
 }
 
@@ -230,7 +231,7 @@ export function InspectorPanel({
                           size="small"
                           onClick={(clickEvent) => {
                             clickEvent.stopPropagation()
-                            void onDeleteEvent(event)
+                            onDeleteEvent(event)
                           }}
                           sx={{
                             ml: 0.25,
@@ -350,7 +351,7 @@ function ComposedTileCanvas({ tileset, col, row, size }: { tileset: Tileset; col
   return (
     <TileCanvas
       imageUrl={tileset.imageUrl}
-      section={{ col, row, tileWidth: tileset.tileWidth, tileHeight: tileset.tileHeight }}
+      section={tileSection(tileset, col, row)}
       size={size}
       label={`${tileset.name} tile ${row * tileset.columns + col}`}
       sx={{ width: size, height: size, display: 'block' }}

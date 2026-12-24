@@ -42,6 +42,17 @@ export const editorApi = createApi({
         method: 'POST',
         body,
       }),
+      // The list is reloaded only after all running requests have finished. Until then, the editor would not find the new project.
+      async onQueryStarted(_body, { dispatch, queryFulfilled }) {
+        try {
+          const { data: project } = await queryFulfilled
+          dispatch(editorApi.util.updateQueryData('listProjects', undefined, (draft) => {
+            if (!draft.some((candidate) => candidate.id === project.id)) draft.push(project)
+          }))
+        } catch {
+          // The dialog reports the error.
+        }
+      },
       invalidatesTags: [{ type: 'Project', id: 'LIST' }],
     }),
     getProject: builder.query<Project, number>({
@@ -418,6 +429,18 @@ export const editorApi = createApi({
         method: 'PUT',
         body,
       }),
+      // Otherwise the event would show its old properties until the list is reloaded.
+      async onQueryStarted({ eventId, mapId }, { dispatch, queryFulfilled }) {
+        try {
+          const { data: saved } = await queryFulfilled
+          dispatch(editorApi.util.updateQueryData('listEvents', mapId, (draft) => {
+            const index = draft.findIndex((event) => event.id === eventId)
+            if (index >= 0) draft[index] = saved
+          }))
+        } catch {
+          // `useEventSaves` keeps the change and reports the error.
+        }
+      },
       invalidatesTags: (_result, _error, { eventId, mapId }) => [
         { type: 'Event', id: eventId },
         { type: 'Event', id: `MAP-${mapId}` },

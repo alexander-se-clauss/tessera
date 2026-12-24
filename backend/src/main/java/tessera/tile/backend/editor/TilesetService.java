@@ -154,7 +154,7 @@ public class TilesetService {
             for (int i = 0; i < frames.size(); i += 1) {
                 EditorDtos.TileFrameRequest frame = frames.get(i);
                 int[] slot = slots.get(i);
-                copyRegion(source, composed, frame.sourceX(), frame.sourceY(), frame.width(), frame.height(), slot[0] * tileset.getTileWidth(), slot[1] * tileset.getTileHeight(), tileset.getTileWidth(), tileset.getTileHeight(), frame.blockedColors(), frame.deletedPixels());
+                copyRegion(source, composed, frame.sourceX(), frame.sourceY(), frame.width(), frame.height(), slot[0] * tileset.getTileWidth(), slot[1] * tileset.getTileHeight(), tileset.getTileWidth(), tileset.getTileHeight());
                 Map<String, Object> meta = new LinkedHashMap<>();
                 meta.put("sourceRef", "upload/" + region.clientId() + "/" + i);
                 meta.put("animated", Boolean.TRUE.equals(region.animated()) && i == 0);
@@ -163,6 +163,7 @@ public class TilesetService {
                     meta.put("frameDuration", region.frameDuration() != null && region.frameDuration() > 0 ? region.frameDuration() : 120);
                     meta.put("frameSlots", frameSlotMetadata);
                 }
+                TilePixelSettings.write(meta, frame.blockedColors(), frame.deletedPixels());
                 tileMap.put(slot[0] + "," + slot[1], meta);
                 frameSlots.add(Map.of("col", slot[0], "row", slot[1]));
             }
@@ -254,9 +255,7 @@ public class TilesetService {
                     targetCol * tileset.getTileWidth(),
                     targetRow * tileset.getTileHeight(),
                     tileset.getTileWidth(),
-                    tileset.getTileHeight(),
-                    frame.blockedColors(),
-                    frame.deletedPixels()
+                    tileset.getTileHeight()
             );
             Map<String, Object> meta = new LinkedHashMap<>();
             meta.put("sourceRef", "restitch/" + region.clientId() + "/" + i);
@@ -266,6 +265,7 @@ public class TilesetService {
                 meta.put("frameDuration", region.frameDuration() != null && region.frameDuration() > 0 ? region.frameDuration() : 120);
                 meta.put("frameSlots", frameSlotMetadata);
             }
+            TilePixelSettings.write(meta, frame.blockedColors(), frame.deletedPixels());
             tileMap.put(targetCol + "," + targetRow, meta);
         }
         tileset.setComposedHeight(Math.max(tileset.getComposedHeight(), composed.getHeight()));
@@ -279,6 +279,7 @@ public class TilesetService {
     public TilesetResponse updateTilesetGroups(Long tilesetId, String username, List<Map<String, Object>> groups) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
         tileset.setEditorGroups(groups == null ? List.of(defaultObjectsGroup()) : ensureObjectsGroup(groups));
+        tileset.setTileMap(TilePixelSettings.fromGroups(tileset.getEditorGroups(), tileset.getTileMap()));
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
 
@@ -383,11 +384,10 @@ public class TilesetService {
                     to[0] * targetTileset.getTileWidth(),
                     to[1] * targetTileset.getTileHeight(),
                     targetTileset.getTileWidth(),
-                    targetTileset.getTileHeight(),
-                    List.of(),
-                    List.of()
+                    targetTileset.getTileHeight()
             );
             Map<String, Object> meta = frame == 0 ? sourceMeta : new LinkedHashMap<>(Map.of("animated", false));
+            if (frame > 0) TilePixelSettings.copy(sourceTileMap.get(from[0] + "," + from[1]), meta);
             meta.put("sourceRef", "moved/" + sourceTilesetId + "/" + sourceSlot + "/" + frame);
             targetTileMap.put(to[0] + "," + to[1], meta);
         }
@@ -491,9 +491,8 @@ public class TilesetService {
         return "background";
     }
 
-    private void copyRegion(BufferedImage source, BufferedImage target, int sourceX, int sourceY, int sourceW, int sourceH, int targetX, int targetY, int targetW, int targetH, List<String> blockedColors, List<String> deletedPixels) {
-        java.util.Set<String> blocked = normalizeBlockedColors(blockedColors);
-        java.util.Set<String> deleted = deletedPixels == null ? java.util.Set.of() : new java.util.HashSet<>(deletedPixels);
+    /** The image keeps all pixels. {@link TilePixelSettings} are only applied when a tile is drawn. */
+    private void copyRegion(BufferedImage source, BufferedImage target, int sourceX, int sourceY, int sourceW, int sourceH, int targetX, int targetY, int targetW, int targetH) {
         for (int y = 0; y < targetH; y += 1) {
             for (int x = 0; x < targetW; x += 1) {
                 target.setRGB(targetX + x, targetY + y, 0);
@@ -504,38 +503,10 @@ public class TilesetService {
                 int sx = sourceX + Math.min(sourceW - 1, (x * sourceW) / targetW);
                 int sy = sourceY + Math.min(sourceH - 1, (y * sourceH) / targetH);
                 if (sx >= 0 && sx < source.getWidth() && sy >= 0 && sy < source.getHeight()) {
-                    int rgba = source.getRGB(sx, sy);
-                    String pixelKey = x + "," + y;
-                    if (deleted.contains(pixelKey) || blocked.contains(rgbHex(rgba))) {
-                        target.setRGB(targetX + x, targetY + y, 0);
-                    } else {
-                        target.setRGB(targetX + x, targetY + y, rgba);
-                    }
+                    target.setRGB(targetX + x, targetY + y, source.getRGB(sx, sy));
                 }
             }
         }
-    }
-
-    private java.util.Set<String> normalizeBlockedColors(List<String> colors) {
-        if (colors == null || colors.isEmpty()) {
-            return java.util.Set.of();
-        }
-        java.util.Set<String> normalized = new java.util.HashSet<>();
-        for (String color : colors) {
-            if (color == null) continue;
-            String value = color.trim().toLowerCase();
-            if (!value.startsWith("#")) {
-                value = "#" + value;
-            }
-            if (value.matches("#[0-9a-f]{6}")) {
-                normalized.add(value);
-            }
-        }
-        return normalized;
-    }
-
-    private String rgbHex(int rgba) {
-        return String.format("#%02x%02x%02x", (rgba >> 16) & 0xff, (rgba >> 8) & 0xff, rgba & 0xff);
     }
 
     private Map<String, Object> defaultObjectsGroup() {

@@ -1,38 +1,17 @@
 import { Box, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Switch, TextField, Typography } from '@mui/material'
-import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MapEvent } from '../../model/types'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount } from './gameplayItems'
 
 type EventInteractionKind = 'none' | 'item' | 'trigger'
 
-const SAVE_DELAY_MS = 500
-
 type EventInstanceEditorProps = {
   event: MapEvent
-  onUpdate: (event: MapEvent, properties: Record<string, unknown>) => Promise<void>
+  onUpdate: (event: MapEvent, properties: Record<string, unknown>) => void
 }
 
-/** Edits one event. Render it with the event ID as key, so that switching events also saves a pending change. */
+/** Edits the properties of one event. */
 export function EventInstanceEditor({ event, onUpdate }: EventInstanceEditorProps) {
-  const initial = useMemo(() => normalizeProperties(event.properties), [event.properties])
-  const [draft, setDraft] = useState(initial)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  /** Saves the last change. `null` when it was sent. */
-  const pendingSaveRef = useRef<(() => Promise<void>) | null>(null)
-  const runningSavesRef = useRef(0)
-
-  // While a change is not stored yet, a loaded event is older than the draft.
-  useEffect(() => {
-    if (!pendingSaveRef.current && runningSavesRef.current === 0) setDraft(initial)
-  }, [initial])
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current)
-      void pendingSaveRef.current?.()
-    }
-  }, [])
-
+  const draft = normalizeProperties(event.properties)
   const interaction = draft.interaction
   const interactionKind: EventInteractionKind = interaction?.type ?? 'none'
   const itemType = String(interaction?.itemType ?? 'small_key')
@@ -109,16 +88,7 @@ export function EventInstanceEditor({ event, onUpdate }: EventInstanceEditorProp
   }
 
   function updateProperties(next: EventPropertiesDraft) {
-    setDraft(next)
-    const save = async () => {
-      pendingSaveRef.current = null
-      runningSavesRef.current += 1
-      await onUpdate(event, serializeProperties(next)).catch(() => {})
-      runningSavesRef.current -= 1
-    }
-    pendingSaveRef.current = save
-    if (timerRef.current) clearTimeout(timerRef.current)
-    timerRef.current = setTimeout(() => void save(), SAVE_DELAY_MS)
+    onUpdate(event, serializeProperties(next))
   }
 }
 

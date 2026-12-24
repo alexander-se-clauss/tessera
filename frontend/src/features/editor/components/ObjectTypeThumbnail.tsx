@@ -1,5 +1,6 @@
 import { Box, Typography } from '@mui/material'
 import { TileCanvas } from './TileCanvas'
+import { tileSection } from '../model/tilePixels'
 import type { ObjectType, Tileset } from '../model/types'
 
 type ObjectTypeThumbnailProps = {
@@ -40,7 +41,7 @@ export function ObjectTypeThumbnail({ objectType, tilesets, size = 32 }: ObjectT
       ) : tileset && hasComposedTile ? (
         <TileCanvas
           imageUrl={tileset.imageUrl}
-          section={{ col: composedCol, row: composedRow, tileWidth: tileset.tileWidth, tileHeight: tileset.tileHeight }}
+          section={tileSection(tileset, composedCol, composedRow)}
           size={size}
           label={objectType.name}
           sx={{ width: '100%', height: '100%', display: 'block' }}

@@ -93,7 +93,13 @@ export function stubCanvas({ sizes = {}, damaged = [] }: CanvasStubOptions = {})
       return {
         clearRect: clear,
         fillRect: clear,
-        drawImage: (image: ImageStub | HTMLImageElement, ...numbers: number[]) => {
+        drawImage: (image: ImageStub | HTMLImageElement | HTMLCanvasElement, ...numbers: number[]) => {
+          if (image instanceof HTMLCanvasElement) {
+            // A copy shows what is on the other canvas. Transparent pixels keep their position there.
+            calls.push(...drawnOn(image).map((call) => ({ ...call, target: numbers.slice(4) })))
+            transparentPixels.set(this, new Set([...transparentOn(this), ...transparentOn(image)]))
+            return
+          }
           const path = 'path' in image ? image.path : image.getAttribute('src') ?? ''
           // Some images are loaded with a timestamp to avoid the browser cache.
           calls.push({ image: path.replace(/\?v=\d+$/, ''), source: numbers.slice(0, 4), target: numbers.slice(4) })

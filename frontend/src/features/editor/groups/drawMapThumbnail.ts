@@ -1,3 +1,4 @@
+import { drawTile } from '../model/tilePixels'
 import { tileRenderSource, type TileRenderSource } from '../model/tileRenderSource'
 import type { MapLayer, Tileset } from '../model/types'
 
@@ -57,7 +58,7 @@ export async function drawMapThumbnail(canvas: HTMLCanvasElement, layers: MapLay
     const section = sectionOf(source, image)
     if (!section) continue
     const [x, y] = [spanOf(tile.x), spanOf(tile.y)]
-    ctx.drawImage(image, section.x, section.y, section.width, section.height, x.start, y.start, x.size, y.size)
+    drawTile(ctx, image, section, { x: x.start, y: y.start, width: x.size, height: y.size }, source.pixels)
   }
 }
 
