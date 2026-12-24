@@ -6,11 +6,13 @@ import { OUTDOOR_ID, PUT_GROUPS, setupTilesets } from './harness/tilesetDialog'
 
 /** Replaces the pixels of the first tile. */
 const UPLOAD = `PUT /api/tilesets/${OUTDOOR_ID}/tiles/0/0`
+const UNKNOWN_SOURCE = 'The position cannot be changed, because the source image is not known.'
 const NO_HITBOX = { offsetX: 0, offsetY: 0, width: 0, height: 0 }
 const FULL_HITBOX = { offsetX: 0, offsetY: 0, width: 16, height: 16 }
 
 type Tab = 'Pixels' | 'Collision' | 'Animation' | 'States'
-type Upload = { sourceImage: string; tile: Record<string, unknown> }
+type Source = { imageId: number; x: number; y: number }
+type Upload = { sourceImage?: string; tile: { source?: Source; frames: Array<{ source?: Source }> | null } & Record<string, unknown> }
 
 /** Opens "Outdoor" with the first tile of a group selected. */
 async function openTile({ group = 'Ground', tab = 'Pixels' as Tab, settings = {} as Record<string, unknown>, states = {} as Record<string, unknown>, sparse = false } = {}) {
@@ -284,29 +286,54 @@ describe('pixels', () => {
     expect(dialog.isMarked([3, 2])).toBe(true)
   })
 
-  it('moves the region of a tile that was just imported', async () => {
-    const { api, dialog, savedSettings } = await openTile()
+  it('moves a tile on its source image, before and after reopening', async () => {
+    const { api, dialog, savedGroups, savedSettings } = await openTile()
     await dialog.clickSource([16, 0])
     await dialog.click('Assign selected')
     await dialog.selectTile([0, 1])
-    await dialog.type('X', '4')
-    await dialog.type('Y', '-2')
-    expect(dialog.preview()).toBe('tiles.png@20,-2')
-    expect(savedSettings('ground', 5)).toEqual({})
-    expect(api.requests<Upload>(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/4/0`).at(-1)!.sourceImage).toBe('blob:tiles.png 20,-2 16x16')
+    await dialog.clickPixel([3, 2])
+    expect([dialog.value('X'), dialog.value('Y')]).toEqual(['16', '0'])
+    await dialog.type('X', '20')
+    expect(dialog.preview()).toBe('tiles.png@20,0')
+    const slot = () => api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.tileMap!['4,0']
+    const image = api.data.sourceImages[0]
+    expect(slot()).toMatchObject({ deletedPixels: ['3,2'], source: { imageId: image.id, x: 20, y: 0, width: 16, height: 16 } })
+
+    await dialog.close()
+    await dialog.openEdit('Outdoor')
+    await dialog.selectTile([0, 1])
+    await dialog.openTab('Pixels')
+    expect([dialog.value('X'), dialog.value('Y')]).toEqual(['20', '0'])
+    await dialog.type('Y', '3')
+    expect(dialog.preview()).toBe('tiles.png@20,3')
+    // The pixels are not uploaded, because the server has the image.
+    expect(api.requests<Upload>(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/4/0`).map(({ sourceImage, tile }) => [sourceImage, tile.source])).toEqual([
+      [undefined, { imageId: image.id, x: 20, y: 0 }],
+      [undefined, { imageId: image.id, x: 20, y: 3 }],
+    ])
+    expect(slot()).toMatchObject({ deletedPixels: ['3,2'], source: { x: 20, y: 3 } })
+    expect(savedGroups()[0]).toBe('Ground floor 2x2: 0,0>0,0 1,0>1,0 4,0>0,1')
+    expect(savedSettings('ground', 5)).toMatchObject({ deletedPixels: ['3,2'] })
   })
 
-  it('has no offset for an existing tile, because its region cannot be moved', async () => {
-    const { dialog } = await openTile()
-    expect(['X', 'Y'].map(dialog.hasControl)).toEqual([false, false])
+  it('keeps a tile inside of its source image', async () => {
+    const { api, dialog } = await openTile()
     await dialog.clickSource([16, 0])
     await dialog.click('Assign selected')
     await dialog.selectTile([0, 1])
-    expect(['X', 'Y'].map(dialog.hasControl)).toEqual([true, true])
-    await dialog.close()
-    await dialog.openImport('Outdoor')
-    await dialog.selectTile([0, 1])
+    await dialog.type('X', '500')
+    await dialog.type('Y', '-2')
+    expect([dialog.value('X'), dialog.value('Y')]).toEqual(['48', '0'])
+    await dialog.type('X', '')
+    expect(api.requests<Upload>(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/4/0`).map(({ tile }) => tile.source)).toMatchObject([{ x: 48, y: 0 }])
+    await dialog.leave('X')
+    expect(dialog.value('X')).toBe('48')
+  })
+
+  it('explains why a tile without a known source image has no position', async () => {
+    const { dialog } = await openTile()
     expect(['X', 'Y'].map(dialog.hasControl)).toEqual([false, false])
+    expect(dialog.hasText(UNKNOWN_SOURCE)).toBe(true)
   })
 })
 
@@ -343,10 +370,11 @@ describe('animation', () => {
     expect(changes()).toEqual([UPLOAD, PUT_GROUPS])
     const frame = { sourceY: 0, width: 16, height: 16, blockedColors: [], deletedPixels: [] }
     expect(api.requests(UPLOAD)).toEqual([{
-      sourceImage: '/assets/40.png 0,0 16x16 | blob:tiles.png 32,16 16x16',
+      // The server cuts the new frame out of the stored image. The first one is uploaded, because its source is not known.
+      sourceImage: '/assets/40.png 0,0 16x16',
       tile: {
         clientId: '1', sourceX: 0, sourceY: 0, width: 16, height: 16, blockedColors: [], deletedPixels: [],
-        animated: true, frameDuration: 120, frames: [{ ...frame, sourceX: 0 }, { ...frame, sourceX: 16 }],
+        animated: true, frameDuration: 120, frames: [{ ...frame, sourceX: 0 }, { ...frame, sourceX: 32, sourceY: 16, source: { imageId: api.data.sourceImages[0].id, x: 32, y: 16 } }],
       },
     }])
   })
@@ -392,18 +420,29 @@ describe('animation', () => {
     await dialog.click('Add frame')
     await dialog.clickSource([32, 16])
     expect(dialog.preview()).toBe('tiles.png@32,16')
-    await dialog.type('X', '8')
-    await dialog.type('X', '4')
+    await dialog.type('X', '36')
     expect(dialog.preview()).toBe('tiles.png@36,16')
-    // The offset is part of the uploaded pixels and not saved.
+    // The position is saved with the slot of the frame.
     expect(savedSettings('ground', 1)!.animationFrames).toEqual([{ tileId: 1, tileIndex: 0, x: 0, y: 0 }, { tileId: 5, tileIndex: 4, x: 0, y: 0 }])
-    expect(api.requests<Upload>(UPLOAD).at(-1)!.sourceImage).toMatch(/ 0,0 16x16 \| blob:tiles.png 36,16 16x16$/)
+    const moved = () => api.requests<Upload>(UPLOAD).at(-1)!.tile.frames!.map((frame) => frame.source)
+    expect(moved()).toEqual([undefined, { imageId: api.data.sourceImages[0].id, x: 36, y: 16 }])
+
+    await dialog.close()
+    await dialog.openEdit('Outdoor')
+    await dialog.selectTile([0, 0])
+    await dialog.openTab('Animation')
+    await dialog.selectFrame(2)
+    expect(dialog.value('X')).toBe('36')
+    await dialog.type('Y', '9')
+    expect(moved()).toMatchObject([undefined, { x: 36, y: 9 }])
+    expect(dialog.frames()).toEqual(['0,0', 'tiles.png@36,9'])
   })
 
-  it('has no offset for a saved frame, because its region is unknown', async () => {
+  it('has no position for a frame without a known source image', async () => {
     const { dialog } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
     await dialog.selectFrame(2)
     expect(dialog.hasControl('X')).toBe(false)
+    expect(dialog.hasText(UNKNOWN_SOURCE)).toBe(true)
   })
 
   it('keeps each picture when another tile is assigned after a frame was added', async () => {
@@ -433,7 +472,10 @@ describe('animation', () => {
     await dialog.openTab('Animation')
     await dialog.click('Add frame')
     await dialog.clickSource([32, 0])
-    expect(api.requests<Upload>(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/4/0`)[0].sourceImage).toBe('blob:tiles.png 16,0 16x16 | blob:other.png 32,0 16x16')
+    const [other, tiles] = api.data.sourceImages
+    const [upload] = api.requests<Upload>(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/4/0`)
+    expect(upload.sourceImage).toBeUndefined()
+    expect(upload.tile.frames!.map((frame) => frame.source)).toEqual([{ imageId: tiles.id, x: 16, y: 0 }, { imageId: other.id, x: 32, y: 0 }])
     expect(dialog.frames()).toEqual(['tiles.png@16,0', 'other.png@32,0'])
   })
 
@@ -546,7 +588,7 @@ describe('object states', () => {
     const { dialog, savedSettings } = await openStates({})
     expect(dialog.states()).toEqual([])
     await dialog.toggleStateful()
-    expect(dialog.states()).toEqual(['Default 3,0 +0+0 Solid'])
+    expect(dialog.states()).toEqual(['Default 3,0 Solid'])
     expect(dialog.hasText('No transitions defined.')).toBe(true)
     expect(dialog.canAddTransition()).toBe(false)
     expect(savedSettings('objects', 4)).toMatchObject({
@@ -575,7 +617,7 @@ describe('object states', () => {
     expect(dialog.states()).toHaveLength(1)
     await dialog.selectTile([0, 0])
     await dialog.openTab('States')
-    expect(dialog.states()).toEqual(['Closed 3,0 +0+0 Solid', 'Open 0,0 +0+0 Passable'])
+    expect(dialog.states()).toEqual(['Closed 3,0 Solid', 'Open 0,0 Passable'])
     expect(savedSettings('objects', 4)).toMatchObject({ stateDefs: [CLOSED, OPEN], stateTransitions: [TRANSITION] })
   })
 
@@ -585,13 +627,13 @@ describe('object states', () => {
     api.when(PUT_GROUPS, { status: 409, body: { message } })
     await dialog.click('Delete state')
     expect(dialog.hasText(`Could not save the tileset. ${message}`)).toBe(true)
-    expect(dialog.states()).toEqual(['Closed 3,0 +0+0 Solid'])
+    expect(dialog.states()).toEqual(['Closed 3,0 Solid'])
   })
 
   it('adds a state without a sprite', async () => {
     const { dialog, savedSettings } = await openStates()
     await dialog.addState()
-    expect(dialog.states()).toEqual(['Closed 3,0 +0+0 Solid', 'Open 0,0 +0+0 Passable', 'State 3 - +0+0 Solid'])
+    expect(dialog.states()).toEqual(['Closed 3,0 Solid', 'Open 0,0 Passable', 'State 3 - Solid'])
     expect(savedSettings('objects', 4)?.stateDefs).toEqual([CLOSED, OPEN, { id: expect.any(String), name: 'State 3', sprite: { tileIndex: -1, x: 0, y: 0 }, collision: 'solid' }])
   })
 
@@ -599,22 +641,39 @@ describe('object states', () => {
     const { dialog, savedSettings } = await openStates()
     await dialog.pickStateSprite(2)
     await dialog.toggleAbsent(2)
-    expect(dialog.states()).toEqual(['Closed 3,0 +0+0 Solid', 'Open absent'])
+    expect(dialog.states()).toEqual(['Closed 3,0 Solid', 'Open absent'])
     expect(dialog.hasText('Cancel (Esc)')).toBe(false)
     expect(savedSettings('objects', 4)?.stateDefs).toEqual([CLOSED, { ...OPEN, absent: true }])
     await dialog.toggleAbsent(2)
     expect(savedSettings('objects', 4)?.stateDefs).toEqual([CLOSED, OPEN])
-    expect(dialog.states()[1]).toBe('Open 0,0 +0+0 Passable')
+    expect(dialog.states()[1]).toBe('Open 0,0 Passable')
   })
 
-  it('changes the name, the offset and the collision of a state', async () => {
+  it('changes the name and the collision of a state', async () => {
     const { dialog, savedSettings } = await openStates()
     await dialog.typeInState(2, 'name', 'Ajar')
-    await dialog.typeInState(2, 'x', '16')
-    await dialog.typeInState(2, 'y', '3')
     await dialog.chooseStateCollision(2, 'Solid')
-    expect(savedSettings('objects', 4)?.stateDefs).toEqual([CLOSED, { id: 'open', name: 'Ajar', sprite: { tileIndex: 0, x: 16, y: 3 }, collision: 'solid' }])
-    expect(dialog.states()[1]).toBe('Ajar 1,0.1875 +16+3 Solid')
+    expect(savedSettings('objects', 4)?.stateDefs).toEqual([CLOSED, { ...OPEN, name: 'Ajar', collision: 'solid' }])
+    expect(dialog.states()[1]).toBe('Ajar 0,0 Solid')
+    expect(dialog.hasText(UNKNOWN_SOURCE)).toBe(true)
+  })
+
+  it('moves a state sprite on its source image, also after reopening', async () => {
+    const { api, dialog } = await openStates()
+    await dialog.pickStateSprite(2)
+    await dialog.clickSource([32, 0])
+    expect(dialog.states()[1]).toBe('Open 4,0 @32,0 Passable')
+    await dialog.typeInState(2, 'x', '30')
+    expect(dialog.states()[1]).toBe('Open tiles.png@30,0 @30,0 Passable')
+
+    await dialog.close()
+    await dialog.openEdit('Outdoor')
+    await dialog.selectGroup('Objects')
+    await dialog.selectTile([0, 0])
+    await dialog.openTab('States')
+    expect(dialog.states()[1]).toBe('Open 4,0 @30,0 Passable')
+    await dialog.typeInState(2, 'y', '7')
+    expect(api.requests<Upload>(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/4/0`).map(({ tile }) => tile.source)).toMatchObject([{ x: 30, y: 0 }, { x: 30, y: 7 }])
   })
 
   const addSprite = `POST /api/tilesets/${OUTDOOR_ID}/tiles`
@@ -627,7 +686,7 @@ describe('object states', () => {
     await dialog.pickStateSprite(2)
     await dialog.clickSource([48, 0])
     expect(changes()).toEqual([addSprite, PUT_GROUPS])
-    expect(api.requests(addSprite)).toMatchObject([{ sourceImage: 'tiles.png', tiles: [{ sourceX: 48, sourceY: 0, width: 16, height: 16 }] }])
+    expect(api.requests(addSprite)).toMatchObject([{ tiles: [{ source: { imageId: api.data.sourceImages[0].id, x: 48, y: 0 }, width: 16, height: 16 }] }])
     expect(sheet.tileMap).toHaveProperty('1,0')
     expect(savedSettings('objects', 4)?.stateDefs).toEqual([CLOSED, { ...OPEN, sprite: { tileIndex: 1, x: 0, y: 0 } }])
     await dialog.close()
@@ -635,7 +694,7 @@ describe('object states', () => {
     await dialog.choose('Target group', 'Objects')
     await dialog.selectTile([0, 0])
     await dialog.openTab('States')
-    expect(dialog.states()[1]).toBe('Open 1,0 +0+0 Passable')
+    expect(dialog.states()[1]).toBe('Open 1,0 @48,0 Passable')
   })
 
   it('keeps the previous sprite and reports a failed upload', async () => {
@@ -645,13 +704,13 @@ describe('object states', () => {
     await dialog.clickSource([48, 0])
     expect(changes()).toEqual([addSprite])
     expect(dialog.error()).toBeTruthy()
-    expect(dialog.states()[1]).toBe('Open 0,0 +0+0 Passable')
+    expect(dialog.states()[1]).toBe('Open 0,0 Passable')
   })
 
   it('deletes a state with its transitions, but not the default state', async () => {
     const { changes, dialog, savedSettings } = await openStates()
     await dialog.click('Delete state')
-    expect(dialog.states()).toEqual(['Closed 3,0 +0+0 Solid'])
+    expect(dialog.states()).toEqual(['Closed 3,0 Solid'])
     expect(savedSettings('objects', 4)).toMatchObject({ stateDefs: [CLOSED], stateTransitions: [] })
     expect(changes()).toEqual([PUT_GROUPS])
     expect(() => dialog.isEnabled('Delete state')).toThrow('Not found')
@@ -816,6 +875,6 @@ describe('image of the tileset after an upload', () => {
     await dialog.click('Add frame')
     await dialog.clickSource([48, 0])
     const [upload] = api.requests<Upload>(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/1/0`)
-    expect(upload.sourceImage).toBe(`${current} 16,0 16x16 | blob:tiles.png 48,0 16x16`)
+    expect(upload.sourceImage).toBe(`${current} 16,0 16x16`)
   })
 })

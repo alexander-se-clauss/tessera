@@ -36,8 +36,6 @@ export function updateTileOverride(groups: GroupDraft[], groupId: string, tileId
 /** Whether a change of the settings also changes the image of the tile. Pixel settings are applied when it is drawn. */
 export function changesTileImage(updates: Partial<TileOverride>): boolean {
   return (
-    'sourceOffsetX' in updates ||
-    'sourceOffsetY' in updates ||
     'animationFrames' in updates ||
     'animationFrameTileIds' in updates ||
     'animationFrameDuration' in updates

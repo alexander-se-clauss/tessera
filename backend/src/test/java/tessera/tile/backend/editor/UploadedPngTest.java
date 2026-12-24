@@ -40,7 +40,7 @@ class UploadedPngTest {
     @TempDir Path root;
     private final EditorAccessService access = mock();
     private final AssetImportRepository imports = mock();
-    private final TileRegionRequest region = new TileRegionRequest("tile", 0, 0, 16, 16, null, null, false, null, null);
+    private final TileRegionRequest region = new TileRegionRequest("tile", 0, 0, 16, 16, null, null, false, null, null, null);
     private AssetImportService importService;
     private TilesetService tilesetService;
     private TilesetEntity sheet;
@@ -62,7 +62,7 @@ class UploadedPngTest {
         importService = new AssetImportService(
                 imports, mock(), mock(), tilesets, mock(), access, properties);
         tilesetService = new TilesetService(tilesets, mock(), mock(), access,
-                new TilesetImageStorage(new AssetStorageConfig(properties)), mock(), mock(), mock());
+                new TilesetImageStorage(new AssetStorageConfig(properties)), mock(), mock(), mock(), mock());
         tilesetService.createTileset(1L, "alex",
                 new TilesetRequest("Sheet", null, null, null, null, null, null, null, null, null, null));
         when(access.requireOwnedTileset(2L, "alex")).thenReturn(sheet);

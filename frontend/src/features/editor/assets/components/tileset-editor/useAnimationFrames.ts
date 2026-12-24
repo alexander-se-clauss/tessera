@@ -76,10 +76,6 @@ export function useAnimationFrames({ activeOverride, activeGroup, allTiles, sele
     })
   }
 
-  const updateAnimationFrame = (frameIndex: number, updates: Partial<AnimationFrameRef>) => {
-    writeAnimationFrames(animationFrames.map((frame, index) => (index === frameIndex ? { ...frame, ...updates } : frame)))
-  }
-
   const removeAnimationFrame = (frameIndex: number) => {
     if (frameIndex === 0) return
     writeAnimationFrames(animationFrames.filter((_, index) => index !== frameIndex))
@@ -90,7 +86,7 @@ export function useAnimationFrames({ activeOverride, activeGroup, allTiles, sele
   const displayedAnimationFrameTile = displayedAnimationFrame
     ? allTiles.find((tile) => tile.id === displayedAnimationFrame.tileId) ?? null
     : null
-  const selectedAnimationFrameTile = selectedAnimationFrame ? allTiles.find((tile) => tile.id === selectedAnimationFrame.tileId) : null
+  const selectedAnimationFrameTile = selectedAnimationFrame ? allTiles.find((tile) => tile.id === selectedAnimationFrame.tileId) ?? null : null
   const displayedAnimationFrameOverride = displayedAnimationFrameTile
     ? (((activeGroup?.metadata.tileOverrides ?? {}) as Record<string, TileOverride>)[String(displayedAnimationFrameTile.id)] ?? {}) as TileOverride
     : {}
@@ -103,11 +99,8 @@ export function useAnimationFrames({ activeOverride, activeGroup, allTiles, sele
     setPreviewFrameIndex,
     selectedAnimationFrameIndex,
     setSelectedAnimationFrameIndex,
-    updateAnimationFrame,
     removeAnimationFrame,
-    selectedAnimationFrame,
-    /** Moving a frame moves its region on the source image, which is only known for a tile that was just imported. */
-    canMoveFrame: Boolean(selectedAnimationFrameTile?.source),
+    selectedAnimationFrameTile,
     displayedAnimationFrame,
     displayedAnimationFrameTile,
     displayedAnimationFrameOverride,

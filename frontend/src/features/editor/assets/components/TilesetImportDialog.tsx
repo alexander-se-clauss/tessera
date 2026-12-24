@@ -1,3 +1,4 @@
+import type { ChangeEvent } from 'react'
 import { Alert, Box, Button, ButtonBase, MenuItem, Select, Typography } from '@mui/material'
 import { AppDialog } from '../../components/AppDialog'
 import { EditorToolbarSegment } from '../../components/EditorToolbar'
@@ -13,10 +14,9 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
     error,
     saveError,
     retrySave,
-    file,
-    setFile,
-    imageUrl,
-    imageSize,
+    sourceImage,
+    uploadingFileName,
+    selectFile,
     selectedDestinationTilesetId,
     setSelectedDestinationTilesetId,
     approvedTiles,
@@ -55,19 +55,17 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
             actions={actions}
             tilesets={destinationTilesets}
             approvedTiles={approvedTiles}
-            sourceImageUrl={imageUrl || undefined}
-            sourceImageWidth={imageSize.width}
-            sourceImageHeight={imageSize.height}
+            sourceImage={sourceImage}
             sourceGridW={gridW}
             sourceGridH={gridH}
             hasTargetTileset={selectedDestinationTilesetId !== ''}
             sourceToolbarContent={
               <ImportCanvasToolbar
-                file={file}
+                fileName={sourceImage?.fileName ?? uploadingFileName}
                 tilesets={destinationTilesets}
                 selectedTilesetId={selectedDestinationTilesetId}
                 onSelectTileset={setSelectedDestinationTilesetId}
-                onSelectFile={setFile}
+                onSelectFile={selectFile}
               />
             }
             targetSelector={
@@ -83,8 +81,8 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
               />
             }
             organizeSelectedTileIds={organizeSelectedTileIds}
-            onToggleSourceRegion={imageUrl ? handleToggleSourceRegion : undefined}
-            onCreateSourceRegionTile={imageUrl ? handleCreateSourceRegionTile : undefined}
+            onToggleSourceRegion={handleToggleSourceRegion}
+            onCreateSourceRegionTile={handleCreateSourceRegionTile}
             onAssignSelectedToGroup={handleAssignSelectedToGroup}
           />
       </Box>
@@ -93,13 +91,13 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
 }
 
 function ImportCanvasToolbar({
-  file,
+  fileName,
   tilesets,
   selectedTilesetId,
   onSelectTileset,
   onSelectFile,
 }: {
-  file: File | null
+  fileName: string | null | undefined
   tilesets: Array<{ id: number; name: string }>
   selectedTilesetId: number | ''
   onSelectTileset: (tilesetId: number | '') => void
@@ -115,18 +113,22 @@ function ImportCanvasToolbar({
             height: '100%',
             px: 1.5,
             justifyContent: 'flex-start',
-            color: file ? '#d6dee8' : '#8f9baa',
+            color: fileName ? '#d6dee8' : '#8f9baa',
           }}
         >
           <Typography noWrap component="span" sx={{ fontSize: 12, maxWidth: 150 }}>
-            {file ? file.name : 'Choose PNG'}
+            {fileName ?? 'Choose PNG'}
           </Typography>
           <Box
             component="input"
             hidden
             type="file"
             accept=".png,image/png"
-            onChange={(event) => onSelectFile(event.target.files?.[0] ?? null)}
+            onChange={(event: ChangeEvent<HTMLInputElement>) => {
+              onSelectFile(event.target.files?.[0] ?? null)
+              // Otherwise the same file could not be chosen again after an error.
+              event.target.value = ''
+            }}
           />
         </ButtonBase>
       </EditorToolbarSegment>

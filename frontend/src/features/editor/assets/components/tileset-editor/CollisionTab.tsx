@@ -39,8 +39,6 @@ export function CollisionTab({
 }: CollisionTabProps) {
   const { mask, collisionMode, selectedPreset, dragPaint, setDragPaint, applyPreset, applyRectangle, handleCollisionModeChange } = collisionMask
   const objectKind = activeOverride.objectKind ?? 'object'
-  const sourceOffsetX = Number(activeOverride.sourceOffsetX ?? 0)
-  const sourceOffsetY = Number(activeOverride.sourceOffsetY ?? 0)
   const blockedColors = activeOverride.blockedColors ?? []
   const deletedPixels = activeOverride.deletedPixels ?? []
 
@@ -53,8 +51,6 @@ export function CollisionTab({
             tileWidth={tileWidth}
             tileHeight={tileHeight}
             size="100%"
-            sourceOffsetX={sourceOffsetX}
-            sourceOffsetY={sourceOffsetY}
             blockedColors={blockedColors}
             deletedPixels={deletedPixels}
           />

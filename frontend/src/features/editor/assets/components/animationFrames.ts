@@ -40,63 +40,40 @@ export function tileOverridesForFrames(groups: GroupDraft[]): Record<string, Til
   return overrides
 }
 
-/** Draws the frames next to each other, with the original pixels of the image that each tile comes from. */
-export async function createAnimationBlob({
-  frames,
-  tiles,
-  tileOverrides,
-  width,
-  height,
-}: {
+/**
+ * Draws the pixels of all frames without a known source next to each other. The server cuts the other frames out of
+ * their source images, so their place stays empty. Null if there is nothing to draw.
+ */
+export async function createAnimationBlob({ frames, tiles, width, height }: {
   frames: AnimationFrameRef[]
   tiles: ExtractedTile[]
-  tileOverrides: Record<string, TileOverride>
   width: number
   height: number
 }): Promise<Blob | null> {
-  if (frames.length === 0) return null
+  const drawn = frames.map((frame) => {
+    const tile = tiles.find((candidate) => candidate.id === frame.tileId)
+    return tile && !tile.source ? tile : null
+  })
+  if (!drawn.some(Boolean)) return null
   const canvas = document.createElement('canvas')
   canvas.width = width * frames.length
   canvas.height = height
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
-  const renderCtx = ctx
-  renderCtx.imageSmoothingEnabled = false
-  renderCtx.clearRect(0, 0, canvas.width, canvas.height)
+  ctx.imageSmoothingEnabled = false
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
 
-  const fileUrls = new Map<File, string>()
-  const imageCache = new Map<string, HTMLImageElement>()
-  try {
-    for (const [index, frame] of frames.entries()) {
-      const tile = tiles.find((candidate) => candidate.id === frame.tileId)
-      if (!tile) continue
-      await drawFrame(frame, index, tile)
-    }
-  } finally {
-    for (const url of fileUrls.values()) URL.revokeObjectURL(url)
+  const images = new Map<string, HTMLImageElement>()
+  for (const [index, tile] of drawn.entries()) {
+    if (!tile) continue
+    const { url, x, y } = tileImage(tile)
+    const image = images.get(url) ?? await loadImage(`${url}?v=${Date.now()}`)
+    images.set(url, image)
+    ctx.drawImage(image, x, y, width, height, index * width, 0, width, height)
   }
-
   return new Promise((resolve) => {
     canvas.toBlob((blob) => resolve(blob), 'image/png')
   })
-
-  function fileUrl(file: File): string {
-    const url = fileUrls.get(file) ?? URL.createObjectURL(file)
-    fileUrls.set(file, url)
-    return url
-  }
-
-  async function drawFrame(frame: AnimationFrameRef, index: number, tile: ExtractedTile): Promise<void> {
-    const tileOverride = tileOverrides[String(tile.id)] ?? {}
-    const sourceUrl = tile.source ? fileUrl(tile.source.file) : `${tile.imageUrl}?v=${Date.now()}`
-    const image = imageCache.get(sourceUrl) ?? await loadImage(sourceUrl)
-    imageCache.set(sourceUrl, image)
-    const { x, y } = tileImage(tile)
-    const sourceX = x + (tile.source ? Number(tileOverride.sourceOffsetX ?? 0) : 0) + Number(frame.x ?? 0)
-    const sourceY = y + (tile.source ? Number(tileOverride.sourceOffsetY ?? 0) : 0) + Number(frame.y ?? 0)
-    const destX = index * width
-    renderCtx.drawImage(image, sourceX, sourceY, width, height, destX, 0, width, height)
-  }
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {

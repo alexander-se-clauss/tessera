@@ -20,9 +20,10 @@ import type { ExtractedTile, ItemRequirement } from '../../../model/types'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasId } from '../gameplayItems'
 import { tileOverridesOf } from '../tileOverrideEdits'
 import { isUploaded } from '../uploadedTile'
-import type { GroupDraft, ObjectStateDraftDef, ObjectStateTransitionDraft, TileOverride } from '../types'
+import type { GroupDraft, ObjectStateDraftDef, ObjectStateTransitionDraft, RenderRegion, TileOverride } from '../types'
+import { UnknownSourceHint } from './RegionFields'
 import { TilePreviewImage } from './TilePreviewImage'
-import { inspectorSelectSx, stateCollisionSelectSx, stateInlineFieldSx, stateOffsetFieldSx } from './tilesetEditorStyles'
+import { inspectorSelectSx, stateCollisionSelectSx, stateInlineFieldSx } from './tilesetEditorStyles'
 
 const EMPTY_STATE_TILE_INDEX = -1
 
@@ -36,6 +37,7 @@ export function StatesTabContent({
   allTiles,
   tileWidth,
   tileHeight,
+  renderRegion,
   onUpdateTileOverride,
   stateSpritePickerIdx,
   onToggleStateSpritePick,
@@ -47,6 +49,7 @@ export function StatesTabContent({
   allTiles: ExtractedTile[]
   tileWidth: number
   tileHeight: number
+  renderRegion: RenderRegion
   onUpdateTileOverride: (tileId: number, groupId: string, updates: Partial<TileOverride>) => void
   stateSpritePickerIdx: number | null
   onToggleStateSpritePick: (stateIdx: number) => void
@@ -56,6 +59,7 @@ export function StatesTabContent({
   const stateDefs = settings?.stateDefs ?? []
   const stateTransitions = settings?.stateTransitions ?? []
   const update = (updates: Partial<TileOverride>) => onUpdateTileOverride(selectedTile.id, activeGroup.id, updates)
+  const spriteOf = (state: ObjectStateDraftDef) => allTiles.find((tile) => isUploaded(tile) && tile.index === state.sprite.tileIndex) ?? null
   const defaultStateName = objectKind === 'door' ? 'Closed' : 'Default'
 
   const createDefaultState = (): ObjectStateDraftDef | null => {
@@ -88,10 +92,6 @@ export function StatesTabContent({
 
   const updateState = (index: number, updates: Partial<ObjectStateDraftDef>) => {
     update({ stateDefs: stateDefs.map((s, i) => i === index ? { ...s, ...updates } : s) })
-  }
-
-  const updateStateSprite = (index: number, updates: Partial<ObjectStateDraftDef['sprite']>) => {
-    update({ stateDefs: stateDefs.map((s, i) => i === index ? { ...s, sprite: { ...s.sprite, ...updates } } : s) })
   }
 
   const removeState = (index: number) => {
@@ -154,7 +154,7 @@ export function StatesTabContent({
               <Typography sx={{ fontSize: 11, color: 'text.disabled' }}>No states defined.</Typography>
             )}
             {stateDefs.map((state, idx) => {
-              const spriteTile = allTiles.find((t) => isUploaded(t) && t.index === state.sprite.tileIndex) ?? null
+              const spriteTile = spriteOf(state)
               const isPicking = stateSpritePickerIdx === idx
               const isDefault = idx === 0
               return (
@@ -196,24 +196,7 @@ export function StatesTabContent({
                             <MenuItem value="passable">Passable</MenuItem>
                           </Select>
                         </FormControl>
-                        <TextField
-                          label="X"
-                          variant="standard"
-                          size="small"
-                          type="number"
-                          value={Number(state.sprite.x ?? 0)}
-                          onChange={(e) => updateStateSprite(idx, { x: Number(e.target.value) || 0 })}
-                          sx={stateOffsetFieldSx}
-                        />
-                        <TextField
-                          label="Y"
-                          variant="standard"
-                          size="small"
-                          type="number"
-                          value={Number(state.sprite.y ?? 0)}
-                          onChange={(e) => updateStateSprite(idx, { y: Number(e.target.value) || 0 })}
-                          sx={stateOffsetFieldSx}
-                        />
+                        {spriteTile?.source && renderRegion(spriteTile)}
                       </>
                     )}
                     {isDefault ? (
@@ -245,6 +228,7 @@ export function StatesTabContent({
                 </Box>
               )
             })}
+            {stateDefs.some((state) => !state.absent && spriteOf(state) && !spriteOf(state)?.source) && <UnknownSourceHint />}
           </Box>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>

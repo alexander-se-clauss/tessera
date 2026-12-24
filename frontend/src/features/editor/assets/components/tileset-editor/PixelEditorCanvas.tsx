@@ -12,8 +12,6 @@ export function PixelEditorCanvas({
   tile,
   tileWidth,
   tileHeight,
-  sourceOffsetX,
-  sourceOffsetY,
   blockedColors,
   deletedPixels,
   mode,
@@ -23,8 +21,6 @@ export function PixelEditorCanvas({
   tile: ExtractedTile
   tileWidth: number
   tileHeight: number
-  sourceOffsetX: number
-  sourceOffsetY: number
   blockedColors: string[]
   deletedPixels: string[]
   mode: PixelEditMode
@@ -33,9 +29,7 @@ export function PixelEditorCanvas({
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const originalImageDataRef = useRef<ImageData | null>(null)
-  const { url: imageUrl, x, y } = tileImage(tile)
-  const sourceX = x + sourceOffsetX
-  const sourceY = y + sourceOffsetY
+  const { url: imageUrl, x: sourceX, y: sourceY } = tileImage(tile)
 
   useEffect(() => {
     const canvas = canvasRef.current

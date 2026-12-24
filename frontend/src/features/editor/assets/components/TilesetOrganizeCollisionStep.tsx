@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
-import type { ExtractedTile, Tileset } from '../../model/types'
+import type { ExtractedTile, SourceImage, Tileset } from '../../model/types'
 import type { SourceRegion } from './sourceRegionTiles'
 import { EmptySourceCanvas } from './tileset-editor/EmptySourceCanvas'
 import { GroupForm } from './tileset-editor/GroupForm'
@@ -18,17 +18,15 @@ type TilesetOrganizeCollisionStepProps = {
   actions: TileActions
   tilesets: Tileset[]
   approvedTiles: ExtractedTile[]
-  sourceImageUrl?: string
-  sourceImageWidth?: number
-  sourceImageHeight?: number
+  sourceImage: SourceImage | null
   sourceGridW?: number
   sourceGridH?: number
   hasTargetTileset?: boolean
   sourceToolbarContent?: ReactNode
   targetSelector?: ReactNode
   organizeSelectedTileIds: number[]
-  onToggleSourceRegion?: (regions: SourceRegion[]) => void
-  onCreateSourceRegionTile?: (region: SourceRegion) => ExtractedTile | null
+  onToggleSourceRegion: (regions: SourceRegion[]) => void
+  onCreateSourceRegionTile: (region: SourceRegion) => ExtractedTile | null
   onAssignSelectedToGroup: () => void
 }
 
@@ -37,9 +35,7 @@ export function TilesetOrganizeCollisionStep({
   actions,
   tilesets,
   approvedTiles,
-  sourceImageUrl,
-  sourceImageWidth = 0,
-  sourceImageHeight = 0,
+  sourceImage,
   sourceGridW = TILE_SIZE,
   sourceGridH = TILE_SIZE,
   hasTargetTileset = true,
@@ -50,14 +46,14 @@ export function TilesetOrganizeCollisionStep({
   onCreateSourceRegionTile,
   onAssignSelectedToGroup,
 }: TilesetOrganizeCollisionStepProps) {
-  const picker = useTilePicker({ workspace, actions, sourceImageUrl })
+  const picker = useTilePicker({ workspace, actions, sourceImageUrl: sourceImage?.imageUrl })
 
   const pickSourceRegion = (region: SourceRegion) => {
     if (!picker.target) return
     if (picker.kind === 'state') {
       actions.setStateSpriteFromImage(picker.target, region)
     } else {
-      const tile = onCreateSourceRegionTile?.(region)
+      const tile = onCreateSourceRegionTile(region)
       if (!tile) return
       actions.addFrame(picker.target, tile)
     }
@@ -94,12 +90,12 @@ export function TilesetOrganizeCollisionStep({
           p: 2,
         }}
       >
-        {sourceImageUrl && onToggleSourceRegion ? (
+        {sourceImage ? (
           <SourceRegionPanel
             toolbarContent={sourceToolbarContent}
-            imageUrl={sourceImageUrl}
-            imageWidth={sourceImageWidth}
-            imageHeight={sourceImageHeight}
+            imageUrl={sourceImage.imageUrl}
+            imageWidth={sourceImage.width}
+            imageHeight={sourceImage.height}
             gridW={sourceGridW}
             gridH={sourceGridH}
             tiles={approvedTiles}
@@ -149,7 +145,7 @@ export function TilesetOrganizeCollisionStep({
           <>
             {targetSelector}
             <GroupForm workspace={workspace} />
-            <LayoutPanel workspace={workspace} actions={actions} picker={picker} tilesets={tilesets} hasCancelButton={!sourceImageUrl} />
+            <LayoutPanel workspace={workspace} actions={actions} picker={picker} tilesets={tilesets} hasCancelButton={!sourceImage} />
             <TileInspector workspace={workspace} actions={actions} picker={picker} />
           </>
         )}

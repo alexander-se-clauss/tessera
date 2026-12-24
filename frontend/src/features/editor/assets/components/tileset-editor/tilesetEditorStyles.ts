@@ -41,29 +41,6 @@ export const stateInlineFieldSx = {
   },
 }
 
-export const stateOffsetFieldSx = {
-  ...inspectorFieldSx,
-  flex: '0 0 54px',
-  width: 54,
-  '& .MuiInputBase-root': {
-    height: 34,
-    color: 'rgba(240,245,255,0.9)',
-    fontSize: 13,
-    fontWeight: 500,
-  },
-  '& .MuiInputBase-input': {
-    fontSize: 13,
-    color: 'rgba(240,245,255,0.9)',
-    py: 0.45,
-    textAlign: 'right',
-  },
-  '& .MuiInputLabel-root': {
-    fontSize: 10,
-    color: 'rgba(220,230,245,0.56)',
-    letterSpacing: '0.04em',
-  },
-}
-
 export const inspectorSelectSx = {
   '& .MuiSelect-select': {
     fontSize: 14,

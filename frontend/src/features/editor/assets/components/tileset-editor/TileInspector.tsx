@@ -3,11 +3,12 @@ import { tileOverridesOf } from '../tileOverrideEdits'
 import type { TileActions } from '../useTileActions'
 import type { TilePicker } from '../useTilePicker'
 import type { TilesetWorkspace } from '../useTilesetWorkspace'
+import { RegionFields, UnknownSourceHint } from './RegionFields'
 import { TileCollisionEditor } from './TileCollisionEditor'
 
 /** All settings of the selected tile. */
 export function TileInspector({ workspace, actions, picker }: { workspace: TilesetWorkspace; actions: TileActions; picker: TilePicker }) {
-  const { tileset, tiles } = workspace
+  const { sourceImages, tileset, tiles } = workspace
   const { editedGroup: group, editedTileId: tileId } = picker
   if (!tileset) return null
   const override = group && tileId != null ? tileOverridesOf(group)[String(tileId)] ?? {} : {}
@@ -25,6 +26,14 @@ export function TileInspector({ workspace, actions, picker }: { workspace: Tiles
       effectiveSolid={override.solid ?? defaultCollision === 'solid'}
       isPickingAnimationFrame={picker.kind === 'frame'}
       onToggleAnimationFramePick={picker.toggleFrame}
+      renderRegion={(tile, ownerId = tile.id) => (tile.source ? (
+        <RegionFields
+          key={tile.id}
+          tile={tile}
+          image={sourceImages.find((image) => image.id === tile.source?.imageId)}
+          onMove={(position) => actions.moveRegion(tile.id, ownerId, position)}
+        />
+      ) : <UnknownSourceHint />)}
       onUpdateTileOverride={actions.updateOverride}
       stateSpritePickerIdx={picker.stateIndex}
       onToggleStateSpritePick={picker.toggleState}

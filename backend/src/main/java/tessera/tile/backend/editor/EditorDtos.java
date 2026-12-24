@@ -352,7 +352,8 @@ public final class EditorDtos {
             List<String> deletedPixels,
             Boolean animated,
             Integer frameDuration,
-            List<TileFrameRequest> frames
+            List<TileFrameRequest> frames,
+            SourceRegion source
     ) {
     }
 
@@ -362,8 +363,16 @@ public final class EditorDtos {
             int width,
             int height,
             List<String> blockedColors,
-            List<String> deletedPixels
+            List<String> deletedPixels,
+            SourceRegion source
     ) {
+    }
+
+    /** Position on a stored source image. Tiles with it do not need the uploaded image. */
+    public record SourceRegion(Long imageId, int x, int y) {
+    }
+
+    public record SourceImageResponse(Long id, String fileName, String imageUrl, int width, int height) {
     }
 
     public record AddedTileResponse(

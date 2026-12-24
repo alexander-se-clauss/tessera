@@ -53,6 +53,7 @@ class ImportIdentityTest {
     @MockitoBean ObjectTypeService objectTypes;
     @MockitoBean TilesetService tilesets;
     @MockitoBean AssetImportService imports;
+    @MockitoBean SourceImageService sourceImages;
     @MockitoBean AssetAccessService assetAccess;
 
     private MockMvc mvc;

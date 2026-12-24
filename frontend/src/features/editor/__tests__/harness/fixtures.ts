@@ -1,4 +1,4 @@
-import type { GameMap, LayerType, MapEvent, MapGroup, MapGroupType, MapObject, ObjectType, Project, TileCell, TileGroup, Tileset } from '../../model/types'
+import type { GameMap, LayerType, MapEvent, MapGroup, MapGroupType, MapObject, ObjectType, SourceImage, Project, TileCell, TileGroup, Tileset } from '../../model/types'
 
 export const PROJECT_ID = 1
 export const VILLAGE_ID = 1
@@ -18,6 +18,8 @@ export type EditorData = {
   tilesets: Tileset[]
   objectTypes: ObjectType[]
   events: MapEvent[]
+  /** Stored source images. Without a size in `SOURCE_IMAGE_SIZES`, an uploaded image has 64x32 px. */
+  sourceImages: SourceImage[]
 }
 
 export function makeMap(id: number, name: string, overrides: Partial<GameMap> = {}, tiles: Partial<Record<LayerType, TileCell[]>> = {}): GameMap {
@@ -211,6 +213,14 @@ export function makeEditorData(): EditorData {
       makeTileset(HERO_ID, 'Hero', 1, { assetType: 'character', type: undefined, metadata: { states: [] } }),
     ],
     objectTypes: [makeObjectType('100', 'Crate', 0), makeObjectType('101', 'Table', 1, 2)],
+    sourceImages: [],
     events: [makeEvent(500, 2, 2)],
   }
+}
+
+export const SOURCE_IMAGE_SIZES: Record<string, { width: number; height: number }> = { 'larger.png': { width: 64, height: 64 } }
+
+/** A stored image with the URL `/assets/sources/<name>`. */
+export function makeSourceImage(id: number, fileName: string): SourceImage {
+  return { id, fileName, imageUrl: `/assets/sources/${fileName}`, ...(SOURCE_IMAGE_SIZES[fileName] ?? { width: 64, height: 32 }) }
 }

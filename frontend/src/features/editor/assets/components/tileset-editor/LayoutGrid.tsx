@@ -170,8 +170,6 @@ function LayoutCell({
             tileWidth={tileWidth}
             tileHeight={tileHeight}
             size={40}
-            sourceOffsetX={tileOverride?.sourceOffsetX ?? 0}
-            sourceOffsetY={tileOverride?.sourceOffsetY ?? 0}
             blockedColors={tileOverride?.blockedColors ?? []}
             deletedPixels={tileOverride?.deletedPixels ?? []}
             draggable

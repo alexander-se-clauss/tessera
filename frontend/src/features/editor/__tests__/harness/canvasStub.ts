@@ -10,7 +10,7 @@ type CanvasStubOptions = {
   damaged?: string[]
 }
 
-/** A PNG file for an upload field. Its image has the URL `blob:<name>`. */
+/** A PNG file for an upload field. */
 export function makePng(name: string) {
   return new File([`content of ${name}`], name, { type: 'image/png' })
 }

@@ -4,7 +4,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import StopIcon from '@mui/icons-material/Stop'
 import { Box, IconButton, TextField, Tooltip, Typography } from '@mui/material'
 import type { ExtractedTile } from '../../../model/types'
-import type { GroupDraft, TileOverride } from '../types'
+import type { GroupDraft, RenderRegion, TileOverride } from '../types'
 import { TilePreviewImage } from './TilePreviewImage'
 import { inspectorFieldSx, previewPatternSx } from './tilesetEditorStyles'
 import { TILE_PREVIEW_EDITOR_SIZE } from './tilesetEditorConstants'
@@ -20,6 +20,7 @@ type AnimationTabProps = {
   animation: ReturnType<typeof useAnimationFrames>
   isPickingAnimationFrame: boolean
   onToggleAnimationFramePick: () => void
+  renderRegion: RenderRegion
   onUpdateTileOverride: (tileId: number, groupId: string, updates: Partial<TileOverride>) => void
 }
 
@@ -34,6 +35,7 @@ export function AnimationTab({
   animation,
   isPickingAnimationFrame,
   onToggleAnimationFramePick,
+  renderRegion,
   onUpdateTileOverride,
 }: AnimationTabProps) {
   const {
@@ -44,10 +46,8 @@ export function AnimationTab({
     setPreviewFrameIndex,
     selectedAnimationFrameIndex,
     setSelectedAnimationFrameIndex,
-    updateAnimationFrame,
     removeAnimationFrame,
-    selectedAnimationFrame,
-    canMoveFrame,
+    selectedAnimationFrameTile,
     displayedAnimationFrame,
     displayedAnimationFrameTile,
     displayedAnimationFrameOverride,
@@ -63,8 +63,6 @@ export function AnimationTab({
               tileWidth={tileWidth}
               tileHeight={tileHeight}
               size="100%"
-              sourceOffsetX={(displayedAnimationFrameOverride.sourceOffsetX ?? 0) + Number(displayedAnimationFrame.x ?? 0)}
-              sourceOffsetY={(displayedAnimationFrameOverride.sourceOffsetY ?? 0) + Number(displayedAnimationFrame.y ?? 0)}
               blockedColors={displayedAnimationFrameOverride.blockedColors ?? []}
               deletedPixels={displayedAnimationFrameOverride.deletedPixels ?? []}
             />
@@ -164,8 +162,6 @@ export function AnimationTab({
                       tileWidth={tileWidth}
                       tileHeight={tileHeight}
                       size={32}
-                      sourceOffsetX={(frameOverride.sourceOffsetX ?? 0) + Number(frame.x ?? 0)}
-                      sourceOffsetY={(frameOverride.sourceOffsetY ?? 0) + Number(frame.y ?? 0)}
                       blockedColors={frameOverride.blockedColors ?? []}
                       deletedPixels={frameOverride.deletedPixels ?? []}
                       sx={{ border: '1px solid rgba(255,255,255,0.12)', borderRadius: '4px', bgcolor: '#0d0d0d' }}
@@ -207,34 +203,8 @@ export function AnimationTab({
         </Tooltip>
       </Box>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: '58px 58px minmax(0, 1fr)', gap: 0.75, alignItems: 'end', minWidth: 0 }}>
-        {canMoveFrame && selectedAnimationFrame && selectedAnimationFrameIndex != null ? (
-          <>
-          <TextField
-            label="X"
-            variant="standard"
-            size="small"
-            type="number"
-            value={Number(selectedAnimationFrame.x ?? 0)}
-            onChange={(event) => updateAnimationFrame(selectedAnimationFrameIndex, { x: Number(event.target.value) || 0 })}
-            sx={inspectorFieldSx}
-          />
-          <TextField
-            label="Y"
-            variant="standard"
-            size="small"
-            type="number"
-            value={Number(selectedAnimationFrame.y ?? 0)}
-            onChange={(event) => updateAnimationFrame(selectedAnimationFrameIndex, { y: Number(event.target.value) || 0 })}
-            sx={inspectorFieldSx}
-          />
-          </>
-        ) : (
-          <>
-            <Box />
-            <Box />
-          </>
-        )}
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 0 }}>
+        {selectedAnimationFrameTile && renderRegion(selectedAnimationFrameTile, selectedTileId)}
         <TextField
           label="Frame duration (ms)"
           variant="standard"

@@ -42,6 +42,7 @@ public class TilesetService {
     private final AssetAccessService assetAccessService;
     private final ObjectTypeRepository objectTypeRepository;
     private final ObjectTypeUsage objectTypeUsage;
+    private final SourceImageService sourceImageService;
 
     public TilesetService(
             TilesetRepository tilesetRepository,
@@ -51,7 +52,8 @@ public class TilesetService {
             TilesetImageStorage tilesetImageStorage,
             AssetAccessService assetAccessService,
             ObjectTypeRepository objectTypeRepository,
-            ObjectTypeUsage objectTypeUsage
+            ObjectTypeUsage objectTypeUsage,
+            SourceImageService sourceImageService
     ) {
         this.tilesetRepository = tilesetRepository;
         this.tilesetTileRepository = tilesetTileRepository;
@@ -61,6 +63,7 @@ public class TilesetService {
         this.assetAccessService = assetAccessService;
         this.objectTypeRepository = objectTypeRepository;
         this.objectTypeUsage = objectTypeUsage;
+        this.sourceImageService = sourceImageService;
     }
 
     // ── Tilesets ─────────────────────────────────────────────────────────────
@@ -129,7 +132,7 @@ public class TilesetService {
             return new AddTilesResponse(tileset.getId(), tileset.getImageUrl(), List.of(), tileset.getComposedHeight(), tileset.getRows());
         }
 
-        BufferedImage source = PngReader.read(sourceImage);
+        TileSourceReader source = new TileSourceReader(sourceImageService, tileset.getProject().getId(), sourceImage);
 
         int columns = Math.max(1, tileset.getComposedWidth() / tileset.getTileWidth());
         Map<String, Object> tileMap = new LinkedHashMap<>(tileset.getTileMap() == null ? Map.of() : tileset.getTileMap());
@@ -139,7 +142,7 @@ public class TilesetService {
         for (TileRegionRequest region : regions) {
             List<EditorDtos.TileFrameRequest> frames = Boolean.TRUE.equals(region.animated()) && region.frames() != null && !region.frames().isEmpty()
                     ? region.frames()
-                    : List.of(new EditorDtos.TileFrameRequest(region.sourceX(), region.sourceY(), region.width(), region.height(), region.blockedColors(), region.deletedPixels()));
+                    : List.of(new EditorDtos.TileFrameRequest(region.sourceX(), region.sourceY(), region.width(), region.height(), region.blockedColors(), region.deletedPixels(), region.source()));
             List<int[]> slots = reserveSlots(tileMap, columns, frames.size());
             int requiredRows = slots.stream().mapToInt(slot -> slot[1] + 1).max().orElse(tileset.getRows());
             int requiredHeight = requiredRows * tileset.getTileHeight();
@@ -154,7 +157,8 @@ public class TilesetService {
             for (int i = 0; i < frames.size(); i += 1) {
                 EditorDtos.TileFrameRequest frame = frames.get(i);
                 int[] slot = slots.get(i);
-                copyRegion(source, composed, frame.sourceX(), frame.sourceY(), frame.width(), frame.height(), slot[0] * tileset.getTileWidth(), slot[1] * tileset.getTileHeight(), tileset.getTileWidth(), tileset.getTileHeight());
+                TileSourceReader.Region from = source.region(frame);
+                copyRegion(from.image(), composed, from.x(), from.y(), frame.width(), frame.height(), slot[0] * tileset.getTileWidth(), slot[1] * tileset.getTileHeight(), tileset.getTileWidth(), tileset.getTileHeight());
                 Map<String, Object> meta = new LinkedHashMap<>();
                 meta.put("sourceRef", "upload/" + region.clientId() + "/" + i);
                 meta.put("animated", Boolean.TRUE.equals(region.animated()) && i == 0);
@@ -164,6 +168,7 @@ public class TilesetService {
                     meta.put("frameSlots", frameSlotMetadata);
                 }
                 TilePixelSettings.write(meta, frame.blockedColors(), frame.deletedPixels());
+                TileSourceReader.write(meta, frame);
                 tileMap.put(slot[0] + "," + slot[1], meta);
                 frameSlots.add(Map.of("col", slot[0], "row", slot[1]));
             }
@@ -207,7 +212,7 @@ public class TilesetService {
     @Transactional
     public TilesetResponse restitchTile(Long tilesetId, int col, int row, String username, MultipartFile sourceImage, TileRegionRequest region) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        BufferedImage source = PngReader.read(sourceImage);
+        TileSourceReader source = new TileSourceReader(sourceImageService, tileset.getProject().getId(), sourceImage);
         int columns = Math.max(1, tileset.getComposedWidth() / tileset.getTileWidth());
         BufferedImage composed = tilesetImageStorage.read(tileset.getImageUrl());
         Map<String, Object> tileMap = new LinkedHashMap<>(tileset.getTileMap() == null ? Map.of() : tileset.getTileMap());
@@ -224,7 +229,7 @@ public class TilesetService {
 
         List<EditorDtos.TileFrameRequest> frames = frameCount > 1
                 ? region.frames()
-                : List.of(new EditorDtos.TileFrameRequest(region.sourceX(), region.sourceY(), region.width(), region.height(), region.blockedColors(), region.deletedPixels()));
+                : List.of(new EditorDtos.TileFrameRequest(region.sourceX(), region.sourceY(), region.width(), region.height(), region.blockedColors(), region.deletedPixels(), region.source()));
         List<int[]> slots = new ArrayList<>();
         slots.add(new int[] { col, row });
         if (frameCount > 1) {
@@ -245,11 +250,12 @@ public class TilesetService {
             int[] slot = slots.get(i);
             int targetCol = slot[0];
             int targetRow = slot[1];
+            TileSourceReader.Region from = source.region(frame);
             copyRegion(
-                    source,
+                    from.image(),
                     composed,
-                    frame.sourceX(),
-                    frame.sourceY(),
+                    from.x(),
+                    from.y(),
                     frame.width(),
                     frame.height(),
                     targetCol * tileset.getTileWidth(),
@@ -266,6 +272,7 @@ public class TilesetService {
                 meta.put("frameSlots", frameSlotMetadata);
             }
             TilePixelSettings.write(meta, frame.blockedColors(), frame.deletedPixels());
+            TileSourceReader.write(meta, frame);
             tileMap.put(targetCol + "," + targetRow, meta);
         }
         tileset.setComposedHeight(Math.max(tileset.getComposedHeight(), composed.getHeight()));
@@ -387,7 +394,11 @@ public class TilesetService {
                     targetTileset.getTileHeight()
             );
             Map<String, Object> meta = frame == 0 ? sourceMeta : new LinkedHashMap<>(Map.of("animated", false));
-            if (frame > 0) TilePixelSettings.copy(sourceTileMap.get(from[0] + "," + from[1]), meta);
+            if (frame > 0) {
+                Object frameMeta = sourceTileMap.get(from[0] + "," + from[1]);
+                TilePixelSettings.copy(frameMeta, meta);
+                TileSourceReader.copy(frameMeta, meta);
+            }
             meta.put("sourceRef", "moved/" + sourceTilesetId + "/" + sourceSlot + "/" + frame);
             targetTileMap.put(to[0] + "," + to[1], meta);
         }

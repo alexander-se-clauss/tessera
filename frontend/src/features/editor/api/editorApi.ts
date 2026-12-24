@@ -18,6 +18,7 @@ import type {
   PlayerConfig,
   ProjectRequest,
   RestitchTilesetTileRequest,
+  SourceImage,
   Tileset,
   TilesetGroupRequest,
   TilesetRequest,
@@ -26,7 +27,7 @@ import { createApiBaseQuery } from '../../../app/api/apiBaseQuery'
 
 export const editorApi = createApi({
   reducerPath: 'editorApi',
-  tagTypes: ['Project', 'Map', 'MapGroup', 'Tileset', 'Event', 'ObjectType'],
+  tagTypes: ['Project', 'Map', 'MapGroup', 'Tileset', 'Event', 'ObjectType', 'SourceImage'],
   baseQuery: createApiBaseQuery({ baseUrl: '/api' }),
   endpoints: (builder) => ({
     listProjects: builder.query<Project[], void>({
@@ -279,13 +280,26 @@ export const editorApi = createApi({
         { type: 'Tileset', id: `PROJECT-${projectId}` },
       ],
     }),
+    listSourceImages: builder.query<SourceImage[], number>({
+      query: (projectId) => `/projects/${projectId}/source-images`,
+      providesTags: (_result, _error, projectId) => [{ type: 'SourceImage', id: projectId }],
+    }),
+    /** Returns the stored image if the project has the same file already. */
+    storeSourceImage: builder.mutation<SourceImage, { projectId: number; file: File }>({
+      query: ({ projectId, file }) => {
+        const body = new FormData()
+        body.append('file', file)
+        return { url: `/projects/${projectId}/source-images`, method: 'POST', body }
+      },
+      invalidatesTags: (_result, _error, { projectId }) => [{ type: 'SourceImage', id: projectId }],
+    }),
     uploadStateSprite: builder.mutation<
       { composedImageUrl: string; addedTiles: { col: number; row: number }[] },
       Omit<AssignTileToGroupRequest, 'groupId'>
     >({
       query: ({ tilesetId, sourceImage, tile }) => {
         const body = new FormData()
-        body.append('sourceImage', sourceImage)
+        if (sourceImage) body.append('sourceImage', sourceImage)
         body.append('tiles', JSON.stringify([tile]))
         return { url: `/tilesets/${tilesetId}/tiles`, method: 'POST', body }
       },
@@ -298,7 +312,7 @@ export const editorApi = createApi({
       async queryFn({ tilesetId, groupId, sourceImage, tile }, api) {
         const token = (api.getState() as RootState).auth.token
         const formData = new FormData()
-        formData.append('sourceImage', sourceImage)
+        if (sourceImage) formData.append('sourceImage', sourceImage)
         formData.append('tile', JSON.stringify(tile))
         try {
           const response = await fetch(`/api/tilesets/${tilesetId}/groups/${groupId}/tiles`, {
@@ -332,7 +346,7 @@ export const editorApi = createApi({
       async queryFn({ tilesetId, col, row, sourceImage, tile }, api) {
         const token = (api.getState() as RootState).auth.token
         const formData = new FormData()
-        formData.append('sourceImage', sourceImage)
+        if (sourceImage) formData.append('sourceImage', sourceImage)
         formData.append('tile', JSON.stringify(tile))
         try {
           const response = await fetch(`/api/tilesets/${tilesetId}/tiles/${col}/${row}`, {
@@ -507,6 +521,8 @@ export const {
   useCreateTilesetGroupMutation,
   useUpdateTilesetGroupMutation,
   useDeleteTilesetGroupMutation,
+  useListSourceImagesQuery,
+  useStoreSourceImageMutation,
   useUploadStateSpriteMutation,
   useAssignTileToTilesetGroupMutation,
   useRestitchTilesetTileMutation,
