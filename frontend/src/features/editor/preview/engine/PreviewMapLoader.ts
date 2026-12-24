@@ -68,6 +68,9 @@ export class PreviewMapLoader {
         map.objects = (map.objects ?? []).filter((object) => !collectedIds.has(object.id))
       }
       const events = await this.fetchJson<MapEvent[]>(`/api/maps/${map.id}/events`)
+      // A cancelled crossing can load the same map at the same time. The player may already be on the first copy.
+      const loadedMeanwhile = this.mapCache.get(mapId)
+      if (loadedMeanwhile) return loadedMeanwhile
       this.eventCache.set(map.id, cloneEvents(events ?? []))
       this.mapCache.set(map.id, withInitialStates(map))
     }

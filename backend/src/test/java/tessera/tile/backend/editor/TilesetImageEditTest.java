@@ -265,13 +265,37 @@ class TilesetImageEditTest {
         assertTileMap(sheet, "{'0,0':{'sourceRef':'restitch/t/0','animated':false}}");
     }
 
-    /** Different from removed tiles: all recorded frame slots are freed. */
+    private static final String REUSED_FRAME = ANIMATION.replace("upload/x/1", "upload/other/0");
+    private static final String OTHER_TILE = "'2,0':{'sourceRef':'upload/other/0','animated':false}";
+
     @Test
-    void restitchingFreesAFrameSlotThatAnotherTileReused() throws IOException {
-        var sheet = sheet(1, "{" + ANIMATION.replace("upload/x/1", "upload/other/0") + "}", "RR..BB..", "RR..BB..");
-        service.restitchTile(1L, 0, 0, "alex", png, tile(1));
-        assertPixels(sheet, "GG......", "GG......");
-        assertThat(sheet.getTileMap()).containsOnlyKeys("0,0");
+    void restitchingKeepsATileThatReusesAFrameSlot() throws IOException {
+        var sheet = sheet(1, "{" + REUSED_FRAME + "}", "RR..BB..", "RR..BB..");
+        service.restitchTile(1L, 0, 0, "alex", png, animation(null, frame(1), frame(3)));
+        assertPixels(sheet, "GGWWBB..", "GGWWBB..");
+        assertTileMap(sheet, "{" + OTHER_TILE + ",'0,0':{'sourceRef':'restitch/t/0','animated':true,'frameCount':2,'frameDuration':120,"
+                + "'frameSlots':[{'col':0,'row':0},{'col':1,'row':0}]},'1,0':{'sourceRef':'restitch/t/1','animated':false}}");
+    }
+
+    @Test
+    void movingKeepsATileThatReusesAFrameSlot() throws IOException {
+        var source = sheet(1, "{" + REUSED_FRAME + "}", "RR..BB..", "RR..BB..");
+        var target = sheet(2, "{}", "........", "........");
+        service.moveTileToTilesetGroup(1L, "a", 0, 0, "alex", new MoveTileRequest(2L, "a", false));
+        assertPixels(source, "....BB..", "....BB..");
+        assertTileMap(source, "{" + OTHER_TILE + "}");
+        assertPixels(target, "RR......", "RR......");
+        assertTileMap(target, "{'0,0':{'sourceRef':'moved/1/0,0/0','animated':true,'frameCount':1,'frameDuration':90,"
+                + "'frameSlots':[{'col':0,'row':0}]}}");
+    }
+
+    @Test
+    void duplicatingDoesNotCopyATileThatReusesAFrameSlot() throws IOException {
+        var sheet = sheet(1, "{" + REUSED_FRAME + "}", "RR..BB..", "RR..BB..");
+        service.moveTileToTilesetGroup(1L, "a", 0, 0, "alex", new MoveTileRequest(1L, "a", true));
+        assertPixels(sheet, "RRRRBB..", "RRRRBB..");
+        assertTileMap(sheet, "{" + REUSED_FRAME + ",'1,0':{'sourceRef':'moved/1/0,0/0','animated':true,'frameCount':1,'frameDuration':90,"
+                + "'frameSlots':[{'col':1,'row':0}]}}");
     }
 
     @Test

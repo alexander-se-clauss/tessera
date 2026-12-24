@@ -77,7 +77,7 @@ public class TilesetImageStorage {
             Path temporary = Files.createTempFile(target.getParent(), "upload-", ".tmp");
             try {
                 Files.write(temporary, bytes);
-                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE);
             } finally {
                 Files.deleteIfExists(temporary);
             }

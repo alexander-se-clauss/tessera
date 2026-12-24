@@ -127,35 +127,37 @@ describe('placing a tile without an object type', () => {
     expect(app.api.requests(CREATE_TYPE)).toHaveLength(1)
   })
 
-  it('changes no map after another one was opened, but still changes the selection', async () => {
+  it('changes neither the map nor the selection after another map was opened', async () => {
     const app = await startPlacing()
     await app.dispatch(setActiveMapId(FOREST_ID))
     await app.wait(100)
-    await app.dispatch(setSelectedCell({ x: 0, y: 0 }))
+    await app.dispatch(setSelectedCell({ x: 0, y: 0 }), setSelectedTileIndex(1))
     await app.wait(2000)
 
     expect(app.objects()).toEqual([])
     expect(app.api.calls.filter((call) => call.method === 'PUT')).toEqual([])
-    expect(app.state()).toMatchObject({ selectedCell: null, selectedTileIndex: null, selectedObjectId: expect.any(String) })
-    expect(app.painter().selectedObjectTypeId).toEqual(expect.any(String))
+    expect(app.state()).toMatchObject({ selectedCell: { x: 0, y: 0 }, selectedTileIndex: 1, selectedObjectId: null })
+    expect(app.painter().selectedObjectTypeId).toBeNull()
   })
 
-  it('places the object after the tab was changed, and drops the tile chosen there', async () => {
+  it('places the object after the tab was changed, and keeps the tile chosen there', async () => {
     const app = await startPlacing()
     await app.run((painter) => painter.handleSelectTab('background'))
     await app.dispatch(setSelectedTileIndex(1))
     await app.wait(600)
 
     expect(app.objects()).toHaveLength(3)
-    expect(app.state()).toMatchObject({ activeTab: 'background', selectedTileIndex: null })
+    expect(app.state()).toMatchObject({ activeTab: 'background', selectedTileIndex: 1, selectedObjectId: null })
+    expect(app.painter().selectedObjectTypeId).toBeNull()
   })
 
-  it('adds the type to the list also after the project was changed', async () => {
+  it('does not add the type to the list of another project', async () => {
     const app = await startPlacing()
     await app.dispatch(setActiveProjectId(2))
     expect(app.painter().objectTypes).toHaveLength(2)
     await app.wait(600)
-    expect(app.painter().objectTypes).toHaveLength(3)
+    expect(app.api.requests(CREATE_TYPE)).toHaveLength(1)
+    expect(app.painter().objectTypes).toHaveLength(2)
   })
 
   it('keeps the chosen tile when the type cannot be created', async () => {
@@ -244,6 +246,23 @@ describe('select tool on the Objects tab', () => {
   })
 })
 
+describe('converting a tile of the object layer', () => {
+  it('does not select the object after another tab was opened', async () => {
+    const app = await renderPlacement({
+      tool: 'select',
+      data: (data) => {
+        data.maps[0].layers.find((layer) => layer.type === 'object')!.tiles = [{ x: 2, y: 0, tilesetId: PROPS_ID, tileIndex: TILE_WITHOUT_TYPE }]
+      },
+    })
+    app.api.when(CREATE_TYPE, { delay: 500 })
+    await app.click(2, 0)
+    await app.run((painter) => painter.handleSelectTab('background'))
+    await app.wait(600)
+    expect(app.objects()).toHaveLength(3)
+    expect(app.state().selectedObjectId).toBeNull()
+  })
+})
+
 describe('a new object type', () => {
   async function createdType(metadata: Record<string, unknown>) {
     const app = await renderPlacement({
@@ -284,7 +303,7 @@ describe('a new object type', () => {
 })
 
 describe('events', () => {
-  it('selects a created event also after another map was opened', async () => {
+  it('does not select a created event after another map was opened', async () => {
     const app = await renderPlacement({ tab: 'events' })
     app.api.when(CREATE_EVENT, { delay: 500 })
     await app.dispatch(setSelectedEventTypeForPlacement('npc'))
@@ -293,7 +312,8 @@ describe('events', () => {
     await app.wait(1000)
 
     expect(app.api.requests(CREATE_EVENT)).toHaveLength(1)
-    expect(app.state().selectedEventId).toBe(app.api.data.events.at(-1)!.id)
+    expect(app.api.data.events).toHaveLength(2)
+    expect(app.state().selectedEventId).toBeNull()
   })
 
   it('keeps the selected event when a new one cannot be created', async () => {

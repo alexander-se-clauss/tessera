@@ -106,3 +106,11 @@ it('cancels running requests and sends no new ones', async () => {
   await expect(load(3)).rejects.toMatchObject({ name: 'AbortError' })
   expect(request).toHaveBeenCalledTimes(2)
 })
+
+it('returns the same map for loads at the same time', async () => {
+  const { request, load } = setup()
+  request.mockImplementation(async (url: string) => ok(url.endsWith('/events') ? [] : makeMap(2, 'Next')))
+  const [first, second] = await Promise.all([load(2), load(2)])
+  expect(second).toBe(first)
+  expect(await load(2)).toBe(first)
+})

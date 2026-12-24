@@ -11,6 +11,7 @@ import {
 import { convertTileToObject, makeMapObject, placeObject } from '../model/mapEdits'
 import type { GameMap, MapObject, ObjectType, SelectedCell } from '../model/types'
 import { findObjectAtCell, getLayerByType, getTileAt } from '../model/utils'
+import { useSameView } from './useSameView'
 
 type UseObjectPlacementParams = {
   draftMap: GameMap | null
@@ -23,6 +24,7 @@ type UseObjectPlacementParams = {
 /** Places, selects and changes the objects of the draft. */
 export function useObjectPlacement({ draftMap, setDraftMap, objectTypes, ensureObjectType }: UseObjectPlacementParams) {
   const dispatch = useAppDispatch()
+  const watchView = useSameView()
   const activeTilesetId = useAppSelector(selectActiveTilesetId)
   const selectedTileIndex = useAppSelector(selectSelectedTileIndex)
   const [selectedObjectTypeId, setSelectedObjectTypeId] = useState<string | null>(null)
@@ -32,6 +34,10 @@ export function useObjectPlacement({ draftMap, setDraftMap, objectTypes, ensureO
   const place = (objectType: ObjectType, { x, y }: SelectedCell) => {
     const object = makeMapObject(crypto.randomUUID(), objectType, x, y)
     setDraftMap((current) => (current ? placeObject(current, object) : current))
+    return object
+  }
+
+  const selectPlaced = (object: MapObject) => {
     dispatch(setSelectedObjectId(object.id))
     dispatch(setSelectedCell(null))
   }
@@ -42,11 +48,12 @@ export function useObjectPlacement({ draftMap, setDraftMap, objectTypes, ensureO
     const existingObject = findObjectAt(cell)
     const tile = existingObject ? null : getTileAt(getLayerByType(draftMap, 'object'), cell.x, cell.y)
     if (tile) {
+      const isSameView = watchView()
       void ensureObjectType(tile.tilesetId, tile.tileIndex).then((objectType) => {
         if (!objectType) return
         const object = makeMapObject(crypto.randomUUID(), objectType, cell.x, cell.y)
         setDraftMap((current) => (current ? convertTileToObject(current, object) : current))
-        dispatch(setSelectedObjectId(object.id))
+        if (isSameView()) dispatch(setSelectedObjectId(object.id))
       }).catch(() => {})
     } else {
       dispatch(setSelectedObjectId(existingObject?.id ?? null))
@@ -63,11 +70,14 @@ export function useObjectPlacement({ draftMap, setDraftMap, objectTypes, ensureO
       ? objectTypes.find((objectType) => String(objectType.id) === String(selectedObjectTypeId))
       : undefined
     if (chosenType) {
-      place(chosenType, cell)
+      selectPlaced(place(chosenType, cell))
     } else if (selectedTileIndex != null) {
+      const isSameView = watchView()
       void ensureObjectType(activeTilesetId, selectedTileIndex).then((objectType) => {
         if (!objectType) return
-        place(objectType, cell)
+        const object = place(objectType, cell)
+        if (!isSameView()) return
+        selectPlaced(object)
         setSelectedObjectTypeId(objectType.id)
         dispatch(setSelectedTileIndex(null))
       }).catch(() => {})
