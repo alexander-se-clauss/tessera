@@ -1,8 +1,8 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { useAssignTileToTilesetGroupMutation } from '../../api/editorApi'
-import type { ExtractedTile, Tileset } from '../../model/types'
+import type { ExtractedTile } from '../../model/types'
 import { pixelSettings } from './animationFrames'
-import { assignTilesToGroup, clearTileCell } from './groupEdits'
+import { assignTilesToGroup, removeFailedTiles } from './groupEdits'
 import { tileOverridesOf } from './tileOverrideEdits'
 import type { GroupDraft } from './types'
 import { isUploaded, withSlot } from './uploadedTile'
@@ -13,12 +13,10 @@ type AssignRegionsOptions = {
   draft: TilesetDraft
   activeGroup: GroupDraft | null
   setError: Dispatch<SetStateAction<string | null>>
-  /** Shows the state of the server. It contains all successful uploads. */
-  onReload: (tileset: Tileset, groupId: string) => void
 }
 
 /** Adds regions of the source image to the active group and uploads them one after the other. */
-export function useAssignRegions({ projectId, draft, activeGroup, setError, onReload }: AssignRegionsOptions) {
+export function useAssignRegions({ projectId, draft, activeGroup, setError }: AssignRegionsOptions) {
   const [assignTileToGroup] = useAssignTileToTilesetGroupMutation()
 
   return (selectedTiles: ExtractedTile[]) => {
@@ -52,27 +50,25 @@ export function useAssignRegions({ projectId, draft, activeGroup, setError, onRe
       const slot = updated.groups.find((group) => String(group.id) === groupId)?.tiles?.at(-1)
       if (!slot) throw new Error('No slot was allocated for the tile.')
       draft.updateTiles(session, (tiles) => tiles.map((candidate) => (candidate.id === tile.id ? withSlot(candidate, slot, updated) : candidate)))
-      return updated
     }
 
     setError(null)
-    draft.setGroups((current) => assignTilesToGroup(current, groupId, regions.map((tile) => tile.id)))
+    const tileIds = regions.map((tile) => tile.id)
+    draft.addUnsavedAssignment(session)
+    draft.setGroups((current) => assignTilesToGroup(current, groupId, tileIds))
     void draft.enqueue(async () => {
       const failedIds: number[] = []
-      let latest = tileset
       for (const tile of regions) {
         try {
-          latest = await assign(tile)
+          await assign(tile)
         } catch {
           failedIds.push(tile.id)
         }
       }
+      if (failedIds.length === regions.length) draft.cancelUnsavedAssignment(session)
       if (!failedIds.length || session !== draft.session.current) return
-      if (session.isUnsaved) {
-        draft.setGroups((current) => failedIds.reduce((groups, tileId) => clearTileCell(groups, groupId, tileId), current))
-      } else {
-        onReload(latest, groupId)
-      }
+      const [assigned] = assignTilesToGroup([activeGroup], groupId, tileIds)
+      draft.setGroups((current) => removeFailedTiles(current, failedIds, activeGroup, assigned))
       setError(regions.length === 1 ? 'Failed to assign the tile.' : `Failed to assign ${failedIds.length} of ${regions.length} tiles.`)
     })
   }

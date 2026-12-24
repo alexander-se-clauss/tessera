@@ -298,7 +298,7 @@ export function useTilesetImport({
     setSelectedLayoutTileId(null)
   }
 
-  const assignRegions = useAssignRegions({ projectId, draft, activeGroup, setError, onReload: loadDestination })
+  const assignRegions = useAssignRegions({ projectId, draft, activeGroup, setError })
   const handleAssignSelectedToGroup = () => {
     assignRegions(syntheticTiles.filter((tile) => organizeSelectedTileIds.includes(tile.id)))
     setOrganizeSelectedTileIds([])

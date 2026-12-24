@@ -74,6 +74,28 @@ export function clearTileCell(groups: GroupDraft[], groupId: string, tileId: num
   ))
 }
 
+/** Removes tiles that could not be assigned, and the rows and columns that were added for them. Other changes stay. */
+export function removeFailedTiles(groups: GroupDraft[], failedIds: number[], before: GroupDraft, assigned: GroupDraft): GroupDraft[] {
+  return groups.map((group) => {
+    if (group.id !== before.id) return group
+    const tileRefs = group.tileRefs.filter((ref) => !failedIds.includes(ref.tileId))
+    const size = (key: 'width' | 'height', used: number) => {
+      const current = Number(group.metadata[key] ?? 1)
+      if (current !== Number(assigned.metadata[key] ?? 1)) return current
+      return Math.min(current, Math.max(Number(before.metadata[key] ?? 1), used))
+    }
+    return {
+      ...group,
+      tileRefs,
+      metadata: {
+        ...group.metadata,
+        width: size('width', Math.max(0, ...tileRefs.map((ref) => ref.x + 1))),
+        height: size('height', Math.max(0, ...tileRefs.map((ref) => ref.y + 1))),
+      },
+    }
+  })
+}
+
 export function removeTile(groups: GroupDraft[], groupId: string, tileId: number): GroupDraft[] {
   return groups.map((group) => (group.id === groupId ? removeTileFromGroupDraft(group, tileId) : group))
 }
