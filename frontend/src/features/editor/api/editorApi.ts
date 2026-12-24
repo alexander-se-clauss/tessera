@@ -100,6 +100,17 @@ export const editorApi = createApi({
         method: 'POST',
         body,
       }),
+      // The list is reloaded only after all running requests have finished. Until then, the editor would open another map.
+      async onQueryStarted({ projectId }, { dispatch, queryFulfilled }) {
+        try {
+          const { data: map } = await queryFulfilled
+          dispatch(editorApi.util.updateQueryData('listMaps', projectId, (draft) => {
+            if (!draft.some((candidate) => candidate.id === map.id)) draft.push(map)
+          }))
+        } catch {
+          // The dialog reports the error.
+        }
+      },
       invalidatesTags: (_result, _error, { projectId }) => [{ type: 'Map', id: `PROJECT-${projectId}` }],
     }),
     getMap: builder.query<GameMap, number>({
