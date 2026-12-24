@@ -2,9 +2,10 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Provider } from 'react-redux'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { stubCanvas } from '../../../__tests__/harness/canvasStub'
+import { pixelColor, stubCanvas } from '../../../__tests__/harness/canvasStub'
 import { makeComposedTileset, makeMap, makeTileset, tileImageUrl } from '../../../__tests__/harness/fixtures'
 import { createTestStore } from '../../../__tests__/harness/renderEditor'
+import type { Tileset } from '../../../model/types'
 import type { SpriteDefinition } from '../../../sprites/types/sprite'
 import type { GameEngine } from '../../engine/GameEngine'
 import { GameOverlay } from '../GameOverlay'
@@ -44,7 +45,7 @@ beforeEach(() => {
   engineError.current = null
 })
 
-async function openPreview({ damaged = [], hold }: { damaged?: string[]; hold?: string } = {}) {
+async function openPreview({ damaged = [], hold, tileMap }: { damaged?: string[]; hold?: string; tileMap?: Tileset['tileMap'] } = {}) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const images = stubCanvas({ damaged })
   if (hold) images.hold(hold)
@@ -58,7 +59,7 @@ async function openPreview({ damaged = [], hold }: { damaged?: string[]; hold?: 
       <GameOverlay
         map={makeMap(1, 'Village')}
         events={[]}
-        tilesets={[makeComposedTileset(10, 'Terrain', ['0,0'], []), makeTileset(11, 'Old tiles', 2)]}
+        tilesets={[makeComposedTileset(10, 'Terrain', ['0,0'], [], tileMap && { tileMap }), makeTileset(11, 'Old tiles', 2)]}
         objectTypes={[]}
         sprite={sprite}
         spriteImageSrc={SPRITE_URL}
@@ -177,4 +178,10 @@ it('shows the name of the active map in the header', async () => {
   expect(header()).toBe('Forest')
   await act(async () => onMapChange!(makeMap(1, 'Village')))
   expect(header()).toBe('Village')
+})
+
+it('hides the blocked colors and deleted pixels of a tile, also in animation frames', async () => {
+  const { images } = await openPreview({ tileMap: { '0,0': { deletedPixels: ['3,2'] }, '1,0': { blockedColors: [pixelColor(5, 6)] }, '2,0': {} } })
+  const tileImages = [...engines[0].args[3].tileImages.values()].filter((image) => image instanceof HTMLCanvasElement)
+  expect(tileImages.map(images.transparentOn)).toEqual([['3,2'], ['5,6'], []])
 })

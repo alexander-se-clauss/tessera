@@ -1,7 +1,7 @@
 import { Box } from '@mui/material'
 import { useEffect, useRef } from 'react'
 import type { ExtractedTile } from '../../../model/types'
-import { drawFilteredTile, rgbToHex } from './drawFilteredTile'
+import { drawFilteredTile, rgbToHex } from '../../../model/tilePixels'
 import { previewPatternSx } from './tilesetEditorStyles'
 import { TILE_PREVIEW_EDITOR_SIZE } from './tilesetEditorConstants'
 
@@ -58,7 +58,7 @@ export function PixelEditorCanvas({
         sourceCtx.drawImage(image, sourceX, sourceY, tileWidth, tileHeight, 0, 0, tileWidth, tileHeight)
         originalImageDataRef.current = sourceCtx.getImageData(0, 0, tileWidth, tileHeight)
       }
-      drawFilteredTile(ctx, image, sourceX, sourceY, tileWidth, tileHeight, blockedColors, deletedPixels)
+      drawFilteredTile(ctx, image, { x: sourceX, y: sourceY, width: tileWidth, height: tileHeight }, { blockedColors, deletedPixels })
     }
     image.src = imageUrl
   }, [blockedColors, deletedPixels, imageUrl, sourceX, sourceY, tileHeight, tileWidth])

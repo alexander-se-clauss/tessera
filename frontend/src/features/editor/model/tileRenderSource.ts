@@ -1,3 +1,4 @@
+import { pixelSettingsOf, type PixelSettings } from './tilePixels'
 import type { Tileset } from './types'
 
 export type TileRenderSource = {
@@ -6,6 +7,7 @@ export type TileRenderSource = {
   columns?: number
   tileWidth?: number
   tileHeight?: number
+  pixels?: PixelSettings
 }
 
 export function tileRenderSource(tilesets: Tileset[], tilesetId: number | null | undefined, tileIndex: number): TileRenderSource | null {
@@ -21,6 +23,7 @@ export function tileRenderSource(tilesets: Tileset[], tilesetId: number | null |
       columns: tileset.columns,
       tileWidth: tileset.tileWidth,
       tileHeight: tileset.tileHeight,
+      pixels: pixelSettingsOf(tileset, tileIndex % tileset.columns, Math.floor(tileIndex / tileset.columns)),
     }
   }
   return null

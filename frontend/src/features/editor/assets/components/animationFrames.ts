@@ -26,6 +26,11 @@ export function animationFrameTilesReady(baseTile: ExtractedTile, override: Tile
   return frames.every((frame) => tiles.some((tile) => tile.id === frame.tileId))
 }
 
+/** The pixel settings of a tile in the form in which they are uploaded. */
+export function pixelSettings(override: TileOverride | undefined) {
+  return { blockedColors: override?.blockedColors ?? [], deletedPixels: override?.deletedPixels ?? [] }
+}
+
 export function tileOverridesForFrames(groups: GroupDraft[]): Record<string, TileOverride> {
   const overrides: Record<string, TileOverride> = {}
   for (const group of groups) {
@@ -34,8 +39,8 @@ export function tileOverridesForFrames(groups: GroupDraft[]): Record<string, Til
   return overrides
 }
 
-/** Draws the frames next to each other, without the blocked colors and deleted pixels of their tiles. */
-export async function createFilteredAnimationBlob({
+/** Draws the frames next to each other, with their original pixels. */
+export async function createAnimationBlob({
   frames,
   tiles,
   tileOverrides,
@@ -88,32 +93,6 @@ export async function createFilteredAnimationBlob({
     const sourceY = (occurrence?.y ?? 0) + (isExistingTile ? 0 : Number(tileOverride.sourceOffsetY ?? 0)) + Number(frame.y ?? 0)
     const destX = index * width
     renderCtx.drawImage(image, sourceX, sourceY, width, height, destX, 0, width, height)
-    applyPixelFilters(renderCtx, destX, 0, width, height, tileOverride.blockedColors ?? [], tileOverride.deletedPixels ?? [])
-  }
-
-  function applyPixelFilters(
-    targetCtx: CanvasRenderingContext2D,
-    offsetX: number,
-    offsetY: number,
-    frameWidth: number,
-    frameHeight: number,
-    blockedColors: string[],
-    deletedPixels: string[],
-  ) {
-    if (blockedColors.length === 0 && deletedPixels.length === 0) return
-    const imageData = targetCtx.getImageData(offsetX, offsetY, frameWidth, frameHeight)
-    const blocked = new Set(blockedColors.map(normalizeColorHex).filter((color): color is string => Boolean(color)))
-    const deleted = new Set(deletedPixels)
-    for (let y = 0; y < frameHeight; y += 1) {
-      for (let x = 0; x < frameWidth; x += 1) {
-        const offset = (y * frameWidth + x) * 4
-        const color = rgbToHex(imageData.data[offset], imageData.data[offset + 1], imageData.data[offset + 2])
-        if (deleted.has(`${x},${y}`) || blocked.has(color)) {
-          imageData.data[offset + 3] = 0
-        }
-      }
-    }
-    targetCtx.putImageData(imageData, offsetX, offsetY)
   }
 }
 
@@ -124,15 +103,4 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     image.onerror = () => reject(new Error('Could not load tile image.'))
     image.src = src
   })
-}
-
-function normalizeColorHex(color: string) {
-  const value = color.trim().toLowerCase()
-  if (/^#[0-9a-f]{6}$/.test(value)) return value
-  if (/^[0-9a-f]{6}$/.test(value)) return `#${value}`
-  return null
-}
-
-function rgbToHex(r: number, g: number, b: number) {
-  return `#${[r, g, b].map((value) => value.toString(16).padStart(2, '0')).join('')}`
 }

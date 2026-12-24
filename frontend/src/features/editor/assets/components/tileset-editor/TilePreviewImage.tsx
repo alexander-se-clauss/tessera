@@ -2,7 +2,7 @@ import { Box } from '@mui/material'
 import type { SxProps, Theme } from '@mui/material/styles'
 import { useEffect, useRef } from 'react'
 import type { ExtractedTile } from '../../../model/types'
-import { drawFilteredTile } from './drawFilteredTile'
+import { drawFilteredTile } from '../../../model/tilePixels'
 
 export function TilePreviewImage({
   tile,
@@ -12,8 +12,8 @@ export function TilePreviewImage({
   sourceImageUrl,
   sourceOffsetX = 0,
   sourceOffsetY = 0,
-  blockedColors = [],
-  deletedPixels = [],
+  blockedColors,
+  deletedPixels,
   draggable = false,
   onDragStart,
   sx,
@@ -47,7 +47,7 @@ export function TilePreviewImage({
     if (!ctx) return
     const image = new Image()
     image.onload = () => {
-      drawFilteredTile(ctx, image, occurrenceX, occurrenceY, tileWidth, tileHeight, blockedColors, deletedPixels)
+      drawFilteredTile(ctx, image, { x: occurrenceX, y: occurrenceY, width: tileWidth, height: tileHeight }, { blockedColors, deletedPixels })
     }
     image.src = canRenderSourceCrop ? sourceImageUrl! : tile.imageUrl
   }, [blockedColors, canRenderComposedCrop, canRenderSourceCrop, deletedPixels, occurrenceX, occurrenceY, sourceImageUrl, tile.imageUrl, tileHeight, tileWidth])

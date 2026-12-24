@@ -59,6 +59,24 @@ test('composed palette, map, neighbor, inspector and object draw the same sheet 
   }
 })
 
+test('every view hides deleted pixels, and shows them again', async () => {
+  const { host, root, drawnOn, transparentOn } = setup()
+  const render = (tileset: typeof sheet) => act(() => root.render(<>
+    <CenterEditor {...props} activeTileset={tileset} tilesets={[tileset]} />
+    <InspectorPanel {...props} activeTileset={tileset} tilesets={[tileset]} />
+    <ObjectTypeThumbnail tilesets={[tileset]} objectType={makeObjectType('1', 'Tree', 9)} />
+  </>))
+  await render({ ...sheet, tileMap: { '1,2': { deletedPixels: ['3,2'] } } })
+  const canvases = Array.from(host.querySelectorAll('canvas'))
+  expect(canvases).toHaveLength(5)
+  for (const canvas of canvases) {
+    expect(transparentOn(canvas)).toEqual(['3,2'])
+    expect(drawnOn(canvas)).toEqual([{ image: sheet.imageUrl, source: [12, 32, 12, 16], target: [0, 0, canvas.width, canvas.height] }])
+  }
+  await render(sheet)
+  expect(canvases.map(transparentOn)).toEqual([[], [], [], [], []])
+})
+
 test('regular palette uses the entire image', async () => {
   const { host, root, drawnOn } = setup()
   const regular = makeTileset(PROPS_ID, 'Grass', 1)

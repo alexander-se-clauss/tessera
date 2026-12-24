@@ -1,4 +1,5 @@
 import type { AssignMapToGroupRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, ProjectRequest, TileGroup, Tileset, TilesetGroupRequest, TilesetRequest } from '../../model/types'
+import type { PixelSettings } from '../../model/tilePixels'
 import { makeComposedTileset, makeMap, makeTileset, type EditorData } from './fixtures'
 
 export const TEST_TOKEN = 'test-token'
@@ -8,7 +9,7 @@ export type ApiCall = { method: string; path: string; body: unknown }
 type ApiRule = { delay?: number; status?: number; body?: unknown }
 type ApiResult = { status: number; body?: unknown }
 type Slot = { col: number; row: number }
-type TileRegion = { clientId: string; animated?: boolean; frameDuration?: number; frames?: unknown[] | null }
+type TileRegion = { clientId: string; animated?: boolean; frameDuration?: number; frames?: PixelSettings[] | null } & PixelSettings
 
 /** Multipart requests are recorded as an object: files by their name, everything else as parsed JSON. */
 function readForm(form: FormData) {
@@ -80,12 +81,36 @@ export function createMockApi(data: EditorData) {
     String(group.id) === groupId ? { ...group, tiles: change(group.tiles ?? []) } : group
   ))
 
-  function putTile(tileMap: NonNullable<Tileset['tileMap']>, slots: Slot[], { frameDuration }: TileRegion) {
+  function writePixels(tileMap: NonNullable<Tileset['tileMap']>, slot: string, settings: PixelSettings) {
+    const next = { ...tileMap[slot] }
+    for (const key of ['blockedColors', 'deletedPixels'] as const) {
+      if (settings[key]?.length) next[key] = settings[key]
+      else if (settings[key]) delete next[key]
+    }
+    tileMap[slot] = next
+  }
+
+  function putTile(tileMap: NonNullable<Tileset['tileMap']>, slots: Slot[], tile: TileRegion) {
+    const { frameDuration } = tile
     slots.forEach((slot, index) => {
       tileMap[slotKey(slot)] = slots.length > 1 && index === 0
         ? { animated: true, frameCount: slots.length, frameDuration: frameDuration ?? 120, frameSlots: slots }
         : { animated: false }
+      writePixels(tileMap, slotKey(slot), slots.length > 1 ? tile.frames![index] : tile)
     })
+  }
+
+  /** The pixel settings of a tile in its group are also stored with its slot. */
+  function tileMapWithSettings(tileset: Tileset, groups: TileGroup[]) {
+    const tileMap = { ...tileset.tileMap }
+    for (const group of groups) {
+      const overrides = (group.metadata?.tileOverrides ?? {}) as Record<string, PixelSettings>
+      group.tileRefs?.forEach(({ tileId }, index) => {
+        const slot = group.tiles?.[index]
+        if (slot && overrides[tileId] && tileMap[slot]) writePixels(tileMap, slot, overrides[tileId])
+      })
+    }
+    return tileMap
   }
 
   const frameCount = (tile: TileRegion) => (tile.animated && tile.frames?.length ? tile.frames.length : 1)
@@ -106,7 +131,7 @@ export function createMockApi(data: EditorData) {
     }
 
     if (child === 'groups' && !first) {
-      if (method === 'PUT') return respond({ groups: withObjectsGroup(body as TileGroup[]) })
+      if (method === 'PUT') return respond({ groups: withObjectsGroup(body as TileGroup[]), tileMap: tileMapWithSettings(tileset, body as TileGroup[]) })
       if (method === 'POST') {
         const { name, type, width, height, metadata } = body as TilesetGroupRequest
         const group = { id: `group-${nextId++}`, name: name!, type: type!, orderIndex: tileset.groups.length, metadata: { ...metadata, width, height, tileType: type }, tiles: [] }
