@@ -234,7 +234,7 @@ On startup, `AppShell` loads the current user if a token is stored. If that fail
 
 `useActiveTileset` is the only place that selects a tileset automatically. It does so when the active one does not fit the open tab, and selects none if the project has no matching tileset.
 
-Mutations in `editorApi` invalidate tags, which refetches the affected queries. `assignMapToGroup` is the only optimistic update. Uploads use `fetch` directly instead of the shared base query.
+Mutations in `editorApi` invalidate tags, which refetches the affected queries. `assignMapToGroup` is the only optimistic update. All requests, including uploads, use the shared base query, which logs out after status 401 and closes the project after 403.
 
 `createApiBaseQuery` adds the token to each request. On 401, it clears the session and the project selection, which logs the user out. On 403, it clears only the project selection, which leads back to the project list.
 
