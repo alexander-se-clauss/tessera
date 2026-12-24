@@ -180,7 +180,7 @@ Every change of the image of a composed tileset writes a new file. After the com
 | `frontend/src/features/auth`, `landing` | Login, registration, landing page |
 | `editor:pages` | `ProjectsStartPage` and `EditorPage` |
 | `editor:hooks` | `useMapAutosave` (draft and saving), `useEventSaves` (saving events), `useMapPainter` (editing), `useCanvasViewport` (zoom and pan), `usePreviewLauncher` (start, pause and stop the preview), `useEditorDialogs` (open dialogs) |
-| `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor. `MapCellGrid` holds the hovered cell, so that hovering does not render the rest of the editor. `EditorDialogs` renders all dialogs of the editor and sends their changes to the API |
+| `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor. `MapCellGrid` holds the hovered cell and handles the mouse for all cells. It looks up the content of each cell in an index by position (`model/mapCells.ts`), so that hovering and painting render only the affected cells. `EditorDialogs` renders all dialogs of the editor and sends their changes to the API |
 | `editor:assets`, `sprites` | Tileset import and editing, sprite import |
 | `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes used by `useMapPainter` |
 | `editor:preview` | `GameOverlay` and the engine |

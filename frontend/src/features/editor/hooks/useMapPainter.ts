@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import {
   selectActiveTab,
@@ -88,10 +88,11 @@ export function useMapPainter({
 
   const [createObjectType] = useCreateObjectTypeMutation()
 
-  const objectTypes: ObjectType[] = [
+  // Every cell of the map gets this list, so it must stay the same while painting.
+  const objectTypes: ObjectType[] = useMemo(() => [
     ...serverObjectTypes,
     ...localObjectTypes.filter((local) => !serverObjectTypes.some((server) => String(server.id) === String(local.id))),
-  ]
+  ], [localObjectTypes, serverObjectTypes])
 
   useEffect(() => {
     setLocalObjectTypes([])

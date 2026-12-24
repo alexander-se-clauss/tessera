@@ -1,12 +1,10 @@
 import { Box, Button, Typography } from '@mui/material'
 import type { GameMap, SelectedArea } from '../model/types'
 import { normalizeSelectedArea } from '../model/utils'
-import { findLinkedObjectIds } from '../model/linkedObjects'
 import { findNeighborMaps } from '../model/mapNeighbors'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { dialogPrimaryButtonSx } from './dialogButtonStyles'
-import type { MapCellInputs } from './MapCell'
-import { MapCellGrid } from './MapCellGrid'
+import { MapCellGrid, type MapCellInputs } from './MapCellGrid'
 import { NeighborMapPreview, NEIGHBOR_PREVIEW_TILES } from './NeighborMapPreview'
 import { MAP_CELL_DISPLAY_SIZE as MAP_CELL_SIZE } from '../model/mapConstants'
 import { rectangleCanvasPatternSx } from '../theme/canvasPattern'
@@ -29,7 +27,7 @@ type MapEditorAreaProps = MapCellInputs & {
 export function MapEditorArea({
   activeMap, loadState, onRetryLoad, maps, selectedArea, onCellContextMenu, onMapLeave, onSelectMap, ...cellInputs
 }: MapEditorAreaProps) {
-  const { tilesets, selectedObjectId } = cellInputs
+  const { tilesets } = cellInputs
   if (!activeMap) {
     return (
       <Box
@@ -111,7 +109,6 @@ export function MapEditorArea({
               {...cellInputs}
               activeMap={activeMap}
               normalizedArea={selectedArea ? normalizeSelectedArea(selectedArea) : null}
-              wiredObjectIds={findLinkedObjectIds(activeMap.objects ?? [], selectedObjectId)}
               onMapLeave={onMapLeave}
             />
           </Box>
