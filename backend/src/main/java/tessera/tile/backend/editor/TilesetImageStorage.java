@@ -55,16 +55,6 @@ public class TilesetImageStorage {
         throw unreadable(description, null);
     }
 
-    public BufferedImage grow(BufferedImage source, int width, int height) {
-        BufferedImage argbSource = ensureArgb(source);
-        if (argbSource.getWidth() == width && argbSource.getHeight() == height) return argbSource;
-        BufferedImage grown = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = grown.createGraphics();
-        g.drawImage(argbSource, 0, 0, null);
-        g.dispose();
-        return grown;
-    }
-
     public String writeImage(Long projectId, String fileName, BufferedImage image) {
         try {
             Path relative = Path.of("projects", String.valueOf(projectId), "tilesets", fileName);

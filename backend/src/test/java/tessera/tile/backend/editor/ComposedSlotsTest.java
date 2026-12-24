@@ -21,7 +21,7 @@ import tessera.tile.backend.editor.model.TilesetEntity;
 class ComposedSlotsTest {
     private final TilesetEntity tileset = new TilesetEntity();
     private final TilesetRepository repository = mock(TilesetRepository.class);
-    private final TilesetImageStorage storage = mock(TilesetImageStorage.class);
+    private final TilesetImageStorage storage = mock(TilesetImageStorage.class, CALLS_REAL_METHODS);
     private final EditorAccessService access = mock(EditorAccessService.class);
     private final TilesetService service = new TilesetService(repository, mock(TilesetTileRepository.class),
             mock(TileGroupRepository.class),
@@ -40,8 +40,9 @@ class ComposedSlotsTest {
         when(access.requireOwnedTileset(1L, "owner")).thenReturn(tileset);
         when(repository.save(tileset)).thenReturn(tileset);
         var sheet = new BufferedImage(3, 2, BufferedImage.TYPE_INT_ARGB);
-        when(storage.read("/sheet")).thenReturn(sheet);
-        when(storage.grow(sheet, 3, 3)).thenCallRealMethod();
+        doReturn(sheet).when(storage).read("/sheet");
+        doReturn("/next").when(storage).writeImage(any(), any(), any());
+        doReturn(false).when(storage).isComposedImage(any(), any());
         var bytes = new ByteArrayOutputStream();
         ImageIO.write(sheet, "png", bytes);
         source = new MockMultipartFile("source", bytes.toByteArray());
