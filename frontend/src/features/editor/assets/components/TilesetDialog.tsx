@@ -60,7 +60,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
   const { activeGroup, tileset, tiles } = workspace
   const details = useTilesetDetails(workspace)
   const source = useSourceImage({ projectId, setError, onClear: clearRegions })
-  const actions = useTileActions({ projectId, workspace, sourceImage: source.image, setError })
+  const actions = useTileActions({ workspace, sourceImage: source.image, setError })
   const picker = useTilePicker({ workspace, actions, sourceImageUrl: source.image?.imageUrl })
   const { toggleRegions, createRegionTile } = useSourceRegionTiles({
     sourceImage: source.image,
@@ -68,7 +68,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
     setTiles: workspace.setTiles,
     setSelectedTileIds: setSelectedRegionIds,
   })
-  const assignRegions = useAssignRegions({ projectId, draft: workspace, activeGroup, setError })
+  const assignRegions = useAssignRegions({ draft: workspace, activeGroup, setError })
 
   const selectTileset = (next: Tileset | null, tileIndex?: number) => {
     setTilesetId(next?.id ?? null)
@@ -131,7 +131,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
 
   const retry = () => {
     details.retry()
-    workspace.retrySave()
+    workspace.persistence.retrySave()
   }
   const saveError = details.error ?? workspace.saveError
 
