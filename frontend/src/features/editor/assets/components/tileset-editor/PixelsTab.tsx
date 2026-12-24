@@ -20,7 +20,7 @@ type PixelsTabProps = {
   onUpdateTileOverride: (tileId: number, groupId: string, updates: Partial<TileOverride>) => void
 }
 
-/** Offset, deleted pixels and blocked colors of the selected tile. */
+/** Deleted pixels and blocked colors of the selected tile, and the offset of a tile that was just imported. */
 export function PixelsTab({
   selectedTile,
   selectedTileId,
@@ -33,6 +33,8 @@ export function PixelsTab({
   setPixelEditMode,
   onUpdateTileOverride,
 }: PixelsTabProps) {
+  // The offset moves the region on the chosen PNG. A tile of the tileset has no such region.
+  const canMoveRegion = !String(selectedTile.hash).startsWith('existing-')
   const sourceOffsetX = Number(activeOverride.sourceOffsetX ?? 0)
   const sourceOffsetY = Number(activeOverride.sourceOffsetY ?? 0)
   const blockedColors = activeOverride.blockedColors ?? []
@@ -76,9 +78,13 @@ export function PixelsTab({
         onTogglePixel={toggleDeletedPixel}
         onPickColor={addBlockedColor}
       />
-      <Box sx={{ display: 'grid', gridTemplateColumns: '58px 58px minmax(0, 1fr)', gap: 1, alignItems: 'end', minWidth: 0 }}>
-        <TextField label="X" variant="standard" size="small" type="number" value={sourceOffsetX} onChange={(event) => onUpdateTileOverride(selectedTileId, activeGroup.id, { sourceOffsetX: Number(event.target.value) || 0 })} sx={inspectorFieldSx} />
-        <TextField label="Y" variant="standard" size="small" type="number" value={sourceOffsetY} onChange={(event) => onUpdateTileOverride(selectedTileId, activeGroup.id, { sourceOffsetY: Number(event.target.value) || 0 })} sx={inspectorFieldSx} />
+      <Box sx={{ display: 'grid', gridTemplateColumns: canMoveRegion ? '58px 58px minmax(0, 1fr)' : 'minmax(0, 1fr)', gap: 1, alignItems: 'end', minWidth: 0 }}>
+        {canMoveRegion ? (
+          <>
+            <TextField label="X" variant="standard" size="small" type="number" value={sourceOffsetX} onChange={(event) => onUpdateTileOverride(selectedTileId, activeGroup.id, { sourceOffsetX: Number(event.target.value) || 0 })} sx={inspectorFieldSx} />
+            <TextField label="Y" variant="standard" size="small" type="number" value={sourceOffsetY} onChange={(event) => onUpdateTileOverride(selectedTileId, activeGroup.id, { sourceOffsetY: Number(event.target.value) || 0 })} sx={inspectorFieldSx} />
+          </>
+        ) : null}
         <Box sx={{ display: 'flex', gap: 0.75, justifyContent: 'flex-end', minWidth: 0, flexWrap: 'wrap' }}>
           <Tooltip title="Delete pixel">
             <IconButton onClick={() => setPixelEditMode('delete')} sx={pixelModeButtonSx(pixelEditMode === 'delete')}>
