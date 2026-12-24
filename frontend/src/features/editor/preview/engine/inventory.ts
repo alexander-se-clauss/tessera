@@ -56,11 +56,16 @@ export function tryUseInventoryItem(
   }
 
   if (normalizedType === 'boss_key') {
-    return Boolean(state.inventory.bossKeys[scopeId])
+    if (!state.inventory.bossKeys[scopeId]) return false
+    if (consume) state.inventory.bossKeys[scopeId] = false
+    return true
   }
 
   if (normalizedType === 'equipment') {
-    return state.inventory.equipment.some((slot) => slot === (itemId || 'equipment'))
+    const slot = state.inventory.equipment.indexOf(itemId || 'equipment')
+    if (slot < 0) return false
+    if (consume) state.inventory.equipment[slot] = null
+    return true
   }
 
   // The inventory does not track this item, so the player cannot have it.

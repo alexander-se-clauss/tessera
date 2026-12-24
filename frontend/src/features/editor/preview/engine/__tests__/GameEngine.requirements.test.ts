@@ -69,3 +69,25 @@ describe('item events', () => {
     expect(isOpen('c')).toBe(true)
   })
 })
+
+describe('consuming', () => {
+  it.each([[true, false], [false, true]])('a boss key opens a second door in the group: consume %s, opens %s', (consume, opensSecond) => {
+    const { act, isOpen, state } = setup({ requiredItem: 'boss_key', consume })
+    state.inventory.bossKeys[7] = true
+    act('right')
+    act('down')
+    expect([isOpen('a'), isOpen('b')]).toEqual([true, opensSecond])
+  })
+
+  it.each([
+    ['sword', true, true, null],
+    ['sword', false, true, 'sword'],
+    ['bow', true, false, 'sword'],
+  ])('an event that needs the equipment "%s", consume %s', (itemId, consume, fires, left) => {
+    const { act, isOpen, state } = setup({ event: { itemType: 'equipment', itemId, consume } })
+    state.inventory.equipment[0] = 'sword'
+    act('right')
+    expect(isOpen('c')).toBe(fires)
+    expect(state.inventory.equipment[0]).toBe(left)
+  })
+})

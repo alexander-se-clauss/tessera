@@ -47,19 +47,33 @@ it.each<[number | null, number]>([[7, 7], [0, 0], [null, -12]])('scopes keys for
   expect(state.inventory.smallKeys).toEqual({ [scope]: 1 })
   expect(use('bosskey', 1, false)).toBe(false)
   add('Boss Key', 1)
-  expect(use('bosskey', 9, true)).toBe(true)
+  expect(use('bosskey', 9, false)).toBe(true)
   expect(state.inventory.bossKeys).toEqual({ [scope]: true })
+  expect(use('bosskey', 9, true)).toBe(true)
+  expect(state.inventory.bossKeys).toEqual({ [scope]: false })
+  expect(use('bosskey', 1, true)).toBe(false)
 })
 
-it('overwrites only slot zero and checks either slot without consuming equipment', () => {
+it('overwrites only slot zero and checks either slot', () => {
   const { state, add, use } = inventory()
   state.inventory.equipment[1] = 'bow'
   add('equipment', 1)
-  expect(use('equipment', 1, true)).toBe(true)
+  expect(use('equipment', 1, false)).toBe(true)
   add('equipment', 1, 'axe')
   expect(use('equipment', 1, false)).toBe(false)
-  expect(use('equipment', 1, true, 'bow')).toBe(true)
+  expect(use('equipment', 1, false, 'bow')).toBe(true)
   expect(state.inventory.equipment).toEqual(['axe', 'bow'])
+})
+
+it('consumes one matching piece of equipment', () => {
+  const { state, use } = inventory()
+  state.inventory.equipment = ['bow', 'bow']
+  expect(use('equipment', 1, true, 'axe')).toBe(false)
+  expect(state.inventory.equipment).toEqual(['bow', 'bow'])
+  expect(use('equipment', 1, true, 'bow')).toBe(true)
+  expect(state.inventory.equipment).toEqual([null, 'bow'])
+  expect(use('equipment', 1, true, 'bow')).toBe(true)
+  expect(use('equipment', 1, true, 'bow')).toBe(false)
 })
 
 it('ignores unknown pickups', () => {
