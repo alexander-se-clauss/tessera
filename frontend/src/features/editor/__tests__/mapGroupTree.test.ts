@@ -89,6 +89,38 @@ describe('project tree', () => {
   })
 })
 
+describe('TESS-245: a group list that could not be loaded', () => {
+  const MESSAGE = 'Could not load the groups'
+
+  it('is reported and can be loaded again', async () => {
+    const { api, editor } = await renderEditor({
+      data: (data) => { data.maps[0].mapGroupId = OVERWORLD_ID },
+      api: (api) => api.when('GET /api/projects/1/map-groups', { status: 500 }),
+    })
+    expect(editor.hasText(MESSAGE)).toBe(true)
+    expect(editor.hasText('Forest')).toBe(true)
+    expect(editor.isButtonDisabled('Add group')).toBe(true)
+
+    api.when('GET /api/projects/1/map-groups', {})
+    await editor.clickButton('Try again')
+    await editor.wait(100)
+    expect(editor.hasText(MESSAGE)).toBe(false)
+    expect(editor.tree()).toEqual(['Overworld 1', 'Village', 'Ungrouped 1', 'Forest'])
+    expect(editor.isButtonDisabled('Add group')).toBe(false)
+  })
+
+  it('is reported again when the retry fails, also without any maps', async () => {
+    const { editor } = await renderEditor({
+      data: (data) => { data.maps = [] },
+      api: (api) => api.when('GET /api/projects/1/map-groups', { status: 500 }),
+    })
+    expect(editor.hasText('No data')).toBe(false)
+    await editor.clickButton('Try again')
+    await editor.wait(100)
+    expect(editor.hasText(MESSAGE)).toBe(true)
+  })
+})
+
 describe('selecting in the tree', () => {
   it('opens a group and returns to a map', async () => {
     const { editor } = await renderEditor()
