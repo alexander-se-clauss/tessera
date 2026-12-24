@@ -42,6 +42,17 @@ export const editorApi = createApi({
         method: 'POST',
         body,
       }),
+      // The list is reloaded only after all running requests have finished. Until then, the editor would not find the new project.
+      async onQueryStarted(_body, { dispatch, queryFulfilled }) {
+        try {
+          const { data: project } = await queryFulfilled
+          dispatch(editorApi.util.updateQueryData('listProjects', undefined, (draft) => {
+            if (!draft.some((candidate) => candidate.id === project.id)) draft.push(project)
+          }))
+        } catch {
+          // The dialog reports the error.
+        }
+      },
       invalidatesTags: [{ type: 'Project', id: 'LIST' }],
     }),
     getProject: builder.query<Project, number>({

@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
+import { act } from 'react'
 import { describe, expect, it } from 'vitest'
+import { editorApi } from '../api/editorApi'
 import { selectActiveProjectId, selectActiveTilesetId } from '../model/editorSlice'
 import { TERRAIN_ID, tileImageUrl } from './harness/fixtures'
-import { renderEditor, type EditorDriver } from './harness/renderEditor'
+import { AUTOSAVE_DELAY, renderEditor, type EditorDriver } from './harness/renderEditor'
 
 const TRANSITION = 500
 
@@ -146,23 +148,55 @@ describe('creating and loading', () => {
     await editor.wait(1000)
     expect(api.requests('POST /api/projects')).toEqual([{ name, description }, { name: 'Sequel', description }])
     expect(openDialogs(editor)).toEqual([])
-    // TESS-234 can clear the selection again while the project list refreshes.
-    expect(changes.filter(id => id !== null)).toEqual([api.data.projects.at(-1)!.id])
+    expect(changes).toEqual([api.data.projects.at(-1)!.id])
   })
 
-  it('TESS-234: leaves the editor after creating a project', async () => {
+  it.each([
+    ['fast', {}],
+    ['slow', { 'GET /api/projects': 3000 }],
+    ['delayed by another request', { 'GET /api/projects': 1000, 'PUT /api/maps/1': 3000 }],
+  ])('opens a new project in the editor when the project list is %s', async (_name, delays) => {
     const { api, editor, store } = await renderEditor()
+    for (const [route, delay] of Object.entries(delays)) api.when(route, { delay })
+    await editor.selectTool('Eraser')
+    await editor.click([0, 0])
+    await editor.wait(AUTOSAVE_DELAY)
     await editor.openMenu('Project', 'New Project…')
     await editor.typeInto('Project name', ' Sequel ')
     await editor.clickButton('Create')
-    await editor.wait(1000)
+    await editor.wait(6000)
 
     expect(api.requests('POST /api/projects')).toEqual([{ name: 'Sequel' }])
     expect(openDialogs(editor)).toEqual([])
     expect(api.data.projects.map((project) => project.name)).toEqual(['Adventure', 'Sequel'])
-    expect(selectActiveProjectId(store.getState())).toBeNull()
-    expect(editor.hasButton('Play')).toBe(false)
+    expect(selectActiveProjectId(store.getState())).toBe(api.data.projects[1].id)
+    expect(editor.hasButton('Play')).toBe(true)
     expect(store.getState().recentProjects[0]).toMatchObject({ name: 'Sequel' })
+  })
+
+  it.each([0, 3000])('opens a new project from the start page when the project list takes %i ms', async (delay) => {
+    const { api, editor, store } = await renderEditor()
+    await editor.openMenu('Project', 'Close Project')
+    await editor.wait(TRANSITION)
+    api.when('GET /api/projects', { delay })
+    await editor.clickButton('New project')
+    await editor.typeInto('Project name', 'Sequel')
+    await editor.clickButton('Create')
+    await editor.wait(6000)
+
+    expect(selectActiveProjectId(store.getState())).toBe(api.data.projects[1].id)
+    expect(editor.hasButton('Play')).toBe(true)
+  })
+
+  it('goes to the project selection when the active project no longer exists', async () => {
+    const { api, editor, store } = await renderEditor({
+      data: (data) => { data.projects.push({ ...data.projects[0], id: 2, name: 'Sequel' }) },
+    })
+    api.data.projects.shift()
+    await act(async () => { store.dispatch(editorApi.util.invalidateTags([{ type: 'Project', id: 'LIST' }])) })
+    await editor.wait(1000)
+    expect(selectActiveProjectId(store.getState())).toBeNull()
+    expect(editor.hasButton('New project')).toBe(true)
   })
 
   it('loads another project', async () => {
