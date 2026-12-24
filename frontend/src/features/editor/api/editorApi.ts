@@ -418,6 +418,18 @@ export const editorApi = createApi({
         method: 'PUT',
         body,
       }),
+      // Otherwise the event would show its old properties until the list is reloaded.
+      async onQueryStarted({ eventId, mapId }, { dispatch, queryFulfilled }) {
+        try {
+          const { data: saved } = await queryFulfilled
+          dispatch(editorApi.util.updateQueryData('listEvents', mapId, (draft) => {
+            const index = draft.findIndex((event) => event.id === eventId)
+            if (index >= 0) draft[index] = saved
+          }))
+        } catch {
+          // `useEventSaves` keeps the change and reports the error.
+        }
+      },
       invalidatesTags: (_result, _error, { eventId, mapId }) => [
         { type: 'Event', id: eventId },
         { type: 'Event', id: `MAP-${mapId}` },

@@ -138,4 +138,31 @@ describe('createSaveQueue', () => {
     await wait(100_000)
     expect(values()).toHaveLength(2)
   })
+
+  it('drops only the matching versions', async () => {
+    const { queue, save, sent, state } = setup()
+    void save(1, 'a')
+    void save(2, 'b')
+    sent.forEach((entry) => entry.fail('rejected'))
+    await wait()
+    queue.dropAll((value) => value === 'a')
+    expect(state().failed).toEqual(['b'])
+    queue.dropAll()
+    expect(queue.isEmpty()).toBe(true)
+  })
+
+  it('finishes with one more attempt, but does not wait longer than the timeout', async () => {
+    const { queue, save, sent, values } = setup()
+    void save(1, 'a')
+    sent[0].fail('rejected')
+    await wait()
+    let isFinished = false
+    void queue.finish(5000).then(() => { isFinished = true })
+    expect(values()).toEqual(['a', 'a'])
+    await wait(4999)
+    expect(isFinished).toBe(false)
+    await wait(1)
+    expect(isFinished).toBe(true)
+    expect(queue.isEmpty()).toBe(true)
+  })
 })

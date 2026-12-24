@@ -19,8 +19,14 @@ export type SaveQueueState<T> = {
 type SaveQueueOptions<T> = {
   send: (value: T) => Promise<void>
   /** Whether a failed save is repeated without a new change. */
-  isRetryable: (error: unknown) => boolean
+  isRetryable: (error: unknown, value: T) => boolean
   onChange: (state: SaveQueueState<T>) => void
+}
+
+/** The server rejects the same request again on 4xx. Everything else, like a lost connection, can be temporary. */
+export function isTemporaryError(error: unknown) {
+  const status = (error as { status?: unknown } | null)?.status
+  return !(typeof status === 'number' && status >= 400 && status < 500)
 }
 
 const FIRST_RETRY_MS = 2000
@@ -40,16 +46,16 @@ export function createSaveQueue<T>({ send, isRetryable, onChange }: SaveQueueOpt
 
   const run = async (key: number, entry: Entry<T>) => {
     // A newer version can change the entry while this one is sent.
-    const { keepOnFailure } = entry
+    const { keepOnFailure, latest } = entry
     let isDone = !keepOnFailure
     try {
-      await send(entry.latest)
+      await send(latest)
       entry.failures = 0
       isDone = true
     } catch (error) {
       if (keepOnFailure) {
         entry.failures += 1
-        if (isRetrying && !entry.next && entries.get(key) === entry && isRetryable(error)) {
+        if (isRetrying && !entry.next && entries.get(key) === entry && isRetryable(error, latest)) {
           const delay = Math.min(FIRST_RETRY_MS * 2 ** (entry.failures - 1), LONGEST_RETRY_MS)
           entry.retryTimer = setTimeout(() => void start(key, entry).catch(() => {}), delay)
         }
@@ -76,6 +82,24 @@ export function createSaveQueue<T>({ send, isRetryable, onChange }: SaveQueueOpt
     notify()
   }
 
+  /** Resolves when no save is running or waiting for a running one, also after failed saves. */
+  const settled = async () => {
+    while (all().some(isActive)) {
+      await Promise.allSettled(all().map((entry) => entry.next ?? entry.running))
+    }
+  }
+
+  /** Sends all failed versions again at once. */
+  const retry = () => {
+    for (const [key, entry] of entries) {
+      if (!isActive(entry)) void start(key, entry).catch(() => {})
+    }
+  }
+
+  const dropAll = (matches: (value: T) => boolean = () => true) => {
+    for (const [key, entry] of [...entries]) if (matches(entry.latest)) drop(key)
+  }
+
   return {
     /**
      * Settles when this version, or a newer one that replaced it, was sent.
@@ -100,17 +124,15 @@ export function createSaveQueue<T>({ send, isRetryable, onChange }: SaveQueueOpt
     /** The newest version that is not stored yet: it is being saved, waits for it, or could not be saved. */
     pending: (key: number): T | undefined => entries.get(key)?.latest,
     isEmpty: () => entries.size === 0,
-    /** Resolves when no save is running or waiting for a running one, also after failed saves. */
-    async settled(): Promise<void> {
-      while (all().some(isActive)) {
-        await Promise.allSettled(all().map((entry) => entry.next ?? entry.running))
-      }
-    },
-    /** Sends all failed versions again at once. */
-    retry() {
-      for (const [key, entry] of entries) {
-        if (!isActive(entry)) void start(key, entry).catch(() => {})
-      }
+    settled,
+    retry,
+    /** Sends everything again and waits for it, but not longer than the timeout. Then drops what could not be saved. */
+    async finish(timeoutMs: number): Promise<void> {
+      retry()
+      let timeout: ReturnType<typeof setTimeout> | undefined
+      await Promise.race([settled(), new Promise((resolve) => { timeout = setTimeout(resolve, timeoutMs) })])
+      clearTimeout(timeout)
+      dropAll()
     },
     /** Turns the automatic retries on or off. */
     setRetrying(enabled: boolean) {
@@ -119,6 +141,7 @@ export function createSaveQueue<T>({ send, isRetryable, onChange }: SaveQueueOpt
     },
     /** Forgets a version that must not be sent anymore. A running request is not cancelled. */
     drop,
-    dropAll: () => [...entries.keys()].forEach(drop),
+    /** Forgets all versions, or only the matching ones. */
+    dropAll,
   }
 }
