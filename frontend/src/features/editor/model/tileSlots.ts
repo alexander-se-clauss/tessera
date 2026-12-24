@@ -1,4 +1,4 @@
-import type { TileGroup, TileRef } from './types'
+import type { TileGroup, TileRef, Tileset } from './types'
 
 /** Identity of a tile on a composed tileset: `"col,row"`, the key of `tileMap` and the value in `tiles` of a group. */
 export type SlotKey = string
@@ -27,6 +27,11 @@ export function slotOfTile(tileIndex: number, columns: number): SlotKey {
 export function tileOfSlot(slot: SlotKey, columns: number): number {
   const { col, row } = slotPosition(slot)
   return row * Math.max(1, columns) + col
+}
+
+/** The slot of a tile while its tileset is edited. A sheet without columns has as many as fit into its width. */
+export function slotForTileIndex(tileIndex: number, tileset: Tileset): SlotKey {
+  return slotOfTile(tileIndex, tileset.columns || Math.floor((tileset.composedWidth ?? 256) / Math.max(1, tileset.tileWidth)))
 }
 
 /** Row by row. */

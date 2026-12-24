@@ -3,7 +3,7 @@ import type { SxProps, Theme } from '@mui/material/styles'
 import { useEffect, useRef } from 'react'
 import type { ExtractedTile } from '../../../model/types'
 import { drawFilteredTile } from '../../../model/tilePixels'
-import { tileImage } from '../uploadedTile'
+import { placeOnImage, tileImage } from '../uploadedTile'
 
 export function TilePreviewImage({
   tile,
@@ -34,7 +34,7 @@ export function TilePreviewImage({
   const { url, x, y } = tileImage(tile)
   const sourceX = x + sourceOffsetX
   const sourceY = y + sourceOffsetY
-  const isRegion = tile.sourceOccurrences.length > 0
+  const isRegion = placeOnImage(tile) !== null
 
   useEffect(() => {
     if (!isRegion) return
