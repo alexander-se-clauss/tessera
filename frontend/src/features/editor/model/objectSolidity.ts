@@ -9,13 +9,18 @@ export function currentStateDef(obj: MapObject, objectType: ObjectType | undefin
   return stateDefs.find((state) => state.id === currentId || state.name === currentId) ?? stateDefs[0]
 }
 
+/** Whether an object is there for the player. Hidden and absent objects still receive triggers. */
+export function objectIsPresent(obj: MapObject, objectType: ObjectType | undefined): boolean {
+  return obj.properties.visible !== false && !currentStateDef(obj, objectType)?.absent
+}
+
 /**
  * Whether an object blocks the player, in the preview and in the Collision tab.
  * `objectType` must come from `resolveObjectTypes`, which adds the settings of its tileset.
  */
 export function objectIsSolid(obj: MapObject, objectType: ObjectType): boolean {
   const state = currentStateDef(obj, objectType)
-  if (state) return state.collision === 'solid'
+  if (state) return !state.absent && state.collision === 'solid'
 
   // Legacy door model
   if (obj.properties.interaction?.type === 'door') {

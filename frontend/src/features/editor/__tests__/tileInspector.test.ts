@@ -595,6 +595,18 @@ describe('object states', () => {
     expect(savedSettings('objects', 4)?.stateDefs).toEqual([CLOSED, OPEN, { id: expect.any(String), name: 'State 3', sprite: { tileIndex: -1, x: 0, y: 0 }, collision: 'solid' }])
   })
 
+  it('makes the object absent in a state and brings its sprite back', async () => {
+    const { dialog, savedSettings } = await openStates()
+    await dialog.pickStateSprite(2)
+    await dialog.toggleAbsent(2)
+    expect(dialog.states()).toEqual(['Closed 3,0 +0+0 Solid', 'Open absent'])
+    expect(dialog.hasText('Cancel (Esc)')).toBe(false)
+    expect(savedSettings('objects', 4)?.stateDefs).toEqual([CLOSED, { ...OPEN, absent: true }])
+    await dialog.toggleAbsent(2)
+    expect(savedSettings('objects', 4)?.stateDefs).toEqual([CLOSED, OPEN])
+    expect(dialog.states()[1]).toBe('Open 0,0 +0+0 Passable')
+  })
+
   it('changes the name, the offset and the collision of a state', async () => {
     const { dialog, savedSettings } = await openStates()
     await dialog.typeInState(2, 'name', 'Ajar')

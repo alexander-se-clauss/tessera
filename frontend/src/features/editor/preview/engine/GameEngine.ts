@@ -1,5 +1,5 @@
 import type { GameMap, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
-import { currentStateDef } from '../../model/objectSolidity'
+import { currentStateDef, objectIsPresent } from '../../model/objectSolidity'
 import type { SpriteDefinition } from '../../sprites/types/sprite'
 import { AnimatedTileTracker } from './AnimatedTileTracker'
 import { PreviewMapLoader } from './PreviewMapLoader'
@@ -310,7 +310,7 @@ export class GameEngine {
 
     const sortedObjects = [...(map.objects ?? [])].sort((a, b) => a.y - b.y || a.x - b.x)
     for (const object of sortedObjects) {
-      if ((object.properties as Record<string, unknown>).visible === false) continue
+      if (!this.isPresent(object)) continue
 
       const objectType = this.objectTypeMap.get(String(object.objectTypeId))
       if (!objectType) continue
@@ -433,7 +433,7 @@ export class GameEngine {
     const playerTileY = this.player.tileY
 
     for (const obj of this.map.objects ?? []) {
-      if ((obj.properties as Record<string, unknown>).visible === false) continue
+      if (!this.isPresent(obj)) continue
       const objectType = this.objectTypeMap.get(String(obj.objectTypeId))
       if (!objectType || objectType.category !== 'hazard') continue
       if (!this.objectOccupiesCell(obj, playerTileX, playerTileY)) continue
@@ -451,7 +451,7 @@ export class GameEngine {
 
   private checkCollectibleContact(): void {
     const target = [...(this.map.objects ?? [])].reverse().find((object) => {
-      if ((object.properties as Record<string, unknown>).visible === false) return false
+      if (!this.isPresent(object)) return false
       if (object.properties.interaction?.type !== 'collect') return false
       return this.playerOverlapsCollectibleHitbox(object)
     })
@@ -465,7 +465,7 @@ export class GameEngine {
     const playerTileX = this.player.tileX
     const playerTileY = this.player.tileY
     for (const obj of this.map.objects ?? []) {
-      if (obj.properties.visible === false) continue
+      if (!this.isPresent(obj)) continue
       if (!this.objectOccupiesCell(obj, playerTileX, playerTileY)) continue
       const objectType = this.objectTypeMap.get(String(obj.objectTypeId))
       if (!objectType?.config.isStateful || !objectType.config.stateTransitions) continue
@@ -482,7 +482,7 @@ export class GameEngine {
     const facingX = this.player.tileX + delta.x
     const facingY = this.player.tileY + delta.y
     const target = [...(this.map.objects ?? [])].reverse().find((object) => {
-      if (object.properties.visible === false) return false
+      if (!this.isPresent(object)) return false
       if (!this.objectOccupiesCell(object, facingX, facingY)) return false
       if (object.properties.interaction != null) return true
       const ot = this.objectTypeMap.get(String(object.objectTypeId))
@@ -687,6 +687,10 @@ export class GameEngine {
     this.player.placeOnTile(spawn.x, spawn.y, this.map.tileWidth, this.map.tileHeight)
     this.playerState.heal(this.playerState.health.maxHalfHearts)
     this.player.invincibleTimer = 0
+  }
+
+  private isPresent(object: MapObject): boolean {
+    return objectIsPresent(object, this.objectTypeMap.get(String(object.objectTypeId)))
   }
 
   private objectOccupiesCell(object: MapObject, x: number, y: number): boolean {

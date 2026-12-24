@@ -162,16 +162,18 @@ export function StatesTabContent({
                     {isDefault ? 'Default state' : `State ${idx + 1}`}
                   </Typography>
                   <Box sx={{ display: 'flex', gap: 0.9, alignItems: 'center', minWidth: 0, flexWrap: 'wrap' }}>
-                    <StateTileSlot
-                      tile={spriteTile}
-                      override={spriteTile ? tileOverridesOf(activeGroup)[String(spriteTile.id)] : undefined}
-                      tileWidth={tileWidth}
-                      tileHeight={tileHeight}
-                      offsetX={Number(state.sprite.x ?? 0)}
-                      offsetY={Number(state.sprite.y ?? 0)}
-                      isPicking={isPicking}
-                      onClick={() => onToggleStateSpritePick(idx)}
-                    />
+                    {!state.absent && (
+                      <StateTileSlot
+                        tile={spriteTile}
+                        override={spriteTile ? tileOverridesOf(activeGroup)[String(spriteTile.id)] : undefined}
+                        tileWidth={tileWidth}
+                        tileHeight={tileHeight}
+                        offsetX={Number(state.sprite.x ?? 0)}
+                        offsetY={Number(state.sprite.y ?? 0)}
+                        isPicking={isPicking}
+                        onClick={() => onToggleStateSpritePick(idx)}
+                      />
+                    )}
                     <TextField
                       placeholder="State name"
                       variant="standard"
@@ -180,35 +182,39 @@ export function StatesTabContent({
                       onChange={(e) => updateState(idx, { name: e.target.value })}
                       sx={{ ...stateInlineFieldSx, flex: '1 1 124px', minWidth: 124 }}
                     />
-                    <FormControl variant="standard" size="small" sx={{ flex: '1 0 140px', minWidth: 140 }}>
-                      <InputLabel>Collision</InputLabel>
-                      <Select
-                        value={state.collision}
-                        onChange={(e) => updateState(idx, { collision: e.target.value as 'solid' | 'passable' })}
-                        sx={stateCollisionSelectSx}
-                      >
-                        <MenuItem value="solid">Solid</MenuItem>
-                        <MenuItem value="passable">Passable</MenuItem>
-                      </Select>
-                    </FormControl>
-                    <TextField
-                      label="X"
-                      variant="standard"
-                      size="small"
-                      type="number"
-                      value={Number(state.sprite.x ?? 0)}
-                      onChange={(e) => updateStateSprite(idx, { x: Number(e.target.value) || 0 })}
-                      sx={stateOffsetFieldSx}
-                    />
-                    <TextField
-                      label="Y"
-                      variant="standard"
-                      size="small"
-                      type="number"
-                      value={Number(state.sprite.y ?? 0)}
-                      onChange={(e) => updateStateSprite(idx, { y: Number(e.target.value) || 0 })}
-                      sx={stateOffsetFieldSx}
-                    />
+                    {!state.absent && (
+                      <>
+                        <FormControl variant="standard" size="small" sx={{ flex: '1 0 140px', minWidth: 140 }}>
+                          <InputLabel>Collision</InputLabel>
+                          <Select
+                            value={state.collision}
+                            onChange={(e) => updateState(idx, { collision: e.target.value as 'solid' | 'passable' })}
+                            sx={stateCollisionSelectSx}
+                          >
+                            <MenuItem value="solid">Solid</MenuItem>
+                            <MenuItem value="passable">Passable</MenuItem>
+                          </Select>
+                        </FormControl>
+                        <TextField
+                          label="X"
+                          variant="standard"
+                          size="small"
+                          type="number"
+                          value={Number(state.sprite.x ?? 0)}
+                          onChange={(e) => updateStateSprite(idx, { x: Number(e.target.value) || 0 })}
+                          sx={stateOffsetFieldSx}
+                        />
+                        <TextField
+                          label="Y"
+                          variant="standard"
+                          size="small"
+                          type="number"
+                          value={Number(state.sprite.y ?? 0)}
+                          onChange={(e) => updateStateSprite(idx, { y: Number(e.target.value) || 0 })}
+                          sx={stateOffsetFieldSx}
+                        />
+                      </>
+                    )}
                     {isDefault ? (
                       <Tooltip title="Default state is locked">
                         <Box sx={{ width: 32, height: 32, display: 'grid', placeItems: 'center', color: 'rgba(93,158,255,0.72)', flex: '0 0 32px' }}>
@@ -223,6 +229,18 @@ export function StatesTabContent({
                       </Tooltip>
                     )}
                   </Box>
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        size="small"
+                        checked={Boolean(state.absent)}
+                        onChange={(e) => updateState(idx, { absent: e.target.checked || undefined })}
+                        sx={{ p: 0.5, color: 'rgba(220,230,245,0.36)', '&.Mui-checked': { color: '#5d9eff' } }}
+                      />
+                    }
+                    label={<Typography sx={{ fontSize: 11, color: 'rgba(220,230,245,0.62)' }}>No sprite (object is absent)</Typography>}
+                    sx={{ mx: 0, gap: 0.25 }}
+                  />
                 </Box>
               )
             })}

@@ -325,6 +325,8 @@ export type ObjectStateDef = {
   name: string
   sprite: { tileIndex: number; x?: number; y?: number }
   collision: 'solid' | 'passable'
+  /** The object is not there in this state: it is not drawn, never solid and cannot be used, but it receives triggers. */
+  absent?: boolean
 }
 
 export type ObjectStateTransitionCondition = 'on_interact' | 'on_touched' | 'on_pushed' | 'on_trigger'

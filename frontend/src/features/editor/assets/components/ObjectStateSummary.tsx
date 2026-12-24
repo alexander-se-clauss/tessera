@@ -14,7 +14,7 @@ export function ObjectStateSummary({ stateDefs, stateTransitions }: { stateDefs:
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
       {stateDefs.map((state) => (
-        <SummaryRow key={state.id} label={state.name} value={state.collision === 'solid' ? 'Solid' : 'Passable'} />
+        <SummaryRow key={state.id} label={state.name} value={state.absent ? 'Absent' : state.collision === 'solid' ? 'Solid' : 'Passable'} />
       ))}
       <Typography sx={{ fontSize: 11, color: '#667383', mt: 0.5 }}>
         {stateTransitions.length ? 'Transitions' : 'No transitions defined.'}
