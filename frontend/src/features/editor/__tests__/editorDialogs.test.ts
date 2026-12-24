@@ -120,6 +120,8 @@ describe('creating and loading', () => {
 
     expect(api.requests('POST /api/projects/1/tilesets')).toEqual([{ name: 'Desert', type: 'background', tileWidth: 16, tileHeight: 16 }])
     expect(openDialogs(editor)).toEqual(['Import tiles'])
+    // Shown by the closed list. The palette behind the dialog has its own selector.
+    expect(document.querySelector('[role="dialog"] [role="combobox"]')?.textContent).toBe('Desert')
     expect([...selected]).toEqual([TERRAIN_ID, api.data.tilesets.at(-1)!.id])
   })
 

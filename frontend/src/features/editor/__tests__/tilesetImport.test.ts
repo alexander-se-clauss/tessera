@@ -3,6 +3,7 @@ import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { makePng } from './harness/canvasStub'
 import { makeTileGroup } from './harness/fixtures'
+import { clearActiveTileset, setActiveTilesetId } from '../model/editorSlice'
 import { CAVE_ID, OUTDOOR_ID, PUT_GROUPS, setupTilesets } from './harness/tilesetDialog'
 
 const TILES = makePng('tiles.png')
@@ -32,8 +33,9 @@ async function reopen({ dialog }: Pick<Awaited<ReturnType<typeof openImport>>, '
 }
 
 describe('source image', () => {
-  it('starts without an image and without a tileset', async () => {
-    const { dialog } = await setupTilesets()
+  it('starts without an image, and without a tileset if none is active', async () => {
+    const { dialog, store } = await setupTilesets()
+    await act(async () => { store.dispatch(clearActiveTileset()) })
     await dialog.openImport()
     expect(dialog.hasText('Choose PNG')).toBe(true)
     expect(dialog.hasText('Choose a PNG to start importing tiles.')).toBe(true)
@@ -123,6 +125,31 @@ describe('source image', () => {
 })
 
 describe('choosing a tileset', () => {
+  it('starts with the active tileset and its first group', async () => {
+    const { changes, dialog, store } = await setupTilesets()
+    await act(async () => { store.dispatch(setActiveTilesetId(OUTDOOR_ID)) })
+    await dialog.openImport()
+    expect(dialog.selectedTileset()).toBe('Outdoor')
+    expect(dialog.value('Target group')).toBe('Ground')
+    expect(dialog.layout()).toEqual(['0,0 | 1,0'])
+    expect(changes()).toEqual([])
+  })
+
+  it('keeps the choice of the user, and starts with the active tileset again after reopening', async () => {
+    const { api, dialog, store } = await setupTilesets()
+    await act(async () => { store.dispatch(setActiveTilesetId(OUTDOOR_ID)) })
+    await dialog.openImport('Cave')
+    // Saving loads the list of tilesets again.
+    await dialog.type('W', '2')
+    expect(api.requests(`PUT /api/tilesets/${CAVE_ID}/groups`)).toHaveLength(1)
+    expect(dialog.selectedTileset()).toBe('Cave')
+    await dialog.selectTileset('Select tileset')
+    expect(dialog.hasText('Select a tileset to edit.')).toBe(true)
+    await dialog.close()
+    await dialog.openImport()
+    expect(dialog.selectedTileset()).toBe('Outdoor')
+  })
+
   it('shows the first group of the tileset', async () => {
     const { dialog } = await openImport()
     expect(dialog.selectedTileset()).toBe('Outdoor')
@@ -147,7 +174,8 @@ describe('choosing a tileset', () => {
   })
 
   it('drops the selected region when the first tileset is chosen', async () => {
-    const { dialog } = await setupTilesets()
+    const { dialog, store } = await setupTilesets()
+    await act(async () => { store.dispatch(clearActiveTileset()) })
     await dialog.openImport()
     await dialog.chooseFile(TILES)
     await dialog.clickSource([16, 0])

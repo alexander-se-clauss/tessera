@@ -37,6 +37,7 @@ export function useTilesetImport({
   open,
   projectId,
   availableTilesets = [],
+  initialTilesetId = null,
 }: TilesetImportDialogProps) {
   const { getMessage, isAuthFailure } = useAuthErrorMessage()
   const [updateTilesetGroups] = useUpdateTilesetGroupsMutation()
@@ -151,11 +152,25 @@ export function useTilesetImport({
     setSelectedLayoutTileId(null)
   }, [])
 
+  /** Whether a tileset was chosen since the dialog was opened, by the user or initially. */
+  const isTilesetChosen = useRef(false)
+
   const handleSelectDestinationTileset = useCallback((tilesetId: number | '') => {
+    isTilesetChosen.current = true
     setSelectedDestinationTilesetId(tilesetId)
     const tileset = availableTilesets.find((candidate) => candidate.id === tilesetId) ?? null
     seedTilesetDraft(tileset)
   }, [availableTilesets, seedTilesetDraft])
+
+  useEffect(() => {
+    if (!open) {
+      isTilesetChosen.current = false
+      return
+    }
+    if (isTilesetChosen.current) return
+    const initial = availableTilesets.find((tileset) => tileset.id === initialTilesetId && tileset.assetType === 'environment')
+    if (initial) handleSelectDestinationTileset(initial.id)
+  }, [availableTilesets, handleSelectDestinationTileset, initialTilesetId, open])
 
   useEffect(() => {
     if (!activeGroupId && groups[0]) setActiveGroupId(groups[0].id)
