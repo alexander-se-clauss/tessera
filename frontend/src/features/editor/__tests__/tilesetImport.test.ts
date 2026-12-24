@@ -646,7 +646,7 @@ describe('tiles of a group', () => {
     expect(dialog.hasText('Select a tile in the layout preview to edit its properties.')).toBe(true)
   })
 
-  it('moves a tile to another group and closes the gap', async () => {
+  it('moves a tile to another group and leaves the cell empty', async () => {
     const { changes, dialog, editor, savedGroups } = await openImport()
     await dialog.openTileMenu([0, 0])
     expect(dialog.menu()).toEqual(['Move to...', 'Move to tileset...', 'Duplicate to...', 'Remove from group'])
@@ -655,7 +655,7 @@ describe('tiles of a group', () => {
     await dialog.clickMenu('Walls (1x1)')
 
     expect(changes()).toEqual([PUT_GROUPS])
-    expect(savedGroups()).toEqual(['Ground floor 2x1: 1,0>0,0', 'Walls wall 1x2: 2,0>0,0 0,0>0,1', 'Objects object 1x1: 3,0>0,0'])
+    expect(savedGroups()).toEqual(['Ground floor 2x1: 1,0>1,0', 'Walls wall 1x2: 2,0>0,0 0,0>0,1', 'Objects object 1x1: 3,0>0,0'])
     expect(dialog.menu()).toEqual([])
     expect(editor.hasText('Moved to Walls')).toBe(true)
   })
@@ -687,19 +687,19 @@ describe('tiles of a group', () => {
     expect(dialog.layout()).toEqual(['2,0 | 0,0'])
   })
 
-  it('removes a tile with the menu and closes the gap', async () => {
+  it('removes a tile with the menu and leaves the cell empty', async () => {
     const { dialog, editor, savedGroups } = await openImport()
     await dialog.openTileMenu([0, 0])
     await dialog.clickMenu('Remove from group')
-    expect(savedGroups()[0]).toBe('Ground floor 2x1: 1,0>0,0')
+    expect(savedGroups()[0]).toBe('Ground floor 2x1: 1,0>1,0')
     expect(editor.hasText('Removed from Ground')).toBe(true)
   })
 
-  it('reduces the height when the menu removes a tile', async () => {
+  it('keeps the height when the menu removes a tile', async () => {
     const { dialog, savedGroups } = await openImport({ outdoorGroups: [makeTileGroup('ground', 'Ground', 'floor', 1, 2, ['0,0', '1,0'])] })
     await dialog.openTileMenu([0, 0])
     await dialog.clickMenu('Remove from group')
-    expect(savedGroups()).toEqual(['Ground floor 1x1: 1,0>0,0'])
+    expect(savedGroups()).toEqual(['Ground floor 1x2: 1,0>0,1'])
   })
 
   it('asks before the menu removes the last tile', async () => {
@@ -727,12 +727,29 @@ describe('tiles of a group', () => {
     expect(dialog.menu()).toEqual(['Cave / Rocks (1x1)', 'Furniture / Chairs (1x1)'])
     await dialog.clickMenu('Cave / Rocks (1x1)')
 
-    expect(changes()).toEqual([MOVE])
+    // The second request saves the positions of the remaining tiles.
+    expect(changes()).toEqual([MOVE, PUT_GROUPS])
     expect(api.requests(MOVE)).toEqual([{ targetTilesetId: CAVE_ID, targetGroupId: 'rocks', duplicate: false }])
-    expect(dialog.layout()).toEqual(['1,0 | -'])
+    expect(dialog.layout()).toEqual(['- | 1,0'])
     expect(editor.hasText('Moved to Cave / Rocks')).toBe(true)
     await dialog.selectTileset('Cave')
     expect(dialog.layout()).toEqual(['0,0', '1,0'])
+  })
+
+  it.each(['button', 'Remove from group', 'Move to...', 'Move to tileset...'])('leaves the other tiles in their cells: %s', async (way) => {
+    const { dialog } = await openImport({
+      outdoorGroups: [makeTileGroup('ground', 'Ground', 'floor', 2, 2, ['0,0', '1,0', '2,0']), makeTileGroup('walls', 'Walls', 'wall', 1, 1, ['3,0'])],
+    })
+    if (way === 'button') {
+      await dialog.removeTile([0, 0])
+    } else {
+      await dialog.openTileMenu([0, 0])
+      await dialog.clickMenu(way)
+      if (way !== 'Remove from group') await dialog.clickMenu(way === 'Move to...' ? 'Walls (1x1)' : 'Cave / Rocks (1x1)')
+    }
+    expect(dialog.layout()).toEqual(['- | 1,0', '2,0 | -'])
+    await reopen({ dialog })
+    expect(dialog.layout()).toEqual(['- | 1,0', '2,0 | -'])
   })
 
   it('brings the tile back when moving it to another tileset fails', async () => {

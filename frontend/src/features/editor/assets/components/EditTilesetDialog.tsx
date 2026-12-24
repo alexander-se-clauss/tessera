@@ -11,13 +11,12 @@ import {
 } from '../../api/editorApi'
 import { requestErrorMessage } from '../../model/requestErrorMessage'
 import type { ExtractedTile, TileType, Tileset } from '../../model/types'
-import { groupDraftsToServerGroups } from './groupEdits'
+import { groupDraftsToServerGroups, removeTile as removeTileFromGroup } from './groupEdits'
 import type { GroupDraft, TileOverride } from './types'
 import { TileLayoutPreview } from './tileset-editor/TileLayoutPreview'
 import {
   groupsFromTileset,
   moveLayoutItem,
-  normalizeLayout,
   tilesFromTileset,
 } from './tilesetImportUtils'
 
@@ -177,11 +176,7 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
 
   const removeTile = (tileId: number) => {
     if (!activeGroup) return
-    persistGroups(groups.map((group) => (
-      group.id === activeGroup.id
-        ? normalizeLayout({ ...group, tileRefs: group.tileRefs.filter((ref) => ref.tileId !== tileId) })
-        : group
-    )))
+    persistGroups(removeTileFromGroup(groups, activeGroup.id, tileId))
     setSelectedTileId((current) => current === tileId ? null : current)
   }
 

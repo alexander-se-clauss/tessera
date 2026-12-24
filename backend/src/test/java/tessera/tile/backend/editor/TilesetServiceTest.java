@@ -233,6 +233,19 @@ class TilesetServiceTest {
                 .containsEntry("metadata", Map.of("tileOverrides", Map.of("2", Map.of("solid", false))));
     }
 
+    @Test
+    void removingATileKeepsThePositionsOfTheOthers() {
+        createWithGroup();
+        service.addTiles(1L, "owner", png, List.of(red, red, red));
+        var third = Map.of("tileId", 3, "x", 1, "y", 1);
+        service.updateTilesetGroups(1L, "owner", List.of(Map.of(
+                "id", "ground", "tiles", List.of("0,0", "1,0", "2,0"),
+                "tileRefs", List.of(Map.of("tileId", 1, "x", 0, "y", 0), Map.of("tileId", 2, "x", 1, "y", 0), third))));
+        service.removeTile(1L, 1, 0, "owner");
+        var group = service.removeTile(1L, 0, 0, "owner").groups().getFirst();
+        assertThat(group).containsEntry("tiles", List.of("2,0")).containsEntry("tileRefs", List.of(third));
+    }
+
     /** The group "ground" with the tiles 1 and 2 in the slots 0,0 and 1,0. */
     private List<Map<String, Object>> groupWithSettings(Map<String, Object> settingsOfFirstTile) {
         return List.of(Map.of("id", "ground", "tiles", List.of("0,0", "1,0"),
