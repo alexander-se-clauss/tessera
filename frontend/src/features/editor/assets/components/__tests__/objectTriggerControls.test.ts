@@ -213,6 +213,17 @@ describe('listening for a trigger', () => {
     expect(await inspector.options(LISTENS, 'Target state')).toEqual(['(No states defined)'])
   })
 
+  it('follows the transitions of the tile without a target state', async () => {
+    const stateTransitions = [{ id: 't', fromStateId: 'closed', toStateId: 'open', condition: 'on_trigger' as const }]
+    const inspector = await renderObjectInspector({ config: { ...STATEFUL, stateTransitions }, others: [makeEmitter('a', 'lever')] })
+    await inspector.toggle(LISTENS)
+    expect(inspector.updated().listener).toEqual({ triggerId: 'lever', targetStateId: undefined })
+    await inspector.choose(LISTENS, 'Target state', 'Open')
+    expect(inspector.updated().listener).toEqual({ triggerId: 'lever', targetStateId: 'open' })
+    await inspector.choose(LISTENS, 'Target state', 'Follow the transitions of the tile')
+    expect(inspector.updated().listener?.targetStateId).toBeUndefined()
+  })
+
   it('removes the listener when switched off and keeps the emitter', async () => {
     const emitter = { triggerId: 'own', condition: 'on_interact' as const }
     const inspector = await renderObjectInspector({ config: STATEFUL, properties: { emitter, listener: { triggerId: 'gone' } } })
