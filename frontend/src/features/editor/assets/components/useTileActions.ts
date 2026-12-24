@@ -1,5 +1,6 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 import { useAuthErrorMessage } from '../../../auth/hooks/useAuthErrorMessage'
+import { requestErrorMessage } from '../../model/requestErrorMessage'
 import { slotForTileIndex, slotPosition } from '../../model/tileSlots'
 import type { ExtractedTile, SourceImage } from '../../model/types'
 import { createAnimationBlob, pixelSettings } from './animationFrames'
@@ -124,7 +125,10 @@ export function useTileActions({ workspace, sourceImage = null, setError }: Tile
       persistence.moveTile({
         move: { sourceGroupId, col, row, targetTilesetId, targetGroupId },
         restore: (current) => restoreTile(current, sourceGroup, tileId),
-        onError: showError,
+        // Another tileset can be open by then.
+        onError: (error) => {
+          if (!isAuthFailure(error)) setError(requestErrorMessage(`Could not move the tile from "${tileset.name}" to another tileset.`, error))
+        },
       })
     },
     duplicateToGroup: (tileId: number, sourceGroupId: string, targetGroupId: string) => {
