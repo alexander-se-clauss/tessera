@@ -8,7 +8,7 @@ import { Camera } from './Camera'
 import { collectReward, findCollectible } from './collectibles'
 import { CollisionMap } from './CollisionMap'
 import { directionDelta } from './directionDelta'
-import { hazardDamage, hurtPlayer } from './hazards'
+import { hazardAt, hazardDamage, hurtPlayer } from './hazards'
 import { HudRenderer } from './HudRenderer'
 import { InputHandler } from './InputHandler'
 import { interact } from './interactions'
@@ -19,6 +19,7 @@ import { ObjectCollisionMap } from './ObjectCollisionMap'
 import { ObjectTriggers } from './objectTriggers'
 import { type Direction, PlayerEntity } from './PlayerEntity'
 import { inventoryScopeId, tryUseInventoryItem } from './inventory'
+import { safePosition } from './respawn'
 import { PlayerState } from './PlayerState'
 import { advanceTransition, easeInOut, startTransition, transitionCamera, transitionPlayerPosition } from './screenTransition'
 import type { TriggerChain } from './stateRuns'
@@ -81,11 +82,14 @@ export class GameEngine {
   private menuOpen = false
   private activeTransition: ScreenTransition | null = null
   private pendingTransition = false
+  /** Changes when a crossing is cancelled, so that its answers are ignored. */
+  private crossingId = 0
   private activeSlide: ActiveSlide | null = null
   private contacts: Contacts = new Map()
   private readonly spawnAnimations: SpawnAnimation[] = []
   private readonly triggers: ObjectTriggers
-  private readonly respawnPoint: { x: number; y: number }
+  /** Where the player came to the current map, in pixels. Used to respawn if the map has no spawn point. */
+  private entrance: { x: number; y: number }
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -126,7 +130,7 @@ export class GameEngine {
     this.hudRenderer = new HudRenderer(this.ctx, this.playerState, inventoryScopeId(this.map))
     this.menuRenderer = new MenuRenderer(this.ctx, this.playerState, inventoryScopeId(this.map))
     this.player = new PlayerEntity(spawnPoint.x, spawnPoint.y, map.tileWidth, map.tileHeight, playerConfig, sprite)
-    this.respawnPoint = spawnPoint
+    this.entrance = { x: spawnPoint.x * map.tileWidth, y: spawnPoint.y * map.tileHeight }
   }
 
   start(): void {
@@ -244,7 +248,8 @@ export class GameEngine {
     this.rebuildObjectCollisionMap()
     this.hudRenderer.setActiveMapGroupId(inventoryScopeId(this.map))
     this.menuRenderer.setActiveMapGroupId(inventoryScopeId(this.map))
-    this.player.setCollisionPosition(transition.playerEntryX, transition.playerEntryY)
+    this.entrance = { x: transition.playerEntryX, y: transition.playerEntryY }
+    this.player.setCollisionPosition(this.entrance.x, this.entrance.y)
     this.updateCamera()
     this.activeTransition = null
     this.pendingTransition = false
@@ -509,43 +514,61 @@ export class GameEngine {
   }
 
   private handleGameOver(): void {
-    const spawn = this.map.spawnPoint ?? this.respawnPoint
-    this.player.placeOnTile(spawn.x, spawn.y, this.map.tileWidth, this.map.tileHeight)
     this.playerState.heal(this.playerState.health.maxHalfHearts)
     this.player.invincibleTimer = 0
     this.triggers.reset(this.mapLoader.loadedMaps().flatMap((map) => map.objects ?? []), 'on_respawn')
+    this.cancelCrossing()
+    // After the reset, because it can close a door.
+    this.placeAtRespawn()
+  }
+
+  /** The player stays on the current map, also when the next one is still loading. */
+  private cancelCrossing(): void {
+    this.crossingId += 1
+    this.pendingTransition = false
+  }
+
+  private placeAtRespawn(): void {
+    const { spawnPoint, tileWidth, tileHeight } = this.map
+    if (spawnPoint) {
+      this.player.placeOnTile(spawnPoint.x, spawnPoint.y, tileWidth, tileHeight)
+      return
+    }
+    // A hazard at the entrance would kill the player again and again.
+    const { x, y } = safePosition(this.entrance, this.map, (position) => (
+      canEnter(this.player, position, this.map, this.tileHitboxes, this.objectTypeMap)
+      && !hazardAt(this.map.objects ?? [], this.objectTypeMap, Math.floor(position.x / tileWidth), Math.floor(position.y / tileHeight))
+    ))
+    this.player.setCollisionPosition(x, y)
   }
 
   private async handleCrossing(direction: ScreenTransitionDirection): Promise<void> {
     if (this.pendingTransition || this.activeTransition) return
     this.pendingTransition = true
+    const crossingId = this.crossingId
 
     const mapPixelW = this.map.width * this.map.tileWidth
     const mapPixelH = this.map.height * this.map.tileHeight
     this.player.clampCollisionWithin(mapPixelW, mapPixelH)
 
+    const neighborMap = await this.loadNeighbor(direction)
+    if (crossingId !== this.crossingId) return
+
+    const entry = neighborMap && entryPosition(direction, this.player.collisionBox, neighborMap)
+    if (!entry || !canEnter(this.player, entry, neighborMap, this.tileHitboxes, this.objectTypeMap)) {
+      this.pendingTransition = false
+      return
+    }
+    this.activeTransition = startTransition({ direction, fromMap: this.map, toMap: neighborMap, entry, player: this.player, camera: this.camera })
+  }
+
+  /** Null without a neighbor, or if it cannot be loaded. */
+  private async loadNeighbor(direction: ScreenTransitionDirection): Promise<LoadedMap | null> {
     try {
       const neighborId = await this.mapLoader.resolveNeighborId(this.map, direction)
-      if (!neighborId) {
-        this.pendingTransition = false
-        return
-      }
-
-      const neighborMap = await this.mapLoader.loadMap(neighborId)
-      if (!neighborMap) {
-        this.pendingTransition = false
-        return
-      }
-
-      const entry = entryPosition(direction, this.player.collisionBox, neighborMap)
-      if (!canEnter(this.player, entry, neighborMap, this.tileHitboxes, this.objectTypeMap)) {
-        this.pendingTransition = false
-        return
-      }
-
-      this.activeTransition = startTransition({ direction, fromMap: this.map, toMap: neighborMap, entry, player: this.player, camera: this.camera })
+      return neighborId ? await this.mapLoader.loadMap(neighborId) : null
     } catch {
-      this.pendingTransition = false
+      return null
     }
   }
 }

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useAppStore } from '../../../app/hooks'
 import { useCreateObjectTypeMutation } from '../api/editorApi'
+import { selectActiveProjectId } from '../model/editorSlice'
 import { resolveObjectTypeStates } from '../model/objectSolidity'
 import { objectTypeRequestForTile } from '../model/placement'
 import type { ObjectType, Tileset } from '../model/types'
@@ -17,6 +19,7 @@ export function useObjectTypes({ serverObjectTypes, environmentTilesets, activeP
   const [localObjectTypes, setLocalObjectTypes] = useState<ObjectType[]>([])
   /** Running and successful requests by project, tileset and tile, so that a tile gets only one object type. */
   const requestsRef = useRef(new Map<string, Promise<ObjectType>>())
+  const store = useAppStore()
   const [createObjectType] = useCreateObjectTypeMutation()
 
   // Every cell of the map gets this list, so it must stay the same while painting.
@@ -32,6 +35,7 @@ export function useObjectTypes({ serverObjectTypes, environmentTilesets, activeP
   const createForTile = async (projectId: number, tilesetId: number, tileIndex: number) => {
     const tileset = environmentTilesets.find((candidate) => candidate.id === tilesetId)
     const created = await createObjectType({ projectId, body: objectTypeRequestForTile(tileset, tilesetId, tileIndex) }).unwrap()
+    if (selectActiveProjectId(store.getState()) !== projectId) return created
     setLocalObjectTypes((current) => (
       current.some((objectType) => String(objectType.id) === String(created.id)) ? current : [...current, created]
     ))

@@ -189,7 +189,7 @@ Every change of the image of a composed tileset writes a new file. After the com
 | `frontend/src/features/auth`, `landing` | Login, registration, landing page |
 | `editor:tilesets` | Endpoints and request types for tilesets and source images. Other folders import only from `index.ts` |
 | `editor:pages` | `ProjectsStartPage` and `EditorPage` |
-| `editor:hooks` | `useEditorSession` (project data, active map, changing the project and leaving the editor), `useMapAutosave` (draft and saving), `useEventSaves` (saving events), `useMapPainter` (routes the input of the map area to the tile tools and the placement), `useObjectPlacement`, `useEventPlacement` and `useSpawnPoint` (place, select and change objects, events and the "Test from here" cell), `useObjectTypes` (list of object types, creates missing ones), `useCanvasGestures` (brush strokes and dragged areas, without knowledge of the map), `useCanvasViewport` (zoom and pan), `usePreviewLauncher` (start, pause and stop the preview), `useLeaveRequest` (saves or asks before the editor is left), `useEditorDialogs` (open dialogs) |
+| `editor:hooks` | `useEditorSession` (project data, active map, changing the project and leaving the editor), `useMapAutosave` (draft and saving), `useEventSaves` (saving events), `useMapPainter` (routes the input of the map area to the tile tools and the placement), `useObjectPlacement`, `useEventPlacement` and `useSpawnPoint` (place, select and change objects, events and the "Test from here" cell), `useObjectTypes` (list of object types, creates missing ones), `useSameView` (keeps late answers from changing the selection on another map or tab), `useCanvasGestures` (brush strokes and dragged areas, without knowledge of the map), `useCanvasViewport` (zoom and pan), `usePreviewLauncher` (start, pause and stop the preview), `useLeaveRequest` (saves or asks before the editor is left), `useEditorDialogs` (open dialogs) |
 | `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor. `MapCellGrid` holds the hovered cell and handles the mouse for all cells. It looks up the content of each cell in an index by position (`model/mapCells.ts`), so that hovering and painting render only the affected cells. `EditorDialogs` renders all dialogs of the editor and sends their changes to the API |
 | `editor:assets`, `sprites` | Tileset import and editing, sprite import |
 | `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes and `mapTools.ts` what the brush and the eraser do on each tab. `useMapPainter` uses both. `placement.ts` builds the requests for new object types and events. `tileSlots.ts` converts between slots and tile indexes and finds the reference and settings of a tile in its group. `tileCollision.ts` holds the rules for solid tiles |
@@ -349,7 +349,7 @@ Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `E
 | `PreviewMapLoader` | Loads neighboring maps and caches them. Closing the preview cancels its requests |
 | `Camera` | Follows the player within the map borders |
 | `CollisionMap` | Hitboxes from tiles and the collision layer |
-| `ObjectCollisionMap` | Cells blocked by solid objects, rebuilt when objects change. The Collision tab uses the same rules from `editor:model/objectSolidity.ts` |
+| `ObjectCollisionMap` | Cells blocked by solid objects, rebuilt when objects change. An object that becomes solid where the player stands does not block until the player has left it (`PlayerEntity.move`). The Collision tab uses the same rules from `editor:model/objectSolidity.ts` |
 | `planBlockSlide` | Decides where a pushed block slides to and how long it takes |
 | `TileRenderer`, `AnimatedTileTracker` | Draw tile layers and select animation frames |
 | `HudRenderer`, `MenuRenderer` | HUD and pause menu |
@@ -358,7 +358,9 @@ Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `E
 
 ### Changing maps
 
-When the player walks over a border, the engine asks `/api/map-groups/{id}/neighbors` for the next map. It loads that map and its events with `fetch`, not RTK Query, so it sees the last saved state. Loaded maps are cached with their runtime changes until the preview closes. The border blocks the player without a group, a grid position or a neighbor, and when the entry position on the next map is outside of it or solid.
+When the player walks over a border, the engine asks `/api/map-groups/{id}/neighbors` for the next map. It loads that map and its events with `fetch`, not RTK Query, so it sees the last saved state. Loaded maps are cached with their runtime changes until the preview closes. The border blocks the player without a group, a grid position or a neighbor, and when the entry position on the next map is outside of it or solid. If the player dies while the next map is loading, the crossing is cancelled.
+
+The player respawns at the spawn point of the current map. Without one, it is the position where the player entered the map, or the entry point on the first map (`entrance`). If a hazard or a solid object is there, `respawn.ts` finds the nearest safe cell.
 
 ### Solid tiles
 
