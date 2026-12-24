@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import tessera.tile.backend.editor.EditorDtos.AddedTileResponse;
 import tessera.tile.backend.editor.EditorDtos.TileFrameRequest;
 import tessera.tile.backend.editor.EditorDtos.TileRegionRequest;
 
@@ -80,8 +81,8 @@ class TilesetComposerTest {
         assertThat(added.sheet().rows()).isEqualTo(2);
         assertThat(added.sheet().tileMap().keySet()).containsExactly("1,0", "0,0", "2,0", "0,1", "1,1");
         assertThat(added.tiles()).containsExactly(
-                new EditorDtos.AddedTileResponse("a", 0, 0, List.of(slot(0, 0), slot(2, 0), slot(0, 1))),
-                new EditorDtos.AddedTileResponse("t", 1, 1, List.of(slot(1, 1))));
+                new AddedTileResponse("a", 0, 0, List.of(slot(0, 0), slot(2, 0), slot(0, 1))),
+                new AddedTileResponse("t", 1, 1, List.of(slot(1, 1))));
     }
 
     @Test

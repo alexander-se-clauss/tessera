@@ -31,12 +31,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import tessera.tile.backend.auth.AuthController;
 import tessera.tile.backend.auth.AuthDtos.AuthRequest;
@@ -45,7 +47,6 @@ import tessera.tile.backend.auth.AuthService;
 import tessera.tile.backend.auth.UserAccountRepository;
 import tessera.tile.backend.editor.AssetAccessService;
 import tessera.tile.backend.editor.AssetImportService;
-import tessera.tile.backend.editor.EditorController;
 import tessera.tile.backend.editor.MapEventService;
 import tessera.tile.backend.editor.MapGroupService;
 import tessera.tile.backend.editor.MapService;
@@ -72,7 +73,9 @@ class ApiErrorTest {
     @Configuration
     @EnableAutoConfiguration
     @Import({ApiExceptionHandler.class, SecurityConfig.class, JwtAuthenticationFilter.class, JwtService.class,
-            AssetCookie.class, AuthController.class, EditorController.class})
+            AssetCookie.class, AuthController.class})
+    @ComponentScan(basePackages = "tessera.tile.backend.editor", useDefaultFilters = false,
+            includeFilters = @ComponentScan.Filter(RestController.class))
     static class TestApplication {
     }
 
