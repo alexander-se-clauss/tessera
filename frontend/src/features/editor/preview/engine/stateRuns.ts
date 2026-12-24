@@ -1,5 +1,5 @@
 import { currentStateDef } from '../../model/objectSolidity'
-import type { MapObject, ObjectStateTransitionCondition, ObjectType } from '../../model/types'
+import type { ItemRequirement, MapObject, ObjectStateTransition, ObjectStateTransitionCondition, ObjectType } from '../../model/types'
 
 const SECONDS_PER_STEP = 0.15
 
@@ -11,17 +11,24 @@ type StateRun = {
   objectType: ObjectType
   condition: ObjectStateTransitionCondition
   visited: Set<string>
+  /** Items that this run already used. They are needed only once. */
+  usedItems: Set<string>
   chain: TriggerChain
   /** Seconds until the next step. */
   wait: number
 }
 
 type StateRunEvents = {
+  /** Whether the player has the item. Uses it up if `consume` is set. */
+  useItem: (requirement: ItemRequirement) => boolean
   /** After every step. */
   onStep: () => void
   /** Once after the last step. Can start other runs. */
   onEnd: (object: MapObject, chain: TriggerChain) => void
 }
+
+/** "locked": there is a transition, but the player does not have the required item. */
+export type StartResult = 'started' | 'locked' | 'none'
 
 /**
  * Objects on their way through their transitions. The first step is immediate, and the others follow by themselves.
@@ -39,16 +46,16 @@ export class StateRuns {
     return this.runs.some((run) => run.object === object)
   }
 
-  /** Starts a run if the current state has a matching transition. Returns whether it did. */
-  start(object: MapObject, objectType: ObjectType | undefined, condition: ObjectStateTransitionCondition, chain: TriggerChain): boolean {
+  /** Starts a run if the current state has a matching transition. */
+  start(object: MapObject, objectType: ObjectType | undefined, condition: ObjectStateTransitionCondition, chain: TriggerChain): StartResult {
     const state = currentStateDef(object, objectType)
-    if (!objectType || !state || chain.has(object.id) || this.isRunning(object)) return false
-    const run: StateRun = { object, objectType, condition, visited: new Set([state.id]), chain, wait: 0 }
-    if (!nextStateId(run)) return false
+    if (!objectType || !state || chain.has(object.id) || this.isRunning(object)) return 'none'
+    const run: StateRun = { object, objectType, condition, visited: new Set([state.id]), usedItems: new Set(), chain, wait: 0 }
+    if (!this.nextTransition(run)) return candidates(run).length > 0 ? 'locked' : 'none'
     chain.add(object.id)
     this.runs.push(run)
     this.step(run)
-    return true
+    return 'started'
   }
 
   update(dt: number): void {
@@ -69,26 +76,42 @@ export class StateRuns {
   }
 
   private step(run: StateRun): void {
-    const stateId = nextStateId(run)
-    if (stateId) {
-      run.object.properties.currentState = stateId
-      run.visited.add(stateId)
+    const transition = this.nextTransition(run)
+    if (transition) {
+      const { requirement, toStateId } = transition
+      if (requirement && !run.usedItems.has(itemKey(requirement))) {
+        this.events.useItem(requirement)
+        run.usedItems.add(itemKey(requirement))
+      }
+      run.object.properties.currentState = toStateId
+      run.visited.add(toStateId)
       run.wait += SECONDS_PER_STEP
       this.events.onStep()
-      if (nextStateId(run)) return
+      if (this.nextTransition(run)) return
     }
     this.cancel(run.object)
     this.events.onEnd(run.object, run.chain)
   }
+
+  private nextTransition(run: StateRun): ObjectStateTransition | undefined {
+    return candidates(run).find(({ requirement }) => (
+      !requirement || run.usedItems.has(itemKey(requirement)) || this.events.useItem({ ...requirement, consume: false })
+    ))
+  }
 }
 
-function nextStateId({ object, objectType, condition, visited }: StateRun): string | undefined {
+/** The transitions from the current state to states that are new in this run. */
+function candidates({ object, objectType, condition, visited }: StateRun): ObjectStateTransition[] {
   const { stateDefs = [], stateTransitions = [] } = objectType.config
   const current = currentStateDef(object, objectType)?.id
-  return stateTransitions.find((transition) => (
+  return stateTransitions.filter((transition) => (
     transition.condition === condition &&
     transition.fromStateId === current &&
     !visited.has(transition.toStateId) &&
     stateDefs.some((state) => state.id === transition.toStateId)
-  ))?.toStateId
+  ))
+}
+
+function itemKey({ item, itemId }: ItemRequirement): string {
+  return `${item}:${itemId ?? ''}`
 }

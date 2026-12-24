@@ -331,11 +331,21 @@ export type ObjectStateDef = {
 
 export type ObjectStateTransitionCondition = 'on_interact' | 'on_touched' | 'on_pushed' | 'on_trigger'
 
+/** An item that the player must have in the map group. */
+export type ItemRequirement = {
+  item: string
+  /** Only for items with an ID, such as equipment. */
+  itemId?: string
+  /** Whether the item is used up. */
+  consume: boolean
+}
+
 export type ObjectStateTransition = {
   id: string
   fromStateId: string
   toStateId: string
   condition: ObjectStateTransitionCondition
+  requirement?: ItemRequirement
 }
 
 export type ObjectInstanceProperties = {

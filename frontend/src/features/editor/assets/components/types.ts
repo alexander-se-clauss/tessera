@@ -1,6 +1,6 @@
 import type { SourceRegion } from './sourceRegionTiles'
 import type { ReactNode } from 'react'
-import type { AssetType, ExtractedTile, TileRef, TileType, Tileset } from '../../model/types'
+import type { AssetType, ExtractedTile, ItemRequirement, TileRef, TileType, Tileset } from '../../model/types'
 
 export type TileHitbox = {
   offsetX: number
@@ -105,4 +105,5 @@ export type ObjectStateTransitionDraft = {
   fromStateId: string
   toStateId: string
   condition: 'on_interact' | 'on_touched' | 'on_pushed' | 'on_trigger'
+  requirement?: ItemRequirement
 }
