@@ -312,7 +312,7 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 2. **Menu open:** only animate the player.
 3. **Pushed block sliding:** advance the slide.
 4. **Neighboring map loading:** only animate the player.
-5. **Otherwise:** move the player, then check map borders, collectibles, touch transitions, the action key and hazards.
+5. **Otherwise:** move the player, then check map borders, collectibles, touched objects, the action key and hazards.
 
 `render` draws the background, objects, player and foreground, followed by the menu, the HUD and the pause overlay. During a screen transition, it draws both maps in the same way. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers.
 
@@ -341,7 +341,7 @@ When the player walks over a border, the engine asks `/api/map-groups/{id}/neigh
 
 ### Triggers and object states
 
-An action can fire a trigger ID. The engine then looks for objects on the current map that listen to it, and changes their state or makes them appear. States and transitions are defined per tile in the import dialog and stored only in the settings of the tile (`isStateful`, `stateDefs` and `stateTransitions` in `tileOverrides` of its group). `resolveObjectTypes` in `editor:model/objectSolidity.ts` adds them to the `config` of the object types in memory, so placed objects follow every change. The collision of an object with states is the one of its current state. In a state with `absent`, the object is not there: it is not drawn, not solid and cannot be used, but it still receives triggers. Older objects use a separate door model and the properties `firesTriggerId` and `respondsToTriggerId`. The engine supports both.
+An action can fire a trigger ID. Objects send theirs from the `emitter` when they are touched, used, pushed or change their state. The player touches an object by standing on it or by walking against a solid one. This counts once until the contact ends (`touchContacts.ts`). The engine then looks for objects on the current map that listen to it, and changes their state or makes them appear. States and transitions are defined per tile in the import dialog and stored only in the settings of the tile (`isStateful`, `stateDefs` and `stateTransitions` in `tileOverrides` of its group). `resolveObjectTypes` in `editor:model/objectSolidity.ts` adds them to the `config` of the object types in memory, so placed objects follow every change. The collision of an object with states is the one of its current state. In a state with `absent`, the object is not there: it is not drawn, not solid and cannot be used, but it still receives triggers. Older objects use a separate door model and the properties `firesTriggerId` and `respondsToTriggerId`. The engine supports both.
 
 **Gap:** The editor offers settings that the engine does not use:
 
