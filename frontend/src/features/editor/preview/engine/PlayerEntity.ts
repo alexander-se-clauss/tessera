@@ -17,8 +17,8 @@ type ResolvedAnimationState = {
 }
 
 export class PlayerEntity {
-  pixelX: number
-  pixelY: number
+  pixelX = 0
+  pixelY = 0
   direction: Direction = 'down'
   invincibleTimer = 0
   readonly INVINCIBLE_DURATION = 0.8
@@ -58,8 +58,7 @@ export class PlayerEntity {
     this.boxOffsetY = playerConfig.collisionBox.offsetY
     this.mirrorLeftToRight = playerConfig.mirrorMovements?.leftToRight ?? false
     this.mirrorRightToLeft = playerConfig.mirrorMovements?.rightToLeft ?? false
-    this.pixelX = spawnTileX * tileW
-    this.pixelY = spawnTileY * tileH
+    this.placeOnTile(spawnTileX, spawnTileY, tileW, tileH)
   }
 
   get centerX(): number {
@@ -100,6 +99,11 @@ export class PlayerEntity {
 
   get tileY(): number {
     return Math.floor(this.collisionY / this.tileH)
+  }
+
+  /** Puts the collision box, not the sprite, into the upper left corner of the tile. Used for start and respawn. */
+  placeOnTile(tileX: number, tileY: number, tileW: number, tileH: number): void {
+    this.setCollisionPosition(tileX * tileW, tileY * tileH)
   }
 
   setCollisionPosition(x: number, y: number): void {
