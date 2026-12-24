@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import {
+  useLazyGetTilesetQuery,
   useMoveTileToTilesetGroupMutation,
   useUploadStateSpriteMutation,
 } from '../../api/editorApi'
@@ -29,7 +30,7 @@ import type { SourceRegion } from './sourceRegionTiles'
 import { useAssignRegions } from './useAssignRegions'
 import { useSourceRegionTiles } from './useSourceRegionTiles'
 import { useTilesetDraft } from './useTilesetDraft'
-import { isUploaded } from './uploadedTile'
+import { isUploaded, withTilesetImage } from './uploadedTile'
 
 export function useTilesetImport({
   open,
@@ -39,6 +40,7 @@ export function useTilesetImport({
 }: TilesetImportDialogProps) {
   const { getMessage, isAuthFailure } = useAuthErrorMessage()
   const [uploadStateSprite] = useUploadStateSpriteMutation()
+  const [getTileset] = useLazyGetTilesetQuery()
   const [moveTileToTilesetGroup] = useMoveTileToTilesetGroupMutation()
 
   const [step, setStep] = useState(0)
@@ -246,6 +248,7 @@ export function useTilesetImport({
   }, [open, selectedDestinationTilesetId, file])
 
   const handlePickStateSprite = async (region: SourceRegion, stateIndex: number) => {
+    const session = draft.session.current
     const sheet = selectedDestinationTileset
     if (!activeGroup || !sheet || !file) return
     const state = (activeGroup.metadata.stateDefs as ObjectStateDraftDef[] | undefined)?.[stateIndex]
@@ -259,6 +262,7 @@ export function useTilesetImport({
           projectId, tilesetId: sheet.id, sourceImage: file,
           tile: { clientId: state.id, sourceX, sourceY, width, height },
         }).unwrap()
+        if (session) draft.updateTiles(session, (current) => withTilesetImage(current, result.composedImageUrl))
         if (request !== spriteRequest.current) return
         const slot = result.addedTiles[0]
         if (!slot) {
@@ -335,6 +339,9 @@ export function useTilesetImport({
           targetGroupId,
           duplicate: false,
         }).unwrap()
+        // The response is the target tileset, but the image of this one changed as well.
+        const { data: updated } = await getTileset(sourceTileset.id)
+        if (updated) draft.updateTiles(session, (current) => withTilesetImage(current, updated.imageUrl))
       } catch (moveError) {
         // Before the next save, which would remove the tile from its group.
         draft.updateGroups(session, (current) => restoreTile(current, sourceGroup, tileId))

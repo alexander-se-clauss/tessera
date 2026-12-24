@@ -5,7 +5,7 @@ import { pixelSettings } from './animationFrames'
 import { assignTilesToGroup, removeFailedTiles } from './groupEdits'
 import { tileOverridesOf } from './tileOverrideEdits'
 import type { GroupDraft } from './types'
-import { isUploaded, withSlot } from './uploadedTile'
+import { isUploaded, withSlot, withTilesetImage } from './uploadedTile'
 import type { TilesetDraft } from './useTilesetDraft'
 
 type AssignRegionsOptions = {
@@ -49,7 +49,7 @@ export function useAssignRegions({ projectId, draft, activeGroup, setError }: As
       // The server adds the new slot to the end of the group.
       const slot = updated.groups.find((group) => String(group.id) === groupId)?.tiles?.at(-1)
       if (!slot) throw new Error('No slot was allocated for the tile.')
-      draft.updateTiles(session, (tiles) => tiles.map((candidate) => (candidate.id === tile.id ? withSlot(candidate, slot, updated) : candidate)))
+      draft.updateTiles(session, (tiles) => withTilesetImage(tiles, updated.imageUrl).map((candidate) => (candidate.id === tile.id ? withSlot(candidate, slot, updated) : candidate)))
     }
 
     setError(null)
