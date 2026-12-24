@@ -210,6 +210,7 @@ export function EditorPage() {
         playerConfig={playerConfig}
         conflictMap={session.conflictMap}
         resolveConflict={session.resolveConflict}
+        leaveRequest={session.leaveRequest}
         renameMap={session.renameMap}
         onOpenProject={session.openProject}
         onSelectTab={painter.handleSelectTab}

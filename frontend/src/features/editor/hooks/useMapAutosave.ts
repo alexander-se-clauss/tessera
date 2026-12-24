@@ -69,6 +69,9 @@ export function useMapAutosave(activeMapId: number | null) {
 
   const hasUnsavedChanges = () => draftMapRef.current !== null && draftMapRef.current !== savedMapRef.current
 
+  /** Whether a change of any map is not stored yet. */
+  const hasPendingMaps = () => hasUnsavedChanges() || !saveQueue.isEmpty()
+
   const replaceDraft = (next: GameMap | null) => {
     draftMapRef.current = next
     setDraftState(next)
@@ -148,7 +151,7 @@ export function useMapAutosave(activeMapId: number | null) {
   // The browser asks before closing the tab while a change is not stored yet.
   useEffect(() => {
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!hasUnsavedChanges() && saveQueue.isEmpty()) return
+      if (!hasPendingMaps()) return
       event.preventDefault()
       persistDraft()
       saveQueue.retry()
@@ -160,25 +163,19 @@ export function useMapAutosave(activeMapId: number | null) {
   const hasConflict = () => saveQueue.failedWith(isConflict).length > 0
 
   /**
-   * Saves all changes, but waits only a few seconds. Returns whether the user has to resolve a conflict.
-   * Keeps what could not be saved, so the editor must stay open.
+   * Saves all changes, but waits only a few seconds. Keeps what could not be saved.
+   * Returns whether the user has to resolve a conflict.
    */
   const saveAndFindConflict = async (): Promise<boolean> => {
     persistDraft()
-    await saveQueue.finish(LEAVE_TIMEOUT_MS, () => true)
+    await saveQueue.finish(LEAVE_TIMEOUT_MS)
     return hasConflict()
   }
 
-  /**
-   * Saves all changes, but waits only a few seconds. Then drops what could not be saved.
-   * Returns false and keeps everything if the user has to resolve a conflict first.
-   */
-  const finishSaves = async (): Promise<boolean> => {
-    persistDraft()
-    await saveQueue.finish(LEAVE_TIMEOUT_MS, hasConflict)
-    if (hasConflict()) return false
+  /** Drops all changes that are not stored, before the editor is closed without them. */
+  const discardMaps = () => {
     replaceDraft(null)
-    return true
+    saveQueue.dropAll()
   }
 
   /** Replaces the version that was stored elsewhere, or drops the own changes. Rejects if a request fails. */
@@ -245,5 +242,5 @@ export function useMapAutosave(activeMapId: number | null) {
     ? { status: 'failed', mapNames: queueState.failed.map((map) => map.name) }
     : { status: isEdited || queueState.isSaving ? 'saving' : 'saved' }
 
-  return { draftMap, saveState, retrySaves: () => saveQueue.retry(), loadState, retryLoad: refetch, setDraftMap, flushDraft, finishSaves, saveAndFindConflict, resolveConflict, discardDraft, renameMap }
+  return { draftMap, saveState, retrySaves: () => saveQueue.retry(), loadState, retryLoad: refetch, setDraftMap, flushDraft, saveAndFindConflict, hasPendingMaps, discardMaps, resolveConflict, discardDraft, renameMap }
 }

@@ -163,6 +163,9 @@ describe('createSaveQueue', () => {
     expect(isFinished).toBe(false)
     await wait(1)
     expect(isFinished).toBe(true)
+    expect(queue.pending(1)).toBe('a')
+
+    queue.dropAll()
     expect(queue.isEmpty()).toBe(true)
   })
 })

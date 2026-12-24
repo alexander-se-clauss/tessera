@@ -22,6 +22,7 @@ import {
   setSelectedCell,
   setSelectedEventId,
 } from '../model/editorSlice'
+import type { LeaveRequest } from '../hooks/useLeaveRequest'
 import type { ConflictChoice } from '../hooks/useMapAutosave'
 import { STANDARD_MAP_COLUMNS, STANDARD_MAP_ROWS } from '../model/mapConstants'
 import type { EditorTab, EntryPoint, GameMap, MapGroup, MapGroupType, PlayerConfig, Project, Tileset } from '../model/types'
@@ -34,6 +35,7 @@ import { AssetChooserDialog } from './dialogs/AssetChooserDialog'
 import { CreateGroupDialog } from './dialogs/CreateGroupDialog'
 import { CreateMapDialog } from './dialogs/CreateMapDialog'
 import { CreateProjectDialog } from './dialogs/CreateProjectDialog'
+import { LeaveEditorDialog } from './dialogs/LeaveEditorDialog'
 import { LoadProjectDialog } from './dialogs/LoadProjectDialog'
 import { MapConflictDialog } from './dialogs/MapConflictDialog'
 import { MapPropertiesDialog } from './dialogs/MapPropertiesDialog'
@@ -55,6 +57,7 @@ type EditorDialogsProps = {
   /** A map that was changed here and elsewhere. */
   conflictMap: GameMap | null
   resolveConflict: (mapId: number, choice: ConflictChoice) => Promise<void>
+  leaveRequest: LeaveRequest | null
   renameMap: (name: string) => Promise<void>
   /** Stays in the open project while a map has a conflict. */
   onOpenProject: (id: number, name: string) => Promise<void>
@@ -80,6 +83,7 @@ export function EditorDialogs({
   playerConfig,
   conflictMap,
   resolveConflict,
+  leaveRequest,
   renameMap,
   onOpenProject,
   onSelectTab,
@@ -230,6 +234,8 @@ export function EditorDialogs({
         onClose={() => dialogs.close('mapConflict')}
         onResolve={resolveConflict}
       />
+
+      <LeaveEditorDialog request={leaveRequest} />
 
       <CreateGroupDialog
         open={dialogs.isOpen('createGroup')}

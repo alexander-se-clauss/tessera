@@ -189,7 +189,7 @@ Every change of the image of a composed tileset writes a new file. After the com
 | `frontend/src/features/auth`, `landing` | Login, registration, landing page |
 | `editor:tilesets` | Endpoints and request types for tilesets and source images. Other folders import only from `index.ts` |
 | `editor:pages` | `ProjectsStartPage` and `EditorPage` |
-| `editor:hooks` | `useEditorSession` (project data, active map, changing the project and leaving the editor), `useMapAutosave` (draft and saving), `useEventSaves` (saving events), `useMapPainter` (routes the input of the map area to the tile tools and the placement), `useObjectPlacement`, `useEventPlacement` and `useSpawnPoint` (place, select and change objects, events and the "Test from here" cell), `useObjectTypes` (list of object types, creates missing ones), `useCanvasGestures` (brush strokes and dragged areas, without knowledge of the map), `useCanvasViewport` (zoom and pan), `usePreviewLauncher` (start, pause and stop the preview), `useEditorDialogs` (open dialogs) |
+| `editor:hooks` | `useEditorSession` (project data, active map, changing the project and leaving the editor), `useMapAutosave` (draft and saving), `useEventSaves` (saving events), `useMapPainter` (routes the input of the map area to the tile tools and the placement), `useObjectPlacement`, `useEventPlacement` and `useSpawnPoint` (place, select and change objects, events and the "Test from here" cell), `useObjectTypes` (list of object types, creates missing ones), `useCanvasGestures` (brush strokes and dragged areas, without knowledge of the map), `useCanvasViewport` (zoom and pan), `usePreviewLauncher` (start, pause and stop the preview), `useLeaveRequest` (saves or asks before the editor is left), `useEditorDialogs` (open dialogs) |
 | `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor. `MapCellGrid` holds the hovered cell and handles the mouse for all cells. It looks up the content of each cell in an index by position (`model/mapCells.ts`), so that hovering and painting render only the affected cells. `EditorDialogs` renders all dialogs of the editor and sends their changes to the API |
 | `editor:assets`, `sprites` | Tileset import and editing, sprite import |
 | `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes and `mapTools.ts` what the brush and the eraser do on each tab. `useMapPainter` uses both. `placement.ts` builds the requests for new object types and events. `tileSlots.ts` converts between slots and tile indexes and finds the reference and settings of a tile in its group. `tileCollision.ts` holds the rules for solid tiles |
@@ -204,7 +204,7 @@ Every change of the image of a composed tileset writes a new file. After the com
 
 ### Routes
 
-Defined in `frontend/src/app/router.tsx`:
+Defined in `frontend/src/app/router.tsx`. `app/routes.tsx` puts them into a data router, which `useBlocker` needs:
 
 | Path | Page | Guard |
 |---|---|---|
@@ -264,11 +264,11 @@ Only a draft with unsaved changes is sent. `useMapAutosave` remembers the versio
 
 Saves of one map never overlap. `saveQueue` keeps only the newest version while a save is running and sends it afterwards. If the map is opened again before that, the pending version is shown.
 
-If saving fails, `saveQueue` keeps the version, also when another map is opened. It tries again after 2, 4, 8, … seconds, at most every 60 seconds. A 4xx answer is not repeated automatically. The top bar shows "Saving…", "Saved" or which map is not saved, with a button to save again. After the editor is closed, there is one last attempt.
+If saving fails, `saveQueue` keeps the version, also when another map is opened. It tries again after 2, 4, 8, … seconds, at most every 60 seconds. A 4xx answer is not repeated automatically. The top bar shows "Saving…", "Saved" or which map is not saved, with a button to save again. If the editor closes with such a version, for example because the session ended, there is one last attempt.
 
 Every map has a `version`, which the server raises with each change of the content. `useMapAutosave` remembers the stored version that its content is based on, and sends it with each save. The position in a map group does not raise the version, and an update writes only changed columns, so moving a map in its group and saving it do not disturb each other.
 
-After a 409, the draft stays in `saveQueue` and the top bar reports that the map was changed elsewhere. `MapConflictDialog` lets the user keep the own changes, which replaces the other version, or discard them. "Logout", "Close Project" and opening another project show the dialog instead of leaving while a conflict is open. If the response to a successful save is lost, the repeated save also ends in this dialog, because the server cannot tell the two cases apart.
+After a 409, the draft stays in `saveQueue` and the top bar reports that the map was changed elsewhere. `MapConflictDialog` lets the user keep the own changes, which replaces the other version, or discard them. "Logout", "Close Project", the back button of the browser and opening another project show the dialog instead of leaving while a conflict is open. If the response to a successful save is lost, the repeated save also ends in this dialog, because the server cannot tell the two cases apart.
 
 While the selected map is loading or could not be loaded, `draftMap` is `null`. The canvas shows a loading state or an error with a retry instead of the previous map. Edits that were started on another map, for example ones waiting for a new object type, are ignored.
 
@@ -281,7 +281,7 @@ Not everything goes through the draft:
 A pending save is sent early when the user leaves the map:
 
 - Whenever `activeMapId` changes, and when the editor unmounts. Deleting a map drops the draft instead.
-- Before a logout, because saving needs the token. The logout waits at most 5 seconds for the maps and then for the events.
+- Before the editor is left with "Logout" (saving needs the token), "Close Project" or the back and forward buttons of the browser (`useLeaveRequest`). The editor waits at most 5 seconds for the maps and then for the events. If something is still not stored, `LeaveEditorDialog` asks whether to stay or to leave without saving. The end of the session closes the editor without a question.
 - When the tab is closed. The browser also asks for confirmation while a change is not stored yet.
 
 The same applies to events.

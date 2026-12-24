@@ -2,9 +2,9 @@ import { configureStore } from '@reduxjs/toolkit'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Provider } from 'react-redux'
-import { MemoryRouter } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { expect, onTestFinished, vi } from 'vitest'
-import App from '../../../../App'
+import { appRoutes } from '../../../../app/routes'
 import { authApi } from '../../../auth/api/authApi'
 import { authReducer, setCredentials } from '../../../auth/model/authSlice'
 import { editorApi } from '../../api/editorApi'
@@ -63,6 +63,8 @@ export async function renderEditor({ data: changeData, api: configureApi, knownE
   store.dispatch(setCredentials({ token: TEST_TOKEN, user: TEST_USER }))
   store.dispatch(setActiveProjectId(PROJECT_ID))
 
+  // The user came from the project list.
+  const router = createMemoryRouter(appRoutes, { initialEntries: ['/projects', '/dashboard'], initialIndex: 1 })
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
@@ -86,7 +88,7 @@ export async function renderEditor({ data: changeData, api: configureApi, knownE
   await act(async () => {
     root.render(createElement(
       Provider,
-      { store, children: createElement(MemoryRouter, { initialEntries: ['/dashboard'] }, createElement(App)) },
+      { store, children: createElement(RouterProvider, { router }) },
     ))
   })
 
@@ -94,7 +96,14 @@ export async function renderEditor({ data: changeData, api: configureApi, knownE
   await editor.wait(IDLE_TIME)
   expect(api.calls.filter((call) => call.method !== 'GET'), 'changes without an edit').toEqual([])
   api.calls.length = 0
-  return { api, store, editor }
+  return {
+    api,
+    store,
+    editor,
+    path: () => router.state.location.pathname,
+    /** The back button of the browser. */
+    goBack: () => act(async () => { await router.navigate(-1) }),
+  }
 }
 
 type Point = readonly [x: number, y: number]
