@@ -30,6 +30,7 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
     draggedLayoutItem,
     setDraggedLayoutItem,
     handleSetActiveGroupId,
+    enqueue,
     handleCreateLocalGroup,
     handleDeleteGroup,
     handleAssignSelectedToGroup,
@@ -94,6 +95,7 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
                 selectedTilesetId={selectedDestinationTilesetId}
                 selectedGroupId={activeGroup?.id ?? null}
                 groups={groups}
+                runRequest={enqueue}
                 onSelectGroup={handleSetActiveGroupId}
                 onLocalGroupCreated={handleCreateLocalGroup}
               />
