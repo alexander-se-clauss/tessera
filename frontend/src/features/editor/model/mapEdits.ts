@@ -1,3 +1,5 @@
+import { isComposed, objectTileIsSolid } from './tileCollision'
+import { refByTilePosition, savedTileSettings, slotOfTile } from './tileSlots'
 import type { EventType, GameMap, LayerType, MapObject, ObjectInstanceProperties, ObjectType, SelectedArea, SelectedCell, TileCell, Tileset } from './types'
 import { findObjectAtCell, getLayerByType, normalizeSelectedArea, removeTileCell, updateLayerTiles, upsertTileCell } from './utils'
 
@@ -109,21 +111,11 @@ export function defaultEventProperties(eventType: EventType): Record<string, unk
   return {}
 }
 
+/** Whether a tile is solid when it is placed as an object. */
 export function composedTileDefaultSolid(tileset: Tileset | undefined, tileIndex: number): boolean {
-  if (!tileset?.tileMap || Object.keys(tileset.tileMap).length === 0) return false
-  const slot = `${tileIndex % Math.max(1, tileset.columns)},${Math.floor(tileIndex / Math.max(1, tileset.columns))}`
-  for (const group of tileset.groups ?? []) {
-    const slotIndex = (group.tiles ?? []).indexOf(slot)
-    if (slotIndex < 0) continue
-    const tileRef = group.tileRefs?.[slotIndex]
-    const overrides = (group.metadata?.tileOverrides ?? {}) as Record<string, { solid?: boolean }>
-    const override = tileRef ? overrides[String(tileRef.tileId)] : undefined
-    return Boolean(
-      override?.solid ??
-      group.solid ??
-      group.metadata?.solid ??
-      (String(group.metadata?.defaultCollision ?? 'none') === 'solid' || group.type === 'wall' || tileset.type === 'object'),
-    )
-  }
-  return false
+  if (!tileset || !isComposed(tileset)) return false
+  const slot = slotOfTile(tileIndex, tileset.columns)
+  const group = tileset.groups?.find((candidate) => candidate.tiles?.includes(slot))
+  if (!group) return false
+  return objectTileIsSolid(tileset, group, savedTileSettings(group, refByTilePosition(group, slot)?.tileId))
 }
