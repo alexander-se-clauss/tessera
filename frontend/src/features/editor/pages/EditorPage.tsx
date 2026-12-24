@@ -66,7 +66,7 @@ export function EditorPage() {
   const dialogs = useEditorDialogs()
 
   const projectQuery = useListProjectsQuery()
-  const { data: projects = [], isLoading: isProjectsLoading } = projectQuery
+  const { data: projects = [], isFetching: isFetchingProjects } = projectQuery
   const { data: maps = [], isFetching: isFetchingMaps } = useListMapsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: tilesets = [] } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: mapGroups = [] as MapGroup[], currentData: loadedMapGroups } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
@@ -111,11 +111,11 @@ export function EditorPage() {
   useActiveTileset(environmentTilesets, draftMap)
 
   useEffect(() => {
-    if (activeProjectId && !isProjectsLoading && !activeProject) {
+    if (activeProjectId && !isFetchingProjects && !activeProject) {
       dispatch(clearProjectSelection())
       navigate('/projects', { replace: true })
     }
-  }, [activeProject, activeProjectId, dispatch, isProjectsLoading, navigate])
+  }, [activeProject, activeProjectId, dispatch, isFetchingProjects, navigate])
 
   const preview = usePreviewLauncher({
     activeMapId,
