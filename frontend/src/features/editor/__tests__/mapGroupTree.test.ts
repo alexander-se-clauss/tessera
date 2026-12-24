@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { appTheme } from '../../../app/theme'
 import { makeGroup, makeMap, OVERWORLD_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
 import { renderEditor } from './harness/renderEditor'
 
@@ -72,20 +71,23 @@ describe('project tree', () => {
     expect(editor.tree().slice(-2)).toEqual(['Forest', 'Village'])
   })
 
-  it('gives the open map or group the selected background of the theme', async () => {
+  it('TESS-246: styles the rows like the design system', async () => {
     const { editor } = await renderEditor()
     const styleOf = (name: string) => {
       const css = [...document.querySelectorAll('style')].map((style) => style.textContent).join('')
       return css.split(`.${editor.treeRow(name).className.split(' ').at(-1)}{`)[1].split('}')[0]
     }
-    const selected = `background-color:${appTheme.palette.action.selected};`
-    expect(styleOf('Village')).toContain(selected)
-    expect(styleOf('Forest')).toContain('background-color:transparent;')
-    expect(styleOf('Overworld')).toContain('background-color:transparent;')
+    const active = ['background:linear-gradient(90deg, rgba(93,158,255,0.20), rgba(93,158,255,0.08));', 'border:1px solid rgba(93,158,255,0.28);']
+    const inactive = ['background:rgba(255,255,255,0.025);', 'border:1px solid rgba(255,255,255,0.035);']
+    const expectStyle = (name: string, parts: string[]) => { for (const part of parts) expect(styleOf(name)).toContain(part) }
+    expectStyle('Village', active)
+    expectStyle('Forest', inactive)
+    expectStyle('Overworld', inactive)
+    expectStyle('Ungrouped', inactive)
 
     await editor.clickTree('Overworld')
-    expect(styleOf('Overworld')).toContain(selected)
-    expect(styleOf('Village')).toContain('background-color:transparent;')
+    expectStyle('Overworld', active)
+    expectStyle('Village', inactive)
   })
 })
 

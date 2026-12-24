@@ -13,6 +13,20 @@ import type { GameMap, MapGroup, Project } from '../model/types'
 import { dialogSecondaryButtonSx } from './dialogButtonStyles'
 import { GroupTypeIcon } from './GroupTypeIcon'
 
+/** "Sidebar Rows" in design_system.md */
+const treeRowSx = (active: boolean) => ({
+  display: 'flex',
+  alignItems: 'center',
+  px: 1,
+  py: 0.75,
+  mt: 0.5,
+  borderRadius: '6px',
+  cursor: 'pointer',
+  background: active ? 'linear-gradient(90deg, rgba(93,158,255,0.20), rgba(93,158,255,0.08))' : 'rgba(255,255,255,0.025)',
+  border: `1px solid ${active ? 'rgba(93,158,255,0.28)' : 'rgba(255,255,255,0.035)'}`,
+  ...(active ? {} : { '&:hover': { background: 'rgba(255,255,255,0.045)' } }),
+})
+
 type ProjectTreePanelProps = {
   project: Project | null
   maps: GameMap[]
@@ -224,19 +238,7 @@ function GroupHeader({
 }) {
   return (
     <Box
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 0.5,
-        px: 1,
-        py: 0.75,
-        mx: 0,
-        mt: 0.5,
-        borderRadius: '6px',
-        cursor: 'pointer',
-        bgcolor: active ? 'action.selected' : 'transparent',
-        '&:hover': { bgcolor: active ? 'action.selected' : 'action.hover' },
-      }}
+      sx={{ ...treeRowSx(active), gap: 0.5 }}
     >
       <Box
         onClick={onToggleExpand}
@@ -295,17 +297,7 @@ function UngroupedHeader({
   return (
     <Box
       onClick={onToggle}
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 0.5,
-        px: 1,
-        py: 0.75,
-        mt: 0.5,
-        borderRadius: '6px',
-        cursor: 'pointer',
-        '&:hover': { bgcolor: 'action.hover' },
-      }}
+      sx={{ ...treeRowSx(false), gap: 0.5 }}
     >
       {expanded ? (
         <KeyboardArrowDownIcon sx={{ fontSize: 14, color: '#667383', flexShrink: 0 }} />
@@ -336,20 +328,10 @@ function MapTreeItem({
     <Box
       onClick={onClick}
       sx={{
-        display: 'flex',
-        alignItems: 'center',
+        ...treeRowSx(selected),
         gap: 0.75,
-        px: 1,
         pl: indent,
-        py: 0.75,
-        borderRadius: '6px',
-        cursor: 'pointer',
         color: selected ? 'text.primary' : 'text.secondary',
-        bgcolor: selected ? 'action.selected' : 'transparent',
-        '&:hover': {
-          bgcolor: selected ? 'action.selected' : 'action.hover',
-          color: 'text.primary',
-        },
       }}
     >
       <MapIcon sx={{ fontSize: 12, opacity: 0.6, flexShrink: 0 }} />
