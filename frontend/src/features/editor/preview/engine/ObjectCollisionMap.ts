@@ -41,6 +41,7 @@ export class ObjectCollisionMap {
     return this.solidCells.get(`${tileX},${tileY}`) ?? null
   }
 
+  /** The first solid object that the box touches, or null. */
   getCollidingObjectForBox(
     boxLeft: number,
     boxTop: number,
@@ -48,7 +49,21 @@ export class ObjectCollisionMap {
     boxBottom: number,
     tileW: number,
     tileH: number,
+    ignored: readonly MapObject[] = [],
   ): MapObject | null {
+    return this.getCollidingObjectsForBox(boxLeft, boxTop, boxRight, boxBottom, tileW, tileH)
+      .find((object) => !ignored.includes(object)) ?? null
+  }
+
+  getCollidingObjectsForBox(
+    boxLeft: number,
+    boxTop: number,
+    boxRight: number,
+    boxBottom: number,
+    tileW: number,
+    tileH: number,
+  ): MapObject[] {
+    const objects: MapObject[] = []
     const minTileX = Math.floor(boxLeft / tileW)
     const maxTileX = Math.floor(boxRight / tileW)
     const minTileY = Math.floor(boxTop / tileH)
@@ -57,9 +72,9 @@ export class ObjectCollisionMap {
     for (let y = minTileY; y <= maxTileY; y += 1) {
       for (let x = minTileX; x <= maxTileX; x += 1) {
         const obj = this.getSolidObjectAt(x, y)
-        if (obj) return obj
+        if (obj) objects.push(obj)
       }
     }
-    return null
+    return objects
   }
 }

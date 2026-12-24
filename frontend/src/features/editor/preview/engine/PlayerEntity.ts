@@ -162,9 +162,18 @@ export class PlayerEntity {
   /**
    * Moves up to the distance in the current direction and stops before the first obstacle.
    * Steps of at most 1 px make sure that nothing is skipped. Returns the object in the way, if there is one.
+   * An object can become solid where the player stands. It does not block until the player has left it.
    */
   private move(distance: number, collision: CollisionMap, objectCollision?: ObjectCollisionMap): MapObject | null {
     const delta = directionDelta(this.direction)
+    const leaving = objectCollision?.getCollidingObjectsForBox(
+      this.collisionX,
+      this.collisionY,
+      this.collisionX + this.collisionW - 1,
+      this.collisionY + this.collisionH - 1,
+      this.tileW,
+      this.tileH,
+    )
     for (let rest = distance; rest > 0; rest -= 1) {
       const step = Math.min(rest, 1)
       const nextX = this.pixelX + delta.x * step
@@ -178,6 +187,7 @@ export class PlayerEntity {
         nextY + this.boxOffsetY + this.collisionH - 1,
         this.tileW,
         this.tileH,
+        leaving,
       )
       if (blockedObject) return blockedObject
 
