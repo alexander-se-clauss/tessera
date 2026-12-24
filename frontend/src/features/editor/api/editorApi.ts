@@ -513,6 +513,7 @@ export const {
   useRemoveTileFromTilesetGroupMutation,
   useMoveTileToTilesetGroupMutation,
   useGetTilesetQuery,
+  useLazyGetTilesetQuery,
   useUpdateTilesetMutation,
   useDeleteTilesetMutation,
   useListEventsQuery,

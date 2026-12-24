@@ -717,3 +717,39 @@ describe('picking a frame or a state sprite', () => {
     })
   })
 })
+
+describe('image of the tileset after an upload', () => {
+  const STATES = { isStateful: true, stateDefs: [{ id: 'on', name: 'On', sprite: { tileIndex: 3, x: 0, y: 0 }, collision: 'solid' }] }
+
+  it.each(['changing an animation', 'assigning a tile', 'choosing a state sprite', 'moving a tile to another tileset'])('is used for the next upload after %s', async (action) => {
+    const { api, dialog } = await openTile({ group: 'Objects', metadata: STATES })
+    const image = () => api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.imageUrl
+    const before = image()
+    if (action === 'changing an animation') {
+      await dialog.openTab('Animation')
+      await dialog.click('Add frame')
+      await dialog.clickSource([32, 0])
+    } else if (action === 'assigning a tile') {
+      await dialog.clickSource([32, 0])
+      await dialog.click('Assign selected')
+    } else if (action === 'choosing a state sprite') {
+      await dialog.openTab('States')
+      await dialog.pickStateSprite(1)
+      await dialog.clickSource([32, 0])
+    } else {
+      await dialog.openTileMenu([0, 0])
+      await dialog.clickMenu('Move to tileset...')
+      await dialog.clickMenu('Cave / Rocks (1x1)')
+    }
+    const current = image()
+    expect(current).not.toBe(before)
+
+    await dialog.choose('Target group', 'Ground')
+    await dialog.selectTile([1, 0])
+    await dialog.openTab('Animation')
+    await dialog.click('Add frame')
+    await dialog.clickSource([48, 0])
+    const [upload] = api.requests<Upload>(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/1/0`)
+    expect(upload.sourceImage).toBe(`${current} 16,0 16x16 | blob:tiles.png 48,0 16x16`)
+  })
+})

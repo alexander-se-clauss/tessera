@@ -19,15 +19,20 @@ export function withSlot(tile: ExtractedTile, slot: string, tileset: Tileset): E
   }
 }
 
+/** Every upload creates a new image of the tileset and deletes the previous one, so all its tiles need the new address. */
+export function withTilesetImage(tiles: ExtractedTile[], imageUrl: string): ExtractedTile[] {
+  return tiles.map((tile) => (isUploaded(tile) ? { ...tile, imageUrl } : tile))
+}
+
 /** Applies the response to an upload of a tile. Its frames get new slots with each upload. */
 export function withUploadedFrames(tiles: ExtractedTile[], tileId: number, frameTileIds: number[], tileset: Tileset): ExtractedTile[] {
   const base = tiles.find((tile) => tile.id === tileId)
-  if (!base) return tiles
+  if (!base) return withTilesetImage(tiles, tileset.imageUrl)
   const slot = slotForTileIndex(base.index, tileset)
   const slots = tileset.tileMap?.[slot]?.frameSlots ?? []
   const slotById = new Map(frameTileIds.flatMap((id, index) => (index > 0 && slots[index] ? [[id, `${slots[index].col},${slots[index].row}`]] : [])))
   slotById.set(tileId, slot)
-  return tiles.map((tile) => {
+  return withTilesetImage(tiles, tileset.imageUrl).map((tile) => {
     const next = slotById.get(tile.id)
     return next ? withSlot(tile, next, tileset) : tile
   })
