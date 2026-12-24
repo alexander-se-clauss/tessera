@@ -147,6 +147,26 @@ describe('Background tab', () => {
   })
 })
 
+describe('saving', () => {
+  it('saves a stroke, an erased rectangle and erasing an empty cell once each', async () => {
+    const { api, editor } = await renderEditor()
+    await editor.selectTile(1)
+    await editor.drag([1, 1], [2, 1], [2, 2])
+    await editor.wait(AUTOSAVE_DELAY + 500)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+
+    await editor.selectTool('Eraser')
+    await editor.drag([4, 3], [2, 1], [1, 1])
+    await editor.wait(AUTOSAVE_DELAY + 500)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(2)
+    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual(VILLAGE_TILES)
+
+    await editor.click([3, 3])
+    await editor.wait(AUTOSAVE_DELAY + 500)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(3)
+  })
+})
+
 describe('TESS-76: hover highlight', () => {
   it('follows the mouse and disappears when it leaves the map', async () => {
     const { editor } = await renderEditor()

@@ -1,0 +1,312 @@
+// @vitest-environment happy-dom
+import { act, createElement, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { Provider } from 'react-redux'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { FOREST_ID, makeEditorData, PROPS_ID, TERRAIN_ID, VILLAGE_ID } from '../../__tests__/harness/fixtures'
+import { createTestStore, tilesOf } from '../../__tests__/harness/renderEditor'
+import { setActiveMapId, setActiveTilesetId, setSelectedObjectId, setSelectedTileIndex } from '../../model/editorSlice'
+import type { DrawMode, EditorTab, GameMap, LayerType } from '../../model/types'
+import { useMapPainter } from '../useMapPainter'
+
+const VILLAGE_TILES = ['0,0:10/0', '1,0:10/0']
+
+/** The painter on the map "Village" with the tileset "Terrain", without the canvas and without requests. */
+async function renderPainter({ tool = 'single', tab = 'background', tile = null, map: changeMap }: {
+  tool?: DrawMode
+  tab?: EditorTab
+  tile?: number | null
+  map?: (map: GameMap) => GameMap
+} = {}) {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const { maps, events, objectTypes, tilesets } = makeEditorData()
+  const environmentTilesets = tilesets.filter((tileset) => tileset.assetType === 'environment')
+  const store = createTestStore()
+  store.dispatch(setActiveMapId(VILLAGE_ID))
+  store.dispatch(setActiveTilesetId(TERRAIN_ID))
+  const deleteEvent = vi.fn()
+  const createEvent = vi.fn(async () => null)
+  const flushDraft = vi.fn()
+
+  let current: { draft: GameMap | null; painter: ReturnType<typeof useMapPainter> }
+  function Probe() {
+    const [draft, setDraft] = useState<GameMap | null>(() => changeMap?.(maps[0]) ?? maps[0])
+    const painter = useMapPainter({
+      draftMap: draft, onUpdateDraftMap: setDraft, flushDraft, events, createEvent, deleteEvent,
+      serverObjectTypes: objectTypes, environmentTilesets, activeProjectId: 1,
+    })
+    // Hands the latest result to the test.
+    current = { draft, painter }
+    return null
+  }
+
+  const root = createRoot(document.createElement('div'))
+  onTestFinished(async () => {
+    await act(async () => root.unmount())
+    vi.unstubAllGlobals()
+  })
+  await act(async () => { root.render(createElement(Provider, { store, children: createElement(Probe) })) })
+
+  const run = (action: (painter: ReturnType<typeof useMapPainter>) => void) => act(async () => action(current.painter))
+  const dispatch = (action: Parameters<typeof store.dispatch>[0]) => act(async () => { store.dispatch(action) })
+  await run((painter) => painter.setDrawMode(tool))
+  await run((painter) => painter.handleSelectTab(tab))
+  await dispatch(setSelectedTileIndex(tile))
+
+  return {
+    deleteEvent,
+    flushDraft,
+    run,
+    dispatch,
+    editorState: () => store.getState().editor,
+    draft: () => current.draft!,
+    painter: () => current.painter,
+    tiles: (type: LayerType = 'background') => tilesOf(current.draft!, type),
+    press: (x: number, y: number) => run((painter) => painter.handleAreaSelectionStart(x, y)),
+    hover: (x: number, y: number) => run((painter) => painter.handleCellHover(x, y)),
+    leave: () => run((painter) => painter.handleMapLeave()),
+    /** The canvas reports the cell before the event reaches the window. */
+    release: (x: number, y: number) => act(async () => {
+      current.painter.handleAreaSelectionEnd(x, y)
+      window.dispatchEvent(new MouseEvent('mouseup'))
+    }),
+    releaseOutside: () => act(async () => { window.dispatchEvent(new MouseEvent('mouseup')) }),
+  }
+}
+
+describe('brush', () => {
+  it('paints lines between the hovered cells until the button is released', async () => {
+    const app = await renderPainter({ tile: 1 })
+    await app.press(1, 1)
+    await app.hover(3, 1)
+    expect(app.tiles()).toEqual([...VILLAGE_TILES, '1,1:10/1', '2,1:10/1', '3,1:10/1'])
+    expect(app.editorState().selectedCell).toEqual({ x: 3, y: 1 })
+    expect(app.painter().selectedArea).toBeNull()
+    expect(app.painter().isAreaDragging).toBe(false)
+
+    await app.leave()
+    await app.hover(3, 3)
+    await app.release(3, 3)
+    const painted = app.draft()
+    expect(app.tiles()).toEqual([...VILLAGE_TILES, '1,1:10/1', '2,1:10/1', '3,1:10/1', '3,3:10/1'])
+
+    await app.hover(0, 3)
+    expect(app.draft()).toBe(painted)
+  })
+
+  it('starts the line at the first painted cell, not where a stroke without a tile began', async () => {
+    const app = await renderPainter()
+    const before = app.draft()
+    await app.press(0, 1)
+    await app.hover(1, 1)
+    expect(app.draft()).toBe(before)
+
+    await app.dispatch(setSelectedTileIndex(1))
+    await app.hover(4, 1)
+    expect(app.tiles()).toEqual([...VILLAGE_TILES, '4,1:10/1'])
+  })
+
+  it('continues a running stroke on the layer of another tab', async () => {
+    const app = await renderPainter({ tile: 1 })
+    await app.press(1, 1)
+    await app.run((painter) => painter.handleSelectTab('collision'))
+    await app.hover(3, 1)
+
+    expect(app.tiles()).toEqual([...VILLAGE_TILES, '1,1:10/1'])
+    expect(app.tiles('collision')).toEqual(['1,1:null/0', '2,1:null/0', '3,1:null/0', '4,3:null/0'])
+  })
+
+  it('does nothing while the mouse only hovers', async () => {
+    const app = await renderPainter({ tile: 1 })
+    const before = app.draft()
+    await app.hover(2, 2)
+    await app.release(2, 2)
+
+    expect(app.draft()).toBe(before)
+    expect(app.editorState().selectedCell).toBeNull()
+  })
+})
+
+it('the select tool selects only the pressed cell', async () => {
+  const app = await renderPainter({ tool: 'select', tile: 1 })
+  const before = app.draft()
+  await app.press(1, 1)
+  await app.hover(3, 3)
+  await app.release(3, 3)
+
+  expect(app.draft()).toBe(before)
+  expect(app.editorState().selectedCell).toEqual({ x: 1, y: 1 })
+  expect(app.painter().selectedArea).toBeNull()
+})
+
+describe('dragging an area', () => {
+  it('erases only when the button is released, up to the cell of the release', async () => {
+    const app = await renderPainter({ tool: 'erase' })
+    const before = app.draft()
+    await app.press(2, 1)
+    await app.hover(1, 1)
+    expect(app.painter().selectedArea).toEqual({ start: { x: 2, y: 1 }, end: { x: 1, y: 1 } })
+    expect(app.painter().isAreaDragging).toBe(true)
+    expect(app.editorState().selectedCell).toEqual({ x: 2, y: 1 })
+    expect(app.draft()).toBe(before)
+
+    await app.release(1, 0)
+    expect(app.tiles()).toEqual(['0,0:10/0'])
+    expect(app.tiles('collision')).toEqual(['4,3:null/0'])
+    expect(app.painter().selectedArea).toBeNull()
+    expect(app.painter().isAreaDragging).toBe(false)
+  })
+
+  it('keeps the last cell when the mouse leaves the map and the button is released outside', async () => {
+    const app = await renderPainter({ tool: 'area', tab: 'collision' })
+    await app.press(3, 2)
+    await app.hover(2, 1)
+    await app.leave()
+    expect(app.painter().selectedArea).toEqual({ start: { x: 3, y: 2 }, end: { x: 2, y: 1 } })
+
+    await app.releaseOutside()
+    expect(app.tiles('collision')).toEqual(['2,1:null/0', '2,2:null/0', '3,1:null/0', '3,2:null/0', '4,3:null/0'])
+    expect(app.painter().selectedArea).toBeNull()
+  })
+
+  it.each(['background', 'objects', 'events'] as const)('keeps the rectangle after the release on the tab "%s"', async (tab) => {
+    const app = await renderPainter({ tool: 'area', tab })
+    const before = app.draft()
+    await app.press(3, 2)
+    await app.release(2, 1)
+    await app.hover(0, 0)
+
+    expect(app.painter().selectedArea).toEqual({ start: { x: 3, y: 2 }, end: { x: 2, y: 1 } })
+    expect(app.painter().isAreaDragging).toBe(false)
+    expect(app.draft()).toBe(before)
+    expect(app.editorState().selectedCell).toEqual(tab === 'background' ? { x: 3, y: 2 } : null)
+  })
+
+  it('deletes the events of the area without touching the map', async () => {
+    const app = await renderPainter({ tool: 'erase', tab: 'events' })
+    const before = app.draft()
+    await app.press(3, 3)
+    await app.release(2, 2)
+
+    expect(app.deleteEvent.mock.calls.map(([event]) => event.id)).toEqual([500])
+    expect(app.draft()).toBe(before)
+  })
+
+  it('turns text selection off until the button is released', async () => {
+    document.body.style.userSelect = 'text'
+    const app = await renderPainter({ tool: 'erase' })
+    await app.press(2, 1)
+    expect(document.body.style.userSelect).toBe('none')
+    await app.releaseOutside()
+    expect(document.body.style.userSelect).toBe('text')
+    document.body.style.userSelect = ''
+  })
+
+  it.each(['erase', 'area'] as const)('is cancelled when the tab changes (%s)', async (tool) => {
+    const app = await renderPainter({ tool })
+    const before = app.draft()
+    await app.press(0, 0)
+    await app.hover(4, 3)
+    await app.run((painter) => painter.handleSelectTab('collision'))
+    expect(app.painter().selectedArea).toBeNull()
+    expect(app.painter().isAreaDragging).toBe(false)
+
+    await app.hover(2, 2)
+    await app.release(2, 2)
+    expect(app.painter().selectedArea).toBeNull()
+    expect(app.draft()).toBe(before)
+  })
+})
+
+describe('selected rectangle', () => {
+  async function renderSelection(map?: (map: GameMap) => GameMap) {
+    const app = await renderPainter({ tool: 'area', map })
+    await app.press(1, 1)
+    await app.release(0, 0)
+    return app
+  }
+
+  it('is filled once, with the tile of the active tileset', async () => {
+    const app = await renderSelection()
+    await app.run((painter) => painter.handlePaintSelectedArea(2))
+    expect(app.tiles()).toEqual(['0,0:10/2', '0,1:10/2', '1,0:10/2', '1,1:10/2'])
+    expect(app.painter().selectedArea).toBeNull()
+
+    const painted = app.draft()
+    await app.run((painter) => painter.handlePaintSelectedArea(1))
+    expect(app.draft()).toBe(painted)
+  })
+
+  it('is erased', async () => {
+    const app = await renderSelection()
+    await app.run((painter) => painter.handleEraseSelectedArea())
+    expect(app.tiles()).toEqual([])
+    expect(app.painter().selectedArea).toBeNull()
+  })
+
+  it('stays after filling, but not after erasing, when the map has no such layer', async () => {
+    const app = await renderSelection((map) => ({ ...map, layers: [] }))
+    const before = app.draft()
+    await app.run((painter) => painter.handlePaintSelectedArea(1))
+    expect(app.painter().selectedArea).not.toBeNull()
+    await app.run((painter) => painter.handleEraseSelectedArea())
+    expect(app.painter().selectedArea).toBeNull()
+    expect(app.draft()).toBe(before)
+  })
+
+  it.each([
+    ['the tool', (app: Awaited<ReturnType<typeof renderPainter>>) => app.run((painter) => painter.setDrawMode('single'))],
+    ['the tab', (app) => app.run((painter) => painter.handleSelectTab('collision'))],
+    ['the tileset', (app) => app.dispatch(setActiveTilesetId(PROPS_ID))],
+    ['the map', (app) => app.dispatch(setActiveMapId(FOREST_ID))],
+  ] as Array<[string, (app: Awaited<ReturnType<typeof renderPainter>>) => Promise<void>]>)('is dropped when %s changes', async (_name, change) => {
+    const app = await renderSelection()
+    expect(app.painter().selectedArea).not.toBeNull()
+    await change(app)
+    expect(app.painter().selectedArea).toBeNull()
+  })
+})
+
+describe('erasing one cell', () => {
+  it('changes the draft also when the cell is empty, which saves the map', async () => {
+    const app = await renderPainter()
+    const before = app.draft()
+    await app.run((painter) => painter.handleEraseCell(3, 3))
+
+    expect(app.draft()).not.toBe(before)
+    expect(app.draft()).toEqual(before)
+    expect(app.editorState().selectedCell).toEqual({ x: 3, y: 3 })
+    expect(app.flushDraft).not.toHaveBeenCalled()
+  })
+
+  it('erases the object, and the tile of the object layer only without an object', async () => {
+    const app = await renderPainter({
+      tab: 'objects',
+      map: (map) => ({
+        ...map,
+        layers: map.layers.map((layer) => (layer.type === 'object' ? { ...layer, tiles: [{ x: 1, y: 3, tilesetId: PROPS_ID, tileIndex: 0 }] } : layer)),
+      }),
+    })
+    await app.dispatch(setSelectedObjectId('crate-1'))
+    await app.run((painter) => painter.handleEraseCell(1, 3))
+    expect(app.draft().objects.map((object) => object.id)).toEqual(['crate-1'])
+    expect(app.tiles('object')).toEqual(['1,3:20/0'])
+    expect(app.editorState().selectedObjectId).toBeNull()
+
+    await app.dispatch(setSelectedObjectId('crate-1'))
+    await app.run((painter) => painter.handleEraseCell(1, 3))
+    expect(app.tiles('object')).toEqual([])
+    expect(app.editorState().selectedObjectId).toBe('crate-1')
+  })
+
+  it('keeps the draft when a right click on the Objects tab hits no object', async () => {
+    const app = await renderPainter({ tab: 'objects' })
+    const before = app.draft()
+    await app.run((painter) => painter.handleCellContextMenu(0, 0, 2, 2))
+    expect(app.draft()).toBe(before)
+    expect(app.painter().contextMenu).toBeNull()
+
+    await app.run((painter) => painter.handleCellContextMenu(0, 0, 3, 1))
+    expect(app.draft().objects.map((object) => object.id)).toEqual(['table-1'])
+  })
+})
