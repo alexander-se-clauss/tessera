@@ -1,6 +1,7 @@
-import { Box, Typography } from '@mui/material'
+import { Box, Button, Typography } from '@mui/material'
 import type { ObjectStateDef, ObjectStateTransition, ObjectStateTransitionCondition } from '../../model/types'
 import { itemLabel } from './gameplayItems'
+import { miniActionSx } from './tileset-editor/tilesetEditorStyles'
 
 const CONDITION_LABELS: Record<ObjectStateTransitionCondition, string> = {
   on_interact: 'On interact',
@@ -9,8 +10,15 @@ const CONDITION_LABELS: Record<ObjectStateTransitionCondition, string> = {
   on_trigger: 'On trigger',
 }
 
+type ObjectStateSummaryProps = {
+  stateDefs: ObjectStateDef[]
+  stateTransitions: ObjectStateTransition[]
+  /** Opens the tile in the tileset dialog. */
+  onEdit: () => void
+}
+
 /** The states and transitions of an object, read-only. They are changed in the tileset. */
-export function ObjectStateSummary({ stateDefs, stateTransitions }: { stateDefs: ObjectStateDef[]; stateTransitions: ObjectStateTransition[] }) {
+export function ObjectStateSummary({ stateDefs, stateTransitions, onEdit }: ObjectStateSummaryProps) {
   const nameOf = (stateId: string) => stateDefs.find((state) => state.id === stateId)?.name ?? 'Unknown state'
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
@@ -27,9 +35,7 @@ export function ObjectStateSummary({ stateDefs, stateTransitions }: { stateDefs:
           value={[CONDITION_LABELS[transition.condition], transition.requirement && itemLabel(transition.requirement.item)].filter(Boolean).join(', ')}
         />
       ))}
-      <Typography sx={{ fontSize: 11, color: '#667383', mt: 0.5 }}>
-        Change states and transitions in the tileset (Import tiles, tab States).
-      </Typography>
+      <Button onClick={onEdit} sx={{ ...miniActionSx, alignSelf: 'flex-start', mt: 1 }}>Edit states in the tileset</Button>
     </Box>
   )
 }

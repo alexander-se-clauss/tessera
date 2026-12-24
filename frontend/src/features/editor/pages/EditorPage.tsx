@@ -266,6 +266,10 @@ export function EditorPage() {
           selectedEventTypeForPlacement={selectedEventTypeForPlacement}
           onSelectEventType={(eventType: EventType | null) => dispatch(setSelectedEventTypeForPlacement(eventType))}
           onUpdateObject={painter.handleUpdateObject}
+          onEditObjectTile={({ tilesetId, config }) => {
+            const tileset = environmentTilesets.find((candidate) => candidate.id === tilesetId)
+            if (tileset) dialogs.open('tileset', { editing: tileset, tileIndex: config.visual.tileIndex })
+          }}
           spawnPoint={preview.mapEntryPoint}
           temporaryEntryPoint={preview.mapTemporaryEntryPoint}
           onCellMouseDown={painter.handleAreaSelectionStart}

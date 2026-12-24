@@ -7,7 +7,6 @@ import { useEffect, useMemo, useState } from 'react'
 import type {
   MapEvent,
   MapObject,
-  MovementDirection,
   MovementPattern,
   ObjectInstanceProperties,
   ObjectInteraction,
@@ -29,13 +28,15 @@ type ObjectInstanceEditorProps = {
   mapObjects?: MapObject[]
   mapEvents?: MapEvent[]
   hideHeader?: boolean
+  /** Opens the tile of the object in the tileset dialog. */
+  onEditTile: (objectType: ObjectType) => void
   onUpdate: (objectId: string, updates: Partial<MapObject>) => void
 }
 
 type InteractionKind = 'none' | 'collect' | 'talk' | 'toggle_state' | 'trigger'
 type MovementKind = 'fixed' | MovementPattern
 
-export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects = [], mapEvents = [], hideHeader = false, onUpdate }: ObjectInstanceEditorProps) {
+export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects = [], mapEvents = [], hideHeader = false, onEditTile, onUpdate }: ObjectInstanceEditorProps) {
   const initial = useMemo(
     () => object && objectType ? normalizeProperties(object, objectType) : null,
     [object, objectType],
@@ -57,6 +58,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
 
   const isStateful = Boolean(objectType.config.isStateful)
   const stateDefs: ObjectStateDef[] = objectType.config.stateDefs ?? []
+  const stateTransitions = objectType.config.stateTransitions ?? []
   const hasStates = isStateful && stateDefs.length > 0
   const isPushable = movementKind === 'push_once' || movementKind === 'push_infinite'
   const pushDirections: PushDirections = draft.pushDirections ?? { up: true, down: true, left: true, right: true }
@@ -118,6 +120,24 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
               {stateDefs.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
             </Select>
           </FormControl>
+          <ObjectStateSummary stateDefs={stateDefs} stateTransitions={stateTransitions} onEdit={() => onEditTile(objectType)} />
+        </Box>
+      ) : null}
+
+      <ObjectTriggerControls
+        objectId={object.id}
+        draft={draft}
+        mapObjects={mapObjects}
+        mapEvents={mapEvents}
+        isPushable={isPushable}
+        stateDefs={hasStates ? stateDefs : []}
+        hasTriggerTransitions={stateTransitions.some(({ condition }) => condition === 'on_trigger')}
+        onChange={updateProperties}
+      />
+
+      {hasStates ? (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Typography sx={sectionLabelSx}>Reset</Typography>
           <FormControl size="small" fullWidth sx={ctrlSx}>
             <InputLabel>Reset behavior</InputLabel>
             <Select
@@ -130,7 +150,6 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
               <MenuItem value="on_respawn">On respawn</MenuItem>
             </Select>
           </FormControl>
-          <ObjectStateSummary stateDefs={stateDefs} stateTransitions={objectType.config.stateTransitions ?? []} />
         </Box>
       ) : null}
 
@@ -143,29 +162,13 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
             <MenuItem value="fixed">Fixed</MenuItem>
             <MenuItem value="push_once">Push once</MenuItem>
             <MenuItem value="push_infinite">Push infinite</MenuItem>
-            <MenuItem value="patrol">Patrol</MenuItem>
-            <MenuItem value="bounce">Bounce</MenuItem>
+            {/* The preview does not move these objects yet, so only saved values are shown. */}
+            {movementKind === 'patrol' && <MenuItem value="patrol">Patrol</MenuItem>}
+            {movementKind === 'bounce' && <MenuItem value="bounce">Bounce</MenuItem>}
           </Select>
         </FormControl>
-        {(draft.movement?.pattern === 'patrol' || draft.movement?.pattern === 'bounce') ? (
-          <>
-            <FormControl size="small" fullWidth sx={ctrlSx}>
-              <InputLabel>Direction</InputLabel>
-              <Select
-                label="Direction"
-                value={draft.movement.direction ?? 'any'}
-                onChange={(event) => updateMovement({ direction: event.target.value as MovementDirection })}
-              >
-                <MenuItem value="horizontal">Horizontal</MenuItem>
-                <MenuItem value="vertical">Vertical</MenuItem>
-                <MenuItem value="any">Any</MenuItem>
-              </Select>
-            </FormControl>
-            <TextField size="small" type="number" label="Speed" sx={ctrlSx} value={draft.movement.speed ?? 2} onChange={(event) => updateMovement({ speed: Number(event.target.value) })} />
-            {draft.movement.pattern === 'patrol' ? (
-              <TextField size="small" type="number" label="Distance" sx={ctrlSx} value={draft.movement.patrolDistance ?? 3} onChange={(event) => updateMovement({ patrolDistance: Number(event.target.value) })} />
-            ) : null}
-          </>
+        {movementKind === 'patrol' || movementKind === 'bounce' ? (
+          <Typography sx={{ fontSize: 12, color: '#8f9baa' }}>The preview does not support this movement yet.</Typography>
         ) : null}
         {isPushable ? (
           <Box>
@@ -211,18 +214,6 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         ) : null}
       </Box>
 
-      <ObjectTriggerControls
-        objectId={object.id}
-        draft={draft}
-        mapObjects={mapObjects}
-        mapEvents={mapEvents}
-        isPushable={isPushable}
-        isStateful={isStateful}
-        stateDefs={stateDefs}
-        hasTriggerTransitions={Boolean(objectType.config.stateTransitions?.some(({ condition }) => condition === 'on_trigger'))}
-        onChange={updateProperties}
-      />
-
       {/* Interaction */}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Typography sx={sectionLabelSx}>Interaction</Typography>
@@ -232,7 +223,8 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
             <MenuItem value="none">None</MenuItem>
             <MenuItem value="collect">Collect</MenuItem>
             <MenuItem value="talk">Talk</MenuItem>
-            <MenuItem value="toggle_state">Toggle state</MenuItem>
+            {/* Needs the older visual states. Transitions replaced it. */}
+            {(states.length > 0 || interactionKind === 'toggle_state') && <MenuItem value="toggle_state">Toggle state</MenuItem>}
             <MenuItem value="trigger">Trigger</MenuItem>
           </Select>
         </FormControl>
@@ -245,7 +237,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
           </FormControl>
         ) : null}
         {draft.interaction?.type === 'toggle_state' && states.length === 0 ? (
-          <Typography sx={{ fontSize: 12, color: '#8f9baa' }}>This object type has no states defined. Add states in the Object Registry.</Typography>
+          <Typography sx={{ fontSize: 12, color: '#8f9baa' }}>This interaction has no effect, because the object has no visual states.</Typography>
         ) : null}
         {draft.interaction?.type === 'collect' ? (
           <>
@@ -294,21 +286,10 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
       ...draft,
       // "On pushed" is only offered for objects that can be pushed.
       ...(!canBePushed && draft.emitter?.condition === 'on_pushed'
-        ? { emitter: { ...draft.emitter, condition: 'on_touched' as const } }
+        ? { emitter: { ...draft.emitter, condition: hasStates ? 'on_state_change' as const : 'on_touched' as const } }
         : {}),
-      movement: kind === 'fixed'
-        ? null
-        : {
-            pattern: kind,
-            ...(kind === 'patrol' || kind === 'bounce' ? { direction: 'horizontal' as const, speed: 2 } : {}),
-            ...(kind === 'patrol' ? { patrolDistance: 3 } : {}),
-          },
+      movement: kind === 'fixed' ? null : { pattern: kind },
     })
-  }
-
-  function updateMovement(updates: Partial<NonNullable<ObjectInstanceProperties['movement']>>) {
-    if (!draft) return
-    updateProperties({ ...draft, movement: draft.movement ? { ...draft.movement, ...updates } : draft.movement })
   }
 
   function setInteractionKind(kind: InteractionKind) {

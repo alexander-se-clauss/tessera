@@ -36,14 +36,17 @@ export function useTilesetWorkspace({ projectId, tileset, setError, onLoad }: Ti
   const [draggedItem, setDraggedItem] = useState<LayoutItem | null>(null)
   const activeGroup = groups.find((group) => group.id === activeGroupId) ?? null
 
-  const show = (next: Tileset | null, groupId?: string | null) => {
+  const show = (next: Tileset | null, groupId?: string | null, tileIndex?: number) => {
     const nextTiles = next ? tilesFromTileset(next) : []
     const loadedGroups = next ? groupsFromTileset(next, nextTiles) : []
     const nextGroups = next && tilesetKind(next) === 'object' ? loadedGroups.map(withObjectType) : loadedGroups
     setTiles(nextTiles)
     setGroups(nextGroups)
-    setActiveGroupId(nextGroups.find((group) => group.id === groupId)?.id ?? nextGroups[0]?.id ?? null)
-    setSelectedTileId(null)
+    const tileId = nextTiles.find((tile) => tile.index === tileIndex)?.id ?? null
+    const candidates = nextGroups.filter((group) => tileIndex === undefined || group.tileRefs.some((ref) => ref.tileId === tileId))
+    const nextGroup = candidates.find((group) => group.id === groupId) ?? candidates[0] ?? nextGroups[0]
+    setActiveGroupId(nextGroup?.id ?? null)
+    setSelectedTileId(candidates.length ? tileId : null)
     setDraggedItem(null)
     onLoad()
   }
@@ -51,7 +54,7 @@ export function useTilesetWorkspace({ projectId, tileset, setError, onLoad }: Ti
   // The dialog can be opened while a save from before is still running. Changes made here are never replaced.
   const showLatest = useEffectEvent(() => {
     if (!tileset || !draft.session.current || draft.session.current.isChanged) return
-    if (tiles.every(isUploaded)) show(tileset, activeGroupId)
+    if (tiles.every(isUploaded)) show(tileset, activeGroupId, tiles.find((tile) => tile.id === selectedTileId)?.index)
   })
   useEffect(() => { showLatest() }, [tileset?.updatedAt])
 
@@ -79,10 +82,10 @@ export function useTilesetWorkspace({ projectId, tileset, setError, onLoad }: Ti
     draggedItem,
     setDraggedItem,
     isObjectTileset,
-    /** Starts to edit a tileset, or ends it. What is still waiting for the previous one is sent. */
-    load: (next: Tileset | null) => {
+    /** Starts to edit a tileset, with a tile selected if it is given, or ends it. What is still waiting for the previous one is sent. */
+    load: (next: Tileset | null, tileIndex?: number) => {
       draft.start(next)
-      show(next)
+      show(next, null, tileIndex)
     },
     selectGroup: (groupId: string | null) => {
       setActiveGroupId(groupId)

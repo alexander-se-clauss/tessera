@@ -2,13 +2,14 @@
 import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { makePng } from './harness/canvasStub'
-import { makeTileGroup, PROJECT_ID } from './harness/fixtures'
+import { makeSourceImage, makeTileGroup, PROJECT_ID } from './harness/fixtures'
 import { clearActiveTileset, setActiveTilesetId } from '../model/editorSlice'
 import { CAVE_ID, OUTDOOR_ID, PUT_GROUPS, setupTilesets } from './harness/tilesetDialog'
 
 const TILES = makePng('tiles.png')
 const ASSIGN = `POST /api/tilesets/${OUTDOOR_ID}/groups/ground/tiles`
 const STORE_IMAGE = `POST /api/projects/${PROJECT_ID}/source-images`
+const NO_IMAGES = 'No images yet. Upload a PNG to cut tiles from it.'
 const NO_PNG = 'The uploaded file is not a valid PNG image.'
 const MOVE = `POST /api/tilesets/${OUTDOOR_ID}/groups/ground/tiles/0/0/move`
 
@@ -38,8 +39,7 @@ describe('source image', () => {
     const { dialog, store } = await setupTilesets()
     await act(async () => { store.dispatch(clearActiveTileset()) })
     await dialog.openImport()
-    expect(dialog.hasText('Choose PNG')).toBe(true)
-    expect(dialog.hasText('Choose a PNG to start importing tiles.')).toBe(true)
+    expect(dialog.hasText(NO_IMAGES)).toBe(true)
     expect(dialog.hasText('Select a tileset to edit.')).toBe(true)
   })
 
@@ -123,7 +123,7 @@ describe('source image', () => {
     api.when(STORE_IMAGE, { status: 400, body: { message: NO_PNG } })
     await dialog.chooseFile(makePng('broken.png'))
     expect(dialog.error()).toBe(NO_PNG)
-    expect(dialog.hasText('Choose PNG')).toBe(true)
+    expect(dialog.hasText('Source image')).toBe(true)
   })
 
   it('is empty again after closing', async () => {
@@ -131,7 +131,7 @@ describe('source image', () => {
     await dialog.clickSource([0, 0])
     await dialog.close()
     await dialog.openImport()
-    expect(dialog.hasText('Choose PNG')).toBe(true)
+    expect(dialog.hasText('Source image')).toBe(true)
     expect(dialog.selectedTileset()).not.toBe('Outdoor')
   })
 })
@@ -467,7 +467,7 @@ describe('assigning regions', () => {
     await dialog.clickSource([16, 0])
     api.when(STORE_IMAGE, { delay: 2000 })
     await dialog.chooseFile(makePng('larger.png'))
-    expect(dialog.hasText('larger.png')).toBe(true)
+    expect(dialog.hasText('Uploading larger.png…')).toBe(true)
     expect(dialog.hasText('Assign selected')).toBe(false)
     expect(api.requests(ASSIGN)).toEqual([])
     await editor.wait(2000)
@@ -485,7 +485,7 @@ describe('assigning regions', () => {
     await dialog.close()
     await dialog.openImport('Outdoor')
     await editor.wait(3000)
-    expect(dialog.hasText('Choose PNG')).toBe(true)
+    expect(dialog.hasText('Source image')).toBe(true)
   })
 
   it('keeps assignment unavailable after a broken replacement and recovers on a valid PNG', async () => {
@@ -926,7 +926,7 @@ describe('one dialog for import and edit', () => {
   it('opens the source image from "Edit Tileset…", adds a tile and continues without it', async () => {
     const { changes, dialog } = await setupTilesets()
     await dialog.openEdit('Outdoor')
-    expect(dialog.hasText('Choose PNG')).toBe(false)
+    expect(dialog.hasText('Source image')).toBe(false)
     await dialog.clickText('Add tiles from image')
     await dialog.chooseFile(TILES)
     await dialog.clickSource([16, 0])
@@ -978,5 +978,80 @@ describe('one dialog for import and edit', () => {
     await dialog.chooseFile(TILES)
     await dialog.clickSource([32, 0])
     expect(dialog.frames()).toEqual(['0,0', 'tiles.png@32,0'])
+  })
+})
+
+describe('stored source images', () => {
+  const LIST = `GET /api/projects/${PROJECT_ID}/source-images`
+  const withImages = (options: Options = {}): Options => ({ ...options, sourceImages: [makeSourceImage(91, 'other.png'), makeSourceImage(90, 'tiles.png')] })
+
+  it('assigns a tile of a stored image without a file', async () => {
+    const { api, changes, dialog } = await openImport(withImages())
+    expect(dialog.storedImages()).toEqual(['other.png 64 x 32 px', 'tiles.png 64 x 32 px'])
+    await dialog.chooseImage('tiles.png')
+    await dialog.clickSource([32, 0])
+    await dialog.click('Assign selected')
+    expect(changes()).toEqual([ASSIGN, PUT_GROUPS])
+    expect(api.requests(STORE_IMAGE)).toEqual([])
+    expect(api.requests(ASSIGN)).toMatchObject([{ tile: { source: { imageId: 90, x: 32, y: 0 } } }])
+    expect(dialog.layout()[1]).toBe('tiles.png@32,0 | -')
+  })
+
+  it('selects the stored image when a known file is uploaded', async () => {
+    const { dialog } = await openImport(withImages())
+    await dialog.chooseFile(TILES)
+    expect(dialog.hasText('tiles.png')).toBe(true)
+    await dialog.clickText('Change image')
+    expect(dialog.storedImages()).toEqual(['other.png 64 x 32 px', 'tiles.png 64 x 32 px'])
+  })
+
+  it('shows a new image first', async () => {
+    const { dialog } = await openImport(withImages())
+    await dialog.chooseFile(makePng('larger.png'))
+    await dialog.clickSource([0, 0])
+    await dialog.clickText('Change image')
+    expect(dialog.storedImages()?.[0]).toBe('larger.png 64 x 64 px')
+    await dialog.chooseImage('other.png')
+    expect(dialog.selectedRegions()).toEqual([])
+  })
+
+  it('loads a failed list again', async () => {
+    const { api, dialog } = await openImport(withImages({ api: (mock) => mock.when(LIST, { status: 500 }) }))
+    expect(dialog.hasText('Could not load the images of this project.')).toBe(true)
+    api.when(LIST, {})
+    await dialog.clickText('Load again')
+    expect(dialog.storedImages()).toHaveLength(2)
+  })
+
+  it('says that an image cannot be loaded', async () => {
+    const { dialog } = await openImport(withImages())
+    await dialog.failImage('tiles.png')
+    expect(dialog.hasText('No preview')).toBe(true)
+    await dialog.chooseImage('tiles.png')
+    await dialog.failImage()
+    expect(dialog.hasText('This image cannot be loaded. Choose another one, or upload it again.')).toBe(true)
+    await dialog.clickText('Change image')
+    await dialog.chooseImage('other.png')
+    await dialog.clickSource([0, 0])
+    expect(dialog.isEnabled('Assign selected')).toBe(true)
+  })
+
+  it('starts with the image of the selected tile', async () => {
+    const { dialog } = await openImport(withImages())
+    await dialog.chooseImage('tiles.png')
+    await dialog.clickSource([32, 0])
+    await dialog.click('Assign selected')
+    await dialog.close()
+
+    await dialog.openEdit('Outdoor')
+    await dialog.selectTile([0, 0])
+    await dialog.clickText('Add tiles from image')
+    expect(dialog.storedImages()).toHaveLength(2)
+    await dialog.click('Close source image')
+    await dialog.selectTile([0, 1])
+    await dialog.clickText('Add tiles from image')
+    expect(dialog.hasText('tiles.png')).toBe(true)
+    await dialog.clickSource([0, 0])
+    expect(dialog.selectedRegions()).toEqual(['0,0 16x16'])
   })
 })

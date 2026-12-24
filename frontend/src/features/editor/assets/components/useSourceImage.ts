@@ -28,10 +28,9 @@ export function useSourceImage({ projectId, setError, onClear }: SourceImageOpti
   }
 
   /** The image is stored first, because the tiles refer to it. */
-  const selectFile = async (file: File | null) => {
+  const upload = async (file: File) => {
     const request = clear()
     setError(null)
-    if (!file) return
     setUploadingFileName(file.name)
     try {
       const stored = await storeSourceImage({ projectId, file }).unwrap()
@@ -43,5 +42,17 @@ export function useSourceImage({ projectId, setError, onClear }: SourceImageOpti
     }
   }
 
-  return { image, fileName: image?.fileName ?? uploadingFileName, selectFile, clear }
+  return {
+    image,
+    uploadingFileName,
+    upload,
+    /** Uses an image that is stored already. */
+    select: (stored: SourceImage) => {
+      if (stored.id === image?.id) return
+      clear()
+      setError(null)
+      setImage(stored)
+    },
+    clear,
+  }
 }

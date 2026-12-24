@@ -12,8 +12,8 @@ type EditorDialogData = {
   mapConflict: null
   createGroup: null
   createTileset: null
-  /** Edits the tileset, or imports tiles without one. */
-  tileset: { editing: Tileset | null }
+  /** Edits the tileset, or imports tiles without one. A tile is selected with the states of its object. */
+  tileset: { editing: Tileset | null; tileIndex?: number }
   /** Edits the sprite, or imports a new one. */
   sprite: { editing: Tileset | null }
   assetChooser: { assetType: AssetType }

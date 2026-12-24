@@ -57,6 +57,8 @@ type InspectorPanelProps = {
   onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>) => void
   onDeleteEvent: (event: MapEvent) => void
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
+  /** Opens the tile of an object in the tileset dialog. */
+  onEditObjectTile: (objectType: ObjectType) => void
 }
 
 export function InspectorPanel({
@@ -73,6 +75,7 @@ export function InspectorPanel({
   onUpdateEvent,
   onDeleteEvent,
   onUpdateObject,
+  onEditObjectTile,
 }: InspectorPanelProps) {
   const display = activeMap && selectedCell ? getCellDisplay(activeMap, selectedCell.x, selectedCell.y, events) : null
   const topTile = display ? (display.foreground ?? display.background ?? display.collision) : null
@@ -196,7 +199,7 @@ export function InspectorPanel({
             </InspectorAccordion>
             {selectedObject ? (
               <InspectorAccordion label="Instance Settings" defaultExpanded>
-                <ObjectInstanceEditor object={selectedObject} objectType={selectedObjectType} tilesets={tilesets} hideHeader onUpdate={onUpdateObject} mapObjects={activeMap?.objects ?? []} mapEvents={events.filter((event) => event.mapId === activeMap?.id)} />
+                <ObjectInstanceEditor object={selectedObject} objectType={selectedObjectType} tilesets={tilesets} hideHeader onUpdate={onUpdateObject} onEditTile={onEditObjectTile} mapObjects={activeMap?.objects ?? []} mapEvents={events.filter((event) => event.mapId === activeMap?.id)} />
               </InspectorAccordion>
             ) : null}
           </>

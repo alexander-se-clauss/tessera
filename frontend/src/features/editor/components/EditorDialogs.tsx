@@ -252,6 +252,7 @@ export function EditorDialogs({
         projectId={activeProject?.id ?? 0}
         availableTilesets={tilesets}
         initialTilesetId={editingTileset?.id ?? activeTilesetId}
+        initialTileIndex={dialogs.data.tileset?.tileIndex}
         onClose={() => dialogs.close('tileset')}
       />
 

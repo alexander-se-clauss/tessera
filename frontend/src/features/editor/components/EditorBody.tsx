@@ -54,6 +54,7 @@ type EditorBodyProps = {
   onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>) => void
   onDeleteEvent: (event: MapEvent) => void
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
+  onEditObjectTile: (objectType: ObjectType) => void
   onCellMouseDown: (x: number, y: number) => void
   onCellHover: (x: number, y: number) => void
   onMapLeave: () => void
@@ -229,6 +230,7 @@ export function EditorBody(props: EditorBodyProps) {
             onUpdateEvent={props.onUpdateEvent}
             onDeleteEvent={props.onDeleteEvent}
             onUpdateObject={props.onUpdateObject}
+            onEditObjectTile={props.onEditObjectTile}
           />
         </>
       )}

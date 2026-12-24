@@ -6,14 +6,15 @@ import { useGetTilesetQuery } from '../../api/editorApi'
 import { AppDialog } from '../../components/AppDialog'
 import type { Tileset } from '../../model/types'
 import type { SourceRegion } from './sourceRegionTiles'
-import { EmptySourceCanvas } from './tileset-editor/EmptySourceCanvas'
+import { EmptySurface } from './tileset-editor/EmptySurface'
 import { GroupForm } from './tileset-editor/GroupForm'
 import { LayoutPanel } from './tileset-editor/LayoutPanel'
-import { SourceFileField } from './tileset-editor/SourceFileField'
+import { SourceImageList } from './tileset-editor/SourceImageList'
 import { SourceRegionPanel } from './tileset-editor/SourceRegionPanel'
 import { TileInspector } from './tileset-editor/TileInspector'
 import { miniActionSx, sectionLabelSx } from './tileset-editor/tilesetEditorStyles'
 import { TilesetPanel } from './tileset-editor/TilesetPanel'
+import { UploadImageButton } from './tileset-editor/UploadImageButton'
 import { useAssignRegions } from './useAssignRegions'
 import { useSourceImage } from './useSourceImage'
 import { useSourceRegionTiles } from './useSourceRegionTiles'
@@ -32,11 +33,13 @@ type TilesetDialogProps = {
   availableTilesets: Tileset[]
   /** Selected when the dialog opens. Can still be missing in the available tilesets if it was just created. */
   initialTilesetId: number | null
+  /** Selects this tile and opens its states. */
+  initialTileIndex?: number
   onClose: () => void
 }
 
 /** Edits a tileset, and adds tiles to it from a source image. */
-export function TilesetDialog({ open, isImport, projectId, availableTilesets, initialTilesetId, onClose }: TilesetDialogProps) {
+export function TilesetDialog({ open, isImport, projectId, availableTilesets, initialTilesetId, initialTileIndex, onClose }: TilesetDialogProps) {
   const [title, setTitle] = useState('')
   const [isSourceOpen, setIsSourceOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -67,11 +70,11 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
   })
   const assignRegions = useAssignRegions({ projectId, draft: workspace, activeGroup, setError })
 
-  const selectTileset = (next: Tileset | null) => {
+  const selectTileset = (next: Tileset | null, tileIndex?: number) => {
     setTilesetId(next?.id ?? null)
     setError(null)
     details.reset()
-    workspace.load(next)
+    workspace.load(next, tileIndex)
   }
 
   /** Whether a tileset was chosen since the dialog was opened, by the user or initially. */
@@ -81,7 +84,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
     const initial = tilesets.find((candidate) => candidate.id === initialTilesetId)
     if (!initial) return
     isTilesetChosen.current = true
-    selectTileset(initial)
+    selectTileset(initial, initialTileIndex)
   })
   const start = useEffectEvent(() => {
     setTitle(isImport ? 'Import tiles' : 'Edit tileset')
@@ -99,6 +102,15 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
   useEffect(() => {
     if (open) selectInitialTileset()
   }, [availableTilesets, initialTilesetId, open])
+
+  /** Starts with the image of the selected tile. While something is picked for it, an open image stays. */
+  const openSource = () => {
+    setIsSourceOpen(true)
+    if (picker.kind && source.image) return
+    const imageId = tiles.find((tile) => tile.id === picker.editedTileId)?.source?.imageId
+    const image = workspace.sourceImages.find((candidate) => candidate.id === imageId)
+    if (image) source.select(image)
+  }
 
   const pickRegion = (region: SourceRegion) => {
     if (!picker.target) return
@@ -138,7 +150,13 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
         {isSourceOpen && (
           <Box sx={{ gridArea: 'source', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 2, p: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexShrink: 0 }}>
-              <SourceFileField fileName={source.fileName} onSelectFile={source.selectFile} />
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+                <Typography noWrap sx={source.image ? { fontSize: 13, color: '#d6dee8' } : sectionLabelSx}>
+                  {source.image?.fileName ?? 'Source image'}
+                </Typography>
+                {source.image && <Button onClick={source.clear} sx={{ ...miniActionSx, flexShrink: 0 }}>Change image</Button>}
+                <UploadImageButton onSelectFile={source.upload} />
+              </Box>
               <Tooltip title="Close source image">
                 <IconButton
                   size="small"
@@ -154,6 +172,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
             </Box>
             {source.image ? (
               <SourceRegionPanel
+                key={source.image.id}
                 imageUrl={source.image.imageUrl}
                 imageWidth={source.image.width}
                 imageHeight={source.image.height}
@@ -168,7 +187,11 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
                 onAssignSelected={assignSelectedRegions}
                 assignDisabled={!activeGroup}
               />
-            ) : <EmptySourceCanvas />}
+            ) : source.uploadingFileName ? (
+              <EmptySurface message={`Uploading ${source.uploadingFileName}…`} />
+            ) : (
+              <SourceImageList projectId={projectId} onSelect={source.select} />
+            )}
           </Box>
         )}
 
@@ -186,7 +209,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
 
         <Box sx={{ gridArea: 'layout', minWidth: 0, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2, p: 2 }}>
           {!isSourceOpen && (
-            <Button startIcon={<AddPhotoAlternateIcon />} onClick={() => setIsSourceOpen(true)} sx={{ ...miniActionSx, alignSelf: 'flex-start', flexShrink: 0 }}>
+            <Button startIcon={<AddPhotoAlternateIcon />} onClick={openSource} sx={{ ...miniActionSx, alignSelf: 'flex-start', flexShrink: 0 }}>
               Add tiles from image
             </Button>
           )}
@@ -200,7 +223,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
                 <Typography sx={sectionLabelSx}>Group</Typography>
                 <GroupForm workspace={workspace} />
               </Box>
-              <TileInspector workspace={workspace} actions={actions} picker={picker} />
+              <TileInspector workspace={workspace} actions={actions} picker={picker} initialTab={initialTileIndex === undefined ? 'pixels' : 'states'} />
             </>
           )}
         </Box>
