@@ -1,6 +1,6 @@
 import { Box, Checkbox, FormControl, FormControlLabel, InputLabel, MenuItem, Select, TextField, Typography } from '@mui/material'
-import type { ItemRequirement, ObjectStateDef, ObjectStateTransition, ObjectStateTransitionCondition, TransitionRule } from '../../model/types'
-import { GAMEPLAY_ITEM_OPTIONS, itemHasId } from './gameplayItems'
+import type { ItemRequirement, ObjectStateDef, ObjectStateTransition, ObjectStateTransitionCondition, TransitionRule } from '../model/types'
+import { GAMEPLAY_ITEM_OPTIONS, itemHasId } from '../model/gameplayItems'
 import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
 
 const CONDITIONS: Array<{ value: ObjectStateTransitionCondition; label: string }> = [

@@ -1,6 +1,6 @@
 import { Box, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Switch, TextField, Typography } from '@mui/material'
-import type { MapEvent } from '../../model/types'
-import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount } from './gameplayItems'
+import type { MapEvent } from '../model/types'
+import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount } from '../model/gameplayItems'
 
 type EventInteractionKind = 'none' | 'item' | 'trigger'
 

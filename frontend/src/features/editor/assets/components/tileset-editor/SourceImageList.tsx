@@ -2,8 +2,9 @@ import { Box, Button, ButtonBase, Typography } from '@mui/material'
 import { useState } from 'react'
 import { useListSourceImagesQuery } from '../../../tilesets'
 import type { SourceImage } from '../../../model/types'
+import { miniActionSx } from '../../../components/miniActionSx'
 import { EmptySurface } from './EmptySurface'
-import { miniActionSx, previewPatternSx } from './tilesetEditorStyles'
+import { previewPatternSx } from './tilesetEditorStyles'
 
 type SourceImageListProps = {
   projectId: number

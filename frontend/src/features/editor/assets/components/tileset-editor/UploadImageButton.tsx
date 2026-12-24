@@ -1,7 +1,7 @@
 import UploadIcon from '@mui/icons-material/UploadFileOutlined'
 import { Box, Button } from '@mui/material'
 import type { ChangeEvent } from 'react'
-import { miniActionSx } from './tilesetEditorStyles'
+import { miniActionSx } from '../../../components/miniActionSx'
 
 export function UploadImageButton({ onSelectFile }: { onSelectFile: (file: File) => void }) {
   return (

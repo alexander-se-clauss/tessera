@@ -29,7 +29,7 @@ import tessera.tile.backend.editor.EditorDtos.MapResponse;
 import tessera.tile.backend.editor.EditorDtos.MapUpdateRequest;
 import tessera.tile.backend.editor.EditorDtos.ObjectTypeRequest;
 import tessera.tile.backend.editor.EditorDtos.TileCellRequest;
-import tessera.tile.backend.editor.EditorDtos.TilesetRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetRequest;
 import tessera.tile.backend.editor.model.MapObjectData;
 
 /** Two maps share an object type and its states. Skipped when Docker is not available. */

@@ -28,12 +28,12 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tessera.tile.backend.common.NotFoundException;
-import tessera.tile.backend.editor.EditorDtos.MoveTileRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.MoveTileRequest;
 import tessera.tile.backend.editor.EditorDtos.SourceImageResponse;
-import tessera.tile.backend.editor.EditorDtos.SourceRegion;
-import tessera.tile.backend.editor.EditorDtos.TileFrameRequest;
-import tessera.tile.backend.editor.EditorDtos.TileRegionRequest;
-import tessera.tile.backend.editor.EditorDtos.TilesetRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.SourceRegion;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TileFrameRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetRequest;
 import tessera.tile.backend.editor.EditorDtos.TilesetResponse;
 
 /** Stored source images and the tiles that are cut from them. Skipped when Docker is not available. */

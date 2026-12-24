@@ -10,8 +10,9 @@ import type { SourceRegion } from '../sourceRegionTiles'
 import { EditorToolbar, EditorToolbarButton, EditorToolbarLabel } from '../../../components/EditorToolbar'
 import { useCanvasViewport } from '../../../hooks/useCanvasViewport'
 import { placeOnImage } from '../uploadedTile'
+import { miniActionSx } from '../../../components/miniActionSx'
 import { EmptySurface } from './EmptySurface'
-import { miniActionSx, previewPatternSx } from './tilesetEditorStyles'
+import { previewPatternSx } from './tilesetEditorStyles'
 
 export function SourceRegionPanel({
   imageUrl,

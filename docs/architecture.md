@@ -38,6 +38,7 @@ The preview engine runs entirely in the browser. The backend stores data and com
 | `auth` | Registration, login, current user, `UserAccount`, bootstrap user created at startup |
 | `security` | Security filter chain, JWT creation and validation, CORS |
 | `editor` | REST API, services, repositories and DTOs for everything inside a project |
+| `editor.tileset` | Endpoints of the tilesets and the DTOs that only they use |
 | `editor.model` | JPA entities, records stored as JSON, and their converters |
 | `assets` | Asset base path and the `/assets/**` resource handler |
 | `common` | `ApiExceptionHandler`, `NotFoundException` |
@@ -47,9 +48,9 @@ The preview engine runs entirely in the browser. The backend stores data and com
 
 1. `JwtAuthenticationFilter` reads the `Authorization: Bearer` header. For a valid token, it sets the username and role from the token without a database lookup. An invalid token is ignored, so the request continues as anonymous.
 2. `SecurityConfig` allows login, registration, logout and `/actuator/health` without a token. `/assets/**` has [its own rule](#assets-and-images). Everything else needs authentication. There are no server sessions. The health endpoint includes the database and shows no details.
-3. `EditorController` validates the request body and passes the username to a service.
-4. `ProjectService` handles projects, `MapService` handles maps, and `MapGroupService` handles map groups, including the group of a map. `TilesetService` handles tilesets and tile groups. `MapEventService` handles map events and `ObjectTypeService` handles object types. `AssetImportService` handles the asset import endpoints. Their public methods are transactional.
-5. `EditorMapper` turns entities into the response records in `EditorDtos`.
+3. `EditorController`, or `TilesetController` for tilesets with their tiles and tile groups, validates the request body and passes the username to a service.
+4. `ProjectService` handles projects, `MapService` handles maps, and `MapGroupService` handles map groups, including the group of a map. `TilesetService` handles tilesets and tile groups. `TilesetGroups` computes the changed groups, without access to the database or to images. `TilesetComposer` changes the image and the slots of a tileset in memory, while `TilesetService` loads and stores them. `MapEventService` handles map events and `ObjectTypeService` handles object types. `AssetImportService` handles the asset import endpoints. Their public methods are transactional.
+5. `EditorMapper` turns entities into the response records in `EditorDtos`. The requests and other responses of the tileset endpoints are in `TilesetDtos`. `TilesetResponse` stays in `EditorDtos`, because the asset import returns it too.
 
 Tokens are signed with HS256 and expire after 8 hours (`app.jwt.expiration`). There is no refresh or revocation. All accounts get the role `USER`, and no endpoint checks roles.
 
@@ -160,13 +161,13 @@ Browsers do not cache them because of Spring Security's default `no-store` heade
 
 ### Three ways to store images
 
-- **Composed tilesets** are what the UI creates today. The backend copies selected regions of a stored source image into one image that is 256 px wide and grows in height (`TilesetImageStorage`, `TilesetService.addTiles`). `tile_map` describes each used slot by its `"col,row"` key, including animation frames. `editor_groups` assigns slots to groups with collision settings. The tile index is `row * columns + col`. An edit starts from the stored image. If that cannot be read, the edit fails with 409 and changes nothing.
+- **Composed tilesets** are what the UI creates today. The backend copies selected regions of a stored source image into one image that is 256 px wide and grows in height (`TilesetComposer.addTiles`). `TilesetImageStorage` reads and writes the files. `tile_map` describes each used slot by its `"col,row"` key, including animation frames. `editor_groups` assigns slots to groups with collision settings. The tile index is `row * columns + col`. An edit starts from the stored image. If that cannot be read, the edit fails with 409 and changes nothing.
 - **Character sprites** are not stored as files. `ImportSpriteDialog` sends the PNG as a data URL, which is saved in `tileset.image_url`. Animation states are in `tileset.metadata`.
 - **Asset imports** split a PNG into unique 16×16 tiles, each stored as a file (`AssetImportService`). If an import fails, its files are deleted after the rollback. The API and the read paths still exist, but no UI component calls this import anymore.
 
 `EditorMapper` returns `editor_groups` as the tileset's groups. If they are empty, it falls back to the `tile_group` rows of the asset import.
 
-The original images are kept in `source_image` (`SourceImageService`). A project stores the same file only once, whatever its name is, and keeps it until the project is deleted. The dialog stores a new image as soon as it is uploaded, and lists all stored images of the project (`SourceImageList`). Each slot remembers its region: `"source": {"imageId", "x", "y", "width", "height"}`. Every animation frame and state sprite has its own slot and its own region. The region stays with a tile that is moved or duplicated to another tileset. Changing X or Y in the dialog cuts the tile again into the same slot (`TilesetService.restitchTile`), so maps show the corrected tile. Tiles that were imported before TESS-257 have no source. Their pixels are uploaded by the browser when their animation changes (`createAnimationBlob`), and they have no X and Y.
+The original images are kept in `source_image` (`SourceImageService`). A project stores the same file only once, whatever its name is, and keeps it until the project is deleted. The dialog stores a new image as soon as it is uploaded, and lists all stored images of the project (`SourceImageList`). Each slot remembers its region: `"source": {"imageId", "x", "y", "width", "height"}`. Every animation frame and state sprite has its own slot and its own region. The region stays with a tile that is moved or duplicated to another tileset. Changing X or Y in the dialog cuts the tile again into the same slot (`TilesetComposer.restitchTile`), so maps show the corrected tile. Tiles that were imported before TESS-257 have no source. Their pixels are uploaded by the browser when their animation changes (`createAnimationBlob`), and they have no X and Y.
 
 Blocked colors and deleted pixels are only settings (`blockedColors` and `deletedPixels` of a slot in `tile_map`). The image keeps the original pixels, and everything that draws a tile applies the settings (`editor:model/tilePixels.ts`), so pixels can be restored. The tileset dialog edits them in the tile overrides of a group, and `TilePixelSettings` copies them to the slot when the groups are saved. They stay with a tile that moves to another tileset. Tiles that were edited before TESS-237 have lost these pixels in the image.
 
@@ -193,6 +194,7 @@ Every change of the image of a composed tileset writes a new file. After the com
 | `editor:assets`, `sprites` | Tileset import and editing, sprite import |
 | `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes and `mapTools.ts` what the brush and the eraser do on each tab. `useMapPainter` uses both. `placement.ts` builds the requests for new object types and events. `tileSlots.ts` converts between slots and tile indexes and finds the reference and settings of a tile in its group. `tileCollision.ts` holds the rules for solid tiles |
 | `editor:preview` | `GameOverlay` and the engine |
+| `editor:objects`, `events` | Settings of a placed object and of an event in the inspector. Other folders import only from their `index.ts`. `InspectorPanel` decides what is selected; `useMapAutosave` and `useEventSaves` save the changes |
 
 **Tilesets** are split into three layers. Each one imports only from the ones above it:
 
