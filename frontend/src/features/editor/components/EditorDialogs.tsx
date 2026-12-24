@@ -259,6 +259,7 @@ export function EditorDialogs({
         open={dialogs.isOpen('tileset') && Boolean(editingTileset)}
         projectId={activeProject?.id ?? 0}
         tileset={editingTileset}
+        availableTilesets={tilesets}
         onClose={() => dialogs.close('tileset')}
       />
 

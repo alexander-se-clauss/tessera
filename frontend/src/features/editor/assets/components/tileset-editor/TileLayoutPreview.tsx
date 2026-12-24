@@ -10,6 +10,7 @@ export function TileLayoutPreview({
   groups,
   tiles,
   selectedTileId,
+  isPicking,
   draggedItem,
   tileOverrides,
   tileWidth,
@@ -27,6 +28,7 @@ export function TileLayoutPreview({
   groups: GroupDraft[]
   tiles: ExtractedTile[]
   selectedTileId: number | null
+  isPicking: boolean
   draggedItem: { tileId: number | null; x: number; y: number } | null
   tileOverrides: Record<string, TileOverride>
   tileWidth: number
@@ -43,6 +45,7 @@ export function TileLayoutPreview({
   const cellOptions: LayoutCellOptions = {
     draggedItem,
     selectedTileId,
+    isPicking,
     tileOverrides,
     tileWidth,
     tileHeight,

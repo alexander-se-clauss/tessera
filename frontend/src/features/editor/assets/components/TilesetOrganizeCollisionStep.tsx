@@ -1,21 +1,41 @@
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, Typography } from '@mui/material'
-import { useState } from 'react'
-import type { TileType } from '../../model/types'
-import type { GroupDraft, TileOverride, TilesetOrganizeCollisionStepProps } from './types'
-import { EmptySourceCanvas } from './tileset-editor/EmptySourceCanvas'
-import { LayoutTileContextMenu, type LayoutTileContextMenuState, type LayoutTileMenuMode } from './tileset-editor/LayoutTileContextMenu'
-import { SourceRegionPanel } from './tileset-editor/SourceRegionPanel'
-import { TileLayoutPreview } from './tileset-editor/TileLayoutPreview'
-import { miniActionSx } from './tileset-editor/tilesetEditorStyles'
-import { TileCollisionEditor } from './tileset-editor/TileCollisionEditor'
+import { Box, Typography } from '@mui/material'
+import type { ReactNode } from 'react'
+import type { ExtractedTile, Tileset } from '../../model/types'
 import type { SourceRegion } from './sourceRegionTiles'
-import { isUploaded } from './uploadedTile'
-import { useSourcePicker } from './useSourcePicker'
+import { EmptySourceCanvas } from './tileset-editor/EmptySourceCanvas'
+import { GroupForm } from './tileset-editor/GroupForm'
+import { LayoutPanel } from './tileset-editor/LayoutPanel'
+import { SourceRegionPanel } from './tileset-editor/SourceRegionPanel'
+import { TileInspector } from './tileset-editor/TileInspector'
+import type { TileActions } from './useTileActions'
+import { useTilePicker } from './useTilePicker'
+import type { TilesetWorkspace } from './useTilesetWorkspace'
 
 const TILE_SIZE = 16
 
+type TilesetOrganizeCollisionStepProps = {
+  workspace: TilesetWorkspace
+  actions: TileActions
+  tilesets: Tileset[]
+  approvedTiles: ExtractedTile[]
+  sourceImageUrl?: string
+  sourceImageWidth?: number
+  sourceImageHeight?: number
+  sourceGridW?: number
+  sourceGridH?: number
+  hasTargetTileset?: boolean
+  sourceToolbarContent?: ReactNode
+  targetSelector?: ReactNode
+  organizeSelectedTileIds: number[]
+  onToggleSourceRegion?: (regions: SourceRegion[]) => void
+  onCreateSourceRegionTile?: (region: SourceRegion) => ExtractedTile | null
+  onAssignSelectedToGroup: () => void
+}
+
 export function TilesetOrganizeCollisionStep({
-  allTiles,
+  workspace,
+  actions,
+  tilesets,
   approvedTiles,
   sourceImageUrl,
   sourceImageWidth = 0,
@@ -25,132 +45,26 @@ export function TilesetOrganizeCollisionStep({
   hasTargetTileset = true,
   sourceToolbarContent,
   targetSelector,
-  crossTilesetTargets = [],
-  onToggleSourceRegion,
-  onPickStateSprite,
-  onCreateSourceRegionTile,
-  activeGroup,
-  groups,
   organizeSelectedTileIds,
-  selectedLayoutTileId,
-  draggedLayoutItem,
-  onSetSelectedLayoutTileId,
-  onSetDraggedLayoutItem,
-  groupForm,
+  onToggleSourceRegion,
+  onCreateSourceRegionTile,
   onAssignSelectedToGroup,
-  onUpdateTileOverride,
-  onAppendAnimationFrame,
-  onMoveLayoutItem,
-  onRemoveTileFromGroup,
-  onMoveTileToGroup,
-  onMoveTileToTilesetGroup,
-  onDuplicateTileToGroup,
-  onRemoveTileFromSpecificGroup,
 }: TilesetOrganizeCollisionStepProps) {
-  const selectedTile = selectedLayoutTileId != null ? allTiles.find((tile) => tile.id === selectedLayoutTileId) ?? null : null
-  const tileOverrides = ((activeGroup?.metadata.tileOverrides ?? {}) as Record<string, TileOverride>)
-  const tileOverride = selectedLayoutTileId != null ? tileOverrides[String(selectedLayoutTileId)] ?? {} : {}
-  const effectiveType = (tileOverride.tileType ?? activeGroup?.metadata.tileType ?? 'floor') as TileType
-  const defaultCollision = String(activeGroup?.metadata.defaultCollision ?? ((activeGroup?.metadata.solid ?? false) ? 'solid' : 'none'))
-  const effectiveSolid = (tileOverride.solid ?? (defaultCollision === 'solid')) as boolean
-  const sourcePicker = useSourcePicker({ activeGroup, selectedTileId: selectedLayoutTileId, sourceImageUrl })
-  const [layoutContextMenu, setLayoutContextMenu] = useState<LayoutTileContextMenuState>(null)
-  const [layoutMenuMode, setLayoutMenuMode] = useState<LayoutTileMenuMode>('root')
-  const [pendingLastTileRemoval, setPendingLastTileRemoval] = useState<{ tileId: number; group: GroupDraft } | null>(null)
-  const [toastMessage, setToastMessage] = useState('')
-  const [flashGroupId, setFlashGroupId] = useState<string | null>(null)
-  const [fadingTileId, setFadingTileId] = useState<number | null>(null)
+  const picker = useTilePicker({ workspace, actions, sourceImageUrl })
 
   const pickSourceRegion = (region: SourceRegion) => {
-    const { picker, cancel } = sourcePicker
-    if (!picker) return
-    if (picker.stateId !== undefined) {
-      onPickStateSprite(region, picker.tileId, picker.stateId)
+    if (!picker.target) return
+    if (picker.kind === 'state') {
+      actions.setStateSpriteFromImage(picker.target, region)
     } else {
       const tile = onCreateSourceRegionTile?.(region)
       if (!tile) return
-      onAppendAnimationFrame(picker.tileId, picker.groupId, { tileId: tile.id, tileIndex: tile.index, x: 0, y: 0 })
+      actions.addFrame(picker.target, tile)
     }
-    cancel()
+    picker.finish()
   }
-
-  const handleLayoutTileSelect = (tileId: number | null) => {
-    onSetSelectedLayoutTileId(tileId)
-  }
-
-  const showToast = (message: string) => {
-    setToastMessage(message)
-  }
-
-  const flashGroup = (groupId: string) => {
-    setFlashGroupId(groupId)
-    window.setTimeout(() => setFlashGroupId((current) => (current === groupId ? null : current)), 300)
-  }
-
-  const closeLayoutContextMenu = () => {
-    setLayoutContextMenu(null)
-    setLayoutMenuMode('root')
-  }
-
-  const handleMoveTileToGroup = (targetGroupId: string) => {
-    if (!layoutContextMenu) return
-    const targetGroup = groups.find((group) => group.id === targetGroupId)
-    if (!targetGroup) return
-    onMoveTileToGroup(layoutContextMenu.tileId, layoutContextMenu.groupId, targetGroupId)
-    flashGroup(targetGroupId)
-    showToast(`Moved to ${targetGroup.name}`)
-    closeLayoutContextMenu()
-  }
-
-  const handleMoveTileToTilesetGroup = (targetTilesetId: number, targetGroupId: string) => {
-    if (!layoutContextMenu || !onMoveTileToTilesetGroup) return
-    const target = crossTilesetTargets
-      .flatMap((tileset) => tileset.groups.map((group) => ({ tileset, group })))
-      .find((candidate) => candidate.tileset.tilesetId === targetTilesetId && candidate.group.id === targetGroupId)
-    if (!target) return
-    onMoveTileToTilesetGroup(layoutContextMenu.tileId, layoutContextMenu.groupId, targetTilesetId, targetGroupId)
-    showToast(`Moved to ${target.tileset.tilesetName} / ${target.group.name}`)
-    closeLayoutContextMenu()
-  }
-
-  const handleDuplicateTileToGroup = (targetGroupId: string) => {
-    if (!layoutContextMenu) return
-    const targetGroup = groups.find((group) => group.id === targetGroupId)
-    if (!targetGroup) return
-    onDuplicateTileToGroup(layoutContextMenu.tileId, layoutContextMenu.groupId, targetGroupId)
-    flashGroup(targetGroupId)
-    showToast(`Duplicated to ${targetGroup.name}`)
-    closeLayoutContextMenu()
-  }
-
-  const removeContextTile = (tileId: number, group: GroupDraft) => {
-    setFadingTileId(tileId)
-    window.setTimeout(() => {
-      onRemoveTileFromSpecificGroup(tileId, group.id)
-      setFadingTileId((current) => (current === tileId ? null : current))
-      showToast(`Removed from ${group.name}`)
-    }, 200)
-  }
-
-  const handleRemoveContextTile = () => {
-    if (!layoutContextMenu) return
-    const group = groups.find((candidate) => candidate.id === layoutContextMenu.groupId)
-    if (!group) return
-    if (group.tileRefs.length === 1) {
-      setPendingLastTileRemoval({ tileId: layoutContextMenu.tileId, group })
-      closeLayoutContextMenu()
-      return
-    }
-    removeContextTile(layoutContextMenu.tileId, group)
-    closeLayoutContextMenu()
-  }
-
-  const contextMenuGroup = layoutContextMenu ? groups.find((group) => group.id === layoutContextMenu.groupId) ?? null : null
-  const contextMenuTile = layoutContextMenu ? allTiles.find((tile) => tile.id === layoutContextMenu.tileId) ?? null : null
-  const contextMenuTargetGroups = contextMenuGroup ? groups.filter((group) => group.id !== contextMenuGroup.id) : []
 
   return (
-    <>
     <Box
       sx={{
         display: 'grid',
@@ -190,12 +104,12 @@ export function TilesetOrganizeCollisionStep({
             gridH={sourceGridH}
             tiles={approvedTiles}
             selectedTileIds={organizeSelectedTileIds}
-            picking={sourcePicker.kind}
-            onCancelPicking={sourcePicker.cancel}
+            picking={picker.kind}
+            onCancelPicking={picker.finish}
             onToggleSourceRegion={onToggleSourceRegion}
             onPickRegion={pickSourceRegion}
             onAssignSelected={onAssignSelectedToGroup}
-            assignDisabled={!activeGroup || organizeSelectedTileIds.length === 0}
+            assignDisabled={!workspace.activeGroup || organizeSelectedTileIds.length === 0}
           />
         ) : (
           <EmptySourceCanvas toolbarContent={sourceToolbarContent} />
@@ -234,100 +148,12 @@ export function TilesetOrganizeCollisionStep({
         ) : (
           <>
             {targetSelector}
-            {groupForm}
-            <TileLayoutPreview
-              activeGroup={activeGroup}
-              groups={groups}
-              tiles={allTiles}
-              selectedTileId={selectedLayoutTileId}
-              draggedItem={draggedLayoutItem}
-              tileOverrides={tileOverrides}
-              tileWidth={sourceGridW}
-              tileHeight={sourceGridH}
-              highlightedTileId={layoutContextMenu?.tileId ?? null}
-              fadingTileId={fadingTileId}
-              flashActive={activeGroup?.id === flashGroupId}
-              onSetSelectedTileId={handleLayoutTileSelect}
-              onSetDraggedLayoutItem={onSetDraggedLayoutItem}
-              onMoveLayoutItem={onMoveLayoutItem}
-              onRemoveTile={onRemoveTileFromGroup}
-              onOpenContextMenu={(tileId, event, mobile = false, groupId) => {
-                const targetGroupId = groupId ?? activeGroup?.id
-                if (!targetGroupId) return
-                setLayoutContextMenu({
-                  tileId,
-                  groupId: targetGroupId,
-                  x: mobile ? window.innerWidth / 2 : event.clientX,
-                  y: mobile ? window.innerHeight / 2 : event.clientY,
-                  mobile,
-                })
-                setLayoutMenuMode('root')
-              }}
-            />
-            <TileCollisionEditor
-              selectedTile={selectedTile}
-              selectedTileId={selectedLayoutTileId}
-              allTiles={allTiles}
-              activeGroup={activeGroup}
-              tileWidth={sourceGridW}
-              tileHeight={sourceGridH}
-              effectiveType={effectiveType}
-              effectiveSolid={effectiveSolid}
-              isPickingAnimationFrame={sourcePicker.kind === 'frame'}
-              onToggleAnimationFramePick={sourcePicker.toggleFrame}
-              onUpdateTileOverride={onUpdateTileOverride}
-              stateSpritePickerIdx={sourcePicker.stateIndex}
-              onToggleStateSpritePick={sourcePicker.toggleState}
-              onCancelPick={sourcePicker.cancel}
-            />
+            <GroupForm workspace={workspace} />
+            <LayoutPanel workspace={workspace} actions={actions} picker={picker} tilesets={tilesets} hasCancelButton={!sourceImageUrl} />
+            <TileInspector workspace={workspace} actions={actions} picker={picker} />
           </>
         )}
       </Box>
     </Box>
-    <LayoutTileContextMenu
-      open={layoutContextMenu != null && contextMenuGroup != null && contextMenuTile != null}
-      state={layoutContextMenu}
-      mode={layoutMenuMode}
-      group={contextMenuGroup}
-      targetGroups={contextMenuTargetGroups}
-      crossTilesetTargets={contextMenuTile && isUploaded(contextMenuTile) ? crossTilesetTargets : []}
-      onModeChange={setLayoutMenuMode}
-      onClose={closeLayoutContextMenu}
-      onMove={handleMoveTileToGroup}
-      onMoveToTileset={handleMoveTileToTilesetGroup}
-      onDuplicate={handleDuplicateTileToGroup}
-      onRemove={handleRemoveContextTile}
-    />
-    <Dialog
-      open={pendingLastTileRemoval != null}
-      onClose={() => setPendingLastTileRemoval(null)}
-      slotProps={{ paper: { sx: { bgcolor: '#1a1f26', color: '#d6dee8', border: '1px solid rgba(255,255,255,0.10)', borderRadius: 2 } } }}
-    >
-      <DialogTitle sx={{ fontSize: 16 }}>Remove last tile?</DialogTitle>
-      <DialogContent sx={{ fontSize: 13, color: '#8f9baa' }}>
-        This will empty the {pendingLastTileRemoval?.group.name} group. Continue?
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={() => setPendingLastTileRemoval(null)} sx={miniActionSx}>Cancel</Button>
-        <Button
-          onClick={() => {
-            if (pendingLastTileRemoval) removeContextTile(pendingLastTileRemoval.tileId, pendingLastTileRemoval.group)
-            setPendingLastTileRemoval(null)
-          }}
-          sx={{ ...miniActionSx, color: '#E24B4A', borderColor: 'rgba(226,75,74,0.35)' }}
-        >
-          Remove
-        </Button>
-      </DialogActions>
-    </Dialog>
-    <Snackbar
-      open={Boolean(toastMessage)}
-      message={toastMessage}
-      autoHideDuration={2000}
-      onClose={() => setToastMessage('')}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-      slotProps={{ content: { sx: { bgcolor: '#1a1f26', color: '#d6dee8', border: '1px solid rgba(255,255,255,0.10)' } } }}
-    />
-    </>
   )
 }

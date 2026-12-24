@@ -14,6 +14,8 @@ const LAYOUT_GAP = 8
 export type LayoutCellOptions = {
   draggedItem: LayoutItem | null
   selectedTileId: number | null
+  /** A click takes the tile for something else instead of selecting it. */
+  isPicking: boolean
   tileOverrides: Record<string, TileOverride>
   tileWidth: number
   tileHeight: number
@@ -76,6 +78,7 @@ function LayoutCell({
   tile,
   draggedItem,
   selectedTileId,
+  isPicking,
   tileOverrides,
   tileWidth,
   tileHeight,
@@ -134,7 +137,7 @@ function LayoutCell({
         position: 'relative',
         display: 'grid',
         placeItems: 'center',
-        cursor: tile ? 'pointer' : 'default',
+        cursor: tile ? (isPicking ? 'copy' : 'pointer') : 'default',
         opacity: isFading ? 0 : 1,
         transition: 'opacity 200ms ease, border-color 120ms ease, background 120ms ease',
       }}
@@ -173,7 +176,7 @@ function LayoutCell({
             deletedPixels={tileOverride?.deletedPixels ?? []}
             draggable
             onDragStart={() => onDragStart({ tileId: tile.id, x, y })}
-            sx={{ cursor: 'grab' }}
+            sx={{ cursor: isPicking ? 'copy' : 'grab' }}
           />
           {hasOverride ? (
             <Box sx={{ position: 'absolute', bottom: 4, left: 4, width: 6, height: 6, borderRadius: '999px', bgcolor: '#5d9eff' }} />

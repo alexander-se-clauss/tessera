@@ -66,6 +66,7 @@ export function useTilesetWorkspace({ projectId, tileset, setError, onLoad }: Ti
 
   return {
     ...draft,
+    tileset,
     activeGroup,
     selectedTileId,
     setSelectedTileId,

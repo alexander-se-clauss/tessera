@@ -1,6 +1,6 @@
 import AddIcon from '@mui/icons-material/Add'
 import { Box, Button, FormControl, IconButton, InputLabel, MenuItem, Select, Stack, TextField, Tooltip, Typography } from '@mui/material'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useAuthErrorMessage } from '../../../auth/hooks/useAuthErrorMessage'
 import { AppDialog } from '../../components/AppDialog'
 import {
@@ -10,21 +10,25 @@ import {
 import { requestErrorMessage } from '../../model/requestErrorMessage'
 import type { Tileset } from '../../model/types'
 import { createGroupDraft, tilesetKind } from './groupEdits'
-import type { TileOverride } from './types'
 import { GroupForm } from './tileset-editor/GroupForm'
-import { TileLayoutPreview } from './tileset-editor/TileLayoutPreview'
+import { LayoutPanel } from './tileset-editor/LayoutPanel'
+import { TileInspector } from './tileset-editor/TileInspector'
+import { useTileActions } from './useTileActions'
+import { useTilePicker } from './useTilePicker'
 import { useTilesetWorkspace } from './useTilesetWorkspace'
 
 type Props = {
   open: boolean
   projectId: number
   tileset: Tileset | null
+  /** All tilesets of the project, as targets for a tile. */
+  availableTilesets: Tileset[]
   onClose: () => void
 }
 
 type Details = { name?: string; type?: 'background' | 'object' }
 
-export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) {
+export function EditTilesetDialog({ open, projectId, tileset, availableTilesets, onClose }: Props) {
   const { currentData: freshTileset } = useGetTilesetQuery(tileset?.id ?? 0, { skip: !open || !tileset })
   const activeTileset = freshTileset ?? tileset
   const [updateTileset] = useUpdateTilesetMutation()
@@ -36,7 +40,9 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
   /** All changes of name and type since the dialog was opened. */
   const details = useRef<Details>({})
   const workspace = useTilesetWorkspace({ projectId, tileset: activeTileset, setError })
-  const { activeGroup, groups, selectedTileId } = workspace
+  const actions = useTileActions({ projectId, workspace, setError })
+  const picker = useTilePicker({ workspace, actions })
+  const { activeGroup, groups } = workspace
 
   const start = useEffectEvent(() => {
     details.current = {}
@@ -46,11 +52,6 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
     workspace.load(open ? activeTileset : null)
   })
   useEffect(() => { start() }, [activeTileset?.id, open])
-
-  const activeTileOverrides = useMemo(
-    () => ((activeGroup?.metadata.tileOverrides ?? {}) as Record<string, TileOverride>),
-    [activeGroup],
-  )
 
   const saveName = () => {
     if (!activeTileset || draftName === null) return
@@ -177,24 +178,7 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
 
         <Box sx={{ minWidth: 0, overflowY: 'auto', p: 2.5, ...workspacePatternSx }}>
           {activeTileset ? (
-            <TileLayoutPreview
-              activeGroup={activeGroup}
-              groups={groups}
-              tiles={workspace.tiles}
-              selectedTileId={selectedTileId}
-              draggedItem={workspace.draggedItem}
-              tileOverrides={activeTileOverrides}
-              tileWidth={activeTileset.tileWidth}
-              tileHeight={activeTileset.tileHeight}
-              highlightedTileId={null}
-              fadingTileId={null}
-              flashActive={false}
-              onSetSelectedTileId={workspace.setSelectedTileId}
-              onSetDraggedLayoutItem={workspace.setDraggedItem}
-              onMoveLayoutItem={workspace.moveLayoutItem}
-              onRemoveTile={workspace.removeTile}
-              onOpenContextMenu={() => undefined}
-            />
+            <LayoutPanel workspace={workspace} actions={actions} picker={picker} tilesets={availableTilesets} />
           ) : (
             <Box sx={{ minHeight: 220, display: 'grid', placeItems: 'center', border: '1px dashed rgba(255,255,255,0.08)', color: '#667383', fontSize: 13 }}>
               Select a tileset to preview its group layout.
@@ -207,6 +191,7 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
             <Stack spacing={2}>
               <Typography sx={sectionHeadingSx}>Group</Typography>
               <GroupForm workspace={workspace} />
+              <TileInspector workspace={workspace} actions={actions} picker={picker} />
             </Stack>
           ) : (
             <Typography sx={{ fontSize: 13, color: '#667383' }}>{groups.length ? 'Select a group.' : 'Add a group first.'}</Typography>

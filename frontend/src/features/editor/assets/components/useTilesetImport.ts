@@ -1,26 +1,11 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import {
-  useLazyGetTilesetQuery,
-  useMoveTileToTilesetGroupMutation,
-  useUploadStateSpriteMutation,
-} from '../../api/editorApi'
 import type { TileType } from '../../model/types'
-import { useAuthErrorMessage } from '../../../auth/hooks/useAuthErrorMessage'
-import {
-  createGroupDraft,
-  duplicateTileToGroup,
-  moveTileToGroup,
-  removeTile,
-  restoreTile,
-} from './groupEdits'
-import { appendAnimationFrame, changesTileImage, tileOverridesOf, updateTileOverride } from './tileOverrideEdits'
-import type { AnimationFrameRef, TileOverride, TilesetImportDialogProps } from './types'
-import { slotForTileIndex } from './tilesetImportUtils'
-import type { SourceRegion } from './sourceRegionTiles'
+import { createGroupDraft } from './groupEdits'
+import type { TilesetImportDialogProps } from './types'
 import { useAssignRegions } from './useAssignRegions'
 import { useSourceRegionTiles } from './useSourceRegionTiles'
+import { useTileActions } from './useTileActions'
 import { useTilesetWorkspace } from './useTilesetWorkspace'
-import { withTilesetImage } from './uploadedTile'
 
 export function useTilesetImport({
   open,
@@ -28,10 +13,6 @@ export function useTilesetImport({
   availableTilesets = [],
   initialTilesetId = null,
 }: TilesetImportDialogProps) {
-  const { getMessage, isAuthFailure } = useAuthErrorMessage()
-  const [uploadStateSprite] = useUploadStateSpriteMutation()
-  const [getTileset] = useLazyGetTilesetQuery()
-  const [moveTileToTilesetGroup] = useMoveTileToTilesetGroupMutation()
 
   const [file, setFile] = useState<File | null>(null)
   const [imageUrl, setImageUrl] = useState('')
@@ -57,7 +38,7 @@ export function useTilesetImport({
       setGridH(tileset.tileHeight)
     },
   })
-  const { groups, tiles: syntheticTiles, setTiles: setSyntheticTiles, activeGroup, deselectTile, editGroups, enqueue, requestUpload } = workspace
+  const { tiles: syntheticTiles, setTiles: setSyntheticTiles, activeGroup } = workspace
 
   const selectFile = (next: File | null) => {
     if (next === file) return
@@ -109,10 +90,9 @@ export function useTilesetImport({
     }
   }, [open])
 
-  const allTiles = useMemo(() => syntheticTiles, [syntheticTiles])
   const approvedTiles = useMemo(
-    () => allTiles.filter((tile) => approvedTileIds.includes(tile.id)),
-    [allTiles, approvedTileIds],
+    () => syntheticTiles.filter((tile) => approvedTileIds.includes(tile.id)),
+    [syntheticTiles, approvedTileIds],
   )
 
   /** Whether a tileset was chosen since the dialog was opened, by the user or initially. */
@@ -151,108 +131,11 @@ export function useTilesetImport({
     workspace.addGroup(createGroupDraft(id, normalizedName, workspace.isObjectTileset ? 'object' : tileType, width, height), true)
   }
 
-  const spriteRequest = useRef(0)
-  useEffect(() => {
-    spriteRequest.current++
-  }, [open, selectedDestinationTilesetId, file])
-
-  const handlePickStateSprite = async (region: SourceRegion, tileId: number, stateId: string) => {
-    const session = workspace.session.current
-    const sheet = selectedDestinationTileset
-    if (!activeGroup || !sheet || !file) return
-    const request = ++spriteRequest.current
-    const { sourceX, sourceY, width, height } = region
-    setError(null)
-    await enqueue(async () => {
-      try {
-        const result = await uploadStateSprite({
-          projectId, tilesetId: sheet.id, sourceImage: file,
-          tile: { clientId: stateId, sourceX, sourceY, width, height },
-        }).unwrap()
-        if (session) workspace.updateTiles(session, (current) => withTilesetImage(current, result.composedImageUrl))
-        if (request !== spriteRequest.current) return
-        const slot = result.addedTiles[0]
-        if (!slot) {
-          setError('No tile was allocated for the state sprite.')
-          return
-        }
-        const tileIndex = slot.row * sheet.columns + slot.col
-        setSyntheticTiles((current) => [{
-          id: Math.max(0, ...current.map((tile) => tile.id)) + 1,
-          index: tileIndex,
-          hash: `existing-${tileIndex}`,
-          imageUrl: result.composedImageUrl,
-          sourceOccurrences: [{ x: slot.col * sheet.tileWidth, y: slot.row * sheet.tileHeight }],
-        }, ...current])
-        editGroups((current) => current.map((group) => {
-          if (group.id !== activeGroup.id) return group
-          return updateTileOverride([group], group.id, tileId, {
-            stateDefs: tileOverridesOf(group)[String(tileId)]?.stateDefs?.map((def) => def.id === stateId
-              ? { ...def, sprite: { x: 0, y: 0, ...def.sprite, tileIndex } }
-              : def),
-          })[0]
-        }))
-      } catch (error) {
-        if (request === spriteRequest.current && !isAuthFailure(error)) setError(getMessage(error))
-      }
-    })
-  }
-
+  const actions = useTileActions({ projectId, workspace, sourceFile: file, setError })
   const assignRegions = useAssignRegions({ projectId, draft: workspace, activeGroup, setError })
   const handleAssignSelectedToGroup = () => {
     assignRegions(syntheticTiles.filter((tile) => organizeSelectedTileIds.includes(tile.id)))
     setOrganizeSelectedTileIds([])
-  }
-
-  const handleMoveTileToGroup = (tileId: number, sourceGroupId: string, targetGroupId: string) => {
-    editGroups((current) => moveTileToGroup(current, tileId, sourceGroupId, targetGroupId))
-    deselectTile(tileId)
-  }
-
-  const handleMoveTileToTilesetGroup = (tileId: number, sourceGroupId: string, targetTilesetId: number, targetGroupId: string) => {
-    const session = workspace.session.current
-    const sourceTileset = selectedDestinationTileset
-    const tile = syntheticTiles.find((candidate) => candidate.id === tileId)
-    const sourceGroup = groups.find((group) => group.id === sourceGroupId)
-    if (!session || !sourceTileset || !sourceGroup || !tile) return
-    const [colRaw, rowRaw] = slotForTileIndex(tile.index, sourceTileset).split(',')
-    editGroups((current) => removeTile(current, sourceGroupId, tileId))
-    deselectTile(tileId)
-    void enqueue(async () => {
-      try {
-        await moveTileToTilesetGroup({
-          projectId,
-          sourceTilesetId: sourceTileset.id,
-          sourceGroupId,
-          col: Number(colRaw) || 0,
-          row: Number(rowRaw) || 0,
-          targetTilesetId,
-          targetGroupId,
-          duplicate: false,
-        }).unwrap()
-        // The response is the target tileset, but the image of this one changed as well.
-        const { data: updated } = await getTileset(sourceTileset.id)
-        if (updated) workspace.updateTiles(session, (current) => withTilesetImage(current, updated.imageUrl))
-      } catch (moveError) {
-        // Before the next save, which would remove the tile from its group.
-        workspace.updateGroups(session, (current) => restoreTile(current, sourceGroup, tileId))
-        if (!isAuthFailure(moveError)) setError(getMessage(moveError))
-      }
-    })
-  }
-
-  const handleDuplicateTileToGroup = (tileId: number, sourceGroupId: string, targetGroupId: string) => {
-    editGroups((current) => duplicateTileToGroup(current, tileId, sourceGroupId, targetGroupId))
-  }
-
-  const handleUpdateTileOverride = (tileId: number, groupId: string, updates: Partial<TileOverride>) => {
-    editGroups((current) => updateTileOverride(current, groupId, tileId, updates))
-    if (changesTileImage(updates)) requestUpload(tileId)
-  }
-
-  const handleAppendAnimationFrame = (baseTileId: number, groupId: string, frame: AnimationFrameRef) => {
-    editGroups((current) => appendAnimationFrame(current, groupId, baseTileId, frame, syntheticTiles))
-    requestUpload(baseTileId)
   }
 
   const handleSetActiveGroupId = (groupId: string | null) => {
@@ -262,6 +145,7 @@ export function useTilesetImport({
 
   return {
     workspace,
+    actions,
     error,
     saveError: workspace.saveError,
     retrySave: workspace.retrySave,
@@ -271,29 +155,13 @@ export function useTilesetImport({
     imageSize,
     selectedDestinationTilesetId,
     setSelectedDestinationTilesetId: handleSelectDestinationTileset,
-    allTiles,
     approvedTiles,
     gridW,
     gridH,
-    activeGroup,
-    groups,
     organizeSelectedTileIds,
-    selectedLayoutTileId: workspace.selectedTileId,
-    setSelectedLayoutTileId: workspace.setSelectedTileId,
-    draggedLayoutItem: workspace.draggedItem,
-    setDraggedLayoutItem: workspace.setDraggedItem,
     handleSetActiveGroupId,
-    enqueue,
     handleCreateLocalGroup,
     handleAssignSelectedToGroup,
-    handleUpdateTileOverride,
-    handleAppendAnimationFrame,
-    handleMoveLayoutItem: workspace.moveLayoutItem,
-    handleRemoveTileFromGroup: workspace.removeTile,
-    handleMoveTileToGroup,
-    handleMoveTileToTilesetGroup,
-    handleDuplicateTileToGroup,
-    handlePickStateSprite,
     ...sourceRegionTiles,
   }
 }

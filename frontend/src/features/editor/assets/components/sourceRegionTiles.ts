@@ -1,12 +1,9 @@
 import type { ExtractedTile } from '../../model/types'
-import { isUploaded } from './uploadedTile'
+import { isUploaded, NO_INDEX } from './uploadedTile'
 
 export type SourceRegion = { sourceX: number; sourceY: number; width: number; height: number; imageUrl: string }
 
 export type SourceImage = { file: File; url: string }
-
-/** The index of a tile without a slot on the tileset. */
-const NO_INDEX = -1
 
 export function createSourceRegionTile(tiles: ExtractedTile[], region: SourceRegion, image: SourceImage): ExtractedTile {
   return {
