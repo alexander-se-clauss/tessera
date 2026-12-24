@@ -24,7 +24,7 @@ final class ComposedTilesetSlots {
 
     /**
      * The slot of a tile and the slots of its other animation frames. A frame slot can have been freed and used for
-     * another tile in the meantime. Such slots are left out.
+     * another tile in the meantime, and older moves kept the slots of the previous tileset. Such slots are left out.
      */
     static List<int[]> ownedSlots(Map<String, Object> tileMap, int col, int row, int columns) {
         List<int[]> owned = new ArrayList<>();
@@ -48,7 +48,7 @@ final class ComposedTilesetSlots {
                 && (baseRef.substring(0, baseRef.length() - 1) + frame).equals(candidate.get("sourceRef"));
     }
 
-    static List<int[]> animationFrameSlots(Map<String, Object> metadata, int baseCol, int baseRow, int columns) {
+    private static List<int[]> animationFrameSlots(Map<String, Object> metadata, int baseCol, int baseRow, int columns) {
         Object rawFrameSlots = metadata.get("frameSlots");
         if (rawFrameSlots instanceof List<?> rawSlots && !rawSlots.isEmpty()) {
             List<int[]> slots = new ArrayList<>();
