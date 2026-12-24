@@ -187,10 +187,10 @@ Every change of the image of a composed tileset writes a new file. After the com
 | `frontend/src/app` | Store, router, theme, API base query, route guards |
 | `frontend/src/features/auth`, `landing` | Login, registration, landing page |
 | `editor:pages` | `ProjectsStartPage` and `EditorPage` |
-| `editor:hooks` | `useMapAutosave` (draft and saving), `useEventSaves` (saving events), `useMapPainter` (editing), `useCanvasViewport` (zoom and pan), `usePreviewLauncher` (start, pause and stop the preview), `useEditorDialogs` (open dialogs) |
+| `editor:hooks` | `useEditorSession` (project data, active map and leaving the editor), `useMapAutosave` (draft and saving), `useEventSaves` (saving events), `useMapPainter` (routes the input of the map area to the tile tools and the placement), `useObjectPlacement`, `useEventPlacement` and `useSpawnPoint` (place, select and change objects, events and the "Test from here" cell), `useObjectTypes` (list of object types, creates missing ones), `useCanvasGestures` (brush strokes and dragged areas, without knowledge of the map), `useCanvasViewport` (zoom and pan), `usePreviewLauncher` (start, pause and stop the preview), `useEditorDialogs` (open dialogs) |
 | `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor. `MapCellGrid` holds the hovered cell and handles the mouse for all cells. It looks up the content of each cell in an index by position (`model/mapCells.ts`), so that hovering and painting render only the affected cells. `EditorDialogs` renders all dialogs of the editor and sends their changes to the API |
 | `editor:assets`, `sprites` | Tileset import and editing, sprite import |
-| `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes used by `useMapPainter`. `tileSlots.ts` converts between slots and tile indexes and finds the reference and settings of a tile in its group. `tileCollision.ts` holds the rules for solid tiles |
+| `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes and `mapTools.ts` what the brush and the eraser do on each tab. `useMapPainter` uses both. `placement.ts` builds the requests for new object types and events. `tileSlots.ts` converts between slots and tile indexes and finds the reference and settings of a tile in its group. `tileCollision.ts` holds the rules for solid tiles |
 | `editor:preview` | `GameOverlay` and the engine |
 
 ### Routes
@@ -214,12 +214,14 @@ Unknown paths redirect to `/`. The active project is not part of the URL, so rel
 | Selection: project, map, group, tileset, tab, tile, cell, event, object | `editorSlice` | No |
 | Recent projects | `recentProjectsSlice` | Yes, in `localStorage` |
 | Server data | RTK Query: `authApi`, `editorApi` | No |
-| Map being edited (`draftMap`) | `useMapAutosave`, used by `EditorPage` | No |
-| Event changes that are not stored yet | `useEventSaves`, used by `EditorPage` | No |
+| Map being edited (`draftMap`) | `useMapAutosave`, used by `useEditorSession` | No |
+| Event changes that are not stored yet | `useEventSaves`, used by `useEditorSession` | No |
 | Open dialogs | `useEditorDialogs`, used by `EditorPage` | No |
 | Preview status | `usePreviewLauncher`, used by `EditorPage` | No |
 
 On startup, `AppShell` loads the current user if a token is stored. If that fails with anything but a 401, it keeps the token and offers to try again or to sign in.
+
+`useEditorSession` loads the project data and opens another map when the active one is missing. It also is the only place that closes the project or logs out from the editor, because the map and then the events must be saved before. `EditorPage` connects it with the painter, the preview and the dialogs.
 
 `useActiveTileset` is the only place that selects a tileset automatically. It does so when the active one does not fit the open tab, and selects none if the project has no matching tileset.
 
@@ -229,7 +231,7 @@ Mutations in `editorApi` invalidate tags, which refetches the affected queries. 
 
 ## Map editing and autosave
 
-`useMapAutosave` loads the active map, holds it as `draftMap` and is the only place that saves it. `EditorPage` passes the draft to `useMapPainter`, which changes it.
+`useMapAutosave` loads the active map, holds it as `draftMap` and is the only place that saves it. `EditorPage` passes the draft to `useMapPainter`, which changes it or hands it to the placement hooks. They get the functions for changing and saving as parameters and never send a map or an event themselves.
 
 ```text
 getMap response ──▶ draftMap ◀── paint, erase, place object
@@ -264,7 +266,7 @@ While the selected map is loading or could not be loaded, `draftMap` is `null`. 
 Not everything goes through the draft:
 
 - **Events** are created, changed and deleted immediately through their own endpoints (`useEventSaves`). Property edits wait 500 ms. A pending edit is sent at once when the event is deselected or its map is left. Failed changes stay in their own `saveQueue`, and the top bar shows them together with the maps. A failed creation is repeated only with "Save again", because the server may have created the event although the response was lost.
-- **Object types** are created on the server when a tile without a matching type is placed as an object.
+- **Object types** are created on the server by `useObjectTypes` when a tile without a matching type is placed as an object.
 - **Spawn point and map name** are saved immediately, together with the rest of the draft. A new name is applied to the draft only after the save succeeded. Save responses never replace the draft.
 
 A pending save is sent early when the user leaves the map:

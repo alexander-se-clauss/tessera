@@ -1,0 +1,87 @@
+import { useCallback, useState, type Dispatch, type SetStateAction } from 'react'
+import { useAppDispatch, useAppSelector } from '../../../app/hooks'
+import {
+  selectActiveTilesetId,
+  selectSelectedTileIndex,
+  setSelectedCell,
+  setSelectedEventId,
+  setSelectedObjectId,
+  setSelectedTileIndex,
+} from '../model/editorSlice'
+import { convertTileToObject, makeMapObject, placeObject } from '../model/mapEdits'
+import type { GameMap, MapObject, ObjectType, SelectedCell } from '../model/types'
+import { findObjectAtCell, getLayerByType, getTileAt } from '../model/utils'
+
+type UseObjectPlacementParams = {
+  draftMap: GameMap | null
+  /** Must ignore changes after another map was opened, because creating an object type takes time. */
+  setDraftMap: Dispatch<SetStateAction<GameMap | null>>
+  objectTypes: ObjectType[]
+  ensureObjectType: (tilesetId: number | null, tileIndex: number | null) => Promise<ObjectType | null>
+}
+
+/** Places, selects and changes the objects of the draft. */
+export function useObjectPlacement({ draftMap, setDraftMap, objectTypes, ensureObjectType }: UseObjectPlacementParams) {
+  const dispatch = useAppDispatch()
+  const activeTilesetId = useAppSelector(selectActiveTilesetId)
+  const selectedTileIndex = useAppSelector(selectSelectedTileIndex)
+  const [selectedObjectTypeId, setSelectedObjectTypeId] = useState<string | null>(null)
+
+  const findObjectAt = ({ x, y }: SelectedCell) => findObjectAtCell(draftMap?.objects ?? [], objectTypes, x, y)
+
+  const place = (objectType: ObjectType, { x, y }: SelectedCell) => {
+    const object = makeMapObject(crypto.randomUUID(), objectType, x, y)
+    setDraftMap((current) => (current ? placeObject(current, object) : current))
+    dispatch(setSelectedObjectId(object.id))
+    dispatch(setSelectedCell(null))
+  }
+
+  /** Selects the object in the cell. Turns a tile of the object layer into an object first. */
+  const selectObject = (cell: SelectedCell) => {
+    dispatch(setSelectedCell(null))
+    const existingObject = findObjectAt(cell)
+    const tile = existingObject ? null : getTileAt(getLayerByType(draftMap, 'object'), cell.x, cell.y)
+    if (tile) {
+      void ensureObjectType(tile.tilesetId, tile.tileIndex).then((objectType) => {
+        if (!objectType) return
+        const object = makeMapObject(crypto.randomUUID(), objectType, cell.x, cell.y)
+        setDraftMap((current) => (current ? convertTileToObject(current, object) : current))
+        dispatch(setSelectedObjectId(object.id))
+      }).catch(() => {})
+    } else {
+      dispatch(setSelectedObjectId(existingObject?.id ?? null))
+    }
+    dispatch(setSelectedEventId(null))
+    dispatch(setSelectedTileIndex(null))
+    setSelectedObjectTypeId(null)
+  }
+
+  /** Places the chosen object type or tile. Selects the object in the cell if nothing is chosen. */
+  const brushObject = (cell: SelectedCell) => {
+    dispatch(setSelectedCell(null))
+    const chosenType = selectedObjectTypeId
+      ? objectTypes.find((objectType) => String(objectType.id) === String(selectedObjectTypeId))
+      : undefined
+    if (chosenType) {
+      place(chosenType, cell)
+    } else if (selectedTileIndex != null) {
+      void ensureObjectType(activeTilesetId, selectedTileIndex).then((objectType) => {
+        if (!objectType) return
+        place(objectType, cell)
+        setSelectedObjectTypeId(objectType.id)
+        dispatch(setSelectedTileIndex(null))
+      }).catch(() => {})
+    } else {
+      dispatch(setSelectedObjectId(findObjectAt(cell)?.id ?? null))
+    }
+  }
+
+  const updateObject = useCallback((objectId: string, updates: Partial<MapObject>) => {
+    setDraftMap((current) => (current ? {
+      ...current,
+      objects: (current.objects ?? []).map((object) => (object.id === objectId ? { ...object, ...updates } : object)),
+    } : current))
+  }, [setDraftMap])
+
+  return { selectedObjectTypeId, setSelectedObjectTypeId, selectObject, brushObject, updateObject }
+}
