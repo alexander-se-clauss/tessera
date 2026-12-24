@@ -22,6 +22,24 @@ it('shows composed group defaults on the map and tile overrides in the palette',
   expect(properties()).toEqual(['Water', 'No', 'Stone'])
 })
 
+it('pairs references with the position in tiles, not with tileRefSlots', async () => {
+  const { editor } = await renderEditor({
+    data(data) {
+      const group = makeTileGroup('stone', 'Stone', 'wall', 3, 1, ['2,0', '1,0', '0,0'], {
+        tileOverrides: { 7: { solid: false, tileType: 'water' } },
+      })
+      group.tileRefs = [{ tileId: 7, x: 0, y: 0 }, { tileId: 8, x: 1, y: 0 }]
+      group.tileRefSlots = ['0,0', '1,0']
+      data.tilesets[0] = makeComposedTileset(TERRAIN_ID, 'Terrain', ['0,0', '1,0', '2,0'], [group])
+    },
+  })
+  const properties = () => ['Type', 'Solid'].map(editor.property)
+  await editor.selectTile(2)
+  expect(properties()).toEqual(['Water', 'No'])
+  await editor.selectTile(0)
+  expect(properties()).toEqual(['Wall', 'Yes'])
+})
+
 it('still reads imported tile metadata', async () => {
   const { editor } = await renderEditor()
   await editor.selectTile(0)

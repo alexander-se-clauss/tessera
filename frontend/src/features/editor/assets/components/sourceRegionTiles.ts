@@ -1,17 +1,10 @@
 import type { ExtractedTile, SourceImage } from '../../model/types'
-import { isUploaded, NO_INDEX } from './uploadedTile'
+import { isUploaded, nextTileId, regionTile } from './uploadedTile'
 
 export type SourceRegion = { sourceX: number; sourceY: number; width: number; height: number }
 
 export function createSourceRegionTile(tiles: ExtractedTile[], { sourceX: x, sourceY: y, width, height }: SourceRegion, image: SourceImage): ExtractedTile {
-  return {
-    id: tiles.reduce((max, tile) => Math.max(max, tile.id), 0) + 1,
-    index: NO_INDEX,
-    hash: `source-${x}-${y}-${width}-${height}`,
-    imageUrl: image.imageUrl,
-    sourceOccurrences: [{ x, y }],
-    source: { imageId: image.id, url: image.imageUrl, x, y, width, height },
-  }
+  return regionTile(nextTileId(tiles), { x, y, width, height }, image)
 }
 
 /** Creates a tile for each region of the source image. A region keeps its tile until that is uploaded. */

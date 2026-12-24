@@ -1,7 +1,9 @@
 import { layoutSlots, placedRefs, placeInGrid, type PlacedItem } from '../../model/groupLayout'
+import { compareSlots, refSlotsOf, slotForTileIndex, slotKey, slotOfTile, slotPosition, tileOfSlot } from '../../model/tileSlots'
 import type { ExtractedTile, TileGroup, TileRef, Tileset } from '../../model/types'
 import type { AssetType } from '../../model/types'
 import type { GroupDraft, TileOverride } from './types'
+import { storedTile } from './uploadedTile'
 
 export function normalizeGroupList(groups: GroupDraft[]): GroupDraft[] {
   return groups
@@ -46,31 +48,23 @@ export function stripImportOffsets(overrides: Record<string, TileOverride>): Rec
 export function tilesFromTileset(tileset: Tileset): ExtractedTile[] {
   const hasComposedTiles = Object.keys(tileset.tileMap ?? {}).length > 0
   if (!hasComposedTiles && tileset.tiles.length > 0) {
-    return tileset.tiles.map((tile) => ({
+    return tileset.tiles.map((tile) => storedTile({
       id: tile.extractedTileId || tile.index + 1,
-      index: tile.index,
-      hash: `existing-${tile.index}`,
+      slot: slotOfTile(tile.index, tileset.columns),
+      tileset,
       imageUrl: tile.imageUrl,
-      sourceOccurrences: [{ x: (tile.index % Math.max(1, tileset.columns)) * tileset.tileWidth, y: Math.floor(tile.index / Math.max(1, tileset.columns)) * tileset.tileHeight }],
     }))
   }
 
   const hiddenFrameSlots = buildHiddenFrameSlots(tileset)
 
-  return Object.keys(tileset.tileMap ?? {}).sort(compareTileSlots).map((slot) => {
-    const [colRaw, rowRaw] = slot.split(',')
-    const col = Number(colRaw) || 0
-    const row = Number(rowRaw) || 0
-    const tileIndex = row * Math.max(1, tileset.columns) + col
-    const source = tileset.tileMap?.[slot]?.source
-    return {
-      id: tileIndex + 1,
-      index: tileIndex,
-      hash: hiddenFrameSlots.has(slot) ? `existing-frame-${tileIndex}` : `existing-${tileIndex}`,
-      imageUrl: tileset.imageUrl,
-      sourceOccurrences: [{ x: col * tileset.tileWidth, y: row * tileset.tileHeight }],      ...(source && { source }),
-    }
-  })
+  return Object.keys(tileset.tileMap ?? {}).sort(compareSlots).map((slot) => storedTile({
+    id: tileOfSlot(slot, tileset.columns) + 1,
+    slot,
+    tileset,
+    source: tileset.tileMap?.[slot]?.source,
+    isHiddenFrame: hiddenFrameSlots.has(slot),
+  }))
 }
 
 function buildHiddenFrameSlots(tileset: Tileset): Set<string> {
@@ -98,7 +92,7 @@ function resolveOverrides(group: TileGroup, draft: GroupDraft, idsBySlot: Map<st
   const unresolved = { ...group.metadata?.unresolvedTileOverrides as Record<string, TileOverride> }
   const resolved: Record<string, TileOverride> = {}
   const owners = new Map<number, string>()
-  const slots = group.tileRefSlots ?? group.tiles ?? []
+  const slots = refSlotsOf(group)
   const refs = group.tileRefs ?? []
   const visible = new Set(draft.tileRefs.map((ref) => ref.tileId))
   const mapping = new Map<number, number | undefined>()
@@ -253,21 +247,16 @@ function buildAnimationOverrides(tileset: Tileset, tileIdBySlot: Map<string, num
     const baseTileId = tileIdBySlot.get(slot)
     if (baseTileId == null) continue
     const slots = animationFrameSlots(slot, metadata, tileset)
-    const [baseColRaw, baseRowRaw] = slot.split(',')
-    const baseCol = Number(baseColRaw) || 0
-    const baseRow = Number(baseRowRaw) || 0
+    const columns = tileset.columns ?? 16
     const frameIds: number[] = [baseTileId]
-    const animationFrames = [{ tileId: baseTileId, tileIndex: baseRow * Math.max(1, tileset.columns ?? 16) + baseCol, x: 0, y: 0 }]
+    const animationFrames = [{ tileId: baseTileId, tileIndex: tileOfSlot(slot, columns), x: 0, y: 0 }]
     for (const frameSlot of slots.slice(1)) {
-      const [colRaw, rowRaw] = frameSlot.split(',')
-      const col = Number(colRaw) || 0
-      const row = Number(rowRaw) || 0
       const frameTileId = tileIdBySlot.get(frameSlot)
       if (frameTileId != null) {
         frameIds.push(frameTileId)
         animationFrames.push({
           tileId: frameTileId,
-          tileIndex: row * Math.max(1, tileset.columns ?? 16) + col,
+          tileIndex: tileOfSlot(frameSlot, columns),
           x: 0,
           y: 0,
         })
@@ -284,7 +273,7 @@ function buildAnimationOverrides(tileset: Tileset, tileIdBySlot: Map<string, num
 }
 
 function baseAnimationEntries(tileset: Tileset): Array<[string, NonNullable<Tileset['tileMap']>[string]]> {
-  const entries = Object.entries(tileset.tileMap ?? {}).sort(([left], [right]) => compareTileSlots(left, right))
+  const entries = Object.entries(tileset.tileMap ?? {}).sort(([left], [right]) => compareSlots(left, right))
   const coveredFrameSlots = new Set<string>()
   const bases: Array<[string, NonNullable<Tileset['tileMap']>[string]]> = []
   for (const [slot, metadata] of entries) {
@@ -298,33 +287,16 @@ function baseAnimationEntries(tileset: Tileset): Array<[string, NonNullable<Tile
 
 function animationFrameSlots(slot: string, metadata: NonNullable<Tileset['tileMap']>[string], tileset: Tileset): string[] {
   if (metadata.frameSlots?.length) {
-    return metadata.frameSlots.map((frameSlot) => `${frameSlot.col},${frameSlot.row}`)
+    return metadata.frameSlots.map((frameSlot) => slotKey(frameSlot.col, frameSlot.row))
   }
-  const [colRaw, rowRaw] = slot.split(',')
-  const col = Number(colRaw) || 0
-  const row = Number(rowRaw) || 0
+  const { col, row } = slotPosition(slot)
   const frameCount = Math.max(1, Number(metadata.frameCount ?? 1))
   const columns = Math.max(1, tileset.columns ?? 16)
   const slots: string[] = []
   for (let frame = 0; frame < frameCount && col + frame < columns; frame += 1) {
-    slots.push(`${col + frame},${row}`)
+    slots.push(slotKey(col + frame, row))
   }
   return slots
-}
-
-export function slotForTileIndex(tileIndex: number, tileset: Tileset) {
-  const columns = Math.max(1, tileset.columns || Math.floor((tileset.composedWidth ?? 256) / Math.max(1, tileset.tileWidth)))
-  return `${tileIndex % columns},${Math.floor(tileIndex / columns)}`
-}
-
-function compareTileSlots(a: string, b: string): number {
-  const [aColRaw, aRowRaw] = a.split(',')
-  const [bColRaw, bRowRaw] = b.split(',')
-  const aCol = Number(aColRaw) || 0
-  const aRow = Number(aRowRaw) || 0
-  const bCol = Number(bColRaw) || 0
-  const bRow = Number(bRowRaw) || 0
-  return aRow === bRow ? aCol - bCol : aRow - bRow
 }
 
 export function applyTilesToLayout<T extends { tileRefs: TileRef[]; metadata: Record<string, unknown> }>(target: T, tileIds: number[]) {
@@ -351,7 +323,7 @@ export function applyTilesToLayout<T extends { tileRefs: TileRef[]; metadata: Re
     const nextSlot = slot ?? findNextEmptySlot(occupied, width, height)
     if (!nextSlot) continue
     nextTileRefs.push({ tileId, x: nextSlot.x, y: nextSlot.y })
-    occupied.add(slotKey(nextSlot.x, nextSlot.y))
+    occupied.add(cellKey(nextSlot.x, nextSlot.y))
     existingIds.add(tileId)
   }
 
@@ -380,7 +352,7 @@ export function moveLayoutItem<T extends { tileRefs: TileRef[] }>(target: T, sou
   }
 }
 
-function slotKey(x: number, y: number) {
+function cellKey(x: number, y: number) {
   return `${x}:${y}`
 }
 
@@ -388,14 +360,14 @@ function buildOccupiedSet(tileRefs: TileRef[], width: number, height: number) {
   return new Set(
     placedRefs(tileRefs)
       .filter((ref) => ref.x >= 0 && ref.x < width && ref.y >= 0 && ref.y < height)
-      .map((ref) => slotKey(ref.x, ref.y)),
+      .map((ref) => cellKey(ref.x, ref.y)),
   )
 }
 
 function findNextEmptySlot(occupied: Set<string>, width: number, height: number) {
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      if (!occupied.has(slotKey(x, y))) return { x, y }
+      if (!occupied.has(cellKey(x, y))) return { x, y }
     }
   }
   return null

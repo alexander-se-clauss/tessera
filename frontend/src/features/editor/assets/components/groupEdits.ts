@@ -1,7 +1,8 @@
 import { placedRefs } from '../../model/groupLayout'
+import { slotForTileIndex } from '../../model/tileSlots'
 import type { ExtractedTile, TileRef, TileType, Tileset } from '../../model/types'
 import { cleanAnimationRefs, tileOverridesOf } from './tileOverrideEdits'
-import { applyTilesToLayout, moveLayoutItem, slotForTileIndex, stripImportOffsets } from './tilesetImportUtils'
+import { applyTilesToLayout, moveLayoutItem, stripImportOffsets } from './tilesetImportUtils'
 import type { GroupDraft, TileOverride } from './types'
 import { isUploaded } from './uploadedTile'
 
