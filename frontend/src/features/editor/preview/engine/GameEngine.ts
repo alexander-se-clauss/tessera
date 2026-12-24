@@ -85,7 +85,6 @@ export class GameEngine {
     onStep: () => this.rebuildObjectCollisionMap(),
     onEnd: (object, chain) => this.sendFromEmitter(object, 'on_state_change', chain),
   })
-  private readonly warnedSignalDoorIds = new Set<string>()
   private readonly respawnPoint: { x: number; y: number }
 
   constructor(
@@ -331,9 +330,6 @@ export class GameEngine {
       const objectType = this.objectTypeMap.get(String(object.objectTypeId))
       if (!objectType) continue
 
-      // New stateful objects always render (each state has a sprite); legacy open doors are skipped.
-      if (!objectType.config.isStateful && object.properties.interaction?.type === 'door' && object.properties.currentState === 'open') continue
-
       const slide = this.activeSlide?.object.id === object.id ? this.activeSlide : null
       const spawn = this.spawnAnimations.find((animation) => animation.object.id === object.id)
       const easedSlide = slide ? easeInOut(slide.progress) : 0
@@ -550,34 +546,7 @@ export class GameEngine {
       case 'trigger':
         this.fireTrigger(target.properties.interaction.triggerId)
         break
-      case 'door':
-        this.handleDoorInteraction(target)
-        break
     }
-  }
-
-  private handleDoorInteraction(target: MapObject): void {
-    if (target.properties.interaction?.type !== 'door') return
-    if (target.properties.currentState === 'open') return
-
-    const trigger = target.properties.trigger
-    if (trigger?.type === 'signal') {
-      // TODO: signal triggers should subscribe to runtime boolean signals.
-      if (!this.warnedSignalDoorIds.has(target.id)) {
-        this.warnedSignalDoorIds.add(target.id)
-        console.warn('Signal door triggers are not implemented yet.')
-      }
-      return
-    }
-
-    const requiredItem = trigger?.type === 'key' ? trigger.requiredItem : 'small_key'
-    const consume = trigger?.type === 'key' ? trigger.consume !== false : true
-    if (!tryUseInventoryItem(this.playerState, inventoryScopeId(this.map), requiredItem, 1, consume)) return
-
-    target.properties.currentState = 'open'
-    target.properties.persistence = 'one_shot'
-    this.rebuildObjectCollisionMap()
-    this.fireTrigger(readStringProperty(target.properties, 'firesTriggerId'))
   }
 
   private collectObject(target: MapObject): void {
@@ -619,7 +588,7 @@ export class GameEngine {
 
     for (const obj of this.map.objects ?? []) {
       if (obj.properties.listener?.triggerId === triggerId) {
-        this.executeListenerAction(obj, obj.properties.listener.action, chain)
+        this.executeListenerAction(obj, chain)
         continue
       }
       if (readStringProperty(obj.properties, 'respondsToTriggerId') === triggerId) {
@@ -645,7 +614,7 @@ export class GameEngine {
     this.rebuildObjectCollisionMap()
   }
 
-  private executeListenerAction(obj: MapObject, action: string | undefined, chain: TriggerChain): void {
+  private executeListenerAction(obj: MapObject, chain: TriggerChain): void {
     // Stateful model: go to the target state, or follow the transitions of the tile
     const targetStateId = obj.properties.listener?.targetStateId
     if (targetStateId) {
@@ -655,15 +624,6 @@ export class GameEngine {
         return
       }
     } else if (this.runTransition(obj, 'on_trigger', chain) !== 'none') {
-      return
-    }
-
-    // Legacy door model
-    if (obj.properties.interaction?.type === 'door') {
-      if (action === 'open') obj.properties.currentState = 'open'
-      else if (action === 'close') obj.properties.currentState = 'closed'
-      else if (action === 'toggle') obj.properties.currentState = obj.properties.currentState === 'open' ? 'closed' : 'open'
-      this.rebuildObjectCollisionMap()
       return
     }
 
@@ -685,12 +645,6 @@ export class GameEngine {
   private objectBaseTileIndex(object: MapObject, objectType: ObjectType): number {
     const stateDef = currentStateDef(object, objectType)
     if (stateDef) return stateDef.sprite.tileIndex
-
-    // Legacy door model
-    if (object.properties.interaction?.type === 'door') {
-      const sprite = object.properties.states?.closed?.sprite
-      if (sprite && Number.isFinite(sprite.tileIndex)) return sprite.tileIndex
-    }
 
     const state = objectType.config.states?.find((candidate) => candidate.name === object.properties.currentState)
     return state?.tileIndex ?? objectType.config.visual.tileIndex

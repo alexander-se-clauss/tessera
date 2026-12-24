@@ -64,11 +64,6 @@ const categoryColor = (category: string) => {
 }
 
 function objectTileIndex(object: MapObject, objectType: ObjectType): number {
-  if (object.properties.interaction?.type === 'door') {
-    const stateName = object.properties.currentState === 'open' ? 'open' : 'closed'
-    const sprite = object.properties.states?.[stateName]?.sprite
-    if (sprite && Number.isFinite(sprite.tileIndex)) return sprite.tileIndex
-  }
   const state = objectType.config.states?.find((candidate) => candidate.name === object.properties.currentState)
   return state?.tileIndex ?? objectType.config.visual.tileIndex
 }

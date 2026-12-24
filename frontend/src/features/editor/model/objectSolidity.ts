@@ -22,11 +22,6 @@ export function objectIsSolid(obj: MapObject, objectType: ObjectType): boolean {
   const state = currentStateDef(obj, objectType)
   if (state) return !state.absent && state.collision === 'solid'
 
-  // Legacy door model
-  if (obj.properties.interaction?.type === 'door') {
-    return obj.properties.currentState !== 'open'
-  }
-
   return obj.properties.solidOverride ?? objectType.config.defaultSolid
 }
 

@@ -17,9 +17,7 @@ import type {
   Tileset,
 } from '../../model/types'
 import { ObjectTypeThumbnail } from '../../components/ObjectTypeThumbnail'
-import { defaultDoorProperties } from './doorProperties'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemHasId } from './gameplayItems'
-import { LegacyDoorControls } from './LegacyDoorControls'
 import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
 import { ObjectStateSummary } from './ObjectStateSummary'
 import { ObjectTriggerControls } from './ObjectTriggerControls'
@@ -34,7 +32,7 @@ type ObjectInstanceEditorProps = {
   onUpdate: (objectId: string, updates: Partial<MapObject>) => void
 }
 
-type InteractionKind = 'none' | 'collect' | 'talk' | 'toggle_state' | 'trigger' | 'door'
+type InteractionKind = 'none' | 'collect' | 'talk' | 'toggle_state' | 'trigger'
 type MovementKind = 'fixed' | MovementPattern
 
 export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects = [], mapEvents = [], hideHeader = false, onUpdate }: ObjectInstanceEditorProps) {
@@ -236,7 +234,6 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
             <MenuItem value="talk">Talk</MenuItem>
             <MenuItem value="toggle_state">Toggle state</MenuItem>
             <MenuItem value="trigger">Trigger</MenuItem>
-            {interactionKind === 'door' ? <MenuItem value="door">Door (legacy)</MenuItem> : null}
           </Select>
         </FormControl>
         {draft.interaction?.type === 'toggle_state' && states.length > 0 ? (
@@ -280,9 +277,6 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         {draft.interaction?.type === 'trigger' ? (
           <TextField size="small" label="Fire trigger ID" sx={ctrlSx} value={draft.interaction.triggerId ?? ''} onChange={(event) => updateInteraction({ triggerId: event.target.value })} />
         ) : null}
-        {draft.interaction?.type === 'door' ? (
-          <LegacyDoorControls draft={draft} objectType={objectType} tilesets={tilesets} onChange={updateProperties} />
-        ) : null}
       </Box>
     </Box>
   )
@@ -322,7 +316,6 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
     updateProperties({
       ...draft,
       interaction: kind === 'none' ? null : defaultInteraction(kind),
-      ...(kind === 'door' ? defaultDoorProperties(draft, objectType!) : {}),
     })
   }
 
@@ -430,6 +423,5 @@ function defaultInteraction(kind: Exclude<InteractionKind, 'none'>): ObjectInter
   if (kind === 'collect') return { type: 'collect', lootType: 'rupee', lootAmount: 1 }
   if (kind === 'toggle_state') return { type: 'toggle_state' }
   if (kind === 'trigger') return { type: 'trigger', triggerId: '' }
-  if (kind === 'talk') return { type: 'talk' }
-  return { type: 'door' }
+  return { type: 'talk' }
 }

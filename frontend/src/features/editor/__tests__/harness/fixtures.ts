@@ -111,6 +111,25 @@ export function tileImageUrl(tilesetId: number, tileIndex: number) {
   return `/assets/${tilesetId}-${tileIndex}.png`
 }
 
+/** An object type with the states "closed" and "open", like the ones that migration V24 creates from old key doors. */
+export function makeKeyDoorType(id: string, item = 'small_key', consume = true): ObjectType {
+  const type = makeObjectType(id, id, 0)
+  return {
+    ...type,
+    config: {
+      ...type.config,
+      isStateful: true,
+      stateDefs: [
+        { id: 'closed', name: 'Closed', collision: 'solid', sprite: { tileIndex: 0, x: 0, y: 0 } },
+        { id: 'open', name: 'Open', collision: 'passable', sprite: { tileIndex: 0, x: 0, y: 0 }, absent: true },
+      ],
+      stateTransitions: [
+        { id: 'use-item', fromStateId: 'closed', toStateId: 'open', condition: 'on_interact', requirement: { item, consume } },
+      ],
+    },
+  }
+}
+
 export function makeObjectType(id: string, name: string, tileIndex: number, spanX = 1): ObjectType {
   return {
     id,

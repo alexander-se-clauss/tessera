@@ -12,7 +12,6 @@ type Case = {
   properties?: Partial<MapObject['properties']>
 }
 
-const door = { type: 'door' } as const
 const stateful: Case['group'] = { solid: false, metadata: { tileOverrides: { 77: {
   isStateful: true,
   stateDefs: [
@@ -43,8 +42,6 @@ it.each<[string, Case, boolean]>([
   ['a solid object type', { group: { solid: false }, config: { defaultSolid: true } }, true],
   ['an object set to passable', { group: { solid: true }, properties: { solidOverride: false } }, false],
   ['an object set to solid', { group: { solid: false }, properties: { solidOverride: true } }, true],
-  ['a closed door', { group: { solid: false }, properties: { interaction: door } }, true],
-  ['an open door', { properties: { interaction: door, currentState: 'open' } }, false],
   ['a solid state of an object set to passable', { group: stateful, properties: { currentState: 'closed', solidOverride: false } }, true],
   ['a passable state', { group: { ...stateful, solid: true }, properties: { currentState: 'open' } }, false],
   ['the first state by default', { group: stateful }, true],

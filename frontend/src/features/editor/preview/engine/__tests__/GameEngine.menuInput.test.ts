@@ -1,12 +1,11 @@
 import { expect, it, vi } from 'vitest'
-import { makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
+import { makeMap, makeKeyDoorType, makeObject } from '../../../__tests__/harness/fixtures'
 import { createEngine } from './harness/createEngine'
 
 /** The player looks at a door and has one key. */
 function setup() {
   const door = makeObject('a', 'door', 1, 0)
-  door.properties.interaction = { type: 'door' }
-  const game = createEngine({ map: makeMap(1, 'Test', { objects: [door] }), objectTypes: [makeObjectType('door', 'door', 0)] })
+  const game = createEngine({ map: makeMap(1, 'Test', { objects: [door] }), objectTypes: [makeKeyDoorType('door')] })
   game.player.direction = 'right'
   game.state.addSmallKey(-1)
   return {

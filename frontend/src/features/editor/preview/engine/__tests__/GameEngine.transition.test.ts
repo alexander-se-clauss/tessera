@@ -60,10 +60,9 @@ describe('object sprites', () => {
     const object = makeObject('a', 'switch', 9, 0)
     object.properties = { ...object.properties, ...properties }
     const maps = [groupMap(1, 0, 0, { ...VIEWPORT, objects: [object] }), groupMap(2, 1, 0, VIEWPORT)]
-    const isDoor = properties.interaction?.type === 'door'
     const { drawn, press, advance, settle, find } = createEngine({
       map: maps[0], maps, spawn: { x: 9, y: 0 },
-      objectTypes: [isDoor || tileMap ? base : switchType],
+      objectTypes: [tileMap ? base : switchType],
       tilesets: [makeTileset(PROPS_ID, 'Props', 4, { tileMap: tileMap as never })],
       images: { '20:0': 'tile 0', '20:1': 'tile 1', '20:2': 'tile 2', '20:3': 'tile 3' },
     })
@@ -84,19 +83,6 @@ describe('object sprites', () => {
     ['a state that changed in the game', {}, (object: MapObject) => { object.properties.currentState = 'b' }, ['tile 2']],
   ])('shows %s', async (_name, properties, change, expected) => {
     expect(await cross(properties, change)).toEqual({ before: expected, start: expected, later: expected })
-  })
-
-  it.each([
-    ['closed', ['tile 3']],
-    ['open', []],
-  ])('shows a legacy door that is %s like before the slide', async (currentState, expected) => {
-    const door = {
-      interaction: { type: 'door' as const },
-      currentState,
-      states: { closed: { sprite: { tileIndex: 3 }, collision: 'solid' as const }, open: { sprite: { tileIndex: 2 }, collision: 'passable' as const } },
-    }
-    // A closed door is solid. The player stands in it from the start, so the slide begins anyway.
-    expect(await cross(door)).toEqual({ before: expected, start: expected, later: expected })
   })
 
   it('continues animations', async () => {

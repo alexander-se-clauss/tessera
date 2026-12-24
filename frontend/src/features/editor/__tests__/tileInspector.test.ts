@@ -172,7 +172,7 @@ describe('collision', () => {
     await dialog.choose('Collision', 'Non-solid')
     await dialog.choose('Kind', 'Door')
     expect(savedSettings('objects', 4)).toEqual({ objectKind: 'door', objectCategory: 'interactive', solid: true, hitbox: NO_HITBOX })
-    expect(dialog.hasText('Door instances start closed, solid, and use a key trigger by default. Set open sprite and required item after placing.')).toBe(true)
+    expect(dialog.hasText('Define the states of the door, such as "Closed" and "Open", in the States tab.')).toBe(true)
     await dialog.choose('Kind', 'Object')
     expect(savedSettings('objects', 4)).toEqual({ objectKind: 'object', objectCategory: 'interactive', solid: true, hitbox: NO_HITBOX })
   })

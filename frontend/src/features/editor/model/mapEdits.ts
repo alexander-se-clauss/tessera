@@ -90,33 +90,12 @@ export function makeMapObject(id: string, objectType: ObjectType, x: number, y: 
 }
 
 function makeObjectProperties(objectType: ObjectType): ObjectInstanceProperties {
-  const base: ObjectInstanceProperties = {
+  return {
     objectTypeId: objectType.id,
     currentState: objectType.config.defaultState ?? null,
     movement: null,
     interaction: null,
     solidOverride: null,
-  }
-
-  if (objectType.config.objectKind !== 'door') return base
-
-  return {
-    ...base,
-    currentState: 'closed',
-    initialState: 'closed',
-    interaction: { type: 'door' },
-    states: {
-      closed: {
-        sprite: { tilesetId: objectType.tilesetId, tileIndex: objectType.config.visual.tileIndex },
-        collision: 'solid',
-      },
-      open: {
-        sprite: { tilesetId: objectType.tilesetId, tileIndex: objectType.config.visual.tileIndex },
-        collision: 'passable',
-      },
-    },
-    trigger: { type: 'key', requiredItem: 'small_key', consume: true },
-    persistence: 'one_shot',
   }
 }
 
