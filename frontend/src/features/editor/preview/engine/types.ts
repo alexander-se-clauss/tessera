@@ -36,6 +36,8 @@ export type GameEngineAssets = {
 
 export type GameEngineApi = {
   authToken: string | null
+  /** Called after the player has arrived on another map. */
+  onMapChange?: (map: LoadedMap) => void
 }
 
 export type NeighborCacheKey = `${number}:${number}:${number}`

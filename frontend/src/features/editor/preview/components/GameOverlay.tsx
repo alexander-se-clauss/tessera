@@ -50,6 +50,7 @@ export function GameOverlay(props: GameOverlayProps) {
   const [scale, setScale] = useState(computeScale)
   const [failure, setFailure] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [mapName, setMapName] = useState(map.name)
 
   const retry = () => {
     setFailure(null)
@@ -125,7 +126,7 @@ export function GameOverlay(props: GameOverlayProps) {
         engineMap,
         events,
         { tilesets, objectTypes: resolveObjectTypeSolidity(objectTypes, tilesets), tileImages, tileHitboxes: tileHitboxMap },
-        { authToken },
+        { authToken, onMapChange: (nextMap) => setMapName(nextMap.name) },
         sprite,
         processedSprite,
         spawnPoint,
@@ -204,7 +205,7 @@ export function GameOverlay(props: GameOverlayProps) {
           color: '#6a737d',
         }}
       >
-        <span>{map.name}</span>
+        <span>{mapName}</span>
         <button
           onClick={onClose}
           style={{
