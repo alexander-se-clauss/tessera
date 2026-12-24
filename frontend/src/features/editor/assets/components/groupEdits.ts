@@ -129,6 +129,13 @@ export function renameGroup(groups: GroupDraft[], groupId: string, name: string)
   return groups.map((group) => (group.id === groupId ? { ...group, name } : group))
 }
 
+/** Whether the tiles of a group are solid if they have no setting of their own. */
+export function updateGroupSolid(groups: GroupDraft[], groupId: string, solid: boolean): GroupDraft[] {
+  return groups.map((group) => (
+    group.id === groupId ? { ...group, metadata: { ...group.metadata, solid, defaultCollision: solid ? 'solid' : 'none' } } : group
+  ))
+}
+
 /** All groups of an object tileset have the type "Object". */
 export function withObjectType(group: GroupDraft): GroupDraft {
   const solid = group.metadata.solid ?? true

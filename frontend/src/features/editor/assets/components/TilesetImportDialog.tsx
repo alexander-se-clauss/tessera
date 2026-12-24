@@ -1,6 +1,7 @@
 import { Alert, Box, Button, ButtonBase, MenuItem, Select, Typography } from '@mui/material'
 import { AppDialog } from '../../components/AppDialog'
 import { EditorToolbarSegment } from '../../components/EditorToolbar'
+import { GroupForm } from './tileset-editor/GroupForm'
 import { TargetSelector } from './TargetSelector'
 import { TilesetOrganizeCollisionStep } from './TilesetOrganizeCollisionStep'
 import type { TilesetImportDialogProps } from './types'
@@ -8,6 +9,7 @@ import { useTilesetImport } from './useTilesetImport'
 
 export function TilesetImportDialog(props: TilesetImportDialogProps) {
   const {
+    workspace,
     error,
     saveError,
     retrySave,
@@ -31,10 +33,7 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
     handleSetActiveGroupId,
     enqueue,
     handleCreateLocalGroup,
-    handleDeleteGroup,
     handleAssignSelectedToGroup,
-    handleUpdateGroupDimension,
-    handleUpdateGroupTileType,
     handleUpdateTileOverride,
     handleAppendAnimationFrame,
     handleMoveLayoutItem,
@@ -121,10 +120,8 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
             draggedLayoutItem={draggedLayoutItem}
             onSetSelectedLayoutTileId={setSelectedLayoutTileId}
             onSetDraggedLayoutItem={setDraggedLayoutItem}
-            onDeleteGroup={handleDeleteGroup}
+            groupForm={<GroupForm workspace={workspace} />}
             onAssignSelectedToGroup={handleAssignSelectedToGroup}
-            onUpdateGroupDimension={handleUpdateGroupDimension}
-            onUpdateGroupTileType={handleUpdateGroupTileType}
             onUpdateTileOverride={handleUpdateTileOverride}
             onAppendAnimationFrame={handleAppendAnimationFrame}
             onMoveLayoutItem={handleMoveLayoutItem}

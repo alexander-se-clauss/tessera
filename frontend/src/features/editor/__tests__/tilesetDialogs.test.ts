@@ -147,7 +147,7 @@ describe('changes of a tileset that could not be saved', () => {
     api.when(PUT_GROUPS, { status: 500 })
     await dialog.type('Name', 'Grass')
     api.when(PUT_GROUPS, {})
-    await dialog.type('Rows', '2')
+    await dialog.type('H', '2')
     expect(dialog.error()).toBeNull()
     expect(savedGroups()[0]).toBe('Grass floor 2x2: 0,0>0,0 1,0>1,0')
   })
@@ -168,14 +168,14 @@ describe('slow saves', () => {
   it('saves only the latest state after a slow save', async () => {
     const { api, changes, dialog, editor, savedGroups } = await openEdit()
     api.when(PUT_GROUPS, { delay: 2000 })
-    await dialog.type('Cols', '3')
-    await dialog.type('Cols', '4')
-    await dialog.type('Cols', '5')
+    await dialog.type('W', '3')
+    await dialog.type('W', '4')
+    await dialog.type('W', '5')
     expect(changes()).toEqual([PUT_GROUPS])
     await editor.wait(2000)
     expect(changes()).toEqual([PUT_GROUPS, PUT_GROUPS])
     expect(savedGroups()[0]).toContain('Ground floor 5x')
-    expect(dialog.value('Cols')).toBe('5')
+    expect(dialog.value('W')).toBe('5')
     await editor.wait(2000)
     expect(changes()).toHaveLength(2)
   })
@@ -183,7 +183,7 @@ describe('slow saves', () => {
   it('finishes a waiting save after closing the dialog', async () => {
     const { api, changes, dialog, editor, savedGroups } = await openEdit()
     api.when(PUT_GROUPS, { delay: 2000 })
-    await dialog.type('Cols', '3')
+    await dialog.type('W', '3')
     await dialog.type('Name', 'Grass')
     await dialog.close()
     await editor.wait(5000)
@@ -205,7 +205,7 @@ describe('slow saves', () => {
     const { api, changes, dialog, editor } = await openEdit()
     api.when(PUT_GROUPS, { delay: 5000 })
     api.when(UPDATE, { delay: 2000 })
-    await dialog.type('Cols', '3')
+    await dialog.type('W', '3')
     await dialog.choose('Type', 'Object')
     await dialog.type('Tileset name', 'Meadow')
     await dialog.leave('Tileset name')
@@ -217,7 +217,7 @@ describe('slow saves', () => {
 
   it('keeps the positions of the tiles after reopening', async () => {
     const { dialog } = await openEdit()
-    await dialog.type('Cols', '3')
+    await dialog.type('W', '3')
     await dialog.dragTile([1, 0], [2, 0])
     await dialog.close()
     await dialog.openEdit('Outdoor')
@@ -226,17 +226,34 @@ describe('slow saves', () => {
 })
 
 describe('editing a tileset', () => {
+  it('changes whether the tiles of a group are solid by default', async () => {
+    const { dialog, savedGroup } = await openEdit()
+    await dialog.toggleOption('Tiles are solid by default')
+    expect(savedGroup('ground')).toMatchObject({ type: 'floor', solid: true, metadata: { solid: true, defaultCollision: 'solid' } })
+    await dialog.close()
+    await dialog.openEdit('Outdoor')
+    expect(dialog.isChecked('Tiles are solid by default')).toBe(true)
+  })
+
+  it('does not save an empty group name', async () => {
+    const { changes, dialog } = await openEdit()
+    await dialog.type('Name', ' ')
+    expect(changes()).toEqual([])
+    await dialog.leave('Name')
+    expect(dialog.value('Name')).toBe('Ground')
+  })
+
   it('shows the groups and the layout of the selected group', async () => {
     const { dialog } = await openEdit()
     expect(dialog.value('Tileset name')).toBe('Outdoor')
     expect(dialog.value('Type')).toBe('Background')
     expect(['2x1 · 2 tiles', '1x1 · 1 tiles'].map(dialog.hasText)).toEqual([true, true])
-    expect(['Name', 'Cols', 'Rows'].map((label) => dialog.value(label))).toEqual(['Ground', '2', '1'])
+    expect(['Name', 'W', 'H'].map((label) => dialog.value(label))).toEqual(['Ground', '2', '1'])
     expect(dialog.value('Type', 1)).toBe('Floor')
     expect(dialog.layout()).toEqual(['0,0 | 1,0'])
 
     await dialog.selectGroup('Walls')
-    expect(['Name', 'Cols', 'Rows'].map((label) => dialog.value(label))).toEqual(['Walls', '1', '1'])
+    expect(['Name', 'W', 'H'].map((label) => dialog.value(label))).toEqual(['Walls', '1', '1'])
     expect(dialog.value('Type', 1)).toBe('Wall')
     expect(dialog.layout()).toEqual(['2,0'])
   })
@@ -277,7 +294,7 @@ describe('editing a tileset', () => {
     expect(changes()).toEqual([UPDATE])
     expect(dialog.value('Type')).toBe('Object')
 
-    await dialog.type('Rows', '2')
+    await dialog.type('H', '2')
     expect(savedGroups()).toEqual(['Ground object 2x2: 0,0>0,0 1,0>1,0', 'Walls object 1x1: 2,0>0,0', 'Objects object 1x1: 3,0>0,0'])
   })
 
@@ -312,16 +329,16 @@ describe('editing a tileset', () => {
 
   it('enlarges a group', async () => {
     const { dialog } = await openEdit()
-    await dialog.type('Cols', '3')
-    await dialog.type('Rows', '2')
+    await dialog.type('W', '3')
+    await dialog.type('H', '2')
     expect(dialog.layout()).toEqual(['0,0 | 1,0 | -', '- | - | -'])
   })
 
   it('moves tiles into free cells when a group gets smaller', async () => {
     const { dialog, savedGroups } = await openEdit()
-    await dialog.type('Cols', '1')
+    await dialog.type('W', '1')
     expect(savedGroups()[0]).toBe('Ground floor 1x2: 0,0>0,0 1,0>0,1')
-    expect(['Cols', 'Rows'].map((label) => dialog.value(label))).toEqual(['1', '2'])
+    expect(['W', 'H'].map((label) => dialog.value(label))).toEqual(['1', '2'])
     expect(dialog.layout()).toEqual(['0,0', '1,0'])
   })
 
@@ -338,14 +355,14 @@ describe('editing a tileset', () => {
     expect(dialog.value('Name')).toBe('Group 4')
 
     const id = api.requests<Array<{ id: string }>>(PUT_GROUPS)[0][3].id
-    await dialog.type('Rows', '2')
+    await dialog.type('H', '2')
     expect(savedGroup(id)).toMatchObject({ name: 'Group 4', metadata: { height: 2 }, tileRefs: [] })
   })
 
   it('deletes a group and selects the first one', async () => {
     const { dialog, savedGroups } = await openEdit()
     await dialog.selectGroup('Walls')
-    await dialog.clickText('Delete group')
+    await dialog.click('Delete group')
     expect(savedGroups()).toEqual(['Ground floor 2x1: 0,0>0,0 1,0>1,0', 'Objects object 1x1: 3,0>0,0'])
     expect(dialog.hasText('Walls')).toBe(false)
     expect(dialog.value('Name')).toBe('Ground')
@@ -358,7 +375,7 @@ describe('editing a tileset', () => {
     expect(savedGroup('objects')).toMatchObject({ name: 'Trees', type: 'object' })
     await dialog.choose('Type', 'Floor', 1)
     expect(savedGroup('objects')).toMatchObject({ name: 'Trees', type: 'floor' })
-    await dialog.clickText('Delete group')
+    await dialog.click('Delete group')
     expect(savedGroups()).toEqual(['Ground floor 2x1: 0,0>0,0 1,0>1,0', 'Walls wall 1x1: 2,0>0,0'])
   })
 
@@ -366,16 +383,16 @@ describe('editing a tileset', () => {
     const { api, dialog } = await openEdit()
     const saved = () => api.requests<Array<{ id: string; name: string }>>(PUT_GROUPS).at(-1)!.map(({ id, name }) => `${id} ${name}`)
     await dialog.choose('Type', 'Object')
-    await dialog.type('Rows', '2')
+    await dialog.type('H', '2')
     await dialog.choose('Type', 'Background')
-    await dialog.type('Rows', '3')
+    await dialog.type('H', '3')
     expect(saved()).toEqual(['ground Ground', 'walls Walls', 'objects Objects'])
     expect(dialog.value('Type', 1)).toBe('Object')
   })
 
   it('deletes the last group', async () => {
     const { dialog, savedGroups } = await openEdit({ outdoorGroups: [makeTileGroup('ground', 'Ground', 'floor', 1, 1, ['0,0'])] })
-    await dialog.clickText('Delete group')
+    await dialog.click('Delete group')
     expect(savedGroups()).toEqual([])
     expect(dialog.hasText('Add a group first.')).toBe(true)
   })

@@ -78,10 +78,8 @@ export type TilesetOrganizeCollisionStepProps = {
   draggedLayoutItem: { tileId: number | null; x: number; y: number } | null
   onSetSelectedLayoutTileId: (tileId: number | null) => void
   onSetDraggedLayoutItem: (item: { tileId: number | null; x: number; y: number } | null) => void
-  onDeleteGroup: (groupId: string) => void
+  groupForm: ReactNode
   onAssignSelectedToGroup: () => void
-  onUpdateGroupDimension: (groupId: string, key: 'width' | 'height', value: number) => void
-  onUpdateGroupTileType: (groupId: string, tileType: TileType) => void
   onUpdateTileOverride: (tileId: number, groupId: string, updates: Partial<TileOverride>) => void
   onAppendAnimationFrame: (baseTileId: number, groupId: string, frame: AnimationFrameRef) => void
   onMoveLayoutItem: (source: { tileId: number | null; x: number; y: number }, target: { tileId: number | null; x: number; y: number }) => void

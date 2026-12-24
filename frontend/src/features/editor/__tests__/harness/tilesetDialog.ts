@@ -114,6 +114,8 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     await editor.wait(SETTLE_TIME)
   }
 
+  const checkbox = (label: string) => required(all('label').find((element) => element.textContent === label)?.querySelector('input'), `option "${label}"`)
+
   const combobox = (root: Element) => required(root.querySelector<HTMLElement>('[role="combobox"]'), 'select')
   const options = () => all('[role="option"]', required([...document.querySelectorAll('[role="listbox"]')].at(-1), 'open list'))
 
@@ -335,7 +337,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
 
     // States
     async toggleStateful() {
-      await mouse(required(dialog().querySelector('input[type="checkbox"]'), 'checkbox'), 'click')
+      await mouse(checkbox('Stateful object'), 'click')
       await editor.wait(SETTLE_TIME)
     },
     /** Name, sprite, offset and collision of each state, e.g. "Closed 3,0 +0+0 Solid" or "Open absent". */
@@ -351,10 +353,10 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     },
     /** Changes an option with a checkbox. */
     async toggleOption(label: string) {
-      const option = all('label').find((element) => element.textContent === label)
-      await mouse(required(option?.querySelector('input'), `option "${label}"`), 'click')
+      await mouse(checkbox(label), 'click')
       await editor.wait(SETTLE_TIME)
     },
+    isChecked: (label: string) => checkbox(label).checked,
     addState: () => click(addButton('States')),
     typeInState: (state: number, field: 'name' | 'x' | 'y', value: string) => type(stateField(state - 1, field), value),
     chooseStateCollision: (state: number, option: string) => choose(stateRows()[state - 1], option),

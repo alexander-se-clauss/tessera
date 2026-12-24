@@ -1,5 +1,4 @@
 import AddIcon from '@mui/icons-material/Add'
-import DeleteIcon from '@mui/icons-material/Delete'
 import { Box, Button, FormControl, IconButton, InputLabel, MenuItem, Select, Stack, TextField, Tooltip, Typography } from '@mui/material'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useAuthErrorMessage } from '../../../auth/hooks/useAuthErrorMessage'
@@ -9,9 +8,10 @@ import {
   useUpdateTilesetMutation,
 } from '../../api/editorApi'
 import { requestErrorMessage } from '../../model/requestErrorMessage'
-import type { TileType, Tileset } from '../../model/types'
+import type { Tileset } from '../../model/types'
 import { createGroupDraft, tilesetKind } from './groupEdits'
-import type { GroupDraft, TileOverride } from './types'
+import type { TileOverride } from './types'
+import { GroupForm } from './tileset-editor/GroupForm'
 import { TileLayoutPreview } from './tileset-editor/TileLayoutPreview'
 import { useTilesetWorkspace } from './useTilesetWorkspace'
 
@@ -204,113 +204,16 @@ export function EditTilesetDialog({ open, projectId, tileset, onClose }: Props) 
 
         <Box sx={{ borderLeft: '1px solid rgba(255,255,255,0.07)', p: 2, overflowY: 'auto', minHeight: 0 }}>
           {activeGroup ? (
-            <GroupDetails
-              group={activeGroup}
-              tilesetType={tilesetType}
-              onDelete={() => workspace.deleteGroup(activeGroup.id)}
-              onRename={(name) => workspace.renameGroup(activeGroup.id, name)}
-              onUpdateDimension={(key, value) => workspace.updateGroupDimension(activeGroup.id, key, value)}
-              onUpdateTileType={(tileType) => workspace.updateGroupTileType(activeGroup.id, tileType)}
-            />
-          ) : !activeTileset ? (
-            <DisabledGroupDetails />
+            <Stack spacing={2}>
+              <Typography sx={sectionHeadingSx}>Group</Typography>
+              <GroupForm workspace={workspace} />
+            </Stack>
           ) : (
             <Typography sx={{ fontSize: 13, color: '#667383' }}>{groups.length ? 'Select a group.' : 'Add a group first.'}</Typography>
           )}
         </Box>
       </Box>
     </AppDialog>
-  )
-}
-
-function DisabledGroupDetails() {
-  return (
-    <Stack spacing={2}>
-      <Typography sx={sectionHeadingSx}>Group details</Typography>
-      <TextField variant="standard" label="Name" value="" disabled />
-      <Box sx={{ display: 'grid', gridTemplateColumns: '64px 64px minmax(0, 1fr)', gap: 1 }}>
-        <TextField variant="standard" label="Cols" value="" disabled />
-        <TextField variant="standard" label="Rows" value="" disabled />
-        <TextField variant="standard" label="Type" value="" disabled />
-      </Box>
-      <Box sx={{ pt: 1, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-        <Button disabled startIcon={<DeleteIcon />} sx={{ color: '#E24B4A', textTransform: 'none', fontSize: 12 }}>
-          Delete group
-        </Button>
-      </Box>
-    </Stack>
-  )
-}
-
-function GroupDetails({
-  group,
-  tilesetType,
-  onDelete,
-  onRename,
-  onUpdateDimension,
-  onUpdateTileType,
-}: {
-  group: GroupDraft
-  tilesetType: 'background' | 'object'
-  onDelete: () => void
-  onRename: (name: string) => void
-  onUpdateDimension: (key: 'width' | 'height', value: number) => void
-  onUpdateTileType: (tileType: TileType) => void
-}) {
-  const width = Number(group.metadata.width ?? 1)
-  const height = Number(group.metadata.height ?? 1)
-  const type = String(group.metadata.tileType ?? 'floor')
-
-  return (
-    <Stack spacing={2}>
-      <Typography sx={sectionHeadingSx}>Group details</Typography>
-      <TextField
-        variant="standard"
-        label="Name"
-        value={group.name}
-        onChange={(event) => onRename(event.target.value)}
-      />
-      <Box sx={{ display: 'grid', gridTemplateColumns: tilesetType === 'object' ? '1fr 1fr' : '64px 64px minmax(0, 1fr)', gap: 1 }}>
-        <TextField
-          variant="standard"
-          label="Cols"
-          type="number"
-          value={width}
-          onChange={(event) => onUpdateDimension('width', Number(event.target.value) || 1)}
-        />
-        <TextField
-          variant="standard"
-          label="Rows"
-          type="number"
-          value={height}
-          onChange={(event) => onUpdateDimension('height', Number(event.target.value) || 1)}
-        />
-        {tilesetType !== 'object' ? (
-          <FormControl variant="standard" size="small">
-            <InputLabel>Type</InputLabel>
-            <Select
-              value={type}
-              onChange={(event) => onUpdateTileType(event.target.value as TileType)}
-            >
-              <MenuItem value="floor">Floor</MenuItem>
-              <MenuItem value="wall">Wall</MenuItem>
-              <MenuItem value="water">Water</MenuItem>
-              {/* Left over from a time when the tileset had the type "Object". */}
-              {type === 'object' && <MenuItem value="object">Object</MenuItem>}
-            </Select>
-          </FormControl>
-        ) : null}
-      </Box>
-      <Box sx={{ pt: 1, borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-        <Button
-          startIcon={<DeleteIcon />}
-          onClick={onDelete}
-          sx={{ color: '#E24B4A', textTransform: 'none', fontSize: 12 }}
-        >
-          Delete group
-        </Button>
-      </Box>
-    </Stack>
   )
 }
 
