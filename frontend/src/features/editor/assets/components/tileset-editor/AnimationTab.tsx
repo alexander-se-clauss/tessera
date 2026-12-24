@@ -93,7 +93,7 @@ export function AnimationTab({
         </Tooltip>
         {animationFrames.length === 0 ? (
           <Box sx={{ border: '1px dashed rgba(255,255,255,0.10)', borderRadius: 1, px: 1, py: 0.8, bgcolor: 'rgba(255,255,255,0.018)', minWidth: 0 }}>
-            <Typography sx={{ fontSize: 12, color: 'text.disabled' }}>Click + then select tiles from the canvas</Typography>
+            <Typography sx={{ fontSize: 12, color: 'text.disabled' }}>Click +, then choose a tile</Typography>
           </Box>
         ) : (
           <Box sx={{ display: 'flex', gap: '6px', minWidth: 0, overflowX: 'auto', py: 0.5, px: 0.25 }}>

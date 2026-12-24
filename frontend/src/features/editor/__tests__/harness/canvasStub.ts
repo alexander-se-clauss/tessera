@@ -123,7 +123,7 @@ export function stubCanvas({ sizes = {}, damaged = [] }: CanvasStubOptions = {})
       return `data:${describe(this)}`
     }),
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (this: HTMLCanvasElement, callback: BlobCallback) {
-      callback(new File([], describe(this)))
+      callback(new File([describe(this)], describe(this)))
     }),
   ]
   onTestFinished(() => { for (const spy of spies) spy.mockRestore() })

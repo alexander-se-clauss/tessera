@@ -1,7 +1,6 @@
 import { Alert, Box, Button, ButtonBase, MenuItem, Select, Typography } from '@mui/material'
 import { AppDialog } from '../../components/AppDialog'
 import { EditorToolbarSegment } from '../../components/EditorToolbar'
-import { GroupForm } from './tileset-editor/GroupForm'
 import { TargetSelector } from './TargetSelector'
 import { TilesetOrganizeCollisionStep } from './TilesetOrganizeCollisionStep'
 import type { TilesetImportDialogProps } from './types'
@@ -10,6 +9,7 @@ import { useTilesetImport } from './useTilesetImport'
 export function TilesetImportDialog(props: TilesetImportDialogProps) {
   const {
     workspace,
+    actions,
     error,
     saveError,
     retrySave,
@@ -19,30 +19,14 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
     imageSize,
     selectedDestinationTilesetId,
     setSelectedDestinationTilesetId,
-    allTiles,
     approvedTiles,
     gridW,
     gridH,
-    activeGroup,
-    groups,
     organizeSelectedTileIds,
-    selectedLayoutTileId,
-    setSelectedLayoutTileId,
-    draggedLayoutItem,
-    setDraggedLayoutItem,
     handleSetActiveGroupId,
-    enqueue,
     handleCreateLocalGroup,
     handleAssignSelectedToGroup,
-    handleUpdateTileOverride,
-    handleAppendAnimationFrame,
-    handleMoveLayoutItem,
-    handleRemoveTileFromGroup,
-    handleMoveTileToGroup,
-    handleMoveTileToTilesetGroup,
-    handleDuplicateTileToGroup,
     handleToggleSourceRegion,
-    handlePickStateSprite,
     handleCreateSourceRegionTile,
   } = useTilesetImport(props)
   const destinationTilesets = (props.availableTilesets ?? []).filter((tileset) => tileset.assetType === 'environment')
@@ -67,7 +51,9 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
       )}
       <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           <TilesetOrganizeCollisionStep
-            allTiles={allTiles}
+            workspace={workspace}
+            actions={actions}
+            tilesets={destinationTilesets}
             approvedTiles={approvedTiles}
             sourceImageUrl={imageUrl || undefined}
             sourceImageWidth={imageSize.width}
@@ -89,47 +75,17 @@ export function TilesetImportDialog(props: TilesetImportDialogProps) {
                 projectId={props.projectId}
                 tilesets={destinationTilesets}
                 selectedTilesetId={selectedDestinationTilesetId}
-                selectedGroupId={activeGroup?.id ?? null}
-                groups={groups}
-                runRequest={enqueue}
+                selectedGroupId={workspace.activeGroup?.id ?? null}
+                groups={workspace.groups}
+                runRequest={workspace.enqueue}
                 onSelectGroup={handleSetActiveGroupId}
                 onLocalGroupCreated={handleCreateLocalGroup}
               />
             }
-            crossTilesetTargets={destinationTilesets
-              .filter((tileset) => tileset.assetType === 'environment' && tileset.id !== selectedDestinationTilesetId)
-              .map((tileset) => ({
-                tilesetId: tileset.id,
-                tilesetName: tileset.name,
-                groups: (tileset.groups ?? [])
-                  .map((group) => ({
-                    id: String(group.id),
-                    name: group.name,
-                    width: Number(group.metadata?.width ?? 1),
-                    height: Number(group.metadata?.height ?? 1),
-                  })),
-              }))
-              .filter((target) => target.groups.length > 0)}
-            onToggleSourceRegion={imageUrl ? handleToggleSourceRegion : undefined}
-            onPickStateSprite={handlePickStateSprite}
-            onCreateSourceRegionTile={imageUrl ? handleCreateSourceRegionTile : undefined}
-            activeGroup={activeGroup}
-            groups={groups}
             organizeSelectedTileIds={organizeSelectedTileIds}
-            selectedLayoutTileId={selectedLayoutTileId}
-            draggedLayoutItem={draggedLayoutItem}
-            onSetSelectedLayoutTileId={setSelectedLayoutTileId}
-            onSetDraggedLayoutItem={setDraggedLayoutItem}
-            groupForm={<GroupForm workspace={workspace} />}
+            onToggleSourceRegion={imageUrl ? handleToggleSourceRegion : undefined}
+            onCreateSourceRegionTile={imageUrl ? handleCreateSourceRegionTile : undefined}
             onAssignSelectedToGroup={handleAssignSelectedToGroup}
-            onUpdateTileOverride={handleUpdateTileOverride}
-            onAppendAnimationFrame={handleAppendAnimationFrame}
-            onMoveLayoutItem={handleMoveLayoutItem}
-            onRemoveTileFromGroup={handleRemoveTileFromGroup}
-            onMoveTileToGroup={handleMoveTileToGroup}
-            onMoveTileToTilesetGroup={handleMoveTileToTilesetGroup}
-            onDuplicateTileToGroup={handleDuplicateTileToGroup}
-            onRemoveTileFromSpecificGroup={handleRemoveTileFromGroup}
           />
       </Box>
     </AppDialog>

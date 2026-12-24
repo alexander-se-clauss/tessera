@@ -715,19 +715,28 @@ describe('picking a frame or a state sprite', () => {
   }
 
   describe.each(['frame', 'state'] as const)('%s', (kind) => {
-    it('ends when another group is chosen, and does not come back', async () => {
+    it('stays active when another group is shown, and still belongs to the same tile', async () => {
       const app = await startPicker(kind)
       await app.dialog.choose('Target group', 'Ground')
-      await app.dialog.choose('Target group', 'Objects')
-      await app.dialog.selectTile([0, 0])
+      expect(app.dialog.hasText(HINT)).toBe(true)
+      expect(app.dialog.selectedTab()).toBe(kind === 'frame' ? 'Animation' : 'States')
+      await app.toggle()
+      expect(app.dialog.value('Target group')).toBe('Objects')
+      expect(app.dialog.selectedTab()).toBe(kind === 'frame' ? 'Animation' : 'States')
       await expectNormalClick(app)
     })
 
-    it('ends when another tile is chosen', async () => {
+    it('ignores a click on an empty cell', async () => {
       const app = await startPicker(kind)
       await app.dialog.resize('W', '2')
-      expect(app.dialog.hasText(HINT)).toBe(true)
       await app.dialog.selectTile([1, 0])
+      expect(app.dialog.hasText(HINT)).toBe(true)
+      expect(app.changes()).toEqual([PUT_GROUPS])
+    })
+
+    it('ends when its tile is removed', async () => {
+      const app = await startPicker(kind)
+      await app.dialog.removeTile([0, 0])
       await expectNormalClick(app, 1)
     })
 
