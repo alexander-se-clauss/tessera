@@ -1,4 +1,4 @@
-import type { GameMap, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
+import type { GameMap, MapEvent, MapObject, ObjectStateTransitionCondition, ObjectType, PlayerConfig, TriggerCondition } from '../../model/types'
 import { currentStateDef, objectIsPresent } from '../../model/objectSolidity'
 import type { SpriteDefinition } from '../../sprites/types/sprite'
 import { AnimatedTileTracker } from './AnimatedTileTracker'
@@ -16,6 +16,7 @@ import { addInventoryItem, inventoryScopeId, tryUseInventoryItem } from './inven
 import { PlayerState } from './PlayerState'
 import { easeInOut, newMapOrigin } from './screenTransition'
 import { type CameraView, TileRenderer } from './TileRenderer'
+import { areBoxesTouching, type Contact, currentContacts } from './touchContacts'
 import type {
   GameEngineApi,
   GameEngineAssets,
@@ -75,6 +76,8 @@ export class GameEngine {
   private activeTransition: ScreenTransition | null = null
   private pendingTransition = false
   private activeSlide: ActiveSlide | null = null
+  /** The objects that the player touches, by ID. */
+  private contacts: ReadonlyMap<string, Contact> = new Map()
   private readonly spawnAnimations: SpawnAnimation[] = []
   private readonly warnedSignalDoorIds = new Set<string>()
   private readonly respawnPoint: { x: number; y: number }
@@ -184,13 +187,17 @@ export class GameEngine {
     }
 
     if (!this.pendingTransition) {
-      this.player.update(dt, this.input, this.collision, this.objectCollision, (object, direction) => this.tryPushBlock(object, direction))
+      const blockedBy: MapObject[] = []
+      this.player.update(dt, this.input, this.collision, this.objectCollision, (object, direction) => {
+        blockedBy.push(object)
+        return this.tryPushBlock(object, direction)
+      })
       const crossing = this.detectCrossing()
       if (crossing) {
         this.handleCrossing(crossing)
       }
       this.checkCollectibleContact()
-      this.checkStatefulTouchTransitions()
+      this.updateContacts(blockedBy[0] ?? null)
       if (this.input.isActionJustPressed()) {
         this.handleInteraction()
       }
@@ -374,16 +381,7 @@ export class GameEngine {
     this.activeSlide = null
     this.rebuildObjectCollisionMap()
 
-    // Fire on_pushed state transition for stateful objects
-    const pushedObjectType = this.objectTypeMap.get(String(slide.object.objectTypeId))
-    if (pushedObjectType?.config.isStateful && pushedObjectType.config.stateTransitions) {
-      const currentState = currentStateDef(slide.object, pushedObjectType)?.id
-      const transition = pushedObjectType.config.stateTransitions.find((t) =>
-        t.condition === 'on_pushed' && t.fromStateId === currentState,
-      )
-      if (transition) this.applyStateTransition(slide.object, transition.toStateId)
-    }
-
+    this.runTransition(slide.object, 'on_pushed')
     this.fireTrigger(triggerId)
   }
 
@@ -457,24 +455,47 @@ export class GameEngine {
     })
 
     if (target) {
+      // The object disappears before the player stands on it.
+      if (!this.contacts.has(target.id)) this.sendFromEmitter(target, 'on_touched')
       this.collectObject(target)
     }
   }
 
-  private checkStatefulTouchTransitions(): void {
-    const playerTileX = this.player.tileX
-    const playerTileY = this.player.tileY
-    for (const obj of this.map.objects ?? []) {
-      if (!this.isPresent(obj)) continue
-      if (!this.objectOccupiesCell(obj, playerTileX, playerTileY)) continue
-      const objectType = this.objectTypeMap.get(String(obj.objectTypeId))
-      if (!objectType?.config.isStateful || !objectType.config.stateTransitions) continue
-      const currentState = currentStateDef(obj, objectType)?.id
-      const transition = objectType.config.stateTransitions.find((t) =>
-        t.condition === 'on_touched' && t.fromStateId === currentState,
-      )
-      if (transition) this.applyStateTransition(obj, transition.toStateId)
+  /** Every contact with an object counts as one touch, until it ends. */
+  private updateContacts(blockedBy: MapObject | null): void {
+    const previous = this.contacts
+    const objects = (this.map.objects ?? []).filter((object) => this.isPresent(object))
+    this.contacts = currentContacts({
+      previous,
+      objects,
+      blockedBy,
+      isPlayerOn: (object) => this.objectOccupiesCell(object, this.player.tileX, this.player.tileY),
+      isPlayerBeside: (object) => this.isPlayerBeside(object),
+    })
+    for (const object of objects) {
+      if (this.contacts.has(object.id) && !previous.has(object.id)) this.touchObject(object)
     }
+  }
+
+  private touchObject(object: MapObject): void {
+    this.runTransition(object, 'on_touched')
+    this.sendFromEmitter(object, 'on_touched')
+  }
+
+  /** Changes the state if the object has a transition for the condition. Returns whether it has one. */
+  private runTransition(object: MapObject, condition: ObjectStateTransitionCondition): boolean {
+    const objectType = this.objectTypeMap.get(String(object.objectTypeId))
+    const state = currentStateDef(object, objectType)
+    const transition = state && objectType?.config.stateTransitions?.find((candidate) => (
+      candidate.condition === condition && candidate.fromStateId === state.id
+    ))
+    if (transition) this.applyStateTransition(object, transition.toStateId)
+    return Boolean(transition)
+  }
+
+  private sendFromEmitter(object: MapObject, condition: TriggerCondition): void {
+    const { emitter } = object.properties
+    if (emitter?.condition === condition) this.fireTrigger(emitter.triggerId)
   }
 
   private handleInteraction(): void {
@@ -484,7 +505,7 @@ export class GameEngine {
     const target = [...(this.map.objects ?? [])].reverse().find((object) => {
       if (!this.isPresent(object)) return false
       if (!this.objectOccupiesCell(object, facingX, facingY)) return false
-      if (object.properties.interaction != null) return true
+      if (object.properties.interaction != null || object.properties.emitter?.condition === 'on_interact') return true
       const ot = this.objectTypeMap.get(String(object.objectTypeId))
       return Boolean(ot?.config.isStateful && ot.config.stateTransitions?.some((t) => t.condition === 'on_interact'))
     })
@@ -493,23 +514,15 @@ export class GameEngine {
       return
     }
 
-    // Check stateful on_interact transition
-    const targetObjectType = this.objectTypeMap.get(String(target.objectTypeId))
-    if (targetObjectType?.config.isStateful && targetObjectType.config.stateTransitions) {
-      const currentState = currentStateDef(target, targetObjectType)?.id
-      const transition = targetObjectType.config.stateTransitions.find((t) =>
-        t.condition === 'on_interact' && t.fromStateId === currentState,
-      )
-      if (transition) {
-        this.applyStateTransition(target, transition.toStateId)
-        return
-      }
+    if (!this.runTransition(target, 'on_interact')) {
+      if (target.properties.interaction) this.runInteraction(target)
+      else if (target.properties.emitter?.condition !== 'on_interact') this.handleEventInteraction(facingX, facingY)
     }
+    this.sendFromEmitter(target, 'on_interact')
+  }
 
-    if (!target.properties.interaction) {
-      this.handleEventInteraction(facingX, facingY)
-      return
-    }
+  private runInteraction(target: MapObject): void {
+    if (!target.properties.interaction) return
 
     switch (target.properties.interaction.type) {
       case 'collect': {
@@ -691,6 +704,17 @@ export class GameEngine {
 
   private isPresent(object: MapObject): boolean {
     return objectIsPresent(object, this.objectTypeMap.get(String(object.objectTypeId)))
+  }
+
+  private isPlayerBeside(object: MapObject): boolean {
+    const objectType = this.objectTypeMap.get(String(object.objectTypeId))
+    if (!objectType) return false
+    const { tileWidth, tileHeight } = this.map
+    const span = objectSpan(objectType)
+    const { collisionX: x, collisionY: y, collisionWidth: width, collisionHeight: height } = this.player
+    return areBoxesTouching({ x, y, width, height }, {
+      x: object.x * tileWidth, y: object.y * tileHeight, width: span.x * tileWidth, height: span.y * tileHeight,
+    })
   }
 
   private objectOccupiesCell(object: MapObject, x: number, y: number): boolean {

@@ -37,7 +37,7 @@ it('TESS-273: each object uses the states of its own tile', () => {
 })
 
 it('TESS-273: a placed object follows a later change of the states', () => {
-  const { advance, player, press } = setup({ 1: { ...switchStates, stateDefs: [state('off', 0, 'solid'), state('on', 2, 'passable')] } })
+  const { advance, player, press } = setup({ 1: { ...switchStates, stateDefs: [state('off', 0, 'solid'), state('on', 2, 'solid')] } })
   press('d')
   advance(2)
   expect(player.tileX).toBe(0)
