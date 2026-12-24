@@ -26,7 +26,7 @@ async function openTileset(name: DialogName) {
   app.api.calls.length = 0
   return {
     ...app,
-    showGroup: (group: string) => (name === 'Edit tileset' ? app.dialog.selectGroup(group) : app.dialog.choose('Target group', group)),
+    showGroup: (group: string) => app.dialog.selectGroup(group),
     async reopen() {
       await app.dialog.close()
       await open()

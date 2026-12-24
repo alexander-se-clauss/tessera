@@ -151,6 +151,11 @@ export function useTilesetDraft({ projectId, tileset, setError }: TilesetDraftOp
     retrySave: () => {
       if (failedSession.current) void save(failedSession.current)
     },
+    /** Saves a group that the server does not know yet, before a request for it is sent. */
+    saveNewGroup: (target: DraftSession, groupId: string) => {
+      const isStored = target.tileset.groups.some((group) => String(group.id) === groupId)
+      if (!isStored && (target.isUnsaved || target.hasFailed)) void save(target)
+    },
     /** Changes the groups and saves them. */
     editGroups: (change: (groups: GroupDraft[]) => GroupDraft[]) => {
       if (session.current) Object.assign(session.current, { isUnsaved: true, isChanged: true })

@@ -24,7 +24,7 @@ type TileActionsOptions = {
   setError: Dispatch<SetStateAction<string | null>>
 }
 
-/** Changes of single tiles in the dialogs "Import tiles" and "Edit tileset". */
+/** Changes of single tiles in the tileset dialog. */
 export function useTileActions({ projectId, workspace, sourceImage = null, setError }: TileActionsOptions) {
   const { getMessage, isAuthFailure } = useAuthErrorMessage()
   const [uploadStateSprite] = useUploadStateSpriteMutation()

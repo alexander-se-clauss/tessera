@@ -26,7 +26,7 @@ async function openTile({ group = 'Ground', tab = 'Pixels' as Tab, settings = {}
   })
   await app.dialog.openImport('Outdoor')
   await app.dialog.chooseFile(makePng('tiles.png'))
-  if (group !== 'Ground') await app.dialog.choose('Target group', group)
+  if (group !== 'Ground') await app.dialog.selectGroup(group)
   await app.dialog.selectTile([0, 0])
   if (tab !== 'Pixels') await app.dialog.openTab(tab)
   app.api.calls.length = 0
@@ -58,7 +58,7 @@ describe('collision', () => {
     const { dialog } = await openTile({ tab: 'Collision' })
     expect(dialog.value('Collision')).toBe('Non-solid')
     expect(dialog.isMarked([0, 0])).toBe(false)
-    await dialog.choose('Target group', 'Walls')
+    await dialog.selectGroup('Walls')
     await dialog.selectTile([0, 0])
     expect(dialog.value('Collision')).toBe('Solid')
     expect(dialog.isMarked([0, 0])).toBe(true)
@@ -558,7 +558,7 @@ describe('switching tabs and tiles', () => {
 
   it('shows the tab "Pixels" for a tile without states after the tab "States" was open', async () => {
     const { dialog } = await openTile({ group: 'Objects', tab: 'States' })
-    await dialog.choose('Target group', 'Ground')
+    await dialog.selectGroup('Ground')
     await dialog.selectTile([0, 0])
     expect(dialog.tabs()).toEqual(['Pixels', 'Collision', 'Animation'])
     expect(dialog.selectedTab()).toBe('Pixels')
@@ -568,9 +568,9 @@ describe('switching tabs and tiles', () => {
 
   it('opens "States" again when going back to a tile with states', async () => {
     const { dialog } = await openTile({ group: 'Objects', tab: 'States' })
-    await dialog.choose('Target group', 'Ground')
+    await dialog.selectGroup('Ground')
     await dialog.selectTile([0, 0])
-    await dialog.choose('Target group', 'Objects')
+    await dialog.selectGroup('Objects')
     await dialog.selectTile([0, 0])
     expect(dialog.selectedTab()).toBe('States')
   })
@@ -691,7 +691,7 @@ describe('object states', () => {
     expect(savedSettings('objects', 4)?.stateDefs).toEqual([CLOSED, { ...OPEN, sprite: { tileIndex: 1, x: 0, y: 0 } }])
     await dialog.close()
     await dialog.openImport('Outdoor')
-    await dialog.choose('Target group', 'Objects')
+    await dialog.selectGroup('Objects')
     await dialog.selectTile([0, 0])
     await dialog.openTab('States')
     expect(dialog.states()[1]).toBe('Open 1,0 @48,0 Passable')
@@ -776,11 +776,11 @@ describe('picking a frame or a state sprite', () => {
   describe.each(['frame', 'state'] as const)('%s', (kind) => {
     it('stays active when another group is shown, and still belongs to the same tile', async () => {
       const app = await startPicker(kind)
-      await app.dialog.choose('Target group', 'Ground')
+      await app.dialog.selectGroup('Ground')
       expect(app.dialog.hasText(HINT)).toBe(true)
       expect(app.dialog.selectedTab()).toBe(kind === 'frame' ? 'Animation' : 'States')
       await app.toggle()
-      expect(app.dialog.value('Target group')).toBe('Objects')
+      expect(app.dialog.selectedGroup()).toBe('Objects')
       expect(app.dialog.selectedTab()).toBe(kind === 'frame' ? 'Animation' : 'States')
       await expectNormalClick(app)
     })
@@ -869,7 +869,7 @@ describe('image of the tileset after an upload', () => {
     const current = image()
     expect(current).not.toBe(before)
 
-    await dialog.choose('Target group', 'Ground')
+    await dialog.selectGroup('Ground')
     await dialog.selectTile([1, 0])
     await dialog.openTab('Animation')
     await dialog.click('Add frame')

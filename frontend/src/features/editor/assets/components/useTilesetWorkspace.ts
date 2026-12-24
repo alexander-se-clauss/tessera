@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState, type Dispatch, type SetStateAction } from 'react'
 import { useListSourceImagesQuery } from '../../api/editorApi'
-import type { ExtractedTile, Tileset, TileType } from '../../model/types'
+import type { Tileset, TileType } from '../../model/types'
 import {
   moveItemInGroup,
   removeTile,
@@ -22,10 +22,11 @@ type TilesetWorkspaceOptions = {
   /** The latest version of the edited tileset. */
   tileset: Tileset | null
   setError: Dispatch<SetStateAction<string | null>>
-  onLoad?: (tileset: Tileset | null, tiles: ExtractedTile[]) => void
+  /** The groups and tiles were replaced. */
+  onLoad: () => void
 }
 
-/** Groups, selection and layout of a tileset in the dialogs "Import tiles" and "Edit tileset". Every change is saved. */
+/** Groups, selection and layout of a tileset in the tileset dialog. Every change is saved. */
 export function useTilesetWorkspace({ projectId, tileset, setError, onLoad }: TilesetWorkspaceOptions) {
   const draft = useTilesetDraft({ projectId, tileset, setError })
   const { groups, setGroups, tiles, setTiles, editGroups } = draft
@@ -44,7 +45,7 @@ export function useTilesetWorkspace({ projectId, tileset, setError, onLoad }: Ti
     setActiveGroupId(nextGroups.find((group) => group.id === groupId)?.id ?? nextGroups[0]?.id ?? null)
     setSelectedTileId(null)
     setDraggedItem(null)
-    onLoad?.(next, nextTiles)
+    onLoad()
   }
 
   // The dialog can be opened while a save from before is still running. Changes made here are never replaced.
@@ -87,10 +88,9 @@ export function useTilesetWorkspace({ projectId, tileset, setError, onLoad }: Ti
       setActiveGroupId(groupId)
       setSelectedTileId(null)
     },
-    /** Adds a group and selects it. It is not saved here if the server has it already. */
-    addGroup: (group: GroupDraft, isStored = false) => {
-      const change = isStored ? setGroups : editGroups
-      change((current: GroupDraft[]) => [...current, group])
+    /** Adds a group and selects it. */
+    addGroup: (group: GroupDraft) => {
+      editGroups((current) => [...current, group])
       setActiveGroupId(group.id)
       setSelectedTileId(null)
     },

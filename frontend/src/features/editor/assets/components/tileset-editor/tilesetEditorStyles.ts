@@ -1,3 +1,11 @@
+export const sectionLabelSx = {
+  fontSize: 11,
+  fontWeight: 700,
+  letterSpacing: '0.08em',
+  textTransform: 'uppercase',
+  color: '#9aa6b5',
+}
+
 export const inspectorFieldSx = {
   '& .MuiInputBase-root': {
     height: 36,

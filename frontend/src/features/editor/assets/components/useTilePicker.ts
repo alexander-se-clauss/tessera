@@ -23,7 +23,8 @@ export function useTilePicker({ workspace, actions, sourceImageUrl }: TilePicker
   const stateIndex = stateDefs.findIndex((state) => state.id === picker?.stateId && !state.absent)
 
   const isCurrent = picker != null && isPlaced &&
-    picker.sourceImageUrl === sourceImageUrl &&
+    // Choosing the first image can be part of picking.
+    (!picker.sourceImageUrl || picker.sourceImageUrl === sourceImageUrl) &&
     (picker.stateId === undefined || stateIndex >= 0)
   // Not only hidden, or the picker would come back later.
   if (picker && !isCurrent) setPicker(null)

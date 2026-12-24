@@ -4,51 +4,47 @@ import { addSourceRegionTiles, createSourceRegionTile, type SourceRegion } from 
 
 type SourceRegionTilesOptions = {
   sourceImage: SourceImage | null
-  syntheticTiles: ExtractedTile[]
-  setSyntheticTiles: Dispatch<SetStateAction<ExtractedTile[]>>
-  setApprovedTileIds: Dispatch<SetStateAction<number[]>>
-  setOrganizeSelectedTileIds: Dispatch<SetStateAction<number[]>>
+  tiles: ExtractedTile[]
+  setTiles: Dispatch<SetStateAction<ExtractedTile[]>>
+  setSelectedTileIds: Dispatch<SetStateAction<number[]>>
 }
 
 /** Tiles from regions of the source image. */
 export function useSourceRegionTiles({
   sourceImage,
-  syntheticTiles,
-  setSyntheticTiles,
-  setApprovedTileIds,
-  setOrganizeSelectedTileIds,
+  tiles,
+  setTiles,
+  setSelectedTileIds,
 }: SourceRegionTilesOptions) {
   const sourceVersion = useRef(0)
   useEffect(() => { sourceVersion.current++ }, [sourceImage?.id])
 
-  const handleToggleSourceRegion = useCallback((regions: SourceRegion[]) => {
+  const toggleRegions = useCallback((regions: SourceRegion[]) => {
     if (!sourceImage) return
     const version = sourceVersion.current
     const tileIds: number[] = []
-    setSyntheticTiles((current) => {
-      const { tiles, regionTiles } = addSourceRegionTiles(current, regions, sourceImage)
+    setTiles((current) => {
+      const { tiles: nextTiles, regionTiles } = addSourceRegionTiles(current, regions, sourceImage)
       tileIds.push(...regionTiles.map((tile) => tile.id))
-      return tiles
+      return nextTiles
     })
     window.setTimeout(() => {
       if (version !== sourceVersion.current) return
-      setApprovedTileIds((current) => Array.from(new Set([...current, ...tileIds])))
-      setOrganizeSelectedTileIds((current) => arraysEqual(current, tileIds) ? [] : tileIds)
+      setSelectedTileIds((current) => arraysEqual(current, tileIds) ? [] : tileIds)
     }, 0)
-  }, [sourceImage, setApprovedTileIds, setOrganizeSelectedTileIds, setSyntheticTiles])
+  }, [sourceImage, setSelectedTileIds, setTiles])
 
   /** For an animation frame. Always a new tile, because each frame gets its own slot. */
-  const handleCreateSourceRegionTile = (region: SourceRegion) => {
+  const createRegionTile = (region: SourceRegion) => {
     if (!sourceImage) return null
-    const tile = createSourceRegionTile(syntheticTiles, region, sourceImage)
-    setSyntheticTiles((current) => [...current, tile])
-    setApprovedTileIds((current) => [...current, tile.id])
+    const tile = createSourceRegionTile(tiles, region, sourceImage)
+    setTiles((current) => [...current, tile])
     return tile
   }
 
   return {
-    handleToggleSourceRegion,
-    handleCreateSourceRegionTile,
+    toggleRegions,
+    createRegionTile,
   }
 }
 

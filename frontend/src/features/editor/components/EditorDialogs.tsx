@@ -12,8 +12,7 @@ import {
   useUpdatePlayerConfigMutation,
 } from '../api/editorApi'
 import { CreateTilesetDialog } from '../assets/components/CreateTilesetDialog'
-import { EditTilesetDialog } from '../assets/components/EditTilesetDialog'
-import { TilesetImportDialog } from '../assets/components/TilesetImportDialog'
+import { TilesetDialog } from '../assets/components/TilesetDialog'
 import { useDialogAction } from '../hooks/useDialogAction'
 import type { EditorDialogsState } from '../hooks/useEditorDialogs'
 import {
@@ -247,19 +246,12 @@ export function EditorDialogs({
         onCreate={handleCreateGroup}
       />
 
-      <TilesetImportDialog
-        open={dialogs.isOpen('tileset') && !editingTileset}
+      <TilesetDialog
+        open={dialogs.isOpen('tileset')}
+        isImport={!editingTileset}
         projectId={activeProject?.id ?? 0}
         availableTilesets={tilesets}
-        initialTilesetId={activeTilesetId}
-        onClose={() => dialogs.close('tileset')}
-      />
-
-      <EditTilesetDialog
-        open={dialogs.isOpen('tileset') && Boolean(editingTileset)}
-        projectId={activeProject?.id ?? 0}
-        tileset={editingTileset}
-        availableTilesets={tilesets}
+        initialTilesetId={editingTileset?.id ?? activeTilesetId}
         onClose={() => dialogs.close('tileset')}
       />
 

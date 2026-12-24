@@ -122,13 +122,13 @@ describe('changes of a tileset that could not be saved', () => {
   it('saves a changed type with "Try again"', async () => {
     const { api, dialog } = await openEdit()
     api.when(UPDATE, { status: 409, body: { message: 'The tileset is in use.' } })
-    await dialog.choose('Type', 'Object')
+    await dialog.choose('Tileset type', 'Object')
     expect(dialog.hasText('Could not save the tileset. The tileset is in use.')).toBe(true)
 
     api.when(UPDATE, {})
     await dialog.clickText('Try again')
     expect(dialog.error()).toBeNull()
-    expect(dialog.value('Type')).toBe('Object')
+    expect(dialog.value('Tileset type')).toBe('Object')
   })
 
   it('does not lose the groups when another change is saved', async () => {
@@ -206,7 +206,7 @@ describe('slow saves', () => {
     api.when(PUT_GROUPS, { delay: 5000 })
     api.when(UPDATE, { delay: 2000 })
     await dialog.resize('W', '3')
-    await dialog.choose('Type', 'Object')
+    await dialog.choose('Tileset type', 'Object')
     await dialog.type('Tileset name', 'Meadow')
     await dialog.leave('Tileset name')
     expect(changes()).toEqual([PUT_GROUPS])
@@ -246,15 +246,15 @@ describe('editing a tileset', () => {
   it('shows the groups and the layout of the selected group', async () => {
     const { dialog } = await openEdit()
     expect(dialog.value('Tileset name')).toBe('Outdoor')
-    expect(dialog.value('Type')).toBe('Background')
+    expect(dialog.value('Tileset type')).toBe('Background')
     expect(['2x1 · 2 tiles', '1x1 · 1 tiles'].map(dialog.hasText)).toEqual([true, true])
     expect(['Name', 'W', 'H'].map((label) => dialog.value(label))).toEqual(['Ground', '2', '1'])
-    expect(dialog.value('Type', 1)).toBe('Floor')
+    expect(dialog.value('Type')).toBe('Floor')
     expect(dialog.layout()).toEqual(['0,0 | 1,0'])
 
     await dialog.selectGroup('Walls')
     expect(['Name', 'W', 'H'].map((label) => dialog.value(label))).toEqual(['Walls', '1', '1'])
-    expect(dialog.value('Type', 1)).toBe('Wall')
+    expect(dialog.value('Type')).toBe('Wall')
     expect(dialog.layout()).toEqual(['2,0'])
   })
 
@@ -289,10 +289,10 @@ describe('editing a tileset', () => {
 
   it('changes the type of the tileset, after which all groups are object groups', async () => {
     const { api, changes, dialog, savedGroups } = await openEdit()
-    await dialog.choose('Type', 'Object')
+    await dialog.choose('Tileset type', 'Object')
     expect(api.requests<TilesetRequest>(UPDATE)).toMatchObject([{ name: 'Outdoor', type: 'object', metadata: { type: 'object' } }])
     expect(changes()).toEqual([UPDATE])
-    expect(dialog.value('Type')).toBe('Object')
+    expect(dialog.value('Tileset type')).toBe('Object')
 
     await dialog.resize('H', '2')
     expect(savedGroups()).toEqual(['Ground object 2x2: 0,0>0,0 1,0>1,0', 'Walls object 1x1: 2,0>0,0', 'Objects object 1x1: 3,0>0,0'])
@@ -322,9 +322,9 @@ describe('editing a tileset', () => {
     ['Water', 'water', false, 'none'],
   ])('changes the type of a group to %s', async (option, tileType, solid, defaultCollision) => {
     const { dialog, savedGroup } = await openEdit()
-    await dialog.choose('Type', option, 1)
+    await dialog.choose('Type', option)
     expect(savedGroup('ground')).toMatchObject({ type: tileType, solid, metadata: { tileType, solid, defaultCollision } })
-    expect(dialog.value('Type', 1)).toBe(option)
+    expect(dialog.value('Type')).toBe(option)
   })
 
   it('enlarges a group', async () => {
@@ -376,7 +376,7 @@ describe('editing a tileset', () => {
     await dialog.selectGroup('Objects')
     await dialog.type('Name', 'Trees')
     expect(savedGroup('objects')).toMatchObject({ name: 'Trees', type: 'object' })
-    await dialog.choose('Type', 'Floor', 1)
+    await dialog.choose('Type', 'Floor')
     expect(savedGroup('objects')).toMatchObject({ name: 'Trees', type: 'floor' })
     await dialog.click('Delete group')
     expect(savedGroups()).toEqual(['Ground floor 2x1: 0,0>0,0 1,0>1,0', 'Walls wall 1x1: 2,0>0,0'])
@@ -385,19 +385,19 @@ describe('editing a tileset', () => {
   it('keeps the names and IDs of the groups when the type of the tileset changes and changes back', async () => {
     const { api, dialog } = await openEdit()
     const saved = () => api.requests<Array<{ id: string; name: string }>>(PUT_GROUPS).at(-1)!.map(({ id, name }) => `${id} ${name}`)
-    await dialog.choose('Type', 'Object')
+    await dialog.choose('Tileset type', 'Object')
     await dialog.resize('H', '2')
-    await dialog.choose('Type', 'Background')
+    await dialog.choose('Tileset type', 'Background')
     await dialog.resize('H', '3')
     expect(saved()).toEqual(['ground Ground', 'walls Walls', 'objects Objects'])
-    expect(dialog.value('Type', 1)).toBe('Object')
+    expect(dialog.value('Type')).toBe('Object')
   })
 
   it('deletes the last group', async () => {
     const { dialog, savedGroups } = await openEdit({ outdoorGroups: [makeTileGroup('ground', 'Ground', 'floor', 1, 1, ['0,0'])] })
     await dialog.click('Delete group')
     expect(savedGroups()).toEqual([])
-    expect(dialog.hasText('Add a group first.')).toBe(true)
+    expect(dialog.hasText('Add a group first. Tiles are always assigned to a group.')).toBe(true)
   })
 
   it('moves tiles, also onto each other', async () => {

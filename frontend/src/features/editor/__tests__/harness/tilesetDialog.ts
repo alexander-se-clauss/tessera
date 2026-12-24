@@ -73,7 +73,7 @@ function readRequests(api: MockApi) {
   }
 }
 
-/** Controls the dialogs "Import tiles" and "Edit tileset". Points on the source image are its pixels. */
+/** Controls the tileset dialog, which is opened with "Import Tiles…" or "Edit Tileset…". Points on the source image are its pixels. */
 export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasStub) {
   function required<T>(element: T | null | undefined, description: string): T {
     if (!element) throw new Error(`Not found: ${description}`)
@@ -129,12 +129,8 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
 
   // ── Source image ───────────────────────────────────────────────────────
   const fileField = () => required(dialog().querySelector<HTMLInputElement>('input[type="file"]'), 'file field')
-  // The select for the tileset is next to the file field and has no label.
-  const tilesetSelect = () => {
-    let element: HTMLElement = fileField()
-    while (!element.querySelector('[role="combobox"]')) element = required(element.parentElement, 'tileset select')
-    return element
-  }
+  const tilesetSelect = () => control('Tileset')
+  const groupRows = () => [...required(dialog().querySelector('[data-testid="groups"]'), 'groups').children]
   const sheet = () => required(dialog().querySelector('img'), 'source image').parentElement!
   const matrixFields = () => all('input[type="number"]', required(caption('Matrix').parentElement, 'matrix')) as HTMLInputElement[]
 
@@ -198,8 +194,9 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
       await editor.openMenu('Assets', 'Edit Tileset…')
       await click(caption(tileset))
     },
-    /** Selects a group in the list of "Edit tileset". */
-    selectGroup: (name: string) => click(caption(name)),
+    selectGroup: async (name: string) => { await click(required(groupRows().find((row) => row.firstElementChild!.textContent === name), `group "${name}"`)) },
+    groups: () => groupRows().map((row) => row.firstElementChild!.textContent),
+    selectedGroup: () => groupRows().find((row) => row.getAttribute('aria-current') === 'true')?.firstElementChild!.textContent ?? null,
     async close() {
       await click(labeledButton('Close'))
     },
