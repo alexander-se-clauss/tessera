@@ -28,7 +28,7 @@ describe('TESS-153: initial state', () => {
     expect(inspector.updated()).toMatchObject({ initialStateId: 'open', currentState: 'open' })
     expect(previewOf(inspector.updated())).toEqual({ tileIndex: 2, solid: false })
 
-    await inspector.choose('State', 'Reset behavior', 'On respawn')
+    await inspector.choose('Reset', 'Reset behavior', 'On respawn')
     expect(previewOf(inspector.updated())).toEqual({ tileIndex: 2, solid: false })
 
     await inspector.choose('State', 'Initial state', 'Closed')
@@ -38,14 +38,14 @@ describe('TESS-153: initial state', () => {
   it('replaces a different current state with the next edit', async () => {
     const inspector = await renderObjectInspector({ config: STATEFUL, properties: { initialStateId: 'open', currentState: 'closed' } })
     expect(inspector.value('State', 'Initial state')).toBe('open')
-    await inspector.choose('State', 'Reset behavior', 'On respawn')
+    await inspector.choose('Reset', 'Reset behavior', 'On respawn')
     expect(inspector.updated().currentState).toBe('open')
   })
 
   it.each(['open', 'Open'])('shows the saved current state "%s" if there is no initial state', async (currentState) => {
     const inspector = await renderObjectInspector({ config: STATEFUL, properties: { currentState } })
     expect(inspector.value('State', 'Initial state')).toBe('open')
-    await inspector.choose('State', 'Reset behavior', 'On respawn')
+    await inspector.choose('Reset', 'Reset behavior', 'On respawn')
     expect(previewOf(inspector.updated())).toEqual({ tileIndex: 2, solid: false })
   })
 
@@ -54,7 +54,7 @@ describe('TESS-153: initial state', () => {
       config: { ...STATEFUL, states: [{ name: 'broken', tileIndex: 0 }] },
       properties: { initialStateId: 'open', currentState: 'broken' },
     })
-    await inspector.choose('State', 'Reset behavior', 'On respawn')
+    await inspector.choose('Reset', 'Reset behavior', 'On respawn')
     expect(inspector.updated()).toMatchObject({ initialStateId: 'open', currentState: 'broken' })
   })
 })
@@ -64,11 +64,11 @@ describe('TESS-154: properties without a control', () => {
 
   it('are kept when the reset behavior, the state and the movement change', async () => {
     const inspector = await renderObjectInspector({ config: STATEFUL, properties: legacy })
-    await inspector.choose('State', 'Reset behavior', 'On respawn')
+    await inspector.choose('Reset', 'Reset behavior', 'On respawn')
     expect(inspector.updated()).toMatchObject({ ...legacy, resetBehavior: 'on_respawn' })
     await inspector.choose('State', 'Initial state', 'Open')
     expect(inspector.updated()).toMatchObject({ ...legacy, initialStateId: 'open' })
-    await inspector.choose('Movement', 'Pattern', 'Patrol')
+    await inspector.choose('Movement', 'Pattern', 'Push once')
     expect(inspector.updated()).toMatchObject(legacy)
   })
 
@@ -77,9 +77,9 @@ describe('TESS-154: properties without a control', () => {
       config: STATEFUL,
       properties: { ...legacy, emitter: { triggerId: 'a', condition: 'on_touched' }, listener: { triggerId: 'b' } },
     })
-    await inspector.toggle('Emits trigger')
-    await inspector.toggle('Listens for trigger')
-    await inspector.choose('State', 'Reset behavior', 'On respawn')
+    await inspector.toggle('Sends trigger')
+    await inspector.toggle('Listens to trigger')
+    await inspector.choose('Reset', 'Reset behavior', 'On respawn')
     expect(inspector.updated()).not.toHaveProperty('emitter')
     expect(inspector.updated()).not.toHaveProperty('listener')
     expect(inspector.updated()).toMatchObject(legacy)
@@ -93,12 +93,60 @@ describe('TESS-273: states of the tile', () => {
     })
     expect(inspector.hasSection('Collision')).toBe(false)
     expect(['Closed', 'Solid', 'Open', 'Passable', 'Closed → Open', 'On touched'].filter((text) => !inspector.hasText(text))).toEqual([])
-    expect(inspector.fields('State')).toEqual(['Initial state', 'Reset behavior'])
+    expect(inspector.fields('State')).toEqual(['Initial state'])
+    await inspector.click('State', 'Edit states in the tileset')
+    expect(inspector.onEditTile).toHaveBeenCalledWith(expect.objectContaining({ id: '100' }))
+    expect(inspector.onUpdate).not.toHaveBeenCalled()
   })
 
   it('are not shown for other objects, which have a collision', async () => {
     const inspector = await renderObjectInspector()
     expect([inspector.hasSection('State'), inspector.hasSection('Collision')]).toEqual([false, true])
+  })
+})
+
+describe('TESS-276: options with an effect', () => {
+  const SECTIONS = ['State', 'Collision', 'Sends trigger', 'Listens to trigger', 'Reset', 'Movement', 'Push direction', 'Interaction']
+  const sections = (inspector: Awaited<ReturnType<typeof renderObjectInspector>>) => SECTIONS.filter(inspector.hasSection)
+
+  it('has these sections for an object with states', async () => {
+    const inspector = await renderObjectInspector({ config: STATEFUL })
+    expect(sections(inspector)).toEqual(['State', 'Sends trigger', 'Listens to trigger', 'Reset', 'Movement', 'Interaction'])
+    await inspector.toggle('Sends trigger')
+    expect(inspector.fields('Sends trigger')).toEqual(['Trigger ID'])
+  })
+
+  it.each([['without states', {}], ['whose tile has an empty list of states', { isStateful: true, stateDefs: [] }]])('has these sections for an object %s', async (_name, config) => {
+    const inspector = await renderObjectInspector({ config })
+    expect(sections(inspector)).toEqual(['Collision', 'Sends trigger', 'Movement', 'Interaction'])
+  })
+
+  it('has these sections for an object that can be pushed', async () => {
+    const inspector = await renderObjectInspector({ properties: { movement: { pattern: 'push_once' } } })
+    expect(sections(inspector)).toEqual(['Collision', 'Sends trigger', 'Movement', 'Push direction', 'Interaction'])
+  })
+
+  it('offers only movements of the preview, but keeps a saved one', async () => {
+    const inspector = await renderObjectInspector()
+    expect(await inspector.options('Movement', 'Pattern')).toEqual(['Fixed', 'Push once', 'Push infinite'])
+  })
+
+  it('shows a saved movement without an effect until it is changed', async () => {
+    const movement = { pattern: 'patrol' as const, direction: 'horizontal' as const, speed: 2, patrolDistance: 3 }
+    const inspector = await renderObjectInspector({ properties: { movement } })
+    expect(inspector.value('Movement', 'Pattern')).toBe('patrol')
+    expect(inspector.fields('Movement')).toEqual(['Pattern'])
+    expect(inspector.hasText('The preview does not support this movement yet.')).toBe(true)
+    await inspector.click('Collision', 'Solid')
+    expect(inspector.updated().movement).toEqual(movement)
+    await inspector.choose('Movement', 'Pattern', 'Push once')
+    expect(inspector.updated().movement).toEqual({ pattern: 'push_once' })
+    expect(await inspector.options('Movement', 'Pattern')).toEqual(['Fixed', 'Push once', 'Push infinite'])
+  })
+
+  it.each([[[], false], [[{ name: 'lit', tileIndex: 1 }], true]])('offers "Toggle state" only for older visual states: %j', async (states, isOffered) => {
+    const inspector = await renderObjectInspector({ config: { states } })
+    expect((await inspector.options('Interaction', 'Type')).includes('Toggle state')).toBe(isOffered)
   })
 })
 

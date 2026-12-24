@@ -11,7 +11,10 @@ import { StatesTabContent } from './StatesTabContent'
 import { useAnimationFrames } from './useAnimationFrames'
 import { useCollisionMask } from './useCollisionMask'
 
+export type TileTab = 'pixels' | 'collision' | 'animation' | 'states'
+
 export function TileCollisionEditor({
+  initialTab,
   selectedTile,
   selectedTileId,
   allTiles,
@@ -28,6 +31,7 @@ export function TileCollisionEditor({
   onToggleStateSpritePick,
   onCancelPick,
 }: {
+  initialTab: TileTab
   selectedTile: ExtractedTile | null
   selectedTileId: number | null
   allTiles: ExtractedTile[]
@@ -58,7 +62,7 @@ export function TileCollisionEditor({
   // Called here and not in the tabs, so that their state survives a change of the tab.
   const collisionMask = useCollisionMask({ activeOverride, activeGroup, selectedTileId, effectiveType, effectiveSolid, onUpdateTileOverride })
   const animation = useAnimationFrames({ activeOverride, activeGroup, allTiles, selectedTile, selectedTileId, onUpdateTileOverride })
-  const [activeEditorTab, setActiveEditorTab] = useState<'pixels' | 'collision' | 'animation' | 'states'>('pixels')
+  const [activeEditorTab, setActiveEditorTab] = useState<TileTab>(initialTab)
   const [pixelEditMode, setPixelEditMode] = useState<PixelEditMode>('delete')
   // The chosen tab stays when the tile changes, but only object groups have states.
   const visibleTab = activeEditorTab === 'states' && !isObjectsGroup ? 'pixels' : activeEditorTab
@@ -77,7 +81,7 @@ export function TileCollisionEditor({
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, width: '100%', minWidth: 0, overflowX: 'hidden' }}>
           <Tabs
             value={visibleTab}
-            onChange={(_, value) => setActiveEditorTab(value as 'pixels' | 'collision' | 'animation' | 'states')}
+            onChange={(_, value) => setActiveEditorTab(value as TileTab)}
             variant="fullWidth"
             sx={{
               width: '100%',

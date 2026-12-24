@@ -4,8 +4,9 @@ import { makeEvent } from '../../../__tests__/harness/fixtures'
 import type { ObjectStateDef } from '../../../model/types'
 import { makeEmitter, renderObjectInspector } from './objectInspectorHarness'
 
-const EMITS = 'Emits trigger'
-const LISTENS = 'Listens for trigger'
+const EMITS = 'Sends trigger'
+const LISTENS = 'Listens to trigger'
+const NO_TRANSITION = 'The tile has no transition "On trigger". Add one in the tileset, or choose a state here.'
 const CLOSED: ObjectStateDef = { id: 'closed', name: 'Closed', sprite: { tileIndex: 0 }, collision: 'solid' }
 const OPEN: ObjectStateDef = { id: 'open', name: 'Open', sprite: { tileIndex: 1 }, collision: 'passable' }
 const STATEFUL = { isStateful: true, stateDefs: [CLOSED, OPEN] }
@@ -38,39 +39,38 @@ describe('emitting a trigger', () => {
   it('offers no push condition for an object that does not move', async () => {
     const inspector = await renderObjectInspector()
     await inspector.toggle(EMITS)
-    expect(await inspector.options(EMITS, 'Condition')).toEqual(['On touched', 'On interact', 'On state change'])
+    expect(await inspector.options(EMITS, 'Condition')).toEqual(['On touched', 'On interact'])
   })
 
   it.each(['push_once', 'push_infinite'] as const)('starts with the push condition for the movement %s', async (pattern) => {
     const inspector = await renderObjectInspector({ properties: { movement: { pattern } } })
     await inspector.toggle(EMITS)
     expect(inspector.updated().emitter).toEqual({ triggerId: 'trigger_1', condition: 'on_pushed' })
-    expect(await inspector.options(EMITS, 'Condition')).toEqual(['On pushed', 'On touched', 'On interact', 'On state change'])
+    expect(await inspector.options(EMITS, 'Condition')).toEqual(['On pushed', 'On touched', 'On interact'])
   })
 
-  it.each(['patrol', 'bounce'] as const)('offers no push condition for the movement %s', async (pattern) => {
+  it.each(['patrol', 'bounce'] as const)('offers no push condition for the saved movement %s', async (pattern) => {
     const inspector = await renderObjectInspector({ properties: { movement: { pattern } } })
     await inspector.toggle(EMITS)
     expect(inspector.updated().emitter?.condition).toBe('on_touched')
   })
 
   it.each([
-    ['push_once', 'Fixed'], ['push_once', 'Patrol'], ['push_once', 'Bounce'],
-    ['push_infinite', 'Fixed'], ['push_infinite', 'Patrol'], ['push_infinite', 'Bounce'],
+    ['push_once', 'Fixed'], ['push_infinite', 'Fixed'],
   ] as const)('TESS-157: replaces the push condition when the movement changes from %s to %s', async (pattern, next) => {
     const inspector = await renderObjectInspector({
       properties: { movement: { pattern }, emitter: { triggerId: 'a', condition: 'on_pushed' } },
     })
     await inspector.choose('Movement', 'Pattern', next)
     expect(inspector.updated().emitter).toEqual({ triggerId: 'a', condition: 'on_touched' })
-    expect(await inspector.options(EMITS, 'Condition')).toEqual(['On touched', 'On interact', 'On state change'])
+    expect(await inspector.options(EMITS, 'Condition')).toEqual(['On touched', 'On interact'])
   })
 
   it.each([
     ['push_once', 'Push infinite', 'on_pushed'],
     ['push_infinite', 'Push once', 'on_pushed'],
     ['push_once', 'Fixed', 'on_interact'],
-    ['push_once', 'Patrol', 'on_state_change'],
+    ['push_once', 'Fixed', 'on_state_change'],
   ] as const)('keeps the condition when the movement changes from %s to %s with %s', async (pattern, next, condition) => {
     const inspector = await renderObjectInspector({ properties: { movement: { pattern }, emitter: { triggerId: 'a', condition } } })
     await inspector.choose('Movement', 'Pattern', next)
@@ -79,12 +79,40 @@ describe('emitting a trigger', () => {
 
   it('changes the condition and the ID', async () => {
     const inspector = await renderObjectInspector({ properties: { emitter: { triggerId: 'a', condition: 'on_touched' } } })
-    await inspector.choose(EMITS, 'Condition', 'On state change')
-    expect(inspector.updated().emitter).toEqual({ triggerId: 'a', condition: 'on_state_change' })
+    await inspector.choose(EMITS, 'Condition', 'On interact')
+    expect(inspector.updated().emitter).toEqual({ triggerId: 'a', condition: 'on_interact' })
     await inspector.type(EMITS, 'Trigger ID', ' ')
-    expect(inspector.updated().emitter).toEqual({ triggerId: ' ', condition: 'on_state_change' })
+    expect(inspector.updated().emitter).toEqual({ triggerId: ' ', condition: 'on_interact' })
     await inspector.type(EMITS, 'Trigger ID', '')
-    expect(inspector.updated().emitter).toEqual({ triggerId: '', condition: 'on_state_change' })
+    expect(inspector.updated().emitter).toEqual({ triggerId: '', condition: 'on_interact' })
+  })
+
+  it('TESS-276: sends on every state change for an object with states', async () => {
+    const inspector = await renderObjectInspector({ config: STATEFUL, properties: { movement: { pattern: 'push_once' } } })
+    await inspector.toggle(EMITS)
+    expect(inspector.updated().emitter).toEqual({ triggerId: 'trigger_1', condition: 'on_state_change' })
+    expect(inspector.fields(EMITS)).toEqual(['Trigger ID'])
+    expect(inspector.hasText('Sent each time the state changes.')).toBe(true)
+  })
+
+  it.each([
+    ['with states', { config: STATEFUL }, 'on_interact', ['On interact', 'On state change'], 'On state change', 'on_state_change'],
+    ['without states', {}, 'on_state_change', ['On state change', 'On touched', 'On interact'], 'On touched', 'on_touched'],
+  ] as const)('TESS-276: keeps a saved condition that is no longer offered, for an object %s', async (_name, options, condition, shown, next, saved) => {
+    const inspector = await renderObjectInspector({ ...options, properties: { emitter: { triggerId: 'a', condition } } })
+    await inspector.type(EMITS, 'Trigger ID', 'b')
+    expect(inspector.updated().emitter).toEqual({ triggerId: 'b', condition })
+    expect(await inspector.options(EMITS, 'Condition')).toEqual(shown)
+    await inspector.choose(EMITS, 'Condition', next)
+    expect(inspector.updated().emitter).toEqual({ triggerId: 'b', condition: saved })
+  })
+
+  it('replaces the push condition with the state change for an object with states', async () => {
+    const inspector = await renderObjectInspector({
+      config: STATEFUL, properties: { movement: { pattern: 'push_once' }, emitter: { triggerId: 'a', condition: 'on_pushed' } },
+    })
+    await inspector.choose('Movement', 'Pattern', 'Fixed')
+    expect(inspector.updated().emitter).toEqual({ triggerId: 'a', condition: 'on_state_change' })
   })
 
   it('numbers the ID by the count of emitters', async () => {
@@ -133,7 +161,7 @@ describe('listening for a trigger', () => {
     expect(inspector.updated().listener).toEqual({ triggerId: 'a' })
   })
 
-  it('starts with the first emitter of the map and the first state', async () => {
+  it('starts with the first emitter of the map and the transitions of the tile', async () => {
     const inspector = await renderObjectInspector({ config: STATEFUL, others: [makeEmitter('a', 'lever'), makeEmitter('b', 'plate')] })
     expect(inspector.isSwitchedOn(LISTENS)).toBe(false)
     await inspector.toggle(LISTENS)
@@ -146,8 +174,9 @@ describe('listening for a trigger', () => {
       solidOverride: null,
       initialStateId: 'closed',
       resetBehavior: 'never',
-      listener: { triggerId: 'lever', targetStateId: 'closed' },
+      listener: { triggerId: 'lever', targetStateId: undefined },
     })
+    expect(inspector.hasText(NO_TRANSITION)).toBe(true)
     expect(await inspector.options(LISTENS, 'Trigger ID')).toEqual(['lever', 'plate'])
   })
 
@@ -176,7 +205,7 @@ describe('listening for a trigger', () => {
   it('has a disabled trigger field when the map has no emitter', async () => {
     const inspector = await renderObjectInspector({ config: STATEFUL })
     await inspector.toggle(LISTENS)
-    expect(inspector.updated().listener).toEqual({ triggerId: '', targetStateId: 'closed' })
+    expect(inspector.updated().listener).toEqual({ triggerId: '', targetStateId: undefined })
     expect(inspector.isDisabled(LISTENS, 'Trigger ID')).toBe(true)
     expect(inspector.hasText('Trigger no longer exists')).toBe(false)
     await inspector.choose(LISTENS, 'Target state', 'Open')
@@ -206,18 +235,12 @@ describe('listening for a trigger', () => {
     expect(await inspector.options(LISTENS, 'Trigger ID')).toEqual(['lever', 'gate'])
   })
 
-  it('has no target state when the type has no states', async () => {
-    const inspector = await renderObjectInspector({ config: { isStateful: true }, others: [makeEmitter('a', 'lever')] })
-    await inspector.toggle(LISTENS)
-    expect(inspector.updated().listener).toEqual({ triggerId: 'lever', targetStateId: undefined })
-    expect(await inspector.options(LISTENS, 'Target state')).toEqual(['(No states defined)'])
-  })
-
   it('follows the transitions of the tile without a target state', async () => {
     const stateTransitions = [{ id: 't', fromStateId: 'closed', toStateId: 'open', condition: 'on_trigger' as const }]
     const inspector = await renderObjectInspector({ config: { ...STATEFUL, stateTransitions }, others: [makeEmitter('a', 'lever')] })
     await inspector.toggle(LISTENS)
     expect(inspector.updated().listener).toEqual({ triggerId: 'lever', targetStateId: undefined })
+    expect(inspector.hasText(NO_TRANSITION)).toBe(false)
     await inspector.choose(LISTENS, 'Target state', 'Open')
     expect(inspector.updated().listener).toEqual({ triggerId: 'lever', targetStateId: 'open' })
     await inspector.choose(LISTENS, 'Target state', 'Follow the transitions of the tile')

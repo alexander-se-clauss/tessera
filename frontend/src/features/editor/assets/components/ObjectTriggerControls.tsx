@@ -3,13 +3,20 @@ import type { MapEvent, MapObject, ObjectInstanceProperties, ObjectStateDef, Tri
 import { firedTriggerIds, unusedTriggerId } from '../../model/triggerIds'
 import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
 
+const CONDITION_LABELS: Record<TriggerCondition, string> = {
+  on_pushed: 'On pushed',
+  on_touched: 'On touched',
+  on_interact: 'On interact',
+  on_state_change: 'On state change',
+}
+
 type ObjectTriggerControlsProps = {
   objectId: string
   draft: ObjectInstanceProperties
   mapObjects: MapObject[]
   mapEvents: MapEvent[]
   isPushable: boolean
-  isStateful: boolean
+  /** Empty for an object without states. */
   stateDefs: ObjectStateDef[]
   /** Whether the tile has transitions "On Trigger". */
   hasTriggerTransitions: boolean
@@ -17,33 +24,35 @@ type ObjectTriggerControlsProps = {
   onChange: (next: ObjectInstanceProperties) => void
 }
 
-/** The sections "Emits trigger" and "Listens for trigger" of the object inspector. */
-export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, isPushable, isStateful, stateDefs, hasTriggerTransitions, onChange }: ObjectTriggerControlsProps) {
+/** The sections "Sends trigger" and "Listens to trigger" of the object inspector. */
+export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, isPushable, stateDefs, hasTriggerTransitions, onChange }: ObjectTriggerControlsProps) {
   const emitterEnabled = Boolean(draft.emitter)
   const listenerEnabled = Boolean(draft.listener)
   const availableTriggerIds = firedTriggerIds(mapObjects.filter((object) => object.id !== objectId), mapEvents)
   const listenerTriggerBroken = listenerEnabled && Boolean(draft.listener?.triggerId) &&
     !availableTriggerIds.includes(draft.listener!.triggerId)
-  const availableConditions: Array<{ value: TriggerCondition; label: string }> = [
-    ...(isPushable ? [{ value: 'on_pushed' as const, label: 'On pushed' }] : []),
-    { value: 'on_touched' as const, label: 'On touched' },
-    { value: 'on_interact' as const, label: 'On interact' },
-    { value: 'on_state_change' as const, label: 'On state change' },
-  ]
+  const hasStates = stateDefs.length > 0
+  // An object with states always sends when its state changes. A condition saved before is shown until it is changed.
+  const offeredConditions: TriggerCondition[] = hasStates
+    ? ['on_state_change']
+    : [...(isPushable ? ['on_pushed' as const] : []), 'on_touched', 'on_interact']
+  const savedCondition = draft.emitter?.condition
+  const isSavedConditionOffered = !savedCondition || offeredConditions.includes(savedCondition)
+  const shownConditions = isSavedConditionOffered ? offeredConditions : [savedCondition, ...offeredConditions]
 
   return (
     <>
-      {/* Emits trigger */}
+      {/* Sends trigger */}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 28 }}>
-          <Typography sx={sectionLabelSx}>Emits trigger</Typography>
+          <Typography sx={sectionLabelSx}>Sends trigger</Typography>
           <Switch
             size="small"
             checked={emitterEnabled}
             onChange={(event) => {
               if (event.target.checked) {
                 const nextId = unusedTriggerId(mapObjects, mapEvents)
-                onChange({ ...draft, emitter: { triggerId: nextId, condition: availableConditions[0]?.value ?? 'on_touched' } })
+                onChange({ ...draft, emitter: { triggerId: nextId, condition: offeredConditions[0] } })
               } else {
                 const rest = { ...draft }
                 delete rest.emitter
@@ -72,33 +81,35 @@ export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, 
               slotProps={{ formHelperText: { sx: { color: '#f44336', mt: 0.25, mx: 0 } } }}
               onChange={(event) => onChange({ ...draft, emitter: { ...draft.emitter!, triggerId: event.target.value } })}
             />
-            <FormControl size="small" fullWidth sx={ctrlSx}>
-              <InputLabel>Condition</InputLabel>
-              <Select
-                label="Condition"
-                value={draft.emitter.condition}
-                onChange={(event) => onChange({ ...draft, emitter: { ...draft.emitter!, condition: event.target.value as TriggerCondition } })}
-              >
-                {availableConditions.map(c => (
-                  <MenuItem key={c.value} value={c.value}>{c.label}</MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+            {shownConditions.length > 1 ? (
+              <FormControl size="small" fullWidth sx={ctrlSx}>
+                <InputLabel>Condition</InputLabel>
+                <Select
+                  label="Condition"
+                  value={draft.emitter.condition}
+                  onChange={(event) => onChange({ ...draft, emitter: { ...draft.emitter!, condition: event.target.value as TriggerCondition } })}
+                >
+                  {shownConditions.map((condition) => <MenuItem key={condition} value={condition}>{CONDITION_LABELS[condition]}</MenuItem>)}
+                </Select>
+              </FormControl>
+            ) : (
+              <Typography sx={{ fontSize: 12, color: '#8f9baa' }}>Sent each time the state changes.</Typography>
+            )}
           </>
         ) : null}
       </Box>
 
-      {/* Listens for trigger — stateful objects only */}
-      {isStateful ? (
+      {/* Listens to trigger — only objects with states */}
+      {hasStates ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 28 }}>
-            <Typography sx={sectionLabelSx}>Listens for trigger</Typography>
+            <Typography sx={sectionLabelSx}>Listens to trigger</Typography>
             <Switch
               size="small"
               checked={listenerEnabled}
               onChange={(event) => {
                 if (event.target.checked) {
-                  onChange({ ...draft, listener: { triggerId: availableTriggerIds[0] ?? '', targetStateId: hasTriggerTransitions ? undefined : stateDefs[0]?.id } })
+                  onChange({ ...draft, listener: { triggerId: availableTriggerIds[0] ?? '', targetStateId: undefined } })
                 } else {
                   const rest = { ...draft }
                   delete rest.listener
@@ -147,12 +158,15 @@ export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, 
                   value={draft.listener.targetStateId ?? ''}
                   onChange={(event) => onChange({ ...draft, listener: { ...draft.listener!, targetStateId: event.target.value || undefined } })}
                 >
-                  {stateDefs.length === 0 ? <MenuItem value="" disabled>No states defined</MenuItem> : (
-                    <MenuItem value="">Follow the transitions of the tile</MenuItem>
-                  )}
+                  <MenuItem value="">Follow the transitions of the tile</MenuItem>
                   {stateDefs.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
                 </Select>
               </FormControl>
+              {!draft.listener.targetStateId && !hasTriggerTransitions ? (
+                <Typography sx={{ fontSize: 12, color: '#8f9baa' }}>
+                  The tile has no transition "On trigger". Add one in the tileset, or choose a state here.
+                </Typography>
+              ) : null}
             </>
           ) : null}
         </Box>

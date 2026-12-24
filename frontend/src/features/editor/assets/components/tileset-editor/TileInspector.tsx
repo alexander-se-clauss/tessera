@@ -4,10 +4,10 @@ import type { TileActions } from '../useTileActions'
 import type { TilePicker } from '../useTilePicker'
 import type { TilesetWorkspace } from '../useTilesetWorkspace'
 import { RegionFields, UnknownSourceHint } from './RegionFields'
-import { TileCollisionEditor } from './TileCollisionEditor'
+import { TileCollisionEditor, type TileTab } from './TileCollisionEditor'
 
 /** All settings of the selected tile. */
-export function TileInspector({ workspace, actions, picker }: { workspace: TilesetWorkspace; actions: TileActions; picker: TilePicker }) {
+export function TileInspector({ workspace, actions, picker, initialTab }: { workspace: TilesetWorkspace; actions: TileActions; picker: TilePicker; initialTab: TileTab }) {
   const { sourceImages, tileset, tiles } = workspace
   const { editedGroup: group, editedTileId: tileId } = picker
   if (!tileset) return null
@@ -16,6 +16,7 @@ export function TileInspector({ workspace, actions, picker }: { workspace: Tiles
 
   return (
     <TileCollisionEditor
+      initialTab={initialTab}
       selectedTile={tiles.find((tile) => tile.id === tileId) ?? null}
       selectedTileId={tileId}
       allTiles={tiles}

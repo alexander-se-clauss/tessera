@@ -33,11 +33,13 @@ type TilesetDialogProps = {
   availableTilesets: Tileset[]
   /** Selected when the dialog opens. Can still be missing in the available tilesets if it was just created. */
   initialTilesetId: number | null
+  /** Selects this tile and opens its states. */
+  initialTileIndex?: number
   onClose: () => void
 }
 
 /** Edits a tileset, and adds tiles to it from a source image. */
-export function TilesetDialog({ open, isImport, projectId, availableTilesets, initialTilesetId, onClose }: TilesetDialogProps) {
+export function TilesetDialog({ open, isImport, projectId, availableTilesets, initialTilesetId, initialTileIndex, onClose }: TilesetDialogProps) {
   const [title, setTitle] = useState('')
   const [isSourceOpen, setIsSourceOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -68,11 +70,11 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
   })
   const assignRegions = useAssignRegions({ projectId, draft: workspace, activeGroup, setError })
 
-  const selectTileset = (next: Tileset | null) => {
+  const selectTileset = (next: Tileset | null, tileIndex?: number) => {
     setTilesetId(next?.id ?? null)
     setError(null)
     details.reset()
-    workspace.load(next)
+    workspace.load(next, tileIndex)
   }
 
   /** Whether a tileset was chosen since the dialog was opened, by the user or initially. */
@@ -82,7 +84,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
     const initial = tilesets.find((candidate) => candidate.id === initialTilesetId)
     if (!initial) return
     isTilesetChosen.current = true
-    selectTileset(initial)
+    selectTileset(initial, initialTileIndex)
   })
   const start = useEffectEvent(() => {
     setTitle(isImport ? 'Import tiles' : 'Edit tileset')
@@ -221,7 +223,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
                 <Typography sx={sectionLabelSx}>Group</Typography>
                 <GroupForm workspace={workspace} />
               </Box>
-              <TileInspector workspace={workspace} actions={actions} picker={picker} />
+              <TileInspector workspace={workspace} actions={actions} picker={picker} initialTab={initialTileIndex === undefined ? 'pixels' : 'states'} />
             </>
           )}
         </Box>

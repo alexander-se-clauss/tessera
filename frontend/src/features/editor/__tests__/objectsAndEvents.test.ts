@@ -292,7 +292,7 @@ describe('TESS-159: listening for the trigger of an event', () => {
 
   it('reports the trigger as missing only after its last event is deleted', async () => {
     const { editor } = await openListener([gateEvent(500, VILLAGE_ID)])
-    expect(editor.hasText('Listens for trigger')).toBe(true)
+    expect(editor.hasText('Listens to trigger')).toBe(true)
     expect(editor.hasText(MISSING)).toBe(false)
 
     await editor.selectTab('Events')
