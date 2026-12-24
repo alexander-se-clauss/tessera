@@ -284,6 +284,8 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 | Player configuration | Speed, collision box, mirrored movements |
 | Token | For loading neighboring maps |
 
+If the sprite or the composed image of a tileset cannot be loaded, `GameOverlay` shows an error with "Try again" instead of the game. Single tile images that fail are not drawn.
+
 These values are read once. Later editor changes do not affect a running preview. The engine works on a copy of the map, so gameplay never changes editor data.
 
 If the first tileset has a different tile size than the map, `GameOverlay` uses the tileset's size. **Gap:** Neighboring maps loaded later keep their own size.
