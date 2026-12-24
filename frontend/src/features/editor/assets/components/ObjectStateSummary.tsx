@@ -1,5 +1,6 @@
 import { Box, Typography } from '@mui/material'
 import type { ObjectStateDef, ObjectStateTransition, ObjectStateTransitionCondition } from '../../model/types'
+import { itemLabel } from './gameplayItems'
 
 const CONDITION_LABELS: Record<ObjectStateTransitionCondition, string> = {
   on_interact: 'On interact',
@@ -23,7 +24,7 @@ export function ObjectStateSummary({ stateDefs, stateTransitions }: { stateDefs:
         <SummaryRow
           key={transition.id}
           label={`${nameOf(transition.fromStateId)} → ${nameOf(transition.toStateId)}`}
-          value={CONDITION_LABELS[transition.condition]}
+          value={[CONDITION_LABELS[transition.condition], transition.requirement && itemLabel(transition.requirement.item)].filter(Boolean).join(', ')}
         />
       ))}
       <Typography sx={{ fontSize: 11, color: '#667383', mt: 0.5 }}>

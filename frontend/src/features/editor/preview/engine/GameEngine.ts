@@ -15,7 +15,7 @@ import { type Direction, PlayerEntity } from './PlayerEntity'
 import { addInventoryItem, inventoryScopeId, tryUseInventoryItem } from './inventory'
 import { PlayerState } from './PlayerState'
 import { easeInOut, newMapOrigin } from './screenTransition'
-import { StateRuns, type TriggerChain } from './stateRuns'
+import { type StartResult, StateRuns, type TriggerChain } from './stateRuns'
 import { type CameraView, TileRenderer } from './TileRenderer'
 import { areBoxesTouching, type Contact, currentContacts } from './touchContacts'
 import type {
@@ -81,6 +81,7 @@ export class GameEngine {
   private contacts: ReadonlyMap<string, Contact> = new Map()
   private readonly spawnAnimations: SpawnAnimation[] = []
   private readonly stateRuns = new StateRuns({
+    useItem: ({ item, itemId, consume }) => tryUseInventoryItem(this.playerState, inventoryScopeId(this.map), item, 1, consume, itemId),
     onStep: () => this.rebuildObjectCollisionMap(),
     onEnd: (object, chain) => this.sendFromEmitter(object, 'on_state_change', chain),
   })
@@ -388,8 +389,7 @@ export class GameEngine {
     this.activeSlide = null
     this.rebuildObjectCollisionMap()
 
-    this.runTransition(slide.object, 'on_pushed')
-    this.fireTrigger(triggerId)
+    if (this.runTransition(slide.object, 'on_pushed') !== 'locked') this.fireTrigger(triggerId)
   }
 
   private updateSpawnAnimations(dt: number): void {
@@ -485,14 +485,13 @@ export class GameEngine {
   }
 
   private touchObject(object: MapObject): void {
-    this.runTransition(object, 'on_touched')
-    this.sendFromEmitter(object, 'on_touched')
+    if (this.runTransition(object, 'on_touched') !== 'locked') this.sendFromEmitter(object, 'on_touched')
   }
 
-  /** Returns whether the object changes its state, or is already doing so. */
-  private runTransition(object: MapObject, condition: ObjectStateTransitionCondition, chain: TriggerChain = new Set()): boolean {
-    return this.stateRuns.isRunning(object) ||
-      this.stateRuns.start(object, this.objectTypeMap.get(String(object.objectTypeId)), condition, chain)
+  /** A run that has already started continues. */
+  private runTransition(object: MapObject, condition: ObjectStateTransitionCondition, chain: TriggerChain = new Set()): StartResult {
+    if (this.stateRuns.isRunning(object)) return 'started'
+    return this.stateRuns.start(object, this.objectTypeMap.get(String(object.objectTypeId)), condition, chain)
   }
 
   private sendFromEmitter(object: MapObject, condition: TriggerCondition, chain?: TriggerChain): void {
@@ -516,7 +515,9 @@ export class GameEngine {
       return
     }
 
-    if (!this.runTransition(target, 'on_interact')) {
+    const result = this.runTransition(target, 'on_interact')
+    if (result === 'locked') return
+    if (result === 'none') {
       if (target.properties.interaction) this.runInteraction(target)
       else if (target.properties.emitter?.condition !== 'on_interact') this.handleEventInteraction(facingX, facingY)
     }
@@ -652,7 +653,7 @@ export class GameEngine {
         this.changeState(obj, targetStateId, chain)
         return
       }
-    } else if (this.runTransition(obj, 'on_trigger', chain)) {
+    } else if (this.runTransition(obj, 'on_trigger', chain) !== 'none') {
       return
     }
 

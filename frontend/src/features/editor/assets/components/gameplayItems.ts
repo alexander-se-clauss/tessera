@@ -21,6 +21,15 @@ export const GAMEPLAY_ITEM_OPTIONS: Array<{ value: GameplayItemType; label: stri
   { value: 'custom', label: 'Custom', hasAmount: false },
 ]
 
+/** Items of the player are told apart by an ID. */
+export function itemHasId(itemType: string | undefined | null): boolean {
+  return itemType === 'equipment' || itemType === 'custom'
+}
+
+export function itemLabel(itemType: string): string {
+  return GAMEPLAY_ITEM_OPTIONS.find((option) => option.value === itemType)?.label ?? itemType
+}
+
 export function itemHasAmount(itemType: string | undefined | null): boolean {
   return GAMEPLAY_ITEM_OPTIONS.find((option) => option.value === itemType)?.hasAmount ?? false
 }

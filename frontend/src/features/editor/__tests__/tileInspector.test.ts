@@ -673,6 +673,25 @@ describe('object states', () => {
   })
 })
 
+it('TESS-275: a transition can require an item and use it up', async () => {
+  const { dialog, savedSettings } = await openTile({ group: 'Objects', tab: 'States', states: {
+    isStateful: true,
+    stateDefs: ['a', 'b'].map((id) => ({ id, name: id, sprite: { tileIndex: 3 }, collision: 'solid' })),
+    stateTransitions: [{ id: 't', fromStateId: 'a', toStateId: 'b', condition: 'on_touched' }],
+  } })
+  const requirement = () => (savedSettings('objects', 4)?.stateTransitions as Array<{ requirement?: unknown }>)[0].requirement
+  expect(dialog.hasText('Use up')).toBe(false)
+  await dialog.choose('Required item', 'Small key')
+  expect(requirement()).toEqual({ item: 'small_key', consume: true })
+  await dialog.toggleOption('Use up')
+  expect(requirement()).toEqual({ item: 'small_key', consume: false })
+  await dialog.choose('Required item', 'Equipment')
+  await dialog.type('Item ID', 'sword')
+  expect(requirement()).toEqual({ item: 'equipment', itemId: 'sword', consume: false })
+  await dialog.choose('Required item', 'None')
+  expect(requirement()).toBeUndefined()
+})
+
 describe('picking a frame or a state sprite', () => {
   const HINT = 'Cancel (Esc)'
   const STATES = { isStateful: true, stateDefs: [

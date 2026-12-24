@@ -349,6 +349,12 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
       await mouse(absentBox(stateRows()[state - 1]), 'click')
       await editor.wait(SETTLE_TIME)
     },
+    /** Changes an option with a checkbox. */
+    async toggleOption(label: string) {
+      const option = all('label').find((element) => element.textContent === label)
+      await mouse(required(option?.querySelector('input'), `option "${label}"`), 'click')
+      await editor.wait(SETTLE_TIME)
+    },
     addState: () => click(addButton('States')),
     typeInState: (state: number, field: 'name' | 'x' | 'y', value: string) => type(stateField(state - 1, field), value),
     chooseStateCollision: (state: number, option: string) => choose(stateRows()[state - 1], option),

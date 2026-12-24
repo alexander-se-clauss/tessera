@@ -18,7 +18,7 @@ import type {
 } from '../../model/types'
 import { ObjectTypeThumbnail } from '../../components/ObjectTypeThumbnail'
 import { defaultDoorProperties } from './doorProperties'
-import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount } from './gameplayItems'
+import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemHasId } from './gameplayItems'
 import { LegacyDoorControls } from './LegacyDoorControls'
 import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
 import { ObjectStateSummary } from './ObjectStateSummary'
@@ -272,7 +272,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
                 />
               ) : null}
             </Box>
-            {draft.interaction.lootType === 'equipment' || draft.interaction.lootType === 'custom' ? (
+            {itemHasId(draft.interaction.lootType) ? (
               <TextField size="small" label="Item ID" sx={ctrlSx} value={String((draft.interaction as Record<string, unknown>).itemId ?? '')} onChange={(event) => updateInteraction({ itemId: event.target.value } as Partial<NonNullable<ObjectInstanceProperties['interaction']>>)} />
             ) : null}
           </>
