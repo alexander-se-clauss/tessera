@@ -97,6 +97,7 @@ export type ObjectStateDraftDef = {
   name: string
   sprite: { tileIndex: number; x?: number; y?: number }
   collision: 'solid' | 'passable'
+  absent?: boolean
 }
 
 export type ObjectStateTransitionDraft = {

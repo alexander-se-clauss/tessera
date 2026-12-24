@@ -201,6 +201,23 @@ describe('Objects tab', () => {
     expect(describeObjects(app.api.storedMap(VILLAGE_ID).objects)).toEqual(VILLAGE_OBJECTS)
   })
 
+  it('TESS-274: an object that starts absent is half transparent, and can be selected and erased', async () => {
+    const app = await openTab('Objects', {
+      data: (data) => defineStates(data, CRATE_TILE, {
+        stateDefs: [{ id: 'gone', name: 'Gone', sprite: { tileIndex: -1 }, collision: 'solid', absent: true }],
+      }),
+    })
+    const image = (label: string) => document.querySelector<HTMLElement>(`[data-cx] [aria-label="${label}"]`)!
+    expect([getComputedStyle(image('Crate')).opacity, getComputedStyle(image('Table')).opacity]).toEqual(['0.4', '1'])
+    await app.editor.selectTool('Select')
+    await app.editor.click([3, 1])
+    expect(app.editor.property('Name')).toBe('Crate')
+    expect(app.editor.hasText('Absent')).toBe(true)
+    await app.editor.selectTool('Eraser')
+    await app.editor.click([3, 1])
+    expect(describeObjects((await savedMap(app)).objects)).toEqual(['0,3:101'])
+  })
+
   it('erases an object with the eraser', async () => {
     const app = await openTab('Objects')
     await app.editor.selectTool('Eraser')

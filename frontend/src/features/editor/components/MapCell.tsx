@@ -2,6 +2,7 @@ import { Box } from '@mui/material'
 import { memo } from 'react'
 import type { DrawMode, EditorTab, MapObject, ObjectType, TileCell, Tileset } from '../model/types'
 import { MAP_CELL_DISPLAY_SIZE as MAP_CELL_SIZE } from '../model/mapConstants'
+import { currentStateDef } from '../model/objectSolidity'
 import { cellSolidity } from '../model/solidity'
 import { tileRenderSource } from '../model/tileRenderSource'
 import { TileImage } from './TileImage'
@@ -141,7 +142,8 @@ export const MapCell = memo(function MapCell({
                 height: MAP_CELL_SIZE * spanY,
               }}
             >
-              <TileImage source={objectSource} alt={objectType.name} />
+              {/* An object that starts absent stays selectable. */}
+              <TileImage source={objectSource} alt={objectType.name} opacity={currentStateDef(object, objectType)?.absent ? 0.4 : undefined} />
             </Box>
             {activeTab === 'objects' ? (
               <Box sx={{ position: 'absolute', top: 3, left: 3, width: 7, height: 7, borderRadius: '50%', bgcolor: categoryColor(objectType.category), boxShadow: '0 0 0 1px rgba(0,0,0,0.5)' }} />

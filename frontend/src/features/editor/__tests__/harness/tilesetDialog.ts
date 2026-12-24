@@ -176,6 +176,8 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     const inputs = [...stateRows()[state].querySelectorAll<HTMLInputElement>('input:not([aria-hidden])')]
     return inputs[['name', 'x', 'y'].indexOf(field)]
   }
+  const absentBox = (row: Element) => required(row.querySelector<HTMLInputElement>('input[type="checkbox"]'), 'option "No sprite"')
+  const isAbsent = (row: Element) => absentBox(row).checked
   /** Buttons "Add" of the lists "States" and "Transitions". */
   const addButton = (list: 'States' | 'Transitions') => required(caption(list).parentElement!.querySelector('button'), `add button of ${list}`)
 
@@ -336,13 +338,17 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
       await mouse(required(dialog().querySelector('input[type="checkbox"]'), 'checkbox'), 'click')
       await editor.wait(SETTLE_TIME)
     },
-    /** Name, sprite, offset and collision of each state, e.g. "Closed 3,0 +0+0 Solid". */
-    states: () => stateRows().map((row, index) => [
+    /** Name, sprite, offset and collision of each state, e.g. "Closed 3,0 +0+0 Solid" or "Open absent". */
+    states: () => stateRows().map((row, index) => (isAbsent(row) ? `${stateField(index, 'name').value} absent` : [
       stateField(index, 'name').value,
       tileOn(row.querySelector('canvas, img')),
       `+${stateField(index, 'x').value}+${stateField(index, 'y').value}`,
       combobox(row).textContent,
-    ].join(' ')),
+    ].join(' '))),
+    toggleAbsent: async (state: number) => {
+      await mouse(absentBox(stateRows()[state - 1]), 'click')
+      await editor.wait(SETTLE_TIME)
+    },
     addState: () => click(addButton('States')),
     typeInState: (state: number, field: 'name' | 'x' | 'y', value: string) => type(stateField(state - 1, field), value),
     chooseStateCollision: (state: number, option: string) => choose(stateRows()[state - 1], option),

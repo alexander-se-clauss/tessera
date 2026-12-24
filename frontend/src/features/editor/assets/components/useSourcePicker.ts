@@ -16,7 +16,7 @@ export function useSourcePicker({ activeGroup, selectedTileId, sourceImageUrl }:
   const [picker, setPicker] = useState<SourcePicker | null>(null)
   const settings = activeGroup && selectedTileId != null ? tileOverridesOf(activeGroup)[String(selectedTileId)] : undefined
   const stateDefs = settings?.isStateful ? settings.stateDefs ?? [] : []
-  const stateIndex = stateDefs.findIndex((state) => state.id === picker?.stateId)
+  const stateIndex = stateDefs.findIndex((state) => state.id === picker?.stateId && !state.absent)
 
   const isCurrent = picker != null &&
     picker.groupId === activeGroup?.id &&

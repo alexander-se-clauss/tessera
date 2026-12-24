@@ -341,7 +341,7 @@ When the player walks over a border, the engine asks `/api/map-groups/{id}/neigh
 
 ### Triggers and object states
 
-An action can fire a trigger ID. The engine then looks for objects on the current map that listen to it, and changes their state or makes them appear. States and transitions are defined per tile in the import dialog and stored only in the settings of the tile (`isStateful`, `stateDefs` and `stateTransitions` in `tileOverrides` of its group). `resolveObjectTypes` in `editor:model/objectSolidity.ts` adds them to the `config` of the object types in memory, so placed objects follow every change. The collision of an object with states is the one of its current state. Older objects use a separate door model and the properties `firesTriggerId` and `respondsToTriggerId`. The engine supports both.
+An action can fire a trigger ID. The engine then looks for objects on the current map that listen to it, and changes their state or makes them appear. States and transitions are defined per tile in the import dialog and stored only in the settings of the tile (`isStateful`, `stateDefs` and `stateTransitions` in `tileOverrides` of its group). `resolveObjectTypes` in `editor:model/objectSolidity.ts` adds them to the `config` of the object types in memory, so placed objects follow every change. The collision of an object with states is the one of its current state. In a state with `absent`, the object is not there: it is not drawn, not solid and cannot be used, but it still receives triggers. Older objects use a separate door model and the properties `firesTriggerId` and `respondsToTriggerId`. The engine supports both.
 
 **Gap:** The editor offers settings that the engine does not use:
 
