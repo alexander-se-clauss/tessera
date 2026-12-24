@@ -125,6 +125,19 @@ export function updateGroupDimension(groups: GroupDraft[], groupId: string, key:
   ))
 }
 
+export function renameGroup(groups: GroupDraft[], groupId: string, name: string): GroupDraft[] {
+  return groups.map((group) => (group.id === groupId ? { ...group, name } : group))
+}
+
+/** All groups of an object tileset have the type "Object". */
+export function withObjectType(group: GroupDraft): GroupDraft {
+  const solid = group.metadata.solid ?? true
+  return {
+    ...group,
+    metadata: { ...group.metadata, tileType: 'object', solid, defaultCollision: group.metadata.defaultCollision ?? (solid ? 'solid' : 'none') },
+  }
+}
+
 export function updateGroupTileType(groups: GroupDraft[], groupId: string, tileType: TileType): GroupDraft[] {
   return groups.map((group) => {
     if (group.id !== groupId) return group
