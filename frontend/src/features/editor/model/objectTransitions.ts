@@ -7,8 +7,9 @@ import type { MapObject, ObjectStateTransition, ObjectType, TransitionRule } fro
 export function ruledTransitions(object: MapObject, objectType: ObjectType | undefined): Array<ObjectStateTransition & TransitionRule> {
   const { isStateful, stateTransitions = [] } = objectType?.config ?? {}
   if (!isStateful) return []
-  return stateTransitions.flatMap((transition) => {
-    const rule = object.properties.transitionRules?.[transition.id]
-    return rule ? [{ ...transition, ...rule }] : []
+  return stateTransitions.flatMap(({ id, fromStateId, toStateId }) => {
+    const rule = object.properties.transitionRules?.[id]
+    // Before migration V26, the tile had a condition and an item too. They must not get mixed in.
+    return rule ? [{ id, fromStateId, toStateId, condition: rule.condition, requirement: rule.requirement }] : []
   })
 }

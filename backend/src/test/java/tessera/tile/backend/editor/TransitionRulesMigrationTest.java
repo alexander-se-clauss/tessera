@@ -13,7 +13,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-/** Runs migration V26 on tiles with transitions. Skipped when Docker is not available. */
+/** Runs the migrations V25.1 to V27 on tiles with transitions. Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)
 class TransitionRulesMigrationTest {
     private static final String STATES = "\"isStateful\": true, \"stateDefs\": [{\"id\": \"a\"}, {\"id\": \"b\"}]";
@@ -62,6 +62,21 @@ class TransitionRulesMigrationTest {
     }
 
     @Test
+    void rulesThatWereAlreadySetForAnObjectAreKept() {
+        UUID door = type(17);
+        String own = "\"listener\": {\"triggerId\": \"ew_switch\"}, \"transitionRules\": {\"t1\": {\"condition\": \"on_trigger\"}}";
+        map(object(door, own), object(door, "\"transitionRules\": {}"), object(door, ""));
+        run();
+
+        List<String> properties = jdbc.queryForList("""
+                SELECT (item -> 'properties')::text FROM game_map, jsonb_array_elements(objects) WITH ORDINALITY AS list (item, position)
+                ORDER BY position""", String.class);
+        assertJson(properties.get(0), "{%s}".formatted(own));
+        assertJson(properties.get(1), "{\"transitionRules\": {}}");
+        assertThat(properties.get(2)).contains("small_key").doesNotContain("ownTransitionRules");
+    }
+
+    @Test
     void theTileKeepsOnlyFromAndTo() {
         String before = groups();
         run();
@@ -73,7 +88,7 @@ class TransitionRulesMigrationTest {
     }
 
     private void run() {
-        Flyway.configure().dataSource(dataSource).target("26").load().migrate();
+        Flyway.configure().dataSource(dataSource).target("27").load().migrate();
     }
 
     private String groups() {
