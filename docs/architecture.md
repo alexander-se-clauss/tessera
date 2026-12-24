@@ -89,6 +89,7 @@ user_account
     ├── tileset ·············▶ asset_import (optional)
     │   ├── object_type        (also belongs to project)
     │   └── tileset_tile ····▶ extracted_tile
+    ├── source_image
     └── asset_import
         ├── extracted_tile
         └── tile_group
