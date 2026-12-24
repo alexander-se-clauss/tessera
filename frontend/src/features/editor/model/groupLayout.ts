@@ -1,3 +1,4 @@
+import { refByRefSlots } from './tileSlots'
 import type { TileGroup, TileRef } from './types'
 
 type GridItem<K> = { key: K; x?: number; y?: number; unplaced?: boolean }
@@ -42,11 +43,10 @@ export function placeInGrid<K>(group: Pick<TileGroup, 'metadata'>, items: GridIt
   }
 }
 
-/** The cells of the given slots of a group. Positions are saved in `tileRefs`, parallel to `tileRefSlots` or else to `tiles`. */
+/** The cells of the given slots of a group. Positions are saved in `tileRefs`. */
 export function layoutSlots(group: TileGroup, slots: string[] = group.tiles ?? []): GridLayout<string> {
-  const refSlots = group.tileRefSlots ?? group.tiles ?? []
   return placeInGrid(group, slots.map((slot) => {
-    const ref = group.tileRefs?.[refSlots.indexOf(slot)]
+    const ref = refByRefSlots(group, slot)
     return { key: slot, x: ref?.x, y: ref?.y, unplaced: ref?.unplaced }
   }))
 }

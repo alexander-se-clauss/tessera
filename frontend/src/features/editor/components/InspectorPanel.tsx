@@ -13,6 +13,7 @@ import CodeIcon from '@mui/icons-material/Code'
 import type { EditorTab, GameMap, MapEvent, MapObject, ObjectType, SelectedCell, Tileset } from '../model'
 import { composedTileDefaultSolid } from '../model/mapEdits'
 import { tileSection } from '../model/tilePixels'
+import { positionOfTile, refByTilePosition, savedTileSettings, slotKey, slotOfTile } from '../model/tileSlots'
 import { getCellDisplay } from '../model/utils'
 import { EventInstanceEditor } from '../assets/components/EventInstanceEditor'
 import { ObjectInstanceEditor } from '../assets/components/ObjectInstanceEditor'
@@ -29,16 +30,14 @@ const TILE_TYPE_LABELS: Record<string, string> = {
   object: 'Object',
 }
 
-function composedMetadata(tileset: Tileset, col: number, row: number) {
-  const slot = `${col},${row}`
+function composedMetadata(tileset: Tileset, tileIndex: number) {
+  const slot = slotOfTile(tileIndex, tileset.columns)
   const group = tileset.groups?.find((candidate) => candidate.tiles?.includes(slot))
-  if (!group?.tiles) return null
-  const ref = group.tileRefs?.[group.tiles.indexOf(slot)]
-  const overrides = group.metadata?.tileOverrides as Record<string, { tileType?: string }> | undefined
-  const override = ref && overrides?.[ref.tileId]
+  if (!group) return null
+  const override = savedTileSettings<{ tileType?: string }>(group, refByTilePosition(group, slot)?.tileId)
   return {
     tileType: override?.tileType ?? group.metadata?.tileType ?? group.type,
-    solid: composedTileDefaultSolid(tileset, row * Math.max(1, tileset.columns) + col),
+    solid: composedTileDefaultSolid(tileset, tileIndex),
     groupName: group.name,
   }
 }
@@ -92,10 +91,9 @@ export function InspectorPanel({
     const regularTile = activeTileset.tiles.find((t) => t.index === selectedTileIndex) ?? null
     if (regularTile) return { type: 'regular' as const, tile: regularTile, meta: regularTile.metadata }
     if (activeTileset.tileMap && Object.keys(activeTileset.tileMap).length > 0) {
-      const col = selectedTileIndex % Math.max(1, activeTileset.columns)
-      const row = Math.floor(selectedTileIndex / Math.max(1, activeTileset.columns))
-      if (`${col},${row}` in activeTileset.tileMap) {
-        return { type: 'composed' as const, col, row, tileset: activeTileset, meta: composedMetadata(activeTileset, col, row) }
+      const { col, row } = positionOfTile(selectedTileIndex, activeTileset.columns)
+      if (slotKey(col, row) in activeTileset.tileMap) {
+        return { type: 'composed' as const, col, row, tileset: activeTileset, meta: composedMetadata(activeTileset, selectedTileIndex) }
       }
     }
     return null
@@ -105,9 +103,8 @@ export function InspectorPanel({
     ? (() => {
         const tileset = topTile.tilesetId ? tilesets.find((t) => t.id === topTile.tilesetId) ?? null : null
         if (!tileset?.tileMap) return null
-        const col = topTile.tileIndex % Math.max(1, tileset.columns)
-        const row = Math.floor(topTile.tileIndex / Math.max(1, tileset.columns))
-        return `${col},${row}` in tileset.tileMap ? { col, row, tileset, meta: composedMetadata(tileset, col, row) } : null
+        const { col, row } = positionOfTile(topTile.tileIndex, tileset.columns)
+        return slotKey(col, row) in tileset.tileMap ? { col, row, tileset, meta: composedMetadata(tileset, topTile.tileIndex) } : null
       })()
     : null
 

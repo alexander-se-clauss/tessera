@@ -1,25 +1,74 @@
-import type { ExtractedTile, Tileset } from '../../model/types'
-import { slotForTileIndex } from './tilesetImportUtils'
+import { slotForTileIndex, slotKey, slotPosition, tileOfSlot, type SlotKey } from '../../model/tileSlots'
+import type { ExtractedTile, SourceImage, Tileset, TileSource } from '../../model/types'
+
+/*
+ * The upload state and the picture of a tile in the tileset dialog. This is the only module that writes or reads `hash` and
+ * `sourceOccurrences`: the hash of a tile with a slot starts with "existing-", and its first occurrence is its place on the
+ * sheet, or on the source image as long as it has no slot.
+ */
 
 /** The index of a tile without a slot on the tileset. */
-export const NO_INDEX = -1
+const NO_INDEX = -1
 
 /** Whether the tile has a slot on the tileset. A region of a source image gets one when it is uploaded. */
 export function isUploaded(tile: ExtractedTile): boolean {
   return tile.hash.startsWith('existing-')
 }
 
-/** Gives a tile the slot ("column,row") that the server returned. It keeps the region it was cut from. */
-export function withSlot(tile: ExtractedTile, slot: string, tileset: Tileset): ExtractedTile {
-  const [col, row] = slot.split(',').map(Number)
-  const index = row * Math.max(1, tileset.columns) + col
+/** Whether it is known where the tile was cut from. Otherwise its pixels exist only on the tileset. */
+export function hasKnownSource(tile: ExtractedTile): boolean {
+  return Boolean(tile.source)
+}
+
+type StoredTile = {
+  id: number
+  slot: SlotKey
+  tileset: Tileset
+  /** By default the image of the tileset. */
+  imageUrl?: string
+  source?: TileSource
+  /** The slot is only used as a frame of another tile. */
+  isHiddenFrame?: boolean
+}
+
+/** A tile with a slot on the tileset. */
+export function storedTile({ id, slot, tileset, imageUrl = tileset.imageUrl, source, isHiddenFrame }: StoredTile): ExtractedTile {
+  const { col, row } = slotPosition(slot)
+  const index = tileOfSlot(slot, tileset.columns)
   return {
-    ...tile,
+    id,
     index,
-    hash: `existing-${index}`,
-    imageUrl: tileset.imageUrl,
+    hash: isHiddenFrame ? `existing-frame-${index}` : `existing-${index}`,
+    imageUrl,
     sourceOccurrences: [{ x: col * tileset.tileWidth, y: row * tileset.tileHeight }],
+    ...(source && { source }),
   }
+}
+
+/** A tile for a region of a source image. It has no slot yet. */
+export function regionTile(id: number, { x, y, width, height }: Omit<TileSource, 'imageId' | 'url'>, image: SourceImage): ExtractedTile {
+  return {
+    id,
+    index: NO_INDEX,
+    hash: `source-${x}-${y}-${width}-${height}`,
+    imageUrl: image.imageUrl,
+    sourceOccurrences: [{ x, y }],
+    source: { imageId: image.id, url: image.imageUrl, x, y, width, height },
+  }
+}
+
+export function nextTileId(tiles: ExtractedTile[]): number {
+  return Math.max(0, ...tiles.map((tile) => tile.id)) + 1
+}
+
+/** Gives a tile the slot that the server returned. It keeps the region it was cut from. */
+export function withSlot(tile: ExtractedTile, slot: SlotKey, tileset: Tileset): ExtractedTile {
+  return { ...tile, ...storedTile({ id: tile.id, slot, tileset }) }
+}
+
+/** Moves the region of a tile on its source image. It is drawn from there until the tileset has the new pixels. */
+export function withRegionAt(tile: ExtractedTile, position: { x: number; y: number }, sourceImageUrl: string | undefined): ExtractedTile {
+  return tile.source ? { ...tile, source: { ...tile.source, ...position, url: sourceImageUrl } } : tile
 }
 
 /** Every upload creates a new image of the tileset and deletes the previous one, so all its tiles need the new address. */
@@ -29,7 +78,7 @@ export function withTilesetImage(tiles: ExtractedTile[], imageUrl: string): Extr
 
 /** A new tile with the same picture and no slot of its own yet. */
 export function copyTile(tiles: ExtractedTile[], tile: ExtractedTile): ExtractedTile {
-  return { ...tile, id: Math.max(0, ...tiles.map((candidate) => candidate.id)) + 1, index: NO_INDEX, hash: `copy-${tile.hash}` }
+  return { ...tile, id: nextTileId(tiles), index: NO_INDEX, hash: `copy-${tile.hash}` }
 }
 
 /** The region of a tile in the form in which it is uploaded. Without a known source, the pixels are uploaded as well. */
@@ -45,7 +94,7 @@ export function withUploadedFrames(tiles: ExtractedTile[], tileId: number, frame
   if (!base) return withTilesetImage(tiles, tileset.imageUrl)
   const slot = slotForTileIndex(base.index, tileset)
   const slots = tileset.tileMap?.[slot]?.frameSlots ?? []
-  const slotById = new Map(frameTileIds.flatMap((id, index) => (index > 0 && slots[index] ? [[id, `${slots[index].col},${slots[index].row}`]] : [])))
+  const slotById = new Map(frameTileIds.flatMap((id, index) => (index > 0 && slots[index] ? [[id, slotKey(slots[index].col, slots[index].row)]] : [])))
   slotById.set(tileId, slot)
   return withTilesetImage(tiles, tileset.imageUrl).map((tile) => {
     const next = slotById.get(tile.id)
@@ -53,8 +102,14 @@ export function withUploadedFrames(tiles: ExtractedTile[], tileId: number, frame
   })
 }
 
+/** The place of a tile on its own image: the sheet, or the source image as long as it has no slot. */
+export function placeOnImage(tile: ExtractedTile): { x: number; y: number } | null {
+  return tile.sourceOccurrences[0] ?? null
+}
+
 /** Where the pixels of a tile are drawn from. */
 export function tileImage(tile: ExtractedTile): { url: string; x: number; y: number } {
   if (tile.source?.url) return { url: tile.source.url, x: tile.source.x, y: tile.source.y }
-  return { url: tile.imageUrl, x: tile.sourceOccurrences[0]?.x ?? 0, y: tile.sourceOccurrences[0]?.y ?? 0 }
+  const { x, y } = placeOnImage(tile) ?? { x: 0, y: 0 }
+  return { url: tile.imageUrl, x, y }
 }

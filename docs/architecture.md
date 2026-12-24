@@ -170,9 +170,9 @@ The original images are kept in `source_image` (`SourceImageService`). A project
 
 Blocked colors and deleted pixels are only settings (`blockedColors` and `deletedPixels` of a slot in `tile_map`). The image keeps the original pixels, and everything that draws a tile applies the settings (`editor:model/tilePixels.ts`), so pixels can be restored. The tileset dialog edits them in the tile overrides of a group, and `TilePixelSettings` copies them to the slot when the groups are saved. They stay with a tile that moves to another tileset. Tiles that were edited before TESS-237 have lost these pixels in the image.
 
-"Import Tiles…" and "Edit Tileset…" open the same dialog (`TilesetDialog`). Only the first one starts with the source image, which can be opened and closed at any time. Groups, selection and layout are in `useTilesetWorkspace`, name and type in `useTilesetDetails`, and the source image in `useSourceImage`. The dialog sends all changes of a tileset one after the other (`useTilesetDraft`), because each request changes the same groups and tiles on the server. The groups are saved when nothing else is running, so a save always has the latest state and the final slots. Requests that are still waiting are sent after the dialog is closed. A new group is saved before a tile is assigned to it. `TileInspector` has the settings of a tile, `LayoutPanel` its context menu, and `useTileActions` sends their changes. An animation frame or a state sprite is picked from the source image or from a tile of the layout (`useTilePicker`). It is always a copy with its own slot, so it does not change when the original tile is moved or removed.
+"Import Tiles…" and "Edit Tileset…" open the same dialog (`TilesetDialog`). Only the first one starts with the source image, which can be opened and closed at any time. Groups, selection and layout are in `useTilesetWorkspace`, name and type in `useTilesetDetails`, and the source image in `useSourceImage`. The dialog sends all changes of a tileset one after the other (`useTilesetDraft`), because each request changes the same groups and tiles on the server. The groups are saved when nothing else is running, so a save always has the latest state and the final slots. Requests that are still waiting are sent after the dialog is closed. A new group is saved before a tile is assigned to it. `TileInspector` has the settings of a tile, `LayoutPanel` its context menu, and `useTileActions` sends their changes. An animation frame or a state sprite is picked from the source image or from a tile of the layout (`useTilePicker`). It is always a copy with its own slot, so it does not change when the original tile is moved or removed. `uploadedTile.ts` knows whether a tile has a slot already and which image it is drawn from: the source image after a tile was cut there, else the sheet. It is the only module that writes or reads the markers for this (`hash`, `sourceOccurrences`).
 
-The position of a tile in its group is saved in `tileRefs`, parallel to `tileRefSlots` or else to `tiles`. The backend only appends the slot of a new tile; the dialog saves its position with the next save of the groups. `editor:model/groupLayout.ts` gives tiles without a position, or on an occupied cell, the next free cell. When a group gets smaller, the tiles outside are marked as `unplaced` in `tileRefs` and keep their position. The dialog lists them below the layout and puts them back when the group is large enough again. The palettes do not show them. The dialog and the palettes use it, so they show the same layout.
+The position of a tile in its group is saved in `tileRefs`, parallel to `tileRefSlots` or else to `tiles`. `editor:model/tileSlots.ts` is the place that pairs these arrays. It has two policies: `refByRefSlots` for the layout, the dialog and the settings of objects, and `refByTilePosition`, which ignores `tileRefSlots`, for the inspector and the collision of painted tiles. Both policies agree on data that the backend writes today, because it only appends slots. They differ for reordered arrays. The backend only appends the slot of a new tile; the dialog saves its position with the next save of the groups. `editor:model/groupLayout.ts` gives tiles without a position, or on an occupied cell, the next free cell. When a group gets smaller, the tiles outside are marked as `unplaced` in `tileRefs` and keep their position. The dialog lists them below the layout and puts them back when the group is large enough again. The palettes do not show them. The dialog and the palettes use it, so they show the same layout.
 
 Every change of the image of a composed tileset writes a new file. After the commit, `TilesetService` deletes the previous file, unless another tileset uses it. Deleting a tileset or a project also deletes its composed images. After a rollback, the previous files are still there.
 
@@ -190,7 +190,7 @@ Every change of the image of a composed tileset writes a new file. After the com
 | `editor:hooks` | `useEditorSession` (project data, active map and leaving the editor), `useMapAutosave` (draft and saving), `useEventSaves` (saving events), `useMapPainter` (connects the map tools with the draft, the events and the selection), `useCanvasGestures` (brush strokes and dragged areas, without knowledge of the map), `useCanvasViewport` (zoom and pan), `usePreviewLauncher` (start, pause and stop the preview), `useEditorDialogs` (open dialogs) |
 | `editor:components`, `groups` | Editor layout, map area, inspector, dialogs, group editor. `MapCellGrid` holds the hovered cell and handles the mouse for all cells. It looks up the content of each cell in an index by position (`model/mapCells.ts`), so that hovering and painting render only the affected cells. `EditorDialogs` renders all dialogs of the editor and sends their changes to the API |
 | `editor:assets`, `sprites` | Tileset import and editing, sprite import |
-| `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes and `mapTools.ts` what the brush and the eraser do on each tab. `useMapPainter` uses both |
+| `editor:model` | Editor types, slices and helper functions. `mapEdits.ts` holds the pure map changes and `mapTools.ts` what the brush and the eraser do on each tab. `useMapPainter` uses both. `tileSlots.ts` converts between slots and tile indexes and finds the reference and settings of a tile in its group. `tileCollision.ts` holds the rules for solid tiles |
 | `editor:preview` | `GameOverlay` and the engine |
 
 ### Routes
@@ -297,7 +297,7 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 | Map | Current `draftMap`, including unsaved changes |
 | Events, object types, tilesets | RTK Query |
 | Tile images | Cut out of the composed image without blocked colors and deleted pixels, or loaded per tile for asset imports |
-| Tile hitboxes | Group settings and tile overrides of each tileset |
+| Tile hitboxes | Group settings and tile overrides of each tileset (`buildTileHitboxMap`) |
 | Player sprite | Sprite image after removing the blocked colors |
 | Player configuration | Speed, collision box, mirrored movements |
 | Token | For loading neighboring maps |
@@ -344,6 +344,16 @@ Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `E
 ### Changing maps
 
 When the player walks over a border, the engine asks `/api/map-groups/{id}/neighbors` for the next map. It loads that map and its events with `fetch`, not RTK Query, so it sees the last saved state. Loaded maps are cached with their runtime changes until the preview closes. The border blocks the player without a group, a grid position or a neighbor, and when the entry position on the next map is outside of it or solid.
+
+### Solid tiles
+
+`editor:model/tileCollision.ts` holds the rules for the editor and the preview: the setting of the tile comes before the one of its group, then the default of the group. It has one rule for painted tiles and one for tiles that are placed as objects, which are also solid by default if they come from an object tileset. It is also the only place that turns a collision mask into a hitbox.
+
+The readers still differ in three cases, which `collisionReaders.test.ts` pins:
+
+- **A tile in several groups:** the editor uses the first group. In the preview, the tile is solid if any of the groups is solid.
+- **A composed tileset that also has single tiles:** only the Collision tab uses their old solid flag.
+- **A mask from the tileset dialog without a hitbox:** it counts as the whole tile, because the dialog saves rows and the readers expect a flat list. The dialog always saves a hitbox as well.
 
 ### Triggers and object states
 
