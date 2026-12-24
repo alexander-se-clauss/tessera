@@ -97,9 +97,18 @@ describe.each([3.5, 20])('at a speed of %s tiles per second', (moveSpeed) => {
   })
 })
 
-it('keeps the speed when nothing is in the way', () => {
-  const { engine, player, press } = createEngine({ map: makeMap(1, 'Test', { width: 15, height: 15 }), player: { moveSpeed: 3.5 } })
-  press('d')
-  for (let frame = 0; frame < 60; frame += 1) engine['update'](1 / 60)
-  expect(player.collisionX).toBeCloseTo(3.5 * TILE)
+describe.each([[16, 16], [32, 16], [16, 32]])('with tiles of %s x %s px', (tileWidth, tileHeight) => {
+  it.each([
+    ['up', 0, -3.5],
+    ['down', 0, 3.5],
+    ['left', -3.5, 0],
+    ['right', 3.5, 0],
+  ] as const)('walks %s at the configured number of tiles per second', (direction, tilesX, tilesY) => {
+    const map = makeMap(1, 'Test', { width: 15, height: 15, tileWidth, tileHeight })
+    const { engine, player, press } = createEngine({ map, spawn: { x: 7, y: 7 }, player: { moveSpeed: 3.5 } })
+    press(KEYS[direction])
+    for (let frame = 0; frame < 60; frame += 1) engine['update'](1 / 60)
+    expect(player.collisionX / tileWidth).toBeCloseTo(7 + tilesX)
+    expect(player.collisionY / tileHeight).toBeCloseTo(7 + tilesY)
+  })
 })

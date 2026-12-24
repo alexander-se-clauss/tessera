@@ -147,7 +147,9 @@ export class PlayerEntity {
     }
 
     if (moving) {
-      const blockedObject = this.move(this.moveSpeed * this.tileW * dt, collision, objectCollision)
+      // The speed is in tiles per second, and tiles are not always square.
+      const tileSize = left || right ? this.tileW : this.tileH
+      const blockedObject = this.move(this.moveSpeed * tileSize * dt, collision, objectCollision)
       if (blockedObject) onBlockedObject?.(blockedObject, this.direction)
     }
 
