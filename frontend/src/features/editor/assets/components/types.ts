@@ -48,6 +48,8 @@ export type TilesetImportDialogProps = {
   open: boolean
   projectId: number
   availableTilesets?: Tileset[]
+  /** Selected when the dialog opens. Can still be missing in the available tilesets if it was just created. */
+  initialTilesetId?: number | null
   onClose: () => void
 }
 
