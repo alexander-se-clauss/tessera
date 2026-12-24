@@ -1,62 +1,35 @@
 import { Box } from '@mui/material'
 import { GameOverlay } from '../preview/components/GameOverlay'
-import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import { editorTokens } from '../../../app/theme'
-import { useLogout } from '../../auth/hooks/useLogout'
 import { selectCurrentUser } from '../../auth/model/authSlice'
 import {
   clearActiveTileset,
-  clearProjectSelection,
-  selectActiveGroupId,
   selectActiveTab,
-  selectActiveMapId,
-  selectActiveProjectId,
-  selectActiveTilesetId,
   selectSelectedCell,
   selectSelectedEventId,
   selectSelectedEventTypeForPlacement,
   selectSelectedObjectId,
   selectSelectedTileIndex,
-  setActiveGroupId,
-  setActiveMapId,
   setActiveTilesetId,
   setActiveTab,
   setSelectedEventTypeForPlacement,
   setSelectedTileIndex,
 } from '../model/editorSlice'
-import type { DrawMode, EventType, MapEvent, MapGroup, PlayerConfig } from '../model/types'
-import {
-  useListEventsQuery,
-  useListMapGroupsQuery,
-  useListMapsQuery,
-  useListObjectTypesQuery,
-  useListProjectsQuery,
-  useListTilesetsQuery,
-} from '../api/editorApi'
+import type { DrawMode, EventType } from '../model/types'
 import { EditorBody } from '../components/EditorBody'
 import { EditorDialogs } from '../components/EditorDialogs'
 import { EditorTopBar } from '../components/EditorTopBar'
 import { MapContextMenu } from '../components/MapContextMenu'
-import { useActiveTileset } from '../hooks/useActiveTileset'
 import { useEditorDialogs } from '../hooks/useEditorDialogs'
-import { useEventSaves } from '../hooks/useEventSaves'
-import { useMapAutosave } from '../hooks/useMapAutosave'
+import { useEditorSession } from '../hooks/useEditorSession'
 import { useMapPainter } from '../hooks/useMapPainter'
 import { usePreviewLauncher } from '../hooks/usePreviewLauncher'
 
-const NO_EVENTS: MapEvent[] = []
-
+/** Connects the session, the map painter, the preview and the dialogs. */
 export function EditorPage() {
   const dispatch = useAppDispatch()
-  const navigate = useNavigate()
-  const logout = useLogout()
   const user = useAppSelector(selectCurrentUser)
-  const activeProjectId = useAppSelector(selectActiveProjectId)
-  const activeMapId = useAppSelector(selectActiveMapId)
-  const activeGroupId = useAppSelector(selectActiveGroupId)
-  const activeTilesetId = useAppSelector(selectActiveTilesetId)
   const activeTab = useAppSelector(selectActiveTab)
   const selectedTileIndex = useAppSelector(selectSelectedTileIndex)
   const selectedCell = useAppSelector(selectSelectedCell)
@@ -64,118 +37,33 @@ export function EditorPage() {
   const selectedObjectId = useAppSelector(selectSelectedObjectId)
   const selectedEventTypeForPlacement = useAppSelector(selectSelectedEventTypeForPlacement)
 
-  const [savedPlayerConfig, setSavedPlayerConfig] = useState<PlayerConfig | null>(null)
-
   const dialogs = useEditorDialogs()
-
-  const projectQuery = useListProjectsQuery()
-  const { data: projects = [], isFetching: isFetchingProjects } = projectQuery
-  const { data: maps = [], isFetching: isFetchingMaps } = useListMapsQuery(activeProjectId as number, { skip: !activeProjectId })
-  const { data: tilesets = [], isFetching: isFetchingTilesets } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
-  const {
-    data: mapGroups = [] as MapGroup[],
-    currentData: loadedMapGroups,
-    isError: hasMapGroupsError,
-    isFetching: isFetchingMapGroups,
-    refetch: refetchMapGroups,
-  } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
-  const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
-  const { draftMap, saveState, retrySaves, loadState, retryLoad, setDraftMap, flushDraft, finishSaves, resolveConflict, discardDraft, renameMap } = useMapAutosave(activeMapId)
-  // Unlike `data`, this contains a change that was just stored while the list is reloaded.
-  const { currentData: serverEvents = NO_EVENTS } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
-  const { events, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, discardEventsOfMap, retryEventSaves } = useEventSaves(serverEvents, selectedEventId)
-
-  const activeProject = projects.find((p) => p.id === activeProjectId) ?? null
-  const effectivePlayerConfig = savedPlayerConfig ?? activeProject?.playerConfig ?? null
-  const activeGroup = mapGroups.find((g) => g.id === activeGroupId) ?? null
-  // Every cell of the map gets this list, so it must stay the same while painting.
-  const environmentTilesets = useMemo(() => tilesets.filter((t) => t.assetType === 'environment'), [tilesets])
-  const sprites = tilesets.filter((t) => t.assetType === 'character')
-  const activeTileset = environmentTilesets.find((t) => t.id === activeTilesetId) ?? null
-  const selectedEvent = events.find((e) => e.id === selectedEventId) ?? null
-  const selectedObject = draftMap?.objects.find((o) => o.id === selectedObjectId) ?? null
+  const session = useEditorSession({ onConflict: () => dialogs.open('mapConflict') })
+  const { activeProject, activeProjectId, draftMap, environmentTilesets, events, playerConfig, sprites } = session
 
   const painter = useMapPainter({
     draftMap,
-    onUpdateDraftMap: setDraftMap,
-    flushDraft,
+    onUpdateDraftMap: session.setDraftMap,
+    flushDraft: session.flushDraft,
     events,
-    createEvent,
-    deleteEvent,
-    serverObjectTypes,
+    createEvent: session.createEvent,
+    deleteEvent: session.deleteEvent,
+    serverObjectTypes: session.serverObjectTypes,
     environmentTilesets,
     activeProjectId,
   })
 
-  useEffect(() => {
-    setSavedPlayerConfig(null)
-  }, [activeProjectId, activeProject?.playerConfig])
-
-  useEffect(() => {
-    if (activeGroupId || isFetchingMaps) return
-    if (!activeProjectId || maps.length === 0) {
-      if (activeProjectId && maps.length === 0) dispatch(setActiveMapId(null))
-      return
-    }
-    if (!activeMapId || !maps.some((m) => m.id === activeMapId)) {
-      dispatch(setActiveMapId(maps[0].id))
-    }
-  }, [activeGroupId, activeMapId, activeProjectId, dispatch, isFetchingMaps, maps])
-
-  useActiveTileset(environmentTilesets, isFetchingTilesets, draftMap)
-
-  useEffect(() => {
-    if (activeProjectId && !isFetchingProjects && !activeProject) {
-      dispatch(clearProjectSelection())
-      navigate('/projects', { replace: true })
-    }
-  }, [activeProject, activeProjectId, dispatch, isFetchingProjects, navigate])
-
   const preview = usePreviewLauncher({
-    activeMapId,
-    mapLoadFailed: loadState === 'failed',
+    activeMapId: session.activeMapId,
+    mapLoadFailed: session.mapLoadState === 'failed',
     project: activeProject,
     draftMap,
     sprites,
     environmentTilesets,
-    playerConfig: effectivePlayerConfig,
+    playerConfig,
     onPlayerConfigMissing: () => dialogs.open('playerConfig'),
     onTilesetMissing: () => dialogs.open('assetChooser', { assetType: 'environment' }),
   })
-
-  /** Without the editor, a conflict could not be resolved anymore and the changes would be lost. */
-  const canLeaveEditor = async () => {
-    const isFinished = await finishSaves()
-    if (!isFinished) dialogs.open('mapConflict')
-    return isFinished
-  }
-
-  const handleCloseProject = async () => {
-    if (!(await canLeaveEditor())) return
-    dispatch(clearProjectSelection())
-    navigate('/projects')
-  }
-
-  const handleLogout = async () => {
-    // Saving needs the token.
-    if (!(await canLeaveEditor())) return
-    await finishEventSaves()
-    logout()
-  }
-
-  const handleSelectMap = (mapId: number) => {
-    dispatch(setActiveGroupId(null))
-    dispatch(setActiveMapId(mapId))
-  }
-
-  const handleSelectGroup = (groupId: number) => {
-    if (activeGroupId === groupId) {
-      dispatch(setActiveGroupId(null))
-    } else {
-      dispatch(setActiveMapId(null))
-      dispatch(setActiveGroupId(groupId))
-    }
-  }
 
   return (
     <>
@@ -184,23 +72,20 @@ export function EditorPage() {
           user={user}
           hasActiveProject={Boolean(activeProject)}
           hasActiveMap={Boolean(draftMap)}
-          playerConfig={effectivePlayerConfig}
+          playerConfig={playerConfig}
           spawnPoint={preview.mapEntryPoint}
           temporaryEntryPoint={preview.mapTemporaryEntryPoint}
           gameRunning={preview.running}
           gamePaused={preview.paused}
-          saveState={draftMap || saveState.status !== 'saved' || eventSaveState.isSaving || eventSaveState.failedEventNames.length > 0 ? saveState : null}
-          eventSaveState={eventSaveState}
-          onRetrySaves={() => {
-            retrySaves()
-            retryEventSaves()
-          }}
+          saveState={session.saveState}
+          eventSaveState={session.eventSaveState}
+          onRetrySaves={session.retrySaves}
           onResolveConflict={() => dialogs.open('mapConflict')}
-          onLogout={() => void handleLogout()}
+          onLogout={() => void session.logOut()}
           onOpenCreateProject={() => dialogs.open('createProject')}
           onOpenLoadProject={() => dialogs.open('loadProject')}
           onOpenProjectProperties={() => dialogs.open('projectProperties')}
-          onCloseProject={() => void handleCloseProject()}
+          onCloseProject={() => void session.closeProject()}
           onOpenCreateMap={() => dialogs.open('createMap', { groupId: null })}
           onOpenMapProperties={() => { if (draftMap) dialogs.open('mapProperties') }}
           onDeleteMap={() => { if (draftMap) dialogs.open('deleteMap') }}
@@ -213,18 +98,18 @@ export function EditorPage() {
         />
         <EditorBody
           activeProject={activeProject}
-          maps={maps}
-          mapGroups={mapGroups as MapGroup[]}
-          canCreateGroup={loadedMapGroups !== undefined}
-          mapGroupsFailed={hasMapGroupsError && !isFetchingMapGroups}
-          onRetryLoadMapGroups={() => void refetchMapGroups()}
+          maps={session.maps}
+          mapGroups={session.mapGroups}
+          canCreateGroup={session.canCreateGroup}
+          mapGroupsFailed={session.mapGroupsFailed}
+          onRetryLoadMapGroups={() => void session.retryLoadMapGroups()}
           activeMap={draftMap}
-          mapLoadState={loadState}
-          onRetryLoadMap={() => void retryLoad()}
-          activeGroup={activeGroup}
+          mapLoadState={session.mapLoadState}
+          onRetryLoadMap={() => void session.retryLoadMap()}
+          activeGroup={session.activeGroup}
           tilesets={environmentTilesets}
-          activeTileset={activeTileset}
-          activeTilesetId={activeTilesetId}
+          activeTileset={session.activeTileset}
+          activeTilesetId={session.activeTilesetId}
           activeTab={activeTab}
           drawMode={painter.drawMode}
           selectedTileIndex={selectedTileIndex}
@@ -232,17 +117,17 @@ export function EditorPage() {
           selectedObjectId={selectedObjectId}
           selectedCell={selectedCell}
           selectedArea={painter.selectedArea}
-          selectedEvent={selectedEvent}
-          selectedObject={selectedObject}
+          selectedEvent={events.find((event) => event.id === selectedEventId) ?? null}
+          selectedObject={draftMap?.objects.find((object) => object.id === selectedObjectId) ?? null}
           events={events}
           gameRunning={preview.running}
           gamePaused={preview.paused}
           canPlay={preview.canPlay}
           objectTypes={painter.objectTypes}
-          onUpdateEvent={updateEvent}
+          onUpdateEvent={session.updateEvent}
           onDeleteEvent={painter.handleDeleteEvent}
-          onSelectMap={handleSelectMap}
-          onSelectGroup={handleSelectGroup}
+          onSelectMap={session.openMap}
+          onSelectGroup={session.toggleGroup}
           onSelectTileset={(tilesetId) => dispatch(tilesetId === null ? clearActiveTileset() : setActiveTilesetId(tilesetId))}
           onAddMap={() => dialogs.open('createMap', { groupId: null })}
           onCreateGroup={() => dialogs.open('createGroup')}
@@ -278,8 +163,8 @@ export function EditorPage() {
           onCellMouseUp={painter.handleAreaSelectionEnd}
           onCellContextMenu={painter.handleCellContextMenu}
           onPlayPause={preview.playPause}
-          activeMapId={activeMapId}
-          activeGroupId={activeGroupId}
+          activeMapId={session.activeMapId}
+          activeGroupId={session.activeGroupId}
         />
       </Box>
 
@@ -312,27 +197,24 @@ export function EditorPage() {
 
       <EditorDialogs
         dialogs={dialogs}
-        projectQuery={projectQuery}
+        projectQuery={session.projectQuery}
         activeProject={activeProject}
         activeProjectId={activeProjectId}
-        maps={maps}
-        mapGroups={mapGroups}
+        maps={session.maps}
+        mapGroups={session.mapGroups}
         draftMap={draftMap}
-        tilesets={tilesets}
+        tilesets={session.tilesets}
         environmentTilesets={environmentTilesets}
         sprites={sprites}
-        activeTilesetId={activeTilesetId}
-        playerConfig={effectivePlayerConfig}
-        conflictMap={saveState.status === 'conflict' ? saveState.map : null}
-        resolveConflict={resolveConflict}
-        renameMap={renameMap}
+        activeTilesetId={session.activeTilesetId}
+        playerConfig={playerConfig}
+        conflictMap={session.conflictMap}
+        resolveConflict={session.resolveConflict}
+        renameMap={session.renameMap}
         onSelectTab={painter.handleSelectTab}
-        onMapDeleted={() => {
-          if (draftMap) discardEventsOfMap(draftMap.id)
-          discardDraft()
-        }}
+        onMapDeleted={session.discardOpenMap}
         onPlayerConfigSaved={(config) => {
-          setSavedPlayerConfig(config)
+          session.setSavedPlayerConfig(config)
           preview.stop()
         }}
       />
