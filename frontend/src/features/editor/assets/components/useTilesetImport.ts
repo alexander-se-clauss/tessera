@@ -117,8 +117,12 @@ export function useTilesetImport({
     ? tilesetKind(selectedDestinationTileset) === 'object'
     : false
 
+  /** Regions of the source image are dropped, because their IDs would collide with the tiles of the next tileset. */
   const seedTilesetDraft = useCallback((tileset: Tileset | null) => {
+    setOrganizeSelectedTileIds([])
     if (!tileset) {
+      setSyntheticTiles([])
+      setApprovedTileIds([])
       setGroups([])
       setActiveGroupId(null)
       return
@@ -138,11 +142,8 @@ export function useTilesetImport({
           }
         : group
     ))
-    setSyntheticTiles((current) => {
-      const sourceTiles = current.filter((tile) => !String(tile.hash).startsWith('existing-'))
-      return [...seededTiles, ...sourceTiles]
-    })
-    setApprovedTileIds((current) => Array.from(new Set([...seededTiles.map((tile) => tile.id), ...current])))
+    setSyntheticTiles(seededTiles)
+    setApprovedTileIds(seededTiles.map((tile) => tile.id))
     setGridW(tileset.tileWidth)
     setGridH(tileset.tileHeight)
     setGroups(seededGroups)
