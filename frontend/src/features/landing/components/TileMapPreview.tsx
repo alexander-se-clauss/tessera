@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material'
 import { keyframes } from '@mui/system'
 import { useEffect, useState } from 'react'
-import { authTokens as auth } from '../../../app/theme'
+import { editorTokens as tok } from '../../../app/theme'
 
 const eventPulse = keyframes`
   0%, 100% { opacity: 1; }
@@ -39,16 +39,16 @@ const mapRows = [
 
 const paletteColors = [
   '#1c4d2a',
-  auth.success,
+  '#3d8a4e',
   '#0a2210',
   '#5c3e1a',
   '#6e5628',
   '#323248',
   '#0d3050',
   '#1a5a9a',
-  auth.accent,
+  tok.accent.main,
   '#6d8ae8',
-  auth.success,
+  '#3d8a4e',
   '#96c458',
 ]
 
@@ -68,8 +68,8 @@ export function TileMapPreview() {
   return (
     <Box
       sx={{
-        background: '#161b22',
-        border: `1px solid ${auth.border}`,
+        background: tok.background.panel,
+        border: tok.border.strong,
         borderRadius: '10px',
         overflow: 'hidden',
         width: '100%',
@@ -91,14 +91,14 @@ export function TileMapPreview() {
             sx={{ width: '8px', height: '8px', borderRadius: '50%', background: color }}
           />
         ))}
-        <Typography sx={{ fontSize: '9px', color: auth.text.muted, marginLeft: '4px' }}>
+        <Typography sx={{ fontSize: '9px', color: tok.text.muted, marginLeft: '4px' }}>
           overworld.map
         </Typography>
         <Box sx={{ flex: 1 }} />
-        <Box sx={{ background: auth.accent, color: '#fff', fontSize: '8px', padding: '2px 7px', borderRadius: '3px', fontWeight: 700 }}>
+        <Box sx={{ background: tok.accent.main, color: '#fff', fontSize: '8px', padding: '2px 7px', borderRadius: '3px', fontWeight: 700 }}>
           BG
         </Box>
-        <Box sx={{ color: auth.text.muted, fontSize: '8px', padding: '2px 6px', border: `1px solid ${auth.border}`, borderRadius: '3px' }}>
+        <Box sx={{ color: tok.text.muted, fontSize: '8px', padding: '2px 6px', border: tok.border.strong, borderRadius: '3px' }}>
           FG
         </Box>
         <Box sx={{ color: '#e8a832', fontSize: '8px', padding: '2px 6px', border: '1px solid rgba(232,168,50,0.35)', borderRadius: '3px' }}>
@@ -115,7 +115,7 @@ export function TileMapPreview() {
           gap: '6px',
         }}
       >
-        <Typography sx={{ fontSize: '8px', color: '#6a737d', marginRight: '4px' }}>
+        <Typography sx={{ fontSize: '8px', color: tok.text.muted, marginRight: '4px' }}>
           fantasy_v2
         </Typography>
         <Box sx={{ display: 'flex', gap: '2px' }}>
@@ -129,7 +129,7 @@ export function TileMapPreview() {
                 border: '1px solid rgba(255,255,255,0.07)',
                 flexShrink: 0,
                 background: color,
-                outline: index === 3 ? `2px solid ${auth.accent}` : 'none',
+                outline: index === 3 ? `2px solid ${tok.accent.main}` : 'none',
                 outlineOffset: index === 3 ? '-2px' : 0,
               }}
             />
@@ -162,7 +162,7 @@ export function TileMapPreview() {
                       borderBottom: '1px solid rgba(255,255,255,0.04)',
                       position: 'relative',
                       flexShrink: 0,
-                      outline: isSelected ? '2px solid rgba(56,139,253,0.85)' : 'none',
+                      outline: isSelected ? '2px solid rgba(93,158,255,0.85)' : 'none',
                       outlineOffset: isSelected ? '-2px' : 0,
                       zIndex: isSelected ? 2 : 0,
                     }}
@@ -199,11 +199,11 @@ export function TileMapPreview() {
           alignItems: 'center',
         }}
       >
-        <Typography sx={{ fontSize: '8px', color: '#6a737d' }}>cursor: (5, 4)</Typography>
-        <Typography sx={{ fontSize: '8px', color: '#6a737d' }}>·</Typography>
+        <Typography sx={{ fontSize: '8px', color: tok.text.muted }}>cursor: (5, 4)</Typography>
+        <Typography sx={{ fontSize: '8px', color: tok.text.muted }}>·</Typography>
         <Typography sx={{ fontSize: '8px', color: '#e8a832' }}>{eventLabel}</Typography>
         <Box sx={{ flex: 1 }} />
-        <Typography sx={{ fontSize: '8px', color: '#6a737d' }}>14×10</Typography>
+        <Typography sx={{ fontSize: '8px', color: tok.text.muted }}>14×10</Typography>
       </Box>
     </Box>
   )

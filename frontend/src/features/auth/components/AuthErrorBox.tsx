@@ -17,7 +17,7 @@ export function AuthErrorBox({ error }: AuthErrorBoxProps) {
         gap: '10px',
         alignItems: 'flex-start',
         color: '#ff9080',
-        fontSize: '11px',
+        fontSize: '13px',
         lineHeight: 1.5,
       }}
     >

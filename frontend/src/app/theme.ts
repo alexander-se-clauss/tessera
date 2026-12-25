@@ -16,6 +16,13 @@ export const editorTokens = {
       radial-gradient(circle at 80% 10%, rgba(86,144,234,0.1), transparent 30%),
       linear-gradient(180deg, #222c38 0%, #1d2834 45%, #18222d 100%)
     `,
+    /** Pages outside the editor. */
+    page: `
+      radial-gradient(circle at 50% 20%, rgba(67,96,140,0.16), transparent 34%),
+      radial-gradient(circle at 80% 10%, rgba(60,120,220,0.08), transparent 28%),
+      linear-gradient(180deg, #151b23 0%, #10161d 45%, #0c1117 100%)
+    `,
+    primaryButton: 'linear-gradient(180deg, #6eafff, #4f91ee)',
     dialog: `
       radial-gradient(circle at 28% 0%, rgba(93,158,255,0.14), transparent 28%),
       linear-gradient(180deg, #151b23 0%, #10161d 46%, #0c1117 100%)
@@ -74,20 +81,6 @@ export const editorTokens = {
     heightCompact: 30,
     radius: 5,
   },
-} as const
-
-// Palette for auth pages and the public landing page
-export const authTokens = {
-  bg: '#0d1117',
-  surface: '#21262d',
-  border: 'rgba(255,255,255,0.14)',
-  text: {
-    primary: '#f0f6fc',
-    muted: '#8b949e',
-    faint: '#6e7681',
-  },
-  accent: '#388bfd',
-  success: '#3d8a4e',
 } as const
 
 export const editorTheme = createTheme({

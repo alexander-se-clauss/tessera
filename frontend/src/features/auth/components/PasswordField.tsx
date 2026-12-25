@@ -1,7 +1,7 @@
 import { Box } from '@mui/material'
 import type { SxProps, Theme } from '@mui/material/styles'
 import VisibilityIcon from '@mui/icons-material/Visibility'
-import { authTokens as auth } from '../../../app/theme'
+import { editorTokens as tok } from '../../../app/theme'
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
 import { useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
@@ -21,7 +21,7 @@ export function PasswordField({ id, name, value, autoComplete, label, error, onC
 
   return (
     <Box>
-      <FieldLabel htmlFor={id}>{label}<Box component="span" sx={{ color: auth.accent }}> *</Box></FieldLabel>
+      <FieldLabel htmlFor={id}>{label}<Box component="span" sx={{ color: tok.accent.main }}> *</Box></FieldLabel>
       <Box sx={{ position: 'relative' }}>
         <FieldInput
           id={id}
@@ -46,7 +46,8 @@ export function PasswordField({ id, name, value, autoComplete, label, error, onC
             background: 'none',
             border: 'none',
             padding: 0,
-            color: auth.text.muted,
+            '&:focus-visible': { outline: `2px solid ${tok.accent.main}`, outlineOffset: '2px' },
+            color: tok.text.muted,
             display: 'grid',
             placeItems: 'center',
           }}
@@ -65,8 +66,8 @@ export function FieldLabel({ children, htmlFor }: { children: ReactNode; htmlFor
       component="label"
       htmlFor={htmlFor}
       sx={{
-        fontSize: '10px',
-        color: auth.text.muted,
+        fontSize: '12px',
+        color: tok.text.muted,
         display: 'block',
         marginBottom: '6px',
         letterSpacing: '0.04em',
@@ -111,22 +112,22 @@ export function FieldInput({
       onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value)}
       sx={{
         width: '100%',
-        background: auth.surface,
-        border: `1px solid ${auth.border}`,
-        borderRadius: '8px',
+        background: tok.background.soft,
+        border: tok.border.strong,
+        borderRadius: `${tok.radius.control}px`,
         padding: '10px 14px',
-        color: '#e6edf3',
+        color: tok.text.primary,
         fontFamily: 'inherit',
-        fontSize: '12px',
+        fontSize: '14px',
         outline: 'none',
         display: 'block',
         transition: 'border-color 150ms, box-shadow 150ms',
         '&:focus': {
-          borderColor: auth.accent,
-          boxShadow: '0 0 0 3px rgba(56,139,253,0.18)',
+          borderColor: tok.accent.main,
+          boxShadow: '0 0 0 3px rgba(93,158,255,0.18)',
         },
         '&::placeholder': {
-          color: '#6a737d',
+          color: tok.text.muted,
         },
         ...sx,
       }}
@@ -136,7 +137,7 @@ export function FieldInput({
 
 export function FieldError({ children }: { children: ReactNode }) {
   return (
-    <Box sx={{ color: '#ff9080', fontSize: '10px', mt: '6px' }}>
+    <Box sx={{ color: '#ff9080', fontSize: '12px', mt: '6px' }}>
       {children}
     </Box>
   )

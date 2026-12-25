@@ -1,7 +1,7 @@
-# TileCraft AI Design System
+# Tessera AI Design System
 ## v1 — AI-First Implementation Guide
 
-This document defines the exact UI implementation rules for TileCraft.
+This document defines the exact UI implementation rules for Tessera.
 
 Goal:
 - consistent UI generation

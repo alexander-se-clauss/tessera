@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material'
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked'
-import { authTokens as auth } from '../../../app/theme'
+import { editorTokens as tok } from '../../../app/theme'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import type { registrationPasswordChecks } from '../model/registrationPassword'
 
@@ -13,12 +13,12 @@ export function PasswordRequirements({ checks }: PasswordRequirementsProps) {
     <Box
       sx={{
         padding: '11px 14px',
-        background: auth.surface,
+        background: tok.background.soft,
         borderRadius: '8px',
-        border: `1px solid ${auth.border}`,
+        border: tok.border.strong,
       }}
     >
-      <Typography sx={{ fontSize: '10px', color: '#6a737d', marginBottom: '8px', letterSpacing: '0.06em' }}>
+      <Typography sx={{ fontSize: '12px', color: tok.text.muted, marginBottom: '8px', letterSpacing: '0.06em' }}>
         PASSWORD REQUIREMENTS
       </Typography>
       {checks.map(check => <RequirementRow key={check.label} {...check} />)}
@@ -28,9 +28,9 @@ export function PasswordRequirements({ checks }: PasswordRequirementsProps) {
 
 function RequirementRow({ label, met }: { label: string; met: boolean }) {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: met ? auth.success : auth.text.muted, '& + &': { mt: '6px' } }}>
-      {met ? <CheckCircleIcon sx={{ fontSize: '10px', color: auth.success }} /> : <RadioButtonUncheckedIcon sx={{ fontSize: '10px' }} />}
-      <Typography sx={{ fontSize: '10px', color: 'inherit' }}>{label}</Typography>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: met ? 'success.main' : tok.text.muted, '& + &': { mt: '6px' } }}>
+      {met ? <CheckCircleIcon sx={{ fontSize: '12px', color: 'success.main' }} /> : <RadioButtonUncheckedIcon sx={{ fontSize: '12px' }} />}
+      <Typography sx={{ fontSize: '12px', color: 'inherit' }}>{label}</Typography>
     </Box>
   )
 }

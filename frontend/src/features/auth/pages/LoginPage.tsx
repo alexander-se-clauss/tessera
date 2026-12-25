@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch } from '../../../app/hooks'
+import { ProductLogo } from '../../../app/shell/ProductLogo'
 import { AuthErrorBox } from '../components/AuthErrorBox'
 import { AuthShell } from '../components/AuthShell'
 import { AuthTabStrip } from '../components/AuthTabStrip'
@@ -13,7 +14,7 @@ import { getAuthErrorMessage } from '../model/getAuthErrorMessage'
 import { setCredentials } from '../model/authSlice'
 import { writeStoredToken } from '../model/authStorage'
 import { useLoginMutation } from '../../../features/auth/api/authApi'
-import { authTokens as auth } from '../../../app/theme'
+import { editorTokens as tok } from '../../../app/theme'
 
 export function LoginPage() {
   const dispatch = useAppDispatch()
@@ -44,11 +45,11 @@ export function LoginPage() {
 
   return (
     <AuthShell>
-      <LogoRow />
-      <Typography component="h2" sx={{ fontSize: '22px', fontWeight: 800, letterSpacing: '-0.02em', color: '#e6edf3', mb: '5px' }}>
+      <Box sx={{ mb: '32px' }}><ProductLogo /></Box>
+      <Typography component="h2" sx={{ fontSize: '22px', fontWeight: 600, letterSpacing: '-0.02em', color: tok.text.primary, mb: '5px' }}>
         Sign in
       </Typography>
-      <Typography sx={{ fontSize: '11px', color: auth.text.muted, mb: '26px' }}>
+      <Typography sx={{ fontSize: '13px', color: tok.text.muted, mb: '26px' }}>
         Continue to your projects and tile maps.
       </Typography>
 
@@ -56,7 +57,7 @@ export function LoginPage() {
 
       <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <Box>
-          <FieldLabel htmlFor="login-username">Username<Box component="span" sx={{ color: auth.accent }}> *</Box></FieldLabel>
+          <FieldLabel htmlFor="login-username">Username<Box component="span" sx={{ color: tok.accent.main }}> *</Box></FieldLabel>
           <FieldInput
             id="login-username"
             type="text"
@@ -94,7 +95,7 @@ export function LoginPage() {
             disabled={isLoading}
             sx={submitButtonSx}
           >
-            {isLoading ? <CircularProgress size={16} sx={{ color: '#fff' }} /> : 'Sign in'}
+            {isLoading ? <CircularProgress size={16} sx={{ color: 'inherit' }} /> : 'Sign in'}
           </Box>
         </Box>
       </Box>
@@ -105,21 +106,5 @@ export function LoginPage() {
         href="/register"
       />
     </AuthShell>
-  )
-}
-
-function LogoRow() {
-  return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '30px' }}>
-      <Box component="svg" width="24" height="24" viewBox="0 0 20 20" sx={{ flexShrink: 0 }}>
-        <rect x="1" y="1" width="8" height="8" rx="2" fill="#388bfd" />
-        <rect x="11" y="1" width="8" height="8" rx="2" fill="#3d8a4e" />
-        <rect x="1" y="11" width="8" height="8" rx="2" fill="#e8a832" />
-        <rect x="11" y="11" width="8" height="8" rx="2" fill="#388bfd" opacity="0.35" />
-      </Box>
-      <Typography sx={{ fontSize: '15px', fontWeight: 800, letterSpacing: '-0.01em', color: '#e6edf3' }}>
-        TileCraft
-      </Typography>
-    </Box>
   )
 }

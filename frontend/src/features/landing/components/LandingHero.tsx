@@ -1,15 +1,16 @@
 import { Box, Typography } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 import { TileMapPreview } from './TileMapPreview'
-import { authTokens as auth } from '../../../app/theme'
+import { primaryActionSx, secondaryActionSx } from '../../../app/pageStyles'
+import { editorTokens as tok } from '../../../app/theme'
 
 const chipSx = {
-  background: auth.surface,
-  border: `1px solid ${auth.border}`,
+  background: tok.background.soft,
+  border: tok.border.strong,
   borderRadius: '20px',
   padding: '3px 11px',
-  fontSize: '10px',
-  color: auth.text.muted,
+  fontSize: '12px',
+  color: tok.text.muted,
   display: 'inline-block',
 }
 
@@ -32,7 +33,7 @@ export function LandingHero() {
           gap: '18px',
         }}
       >
-        <Typography sx={{ fontSize: '10px', color: auth.accent, letterSpacing: '0.16em' }}>
+        <Typography sx={{ fontSize: '12px', color: tok.accent.main, letterSpacing: '0.16em' }}>
           TILE GAME EDITOR
         </Typography>
 
@@ -40,28 +41,28 @@ export function LandingHero() {
           component="h1"
           sx={{
             fontSize: '42px',
-            fontWeight: 800,
+            fontWeight: 600,
             lineHeight: 1.08,
             letterSpacing: '-0.025em',
-            color: '#e6edf3',
+            color: tok.text.primary,
             margin: 0,
           }}
         >
           Build worlds.
           <br />
-          <Box component="span" sx={{ color: auth.accent }}>Ship</Box> games.
+          <Box component="span" sx={{ color: tok.accent.main }}>Play</Box> them.
         </Typography>
 
         <Typography
           sx={{
-            fontSize: '12px',
-            color: auth.text.muted,
+            fontSize: '14px',
+            color: tok.text.muted,
             lineHeight: 1.75,
-            maxWidth: '290px',
+            maxWidth: '420px',
           }}
         >
-          A browser-based tile map editor with layered painting, event placement, tileset
-          management, and project-scoped organization. Built for indie devs who want to move fast.
+          A browser-based editor for 2D tile games. Import your tiles, paint maps, place objects and
+          events, and try the result in the built-in preview.
         </Typography>
 
         <Box sx={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -69,19 +70,7 @@ export function LandingHero() {
             component="button"
             type="button"
             onClick={() => navigate('/register')}
-            sx={{
-              background: auth.accent,
-              border: `1px solid ${auth.accent}`,
-              color: '#fff',
-              padding: '8px 20px',
-              fontSize: '12px',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-              '&:hover': {
-                background: '#1a5ac8',
-              },
-            }}
+            sx={primaryActionSx}
           >
             Open editor →
           </Box>
@@ -89,20 +78,7 @@ export function LandingHero() {
             component="button"
             type="button"
             onClick={() => navigate('/login')}
-            sx={{
-              background: 'transparent',
-              border: `1px solid ${auth.border}`,
-              color: '#e6edf3',
-              padding: '8px 16px',
-              fontSize: '12px',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-              '&:hover': {
-                borderColor: 'rgba(255,255,255,0.22)',
-                background: auth.surface,
-              },
-            }}
+            sx={secondaryActionSx}
           >
             Sign in
           </Box>
@@ -113,16 +89,7 @@ export function LandingHero() {
           <Box component="span" sx={chipSx}>Layered maps</Box>
           <Box component="span" sx={chipSx}>Tilesets</Box>
           <Box component="span" sx={chipSx}>Event system</Box>
-          <Box
-            component="span"
-            sx={{
-              ...chipSx,
-              color: '#e8a832',
-              borderColor: 'rgba(232,168,50,0.3)',
-            }}
-          >
-            Spring Boot API
-          </Box>
+          <Box component="span" sx={chipSx}>Game preview</Box>
         </Box>
       </Box>
 

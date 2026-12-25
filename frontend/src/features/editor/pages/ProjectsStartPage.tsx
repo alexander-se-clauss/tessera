@@ -15,6 +15,7 @@ import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../components/dialo
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
+import { editorTokens } from '../../../app/theme'
 import { useLogout } from '../../auth/hooks/useLogout'
 import { selectCurrentUser } from '../../auth/model/authSlice'
 import { EditorTopBar } from '../components/EditorTopBar'
@@ -85,11 +86,7 @@ export function ProjectsStartPage() {
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
-        background: `
-          radial-gradient(circle at 50% 20%, rgba(67,96,140,0.16), transparent 34%),
-          radial-gradient(circle at 80% 10%, rgba(60,120,220,0.08), transparent 28%),
-          linear-gradient(180deg, #151b23 0%, #10161d 45%, #0c1117 100%)
-        `,
+        background: editorTokens.background.page,
       }}
     >
       <EditorTopBar
@@ -125,7 +122,7 @@ export function ProjectsStartPage() {
                 px: 2,
                 textTransform: 'none',
                 borderRadius: '10px',
-                background: 'linear-gradient(180deg, #6eafff, #4f91ee)',
+                background: editorTokens.background.primaryButton,
                 boxShadow: '0 8px 22px rgba(73,145,238,0.25)',
               }}
             >
