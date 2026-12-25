@@ -4,6 +4,7 @@ import type { ExtractedTile } from '../../../model/types'
 import type { GroupDraft, TileOverride } from '../types'
 import { EmptySurface } from './EmptySurface'
 import { LayoutGrid, UnplacedTiles, type LayoutCellOptions } from './LayoutGrid'
+import { sectionLabelSx } from './tilesetEditorStyles'
 
 export function TileLayoutPreview({
   activeGroup,
@@ -61,7 +62,7 @@ export function TileLayoutPreview({
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        <Typography sx={captionSx}>
+        <Typography sx={sectionLabelSx}>
           Layout preview
         </Typography>
       </Box>
@@ -94,7 +95,7 @@ export function TileLayoutPreview({
       )}
       {activeGroup?.tileRefs.some((ref) => ref.unplaced) ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mt: 1.5 }}>
-          <Typography sx={captionSx}>Unplaced tiles</Typography>
+          <Typography sx={sectionLabelSx}>Unplaced tiles</Typography>
           <Typography sx={{ fontSize: 12, color: '#8f9baa', lineHeight: 1.45 }}>
             Outside of the group size and hidden in the palettes. Drag them into the layout, or enlarge the group.
           </Typography>
@@ -103,12 +104,4 @@ export function TileLayoutPreview({
       ) : null}
     </Box>
   )
-}
-
-const captionSx = {
-  fontSize: 11,
-  fontWeight: 650,
-  color: 'rgba(220,230,245,0.42)',
-  letterSpacing: '0.1em',
-  textTransform: 'uppercase',
 }
