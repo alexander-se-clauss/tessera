@@ -1,6 +1,7 @@
 import { act } from 'react'
 import type { SourceImage, TileGroup, TileRef, Tileset } from '../../model/types'
 import { stubCanvas, type CanvasStub } from './canvasStub'
+import { closestWith, commonParent, required } from './elements'
 import { makeComposedTileset, makeTileGroup, type EditorData } from './fixtures'
 import type { MockApi } from './mockApi'
 import { renderEditor, type EditorDriver } from './renderEditor'
@@ -75,11 +76,6 @@ function readRequests(api: MockApi) {
 
 /** Controls the tileset dialog, which is opened with "Import Tiles…" or "Edit Tileset…". Points on the source image are its pixels. */
 export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasStub) {
-  function required<T>(element: T | null | undefined, description: string): T {
-    if (!element) throw new Error(`Not found: ${description}`)
-    return element
-  }
-
   const dialog = () => required([...document.querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1), 'open dialog')
   const all = (selector: string, root: Element = dialog()) => [...root.querySelectorAll<HTMLElement>(selector)]
   const caption = (text: string) => required(all('p').find((element) => element.textContent === text), `caption "${text}"`)
@@ -180,16 +176,31 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
   const menu = () => [...document.body.children].find((element) => getComputedStyle(element).zIndex === '5000') ?? null
   const menuEntries = () => [...menu()?.children ?? []].filter((element) => element.textContent !== '')
 
+  /** The first picture of the inspector, which is the smallest element with the tabs and their content. */
+  function previewCanvas() {
+    const tabs = required(dialog().querySelector('[role="tablist"]'), 'tabs')
+    let inspector = tabs
+    while (inspector.textContent === tabs.textContent) inspector = required(inspector.parentElement, 'tab content')
+    return inspector.querySelector('canvas')
+  }
+
   // ── Tile inspector ─────────────────────────────────────────────────────
   /** Both the pixel editor and the collision mask cover the tile with one element per pixel. */
   const pixel = ([x, y]: Point) => required(all('div').find((element) => element.childElementCount === 256), 'pixel grid').children[y * 16 + x]
   const isTinted = (element: Element) => !['', 'transparent', 'rgba(0, 0, 0, 0)'].includes(getComputedStyle(element).backgroundColor)
 
-  const frames = () => [...required(dialog().querySelector('[aria-label="Add frame"], [aria-label="Click a tile on canvas"]'), 'frame button').nextElementSibling!.children]
+  /** The frames are the pictures in the row of the buttons "Add frame" and "Preview animation". */
+  const frames = () => {
+    const addButton = required(dialog().querySelector('[aria-label="Add frame"], [aria-label="Cancel adding a frame"]'), 'frame button')
+    const previewButton = required(dialog().querySelector('[aria-label="Preview animation"], [aria-label="Stop preview"]'), 'preview button')
+    return all('canvas, img', commonParent(addButton, previewButton)).map((picture) => picture.parentElement!)
+  }
   const stateRows = () => all('p').filter((element) => /^(Default state|State \d+)$/.test(element.textContent ?? '')).map((element) => element.parentElement!)
   const stateField = (state: number, field: 'name' | 'x' | 'y') => {
-    const inputs = [...stateRows()[state].querySelectorAll<HTMLInputElement>('input:not([aria-hidden]):not([type="checkbox"])')]
-    return inputs[['name', 'x', 'y'].indexOf(field)]
+    const row = stateRows()[state]
+    if (field === 'name') return row.querySelector<HTMLInputElement>('input[placeholder="State name"]')
+    const label = all('label', row).find((element) => element.textContent === field.toUpperCase())
+    return closestWith(label, 'input')?.querySelector('input') ?? null
   }
   const absentBox = (row: Element) => required(row.querySelector<HTMLInputElement>('input[type="checkbox"]'), 'option "No sprite"')
   const isAbsent = (row: Element) => absentBox(row).checked
@@ -275,7 +286,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     /** Stored images with their size, e.g. "tiles.png 64 x 32 px". Null if no list is shown. */
     storedImages: () => {
       const list = dialog().querySelector('[data-testid="source-images"]')
-      return list && [...list.children].map((card) => [...card.lastElementChild!.children].map((line) => line.textContent).join(' '))
+      return list && [...list.children].map((card) => all('span', card).map((line) => line.textContent).filter((text) => text && text !== 'No preview').join(' '))
     },
     chooseImage: (name: string) => click(labeledButton(`Use ${name}`)),
     /** Lets the browser fail to load the shown image, or the preview of a stored one. */
@@ -339,7 +350,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     selectTile: async (point: Point) => { await click(layoutCell(point)) },
     removeTile: async (point: Point) => { await click(required(layoutCell(point).querySelector('button'), 'remove button')) },
     /** Tiles with their own settings have a dot. */
-    hasSettings: (point: Point) => layoutCell(point).lastElementChild!.matches('div'),
+    hasSettings: (point: Point) => layoutCell(point).querySelector('div') !== null,
     async dragTile(from: Point, to: Point) {
       await dispatch(layoutTile(from), new Event('dragstart', { bubbles: true }))
       await dispatch(layoutCell(to), new Event('drop', { bubbles: true }))
@@ -381,7 +392,8 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     blockedColors: () => all('button').map((button) => button.textContent).filter((text) => /^#[0-9a-f]{6}$/.test(text ?? '')),
     clickText: async (text: string) => { await click(required(all('button').find((button) => button.textContent === text), `button "${text}"`)) },
     /** The large picture above the settings. */
-    preview: () => tileOn(required(dialog().querySelector('.MuiTabs-root')?.nextElementSibling, 'tab content').querySelector('canvas')),
+    preview: () => tileOn(previewCanvas()),
+    previewCanvas: () => required(previewCanvas(), 'preview'),
 
     // Animation
     frames: () => frames().map((frame) => tileOn(frame.querySelector('canvas, img'))),
@@ -398,10 +410,10 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
       await editor.wait(SETTLE_TIME)
     },
     /** Name, sprite, position on the source image if known, and collision of each state, e.g. "Closed 3,0 Solid", "Lit 4,0 @16,0 Solid" or "Open absent". */
-    states: () => stateRows().map((row, index) => (isAbsent(row) ? `${stateField(index, 'name').value} absent` : [
-      stateField(index, 'name').value,
+    states: () => stateRows().map((row, index) => (isAbsent(row) ? `${stateField(index, 'name')!.value} absent` : [
+      stateField(index, 'name')!.value,
       tileOn(row.querySelector('canvas, img')),
-      ...(stateField(index, 'x') ? [`@${stateField(index, 'x').value},${stateField(index, 'y').value}`] : []),
+      ...(stateField(index, 'x') ? [`@${stateField(index, 'x')!.value},${stateField(index, 'y')!.value}`] : []),
       combobox(row).textContent,
     ].join(' '))),
     toggleAbsent: async (state: number) => {
@@ -415,12 +427,12 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     },
     isChecked: (label: string) => checkbox(label).checked,
     addState: () => click(addButton('States')),
-    typeInState: (state: number, field: 'name' | 'x' | 'y', value: string) => type(stateField(state - 1, field), value),
+    typeInState: async (state: number, field: 'name' | 'x' | 'y', value: string) => type(required(stateField(state - 1, field), `${field} of state ${state}`), value),
     chooseStateCollision: (state: number, option: string) => choose(stateRows()[state - 1], option),
     pickStateSprite: async (state: number) => { await click(required(stateRows()[state - 1].querySelector('[aria-label="Assign tile"], [aria-label="Replace tile"], [aria-label="Cancel choosing a tile"]'), 'sprite slot')) },
     addTransition: () => click(addButton('Transitions')),
     canAddTransition: () => !addButton('Transitions').disabled,
-    deleteTransition: async (number: number) => { await click(required(control('From', number - 1).parentElement!.parentElement!.querySelector('button'), `delete button of transition ${number}`)) },
+    deleteTransition: async (number: number) => { await click(required(closestWith(control('From', number - 1), 'button')?.querySelector('button'), `delete button of transition ${number}`)) },
   }
 }
 

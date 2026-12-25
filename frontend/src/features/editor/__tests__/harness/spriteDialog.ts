@@ -1,6 +1,7 @@
 import { act } from 'react'
 import type { SpriteFrame, SpriteState } from '../../sprites/types/sprite'
 import type { Tileset } from '../../model/types'
+import { commonParent, required } from './elements'
 import { HERO_ID, makeTileset, type EditorData } from './fixtures'
 import type { EditorDriver } from './renderEditor'
 
@@ -39,11 +40,6 @@ export function makeSprite(id: number, name: string, states: SpriteState[], { co
 export function createSpriteDialogDriver(editor: EditorDriver) {
   const dialog = () => required([...document.querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1), 'open dialog')
 
-  function required<T>(element: T | null | undefined, description: string): T {
-    if (!element) throw new Error(`Not found: ${description}`)
-    return element
-  }
-
   const dispatch = (target: Element, event: Event) => act(async () => { target.dispatchEvent(event) })
   const mouse = (target: Element, type: string, init: MouseEventInit = {}) =>
     dispatch(target, new MouseEvent(type, { bubbles: true, cancelable: true, ...init }))
@@ -54,14 +50,15 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
   )
 
   // ── States ─────────────────────────────────────────────────────────────
-  const stateRows = () => [...caption('States').parentElement!.nextElementSibling!.children]
+  /** Each state shows its number of frames, e.g. "2f". */
+  const stateRows = () => [...dialog().querySelectorAll('p')].filter((element) => /^\d+f$/.test(element.textContent ?? '')).map((element) => element.parentElement!)
   const stateRow = (name: string) => required(stateRows().find((row) => row.querySelector('p')?.textContent === name), `state "${name}"`)
 
   // ── Frame settings ─────────────────────────────────────────────────────
   type Setting = 'Duration' | 'Offset X' | 'Offset Y'
   const settingIndex = (name: Setting) => ['Duration', 'Offset X', 'Offset Y'].indexOf(name)
   const setting = (name: Setting) => required(dialog().querySelectorAll<HTMLInputElement>('input[type="number"]')[settingIndex(name)], name)
-  const timeline = () => [...caption('Play').parentElement!.parentElement!.children].slice(1)
+  const timeline = () => [...dialog().querySelectorAll('button[aria-label]')].filter((button) => /^Frame \d+$/.test(button.getAttribute('aria-label')!))
 
   // ── Sheet ──────────────────────────────────────────────────────────────
   const sheetImage = () => required(dialog().querySelector('img[alt="sprite sheet"]'), 'sprite sheet')
@@ -140,7 +137,7 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
     stateMessage: (name: string) => stateRow(name).querySelector('span.MuiTypography-root')?.textContent ?? null,
     /** Name and number of frames of each state, e.g. "idle 2f". */
     states: () => stateRows().map((row) => [...row.querySelectorAll('p')].map((text) => text.textContent).join(' ')),
-    activeState: () => caption('State preview').parentElement!.previousElementSibling!.textContent,
+    activeState: () => required(commonParent(caption('State preview'), caption('Animation')).querySelector('p'), 'name of the active state').textContent,
     selectState: async (name: string) => { await mouse(stateRow(name), 'click') },
     canDeleteState: (name: string) => stateRow(name).querySelector('button') !== null,
     deleteState: async (name: string) => { await mouse(required(stateRow(name).querySelector('button'), `delete button of "${name}"`), 'click') },
@@ -167,9 +164,9 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
       const buttons = dialog().querySelectorAll(`button:has([data-testid="KeyboardArrow${direction}Icon"])`)
       await mouse(required(buttons[settingIndex(name)], `${direction} button of ${name}`), 'click')
     },
-    selectFrame: async (number: number) => { await mouse(required(timeline()[number - 1], `frame ${number}`).firstElementChild!, 'click') },
+    selectFrame: async (number: number) => { await mouse(required(timeline()[number - 1], `frame ${number}`), 'click') },
     /** Number of the frame that is highlighted in the timeline. */
-    selectedFrame: () => timeline().findIndex((item) => getComputedStyle(item.querySelector('p')!).color === '#5d9eff') + 1,
+    selectedFrame: () => timeline().findIndex((frame) => frame.getAttribute('aria-pressed') === 'true') + 1,
     timelineCanvases: () => timeline().map((item) => item.querySelector('canvas')!),
 
     // Sheet
