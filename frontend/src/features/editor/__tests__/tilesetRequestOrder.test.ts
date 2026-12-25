@@ -77,7 +77,7 @@ describe('requests that still wait while the tileset is left', () => {
     expect(changes()).toEqual([MOVE, PUT_GROUPS])
     expect(savedGroups()[0]).toBe('Ground floor 2x1: 1,0>1,0 0,0>0,0')
     // The message also appears after the change to another tileset.
-    if (way === 'changing the tileset') expect(dialog.error()).toBe('Request failed.')
+    if (way === 'changing the tileset') expect(dialog.error()).toBe('Could not move the tile from "Outdoor" to another tileset. Check your connection and try again.')
   })
 })
 

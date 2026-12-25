@@ -819,8 +819,16 @@ describe('tiles of a group', () => {
     await dialog.openTileMenu([0, 0])
     await dialog.clickMenu('Move to tileset...')
     await dialog.clickMenu('Cave / Rocks (1x1)')
-    expect(dialog.error()).toBe('Request failed.')
+    expect(dialog.error()).toBe('Could not move the tile from "Outdoor" to another tileset. Check your connection and try again.')
     expect(dialog.layout()).toEqual(['0,0 | 1,0'])
+  })
+
+  it('shows the reason when the server rejects a move to another tileset', async () => {
+    const { dialog } = await openImport({ api: (mock) => mock.when(MOVE, { status: 400, body: { message: 'Tile sizes differ' } }) })
+    await dialog.openTileMenu([0, 0])
+    await dialog.clickMenu('Move to tileset...')
+    await dialog.clickMenu('Cave / Rocks (1x1)')
+    expect(dialog.error()).toBe('Could not move the tile from "Outdoor" to another tileset. Tile sizes differ')
   })
 
   it('keeps the settings of a tile when a tile before it is moved to another tileset', async () => {
