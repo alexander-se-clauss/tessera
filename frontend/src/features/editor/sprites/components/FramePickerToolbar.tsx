@@ -19,15 +19,16 @@ import {
 type Props = {
   selectionMode: SelectionMode
   onSetSelectionMode: (mode: SelectionMode) => void
-  showGrid: boolean
-  onToggleGrid: () => void
+  /** Shows the grid as well. */
+  isSnapping: boolean
+  onChangeSnapping: (isSnapping: boolean) => void
   zoom: number
   updateZoom: (zoom: number) => void
   fitToView: () => void
 }
 
 export function FramePickerToolbar({
-  selectionMode, onSetSelectionMode, showGrid, onToggleGrid, zoom, updateZoom, fitToView,
+  selectionMode, onSetSelectionMode, isSnapping, onChangeSnapping, zoom, updateZoom, fitToView,
 }: Props) {
   return (
     <EditorToolbar sx={{ alignSelf: 'center' }}>
@@ -49,9 +50,9 @@ export function FramePickerToolbar({
       <EditorToolbarSeparator />
 
       <Box sx={{ display: 'flex' }}>
-        <Tooltip title={showGrid ? 'Hide grid' : 'Show grid'} placement="bottom">
+        <Tooltip title="Snap to grid" placement="bottom">
           <Box sx={{ display: 'inline-flex' }}>
-            <EditorToolbarButton icon={<GridOnIcon />} label={showGrid ? 'Hide grid' : 'Show grid'} active={showGrid} onClick={onToggleGrid} />
+            <EditorToolbarButton icon={<GridOnIcon />} label="Snap to grid" active={isSnapping} onClick={() => onChangeSnapping(!isSnapping)} />
           </Box>
         </Tooltip>
       </Box>

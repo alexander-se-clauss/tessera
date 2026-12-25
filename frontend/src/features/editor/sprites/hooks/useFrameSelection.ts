@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { clampSingleRect, makeDragRect, makeFrame, type Point } from '../utils/frameGeometry'
+import { clampSingleRect, gridCellRect, makeDragRect, makeFrame, type Point } from '../utils/frameGeometry'
 import type { SpriteFrame } from '../types/sprite'
 
 export type SelectionMode = 'pan' | 'single' | 'drag' | 'eyedropper'
 
 type UseFrameSelectionArgs = {
   mode: SelectionMode
+  /** A single frame is the grid cell below the pointer, instead of starting at the pixel. */
+  isSnapping: boolean
   baseFrameWidth: number
   baseFrameHeight: number
   imageWidth: number
@@ -15,6 +17,7 @@ type UseFrameSelectionArgs = {
 
 export function useFrameSelection({
   mode,
+  isSnapping,
   baseFrameWidth,
   baseFrameHeight,
   imageWidth,
@@ -41,7 +44,8 @@ export function useFrameSelection({
   let dragRect = null
   if (selectionStart && selectionCurrent) {
     if (mode === 'single') {
-      dragRect = clampSingleRect(selectionCurrent, imageWidth, imageHeight, baseFrameWidth, baseFrameHeight)
+      const singleRect = isSnapping ? gridCellRect : clampSingleRect
+      dragRect = singleRect(selectionCurrent, imageWidth, imageHeight, baseFrameWidth, baseFrameHeight)
     } else if (mode === 'drag') {
       dragRect = makeDragRect(selectionStart, selectionCurrent, imageWidth, imageHeight)
     }
