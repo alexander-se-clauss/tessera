@@ -304,7 +304,7 @@ export class GameEngine {
     this.ctx.save()
     this.ctx.translate(0, HUD_H)
     this.renderBelowPlayer(this.map, this.camera)
-    this.player.draw(this.ctx, this.spriteImage, this.camera.x, this.camera.y)
+    this.clipToPlayfield(() => this.player.draw(this.ctx, this.spriteImage, this.camera.x, this.camera.y))
     this.renderAbovePlayer(this.map, this.camera)
     this.ctx.restore()
   }
@@ -324,9 +324,21 @@ export class GameEngine {
     const box = transitionPlayerPosition(transition)
     const playerX = box.x - this.player.collisionOffsetX
     const playerY = box.y - this.player.collisionOffsetY
-    this.player.drawAt(this.ctx, this.spriteImage, Math.round(playerX - camera.x), Math.round(playerY - camera.y))
+    this.clipToPlayfield(() => {
+      this.player.drawAt(this.ctx, this.spriteImage, Math.round(playerX - camera.x), Math.round(playerY - camera.y))
+    })
     this.renderAbovePlayer(transition.fromMap, fromView)
     this.renderAbovePlayer(transition.toMap, toView)
+    this.ctx.restore()
+  }
+
+  /** Held art can be larger than the player. It must not reach the HUD. Call it with the playfield as origin. */
+  private clipToPlayfield(draw: () => void): void {
+    this.ctx.save()
+    this.ctx.beginPath()
+    this.ctx.rect(0, 0, VIEWPORT_W, GAME_VIEWPORT_H)
+    this.ctx.clip()
+    draw()
     this.ctx.restore()
   }
 

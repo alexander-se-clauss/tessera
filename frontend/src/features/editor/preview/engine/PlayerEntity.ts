@@ -1,25 +1,23 @@
-import { getSpriteFrameSourceRect, type SpriteDefinition, type SpriteFrame, type SpriteState } from '../../model/sprite'
-import type { MapObject, PlayerConfig } from '../../model/types'
+import { type ActorImages, drawActionStep, drawPlacedFrame, type SpriteImage } from '../../model/actionDrawing'
+import type { SpriteDefinition, SpriteFrame } from '../../model/sprite'
+import type { Facing, ResolvedVisualStep } from '../../model/spriteActions'
+import { animationFrames, idlePose, resolveAnimation } from '../../model/spriteAnimation'
+import type { MapObject, MirrorMovements, PlayerConfig } from '../../model/types'
 import type { CollisionMap } from './CollisionMap'
 import { directionDelta } from './directionDelta'
 import type { InputHandler } from './InputHandler'
 import type { ObjectCollisionMap } from './ObjectCollisionMap'
 
-export type Direction = 'up' | 'down' | 'left' | 'right'
+export type Direction = Facing
 export type BorderCrossing = 'east' | 'west' | 'north' | 'south'
-
-type ResolvedAnimationState = {
-  name: string
-  mirrorX: boolean
-  /** The walk animation replaces a missing idle animation, so only its first frame is shown. */
-  isStill?: boolean
-}
 
 export class PlayerEntity {
   pixelX = 0
   pixelY = 0
   direction: Direction = 'down'
   invincibleTimer = 0
+  /** The step of a running action. It replaces the walk or idle animation. */
+  actionStep: ResolvedVisualStep | null = null
   readonly INVINCIBLE_DURATION = 0.8
   readonly FLASH_INTERVAL = 0.1
 
@@ -36,9 +34,9 @@ export class PlayerEntity {
   private readonly collisionH: number
   private readonly boxOffsetX: number
   private readonly boxOffsetY: number
-  private readonly mirrorLeftToRight: boolean
-  private readonly mirrorRightToLeft: boolean
+  private readonly mirrorMovements: MirrorMovements | undefined
   private readonly sprite: SpriteDefinition
+  private readonly heldImages: ActorImages['held']
 
   constructor(
     spawnTileX: number,
@@ -47,6 +45,7 @@ export class PlayerEntity {
     tileH: number,
     playerConfig: PlayerConfig,
     sprite: SpriteDefinition,
+    heldImages: ActorImages['held'] = new Map(),
   ) {
     this.tileW = tileW
     this.tileH = tileH
@@ -56,8 +55,8 @@ export class PlayerEntity {
     this.sprite = sprite
     this.boxOffsetX = playerConfig.collisionBox.offsetX
     this.boxOffsetY = playerConfig.collisionBox.offsetY
-    this.mirrorLeftToRight = playerConfig.mirrorMovements?.leftToRight ?? false
-    this.mirrorRightToLeft = playerConfig.mirrorMovements?.rightToLeft ?? false
+    this.mirrorMovements = playerConfig.mirrorMovements
+    this.heldImages = heldImages
     this.placeOnTile(spawnTileX, spawnTileY, tileW, tileH)
   }
 
@@ -206,7 +205,7 @@ export class PlayerEntity {
     if (moving) this.hasWalked = true
     else if (this.hasWalked) return
 
-    const nextState = this.resolveAnimationState(moving)
+    const nextState = resolveAnimation(this.sprite, this.direction, moving, this.mirrorMovements)
 
     if (nextState.name !== this.animState || nextState.mirrorX !== this.animMirrorX) {
       this.animState = nextState.name
@@ -232,30 +231,25 @@ export class PlayerEntity {
     }
   }
 
-  draw(ctx: CanvasRenderingContext2D, spriteImage: HTMLCanvasElement | HTMLImageElement, cameraX: number, cameraY: number): void {
+  draw(ctx: CanvasRenderingContext2D, spriteImage: SpriteImage, cameraX: number, cameraY: number): void {
     this.drawAt(ctx, spriteImage, Math.round(this.pixelX - cameraX), Math.round(this.pixelY - cameraY))
   }
 
-  drawAt(ctx: CanvasRenderingContext2D, spriteImage: HTMLCanvasElement | HTMLImageElement, screenX: number, screenY: number): void {
+  drawAt(ctx: CanvasRenderingContext2D, spriteImage: SpriteImage, screenX: number, screenY: number): void {
     const shouldFlash = this.invincibleTimer > 0 && Math.floor(this.invincibleTimer / this.FLASH_INTERVAL) % 2 === 0
     if (shouldFlash) return
 
+    const baseFrame = { width: this.sprite.baseFrameWidth, height: this.sprite.baseFrameHeight }
+    const origin = { x: screenX, y: screenY }
+    if (this.actionStep) {
+      const idle = idlePose(this.sprite, this.direction, this.mirrorMovements)
+      drawActionStep(ctx, this.actionStep, { images: { sprite: spriteImage, held: this.heldImages }, idle, baseFrame, origin })
+      return
+    }
+
     const frames = this.currentFrames()
     const frame = frames[Math.min(this.frameIndex, frames.length - 1)]
-    if (!frame) return
-
-    const src = getSpriteFrameSourceRect(frame, this.sprite.baseFrameWidth, this.sprite.baseFrameHeight)
-
-    ctx.imageSmoothingEnabled = false
-    if (this.animMirrorX) {
-      ctx.save()
-      ctx.translate(screenX + src.width, screenY)
-      ctx.scale(-1, 1)
-      ctx.drawImage(spriteImage, src.x, src.y, src.width, src.height, 0, 0, src.width, src.height)
-      ctx.restore()
-    } else {
-      ctx.drawImage(spriteImage, src.x, src.y, src.width, src.height, screenX, screenY, src.width, src.height)
-    }
+    if (frame) drawPlacedFrame(ctx, spriteImage, { frame, x: 0, y: 0, mirrorX: this.animMirrorX }, baseFrame, origin)
   }
 
   private collidesAt(px: number, py: number, collision: CollisionMap): boolean {
@@ -277,83 +271,7 @@ export class PlayerEntity {
     return false
   }
 
-  private findState(name: string): SpriteState | undefined {
-    const normalizedName = normalizeStateName(name)
-    return this.sprite.states.find((s) => normalizeStateName(s.name) === normalizedName)
-  }
-
-  private findDirectionalState(baseName: string, direction: Direction): SpriteState | undefined {
-    const exactName = `${baseName}_${direction}`
-    const exact = this.findState(exactName)
-    if (exact) return exact
-
-    const normalizedBase = normalizeStateName(baseName)
-    const normalizedDirection = normalizeStateName(direction)
-
-    const namedMatch = this.sprite.states.find((state) => {
-      const normalizedName = normalizeStateName(state.name)
-      return (
-        normalizedName === `${normalizedBase}_${normalizedDirection}` ||
-        normalizedName === `${normalizedDirection}_${normalizedBase}` ||
-        normalizedName.includes(`${normalizedBase}_${normalizedDirection}`) ||
-        normalizedName.includes(`${normalizedDirection}_${normalizedBase}`)
-      )
-    })
-    if (namedMatch) return namedMatch
-
-    return this.sprite.states.find((state) => {
-      const normalizedName = normalizeStateName(state.name)
-      return state.tag === baseName && (
-        normalizedName === normalizedDirection ||
-        normalizedName === `${normalizedDirection}_${normalizedBase}` ||
-        normalizedName === `${normalizedBase}_${normalizedDirection}` ||
-        normalizedName.startsWith(`${normalizedDirection}_`) ||
-        normalizedName.endsWith(`_${normalizedDirection}`)
-      )
-    })
-  }
-
-  private resolveAnimationState(moving: boolean): ResolvedAnimationState {
-    const walkState = this.resolveDirectionalState('walk', this.direction)
-    const idleState = this.resolveDirectionalState('idle', this.direction)
-
-    if (moving) {
-      return walkState ?? { name: 'idle', mirrorX: false }
-    }
-
-    if (idleState) return idleState
-    const plainIdle = this.findState('idle')
-    if (plainIdle && plainIdle.frames.length > 0) return { name: plainIdle.name, mirrorX: false }
-    if (walkState) return { ...walkState, isStill: true }
-    return { name: 'idle', mirrorX: false }
-  }
-
-  private resolveDirectionalState(baseName: string, direction: Direction): ResolvedAnimationState | null {
-    const state = this.findDirectionalState(baseName, direction)
-    if (state) return { name: state.name, mirrorX: false }
-
-    if (direction === 'right' && this.mirrorLeftToRight) {
-      const mirroredState = this.findDirectionalState(baseName, 'left')
-      if (mirroredState) return { name: mirroredState.name, mirrorX: true }
-    }
-
-    if (direction === 'left' && this.mirrorRightToLeft) {
-      const mirroredState = this.findDirectionalState(baseName, 'right')
-      if (mirroredState) return { name: mirroredState.name, mirrorX: true }
-    }
-
-    return null
-  }
-
   private currentFrames(): SpriteFrame[] {
-    const state =
-      this.findState(this.animState) ??
-      this.sprite.states.find((s) => s.tag === 'idle') ??
-      this.sprite.states[0]
-    return state?.frames ?? []
+    return animationFrames(this.sprite, this.animState)
   }
-}
-
-function normalizeStateName(name: string): string {
-  return name.trim().toLowerCase().replace(/[\s-]+/g, '_')
 }
