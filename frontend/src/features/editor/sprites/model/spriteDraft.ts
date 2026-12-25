@@ -12,7 +12,7 @@ type Draft = SpriteDraft & Fields & {
 export function initialDraft(): Draft {
   const states = makeInitialStates()
   return {
-    spriteName: '', baseFrameWidth: 16, baseFrameHeight: 16, blockedColors: [],
+    spriteName: '', baseFrameWidth: 16, baseFrameHeight: 16, blockedColors: [], actions: [],
     states, activeStateId: states[0].id, currentFrameIndexByState: {}, frameIndexSnapshot: {},
   }
 }
@@ -166,7 +166,7 @@ export function validateStates(states: SpriteState[], frameSize: Omit<Fields, 's
 }
 
 export function spriteRequest(draft: Draft, imageUrl: string, size: ImageSize): TilesetRequest {
-  const { spriteName, baseFrameWidth, baseFrameHeight, states, blockedColors } = draft
+  const { spriteName, baseFrameWidth, baseFrameHeight, states, actions, blockedColors } = draft
   const { columns, rows } = spriteGrid(draft, size)
   return {
     name: spriteName,
@@ -181,6 +181,7 @@ export function spriteRequest(draft: Draft, imageUrl: string, size: ImageSize): 
     metadata: {
       kind: 'sprite',
       states,
+      ...(actions.length > 0 && { actions }),
       blockedColors,
       baseFrameWidth,
       baseFrameHeight,

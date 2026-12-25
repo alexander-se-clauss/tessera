@@ -37,7 +37,7 @@ class ProjectServiceTest {
     private final EditorAccessService access = mock();
     private final AssetStorageConfig storage = mock();
     private final ProjectService service = new ProjectService(
-            projects, maps, sprites, access, storage);
+            projects, maps, sprites, access, storage, new SpriteReferences(sprites));
     private final UserAccount owner = mock();
     private final ProjectEntity project = new ProjectEntity();
     private final EntryPointRequest entry = new EntryPointRequest(7L, 3, 2);
@@ -80,7 +80,7 @@ class ProjectServiceTest {
     @Test
     void createUsesCurrentOwnerAndIgnoresOptionalGameSettings() {
         var result = service.createProject("alex", request(entry, player(null), 9L));
-        assertThat(result).isEqualTo(new ProjectResponse(null, 2L, "Game", "Info", null, null, null, null, null));
+        assertThat(result).isEqualTo(new ProjectResponse(null, 2L, "Game", "Info", null, null, EquipmentData.EMPTY, null, null, null));
         verify(projects).save(argThat(p -> p.getOwner() == owner));
         verifyNoInteractions(maps, sprites);
     }
@@ -106,7 +106,7 @@ class ProjectServiceTest {
         project.setDescription("Details");
         configureProject();
         assertThat(service.getProject(1L, "alex")).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", "Details", new EntryPointData(7L, 3, 2), config(true, false), 9L, created, updated));
+                1L, 2L, "World", "Details", new EntryPointData(7L, 3, 2), config(true, false), EquipmentData.EMPTY, 9L, created, updated));
     }
 
     @Test
@@ -114,7 +114,7 @@ class ProjectServiceTest {
         configureProject();
         project.setDescription("Details");
         var result = service.updateProject(1L, "alex", new ProjectRequest(" Game ", "  ", null, null, null));
-        assertThat(result).isEqualTo(new ProjectResponse(1L, 2L, "Game", null, null, null, 9L, null, null));
+        assertThat(result).isEqualTo(new ProjectResponse(1L, 2L, "Game", null, null, null, EquipmentData.EMPTY, 9L, null, null));
         verify(projects).save(project);
     }
 
@@ -125,7 +125,7 @@ class ProjectServiceTest {
         setField(project, "overworldGroupId", 9L);
         var result = service.updateProject(1L, "alex", request(entry, player(null), 9L));
         assertThat(result).isEqualTo(new ProjectResponse(
-                1L, 2L, "Game", "Info", new EntryPointData(7L, 3, 2), config(false, false), 9L, null, null));
+                1L, 2L, "Game", "Info", new EntryPointData(7L, 3, 2), config(false, false), EquipmentData.EMPTY, 9L, null, null));
         verify(projects).save(project);
     }
 
@@ -141,9 +141,9 @@ class ProjectServiceTest {
         configureProject();
         map(project);
         assertThat(service.updateEntryPoint(1L, "alex", new EntryPointRequest(7L, 0, 1))).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", null, new EntryPointData(7L, 0, 1), config(true, false), 9L, null, null));
+                1L, 2L, "World", null, new EntryPointData(7L, 0, 1), config(true, false), EquipmentData.EMPTY, 9L, null, null));
         assertThat(service.updateEntryPoint(1L, "alex", null)).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", null, null, config(true, false), 9L, null, null));
+                1L, 2L, "World", null, null, config(true, false), EquipmentData.EMPTY, 9L, null, null));
     }
 
     @Test
@@ -151,7 +151,7 @@ class ProjectServiceTest {
         configureProject();
         sprite(project, AssetType.CHARACTER);
         assertThat(service.updatePlayerConfig(1L, "alex", player(null))).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", null, new EntryPointData(7L, 3, 2), config(false, false), 9L, null, null));
+                1L, 2L, "World", null, new EntryPointData(7L, 3, 2), config(false, false), EquipmentData.EMPTY, 9L, null, null));
     }
 
     @Test
@@ -268,11 +268,11 @@ class ProjectServiceTest {
     }
 
     private PlayerConfigRequest player(MirrorMovementsRequest mirror) {
-        return new PlayerConfigRequest(8L, 2.5, new CollisionBoxRequest(8, 6, 1, 2), mirror);
+        return new PlayerConfigRequest(8L, 2.5, new CollisionBoxRequest(8, 6, 1, 2), mirror, null);
     }
 
     private PlayerConfigData config(boolean left, boolean right) {
-        return new PlayerConfigData(8L, 2.5, new CollisionBoxData(8, 6, 1, 2), new MirrorMovementsData(left, right));
+        return new PlayerConfigData(8L, 2.5, new CollisionBoxData(8, 6, 1, 2), new MirrorMovementsData(left, right), null);
     }
 
     private void configureProject() {

@@ -16,6 +16,7 @@ describe('tilesetToSpriteDefinition', () => {
     const tileset = sprite(COMPLETE)
     expect(tilesetToSpriteDefinition(tileset)).toEqual({
       ...COMPLETE,
+      actions: [],
       id: String(HERO_ID),
       projectId: String(PROJECT_ID),
       name: 'Hero',

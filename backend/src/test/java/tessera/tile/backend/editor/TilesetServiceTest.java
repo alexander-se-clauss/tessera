@@ -52,7 +52,7 @@ class TilesetServiceTest {
         storage = new TilesetImageStorage(new AssetStorageConfig(properties));
         service = new TilesetService(repository, mock(TilesetTileRepository.class),
                 mock(TileGroupRepository.class),
-                access, storage, assetAccess, mock(ObjectTypeRepository.class), mock(ObjectTypeUsage.class), mock(SourceImageService.class));
+                access, storage, assetAccess, mock(ObjectTypeRepository.class), mock(ObjectTypeUsage.class), mock(SourceImageService.class), new SpriteReferences(repository));
         var project = new ProjectEntity();
         ReflectionTestUtils.setField(project, "id", 7L);
         when(access.requireOwnedProject(7L, "owner")).thenReturn(project);

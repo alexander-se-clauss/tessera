@@ -155,3 +155,13 @@ describe('TESS-29: when saving fails', () => {
     expect(project.api.data.projects[0].playerConfig?.collisionBox.width).toBe(9)
   })
 })
+
+it('TESS-364: the player dialog keeps the loadout and the equipment', async () => {
+  const loadout = { actionBindings: [], ownedItemIds: ['sword'], startingSlots: ['sword', null] as [string, null] }
+  const equipment = { revision: 4, items: [{ id: 'sword', name: 'Sword', icon: null, actionSetId: null }], actionSets: [] }
+  const project = await openProject({ equipment, playerConfig: { ...PLAYER, loadout } })
+  await project.savePlayer('9')
+
+  expect(project.changes()).toEqual([{ method: 'PUT', path: '/api/projects/1/player-config', body: widerPlayer(9) }])
+  expect(project.api.data.projects[0]).toMatchObject({ equipment, playerConfig: { ...widerPlayer(9), loadout } })
+})

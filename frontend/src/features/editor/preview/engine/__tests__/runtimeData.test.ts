@@ -18,7 +18,7 @@ it.each<[string, Frame, number[]]>([
     const player = new PlayerEntity(0, 0, 16, 16, {
       spriteId: 1, moveSpeed: 3, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 }, mirrorMovements: { leftToRight: true, rightToLeft: false },
     }, {
-      id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], baseFrameWidth: 16, baseFrameHeight: 24, columns: 1, rows: 1, createdAt: '', updatedAt: '',
+      id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], actions: [], baseFrameWidth: 16, baseFrameHeight: 24, columns: 1, rows: 1, createdAt: '', updatedAt: '',
       states: [{ id: 'a', name: 'idle_left', tag: 'idle', frames: [frame] }],
     })
     player.direction = mirrored ? 'right' : 'left'

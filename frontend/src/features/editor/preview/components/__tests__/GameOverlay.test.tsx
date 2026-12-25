@@ -36,7 +36,7 @@ vi.mock('../../engine/GameEngine', () => ({
 const SPRITE_URL = '/assets/hero.png'
 const SHEET_URL = '/assets/10.png'
 const sprite: SpriteDefinition = {
-  id: '1', projectId: '1', name: 'Hero', imageUrl: SPRITE_URL, blockedColors: [], baseFrameWidth: 16, baseFrameHeight: 16,
+  id: '1', projectId: '1', name: 'Hero', imageUrl: SPRITE_URL, blockedColors: [], actions: [], baseFrameWidth: 16, baseFrameHeight: 16,
   columns: 1, rows: 1, states: [], createdAt: '', updatedAt: '',
 }
 

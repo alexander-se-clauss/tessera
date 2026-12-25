@@ -1,12 +1,14 @@
 package tessera.tile.backend.editor;
 
 import tessera.tile.backend.editor.model.EntryPointData;
+import tessera.tile.backend.editor.model.EquipmentData;
 import tessera.tile.backend.editor.model.IconTileData;
 import tessera.tile.backend.editor.model.AssetImportStatus;
 import tessera.tile.backend.editor.model.AssetType;
 import tessera.tile.backend.editor.model.MapEventType;
 import tessera.tile.backend.editor.model.MapLayerData;
 import tessera.tile.backend.editor.model.MapLayerType;
+import tessera.tile.backend.editor.model.LoadoutData;
 import tessera.tile.backend.editor.model.PlayerConfigData;
 import tessera.tile.backend.editor.model.SourceOccurrenceData;
 import tessera.tile.backend.editor.model.SpawnPointData;
@@ -74,7 +76,19 @@ public final class EditorDtos {
             @Valid
             @NotNull(message = "Collision box is required.")
             CollisionBoxRequest collisionBox,
-            MirrorMovementsRequest mirrorMovements
+            MirrorMovementsRequest mirrorMovements,
+            /** Without it, the stored loadout is kept. */
+            LoadoutData loadout
+    ) {
+    }
+
+    /** Both parts refer to each other, so they are saved together. */
+    public record PlayerSetupRequest(
+            @Valid
+            @NotNull(message = "Player configuration is required.")
+            PlayerConfigRequest playerConfig,
+            @NotNull(message = "Equipment is required.")
+            EquipmentData equipment
     ) {
     }
 
@@ -117,6 +131,7 @@ public final class EditorDtos {
             String description,
             EntryPointData entryPoint,
             PlayerConfigData playerConfig,
+            EquipmentData equipment,
             Long overworldGroupId,
             Instant createdAt,
             Instant updatedAt

@@ -1,3 +1,4 @@
+import { emptyEquipment } from '../../model/equipment'
 import type { GameMap, LayerType, MapEvent, MapGroup, MapGroupType, MapObject, ObjectStateTransition, ObjectType, Project, SourceImage, TileCell, TileGroup, Tileset, TransitionRule } from '../../model/types'
 
 export const PROJECT_ID = 1
@@ -196,6 +197,7 @@ export function makeEditorData(): EditorData {
       description: null,
       entryPoint: { mapId: VILLAGE_ID, x: 1, y: 1 },
       playerConfig: { spriteId: HERO_ID, moveSpeed: 3, collisionBox: { offsetX: 2, offsetY: 6, width: 12, height: 10 } },
+      equipment: emptyEquipment,
       overworldGroupId: null,
       ...timestamps,
     }],

@@ -17,7 +17,7 @@ function createPlayer(states: SpriteState[], mirrorMovements?: MirrorMovements) 
   // Each state has its own row on the sheet.
   const placed = states.map((item, row) => ({ ...item, frames: item.frames.map((frame) => ({ ...frame, row })) }))
   const sprite: SpriteDefinition = {
-    id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], baseFrameWidth: 16, baseFrameHeight: 24,
+    id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], actions: [], baseFrameWidth: 16, baseFrameHeight: 24,
     columns: 2, rows: states.length, states: placed, createdAt: '', updatedAt: '',
   }
   const player = new PlayerEntity(0, 0, 16, 16, {

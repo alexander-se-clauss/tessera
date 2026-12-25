@@ -24,7 +24,7 @@ vi.mock('../../engine/GameEngine', () => ({
 }))
 
 const sprite: Props['sprite'] = {
-  id: '1', projectId: '1', name: 'Hero', imageUrl: '/assets/hero.png', blockedColors: [], baseFrameWidth: 16, baseFrameHeight: 16,
+  id: '1', projectId: '1', name: 'Hero', imageUrl: '/assets/hero.png', blockedColors: [], actions: [], baseFrameWidth: 16, baseFrameHeight: 16,
   columns: 1, rows: 1, states: [], createdAt: '', updatedAt: '',
 }
 

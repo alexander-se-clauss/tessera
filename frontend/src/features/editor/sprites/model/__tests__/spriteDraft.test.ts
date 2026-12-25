@@ -8,7 +8,7 @@ const walk = { ...idle, id: 'b', name: 'walk' }
 const frameSize = { baseFrameWidth: 10, baseFrameHeight: 20 }
 const validate = (states: SpriteState[], imageSize = { width: 100, height: 100 }) => validateStates(states, frameSize, imageSize)
 const metadata = { states: [idle], baseFrameWidth: 10, baseFrameHeight: 20, blockedColors: ['#abcdef'] }
-const loaded = reduce(initialDraft(), { type: 'load', draft: metadata, name: 'Hero' })
+const loaded = reduce(initialDraft(), { type: 'load', draft: { ...metadata, actions: [] }, name: 'Hero' })
 
 it('loads editing fields, updates dimensions and resets to a fresh idle state', () => {
   expect(loaded).toMatchObject({ ...metadata, activeStateId: 'a', spriteName: 'Hero' })
@@ -130,4 +130,10 @@ it('names all frames outside the image', () => {
   const outside = { ...frame, row: 9 }
   expect(validate([{ ...idle, frames: [outside, { ...frame, row: 0 }, outside] }], { width: 40, height: 30 }).validationErrors.get('a'))
     .toBe('Frames 1, 3 are outside the image')
+})
+
+it('keeps the actions of a sprite', () => {
+  const actions = [{ id: 'swing', name: 'Swing', sequences: { right: { steps: [{ id: 's1', duration: 90, body: null, held: null }] }, left: { mirrorOf: 'right' as const } } }]
+  const draft = reduce(initialDraft(), { type: 'load', draft: { ...metadata, actions }, name: 'Hero' })
+  expect(spriteRequest(draft, 'image', { width: 29, height: 5 }).metadata).toEqual({ ...metadata, actions, kind: 'sprite' })
 })

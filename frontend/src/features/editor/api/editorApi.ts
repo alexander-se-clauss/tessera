@@ -15,6 +15,7 @@ import type {
   PlayerConfig,
   ProjectRequest,
 } from '../model/types'
+import type { Equipment } from '../model/equipment'
 import { createApiBaseQuery } from '../../../app/api/apiBaseQuery'
 
 /** The only API of the editor, with one cache. `tilesets/tilesetApi.ts` adds the endpoints for tilesets. */
@@ -68,6 +69,18 @@ export const editorApi = createApi({
         url: `/projects/${projectId}/player-config`,
         method: 'PUT',
         body: playerConfig,
+      }),
+      invalidatesTags: (_result, _error, { projectId }) => [
+        { type: 'Project', id: projectId },
+        { type: 'Project', id: 'LIST' },
+      ],
+    }),
+    /** Saves the player and the equipment together, because they refer to each other. */
+    updatePlayerSetup: builder.mutation<Project, { projectId: number; playerConfig: PlayerConfig; equipment: Equipment }>({
+      query: ({ projectId, ...body }) => ({
+        url: `/projects/${projectId}/player-setup`,
+        method: 'PUT',
+        body,
       }),
       invalidatesTags: (_result, _error, { projectId }) => [
         { type: 'Project', id: projectId },
@@ -294,6 +307,7 @@ export const {
   useGetProjectQuery,
   useUpdateEntryPointMutation,
   useUpdatePlayerConfigMutation,
+  useUpdatePlayerSetupMutation,
   useDeleteProjectMutation,
   useListMapsQuery,
   useCreateMapMutation,

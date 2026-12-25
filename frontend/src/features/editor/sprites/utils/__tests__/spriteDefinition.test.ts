@@ -5,7 +5,8 @@ import type { Tileset } from '../../../model/types'
 import { readSpriteDraft } from '../spriteDefinition'
 
 const STATES = [makeState('idle', [makeFrame(0, 0)])]
-const COMPLETE = { states: STATES, blockedColors: ['#ff00ff'], baseFrameWidth: 24, baseFrameHeight: 32 }
+const ACTIONS = [{ id: 'swing', name: 'Swing', sequences: {} }]
+const COMPLETE = { states: STATES, actions: ACTIONS, blockedColors: ['#ff00ff'], baseFrameWidth: 24, baseFrameHeight: 32 }
 const INITIAL_STATES = [{ id: expect.any(String), name: 'idle', tag: 'idle', frames: [] }]
 
 const sprite = (metadata: Tileset['metadata']) => makeTileset(HERO_ID, 'Hero', 0, {
@@ -22,12 +23,12 @@ describe('readSpriteDraft', () => {
     ['empty', {}],
     ['without states', { states: [] }],
   ])('starts with an empty idle state and the tile size when the metadata is %s', (_, metadata) => {
-    expect(readSpriteDraft(sprite(metadata))).toEqual({ states: INITIAL_STATES, blockedColors: [], baseFrameWidth: 12, baseFrameHeight: 14 })
+    expect(readSpriteDraft(sprite(metadata))).toEqual({ states: INITIAL_STATES, actions: [], blockedColors: [], baseFrameWidth: 12, baseFrameHeight: 14 })
   })
 
   it('replaces wrong types and converts sizes to numbers', () => {
-    expect(readSpriteDraft(sprite({ states: 'idle', blockedColors: ['#ff00ff', 1, null], baseFrameWidth: '24', baseFrameHeight: 'tall' })))
-      .toEqual({ states: INITIAL_STATES, blockedColors: ['#ff00ff'], baseFrameWidth: 24, baseFrameHeight: NaN })
+    expect(readSpriteDraft(sprite({ states: 'idle', actions: 'swing', blockedColors: ['#ff00ff', 1, null], baseFrameWidth: '24', baseFrameHeight: 'tall' })))
+      .toEqual({ states: INITIAL_STATES, actions: [], blockedColors: ['#ff00ff'], baseFrameWidth: 24, baseFrameHeight: NaN })
     expect(readSpriteDraft(sprite({ blockedColors: '#ff00ff' })).blockedColors).toEqual([])
   })
 })
