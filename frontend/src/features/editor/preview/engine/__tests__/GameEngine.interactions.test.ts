@@ -169,6 +169,57 @@ describe('interactions of objects', () => {
   })
 })
 
+describe('TESS-344: chests', () => {
+  const loot = { interaction: { type: 'collect', lootType: 'small_key', lootAmount: 1, triggerId: 'looted' } }
+  const keys = (game: ReturnType<typeof setup>) => game.engine['playerState'].inventory.smallKeys[7] ?? 0
+  const texts = (game: ReturnType<typeof setup>) => {
+    const fillText = vi.spyOn(game.engine['ctx'], 'fillText')
+    game.engine['hudRenderer'].render()
+    const shown = fillText.mock.calls.map(([text]) => text)
+    fillText.mockRestore()
+    return shown
+  }
+
+  it('give their key when they open, and the key opens a door', () => {
+    const game = setup([object('chest', 'lever', 1, loot), object('door', 'lock', 0, {}, 1)])
+    expect(texts(game)).toEqual(['0'])
+    game.act()
+    expect([game.state('chest'), keys(game), game.sent()]).toEqual(['on', 1, ['looted']])
+    expect(texts(game)).toEqual(['1', '0'])
+
+    game.player.direction = 'down'
+    game.act()
+    expect([game.state('door'), keys(game)]).toEqual(['on', 0])
+    expect(game.find('chest')).toBeDefined()
+  })
+
+  it('give nothing again, neither when used nor when touched', () => {
+    const game = setup([object('chest', 'lever', 1, loot)])
+    game.act()
+    game.act()
+    game.press('d')
+    game.advance(0.5)
+    game.release('d')
+    expect(game.player.tileX).toBeGreaterThan(0)
+    expect([keys(game), game.find('chest').properties.currentState]).toEqual([1, 'on'])
+  })
+
+  it('give nothing while they are locked', () => {
+    const game = setup([object('chest', 'lock', 1, { ...loot, interaction: { ...loot.interaction, lootType: 'rupee' } })])
+    game.act()
+    expect([game.state('chest'), game.engine['playerState'].inventory.rupees, game.sent()]).toEqual([null, 0, []])
+    game.engine['playerState'].addSmallKey(7)
+    game.act()
+    expect([game.state('chest'), game.engine['playerState'].inventory.rupees, keys(game)]).toEqual(['on', 1, 0])
+  })
+
+  it('are different from loose items, which disappear', () => {
+    const game = setup([object('key', 'sign', 1, loot)])
+    game.act()
+    expect([game.engine['map'].objects, keys(game)]).toEqual([[], 1])
+  })
+})
+
 describe('listeners', () => {
   it('react in the order of the map, and each one with everything that follows from it', () => {
     const relay = (id: string, hears: string, sends: string) =>

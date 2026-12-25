@@ -58,9 +58,9 @@ export class ObjectTriggers {
     if (this.runTransition(object, 'on_pushed') !== 'locked') this.effects.send(triggerId)
   }
 
-  /** A run that has already started continues. */
-  runTransition(object: MapObject, condition: ObjectStateTransitionCondition, chain: TriggerChain = new Set()): StartResult {
-    if (this.runs.isRunning(object)) return 'started'
+  /** "running": a run that has already started continues. */
+  runTransition(object: MapObject, condition: ObjectStateTransitionCondition, chain: TriggerChain = new Set()): StartResult | 'running' {
+    if (this.runs.isRunning(object)) return 'running'
     return this.runs.start(object, typeOfObject(object, this.objectTypes), condition, chain)
   }
 

@@ -17,6 +17,8 @@ type InteractionEffects = {
   /** Whether the player has the amount of the item. Uses it up if `consume` is set. */
   useItem: (requirement: ItemRequirement, amount: number) => boolean
   collect: (object: MapObject) => void
+  /** Gives the loot of an object that stays on the map, such as a chest. */
+  loot: (object: MapObject) => void
   /** After a change that can make an object solid or passable. */
   onObjectsChanged: () => void
   send: (triggerId: string | null | undefined) => void
@@ -35,7 +37,9 @@ export function interact({ objects, objectTypes, events, cell }: InteractionInpu
 
   const result = effects.triggers.runTransition(object, 'on_interact')
   if (result === 'locked') return
-  if (result === 'none') {
+  if (result === 'started') {
+    if (object.properties.interaction?.type === 'collect') effects.loot(object)
+  } else if (result === 'none') {
     if (object.properties.interaction) activateObject(object, effects)
     else if (object.properties.emitter?.condition !== 'on_interact') activateEvent(event, effects)
   }
