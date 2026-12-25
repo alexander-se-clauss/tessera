@@ -14,7 +14,8 @@ import { ItemsPanel } from './ItemsPanel'
 import { MissingSprite } from './MissingSprite'
 import { MovementPreviewStrip } from './MovementPreviewStrip'
 import { collisionErrors, formToConfig } from './playerConfigForm'
-import { bindAction, draftProblems, draftToSetup, itemProblem, type PlayerSection, type PlayerSetup, setOwned, setSlot } from './playerDraft'
+import { changeActionSet, setContactArea } from './itemDraft'
+import { draftProblems, draftToSetup, itemProblem, type PlayerSection, type PlayerSetup, setOwned, setSlot } from './playerDraft'
 import { PlayerInspectorPanel } from './PlayerInspectorPanel'
 import { toSpriteOption } from './playerPreviewFrames'
 import { PlayerPreviewPanel } from './PlayerPreviewPanel'
@@ -65,7 +66,7 @@ export function ConfigurePlayerDialog({
   onSave,
 }: ConfigurePlayerDialogProps) {
   const spriteOptions = useMemo(() => sprites.map(toSpriteOption), [sprites])
-  const { draft, stored, changeForm, changeLoadout } = usePlayerDraft({ open, config: currentConfig, equipment, sprites: spriteOptions, importedSpriteId })
+  const { draft, stored, changeForm, changeDraft, changeLoadout } = usePlayerDraft({ open, config: currentConfig, equipment, sprites: spriteOptions, importedSpriteId })
   const { form, loadout } = draft
   const { items } = draft.equipment
   const [showGrid, setShowGrid] = useState(true)
@@ -96,11 +97,11 @@ export function ConfigurePlayerDialog({
       setView((current) => ({ ...current, section: problem.section, itemId: problem.itemId ?? current.itemId }))
       setFocusRequest({ fieldId: problem.fieldId })
     } else if (selectedSprite) {
-      onSave(draftToSetup(draft, selectedSprite.id, stored))
+      onSave(draftToSetup(draft, { id: selectedSprite.id, actions: selectedSprite.sprite.actions }, stored))
     }
   }
 
-  const renderActionPreview = (itemId: string | null | undefined, emptyText: string) => selectedSprite && (
+  const renderActionPreview = (itemId: string | null | undefined, emptyText: string, isEditable = false) => selectedSprite && (
     <ActionPreviewPanel
       key={itemId}
       item={items.find(({ id }) => id === itemId) ?? null}
@@ -110,6 +111,9 @@ export function ConfigurePlayerDialog({
       collisionBox={config.collisionBox}
       emptyText={emptyText}
       onEditSprite={() => onEditSprite(selectedSprite.tileset)}
+      onChangeArea={isEditable
+        ? (actionSetId, stepId, area) => changeDraft((current) => changeActionSet(current, actionSetId, (set) => setContactArea(set, stepId, area)))
+        : undefined}
     />
   )
 
@@ -185,7 +189,7 @@ export function ConfigurePlayerDialog({
                   />
                 </>
               )}
-              {view.section === 'items' && renderActionPreview(selectedItem?.id, 'Without an item, the player only moves.')}
+              {view.section === 'items' && renderActionPreview(selectedItem?.id, 'Without an item, the player only moves.', true)}
               {view.section === 'equipment' && renderActionPreview(loadout.startingSlots[view.slot], 'This slot is empty. Its button does nothing until an item is assigned.')}
             </Box>
 
@@ -202,7 +206,7 @@ export function ConfigurePlayerDialog({
                   sprites={spriteOptions}
                   isAnimationInvalid={problems.some(({ section, itemId }) => section === 'items' && itemId === selectedItem?.id)}
                   onSelectItem={(itemId) => setView((current) => ({ ...current, itemId }))}
-                  onBind={(actionSetId, spriteActionId) => changeLoadout((current) => bindAction(current, actionSetId, spriteActionId))}
+                  onChange={changeDraft}
                 />
               ) : (
                 <StartingEquipmentPanel
@@ -214,6 +218,7 @@ export function ConfigurePlayerDialog({
                   onSetSlot={(slot, itemId) => changeLoadout((current) => setSlot(current, slot, itemId))}
                   onSetOwned={(itemId, isOwned) => changeLoadout((current) => setOwned(current, itemId, isOwned))}
                   onShowItem={(itemId) => setView((current) => ({ ...current, section: 'items', itemId }))}
+                  onShowItems={() => setView((current) => ({ ...current, section: 'items' }))}
                 />
               )}
             </Box>

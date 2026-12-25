@@ -40,10 +40,13 @@ export function storedPlayer(config: PlayerConfig | null, equipment: Equipment |
 
 const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
-export function draftToSetup({ form, equipment, loadout }: PlayerDraft, spriteId: number, stored: StoredPlayer): PlayerSetup {
-  const config = formToConfig(form, spriteId)
+/** Only for a draft without problems. */
+export function draftToSetup({ form, equipment, loadout }: PlayerDraft, sprite: { id: number; actions: SpriteAction[] }, stored: StoredPlayer): PlayerSetup {
+  const config = formToConfig(form, sprite.id)
   if (isSame({ equipment, loadout }, { equipment: stored.equipment, loadout: stored.loadout })) return { playerConfig: config, equipment: null }
-  return { playerConfig: { ...config, loadout }, equipment }
+  // An action that no item uses is not shown, so its new link to another sprite cannot be repaired. The server would reject it.
+  const actionBindings = loadout.actionBindings.filter((binding) => !isNewAndBroken(binding, stored, sprite.actions))
+  return { playerConfig: { ...config, loadout: { ...loadout, actionBindings } }, equipment }
 }
 
 // ── Links between items and the sprite ─────────────────────────────────────

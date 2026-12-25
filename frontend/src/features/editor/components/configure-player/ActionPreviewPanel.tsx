@@ -2,7 +2,7 @@ import EditIcon from '@mui/icons-material/Edit'
 import { Box, Button, ButtonBase, Typography } from '@mui/material'
 import { type ReactNode, useMemo, useState } from 'react'
 import type { Item } from '../../model/equipment'
-import { resolveItemAction } from '../../model/itemActions'
+import { type Rect, resolveItemAction } from '../../model/itemActions'
 import { type Facing, FACINGS } from '../../model/spriteActions'
 import { idlePose } from '../../model/spriteAnimation'
 import type { CollisionBox } from '../../model/types'
@@ -11,8 +11,11 @@ import { choiceSx } from '../../sprites/components/action/actionStyles'
 import { ActionTimeline } from '../../sprites/components/action/ActionTimeline'
 import { useActorImages } from '../../sprites/hooks/useActorImages'
 import { useStepPlayer } from '../../sprites/hooks/useStepPlayer'
-import { facingLabel } from '../../sprites/model/actionDraft'
+import { facingLabel, linkedSide } from '../../sprites/model/actionDraft'
 import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
+import { AreaOutline } from './AreaOutline'
+import { ContactAreaControls } from './ContactAreaControls'
+import { defaultContactArea } from './itemDraft'
 import { itemProblemText } from './itemProblemText'
 import type { ItemProblem, PlayerDraft } from './playerDraft'
 import type { SpriteOption } from './types'
@@ -30,10 +33,12 @@ type ActionPreviewPanelProps = {
   /** Shown instead of a problem while there is no item. */
   emptyText: string
   onEditSprite: () => void
+  /** Without it, the contact areas are only shown. Null removes the area of the step. */
+  onChangeArea?: (actionSetId: string, stepId: string, area: Rect | null) => void
 }
 
 /** Shows what an item does: one direction of its animation, with the box of the movement and the area that hits. */
-export function ActionPreviewPanel({ item, draft: { equipment, loadout }, sprite, sprites, collisionBox, emptyText, onEditSprite }: ActionPreviewPanelProps) {
+export function ActionPreviewPanel({ item, draft: { equipment, loadout }, sprite, sprites, collisionBox, emptyText, onEditSprite, onChangeArea }: ActionPreviewPanelProps) {
   const [facing, setFacing] = useState<Facing>('down')
   const [selectedIndex, setSelectedIndex] = useState(0)
 
@@ -57,6 +62,16 @@ export function ActionPreviewPanel({ item, draft: { equipment, loadout }, sprite
   const shownIndex = player.index ?? Math.max(0, Math.min(selectedIndex, steps.length - 1))
   const step = steps[shownIndex] ?? null
   const scene = { images, idle, baseFrame }
+  const mirroredSide = usedActions[0] ? linkedSide(usedActions[0], facing) : null
+  /** An area belongs to the side with the steps, so it cannot be changed on the mirrored one. */
+  const changeArea = onChangeArea && actionSet && step && !mirroredSide
+    ? (area: Rect | null) => { player.stop(); setSelectedIndex(shownIndex); onChangeArea(actionSet.id, step.id, area) }
+    : undefined
+  const showFacing = (side: Facing) => {
+    player.stop()
+    setSelectedIndex(0)
+    setFacing(side)
+  }
   const hasLostArt = steps.some(({ held }) => held && held.spriteId !== null && !sprites.some(({ id }) => id === held.spriteId))
 
   const message = item ? problem && itemProblemText(problem, sprite.name, facingLabel(facing)) : emptyText
@@ -67,7 +82,7 @@ export function ActionPreviewPanel({ item, draft: { equipment, loadout }, sprite
       <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
         <Box role="group" aria-label="Direction" sx={{ display: 'flex', gap: 0.5 }}>
           {FACINGS.map((side) => (
-            <ButtonBase key={side} aria-pressed={facing === side} onClick={() => { player.stop(); setSelectedIndex(0); setFacing(side) }} sx={choiceSx(facing === side)}>
+            <ButtonBase key={side} aria-pressed={facing === side} onClick={() => showFacing(side)} sx={choiceSx(facing === side)}>
               {facingLabel(side)}
             </ButtonBase>
           ))}
@@ -80,14 +95,14 @@ export function ActionPreviewPanel({ item, draft: { equipment, loadout }, sprite
       <ActionGuide
         {...scene}
         step={step}
-        height={292}
+        height={240}
         renderOverlay={(zoom) => (
           <>
             <AreaOutline
               label="Movement box" color={MOVEMENT_COLOR} zoom={zoom}
               area={{ x: collisionBox.offsetX ?? 0, y: collisionBox.offsetY ?? 0, width: collisionBox.width, height: collisionBox.height }}
             />
-            {step?.contactArea && <AreaOutline label="Contact area" color={CONTACT_COLOR} isDashed zoom={zoom} area={step.contactArea} />}
+            {step?.contactArea && <AreaOutline label="Contact area" color={CONTACT_COLOR} isDashed zoom={zoom} area={step.contactArea} onChange={changeArea} />}
           </>
         )}
       />
@@ -105,6 +120,18 @@ export function ActionPreviewPanel({ item, draft: { equipment, loadout }, sprite
           onSelect={(index) => { player.stop(); setSelectedIndex(index) }}
         />
       )}
+      {step && changeArea && (
+        <ContactAreaControls
+          key={step.id} stepNumber={shownIndex + 1} area={step.contactArea}
+          onChange={changeArea} onAdd={() => changeArea(defaultContactArea(facing, baseFrame))}
+        />
+      )}
+      {onChangeArea && mirroredSide && (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{`${facingLabel(facing)} mirrors ${mirroredSide}, also its contact areas.`}</Typography>
+          <Button onClick={() => showFacing(mirroredSide)} sx={dialogSecondaryButtonSx}>{`Edit ${mirroredSide}`}</Button>
+        </Box>
+      )}
     </Box>
   )
 }
@@ -115,24 +142,5 @@ function LegendEntry({ color, isDashed, children }: { color: string; isDashed?: 
       <Box aria-hidden sx={{ width: 14, height: 10, border: `2px ${isDashed ? 'dashed' : 'solid'} ${color}`, borderRadius: '2px' }} />
       {children}
     </Box>
-  )
-}
-
-type AreaOutlineProps = {
-  label: string
-  color: string
-  isDashed?: boolean
-  zoom: number
-  area: { x: number; y: number; width: number; height: number }
-}
-
-function AreaOutline({ label, color, isDashed, zoom, area }: AreaOutlineProps) {
-  return (
-    <Box
-      role="img"
-      aria-label={`${label}: ${area.width}×${area.height} px at ${area.x}, ${area.y}`}
-      sx={{ position: 'absolute', pointerEvents: 'none', border: `2px ${isDashed ? 'dashed' : 'solid'} ${color}`, background: `${color}1f` }}
-      style={{ left: area.x * zoom, top: area.y * zoom, width: area.width * zoom, height: area.height * zoom }}
-    />
   )
 }

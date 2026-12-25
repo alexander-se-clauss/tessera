@@ -343,6 +343,7 @@ To extend this:
 - `PUT /api/projects/{id}/player-setup` saves the player configuration and the equipment in one transaction, because they refer to each other. It locks the project and answers 409 if the `revision` in the request is not the stored one.
 - `PUT /api/projects/{id}/player-config` keeps the stored loadout if the request has none.
 - `ConfigurePlayerDialog` has one draft for the character, the item bindings and the starting equipment (`usePlayerDraft`, rules in `playerDraft.ts`). It uses `player-config` if only values of the character changed, and `player-setup` otherwise. A stored binding may stay broken after a change of the sprite, a new one may not.
+- `itemDraft.ts` has the changes of items, action sets and contact areas in this draft. Invalid input never gets into it (`useDraftText`). An area is stored for the side with the steps, so the mirrored side is read-only.
 - A new project has no items, and nothing is created for it. `equipment` is `NULL` until the first save, and the API then returns empty lists.
 - `EquipmentValidation` and `SpriteActionValidation` check IDs, ranges and references. Sprites must belong to the project (`SpriteReferences`). A mirrored side needs an opposite side with its own steps. Step IDs are unique in the whole sprite, because contact areas name only the step.
 - A stored reference can break later, for example when a sprite or an animation is deleted. It can still be saved unchanged, so that it does not block other edits, but a new one is rejected. Nothing replaces it.

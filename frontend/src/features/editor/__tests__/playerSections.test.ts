@@ -1,118 +1,15 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { Equipment, Loadout } from '../model/equipment'
-import type { SpriteAction } from '../model/spriteActions'
+import type { Loadout } from '../model/equipment'
 import type { PlayerConfig } from '../model/types'
 import { stubCanvas } from './harness/canvasStub'
-import { inputWithCaption, required } from './harness/elements'
 import { HERO_ID } from './harness/fixtures'
+import { EQUIPMENT, LOADOUT, openPlayer, PLAYER, type PlayerDialogOptions, SAVE_PLAYER, SAVE_SETUP, SWING, VILLAIN_ID } from './harness/playerDialog'
 import { renderEditor } from './harness/renderEditor'
 import { makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
 
-const SAVE_PLAYER = 'PUT /api/projects/1/player-config'
-const SAVE_SETUP = 'PUT /api/projects/1/player-setup'
-const VILLAIN_ID = 31
-
-const SWING: SpriteAction = {
-  id: 'swing', name: 'Swing',
-  sequences: {
-    down: { steps: [{ id: 'd1', duration: 100, body: null, held: null }, { id: 'd2', duration: 200, body: null, held: null }] },
-    right: { steps: [{ id: 'r1', duration: 100, body: null, held: null }] },
-    left: { mirrorOf: 'right' },
-  },
-}
-const STAB: SpriteAction = { id: 'stab', name: 'Stab', sequences: { down: { steps: [{ id: 's1', duration: 100, body: null, held: null }] } } }
-const actionSet = (id: string, name: string, contactAreas = {}) => (
-  { id, name, behavior: { type: 'directional_contact' as const, contactTag: id, damage: 1, contactAreas } }
-)
-const EQUIPMENT: Equipment = {
-  revision: 4,
-  items: [
-    { id: 'sword', name: 'Iron sword', icon: { spriteId: HERO_ID, frame: makeFrame(32, 16) }, actionSetId: 'slash' },
-    { id: 'stick', name: 'Wooden stick', icon: null, actionSetId: 'poke' },
-  ],
-  actionSets: [
-    actionSet('slash', 'Slash', { d2: { x: 0, y: 16, width: 16, height: 8 }, r1: { x: 16, y: 2, width: 10, height: 12 } }),
-    actionSet('poke', 'Poke'),
-  ],
-}
-const LOADOUT: Loadout = {
-  actionBindings: [{ actionSetId: 'slash', spriteActionId: 'swing' }], ownedItemIds: ['sword', 'stick'], startingSlots: ['sword', null],
-}
-const PLAYER: PlayerConfig = {
-  spriteId: HERO_ID, moveSpeed: 5, collisionBox: { width: 8, height: 6, offsetX: 4, offsetY: 3 }, mirrorMovements: { leftToRight: false, rightToLeft: false },
-}
-
-/** The text without the names of the symbols in it. */
-function textOf(element: Element) {
-  const copy = element.cloneNode(true) as Element
-  for (const icon of copy.querySelectorAll('svg')) icon.remove()
-  return copy.textContent
-}
-
-type Options = { equipment?: Equipment; loadout?: Loadout; heroActions?: SpriteAction[] }
-
-async function openPlayer({ equipment = EQUIPMENT, loadout = LOADOUT, heroActions = [SWING, STAB] }: Options = {}) {
-  const app = await renderEditor({
-    data: (data) => {
-      Object.assign(data.projects[0], { playerConfig: { ...PLAYER, loadout }, equipment })
-      const states = [makeState('idle', [makeFrame(0, 0)])]
-      setHero(data, makeSprite(HERO_ID, 'Hero', states, { actions: heroActions }), makeSprite(VILLAIN_ID, 'Villain', states))
-    },
-  })
-  stubCanvas()
-  const { editor } = app
-  const open = async () => {
-    await editor.openMenu('Player', 'Configure player…')
-    await editor.wait(500)
-  }
-  await open()
-
-  const dialog = () => required(document.querySelector('[role="dialog"]'), 'dialog')
-  const tabs = () => [...dialog().querySelectorAll<HTMLElement>('[role="tab"]')]
-  const nameOf = (element: Element) => element.getAttribute('aria-label')
-    ?? (element.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ')
-  const select = (label: string) => required([...dialog().querySelectorAll('[role="combobox"]')].find((element) => nameOf(element).startsWith(label)), `select "${label}"`)
-
-  return {
-    ...app,
-    open,
-    tabs,
-    dialog,
-    section: () => textOf(required(dialog().querySelector('[role="tab"][aria-selected="true"]'), 'open section')),
-    /** Clicks a tab, a row or another button. */
-    show: (name: string) => act(async () => {
-      required([...dialog().querySelectorAll('button')].find((button) => (button.getAttribute('aria-label') ?? textOf(button)) === name), `button "${name}"`).click()
-    }),
-    pressKey: (key: string) => act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })) }),
-    width: () => inputWithCaption(dialog(), 'Width (px)'),
-    changeWidth: (value: string) => act(async () => {
-      const input = inputWithCaption(dialog(), 'Width (px)')
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-    }),
-    valueOf: (label: string) => select(label).textContent,
-    async choose(label: string, option: string) {
-      await act(async () => { select(label).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })) })
-      const element = required([...document.querySelectorAll<HTMLElement>('[role="option"]')].find(({ textContent }) => textContent === option), `option "${option}"`)
-      await act(async () => { element.click() })
-      await editor.wait(500)
-    },
-    toggleOwned: (name: string) => act(async () => {
-      required([...dialog().querySelectorAll('label')].find(({ textContent }) => textContent === name), name).querySelector('input')!.click()
-    }),
-    pressed: () => [...dialog().querySelectorAll('button[aria-pressed="true"]')].map((button) => button.getAttribute('aria-label') ?? textOf(button)),
-    area: (label: string) => dialog().querySelector(`[role="img"][aria-label^="${label}"]`)?.getAttribute('aria-label') ?? null,
-    mark: (tab: string) => tabs().find(({ textContent }) => textContent?.startsWith(tab))!.querySelector('title')?.textContent ?? null,
-    async save(button = 'Save Changes') {
-      await editor.clickButton(button)
-      await editor.wait(1000)
-    },
-  }
-}
-
-const NO_ITEMS = { equipment: { revision: 0, items: [], actionSets: [] }, loadout: { actionBindings: [], ownedItemIds: [], startingSlots: [null, null] } } satisfies Options
+const NO_ITEMS = { equipment: { revision: 0, items: [], actionSets: [] }, loadout: { actionBindings: [], ownedItemIds: [], startingSlots: [null, null] } } satisfies PlayerDialogOptions
 
 describe('sections', () => {
   it('opens with the character and can be changed with the arrow keys', async () => {

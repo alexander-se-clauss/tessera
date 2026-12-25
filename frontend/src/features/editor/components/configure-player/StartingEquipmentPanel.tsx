@@ -19,10 +19,11 @@ type StartingEquipmentPanelProps = {
   onSetSlot: (slot: SlotIndex, itemId: string | null) => void
   onSetOwned: (itemId: string, isOwned: boolean) => void
   onShowItem: (itemId: string) => void
+  onShowItems: () => void
 }
 
 /** What the player has at the start of the game. */
-export function StartingEquipmentPanel({ draft, slot, sprite, sprites, onSelectSlot, onSetSlot, onSetOwned, onShowItem }: StartingEquipmentPanelProps) {
+export function StartingEquipmentPanel({ draft, slot, sprite, sprites, onSelectSlot, onSetSlot, onSetOwned, onShowItem, onShowItems }: StartingEquipmentPanelProps) {
   const { equipment: { items }, loadout: { ownedItemIds, startingSlots } } = draft
   const ownedItems = items.filter(({ id }) => ownedItemIds.includes(id))
   const itemIn = (index: SlotIndex): Item | undefined => items.find(({ id }) => id === startingSlots[index])
@@ -62,7 +63,10 @@ export function StartingEquipmentPanel({ draft, slot, sprite, sprites, onSelectS
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <Typography sx={sectionLabelSx}>Owned at the start</Typography>
         {items.length === 0 ? (
-          <Typography sx={{ fontSize: 13, lineHeight: 1.5, color: 'text.secondary' }}>This project has no items. The player starts with empty hands.</Typography>
+          <>
+            <Typography sx={{ fontSize: 13, lineHeight: 1.5, color: 'text.secondary' }}>This project has no items. The player starts with empty hands.</Typography>
+            <Button onClick={onShowItems} sx={{ ...dialogSecondaryButtonSx, alignSelf: 'flex-start' }}>Create items</Button>
+          </>
         ) : (
           <Box role="group" aria-label="Owned at the start" sx={{ display: 'flex', flexDirection: 'column', maxHeight: 280, overflowY: 'auto' }}>
             {items.map((item) => (

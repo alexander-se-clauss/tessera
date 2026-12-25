@@ -73,7 +73,14 @@ describe('problems before saving', () => {
 })
 
 it('sends the equipment only if something of it changed', () => {
-  expect(draftToSetup(draft(), 1, stored)).toEqual({ playerConfig: expect.not.objectContaining({ loadout }), equipment: null })
+  const sprite = { id: 1, actions: [swing] }
+  expect(draftToSetup(draft(), sprite, stored)).toEqual({ playerConfig: expect.not.objectContaining({ loadout }), equipment: null })
   const changed = setSlot(loadout, 0, null)
-  expect(draftToSetup(draft({ loadout: changed }), 1, stored)).toMatchObject({ playerConfig: { spriteId: 1, loadout: changed }, equipment })
+  expect(draftToSetup(draft({ loadout: changed }), sprite, stored)).toMatchObject({ playerConfig: { spriteId: 1, loadout: changed }, equipment })
+})
+
+it('leaves out a new broken link of an action that no item uses', () => {
+  const unused = draft({ equipment: { ...equipment, items: [] }, loadout: { ...emptyLoadout, actionBindings: [{ actionSetId: 'slash', spriteActionId: 'stab' }] } })
+  expect(draftProblems(unused, stored, { actions: [swing] })).toEqual([])
+  expect(draftToSetup(unused, { id: 1, actions: [swing] }, stored).playerConfig.loadout?.actionBindings).toEqual([])
 })

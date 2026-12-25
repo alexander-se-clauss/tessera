@@ -51,6 +51,7 @@ export function usePlayerDraft({ open, config, equipment, sprites, importedSprit
     draft,
     stored,
     changeForm,
+    changeDraft: (change: (draft: PlayerDraft) => PlayerDraft) => setDraft(change),
     changeLoadout: (change: (loadout: Loadout) => Loadout) => setDraft((previous) => ({ ...previous, loadout: change(previous.loadout) })),
   }
 }
