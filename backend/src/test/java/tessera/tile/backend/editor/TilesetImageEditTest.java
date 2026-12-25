@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import javax.imageio.ImageIO;
@@ -306,6 +307,50 @@ class TilesetImageEditTest {
         assertPixels(sheet, "WWWWWWWW", "WWWWWWWW", "........", "........", "..RR....", "..RR....");
         assertSize(sheet, 12, 3);
         assertThat(sheet.getTileMap()).containsOnlyKeys("1,2");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-1,0", "0,-1", "4,0", "4,1", "0,512", "0,2147483647"})
+    void restitchingOutsideOfTheSheetChangesNothing(int col, int row) throws IOException {
+        var sheet = sheet(1, "{'0,0':{}}", "WW......", "WW......");
+        String url = sheet.getImageUrl();
+        assertThatIllegalArgumentException().isThrownBy(() -> service.restitchTile(1L, col, row, "alex", png, tile(0)))
+                .withMessage("The tile position must be inside of the tileset.");
+
+        assertThat(sheet.getImageUrl()).isEqualTo(url);
+        assertPixels(sheet, "WW......", "WW......");
+        assertSize(sheet, 2, 1);
+        assertTileMap(sheet, "{'0,0':{}}");
+        assertThat(files()).containsExactly(file(sheet));
+    }
+
+    @Test
+    void restitchingWorksInTheLastValidSlot() throws IOException {
+        var sheet = sheet(1, "{}", "........", "........");
+        service.restitchTile(1L, 3, 511, "alex", png, tile(0));
+        assertSize(sheet, 1024, 512);
+        assertThat(sheet.getTileMap()).containsOnlyKeys("3,511");
+    }
+
+    /** Images that were imported as a whole can be wider than the sheet, which gets its own width when it grows. */
+    @Test
+    void restitchingReachesAllColumnsOfAWiderImage() throws IOException {
+        var sheet = sheet(1, "{}", "WWWWWWWWWW", "WWWWWWWWWW");
+        service.restitchTile(1L, 4, 0, "alex", png, tile(0));
+        assertPixels(sheet, "WWWWWWWWRR", "WWWWWWWWRR");
+        assertThatIllegalArgumentException().isThrownBy(() -> service.restitchTile(1L, 4, 1, "alex", png, tile(0)));
+        assertThatIllegalArgumentException().isThrownBy(() -> service.restitchTile(1L, 5, 0, "alex", png, tile(0)));
+    }
+
+    /** Adding tiles has no limit, so a sheet can have more rows. */
+    @Test
+    void restitchingReachesAllRowsOfATallerSheet() throws IOException {
+        String[] rows = new String[1200];
+        Arrays.fill(rows, "........");
+        var sheet = sheet(1, "{}", rows);
+        service.restitchTile(1L, 0, 599, "alex", png, tile(0));
+        assertThat(sheet.getTileMap()).containsOnlyKeys("0,599");
+        assertThatIllegalArgumentException().isThrownBy(() -> service.restitchTile(1L, 0, 600, "alex", png, tile(0)));
     }
 
     @Test

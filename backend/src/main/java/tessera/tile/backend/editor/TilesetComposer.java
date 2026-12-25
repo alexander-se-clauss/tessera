@@ -23,6 +23,8 @@ import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
  */
 final class TilesetComposer {
     private static final int DEFAULT_FRAME_DURATION = 120;
+    /** The same limit as for the rows in {@code TilesetRequest}. */
+    private static final int MAX_NEW_ROWS = 512;
 
     /** The added tiles are in the order of the regions, and their slots in the order of the frames. */
     record AddedTiles(ComposedSheet sheet, List<AddedTileResponse> tiles) {
@@ -59,6 +61,7 @@ final class TilesetComposer {
     static ComposedSheet restitchTile(
             ComposedSheet sheet, int col, int row, TileRegionRequest region,
             Function<TileFrameRequest, TileSourceReader.Region> source) {
+        requireInside(col >= 0 && row >= 0 && row < Math.max(MAX_NEW_ROWS, sheet.rows()));
         ComposedSheet next = withOwnTileMap(sheet);
         Map<String, Object> tileMap = next.tileMap();
         for (int[] oldSlot : ownedSlots(tileMap, col, row, next.columns())) {
@@ -76,8 +79,14 @@ final class TilesetComposer {
             tileMap.remove(key(col, row));
         }
         next = growFor(next, slots);
+        // An imported image can have more columns than the sheet, but loses them when it grows.
+        requireInside(col < next.image().getWidth() / next.tileWidth());
         drawFrames(next, slots, frames, source, region, animated, "restitch/");
         return next;
+    }
+
+    private static void requireInside(boolean inside) {
+        if (!inside) throw new IllegalArgumentException("The tile position must be inside of the tileset.");
     }
 
     /** Clears a tile with all its animation frames. */
