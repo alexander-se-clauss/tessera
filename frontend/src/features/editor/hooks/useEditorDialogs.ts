@@ -18,7 +18,8 @@ type EditorDialogData = {
   /** Edits the sprite, or imports a new one. */
   sprite: { editing: Tileset | null }
   assetChooser: { assetType: AssetType }
-  playerConfig: null
+  /** With the sprite that was imported from this dialog, and whether the preview starts after saving. */
+  playerConfig: { startsPreview: boolean; importedSpriteId?: number }
 }
 
 type EditorDialogName = keyof EditorDialogData
