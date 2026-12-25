@@ -1,7 +1,7 @@
 import { act } from 'react'
 import type { SpriteFrame, SpriteState } from '../../sprites/types/sprite'
 import type { Tileset } from '../../model/types'
-import { commonParent, required } from './elements'
+import { commonParent, ownStyle, required } from './elements'
 import { HERO_ID, makeTileset, type EditorData } from './fixtures'
 import type { EditorDriver } from './renderEditor'
 
@@ -64,17 +64,24 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
   const sheetImage = () => required(dialog().querySelector('img[alt="sprite sheet"]'), 'sprite sheet')
   const viewport = () => sheetImage().parentElement!.parentElement!
   const overlays = () => [...viewport().lastElementChild!.children].map((element) => {
-    const style = getComputedStyle(element)
-    const [x, y, width, height] = [style.left, style.top, style.width, style.height].map(parseFloat)
+    const [x, y, width, height] = ['left', 'top', 'width', 'height'].map((property) => parseFloat(ownStyle(element, property)))
     // Only frames show their number.
-    return { element, x, y, width, height, isFrame: element.textContent !== '', clickable: style.pointerEvents !== 'none' }
+    return { element, x, y, width, height, isFrame: element.textContent !== '', clickable: ownStyle(element, 'pointer-events') !== 'none' }
   })
+
+  function sheetPosition() {
+    const container = sheetImage().parentElement!
+    return {
+      left: parseFloat(ownStyle(container, 'left')),
+      top: parseFloat(ownStyle(container, 'top')),
+      zoom: Number(/scale\((.+)\)/.exec(ownStyle(container, 'transform'))?.[1]),
+    }
+  }
 
   /** Mouse position of an image pixel with the current zoom and pan. */
   function toClient([x, y]: Point): MouseEventInit {
-    const style = getComputedStyle(sheetImage().parentElement!)
-    const zoom = Number(/scale\((.+)\)/.exec(style.transform)?.[1])
-    return { clientX: parseFloat(style.left) + x * zoom, clientY: parseFloat(style.top) + y * zoom }
+    const { left, top, zoom } = sheetPosition()
+    return { clientX: left + x * zoom, clientY: top + y * zoom }
   }
 
   /** The element that receives the mouse there: a frame of the active state, or the sheet. */
@@ -182,8 +189,8 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
     clickSheet: (point: Point) => drag(point),
     /** Position of the image in the dialog, e.g. "-8,-4 25%". */
     view() {
-      const style = getComputedStyle(sheetImage().parentElement!)
-      return `${parseFloat(style.left)},${parseFloat(style.top)} ${Number(/scale\((.+)\)/.exec(style.transform)?.[1]) * 100}%`
+      const { left, top, zoom } = sheetPosition()
+      return `${left},${top} ${zoom * 100}%`
     },
     wheel: async (deltaY: number) => { await dispatch(viewport(), new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true })) },
   }
