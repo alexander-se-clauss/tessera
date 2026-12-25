@@ -8,7 +8,7 @@ type StepIndicatorProps = {
 
 export function StepIndicator({ step }: StepIndicatorProps) {
   return (
-    <Box sx={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: '10px', pointerEvents: 'none' }}>
+    <Box sx={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: '10px', fontSize: 11, pointerEvents: 'none' }}>
       {STEPS.map((label, i) => (
         <Box key={label} sx={{ display: 'flex', alignItems: 'center' }}>
           <Box
