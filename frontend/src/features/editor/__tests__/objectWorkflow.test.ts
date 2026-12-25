@@ -163,6 +163,6 @@ describe('TESS-261: from the tileset to the preview', { timeout: 30_000 }, () =>
     await dialog.close()
     expect(editor.hasText('Locked')).toBe(true)
     await dialog.openEdit('Outdoor')
-    expect(dialog.hasText('Select a tile in the layout preview to edit its properties.')).toBe(true)
+    expect(dialog.hasText('Select a tile of the group to edit it.')).toBe(true)
   })
 })

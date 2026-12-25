@@ -56,7 +56,7 @@ export function GroupForm({ workspace }: { workspace: TilesetWorkspace }) {
         sx={{ mx: 0, ml: -0.5, gap: 0.25 }}
       />
       <Typography sx={{ mt: 1, fontSize: 12, lineHeight: 1.5, color: 'rgba(220,230,245,0.45)' }}>
-        Select a tile in the layout preview to edit its properties.
+        Select a tile of the group to edit it.
       </Typography>
       <Button startIcon={<DeleteIcon />} onClick={() => workspace.deleteGroup(group.id)} sx={deleteButtonSx}>Delete group</Button>
     </Box>

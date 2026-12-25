@@ -140,6 +140,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
   const fileField = () => required(dialog().querySelector<HTMLInputElement>('input[type="file"]'), 'file field')
   const tilesetSelect = () => required(dialog().querySelector('[role="combobox"][aria-label="Tileset"]')?.parentElement, 'tileset')
   const groupRows = () => [...required(dialog().querySelector('[data-testid="groups"]'), 'groups').children]
+  const groupName = (row: Element) => row.querySelector('p')!.textContent
   const sheet = () => required(dialog().querySelector('img'), 'source image').parentElement!
   const matrixFields = () => all('input[type="number"]', required(caption('Matrix').parentElement, 'matrix')) as HTMLInputElement[]
 
@@ -166,7 +167,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     return position.split(',').map((value) => Number(value) / 16).join()
   }
 
-  const layoutGrid = () => required(caption('Layout preview').parentElement!.nextElementSibling?.firstElementChild, 'layout')
+  const layoutGrid = () => required(dialog().querySelector('[data-testid="layout"]'), 'layout')
   const layoutColumns = () => Number(/repeat\((\d+)/.exec(getComputedStyle(layoutGrid()).gridTemplateColumns)?.[1])
   const layoutCell = ([x, y]: Point) => required(layoutGrid().children[y * layoutColumns() + x], `layout cell ${x},${y}`)
   const layoutTile = (point: Point) => required(layoutCell(point).querySelector('canvas'), `tile at ${point}`)
@@ -203,9 +204,11 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
       await editor.openMenu('Assets', 'Edit Tileset…')
       await click(caption(tileset))
     },
-    selectGroup: async (name: string) => { await click(required(groupRows().find((row) => row.firstElementChild!.textContent === name), `group "${name}"`)) },
-    groups: () => groupRows().map((row) => row.firstElementChild!.textContent),
-    selectedGroup: () => groupRows().find((row) => row.getAttribute('aria-current') === 'true')?.firstElementChild!.textContent ?? null,
+    selectGroup: async (name: string) => { await click(required(groupRows().find((row) => groupName(row) === name), `group "${name}"`)) },
+    groups: () => groupRows().map((row) => groupName(row)),
+    /** The tile that is shown for each group, e.g. "1,0". "-" is a group without tiles. */
+    groupPictures: () => groupRows().map((row) => tileOn(row.querySelector('canvas, img'))),
+    selectedGroup: () => groupRows().filter((row) => row.getAttribute('aria-current') === 'true').map(groupName)[0] ?? null,
     async close() {
       await click(labeledButton('Close'))
     },

@@ -225,3 +225,9 @@ function withUploadedFrameRefs(overrides: Record<string, TileOverride>, tileById
     ...(override.animationFrameTileIds && { animationFrameTileIds: override.animationFrameTileIds.filter((tileId) => !isPending(tileId)) }),
   }]))
 }
+
+/** The tile that is shown for a group: the upper left one of the layout, or any other if none is placed. */
+export function firstTileId({ tileRefs }: GroupDraft): number | null {
+  const [first] = placedRefs(tileRefs).toSorted((a, b) => a.y - b.y || a.x - b.x)
+  return (first ?? tileRefs[0])?.tileId ?? null
+}

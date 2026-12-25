@@ -46,7 +46,7 @@ describe('selecting a tile', () => {
     await dialog.resize('W', '3')
     await dialog.selectTile([0, 0])
     await dialog.selectTile([2, 0])
-    expect(dialog.hasText('Select a tile in the layout preview to edit its properties.')).toBe(true)
+    expect(dialog.hasText('Select a tile of the group to edit it.')).toBe(true)
   })
 
   it.each([
