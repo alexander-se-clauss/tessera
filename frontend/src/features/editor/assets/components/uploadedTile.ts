@@ -26,20 +26,23 @@ type StoredTile = {
   tileset: Tileset
   /** By default the image of the tileset. */
   imageUrl?: string
+  /** An image that shows only this tile. */
+  ownImageUrl?: string
   source?: TileSource
   /** The slot is only used as a frame of another tile. */
   isHiddenFrame?: boolean
 }
 
 /** A tile with a slot on the tileset. */
-export function storedTile({ id, slot, tileset, imageUrl = tileset.imageUrl, source, isHiddenFrame }: StoredTile): ExtractedTile {
+export function storedTile({ id, slot, tileset, imageUrl = tileset.imageUrl, ownImageUrl, source, isHiddenFrame }: StoredTile): ExtractedTile {
   const { col, row } = slotPosition(slot)
   const index = tileOfSlot(slot, tileset.columns)
   return {
     id,
     index,
     hash: isHiddenFrame ? `existing-frame-${index}` : `existing-${index}`,
-    imageUrl,
+    imageUrl: ownImageUrl ?? imageUrl,
+    hasOwnImage: ownImageUrl ? true : undefined,
     sourceOccurrences: [{ x: col * tileset.tileWidth, y: row * tileset.tileHeight }],
     ...(source && { source }),
   }
@@ -71,9 +74,9 @@ export function withRegionAt(tile: ExtractedTile, position: { x: number; y: numb
   return tile.source ? { ...tile, source: { ...tile.source, ...position, url: sourceImageUrl } } : tile
 }
 
-/** Every upload creates a new image of the tileset and deletes the previous one, so all its tiles need the new address. */
+/** Every upload creates a new image of the tileset and deletes the previous one, so all its tiles need the new address. A tile with its own image keeps it. */
 export function withTilesetImage(tiles: ExtractedTile[], imageUrl: string): ExtractedTile[] {
-  return tiles.map((tile) => (isUploaded(tile) || !tile.source?.url ? { ...tile, imageUrl } : tile))
+  return tiles.map((tile) => (!tile.hasOwnImage && (isUploaded(tile) || !tile.source?.url) ? { ...tile, imageUrl } : tile))
 }
 
 /** A new tile with the same picture and no slot of its own yet. */
@@ -110,6 +113,7 @@ export function placeOnImage(tile: ExtractedTile): { x: number; y: number } | nu
 /** Where the pixels of a tile are drawn from. */
 export function tileImage(tile: ExtractedTile): { url: string; x: number; y: number } {
   if (tile.source?.url) return { url: tile.source.url, x: tile.source.x, y: tile.source.y }
+  if (tile.hasOwnImage) return { url: tile.imageUrl, x: 0, y: 0 }
   const { x, y } = placeOnImage(tile) ?? { x: 0, y: 0 }
   return { url: tile.imageUrl, x, y }
 }

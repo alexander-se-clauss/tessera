@@ -48,10 +48,13 @@ describe('a tile of an existing sheet', () => {
     expect(tiles.map(regionToUpload)).toEqual([null, { ...region, source: { imageId: 5, x: 20, y: 7 } }])
   })
 
-  it('uses the image of the tile, but the place on the sheet, in the old format', () => {
+  it('is drawn from its own image in the old format, until it is uploaded', () => {
     const old = { ...sheet(undefined), tiles: [{ id: 1, extractedTileId: 70, index: 5, imageUrl: '/tile-5.png', metadata: {} }] } as unknown as Tileset
     const [tile] = tilesFromTileset(old)
-    expect(tile).toEqual({ id: 70, index: 5, hash: 'existing-5', imageUrl: '/tile-5.png', sourceOccurrences: [{ x: 16, y: 16 }] })
+    expect(tile).toEqual({ id: 70, index: 5, hash: 'existing-5', imageUrl: '/tile-5.png', hasOwnImage: true, sourceOccurrences: [{ x: 16, y: 16 }] })
+    expect(shown(tile)).toBe('/tile-5.png 0,0')
+    expect(shown(withTilesetImage([tile], '/sheet-2.png')[0])).toBe('/tile-5.png 0,0')
+    expect(shown(withSlot(tile, '1,1', sheet({}, '/sheet-2.png')))).toBe('/sheet-2.png 16,16')
   })
 
   it('is uploaded as well when it is a hidden frame', () => {

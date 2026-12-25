@@ -52,7 +52,7 @@ export function tilesFromTileset(tileset: Tileset): ExtractedTile[] {
       id: tile.extractedTileId || tile.index + 1,
       slot: slotOfTile(tile.index, tileset.columns),
       tileset,
-      imageUrl: tile.imageUrl,
+      ownImageUrl: tile.imageUrl,
     }))
   }
 
