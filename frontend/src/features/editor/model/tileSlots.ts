@@ -41,25 +41,17 @@ export function compareSlots(left: SlotKey, right: SlotKey): number {
   return a.row === b.row ? a.col - b.col : a.row - b.row
 }
 
-/*
- * `tileRefs` of a group has no slots of its own. It is parallel to another array, and there are two policies to find it.
- * They agree as long as `tileRefSlots` is the beginning of `tiles`, which is all that the backend writes today.
- * `slotReaders.test.ts` shows where they differ. Do not switch a reader from one to the other by accident.
+/**
+ * `tileRefs` of a group has no slots of its own. It is parallel to these ones.
+ * `tileRefSlots` exists after the backend appended a slot without a reference.
  */
-
-/** The slots that `tileRefs` is parallel to. `tileRefSlots` exists after the backend appended a slot without a reference. */
 export function refSlotsOf(group: TileGroup): SlotKey[] {
   return group.tileRefSlots ?? group.tiles ?? []
 }
 
-/** Policy of the layout, the tileset dialog and the settings of object types. */
-export function refByRefSlots(group: TileGroup, slot: SlotKey): TileRef | undefined {
+/** The reference of a slot. If the slot is repeated, the first one counts. */
+export function refOfSlot(group: TileGroup, slot: SlotKey): TileRef | undefined {
   return group.tileRefs?.[refSlotsOf(group).indexOf(slot)]
-}
-
-/** Policy of the inspector and of the collision of tiles. It ignores `tileRefSlots`. */
-export function refByTilePosition(group: TileGroup, slot: SlotKey): TileRef | undefined {
-  return group.tileRefs?.[(group.tiles ?? []).indexOf(slot)]
 }
 
 /** The saved settings of a tile in its group (`metadata.tileOverrides`), stored by the ID of its reference. */

@@ -1,5 +1,5 @@
-import { isComposed, objectTileIsSolid } from './tileCollision'
-import { findTileInGroups, tileStates } from './tileSettings'
+import { composedTileDefaultSolid } from './tileCollision'
+import { tileStates } from './tileSettings'
 import type { MapObject, ObjectStateDef, ObjectType, Tileset } from './types'
 
 /** The state of an object with states: the current one, else the initial one, else the first one. */
@@ -40,7 +40,7 @@ export function resolveObjectTypes(objectTypes: ObjectType[], tilesets: Tileset[
   return resolveObjectTypeStates(objectTypes, tilesets).map((objectType) => {
     if (objectType.config.defaultSolid) return objectType
     const tileset = tilesets.find((candidate) => candidate.id === objectType.tilesetId)
-    if (!composedTileIsSolid(tileset, objectType.config.visual.tileIndex)) return objectType
+    if (!composedTileDefaultSolid(tileset, objectType.config.visual.tileIndex)) return objectType
     return {
       ...objectType,
       config: {
@@ -49,10 +49,4 @@ export function resolveObjectTypes(objectTypes: ObjectType[], tilesets: Tileset[
       },
     }
   })
-}
-
-function composedTileIsSolid(tileset: Tileset | undefined, tileIndex: number): boolean {
-  if (!tileset || !isComposed(tileset)) return false
-  const [found] = findTileInGroups(tileset, tileIndex)
-  return found ? objectTileIsSolid(tileset, found.group, found.settings) : false
 }

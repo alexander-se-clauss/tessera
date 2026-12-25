@@ -3,7 +3,6 @@ import { makeMap, makeObject, makeObjectType, makeTileset, PROPS_ID, TERRAIN_ID 
 import type { GameMap, LayerType, SelectedArea } from '../types'
 import {
   cellArea,
-  composedTileDefaultSolid,
   convertTileToObject,
   defaultEventProperties,
   eraseObjectAt,
@@ -14,6 +13,7 @@ import {
   paintTiles,
   placeObject,
 } from '../mapEdits'
+import { composedTileDefaultSolid } from '../tileCollision'
 
 const CRATE = makeObjectType('100', 'Crate', 0)
 const TABLE = makeObjectType('101', 'Table', 1, 2)

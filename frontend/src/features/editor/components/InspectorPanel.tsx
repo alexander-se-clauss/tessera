@@ -11,9 +11,10 @@ import AdsClickIcon from '@mui/icons-material/AdsClick'
 import Inventory2Icon from '@mui/icons-material/Inventory2'
 import CodeIcon from '@mui/icons-material/Code'
 import type { EditorTab, GameMap, MapEvent, MapObject, ObjectType, SelectedCell, Tileset } from '../model'
-import { composedTileDefaultSolid } from '../model/mapEdits'
+import { composedTileDefaultSolid } from '../model/tileCollision'
 import { tileSection } from '../model/tilePixels'
-import { positionOfTile, refByTilePosition, savedTileSettings, slotKey, slotOfTile } from '../model/tileSlots'
+import { findTileInGroups } from '../model/tileSettings'
+import { positionOfTile, slotKey } from '../model/tileSlots'
 import { getCellDisplay } from '../model/utils'
 import { EventInstanceEditor } from '../events'
 import { ObjectInstanceEditor } from '../objects'
@@ -31,12 +32,11 @@ const TILE_TYPE_LABELS: Record<string, string> = {
 }
 
 function composedMetadata(tileset: Tileset, tileIndex: number) {
-  const slot = slotOfTile(tileIndex, tileset.columns)
-  const group = tileset.groups?.find((candidate) => candidate.tiles?.includes(slot))
-  if (!group) return null
-  const override = savedTileSettings<{ tileType?: string }>(group, refByTilePosition(group, slot)?.tileId)
+  const [found] = findTileInGroups(tileset, tileIndex)
+  if (!found) return null
+  const { group, settings } = found
   return {
-    tileType: override?.tileType ?? group.metadata?.tileType ?? group.type,
+    tileType: settings?.tileType ?? group.metadata?.tileType ?? group.type,
     solid: composedTileDefaultSolid(tileset, tileIndex),
     groupName: group.name,
   }

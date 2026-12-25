@@ -1,4 +1,5 @@
-import { composedTileDefaultSolid, defaultEventProperties } from './mapEdits'
+import { defaultEventProperties } from './mapEdits'
+import { composedTileDefaultSolid } from './tileCollision'
 import type { EventRequest, EventType, ObjectTypeRequest, SelectedCell, Tileset } from './types'
 
 /** The object type for a tile that has none yet. Takes the name and the collision from the tile. */

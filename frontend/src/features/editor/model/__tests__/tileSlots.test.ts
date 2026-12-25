@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareSlots, positionOfTile, refByRefSlots, refByTilePosition, savedTileSettings, slotOfTile, slotPosition, tileOfSlot } from '../tileSlots'
+import { compareSlots, positionOfTile, refOfSlot, savedTileSettings, slotOfTile, slotPosition, tileOfSlot } from '../tileSlots'
 import type { TileGroup } from '../types'
 
 describe('slots and tile indexes', () => {
@@ -31,14 +31,10 @@ describe('references of a group', () => {
     metadata: { tileOverrides: { 7: { solid: true } } },
   }
 
-  it('depend on the policy', () => {
-    expect(['0,0', '1,0', '2,0'].map((slot) => refByRefSlots(group, slot))).toEqual([first, second, undefined])
-    expect(['0,0', '1,0', '2,0'].map((slot) => refByTilePosition(group, slot))).toEqual([undefined, second, first])
-  })
-
-  it('are the same with both policies without tileRefSlots', () => {
-    const plain = { ...group, tileRefSlots: undefined }
-    for (const slot of ['0,0', '1,0', '2,0', '5,5']) expect(refByRefSlots(plain, slot)).toBe(refByTilePosition(plain, slot))
+  it('are parallel to tileRefSlots, else to tiles', () => {
+    const slots = ['0,0', '1,0', '2,0', '5,5']
+    expect(slots.map((slot) => refOfSlot(group, slot))).toEqual([first, second, undefined, undefined])
+    expect(slots.map((slot) => refOfSlot({ ...group, tileRefSlots: undefined }, slot))).toEqual([undefined, second, first, undefined])
   })
 
   it('lead to the settings of a tile', () => {

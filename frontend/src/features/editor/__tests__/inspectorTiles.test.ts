@@ -22,7 +22,7 @@ it('shows composed group defaults on the map and tile overrides in the palette',
   expect(properties()).toEqual(['Water', 'No', 'Stone'])
 })
 
-it('pairs references with the position in tiles, not with tileRefSlots', async () => {
+it('pairs references with tileRefSlots, not with the position in tiles', async () => {
   const { editor } = await renderEditor({
     data(data) {
       const group = makeTileGroup('stone', 'Stone', 'wall', 3, 1, ['2,0', '1,0', '0,0'], {
@@ -34,9 +34,9 @@ it('pairs references with the position in tiles, not with tileRefSlots', async (
     },
   })
   const properties = () => ['Type', 'Solid'].map(editor.property)
-  await editor.selectTile(2)
-  expect(properties()).toEqual(['Water', 'No'])
   await editor.selectTile(0)
+  expect(properties()).toEqual(['Water', 'No'])
+  await editor.selectTile(2)
   expect(properties()).toEqual(['Wall', 'Yes'])
 })
 
