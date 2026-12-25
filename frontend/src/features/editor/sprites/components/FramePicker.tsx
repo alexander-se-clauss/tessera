@@ -20,10 +20,13 @@ type FramePickerProps = {
   activeStateId: string
   selectionMode: SelectionMode
   blockedColors: string[]
+  /** Shows the number of each frame on the sheet. */
+  isNumbered?: boolean
   onSetSelectionMode: (mode: SelectionMode) => void
   onAddFrame: (stateId: string, frame: SpriteFrame) => void
   onRemoveFrame: (stateId: string, frameIndex: number) => void
-  onAddBlockedColor: (color: string) => void
+  /** Without it, colors of the image cannot be removed. */
+  onAddBlockedColor?: (color: string) => void
 }
 
 export function FramePicker({
@@ -34,14 +37,16 @@ export function FramePicker({
   imageNaturalHeight,
   states,
   activeStateId,
-  selectionMode,
+  selectionMode: chosenMode,
   blockedColors,
+  isNumbered = true,
   onSetSelectionMode,
   onAddFrame,
   onRemoveFrame,
   onAddBlockedColor,
 }: FramePickerProps) {
-  const pickColor = useColorPicker(imageUrl, blockedColors, onAddBlockedColor)
+  const selectionMode = chosenMode === 'eyedropper' && !onAddBlockedColor ? 'single' : chosenMode
+  const pickColor = useColorPicker(imageUrl, blockedColors, (color) => onAddBlockedColor?.(color))
   const activeState = states.find((state) => state.id === activeStateId) ?? null
   const [isSnapping, setIsSnapping] = useState(true)
   const {
@@ -148,7 +153,7 @@ export function FramePicker({
       }}
     >
       <FramePickerToolbar
-        selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode}
+        selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode} canRemoveColor={onAddBlockedColor !== undefined}
         isSnapping={isSnapping} onChangeSnapping={setIsSnapping}
         zoom={zoom} updateZoom={updateZoom} fitToView={fitToView}
       />
@@ -195,7 +200,7 @@ export function FramePicker({
           <FrameOverlays
             states={states} activeStateId={activeStateId} onRemoveFrame={onRemoveFrame}
             baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
-            dragRect={dragRect}
+            dragRect={dragRect} isNumbered={isNumbered}
             removable={selectionMode !== 'pan' && selectionMode !== 'eyedropper'}
           />
         </Box>

@@ -9,6 +9,8 @@ import { dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } 
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import type { Tileset } from '../../model/types'
 import { requestErrorMessage } from '../../model/requestErrorMessage'
+import { tilesetToSpriteDefinition } from '../../model/sprite'
+import { makeAction } from '../model/actionDraft'
 import { readSpriteDraft } from '../utils/spriteDefinition'
 import { draftContent, initialDraft, spriteDraftReducer, spriteGrid, spriteRequest, uploadBlocker, uploadProblems, validateStates } from '../model/spriteDraft'
 import { dataUrlLength, fileToDataUrl, useSpriteImage } from '../hooks/useSpriteImage'
@@ -26,12 +28,14 @@ type ImportSpriteDialogProps = {
   projectId: number
   projectName: string
   editingSprite?: Tileset | null
+  /** All sprites of the project. Their images can be used as held art. */
+  sprites: Tileset[]
   onClose: () => void
   onImported: (spriteId: number) => void
 }
 
 export function ImportSpriteDialog({
-  open, projectId, projectName, editingSprite = null, onClose, onImported,
+  open, projectId, projectName, editingSprite = null, sprites, onClose, onImported,
 }: ImportSpriteDialogProps) {
   const isEditing = Boolean(editingSprite)
   const [step, setStep] = useState(0)
@@ -40,11 +44,15 @@ export function ImportSpriteDialog({
   const [isAskingToDiscard, setIsAskingToDiscard] = useState(false)
 
   const [draft, dispatch] = useReducer(spriteDraftReducer, undefined, initialDraft)
-  const { spriteName, baseFrameWidth, baseFrameHeight, states, activeStateId,
+  const { spriteName, baseFrameWidth, baseFrameHeight, states, activeStateId, actions, activeActionId,
     blockedColors, currentFrameIndexByState, frameIndexSnapshot } = draft
   const editingDraft = useMemo(
     () => open && editingSprite ? readSpriteDraft(editingSprite) : null,
     [open, editingSprite],
+  )
+  const heldSprites = useMemo(
+    () => sprites.filter(({ id }) => id !== editingSprite?.id).map(tilesetToSpriteDefinition),
+    [editingSprite, sprites],
   )
   const { file, chooseFile, imageUrl, imageSize, isLoading } = useSpriteImage(open, editingSprite, editingDraft, setError)
   const { columns, rows } = spriteGrid(draft, imageSize)
@@ -84,8 +92,8 @@ export function ImportSpriteDialog({
   const problems = uploadProblems(draft, imageSize, file ? dataUrlLength(file) : imageUrl.length)
   const uploadStepBlocker = uploadBlocker(draft, !!file || isEditing, problems)
   const { validationErrors, blocker: statesStepBlocker } = useMemo(
-    () => validateStates(states, { baseFrameWidth, baseFrameHeight }, imageSize),
-    [states, baseFrameWidth, baseFrameHeight, imageSize],
+    () => validateStates(states, actions, { baseFrameWidth, baseFrameHeight }, imageSize),
+    [states, actions, baseFrameWidth, baseFrameHeight, imageSize],
   )
 
   // "Loading…" on the button explains itself.
@@ -180,9 +188,11 @@ export function ImportSpriteDialog({
           <StatesStep
             imageUrl={imageUrl} baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
             imageNaturalWidth={imageSize.width} imageNaturalHeight={imageSize.height}
-            states={states} activeStateId={activeStateId} selectionMode={selectionMode}
+            states={states} activeStateId={activeStateId} actions={actions} activeActionId={activeActionId} heldSprites={heldSprites} selectionMode={selectionMode}
             validationErrors={validationErrors} currentFrameIndex={currentFrameIndexByState[activeStateId] ?? 0} onSetActiveState={(id) => dispatch({ type: 'selectState', id })}
             onSetSelectionMode={setSelectionMode} onOpenPresetPicker={setPickerAnchorEl}
+            onSelectAction={(id) => dispatch({ type: 'selectAction', id })} onDeleteAction={(id) => dispatch({ type: 'deleteAction', id })}
+            onChangeAction={(action) => dispatch({ type: 'updateAction', action })}
             onDeleteState={(id) => dispatch({ type: 'deleteState', id })} onAddFrame={(id, frame) => dispatch({ type: 'addFrame', id, frame })}
             onRemoveFrame={(id, index) => dispatch({ type: 'removeFrame', id, index })} onUpdateFrame={(id, index, updates) => dispatch({ type: 'updateFrame', id, index, updates })}
             blockedColors={blockedColors} onAddBlockedColor={(color) => dispatch({ type: 'addColor', color })}
@@ -194,7 +204,7 @@ export function ImportSpriteDialog({
         {step === 2 && imageUrl && (
           <ConfirmStep
             spriteName={spriteName} baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
-            columns={columns} rows={rows} states={states} imageUrl={imageUrl}
+            columns={columns} rows={rows} states={states} actions={actions} heldSprites={heldSprites} imageUrl={imageUrl}
             blockedColors={blockedColors} frameIndexSnapshot={frameIndexSnapshot}
           />
         )}
@@ -204,6 +214,7 @@ export function ImportSpriteDialog({
         anchorEl={pickerAnchorEl}
         existingNames={states.map(s => s.name)}
         onAdd={(states) => dispatch({ type: 'addStates', states })}
+        onAddAction={(name) => dispatch({ type: 'addAction', action: makeAction(name) })}
         onClose={() => setPickerAnchorEl(null)}
       />
       <DiscardChangesDialog open={isAskingToDiscard} onKeep={() => setIsAskingToDiscard(false)} onDiscard={onClose} />

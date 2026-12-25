@@ -1,5 +1,6 @@
 import { act } from 'react'
 import type { SpriteFrame, SpriteState } from '../../sprites/types/sprite'
+import type { SpriteAction } from '../../model/spriteActions'
 import type { Tileset } from '../../model/types'
 import { commonParent, ownStyle, required } from './elements'
 import { HERO_ID, makeTileset, type EditorData } from './fixtures'
@@ -28,12 +29,12 @@ export function setHero(data: EditorData, hero: Tileset, ...others: Tileset[]) {
 }
 
 /** A sprite sheet with 16x16 px frames, by default 4 columns and 2 rows. */
-export function makeSprite(id: number, name: string, states: SpriteState[], { columns = 4, rows = 2, blockedColors = [] as string[] } = {}) {
+export function makeSprite(id: number, name: string, states: SpriteState[], { columns = 4, rows = 2, blockedColors = [] as string[], actions = [] as SpriteAction[] } = {}) {
   return makeTileset(id, name, 0, {
     assetType: 'character',
     columns,
     rows,
-    metadata: { kind: 'sprite', states, blockedColors, baseFrameWidth: 16, baseFrameHeight: 16 },
+    metadata: { kind: 'sprite', states, ...(actions.length > 0 && { actions }), blockedColors, baseFrameWidth: 16, baseFrameHeight: 16 },
   })
 }
 

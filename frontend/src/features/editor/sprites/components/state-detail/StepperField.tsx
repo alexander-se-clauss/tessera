@@ -39,13 +39,15 @@ const stepperButtonSx = {
 }
 
 type Props = {
+  /** Name for screen readers, if no label belongs to the field. */
+  label?: string
   value: number
   min: number
   max: number
   onChange: (value: number) => void
 }
 
-export function StepperField({ value, min, max, onChange }: Props) {
+export function StepperField({ label, value, min, max, onChange }: Props) {
   const { inputProps, step } = useNumberField({ value, min, max, onChange })
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 16px', alignItems: 'end', columnGap: 0.5 }}>
@@ -54,7 +56,7 @@ export function StepperField({ value, min, max, onChange }: Props) {
         size="small"
         type="number"
         {...inputProps}
-        slotProps={{ htmlInput: { min, max } }}
+        slotProps={{ htmlInput: { min, max, 'aria-label': label } }}
         sx={fieldSx}
       />
       <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', mb: '1px' }}>

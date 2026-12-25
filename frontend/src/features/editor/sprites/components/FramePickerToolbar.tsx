@@ -19,6 +19,7 @@ import {
 type Props = {
   selectionMode: SelectionMode
   onSetSelectionMode: (mode: SelectionMode) => void
+  canRemoveColor: boolean
   /** Shows the grid as well. */
   isSnapping: boolean
   onChangeSnapping: (isSnapping: boolean) => void
@@ -28,7 +29,7 @@ type Props = {
 }
 
 export function FramePickerToolbar({
-  selectionMode, onSetSelectionMode, isSnapping, onChangeSnapping, zoom, updateZoom, fitToView,
+  selectionMode, onSetSelectionMode, canRemoveColor, isSnapping, onChangeSnapping, zoom, updateZoom, fitToView,
 }: Props) {
   return (
     <EditorToolbar sx={{ alignSelf: 'center' }}>
@@ -38,7 +39,7 @@ export function FramePickerToolbar({
           ['single', <CheckBoxOutlineBlankIcon />, 'Single frame'],
           ['drag', <HighlightAltIcon />, 'Drag region'],
           ['eyedropper', <InvertColorsIcon />, 'Remove color'],
-        ] as Array<[SelectionMode, ReactNode, string]>).map(([mode, icon, title]) => (
+        ] as Array<[SelectionMode, ReactNode, string]>).filter(([mode]) => canRemoveColor || mode !== 'eyedropper').map(([mode, icon, title]) => (
           <Tooltip key={String(mode)} title={title} placement="bottom">
             <Box sx={{ display: 'inline-flex' }}>
               <EditorToolbarButton icon={icon} label={title} active={selectionMode === mode} onClick={() => onSetSelectionMode(mode)} />

@@ -1,10 +1,14 @@
 import type { TilesetRequest } from '../../tilesets'
+import type { SpriteAction } from '../../model/spriteActions'
 import { getSpriteFrameSourceRect, type SpriteFrame, type SpriteState } from '../types/sprite'
+import { actionContent, actionError } from './actionDraft'
 import { makeInitialStates, type SpriteDraft } from '../utils/spriteDefinition'
 
 type Fields = { spriteName: string; baseFrameWidth: number; baseFrameHeight: number }
 type Draft = SpriteDraft & Fields & {
   activeStateId: string
+  /** The action that is edited instead of the active state. */
+  activeActionId: string | null
   currentFrameIndexByState: Record<string, number>
   frameIndexSnapshot: Record<string, number>
 }
@@ -13,15 +17,16 @@ export function initialDraft(): Draft {
   const states = makeInitialStates()
   return {
     spriteName: '', baseFrameWidth: 16, baseFrameHeight: 16, blockedColors: [], actions: [],
-    states, activeStateId: states[0].id, currentFrameIndexByState: {}, frameIndexSnapshot: {},
+    states, activeStateId: states[0].id, activeActionId: null, currentFrameIndexByState: {}, frameIndexSnapshot: {},
   }
 }
 
 /** What the user can change, for comparing two drafts. New states get random IDs, so IDs do not count. */
-export function draftContent({ spriteName, baseFrameWidth, baseFrameHeight, blockedColors, states }: SpriteDraft & Fields) {
+export function draftContent({ spriteName, baseFrameWidth, baseFrameHeight, blockedColors, states, actions }: SpriteDraft & Fields) {
   return JSON.stringify([
     spriteName, baseFrameWidth, baseFrameHeight, blockedColors,
     states.map(({ name, tag, frames }) => [name, tag, frames]),
+    actions.map(actionContent),
   ])
 }
 
@@ -32,13 +37,15 @@ type Action =
   | { type: 'addStates'; states: SpriteState[] }
   | { type: 'selectState' | 'deleteState'; id: string }
   | { type: 'selectFrame' | 'removeFrame'; id: string; index: number }
+  | { type: 'addAction' | 'updateAction'; action: SpriteAction }
+  | { type: 'selectAction' | 'deleteAction'; id: string }
   | { type: 'addFrame'; id: string; frame: SpriteFrame }
   | { type: 'updateFrame'; id: string; index: number; updates: Partial<SpriteFrame> }
   | { type: 'snapshot' }
   | { type: 'addColor' | 'removeColor'; color: string }
 
 export function spriteDraftReducer(draft: Draft, action: Action): Draft {
-  const { states, activeStateId, blockedColors, currentFrameIndexByState: indices } = draft
+  const { states, activeStateId, actions, activeActionId, blockedColors, currentFrameIndexByState: indices } = draft
   function editFrames(id: string, change: (frames: SpriteFrame[]) => SpriteFrame[]) {
     return states.map(s => s.id === id ? { ...s, frames: change(s.frames) } : s)
   }
@@ -47,13 +54,13 @@ export function spriteDraftReducer(draft: Draft, action: Action): Draft {
     case 'reset': return action.draft
     case 'load':
       return {
-        ...action.draft, spriteName: action.name, activeStateId: action.draft.states[0]?.id ?? '',
+        ...action.draft, spriteName: action.name, activeStateId: action.draft.states[0]?.id ?? '', activeActionId: null,
         currentFrameIndexByState: {}, frameIndexSnapshot: {},
       }
     case 'change': return { ...draft, ...action.fields }
     case 'addStates':
-      return { ...draft, states: [...states, ...action.states], activeStateId: action.states[0]?.id ?? activeStateId }
-    case 'selectState': return { ...draft, activeStateId: action.id }
+      return { ...draft, states: [...states, ...action.states], activeStateId: action.states[0]?.id ?? activeStateId, activeActionId: null }
+    case 'selectState': return { ...draft, activeStateId: action.id, activeActionId: null }
     case 'deleteState': {
       const remaining = states.filter(s => s.id !== action.id)
       const next = { ...indices }
@@ -63,6 +70,15 @@ export function spriteDraftReducer(draft: Draft, action: Action): Draft {
         activeStateId: activeStateId === action.id ? remaining[0]?.id ?? '' : activeStateId,
       }
     }
+    case 'addAction': return { ...draft, actions: [...actions, action.action], activeActionId: action.action.id }
+    case 'updateAction':
+      return { ...draft, actions: actions.map(a => a.id === action.action.id ? action.action : a) }
+    case 'selectAction': return { ...draft, activeActionId: action.id }
+    case 'deleteAction':
+      return {
+        ...draft, actions: actions.filter(a => a.id !== action.id),
+        activeActionId: activeActionId === action.id ? null : activeActionId,
+      }
     case 'selectFrame':
       return indices[action.id] === action.index ? draft
         : { ...draft, currentFrameIndexByState: { ...indices, [action.id]: action.index } }
@@ -142,8 +158,8 @@ function framesOutside(frames: SpriteFrame[], { baseFrameWidth, baseFrameHeight 
   })
 }
 
-/** Problems of each state by its ID, and the first reason why the states step is not complete. */
-export function validateStates(states: SpriteState[], frameSize: Omit<Fields, 'spriteName'>, imageSize: ImageSize) {
+/** Problems of each state and action by its ID, and the first reason why the states step is not complete. */
+export function validateStates(states: SpriteState[], actions: SpriteAction[], frameSize: Omit<Fields, 'spriteName'>, imageSize: ImageSize) {
   const validationErrors = new Map<string, string>()
   const names = new Set<string>()
   for (const state of states) {
@@ -157,10 +173,17 @@ export function validateStates(states: SpriteState[], frameSize: Omit<Fields, 's
     if (outside.length > 1) errors.push(`Frames ${outside.join(', ')} are outside the image`)
     if (errors.length > 0) validationErrors.set(state.id, errors.join(', '))
   }
+  for (const action of actions) {
+    const error = actionError(action)
+    if (error) validationErrors.set(action.id, error)
+  }
   const invalid = states.find((state) => validationErrors.has(state.id))
   let blocker: string | null = null
   if (!names.has('idle')) blocker = 'A state named "idle" is required.'
   else if (invalid) blocker = `${invalid.name.trim() || 'State without a name'}: ${validationErrors.get(invalid.id)}`
+
+  const invalidAction = actions.find((action) => validationErrors.has(action.id))
+  if (!blocker && invalidAction) blocker = `${invalidAction.name.trim() || 'Action without a name'}: ${validationErrors.get(invalidAction.id)}`
 
   return { validationErrors, blocker }
 }

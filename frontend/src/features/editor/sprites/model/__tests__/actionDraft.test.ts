@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest'
+import { type Facing, resolveSpriteAction, type SpriteAction, type SpriteActionStep } from '../../../model/spriteActions'
+import type { SpriteFrame } from '../../types/sprite'
+import { actionContent, actionError, actionHint, addStep, changeStep, linkableSide, linkSide, makeAction, ownSteps, removeStep, unlinkSide } from '../actionDraft'
+
+const BASE = { width: 16, height: 24 }
+const frame = (pixelX: number, pixelW = 16): SpriteFrame => ({
+  col: 0, row: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, pixelX, pixelY: 0, pixelW, pixelH: 24, duration: 150,
+})
+const POSE: SpriteActionStep = { id: 'pose', duration: 80, body: frame(0, 20), held: { spriteId: 7, frame: frame(3, 11), offsetX: 12, offsetY: -4, order: 'back' } }
+const IDLE: SpriteActionStep = { id: 'idle', duration: 120, body: null, held: { spriteId: 7, frame: frame(9, 5), offsetX: -5, offsetY: 2, order: 'front', flip: true } }
+const action = (sequences: SpriteAction['sequences']): SpriteAction => ({ id: 'swing', name: 'Swing', sequences })
+const linked = () => linkSide(action({ right: { steps: [POSE, IDLE] } }), 'left', 'right')
+
+const visuals = (value: SpriteAction, facing: Facing) => {
+  const resolved = resolveSpriteAction(value, facing, BASE)
+  if (!resolved.ok) throw new Error(resolved.problem)
+  return resolved.steps.map(({ duration, body, held }) => ({ duration, body, held }))
+}
+
+describe('linking left and right', () => {
+  it('is offered only for a side with own steps', () => {
+    const value = action({ right: { steps: [POSE] }, up: { steps: [POSE] } })
+    expect(linkableSide(value, 'left')).toBe('right')
+    expect((['up', 'down', 'right'] as const).map((facing) => linkableSide(value, facing))).toEqual([null, null, null])
+    expect(linkableSide(linked(), 'right')).toBeNull()
+  })
+
+  it('follows later changes of the other side', () => {
+    const value = changeStep(linked(), 'right', 0, { duration: 300 })
+    expect(visuals(value, 'left')[0].duration).toBe(300)
+  })
+
+  it('looks the same after unlinking, with new step IDs', () => {
+    const value = unlinkSide(linked(), 'left', BASE)
+    expect(visuals(value, 'left')).toEqual(visuals(linked(), 'left'))
+    expect(ownSteps(value, 'left').map(({ id }) => id)).not.toContain('pose')
+    expect(new Set([...ownSteps(value, 'left'), ...ownSteps(value, 'right')].map(({ id }) => id)).size).toBe(4)
+  })
+
+  it('leaves the other side alone after unlinking', () => {
+    const value = changeStep(unlinkSide(linked(), 'left', BASE), 'left', 0, { duration: 999 })
+    expect(ownSteps(value, 'right')).toEqual([POSE, IDLE])
+  })
+
+  it('returns to the original when a flipped copy is mirrored back', () => {
+    const left = ownSteps(unlinkSide(linked(), 'left', BASE), 'left')
+    const back = unlinkSide(linkSide(action({ left: { steps: left } }), 'right', 'left'), 'right', BASE)
+    expect(visuals(back, 'right')).toEqual(visuals(linked(), 'right'))
+  })
+})
+
+describe('steps', () => {
+  it('starts with an empty step and continues with copies', () => {
+    const first = addStep(makeAction('Swing'), 'up', 0)
+    expect(ownSteps(first, 'up')).toMatchObject([{ duration: 100, body: null, held: null }])
+    const second = addStep(action({ up: { steps: [POSE, IDLE] } }), 'up', 0)
+    expect(ownSteps(second, 'up').map(({ duration }) => duration)).toEqual([80, 80, 120])
+    expect(ownSteps(second, 'up')[1].id).not.toBe('pose')
+  })
+
+  it('removes the direction with its last step', () => {
+    expect(removeStep(action({ up: { steps: [POSE] } }), 'up', 0).sequences).toEqual({})
+  })
+})
+
+it('blocks saving without a name or with a link to an empty side', () => {
+  expect(actionError(linked())).toBeNull()
+  expect(actionError({ ...linked(), name: ' ' })).toBe('Name is empty')
+  expect(actionError({ ...linked(), name: 'a'.repeat(121) })).toBe('Name is longer than 120 characters')
+  expect(actionError(removeStep(removeStep(linked(), 'right', 0), 'right', 0))).toBe('Left mirrors right, which has no steps')
+})
+
+it('only hints at missing directions and deleted sprites', () => {
+  expect(actionHint(makeAction('Swing'), new Set())).toBe('No steps')
+  expect(actionHint(linked(), new Set([7]))).toBe('No steps for up, down')
+  expect(actionHint(linked(), new Set())).toBe('Held art of a deleted sprite')
+})
+
+it('compares the content without IDs and without the order of the directions', () => {
+  const one = action({ up: { steps: [POSE] }, down: { steps: [IDLE] } })
+  const same = action({ down: { steps: [{ ...IDLE, id: 'other' }] }, up: { steps: [{ ...POSE, flipBody: false }] } })
+  expect(actionContent(one)).toEqual(actionContent({ ...same, id: 'x' }))
+  expect(actionContent(one)).not.toEqual(actionContent(changeStep(one, 'up', 0, { flipBody: true })))
+})

@@ -295,7 +295,7 @@ The same applies to events.
 
 ## Item actions
 
-An item action is what happens on a single press of a button: an animation of the actor, combined with a behavior. The types and rules are pure functions in `editor:model`, so the editor and the preview get the same result. **Gap:** They can be stored and drawn, but not edited or started yet.
+An item action is what happens on a single press of a button: an animation of the actor, combined with a behavior. The types and rules are pure functions in `editor:model`, so the editor and the preview get the same result. **Gap:** The animation can be edited, but no item can use it yet, and nothing starts it.
 
 ```text
 ActionSet ── binding of the actor ──▶ SpriteAction ── facing ──▶ timed steps
@@ -314,6 +314,7 @@ ActionSet ── binding of the actor ──▶ SpriteAction ── facing ─�
 - **Origin.** All positions are pixels relative to the upper left corner of the unmirrored base frame of the actor, and can be negative. `contactWorldRect` adds the position of the actor. Areas that only touch at an edge do not overlap (`rectsOverlap`).
 - **Art and reach are separate.** The offset of the held frame only moves the picture. The contact area belongs to the action set and refers to the step by its ID.
 - **Mirroring.** Left or right can link to the other side (`mirrorOf`) if that side has its own steps. `resolveSpriteAction` reflects the body pose, the held frame and its offset about the vertical centerline of the base frame, and `resolveItemAction` the contact area. Timing and draw order stay. This happens once, and only here: drawing code follows `mirrorX` of the result. `mirrorMovements` of the player has no effect on actions.
+- **Editing.** `ActionEditor` in `editor:sprites` edits the actions in the sprite dialog. `actionDraft.ts` has the rules. Unlinking a side copies the steps with new IDs, so contact areas do not follow. The copies look the same through `flipBody` and `flip`. Missing directions and missing art are only hints. An empty name or a link to a side without steps blocks saving.
 - **Drawing.** `drawActionStep` in `editor:model/actionDrawing.ts` draws a step for the dialogs and the game: the held art behind or in front of the pose, on whole pixels. The art can be larger than the base frame. The game clips it only to the playfield. A step without a pose shows the idle pose of the actual facing (`idlePose`), which follows `mirrorMovements` as in normal play. Held art without a usable image is left out, and `heldArtProblem` says why.
 - **Steps.** A sequence can have any number of steps. There are no fixed phases. A step without a contact area hits nothing.
 

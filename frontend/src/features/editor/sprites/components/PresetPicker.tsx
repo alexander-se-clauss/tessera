@@ -8,7 +8,7 @@ import CheckIcon from '@mui/icons-material/Check';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import type { SpriteState, SpriteStateTag } from '../types/sprite';
 
-const DIRECTIONAL = ['walk', 'run', 'push', 'carry', 'attack', 'climb', 'swim', 'hurt'];
+const DIRECTIONAL = ['walk', 'run', 'push', 'carry', 'climb', 'swim', 'hurt'];
 const NON_DIRECTIONAL = ['idle', 'jump', 'fall', 'die', 'sit', 'sleep'];
 const DIRECTIONS = ['up', 'down', 'left', 'right'] as const;
 type Direction = typeof DIRECTIONS[number];
@@ -24,6 +24,7 @@ interface Props {
   anchorEl: HTMLElement | null;
   existingNames: string[];
   onAdd: (states: SpriteState[]) => void;
+  onAddAction: (name: string) => void;
   onClose: () => void;
 }
 
@@ -31,7 +32,7 @@ function makeState(name: string, tag: string): SpriteState {
   return { id: crypto.randomUUID(), name, tag: tag as SpriteStateTag, frames: [] };
 }
 
-export default function PresetPicker({ anchorEl, existingNames, onAdd, onClose }: Props) {
+export default function PresetPicker({ anchorEl, existingNames, onAdd, onAddAction, onClose }: Props) {
   const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
   const [selectedDirs, setSelectedDirs]     = useState<Direction[]>([]);
   const [customName, setCustomName]         = useState('');
@@ -102,6 +103,11 @@ export default function PresetPicker({ anchorEl, existingNames, onAdd, onClose }
     if (!name) return;
     if (existingNames.includes(name)) return;
     onAdd([makeState(name, 'custom')]);
+    handleClose();
+  }
+
+  function handleAddAction() {
+    onAddAction(customName.trim());
     handleClose();
   }
 
@@ -187,6 +193,9 @@ export default function PresetPicker({ anchorEl, existingNames, onAdd, onClose }
         sx={{ mb: 1 }}
         slotProps={{ htmlInput: { style: { fontSize: 12, fontFamily: 'inherit' } } }}
       />
+      <Typography sx={{ fontSize: 11, lineHeight: 1.45, color: 'rgba(220,230,245,0.52)', mb: 1 }}>
+        An action has steps for each direction and can show held art, such as a tool.
+      </Typography>
 
       {/* Will create preview */}
       {(toCreate.length > 0 || (customName.trim() && !existingNames.includes(customName.trim()))) && (
@@ -222,6 +231,7 @@ export default function PresetPicker({ anchorEl, existingNames, onAdd, onClose }
 
       {/* Add button */}
       {customName.trim() ? (
+        <>
         <Tooltip title={existingNames.includes(customName.trim()) ? '' : 'Add (Enter)'} describeChild>
           <Button fullWidth variant="contained" onClick={handleAddCustom}
             disabled={existingNames.includes(customName.trim())}
@@ -229,6 +239,10 @@ export default function PresetPicker({ anchorEl, existingNames, onAdd, onClose }
             Add
           </Button>
         </Tooltip>
+        <Button fullWidth onClick={handleAddAction} sx={{ mt: 0.75, fontSize: 11, textTransform: 'none', fontFamily: 'inherit', py: 0.75 }}>
+          Add as action
+        </Button>
+        </>
       ) : (
         <Button fullWidth variant="contained" onClick={handleAdd}
           disabled={toCreate.length === 0}

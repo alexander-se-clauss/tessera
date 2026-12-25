@@ -63,3 +63,15 @@ export function applyColorRemoval(
 
   ctx.putImageData(imageData, 0, 0)
 }
+
+/** A copy of the whole image in which the blocked colors are transparent. */
+export function withoutBlockedColors(image: HTMLImageElement, blockedColors: string[]): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.width = image.naturalWidth
+  canvas.height = image.naturalHeight
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return canvas
+  ctx.drawImage(image, 0, 0)
+  applyColorRemoval(ctx, canvas.width, canvas.height, blockedColors)
+  return canvas
+}

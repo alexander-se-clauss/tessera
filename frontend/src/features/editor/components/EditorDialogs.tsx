@@ -270,6 +270,7 @@ export function EditorDialogs({
         projectId={activeProject?.id ?? 0}
         projectName={activeProject?.name ?? ''}
         editingSprite={editingSprite}
+        sprites={sprites}
         onClose={() => dialogs.close('sprite')}
         onImported={(importedSpriteId) => {
           if (playerDialog) dialogs.open('playerConfig', { ...playerDialog, importedSpriteId })

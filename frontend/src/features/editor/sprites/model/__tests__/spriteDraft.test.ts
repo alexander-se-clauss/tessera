@@ -6,7 +6,7 @@ const frame = { col: 0, row: 1, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, dura
 const idle = { id: 'a', name: 'idle', tag: 'idle' as const, frames: [frame] }
 const walk = { ...idle, id: 'b', name: 'walk' }
 const frameSize = { baseFrameWidth: 10, baseFrameHeight: 20 }
-const validate = (states: SpriteState[], imageSize = { width: 100, height: 100 }) => validateStates(states, frameSize, imageSize)
+const validate = (states: SpriteState[], imageSize = { width: 100, height: 100 }) => validateStates(states, [], frameSize, imageSize)
 const metadata = { states: [idle], baseFrameWidth: 10, baseFrameHeight: 20, blockedColors: ['#abcdef'] }
 const loaded = reduce(initialDraft(), { type: 'load', draft: { ...metadata, actions: [] }, name: 'Hero' })
 

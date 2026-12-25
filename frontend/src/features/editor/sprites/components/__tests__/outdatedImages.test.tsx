@@ -44,7 +44,7 @@ it('StateDetail draws only the current image', async () => {
 
 it('ConfirmStep draws only the current image', async () => {
   const { drawn } = await replaceImage((imageUrl) => (
-    <ConfirmStep
+    <ConfirmStep actions={[]} heldSprites={[]}
       {...FRAME_SIZE} imageUrl={imageUrl} spriteName="Hero" columns={4} rows={4} states={[IDLE]}
       blockedColors={[]} frameIndexSnapshot={{}}
     />

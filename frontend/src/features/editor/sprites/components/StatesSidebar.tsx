@@ -1,25 +1,38 @@
-import { Box, IconButton, Tooltip, Typography } from '@mui/material'
+import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
+import type { SpriteAction } from '../../model/spriteActions'
+import { actionHint } from '../model/actionDraft'
 import type { SpriteState } from '../types/sprite'
 import { TAG_COLORS } from '../types/sprite'
 
 type StatesSidebarProps = {
   states: SpriteState[]
   activeStateId: string
+  actions: SpriteAction[]
+  activeActionId: string | null
+  /** The sprites that held art can come from. */
+  heldSpriteIds: ReadonlySet<number>
   validationErrors: Map<string, string>
   onSetActiveState: (id: string) => void
   onOpenPresetPicker: (anchorEl: HTMLElement) => void
   onDeleteState: (id: string) => void
+  onSelectAction: (id: string) => void
+  onDeleteAction: (id: string) => void
 }
 
 export function StatesSidebar({
   states,
   activeStateId,
+  actions,
+  activeActionId,
+  heldSpriteIds,
   validationErrors,
   onSetActiveState,
   onOpenPresetPicker,
   onDeleteState,
+  onSelectAction,
+  onDeleteAction,
 }: StatesSidebarProps) {
   const rowSx = (active: boolean) => ({
     display: 'flex',
@@ -76,7 +89,7 @@ export function StatesSidebar({
 
       <Box sx={{ flex: 1, overflowY: 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 0.75, pr: 0.25 }}>
         {states.map((state, index) => {
-          const active = state.id === activeStateId
+          const active = activeActionId === null && state.id === activeStateId
           const deletable = !(state.tag === 'idle' && index === 0)
           const error = validationErrors.get(state.id)
 
@@ -120,6 +133,41 @@ export function StatesSidebar({
                   </Tooltip>
                 )}
               </Box>
+            </Box>
+          )
+        })}
+
+        {actions.length > 0 && (
+          <Typography sx={{ fontSize: 11, fontWeight: 600, color: '#6a737d', letterSpacing: '0.1em', textTransform: 'uppercase', lineHeight: 1.3, px: 0.75, pt: 1.5 }}>
+            Actions
+          </Typography>
+        )}
+        {actions.map((action) => {
+          const active = action.id === activeActionId
+          const error = validationErrors.get(action.id)
+          const hint = error ?? actionHint(action, heldSpriteIds)
+          return (
+            <Box key={action.id} sx={{ position: 'relative', '&:hover .action-delete, .action-delete:focus-visible': { opacity: 1 } }}>
+              <ButtonBase
+                aria-label={`Action ${action.name}`} aria-pressed={active} onClick={() => onSelectAction(action.id)}
+                sx={{ ...rowSx(active), width: '100%', pr: 4, justifyContent: 'flex-start', textAlign: 'left', '&.Mui-focusVisible': { outline: '2px solid #5d9eff' } }}
+              >
+                <Box sx={{ width: 8, height: 8, borderRadius: '2px', bgcolor: active ? '#388bfd' : TAG_COLORS.custom, flexShrink: 0 }} />
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography component="span" sx={{ display: 'block', fontSize: 15, fontWeight: 500, lineHeight: 1.35, color: active ? '#e6edf3' : error ? '#ff9080' : '#8b949e', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {action.name}
+                  </Typography>
+                  {hint && <Typography component="span" sx={{ display: 'block', fontSize: 12, lineHeight: 1.35, color: error ? '#ff9080' : '#6a737d' }}>{hint}</Typography>}
+                </Box>
+              </ButtonBase>
+              <Tooltip title="Delete action">
+                <IconButton
+                  size="small" className="action-delete" aria-label={`Delete action ${action.name}`} onClick={() => onDeleteAction(action.id)}
+                  sx={{ position: 'absolute', right: 12, top: 12, opacity: 0, p: 0, color: '#6a737d', '&:hover': { color: '#e84b4a' } }}
+                >
+                  <CloseIcon sx={{ fontSize: 12 }} />
+                </IconButton>
+              </Tooltip>
             </Box>
           )
         })}
