@@ -181,6 +181,7 @@ export class GameEngine {
   stop(): void {
     this.running = false
     cancelAnimationFrame(this.rafId)
+    this.cancelAction()
     this.input.destroy()
     this.mapLoader.cancel()
   }
@@ -288,6 +289,7 @@ export class GameEngine {
     // Not later, when the player can use it again.
     this.input.discardPressed()
     this.player.hold(dt)
+    if (!this.playerState.inventory.ownedItems.has(this.actions.itemId!)) this.actions.cancel()
     this.actions.update(dt)
     this.player.actionStep = this.actions.step
     this.checkCollectibleContact()
@@ -295,6 +297,7 @@ export class GameEngine {
     this.checkHazardContact()
   }
 
+  /** Ends the pose, the lock of the movement and all further hits. What already happened stays. */
   private cancelAction(): void {
     this.actions.cancel()
     this.player.actionStep = null
@@ -529,7 +532,9 @@ export class GameEngine {
 
   private checkHazardContact(): void {
     const damage = hazardDamage(this.map.objects ?? [], this.objectTypeMap, this.player)
-    if (damage !== null && hurtPlayer(this.player, this.playerState, damage)) this.handleGameOver()
+    if (damage === null) return
+    this.cancelAction()
+    if (hurtPlayer(this.player, this.playerState, damage)) this.handleGameOver()
   }
 
   private checkCollectibleContact(): void {

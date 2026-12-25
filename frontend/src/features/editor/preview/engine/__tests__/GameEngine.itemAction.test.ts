@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
-import { makeMap, makeObject } from '../../../__tests__/harness/fixtures'
+import { makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
 import { makeFrame } from '../../../__tests__/harness/spriteDialog'
 import type { Equipment, Loadout } from '../../../model/equipment'
 import type { SpriteAction, SpriteActionStep } from '../../../model/spriteActions'
+import type { ObjectType } from '../../../model/types'
 import { createEngine } from './harness/createEngine'
 
 const SWORD_SHEET = 7
@@ -123,15 +124,6 @@ it('works without held art, if none was chosen', () => {
   expect(running()).toBe('d1')
 })
 
-it('ends with a respawn', () => {
-  const spikes = makeObject('s', 'spikes', 4, 3)
-  const { engine, tap, advance, running, player } = setup({ map: makeMap(1, 'Test', { width: 10, height: 8, objects: [spikes] }) })
-  tap('j')
-  advance(0.02)
-  engine['handleGameOver']()
-  expect([running(), player.actionStep]).toEqual([null, null])
-})
-
 it('freezes with the menu, continues the captured action after a swap, and drops presses from the menu', () => {
   const { tap, advance, running, item, drawn } = setup()
   tap('j')
@@ -152,4 +144,84 @@ it('freezes with the menu, continues the captured action after a swap, and drops
   tap('j')
   advance(0.02)
   expect(item()).toBe('stick')
+})
+
+describe('an action that is interrupted (TESS-379)', () => {
+  const spikes = (): ObjectType => ({ ...makeObjectType('spikes', 'Spikes', 0), category: 'hazard' })
+  /** The player is hurt as soon as the invincibility is over. */
+  const onSpikes = () => setup({
+    map: makeMap(1, 'Test', { width: 10, height: 8, objects: [makeObject('s', 'spikes', 4, 3)] }), objectTypes: [spikes()],
+  })
+
+  it.each([['in the first step', 0.06], ['in the last step', 0.16]])('ends with damage %s and can start again', (_case, delay) => {
+    const { tap, press, advance, running, player, state } = onSpikes()
+    player.invincibleTimer = delay
+    const health = state.health.currentHalfHearts
+    tap('j')
+    advance(0.02)
+    expect(running()).toBe('d1')
+    advance(delay)
+    expect([running(), player.actionStep, state.health.currentHalfHearts]).toEqual([null, null, health - 1])
+    tap('j')
+    advance(0.02)
+    expect(running()).toBe('d1')
+    advance(0.2)
+    press('d')
+    advance(0.04)
+    expect(player.direction).toBe('right')
+  })
+
+  it('goes on while the player is invincible', () => {
+    const { tap, advance, running, player } = onSpikes()
+    player.invincibleTimer = 0.8
+    tap('j')
+    advance(0.12)
+    expect(running()).toBe('d2')
+  })
+
+  it('does not start when the player is hurt in the same tick', () => {
+    const { tap, advance, running } = onSpikes()
+    tap('j')
+    advance(0.02)
+    expect(running()).toBeNull()
+  })
+
+  it('ends when the item is lost, but not when it only leaves the slot', () => {
+    const { tap, advance, running, state } = setup()
+    tap('j')
+    advance(0.02)
+    state.inventory.equipment[0] = null
+    advance(0.02)
+    expect(running()).toBe('d1')
+    state.inventory.ownedItems.delete('sword')
+    advance(0.02)
+    expect(running()).toBeNull()
+  })
+
+  it('freezes in a dialogue, and the press that closes it starts nothing', () => {
+    const { engine, tap, advance, running } = setup()
+    tap('j')
+    advance(0.06)
+    engine['dialogue'].open('Hello')
+    tap('l')
+    advance(1)
+    expect(running()).toBe('d1')
+    tap('l')
+    tap('k')
+    advance(0.02)
+    expect(engine['dialogue'].isOpen).toBe(false)
+    advance(0.3)
+    expect(running()).toBeNull()
+  })
+
+  it.each<[string, (engine: ReturnType<typeof setup>['engine']) => void]>([
+    ['a respawn', (engine) => engine['handleGameOver']()],
+    ['the end of the preview', (engine) => engine.stop()],
+  ])('ends with %s', (_case, interrupt) => {
+    const { engine, tap, advance, running, player } = setup()
+    tap('j')
+    advance(0.02)
+    interrupt(engine)
+    expect([running(), player.actionStep]).toEqual([null, null])
+  })
 })
