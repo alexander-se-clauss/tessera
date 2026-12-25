@@ -1,6 +1,6 @@
 import CloseIcon from '@mui/icons-material/Close'
 import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useGetTilesetQuery } from '../../tilesets'
 import { AppDialog } from '../../components/AppDialog'
 import type { Tileset } from '../../model/types'
@@ -18,6 +18,7 @@ import { sectionLabelSx } from './tileset-editor/tilesetEditorStyles'
 import { TilesetHeader } from './tileset-editor/TilesetHeader'
 import { UploadImageButton } from './tileset-editor/UploadImageButton'
 import { useAssignRegions } from './useAssignRegions'
+import { usedRegions } from './usedRegions'
 import { useSourceImage } from './useSourceImage'
 import { useSourceRegionTiles } from './useSourceRegionTiles'
 import { useTileActions } from './useTileActions'
@@ -71,6 +72,14 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
   const source = useSourceImage({ projectId, setError, onClear: clearRegions })
   const actions = useTileActions({ workspace, sourceImage: source.image, setError })
   const picker = useTilePicker({ workspace, actions, sourceImageUrl: source.image?.imageUrl })
+  const imageId = source.image?.id
+  const regionsInGroups = useMemo(() => (imageId === undefined ? [] : usedRegions({
+    groups: workspace.groups,
+    tiles,
+    activeGroupId: activeGroup?.id,
+    selectedTileId: picker.editedTileId,
+    imageId,
+  })), [activeGroup?.id, imageId, picker.editedTileId, tiles, workspace.groups])
   const { toggleRegions, createRegionTile } = useSourceRegionTiles({
     sourceImage: source.image,
     tiles,
@@ -209,6 +218,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
                 gridH={tileset?.tileHeight ?? DEFAULT_TILE_SIZE}
                 tiles={tiles}
                 selectedTileIds={selectedRegionIds}
+                usedRegions={regionsInGroups}
                 picking={picker.kind}
                 onCancelPicking={picker.finish}
                 onToggleSourceRegion={toggleRegions}

@@ -6,6 +6,7 @@ import { Box, Button, TextField, Tooltip, Typography } from '@mui/material'
 import { useState, type MouseEvent } from 'react'
 import type { ExtractedTile } from '../../../model/types'
 import type { SourceRegion } from '../sourceRegionTiles'
+import type { UsedRegion } from '../usedRegions'
 import { EditorToolbar, EditorToolbarButton, EditorToolbarLabel } from '../../../components/EditorToolbar'
 import { useCanvasViewport } from '../../../hooks/useCanvasViewport'
 import { placeOnImage } from '../uploadedTile'
@@ -13,6 +14,7 @@ import { miniActionSx } from '../../../components/miniActionSx'
 import { EmptySurface } from './EmptySurface'
 import { SelectionBar } from './SelectionBar'
 import { previewPatternSx } from './tilesetEditorStyles'
+import { UsedRegions } from './UsedRegions'
 
 export function SourceRegionPanel({
   imageUrl,
@@ -22,6 +24,7 @@ export function SourceRegionPanel({
   gridH,
   tiles,
   selectedTileIds,
+  usedRegions,
   picking,
   onCancelPicking,
   onToggleSourceRegion,
@@ -37,6 +40,8 @@ export function SourceRegionPanel({
   gridH: number
   tiles: ExtractedTile[]
   selectedTileIds: number[]
+  /** Regions that are already in a group. */
+  usedRegions: UsedRegion[]
   /** What the next click is used for. Without it, a click selects regions. */
   picking: 'frame' | 'state' | null
   onCancelPicking: () => void
@@ -244,6 +249,7 @@ export function SourceRegionPanel({
             onDragStart={(event) => event.preventDefault()}
             sx={{ display: 'block', width: imageWidth, height: imageHeight, imageRendering: 'pixelated' }}
           />
+          <UsedRegions regions={usedRegions} imageWidth={imageWidth} imageHeight={imageHeight} zoom={zoom} />
           {hoverAnchor ? (
             <Box
               sx={{

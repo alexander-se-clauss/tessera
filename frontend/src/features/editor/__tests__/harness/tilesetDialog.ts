@@ -311,6 +311,8 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     addedTiles: () => all('[data-added]').map((cell) => tileOn(cell.querySelector('canvas, img'))),
     /** Selected regions of the source image, e.g. "16,0 16x16". */
     selectedRegions: () => overlays('#5d9eff'),
+    /** Marked regions of the image that are in a group, e.g. "active 16,0". */
+    usedRegions: () => [...sheet().querySelectorAll('[data-used]')].map((mark) => mark.getAttribute('data-used')),
     hoveredRegion: () => overlays('rgba')[0] ?? null,
     /** Position of the source image, e.g. "-8,-4 25%". */
     view() {

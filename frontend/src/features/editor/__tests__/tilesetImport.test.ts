@@ -428,6 +428,35 @@ describe('assigning regions', () => {
     expect(dialog.hasText('Click the image to select tiles')).toBe(false)
   })
 
+  it('marks regions that are in a group, but only on their own image', async () => {
+    const { dialog } = await openWithImage()
+    // The first tiles have no known source.
+    expect(dialog.usedRegions()).toEqual([])
+    await dialog.clickSource([16, 0])
+    expect(dialog.usedRegions()).toEqual([])
+    await dialog.addSelected()
+    expect(dialog.usedRegions()).toEqual(['active 16,0'])
+    await dialog.selectGroup('Walls')
+    await dialog.clickSource([32, 16])
+    await dialog.addSelected()
+    expect(dialog.usedRegions()).toEqual(['other 16,0', 'active 32,16'])
+
+    await dialog.selectGroup('Ground')
+    await dialog.selectTile([0, 1])
+    expect(dialog.usedRegions()).toEqual(['other 32,16', 'selected 16,0'])
+    await dialog.type('X', '20')
+    await dialog.leave('X')
+    expect(dialog.usedRegions()).toEqual(['other 32,16', 'selected 20,0'])
+
+    // A used region can be selected and added again.
+    await dialog.clickSource([32, 16])
+    expect(dialog.selectedRegions()).toEqual(['32,16 16x16'])
+    await dialog.removeTile([0, 1])
+    expect(dialog.usedRegions()).toEqual(['other 32,16'])
+    await dialog.chooseFile(makePng('other.png'))
+    expect(dialog.usedRegions()).toEqual([])
+  })
+
   it('highlights the new tiles for a moment', async () => {
     const { dialog, editor } = await openWithImage()
     await dialog.setMatrix(2, 1)
