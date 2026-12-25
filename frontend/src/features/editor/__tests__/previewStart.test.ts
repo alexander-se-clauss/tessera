@@ -40,6 +40,44 @@ describe('starting the preview', () => {
     expect(editor.hasButton(CLOSE_PREVIEW)).toBe(false)
   })
 
+  describe('TESS-336: F10 with an open dialog', () => {
+    const dialogs = () => document.querySelectorAll('[role="dialog"]').length
+
+    it.each<[string, (data: EditorData) => void]>([
+      ['an entry point', () => {}],
+      ['no entry point', (data) => { data.projects[0].entryPoint = null }],
+      ['no player configuration', (data) => { data.projects[0].playerConfig = null }],
+    ])('changes nothing with %s', async (_name, data) => {
+      const { editor } = await renderEditor({ data })
+      await editor.openMenu('Maps', 'New Map…')
+      const event = new KeyboardEvent('keydown', { key: 'F10', bubbles: true, cancelable: true })
+      window.dispatchEvent(event)
+      await editor.wait(500)
+      expect([dialogs(), editor.hasButton(CLOSE_PREVIEW), status()]).toEqual([1, false, ''])
+      // The browser would open its own menu.
+      expect(event.defaultPrevented).toBe(true)
+    })
+
+    it('works again after the dialog is closed', async () => {
+      const { editor } = await renderEditor()
+      await editor.openMenu('Maps', 'New Map…')
+      await editor.pressKey('F10')
+      await editor.clickButton('Cancel')
+      await editor.wait(500)
+      await editor.pressKey('F10')
+      expect(editor.hasButton(CLOSE_PREVIEW)).toBe(true)
+    })
+
+    it('still pauses a preview that covers the dialog', async () => {
+      const { editor } = await renderEditor()
+      await editor.openMenu('Maps', 'New Map…')
+      await editor.clickButton('Play')
+      expect(dialogs()).toBe(1)
+      await editor.pressKey('F10')
+      expect([editor.hasButton(CLOSE_PREVIEW), editor.hasButton('Play')]).toEqual([true, true])
+    })
+  })
+
   it('opens the map with the entry point first when another map is open', async () => {
     const { api, editor } = await renderEditor({
       data: (data) => { data.projects[0].entryPoint = { mapId: FOREST_ID, x: 1, y: 1 } },
