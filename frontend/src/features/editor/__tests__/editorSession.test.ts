@@ -66,17 +66,80 @@ describe('switching the project', () => {
     expect(document.querySelector('[data-cx]')).toBeNull()
   })
 
-  it('does not ask about a conflict, but still reports it in the other project', async () => {
+  describe('with a conflict', () => {
+    async function renderConflict() {
+      const app = await renderEditor({ data: addSequel })
+      app.api.changeMapElsewhere(VILLAGE_ID, { name: 'Port' })
+      await paintTile(app)
+      return app
+    }
+
+    async function loadSequel({ editor }: App) {
+      await editor.openMenu('Project', 'Load Project…')
+      await editor.clickText('Sequel')
+      await editor.wait(1000)
+    }
+
+    it('asks first, and canceling keeps the project and the changes', async () => {
+      const app = await renderConflict()
+      await loadSequel(app)
+      expect(activeProject(app)).toBe(1)
+      expect(app.editor.openDialogs()).toEqual([CONFLICT_DIALOG])
+
+      await app.editor.clickButton('Decide later')
+      await app.editor.wait(1000)
+      expect([activeProject(app), activeMap(app)]).toEqual([1, VILLAGE_ID])
+      expect(app.editor.openDialogs()).toEqual([])
+      expect(app.editor.shownTile([2, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
+      expect(alertText()).toContain('"Village" was changed elsewhere')
+    })
+
+    it.each([
+      ['Keep my changes', true],
+      ['Discard my changes', false],
+    ])('opens the project after "%s"', async (choice, isKept) => {
+      const app = await renderConflict()
+      await loadSequel(app)
+      await app.editor.clickButton(choice)
+      await app.editor.wait(1000)
+      await loadSequel(app)
+
+      expect(activeProject(app)).toBe(2)
+      expect(app.editor.openDialogs()).toEqual([])
+      expect(alertText()).toBeNull()
+      expect(tilesOf(app.api.storedMap(VILLAGE_ID), 'background').includes(OWN_TILE)).toBe(isKept)
+    })
+
+    it('creates a new project without opening it', async () => {
+      const app = await renderConflict()
+      await app.editor.openMenu('Project', 'New Project…')
+      await act(async () => {
+        const input = document.querySelector<HTMLInputElement>('[role="dialog"] input')!
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'Third')
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      await app.editor.clickButton('Create')
+      await app.editor.wait(1000)
+      expect(activeProject(app)).toBe(1)
+      expect(app.api.data.projects.map((project) => project.name)).toContain('Third')
+      expect(app.editor.openDialogs()).toEqual([CONFLICT_DIALOG])
+    })
+  })
+
+  it('repeats a failed save after the project was changed', async () => {
     const app = await renderEditor({ data: addSequel })
-    app.api.changeMapElsewhere(VILLAGE_ID, { name: 'Port' })
+    app.api.when('PUT /api/maps/1', { status: 500 })
     await paintTile(app)
     await app.editor.openMenu('Project', 'Load Project…')
     await app.editor.clickText('Sequel')
-    await app.editor.wait(1000)
-
+    await app.editor.wait(500)
     expect(activeProject(app)).toBe(2)
-    expect(app.editor.openDialogs()).toEqual([])
-    expect(alertText()).toContain('"Village" was changed elsewhere')
+    expect(alertText()).toContain('Village')
+
+    app.api.when('PUT /api/maps/1', {})
+    await app.editor.wait(5000)
+    expect(alertText()).toBeNull()
+    expect(tilesOf(app.api.storedMap(VILLAGE_ID), 'background')).toContain(OWN_TILE)
   })
 })
 
