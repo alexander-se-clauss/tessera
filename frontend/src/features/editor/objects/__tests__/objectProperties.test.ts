@@ -123,7 +123,25 @@ describe('TESS-276: options with an effect', () => {
 
   it('has these sections for an object that can be pushed', async () => {
     const inspector = await renderObjectInspector({ properties: { movement: { pattern: 'push_once' } } })
-    expect(sections(inspector)).toEqual(['Collision', 'Sends trigger', 'Movement', 'Push direction', 'Interaction'])
+    expect(sections(inspector)).toEqual(['Collision', 'Sends trigger', 'Reset', 'Movement', 'Push direction', 'Interaction'])
+  })
+
+  it.each<[string, Partial<ObjectInstanceProperties>]>([
+    ['an interaction', { interaction: { type: 'collect' } }],
+    ['a listener', { listener: { triggerId: 'go' } }],
+    ['a saved reset behavior', { resetBehavior: 'on_room_exit' }],
+  ])('has the section "Reset" for an object with %s', async (_name, properties) => {
+    const inspector = await renderObjectInspector({ properties })
+    expect(sections(inspector)).toContain('Reset')
+  })
+
+  it('offers all moments for a reset and saves the chosen one for the object', async () => {
+    const inspector = await renderObjectInspector({ properties: { movement: { pattern: 'push_infinite' } } })
+    expect(inspector.value('Reset', 'Reset behavior')).toBe('never')
+    await inspector.choose('Reset', 'Reset behavior', 'On leaving the map group')
+    expect(inspector.updated()).toMatchObject({ resetBehavior: 'on_group_exit', movement: { pattern: 'push_infinite' } })
+    expect(inspector.value('Reset', 'Reset behavior')).toBe('on_group_exit')
+    expect(await inspector.options('Reset', 'Reset behavior')).toEqual(['Never', 'On leaving the map', 'On leaving the map group', 'On respawn'])
   })
 
   it('offers only movements of the preview, but keeps a saved one', async () => {

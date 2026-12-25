@@ -97,7 +97,7 @@ describe('walking', () => {
   })
 })
 
-describe('standing', () => {
+describe('standing before the first movement', () => {
   it.each(DIRECTIONS)('plays the idle animation of the direction: %s', (direction) => {
     const { play } = createPlayer([state('idle', 'idle'), ...WALK_STATES, ...IDLE_STATES])
     expect(play(direction, false)).toEqual([`idle_${direction} 1`, `idle_${direction} 2`, `idle_${direction} 1`])
@@ -124,16 +124,10 @@ describe('standing', () => {
     expect(createPlayer([state('idle', 'idle', 0), ...WALK_STATES]).play(direction, false)).toEqual(Array(3).fill(`walk_${direction} 1`))
   })
 
-  it('returns to the first walk frame after walking', () => {
-    const { play } = createPlayer(WALK_STATES)
-    expect(play('down', true, 1)).toEqual(['walk_down 1', 'walk_down 2'])
-    expect(play('down', false, 0)).toEqual(['walk_down 1'])
-  })
-
   it.each(['walk_down', 'Walk Down', 'walk-down', 'down_walk'])('shows the first frame of a walk state named "%s"', (name) => {
     const { play } = createPlayer([state(name)])
-    expect(play('down', true, 1)).toEqual([`${name} 1`, `${name} 2`])
     expect(play('down', false)).toEqual(Array(3).fill(`${name} 1`))
+    expect(play('down', true, 1)).toEqual([`${name} 1`, `${name} 2`])
   })
 
   it('uses a state with the tag "idle", then the first state, when no state is named "idle"', () => {
@@ -147,6 +141,46 @@ describe('standing', () => {
   })
 })
 
+describe('TESS-345: standing after a movement', () => {
+  const plainIdle = state('idle', 'idle')
+  const SPRITES: Array<[string, SpriteState[]]> = [
+    ['a plain idle animation', [plainIdle, ...WALK_STATES]],
+    ['idle animations for each direction', [plainIdle, ...WALK_STATES, ...IDLE_STATES]],
+    ['no idle animation', WALK_STATES],
+  ]
+
+  describe.each(SPRITES)('with %s', (_name, states) => {
+    it.each(DIRECTIONS)('keeps the last frame: %s', (direction) => {
+      const { play, player } = createPlayer(states)
+      expect(play(direction, true, 1).at(-1)).toBe(`walk_${direction} 2`)
+      expect(play(direction, false, 5)).toEqual(Array(6).fill(`walk_${direction} 2`))
+      expect(player.direction).toBe(direction)
+    })
+  })
+
+  it('continues in the same direction and starts again in a new one', () => {
+    const { play } = createPlayer([plainIdle, ...WALK_STATES])
+    play('left', true, 1)
+    play('left', false, 3)
+    expect(play('left', true)).toEqual(['walk_left 2', 'walk_left 1', 'walk_left 2'])
+    play('left', false, 3)
+    expect(play('right', true, 1)).toEqual(['walk_right 1', 'walk_right 2'])
+    expect(play('right', false, 1)).toEqual(['walk_right 2', 'walk_right 2'])
+  })
+
+  it.each([['right', 'left', { leftToRight: true, rightToLeft: false }], ['left', 'right', { leftToRight: false, rightToLeft: true }]] as const)('keeps a mirrored frame: %s', (direction, source, mirror) => {
+    const { play } = createPlayer([plainIdle, state(`walk_${source}`), state(`idle_${source}`)], mirror)
+    play(direction, true, 1)
+    expect(play(direction, false)).toEqual(Array(3).fill(`walk_${source} 2 mirrored`))
+  })
+
+  it('keeps the frame of the idle animation that replaces a missing walk animation', () => {
+    const { play } = createPlayer([plainIdle])
+    play('up', true, 1)
+    expect(play('up', false)).toEqual(Array(3).fill('idle 2'))
+  })
+})
+
 describe('mirroring', () => {
   const LEFT_TO_RIGHT = { leftToRight: true, rightToLeft: false }
   const RIGHT_TO_LEFT = { leftToRight: false, rightToLeft: true }
@@ -156,15 +190,15 @@ describe('mirroring', () => {
     ['left', 'right', RIGHT_TO_LEFT],
   ] as const)('shows the mirrored animation for a missing direction: %s', (direction, source, mirror) => {
     const { play } = createPlayer([state('idle', 'idle'), state(`walk_${source}`), state(`idle_${source}`)], mirror)
-    expect(play(direction, true)).toEqual([`walk_${source} 1 mirrored`, `walk_${source} 2 mirrored`, `walk_${source} 1 mirrored`])
     expect(play(direction, false, 1)).toEqual([`idle_${source} 1 mirrored`, `idle_${source} 2 mirrored`])
+    expect(play(direction, true)).toEqual([`walk_${source} 1 mirrored`, `walk_${source} 2 mirrored`, `walk_${source} 1 mirrored`])
     expect(play(source, true, 0)).toEqual([`walk_${source} 1`])
   })
 
   it.each(['walk_left', 'Walk Left', 'walk-left', 'left_walk'])('shows the first mirrored frame while standing: "%s"', (name) => {
     const { play } = createPlayer([state(name)], LEFT_TO_RIGHT)
-    expect(play('right', true, 1)).toEqual([`${name} 1 mirrored`, `${name} 2 mirrored`])
     expect(play('right', false)).toEqual(Array(3).fill(`${name} 1 mirrored`))
+    expect(play('right', true, 1)).toEqual([`${name} 1 mirrored`, `${name} 2 mirrored`])
   })
 
   it('prefers the animation of the direction itself', () => {
