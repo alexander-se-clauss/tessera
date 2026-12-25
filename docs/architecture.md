@@ -386,6 +386,18 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 
 A press of `J` or `L` resolves slot, owned item, action set, binding and direction once. The action keeps this result until it ends, whatever happens to the slots. If a link or the held art of any step is missing, nothing starts. If `K` is pressed in the same tick, only `K` counts. States with the tag "attack" are never used.
 
+What happens to a running action:
+
+| Event | Action |
+|---|---|
+| Menu, dialogue, sliding block, paused preview | Freezes and then continues as it was captured, also if the slot has another item now |
+| Another press of any key | Goes on. The press is dropped |
+| Damage that takes health | Ends. Damage while the player is invincible is ignored |
+| The player no longer owns the item | Ends before the next tick of the action |
+| Respawn, map change, closed preview | Ends |
+
+An ended action has no more hits, and the player can move and use an item in the next tick. Effects that already happened stay. In a tick, the hits of the action come before the damage by hazards, so a target that was reached is hit even if the player is hurt in the same tick.
+
 Controls: `W` `A` `S` `D` to move, `K` to interact, `J` and `L` for the items in slot 1 and 2, `Backspace` for the menu, `Escape` to close. In the menu, `A` and `D` select an item, and `1` and `2` put it into a slot. All keys of the engine are in `controls.ts`. `F10` starts and pauses the preview (`usePreviewLauncher`). While a dialog is open, it does not start. If something is missing before it can start, `usePreviewLauncher` also decides the message, which is the same for Play and `F10`. Without a player or its sprite, Play opens the player dialog. If the project has no sprite, that dialog leads to the sprite import and selects the new sprite. The preview then starts after saving (`startsPreview` of the dialog `playerConfig`).
 
 ### Classes
