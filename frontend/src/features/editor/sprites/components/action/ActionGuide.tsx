@@ -2,7 +2,7 @@ import AddIcon from '@mui/icons-material/Add'
 import FitScreenIcon from '@mui/icons-material/FitScreen'
 import RemoveIcon from '@mui/icons-material/Remove'
 import { Box, IconButton, Tooltip, Typography } from '@mui/material'
-import { type MouseEvent as ReactMouseEvent, useEffect, useEffectEvent, useState } from 'react'
+import { type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useEffectEvent, useState } from 'react'
 import { useCanvasViewport } from '../../../hooks/useCanvasViewport'
 import { getSpriteFrameSourceRect } from '../../../model/sprite'
 import type { ResolvedVisualStep } from '../../../model/spriteActions'
@@ -18,10 +18,13 @@ type ActionGuideProps = StepScene & {
   step: ResolvedVisualStep | null
   /** Reports the new offset while the held art is dragged. Without it, the art cannot be moved. */
   onMoveArt?: (offset: Point) => void
+  height?: number
+  /** Drawn above the step. Its origin is the upper left corner of the middle frame. */
+  renderOverlay?: (zoom: number) => ReactNode
 }
 
 /** Shows a step on 3×3 base frames. The actor stands in the middle one. */
-export function ActionGuide({ step, onMoveArt, ...scene }: ActionGuideProps) {
+export function ActionGuide({ step, onMoveArt, height: viewHeight = GUIDE_HEIGHT, renderOverlay, ...scene }: ActionGuideProps) {
   const { width, height } = scene.baseFrame
   const { viewportRef, zoom, panX, panY, panning, fitToView, updateZoom, clientToContentPoint, startPan, movePan, stopPan } = useCanvasViewport({
     contentWidth: width * 3, contentHeight: height * 3, maxZoom: 24, zoomStep: 1, fitScale: 1,
@@ -95,7 +98,7 @@ export function ActionGuide({ step, onMoveArt, ...scene }: ActionGuideProps) {
         onMouseDown={handleMouseDown}
         onContextMenu={(event) => event.preventDefault()}
         sx={{
-          position: 'relative', height: GUIDE_HEIGHT, overflow: 'hidden', userSelect: 'none', borderRadius: '8px', background: '#080c12',
+          position: 'relative', height: viewHeight, overflow: 'hidden', userSelect: 'none', borderRadius: '8px', background: '#080c12',
           cursor: isDragging ? 'grabbing' : 'grab',
         }}
       >
@@ -110,6 +113,7 @@ export function ActionGuide({ step, onMoveArt, ...scene }: ActionGuideProps) {
             ))}
             <Box sx={{ position: 'absolute', left: frame.width, top: frame.height, width: frame.width + 1, height: frame.height + 1, border: '1px solid #5d9eff' }} />
           </Box>
+          {renderOverlay && <Box sx={{ position: 'absolute', left: frame.width, top: frame.height }}>{renderOverlay(zoom)}</Box>}
         </Box>
       </Box>
     </Box>

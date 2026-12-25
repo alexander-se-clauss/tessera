@@ -1,7 +1,8 @@
 import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
 import { Autocomplete, Box, Button, FormControl, IconButton, InputLabel, MenuItem, Select, TextField, Tooltip, Typography } from '@mui/material'
-import { useId, useState } from 'react'
+import { useId } from 'react'
+import { useDraftText } from '../../../hooks/useDraftText'
 import { type ContactReactions, type ContactResponse, MAX_HIT_POINTS, MAX_TAG_LENGTH, nextContactTag, noReactions } from '../../../model/contactReactions'
 import type { TileOverride } from '../types'
 import { hintSx, inspectorFieldSx, inspectorSelectSx, sectionLabelSx } from './tilesetEditorStyles'
@@ -103,22 +104,6 @@ function ResponseRow({ response, otherTags, contactTags, states, onChange, onRem
       </Box>
     </Box>
   )
-}
-
-/**
- * Only valid input is saved. Leaving the field shows the saved value again, and so does a change from elsewhere, for
- * example when a row is deleted and the next one takes its place.
- */
-function useDraftText(saved: string) {
-  const [draft, setDraft] = useState<{ text: string; saved: string } | null>(null)
-  const isEditing = draft?.saved === saved
-  return {
-    text: isEditing ? draft.text : saved,
-    isEditing,
-    /** `value` is what this input saves, or null if it is not valid. */
-    setText: (text: string, value: string | null) => setDraft({ text, saved: value ?? saved }),
-    reset: () => setDraft(null),
-  }
 }
 
 function TagField({ value, otherTags, options, onChange }: { value: string; otherTags: string[]; options: string[]; onChange: (tag: string) => void }) {

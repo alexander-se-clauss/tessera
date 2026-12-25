@@ -1,5 +1,6 @@
 import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownRounded'
 import { Box, MenuItem, Select, Typography } from '@mui/material'
+import { fieldId } from './playerDraft'
 import { FittedSpriteFrame } from './SpriteFrameCanvas'
 import type { SpriteOption } from './types'
 
@@ -17,7 +18,7 @@ export function SpriteSelectControl({ sprites, value, onChange }: SpriteSelectCo
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-        <Typography sx={{ fontSize: 13, fontWeight: 500, color: 'rgba(220,230,245,0.72)' }}>
+        <Typography id="player-sprite-label" sx={{ fontSize: 13, fontWeight: 500, color: 'rgba(220,230,245,0.72)' }}>
           Player sprite
         </Typography>
         <Select
@@ -25,6 +26,8 @@ export function SpriteSelectControl({ sprites, value, onChange }: SpriteSelectCo
           error={isMissing}
           onChange={(event) => onChange(event.target.value ? Number(event.target.value) : '')}
           displayEmpty
+          labelId="player-sprite-label"
+          SelectDisplayProps={{ id: fieldId('spriteId') }}
           IconComponent={KeyboardArrowDownRoundedIcon}
           renderValue={() => (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>

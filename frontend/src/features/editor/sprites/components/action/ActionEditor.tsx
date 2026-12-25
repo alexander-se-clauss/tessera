@@ -11,11 +11,10 @@ import { type Facing, FACINGS, resolveSpriteAction, type SpriteAction, type Spri
 import { idlePose } from '../../../model/spriteAnimation'
 import { useActorImages } from '../../hooks/useActorImages'
 import type { SelectionMode } from '../../hooks/useFrameSelection'
-import { useLoadedImage } from '../../hooks/useLoadedImage'
 import { useStepPlayer } from '../../hooks/useStepPlayer'
 import { addStep, changeStep, facingLabel, limitOffset, linkableSide, linkedSide, linkSide, ownSteps, removeStep, unlinkSide } from '../../model/actionDraft'
 import type { SpriteDefinition, SpriteFrame, SpriteState } from '../../types/sprite'
-import { FramePicker } from '../FramePicker'
+import { SingleFramePicker, SpriteFramePicker } from '../SingleFramePicker'
 import { ColorRemoval } from '../state-detail/ColorRemoval'
 import { ActionGuide } from './ActionGuide'
 import { choiceSx } from './actionStyles'
@@ -26,7 +25,6 @@ const FACING_ICONS = { up: NorthIcon, down: SouthIcon, left: WestIcon, right: Ea
 
 /** Value of the select for the image of the edited sprite. */
 const OWN_SHEET = 'own'
-const PICKED = 'picked'
 
 export type ActionEditorProps = {
   action: SpriteAction
@@ -157,7 +155,7 @@ export function ActionEditor({
             </Box>
             <Box sx={{ flex: 1, minHeight: 0 }}>
               {layer === 'pose' || sheetId === null ? (
-                <LayerPicker
+                <SingleFramePicker
                   key="own" frame={layer === 'pose' ? step?.body ?? null : step?.held?.spriteId === null ? step.held.frame : null}
                   onPick={layer === 'pose' ? (body) => change({ body, flipBody: false }) : pickArt}
                   onClear={() => change(layer === 'pose' ? { body: null, flipBody: false } : { held: null })}
@@ -166,7 +164,7 @@ export function ActionEditor({
                   selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode} blockedColors={blockedColors} onAddBlockedColor={onAddBlockedColor}
                 />
               ) : (
-                <OtherSheetPicker
+                <SpriteFramePicker
                   key={sheetId} sprite={heldSprites.find(({ id }) => Number(id) === sheetId)}
                   frame={step?.held?.spriteId === sheetId ? step.held.frame : null} onPick={pickArt} onClear={() => change({ held: null })}
                   selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode}
@@ -218,32 +216,5 @@ export function ActionEditor({
         <ColorRemoval blockedColors={blockedColors} onRemoveBlockedColor={onRemoveBlockedColor} />
       </Box>
     </>
-  )
-}
-
-type LayerPickerProps = Omit<Parameters<typeof FramePicker>[0], 'states' | 'activeStateId' | 'isNumbered' | 'onAddFrame' | 'onRemoveFrame'> & {
-  frame: SpriteFrame | null
-  onPick: (frame: SpriteFrame) => void
-  onClear: () => void
-}
-
-/** The frame picker for one frame: another one replaces it, and a click on it removes it. */
-function LayerPicker({ frame, onPick, onClear, ...props }: LayerPickerProps) {
-  const states = useMemo<SpriteState[]>(() => [{ id: PICKED, name: '', tag: 'custom', frames: frame ? [frame] : [] }], [frame])
-  return <FramePicker {...props} isNumbered={false} states={states} activeStateId={PICKED} onAddFrame={(_id, picked) => onPick(picked)} onRemoveFrame={onClear} />
-}
-
-type OtherSheetPickerProps = Pick<LayerPickerProps, 'frame' | 'onPick' | 'onClear' | 'selectionMode' | 'onSetSelectionMode'> & { sprite: SpriteDefinition | undefined }
-
-function OtherSheetPicker({ sprite, ...props }: OtherSheetPickerProps) {
-  const image = useLoadedImage(sprite?.imageUrl ?? '')
-  if (!sprite) {
-    return <Typography sx={{ p: 4, fontSize: 13, textAlign: 'center', color: 'text.secondary' }}>This sprite was deleted. Choose another sheet.</Typography>
-  }
-  return (
-    <LayerPicker
-      {...props} imageUrl={sprite.imageUrl} imageNaturalWidth={image?.naturalWidth ?? 0} imageNaturalHeight={image?.naturalHeight ?? 0}
-      baseFrameWidth={sprite.baseFrameWidth} baseFrameHeight={sprite.baseFrameHeight} blockedColors={sprite.blockedColors}
-    />
   )
 }
