@@ -16,7 +16,7 @@ describe('access denied', () => {
     expect(store.getState().auth).toEqual({ token: TEST_TOKEN, user: TEST_USER, status: 'authenticated' })
     expect(readStoredToken()).toBe(TEST_TOKEN)
     expect(store.getState().editor.activeProjectId).toBeNull()
-    expect(editor.hasText('Welcome back, tester')).toBe(true)
+    expect(editor.hasText('Welcome, tester')).toBe(true)
 
     await editor.clickButton('Open project')
     await editor.clickText('Adventure')

@@ -25,7 +25,6 @@ export function DeleteGroupDialog({ open, error, isDeleting, group, maps, onConf
       title={`Delete "${group.name}"?`}
       maxWidth="xs"
       paperSx={{ minWidth: 360 }}
-      actionsJustify="flex-end"
       actions={
         <>
           <Button onClick={onCancel} sx={dialogCancelButtonSx}>Cancel</Button>

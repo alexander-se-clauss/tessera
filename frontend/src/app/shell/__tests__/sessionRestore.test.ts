@@ -66,7 +66,7 @@ describe('restoring the session', () => {
   it('opens the requested page when the token is valid', async () => {
     const app = await reloadApp()
     await app.open()
-    expect(app.text()).toContain('Welcome back, tester')
+    expect(app.text()).toContain('Welcome, tester')
     expect(app.store.getState().auth.status).toBe('authenticated')
   })
 
@@ -82,7 +82,7 @@ describe('restoring the session', () => {
 
     app.api.when('GET /api/auth/me', {})
     await app.clickButton('Try again')
-    expect(app.text()).toContain('Welcome back, tester')
+    expect(app.text()).toContain('Welcome, tester')
   })
 
   it('recovers from a network failure', async () => {
@@ -93,7 +93,7 @@ describe('restoring the session', () => {
 
     app.setOffline(false)
     await app.clickButton('Try again')
-    expect(app.text()).toContain('Welcome back, tester')
+    expect(app.text()).toContain('Welcome, tester')
   })
 
   it('clears the session everywhere when the user signs in again', async () => {

@@ -13,6 +13,7 @@ type AppDialogProps = {
   /** Shown next to the error, usually a button to try again. */
   errorAction?: ReactNode
   actions?: ReactNode
+  /** By default, the buttons of small dialogs are at the end, and the ones of large dialogs at both ends. */
   actionsJustify?: 'space-between' | 'flex-end' | 'flex-start'
   paperSx?: SxProps<Theme>
   contentSx?: SxProps<Theme>
@@ -30,7 +31,7 @@ export function AppDialog({
   error,
   errorAction,
   actions,
-  actionsJustify = 'space-between',
+  actionsJustify,
   paperSx,
   contentSx,
   fullWidth = true,
@@ -84,7 +85,7 @@ export function AppDialog({
       </DialogContent>
 
       {actions != null && (
-        <DialogActions sx={{ justifyContent: actionsJustify }}>
+        <DialogActions sx={{ justifyContent: actionsJustify ?? (isSmall ? 'flex-end' : 'space-between') }}>
           {actions}
         </DialogActions>
       )}

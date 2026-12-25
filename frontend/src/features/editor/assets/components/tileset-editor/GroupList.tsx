@@ -45,7 +45,7 @@ export function GroupList({ workspace }: { workspace: TilesetWorkspace }) {
               <GroupPicture group={group} tiles={tiles} tileWidth={tileset.tileWidth} tileHeight={tileset.tileHeight} />
               <Typography noWrap sx={{ flex: 1, fontSize: 13, minWidth: 0 }}>{group.name}</Typography>
               <Typography sx={{ fontSize: 11, color: 'rgba(220,230,245,0.45)', flexShrink: 0 }}>
-                {Number(group.metadata.width ?? 1)}x{Number(group.metadata.height ?? 1)} · {group.tileRefs.length} tiles
+                {Number(group.metadata.width ?? 1)}x{Number(group.metadata.height ?? 1)} · {group.tileRefs.length === 1 ? '1 tile' : `${group.tileRefs.length} tiles`}
               </Typography>
             </ButtonBase>
           )

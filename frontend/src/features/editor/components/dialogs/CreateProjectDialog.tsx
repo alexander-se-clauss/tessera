@@ -1,6 +1,7 @@
 import { Button, TextField } from '@mui/material'
 import { useState } from 'react'
 import { useDialogAction } from '../../hooks/useDialogAction'
+import { useInitialFocus } from '../../hooks/useInitialFocus'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../dialogButtonStyles'
 
@@ -16,6 +17,7 @@ export function CreateProjectDialog({ open, isCreating, onClose, onCreate }: Cre
   const [description, setDescription] = useState('')
 
   const { error, run } = useDialogAction(open, 'Could not create the project.')
+  const firstField = useInitialFocus(open)
 
   const handleClose = () => {
     setName('')
@@ -35,7 +37,6 @@ export function CreateProjectDialog({ open, isCreating, onClose, onCreate }: Cre
       onClose={handleClose}
       title="Create project"
       maxWidth="sm"
-      actionsJustify="flex-end"
       actions={
         <>
           <Button onClick={handleClose} sx={dialogCancelButtonSx}>Cancel</Button>
@@ -50,7 +51,7 @@ export function CreateProjectDialog({ open, isCreating, onClose, onCreate }: Cre
         </>
       }
     >
-      <TextField autoFocus margin="dense" fullWidth label="Project name" value={name} onChange={(e) => setName(e.target.value)} />
+      <TextField inputRef={firstField} margin="dense" fullWidth label="Project name" value={name} onChange={(e) => setName(e.target.value)} />
       <TextField margin="dense" fullWidth label="Description" multiline minRows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
     </AppDialog>
   )

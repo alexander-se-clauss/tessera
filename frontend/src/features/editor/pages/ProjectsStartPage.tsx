@@ -19,6 +19,7 @@ import { editorTokens } from '../../../app/theme'
 import { useLogout } from '../../auth/hooks/useLogout'
 import { selectCurrentUser } from '../../auth/model/authSlice'
 import { EditorTopBar } from '../components/EditorTopBar'
+import { useInitialFocus } from '../hooks/useInitialFocus'
 import { useCreateProjectMutation, useListProjectsQuery } from '../api/editorApi'
 import { setActiveProjectId } from '../model/editorSlice'
 import { recordRecentProject, removeRecentProject, selectRecentProjects } from '../model/recentProjectsSlice'
@@ -35,6 +36,7 @@ export function ProjectsStartPage() {
   const { data: projects = [] } = projectQuery
   const [createProject, { isLoading: isCreatingProject }] = useCreateProjectMutation()
   const [createProjectDialogOpen, setCreateProjectDialogOpen] = useState(false)
+  const firstField = useInitialFocus(createProjectDialogOpen)
   const [loadProjectDialogOpen, setLoadProjectDialogOpen] = useState(false)
   const [newProjectName, setNewProjectName] = useState('')
   const [newProjectDescription, setNewProjectDescription] = useState('')
@@ -100,7 +102,7 @@ export function ProjectsStartPage() {
         <Box sx={{ width: '100%', maxWidth: 720, display: 'flex', flexDirection: 'column', gap: 3.5 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
             <Typography sx={{ fontSize: 32, fontWeight: 600, letterSpacing: '-0.03em', color: 'rgba(240,245,255,0.94)' }}>
-              {user ? `Welcome back, ${user.username}` : 'Projects'}
+              {user ? `Welcome, ${user.username}` : 'Projects'}
             </Typography>
             <Typography sx={{ fontSize: 14, color: 'rgba(220,230,245,0.52)' }}>
               Open an existing project or start a new one.
@@ -211,7 +213,6 @@ export function ProjectsStartPage() {
         onClose={() => setCreateProjectDialogOpen(false)}
         title="Create project"
         maxWidth="sm"
-        actionsJustify="flex-end"
         actions={
           <>
             <Button onClick={() => setCreateProjectDialogOpen(false)} sx={dialogCancelButtonSx}>Cancel</Button>
@@ -221,7 +222,7 @@ export function ProjectsStartPage() {
           </>
         }
       >
-        <TextField autoFocus margin="dense" fullWidth label="Project name" value={newProjectName} onChange={(event) => setNewProjectName(event.target.value)} />
+        <TextField inputRef={firstField} margin="dense" fullWidth label="Project name" value={newProjectName} onChange={(event) => setNewProjectName(event.target.value)} />
         <TextField margin="dense" fullWidth label="Description" multiline minRows={3} value={newProjectDescription} onChange={(event) => setNewProjectDescription(event.target.value)} />
       </AppDialog>
 
@@ -230,7 +231,6 @@ export function ProjectsStartPage() {
         onClose={() => setLoadProjectDialogOpen(false)}
         title="Open project"
         maxWidth="sm"
-        actionsJustify="flex-end"
         actions={<Button onClick={() => setLoadProjectDialogOpen(false)} sx={dialogCancelButtonSx}>Close</Button>}
         contentSx={{ overflowY: 'auto' }}
       >

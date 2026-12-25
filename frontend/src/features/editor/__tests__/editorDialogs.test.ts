@@ -51,6 +51,37 @@ describe('menu entries', () => {
   })
 })
 
+describe('small dialogs', () => {
+  it.each([
+    ['Project', 'New Project…', 'Project name'],
+    ['Maps', 'New Map…', 'Map name'],
+    ['Assets', 'New Tileset…', 'Name'],
+  ])('%s > %s starts with the focus in "%s"', async (menu, entry, field) => {
+    const { editor } = await renderEditor({ strict: true })
+    for (let round = 0; round < 2; round += 1) {
+      await editor.openMenu(menu, entry)
+      await editor.wait(TRANSITION)
+      expect((document.activeElement as HTMLInputElement).labels?.[0]?.textContent).toBe(field)
+      await editor.clickButton('Cancel')
+      await editor.wait(TRANSITION)
+    }
+  })
+
+  it.each([
+    ['Project', 'New Project…', ['Cancel', 'Create']],
+    ['Maps', 'New Map…', ['Cancel', 'Create']],
+    ['Maps', 'Delete Map', ['Cancel', 'Delete map']],
+    ['Assets', 'New Tileset…', ['Cancel', 'Create']],
+  ])('%s > %s has all buttons at the right end', async (menu, entry, buttons) => {
+    const { editor } = await renderEditor()
+    await editor.openMenu(menu, entry)
+    await editor.wait(TRANSITION)
+    const actions = document.querySelector('.MuiDialogActions-root')!
+    expect([...actions.children].map((button) => button.textContent)).toEqual(buttons)
+    expect(getComputedStyle(actions).justifyContent).toBe('flex-end')
+  })
+})
+
 describe('closing a dialog resets it', () => {
   it.each([
     ['Project', 'New Project…', 'Project name', ''],

@@ -27,6 +27,7 @@ export function MapPropertiesDialog({ open, error, map, onClose, onSave, onDelet
       error={error}
       title="Map Properties"
       maxWidth="xs"
+      actionsJustify="space-between"
       actions={
         <>
           <Button color="error" onClick={() => void onDelete()} disabled={!map} sx={{ height: 34, borderRadius: '5px' }}>Delete</Button>
