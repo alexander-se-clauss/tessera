@@ -38,6 +38,7 @@ export function AppDialog({
   height,
   children,
 }: AppDialogProps) {
+  const isSmall = maxWidth === 'xs' || maxWidth === 'sm'
   return (
     <Dialog
       open={open}
@@ -56,7 +57,7 @@ export function AppDialog({
         },
       }}
     >
-      <DialogTitle>
+      <DialogTitle sx={isSmall ? { fontSize: 20 } : undefined}>
         {title}
         {titleAdornment}
         <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center' }}>
@@ -78,7 +79,7 @@ export function AppDialog({
         </Box>
       ) : null}
 
-      <DialogContent sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', pt: '20px !important', ...contentSx }}>
+      <DialogContent sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', pt: '8px !important', ...contentSx }}>
         {children}
       </DialogContent>
 

@@ -100,11 +100,11 @@ export function pixelModeButtonSx(active: boolean) {
     height: 32,
     borderRadius: '4px',
     color: active ? '#d8ecff' : '#8b949e',
-    background: active ? 'rgba(77,156,255,0.16)' : 'transparent',
-    border: active ? '1px solid rgba(77,156,255,0.45)' : '1px solid rgba(255,255,255,0.07)',
+    background: active ? 'rgba(93,158,255,0.16)' : 'transparent',
+    border: active ? '1px solid rgba(93,158,255,0.45)' : '1px solid rgba(255,255,255,0.07)',
     '&:hover': {
-      background: active ? 'rgba(77,156,255,0.22)' : 'rgba(255,255,255,0.04)',
-      borderColor: active ? 'rgba(77,156,255,0.55)' : 'rgba(255,255,255,0.1)',
+      background: active ? 'rgba(93,158,255,0.22)' : 'rgba(255,255,255,0.04)',
+      borderColor: active ? 'rgba(93,158,255,0.55)' : 'rgba(255,255,255,0.1)',
     },
   } as const
 }
