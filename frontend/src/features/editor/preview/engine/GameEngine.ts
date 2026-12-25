@@ -1,6 +1,9 @@
 import type { GameMap, ItemRequirement, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
 import { currentStateDef } from '../../model/objectSolidity'
+import { heldArtProblem } from '../../model/actionDrawing'
+import { type ActionActor, resolveItemAction } from '../../model/itemActions'
 import type { SpriteDefinition } from '../../model/sprite'
+import { ActionRunner } from './ActionRunner'
 import { AnimatedTileTracker } from './AnimatedTileTracker'
 import { PreviewMapLoader } from './PreviewMapLoader'
 import { planBlockSlide } from './blockSlide'
@@ -10,7 +13,7 @@ import { CollisionMap } from './CollisionMap'
 import type { SlotIndex } from './controls'
 import { DialogueBox } from './DialogueBox'
 import { directionDelta } from './directionDelta'
-import { applyLoadout, slotAction, type SlotAction } from './equipmentSlots'
+import { applyLoadout, slotAction } from './equipmentSlots'
 import { hazardAt, hazardDamage, hurtPlayer } from './hazards'
 import { HudRenderer } from './HudRenderer'
 import { InputHandler } from './InputHandler'
@@ -98,8 +101,9 @@ export class GameEngine {
   private readonly triggers: ObjectTriggers
   /** Where the player came to the current map, in pixels. Used to respawn if the map has no spawn point. */
   private entrance: { x: number; y: number }
-  /** What the last press of a slot button resolved to. */
-  requestedAction: SlotAction | null = null
+  private readonly actions = new ActionRunner()
+  private readonly actor: ActionActor
+  private readonly heldImages: NonNullable<GameEngineAssets['heldImages']>
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -131,6 +135,13 @@ export class GameEngine {
     })
     this.spriteImage = spriteImage
 
+    this.heldImages = assets.heldImages ?? new Map()
+    this.actor = {
+      baseFrame: { width: sprite.baseFrameWidth, height: sprite.baseFrameHeight },
+      actions: sprite.actions,
+      bindings: playerConfig.loadout?.actionBindings ?? [],
+    }
+
     this.camera = new Camera(VIEWPORT_W, GAME_VIEWPORT_H)
     this.collision = new CollisionMap(this.map, this.tileHitboxes)
     this.objectCollision = this.buildObjectCollisionMap()
@@ -143,7 +154,7 @@ export class GameEngine {
     this.hudRenderer = new HudRenderer(this.ctx, this.playerState, inventoryScopeId(this.map))
     this.menuRenderer = new MenuRenderer(this.ctx, this.playerState, inventoryScopeId(this.map), this.itemMenu)
     this.dialogue = new DialogueBox(this.ctx)
-    this.player = new PlayerEntity(spawnPoint.x, spawnPoint.y, map.tileWidth, map.tileHeight, playerConfig, sprite)
+    this.player = new PlayerEntity(spawnPoint.x, spawnPoint.y, map.tileWidth, map.tileHeight, playerConfig, sprite, this.heldImages)
     this.entrance = { x: spawnPoint.x * map.tileWidth, y: spawnPoint.y * map.tileHeight }
   }
 
@@ -226,7 +237,9 @@ export class GameEngine {
       return
     }
 
-    if (!this.pendingTransition) {
+    if (this.actions.isRunning) {
+      this.updateAction(dt)
+    } else if (!this.pendingTransition) {
       const blockedBy: MapObject[] = []
       this.player.update(dt, this.input, this.collision, this.objectCollision, (object, direction) => {
         blockedBy.push(object)
@@ -240,8 +253,9 @@ export class GameEngine {
       this.checkTouchedObjects(blockedBy[0] ?? null)
       if (this.input.isActionJustPressed()) {
         this.handleInteraction()
+      } else if (slotPress !== null && !this.pendingTransition && !this.activeTransition && !this.activeSlide) {
+        this.useSlot(slotPress)
       }
-      if (slotPress !== null) this.useSlot(slotPress)
       this.checkHazardContact()
     } else {
       this.player.updateAnimation(dt, true)
@@ -258,7 +272,32 @@ export class GameEngine {
 
   /** Both buttons go through here. The slot is read again for every press. */
   private useSlot(slot: SlotIndex): void {
-    this.requestedAction = slotAction(this.playerState.inventory, this.equipment, slot)
+    const used = slotAction(this.playerState.inventory, this.equipment, slot)
+    if (!used) return
+    const resolved = resolveItemAction(used.actionSet, this.actor, this.player.direction)
+    if (!resolved.ok) return
+    // Without its art, the action would have an effect that nobody can see.
+    const images = { sprite: this.spriteImage, held: this.heldImages }
+    if (resolved.action.steps.some(({ held }) => held && heldArtProblem(held, images, this.actor.baseFrame))) return
+    this.actions.start(used.item.id, resolved.action)
+    this.player.actionStep = this.actions.step
+  }
+
+  /** The player stays in place and keeps the direction until the last step is over. The world goes on. */
+  private updateAction(dt: number): void {
+    // Not later, when the player can use it again.
+    this.input.discardPressed()
+    this.player.hold(dt)
+    this.actions.update(dt)
+    this.player.actionStep = this.actions.step
+    this.checkCollectibleContact()
+    this.checkTouchedObjects(null)
+    this.checkHazardContact()
+  }
+
+  private cancelAction(): void {
+    this.actions.cancel()
+    this.player.actionStep = null
   }
 
   private updateCamera(): void {
@@ -578,6 +617,7 @@ export class GameEngine {
   }
 
   private handleGameOver(): void {
+    this.cancelAction()
     this.playerState.heal(this.playerState.health.maxHalfHearts)
     this.player.invincibleTimer = 0
     this.resetObjects(this.mapLoader.loadedMaps(), 'on_respawn')
@@ -637,6 +677,7 @@ export class GameEngine {
       this.pendingTransition = false
       return
     }
+    this.cancelAction()
     this.activeTransition = startTransition({ direction, fromMap: this.map, toMap: neighborMap, entry, player: this.player, camera: this.camera })
   }
 

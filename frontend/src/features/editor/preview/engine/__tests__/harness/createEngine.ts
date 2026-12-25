@@ -1,10 +1,11 @@
 import { onTestFinished, vi } from 'vitest'
 import { makeMap } from '../../../../__tests__/harness/fixtures'
 import type { Equipment } from '../../../../model/equipment'
+import type { SpriteAction } from '../../../../model/spriteActions'
 import type { GameMap, MapEvent, ObjectStateTransition, ObjectType, PlayerConfig, Tileset, TransitionRule } from '../../../../model/types'
 import type { SpriteDefinition } from '../../../../sprites/types/sprite'
 import { GameEngine } from '../../GameEngine'
-import type { GameEngineApi, TileHitboxMap, TileImageMap } from '../../types'
+import type { GameEngineApi, GameEngineAssets, TileHitboxMap, TileImageMap } from '../../types'
 
 export const TILE = 16
 
@@ -26,6 +27,9 @@ type EngineOptions = {
   frame?: { width: number; height: number }
   api?: Partial<GameEngineApi>
   equipment?: Equipment
+  /** Animations of the player sprite. */
+  actions?: SpriteAction[]
+  heldImages?: GameEngineAssets['heldImages']
 }
 
 /** A map of the group 1 at the given grid position. */
@@ -36,7 +40,7 @@ export function groupMap(id: number, gridCol: number, gridRow: number, overrides
 /** An engine that is not started: `advance` and `render` replace the animation frames. */
 export function createEngine({
   map = makeMap(1, 'Test'), maps = [], events = [], objectTypes = [], tilesets = [], images = {}, hitboxes = new Map(),
-  spawn = { x: 0, y: 0 }, player = {}, frame = { width: TILE, height: TILE }, api = {}, equipment,
+  spawn = { x: 0, y: 0 }, player = {}, frame = { width: TILE, height: TILE }, api = {}, equipment, actions = [], heldImages,
 }: EngineOptions = {}) {
   const drawnOn = recordDrawing()
   const request = vi.fn(async (url: string, init?: RequestInit) => {
@@ -48,7 +52,7 @@ export function createEngine({
   const image = (name: string): NamedImage => ({ name, width: TILE, height: TILE })
   const tileImages = new Map(Object.entries(images).map(([key, name]) => [key, image(name)])) as unknown as TileImageMap
   const sprite: SpriteDefinition = {
-    id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], actions: [], baseFrameWidth: frame.width, baseFrameHeight: frame.height,
+    id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], actions, baseFrameWidth: frame.width, baseFrameHeight: frame.height,
     columns: 1, rows: 1, createdAt: '', updatedAt: '',
     states: [{ id: 'idle', name: 'idle', tag: 'idle', frames: [{ row: 0, col: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 100 }] }],
   }
@@ -56,7 +60,7 @@ export function createEngine({
   canvas.width = 160
   canvas.height = 144
   const engine = new GameEngine(
-    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, equipment }, { authToken: 'token', ...api },
+    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, equipment, heldImages }, { authToken: 'token', ...api },
     sprite, image('player') as unknown as HTMLCanvasElement, spawn,
     { spriteId: 1, moveSpeed: 4, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE }, ...player },
   )
@@ -129,6 +133,7 @@ function recordDrawing() {
       save: () => { saved.push(offset) },
       restore: () => { offset = saved.pop() ?? offset },
       translate: (x: number, y: number) => { offset = { x: offset.x + x, y: offset.y + y } },
+      scale: () => {},
       clearRect: () => { items.length = 0 },
       fillRect: (_x: number, _y: number, width: number, height: number) => {
         if (width === this.width && height === this.height && !context.fillStyle.startsWith('rgba')) items.length = 0

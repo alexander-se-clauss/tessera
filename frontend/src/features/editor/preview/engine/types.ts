@@ -1,3 +1,4 @@
+import type { ActorImages } from '../../model/actionDrawing'
 import type { Equipment } from '../../model/equipment'
 import type { GameMap, GroupNeighbors, ObjectType, TileHitbox, Tileset } from '../../model/types'
 
@@ -42,6 +43,8 @@ export type GameEngineAssets = {
   /** The items and action sets of the project. */
   equipment?: Pick<Equipment, 'items' | 'actionSets'>
   itemIcons?: ItemIcons
+  /** Images of other sprites that held art is cut from, by sprite ID. */
+  heldImages?: ActorImages['held']
 }
 
 export type GameEngineApi = {
