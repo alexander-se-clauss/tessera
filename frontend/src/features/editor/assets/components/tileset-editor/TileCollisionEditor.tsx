@@ -71,14 +71,14 @@ export function TileCollisionEditor({
   useEffect(() => () => cancelPick(), [visibleTab])
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, width: '100%', minWidth: 0, overflowX: 'hidden' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, width: '100%', minWidth: 0, overflowX: 'clip' }}>
       <Typography sx={{ fontSize: 11, fontWeight: 650, color: 'rgba(220,230,245,0.42)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
         Tile properties
       </Typography>
       {!selectedTile || !activeGroup || selectedTileId == null ? (
         <EmptySurface message="Select a tile in the layout preview to edit its properties." />
       ) : (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, width: '100%', minWidth: 0, overflowX: 'hidden' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, width: '100%', minWidth: 0, overflowX: 'clip' }}>
           <Tabs
             value={visibleTab}
             onChange={(_, value) => setActiveEditorTab(value as TileTab)}

@@ -65,7 +65,7 @@ export function PixelEditorCanvas({
   }
 
   return (
-    <Box sx={{ width: '100%', minWidth: 0, overflowX: 'hidden', border: '1px solid rgba(255,255,255,0.08)', p: 1.25, boxSizing: 'border-box', display: 'grid', placeItems: 'center', ...previewPatternSx }}>
+    <Box sx={{ width: '100%', minWidth: 0, flexShrink: 0, border: '1px solid rgba(255,255,255,0.08)', p: 1.25, boxSizing: 'border-box', display: 'grid', placeItems: 'center', ...previewPatternSx }}>
       <Box sx={{ position: 'relative', width: '100%', maxWidth: TILE_PREVIEW_EDITOR_SIZE, minWidth: 0, aspectRatio: `${tileWidth} / ${tileHeight}`, overflow: 'hidden' }}>
         <Box component="canvas" ref={canvasRef} width={tileWidth} height={tileHeight} sx={{ width: '100%', height: '100%', display: 'block', imageRendering: 'pixelated' }} />
         <Box sx={{ position: 'absolute', inset: 0, display: 'grid', gridTemplateColumns: `repeat(${tileWidth}, 1fr)`, gridTemplateRows: `repeat(${tileHeight}, 1fr)` }}>
