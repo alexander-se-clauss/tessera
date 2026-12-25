@@ -24,6 +24,11 @@ type UsePreviewLauncherParams = {
   onTilesetMissing: () => void
 }
 
+/** Any dialog, also one that does not belong to `useEditorDialogs`, such as the ones of the group editor. */
+function isDialogOpen(): boolean {
+  return document.querySelector('[role="dialog"]') !== null
+}
+
 /** Starts, pauses and stops the preview, also with F10. Opens the map with the entry point first if needed. */
 export function usePreviewLauncher({
   mapListState,
@@ -126,6 +131,8 @@ export function usePreviewLauncher({
     const handleShortcut = (event: KeyboardEvent) => {
       if (event.key !== 'F10') return
       event.preventDefault()
+      // The running preview covers all dialogs, for example one about a map conflict, so it can still be paused.
+      if (!running && isDialogOpen()) return
       playPause()
     }
     window.addEventListener('keydown', handleShortcut)

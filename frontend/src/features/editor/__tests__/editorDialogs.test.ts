@@ -244,20 +244,6 @@ describe('creating and loading', () => {
 })
 
 describe('two open dialogs', () => {
-  it('keeps the dialog below when F10 asks for the player configuration', async () => {
-    const { editor } = await renderEditor({ data: (data) => { data.projects[0].playerConfig = null } })
-    await editor.openMenu('Maps', 'Map Properties…')
-    await editor.typeInto('Map name', 'Harbor')
-    await editor.pressKey('F10')
-    await editor.wait(TRANSITION)
-    expect(openDialogs(editor)).toEqual(['Map Properties', 'Configure Player'])
-
-    await editor.clickButton('Cancel')
-    await editor.wait(TRANSITION)
-    expect(openDialogs(editor)).toEqual(['Map Properties'])
-    expect(editor.fieldValue('Map name')).toBe('Harbor')
-  })
-
   it('closes both when a map is deleted from its properties', async () => {
     const { editor } = await renderEditor()
     await editor.openMenu('Maps', 'Map Properties…')
