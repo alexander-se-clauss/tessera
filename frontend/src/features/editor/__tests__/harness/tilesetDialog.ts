@@ -66,6 +66,45 @@ export async function reopen({ dialog }: { dialog: TilesetDialogDriver }, tilese
   await dialog.openImport(tileset)
 }
 
+export const UNKNOWN_SOURCE = 'The position cannot be changed, because the source image is not known.'
+
+type OpenTileOptions = {
+  group?: 'Ground' | 'Walls' | 'Objects'
+  tab?: 'Pixels' | 'Collision' | 'Animation' | 'States'
+  /** Settings of the tiles in "Ground", by tile ID. */
+  settings?: Record<string, unknown>
+  /** Settings of the tile in "Objects". */
+  states?: Record<string, unknown>
+  /** Leaves out the slot of the second tile. */
+  sparse?: boolean
+  objectsWidth?: number
+  /** Shows the source image "tiles.png". Tests that do not click it are faster without. */
+  hasImage?: boolean
+}
+
+/** Opens "Outdoor" with the first tile of a group selected. */
+export async function openTile({ group = 'Ground', tab = 'Pixels', settings = {}, states = {}, sparse = false, objectsWidth = 1, hasImage = true }: OpenTileOptions = {}) {
+  const app = await setupTilesets({
+    outdoor: sparse ? { tileMap: { '0,0': {}, '2,0': {}, '3,0': {} } } : undefined,
+    outdoorGroups: [
+      makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '1,0'], { tileOverrides: settings }),
+      makeTileGroup('walls', 'Walls', 'wall', 1, 1, ['2,0']),
+      makeTileGroup('objects', 'Objects', 'object', objectsWidth, 1, ['3,0'], { tileOverrides: { 4: states } }),
+    ],
+  })
+  await app.dialog.openImport('Outdoor')
+  if (hasImage) await app.dialog.chooseFile(makePng('tiles.png'))
+  if (group !== 'Ground') await app.dialog.selectGroup(group)
+  await app.dialog.selectTile([0, 0])
+  if (tab !== 'Pixels') await app.dialog.openTab(tab)
+  app.api.calls.length = 0
+  return app
+}
+
+type TileUploadSource = { imageId: number; x: number; y: number }
+/** The request that replaces the pixels of a tile. */
+export type TileUpload = { sourceImage?: string; tile: { source?: TileUploadSource; frames: Array<{ source?: TileUploadSource }> | null } & Record<string, unknown> }
+
 type SavedGroup = Required<Pick<TileGroup, 'id' | 'name' | 'type' | 'solid' | 'tiles'>> & {
   tileRefs: TileRef[]
   metadata: Record<string, unknown> & { tileOverrides?: Record<string, Record<string, unknown>> }
