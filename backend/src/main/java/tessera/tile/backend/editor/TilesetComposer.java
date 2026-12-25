@@ -79,7 +79,7 @@ final class TilesetComposer {
             tileMap.remove(key(col, row));
         }
         next = growFor(next, slots);
-        // An imported image can have more columns than the sheet, but loses them when it grows.
+        // An imported image can have more columns than the sheet.
         requireInside(col < next.image().getWidth() / next.tileWidth());
         drawFrames(next, slots, frames, source, region, animated, "restitch/");
         return next;
@@ -169,10 +169,12 @@ final class TilesetComposer {
                 sheet.image(), new LinkedHashMap<>(sheet.tileMap()), sheet.width(), sheet.tileWidth(), sheet.tileHeight());
     }
 
+    /** Makes room for the slots. The image never gets narrower, because an imported one can be wider than the sheet. */
     private static ComposedSheet growFor(ComposedSheet sheet, List<int[]> slots) {
         int height = slots.stream().mapToInt(slot -> slot[1] + 1).max().orElseThrow() * sheet.tileHeight();
         if (height <= sheet.height()) return sheet;
-        BufferedImage grown = new BufferedImage(sheet.width(), height, BufferedImage.TYPE_INT_ARGB);
+        int width = Math.max(sheet.width(), sheet.image().getWidth());
+        BufferedImage grown = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = grown.createGraphics();
         graphics.drawImage(sheet.image(), 0, 0, null);
         graphics.dispose();
