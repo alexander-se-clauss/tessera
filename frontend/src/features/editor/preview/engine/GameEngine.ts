@@ -474,6 +474,7 @@ export class GameEngine {
       triggers: this.triggers,
       useItem: (requirement, amount) => this.useItem(requirement, amount),
       collect: (object) => this.collectObject(object),
+      loot: (object) => this.lootObject(object),
       onObjectsChanged: () => this.rebuildObjectCollisionMap(),
       send: (triggerId) => this.fireTrigger(triggerId),
     })
@@ -491,6 +492,15 @@ export class GameEngine {
     this.mapLoader.markCollected(this.map.id, target.id)
     this.map.objects = (this.map.objects ?? []).filter((object) => object.id !== target.id)
     this.rebuildObjectCollisionMap()
+    this.fireTrigger(reward.triggerId)
+  }
+
+  /** The object stays on the map, but has no loot any more. */
+  private lootObject(target: MapObject): void {
+    const reward = collectReward(target, this.playerState, inventoryScopeId(this.map))
+    if (!reward) return
+
+    target.properties = { ...target.properties, interaction: null }
     this.fireTrigger(reward.triggerId)
   }
 
