@@ -43,7 +43,7 @@ export function FramePicker({
 }: FramePickerProps) {
   const pickColor = useColorPicker(imageUrl, blockedColors, onAddBlockedColor)
   const activeState = states.find((state) => state.id === activeStateId) ?? null
-  const [showGrid, setShowGrid] = useState(true)
+  const [isSnapping, setIsSnapping] = useState(true)
   const {
     viewportRef: sheetContainerRef,
     zoom,
@@ -72,6 +72,7 @@ export function FramePicker({
 
   const { start, move, end, dragRect } = useFrameSelection({
     mode: selectionMode,
+    isSnapping,
     baseFrameWidth,
     baseFrameHeight,
     imageWidth: imageNaturalWidth,
@@ -148,7 +149,7 @@ export function FramePicker({
     >
       <FramePickerToolbar
         selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode}
-        showGrid={showGrid} onToggleGrid={() => setShowGrid(value => !value)}
+        isSnapping={isSnapping} onChangeSnapping={setIsSnapping}
         zoom={zoom} updateZoom={updateZoom} fitToView={fitToView}
       />
 
@@ -158,7 +159,7 @@ export function FramePicker({
         onMouseDown={handleMouseDown}
         onContextMenu={(event) => event.preventDefault()}
       >
-        {showGrid && (
+        {isSnapping && (
           <FrameGrid baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
             zoom={zoom} panX={panX} panY={panY} />
         )}

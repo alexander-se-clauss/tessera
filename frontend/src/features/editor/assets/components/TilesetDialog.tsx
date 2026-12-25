@@ -11,6 +11,7 @@ import { EmptySurface } from './tileset-editor/EmptySurface'
 import { GroupForm } from './tileset-editor/GroupForm'
 import { GroupList } from './tileset-editor/GroupList'
 import { LayoutPanel } from './tileset-editor/LayoutPanel'
+import { PickerHint } from './tileset-editor/PickerHint'
 import { SourceImageList } from './tileset-editor/SourceImageList'
 import { SourceRegionPanel } from './tileset-editor/SourceRegionPanel'
 import { TileInspector } from './tileset-editor/TileInspector'
@@ -170,15 +171,18 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
       onClose={onClose}
       title={title}
       titleAdornment={
-        <TilesetHeader
-          tileset={tileset}
-          tilesets={tilesets}
-          details={details}
-          onSelectTileset={(id) => {
-            isTilesetChosen.current = true
-            selectTileset(tilesets.find((candidate) => candidate.id === id) ?? null)
-          }}
-        />
+        <>
+          <TilesetHeader
+            tileset={tileset}
+            tilesets={tilesets}
+            details={details}
+            onSelectTileset={(id) => {
+              isTilesetChosen.current = true
+              selectTileset(tilesets.find((candidate) => candidate.id === id) ?? null)
+            }}
+          />
+          <PickerHint kind={picker.kind} hasSourceImage={isSourceOpen && source.image !== null} onCancel={picker.finish} />
+        </>
       }
       error={saveError ?? error}
       errorAction={saveError && <Button color="inherit" size="small" onClick={retry}>Try again</Button>}
@@ -224,7 +228,6 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
                 isSnapping={isSnapping}
                 onChangeSnapping={setIsSnapping}
                 picking={picker.kind}
-                onCancelPicking={picker.finish}
                 onToggleSourceRegion={toggleRegions}
                 onPickRegion={pickRegion}
                 onAddSelected={addSelectedRegions}
@@ -251,7 +254,6 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
                 picker={picker}
                 tilesets={tilesets}
                 addedTileIds={addedTileIds}
-                hasCancelButton={!isSourceOpen || !source.image}
                 isSourceOpen={isSourceOpen}
                 onOpenSource={openSource}
               />

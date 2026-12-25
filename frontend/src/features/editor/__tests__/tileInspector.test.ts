@@ -383,10 +383,10 @@ describe('animation', () => {
   it('adds a region of the image as a frame and uploads all frames', async () => {
     const { api, changes, dialog, savedSettings } = await openTile({ tab: 'Animation' })
     await dialog.click('Add frame')
-    expect(dialog.hasText('Click the image to add a frame to the selected tile.')).toBe(true)
+    expect(dialog.hasText('Click the image or a tile of any group to add it as a frame.')).toBe(true)
     await dialog.clickSource([32, 16])
 
-    expect(dialog.hasText('Click the image to add a frame to the selected tile.')).toBe(false)
+    expect(dialog.hasText('Click the image or a tile of any group to add it as a frame.')).toBe(false)
     expect(dialog.frames()).toEqual(['0,0', 'tiles.png@32,16'])
     expect(savedSettings('ground', 1)).toEqual({
       animationFrames: [{ tileId: 1, tileIndex: 0, x: 0, y: 0 }, { tileId: 5, tileIndex: 4, x: 0, y: 0 }],
@@ -792,6 +792,17 @@ describe('picking a frame or a state sprite', () => {
       await app.toggle()
       expect(app.dialog.selectedGroup()).toBe('Objects')
       expect(app.dialog.selectedTab()).toBe(kind === 'frame' ? 'Animation' : 'States')
+      await expectNormalClick(app)
+    })
+
+    it('explains the next click in the header, so that nothing moves in the panels', async () => {
+      const app = await startPicker(kind)
+      const status = document.querySelector('[role="dialog"] .MuiDialogTitle-root [role="status"]')!
+      const purpose = kind === 'frame' ? 'to add it as a frame.' : 'to use it for the state.'
+      expect(status.textContent).toBe(`Click the image or a tile of any group ${purpose}${HINT}`)
+      await app.dialog.click(HINT)
+      expect(status.isConnected).toBe(true)
+      expect(status.textContent).toBe('')
       await expectNormalClick(app)
     })
 

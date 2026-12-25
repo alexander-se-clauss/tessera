@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { AppDialog } from '../../components/AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
 import { useDialogAction } from '../../hooks/useDialogAction'
+import { useInitialFocus } from '../../hooks/useInitialFocus'
 
 type TilesetType = 'background' | 'object'
 
@@ -16,6 +17,7 @@ type CreateTilesetDialogProps = {
 
 export function CreateTilesetDialog({ open, initialType, onClose, onCreate }: CreateTilesetDialogProps) {
   const { error, run } = useDialogAction(open, 'Could not create the tileset.')
+  const firstField = useInitialFocus(open)
   const [name, setName] = useState('')
   const [type, setType] = useState<TilesetType>('background')
   useEffect(() => {
@@ -62,7 +64,7 @@ export function CreateTilesetDialog({ open, initialType, onClose, onCreate }: Cr
       }
     >
       <Box sx={{ display: 'grid', gap: 2 }}>
-        <TextField autoFocus label="Name" value={name} onChange={(event) => setName(event.target.value)} />
+        <TextField inputRef={firstField} label="Name" value={name} onChange={(event) => setName(event.target.value)} />
         <TextField select label="Type" value={type} onChange={(event) => setType(event.target.value as TilesetType)}>
           <MenuItem value="background">Background</MenuItem>
           <MenuItem value="object">Object</MenuItem>

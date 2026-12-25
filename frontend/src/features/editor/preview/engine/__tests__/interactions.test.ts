@@ -30,6 +30,7 @@ function run({ objects = [], events = [], transition = 'none', hasItem = true }:
     loot: ({ id }) => { log.push(`loot ${id}`) },
     onObjectsChanged: () => { log.push(`changed ${objects.map(({ properties }) => properties.currentState)}`) },
     send: (triggerId) => { log.push(`send ${triggerId}`) },
+    say: (text) => { log.push(`say ${text}`) },
   })
   return log
 }
@@ -46,6 +47,8 @@ it.each<[string, Parameters<typeof run>[0], string[]]>([
   ['a chest that opens', { objects: [sign('a', { interaction: { type: 'collect' }, ...sends })], transition: 'started' }, ['transition a', 'loot a', 'emitter a on_interact']],
   ['a chest that is already changing', { objects: [sign('a', { interaction: { type: 'collect' }, ...sends })], transition: 'running' }, ['transition a', 'emitter a on_interact']],
   ['a toggle', { objects: [sign('a', { interaction: { type: 'toggle_state', targetState: 'on', triggerId: 'go' } })] }, ['transition a', 'changed on', 'send go', 'emitter a on_interact']],
+  ['an object that talks', { objects: [sign('a', { interaction: { type: 'talk' }, dialogue: 'Hi', ...sends })] }, ['transition a', 'say Hi', 'emitter a on_interact']],
+  ['an object without a text', { objects: [sign('a', { interaction: { type: 'talk' }, dialogue: '' })] }, ['transition a', 'emitter a on_interact']],
   ['the topmost event', { events: [trigger('low'), trigger('high')] }, ['send high']],
   ['an event of another kind', { events: [{ interaction: { type: 'warp', triggerId: 'go' } }] }, []],
   ['an item event', { events: [{ interaction: { type: 'item', itemType: 'equipment', itemId: 'bow', consume: false, amount: 2 }, firesTriggerId: 'old' }] }, ['item 2 equipment bow false', 'send old']],

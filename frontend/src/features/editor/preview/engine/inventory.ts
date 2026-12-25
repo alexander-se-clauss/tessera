@@ -23,10 +23,14 @@ export function addInventoryItem(
     state.heal(normalizedAmount * 2)
   } else if (normalizedType === 'small_key') {
     for (let index = 0; index < normalizedAmount; index += 1) state.addSmallKey(scopeId)
-  } else if (normalizedType === 'boss_key') {
-    state.inventory.bossKeys[scopeId] = true
+  } else if (isGroupItem(normalizedType)) {
+    ownedInGroups(state, normalizedType)[scopeId] = true
   } else if (normalizedType === 'equipment') {
     state.inventory.equipment[0] = itemId || 'equipment'
+  } else if (normalizedType === 'custom') {
+    // The editor offers no amount for these items, so one pickup is one item.
+    const { customItems } = state.inventory
+    customItems.set(itemId || 'custom', (customItems.get(itemId || 'custom') ?? 0) + 1)
   }
 }
 
@@ -55,9 +59,10 @@ export function tryUseInventoryItem(
     return true
   }
 
-  if (normalizedType === 'boss_key') {
-    if (!state.inventory.bossKeys[scopeId]) return false
-    if (consume) state.inventory.bossKeys[scopeId] = false
+  if (isGroupItem(normalizedType)) {
+    const owned = ownedInGroups(state, normalizedType)
+    if (!owned[scopeId]) return false
+    if (consume) owned[scopeId] = false
     return true
   }
 
@@ -68,8 +73,28 @@ export function tryUseInventoryItem(
     return true
   }
 
+  if (normalizedType === 'custom') {
+    const { customItems } = state.inventory
+    const count = customItems.get(itemId || 'custom') ?? 0
+    if (count < 1) return false
+    if (consume) customItems.set(itemId || 'custom', count - 1)
+    return true
+  }
+
   // The inventory does not track this item, so the player cannot have it.
   return false
+}
+
+type GroupItem = 'boss_key' | 'map' | 'compass'
+
+/** Items that the player has once per map group. */
+function isGroupItem(itemType: string): itemType is GroupItem {
+  return itemType === 'boss_key' || itemType === 'map' || itemType === 'compass'
+}
+
+function ownedInGroups({ inventory }: PlayerState, item: GroupItem): Record<number, boolean> {
+  if (item === 'map') return inventory.dungeonMaps
+  return item === 'compass' ? inventory.compasses : inventory.bossKeys
 }
 
 function normalizeItemType(itemType: string | undefined | null): string {

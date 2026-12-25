@@ -85,6 +85,27 @@ class TilesetComposerTest {
                 new AddedTileResponse("t", 1, 1, List.of(slot(1, 1))));
     }
 
+    /** Like an image that was imported as a whole: five columns, but new tiles only use the first three. */
+    @Test
+    void growingKeepsTheColumnsOfAWiderImage() {
+        Map<String, Object> tileMap = Map.of("0,0", Map.of(), "1,0", Map.of(), "2,0", Map.of(), "4,0", Map.of());
+        var added = TilesetComposer.addTiles(new ComposedSheet(pixels(5, RED, RED, RED, GREEN, BLUE), tileMap, 3, 1, 1),
+                List.of(tile(1)), TilesetComposerTest::source);
+
+        assertThat(colors(added.sheet())).containsExactly(RED, RED, RED, GREEN, BLUE, GREEN, 0, 0, 0, 0);
+        assertThat(added.sheet().tileMap()).containsAllEntriesOf(tileMap).containsKey("0,1").hasSize(5);
+
+        var again = TilesetComposer.restitchTile(added.sheet(), 4, 2, tile(0), TilesetComposerTest::source);
+        assertThat(colors(again)).startsWith(RED, RED, RED, GREEN, BLUE, GREEN).endsWith(RED).hasSize(15);
+    }
+
+    @Test
+    void growingWidensANarrowImage() {
+        var narrow = new ComposedSheet(pixels(1, RED), Map.of("0,0", Map.of(), "1,0", Map.of(), "2,0", Map.of()), 3, 1, 1);
+        var added = TilesetComposer.addTiles(narrow, List.of(tile(1)), TilesetComposerTest::source);
+        assertThat(colors(added.sheet())).containsExactly(RED, 0, 0, GREEN, 0, 0);
+    }
+
     @Test
     void restitchingKeepsTheSlotOfTheTile() {
         var next = TilesetComposer.restitchTile(sheet(animationSlots("upload/a/1"), RED, 0, RED),

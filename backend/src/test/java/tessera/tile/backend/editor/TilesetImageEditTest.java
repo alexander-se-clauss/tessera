@@ -197,7 +197,7 @@ class TilesetImageEditTest {
         assertSize(sheet, 5, 2);
 
         service.addTiles(1L, "alex", png, java.util.Collections.nCopies(8, tile(0)));
-        assertPixels(sheet, "RRRRRRRR", "RRRRRRRR", "RRRRRRRR", "RRRRRRRR", "RRWWWWWW", "RR......");
+        assertPixels(sheet, "RRRRRRRRWW", "RRRRRRRRWW", "RRRRRRRRWW", "RRRRRRRRWW", "RRWWWWWWWW", "RR........");
         assertSize(sheet, 6, 3);
     }
 
@@ -332,13 +332,14 @@ class TilesetImageEditTest {
         assertThat(sheet.getTileMap()).containsOnlyKeys("3,511");
     }
 
-    /** Images that were imported as a whole can be wider than the sheet, which gets its own width when it grows. */
+    /** Images that were imported as a whole can be wider than the sheet, and keep their width when it grows. */
     @Test
     void restitchingReachesAllColumnsOfAWiderImage() throws IOException {
         var sheet = sheet(1, "{}", "WWWWWWWWWW", "WWWWWWWWWW");
         service.restitchTile(1L, 4, 0, "alex", png, tile(0));
         assertPixels(sheet, "WWWWWWWWRR", "WWWWWWWWRR");
-        assertThatIllegalArgumentException().isThrownBy(() -> service.restitchTile(1L, 4, 1, "alex", png, tile(0)));
+        service.restitchTile(1L, 4, 1, "alex", png, tile(0));
+        assertPixels(sheet, "WWWWWWWWRR", "WWWWWWWWRR", "........RR", "........RR");
         assertThatIllegalArgumentException().isThrownBy(() -> service.restitchTile(1L, 5, 0, "alex", png, tile(0)));
     }
 

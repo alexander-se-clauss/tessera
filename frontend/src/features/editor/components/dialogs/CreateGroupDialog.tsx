@@ -35,7 +35,6 @@ export function CreateGroupDialog({ open, isCreating, mapGroups, onClose, onCrea
       onClose={handleClose}
       title="Create map group"
       maxWidth="xs"
-      actionsJustify="flex-end"
       actions={
         <>
           <Button onClick={handleClose} sx={dialogCancelButtonSx}>Cancel</Button>

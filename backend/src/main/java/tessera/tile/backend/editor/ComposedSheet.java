@@ -6,7 +6,7 @@ import java.util.Map;
 /**
  * The image of a composed tileset and its tile map, which describes each used slot by its {@code "col,row"} key.
  *
- * @param width the width that a growing image gets. The stored image can have another one.
+ * @param width new tiles only use the columns within this width. An imported image can be wider.
  */
 record ComposedSheet(BufferedImage image, Map<String, Object> tileMap, int width, int tileWidth, int tileHeight) {
 

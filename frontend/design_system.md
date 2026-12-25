@@ -416,6 +416,13 @@ Never use:
 - hard active outlines
 - giant selected cards
 
+## Sidebar Tree
+
+- A group header has the name in `font-weight: 600` and, while inactive, `background: rgba(255,255,255,0.055)`.
+- Its children are normal sidebar rows, inset along a guide line (`1px solid rgba(255,255,255,0.09)`) that ends with the group.
+- `16px` between groups, `4px` between rows.
+- The header of rows without a group has no background, and these rows are not inset.
+
 ---
 
 # INSPECTOR RULES
@@ -627,6 +634,10 @@ box-shadow:
   0 30px 100px rgba(0,0,0,0.55),
   inset 0 1px 0 rgba(255,255,255,0.04);
 ```
+
+Buttons of small dialogs (`maxWidth` `xs` and `sm`):
+- All buttons are at the right end. The main action is the last one, with "Cancel" directly before it.
+- Only an additional action, such as "Delete" in the map properties, is at the left end.
 
 Never:
 - strong header/footer separators

@@ -323,15 +323,16 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 
 `update` handles the first matching case:
 
-1. **Screen transition active:** advance it.
-2. **Menu open:** nothing moves. Only a player who has not walked yet is animated.
-3. **Pushed block sliding:** advance the slide.
-4. **Neighboring map loading:** only animate the player.
-5. **Otherwise:** move the player, then check map borders, collectibles, touched objects, the action key and hazards.
+1. **Dialogue open:** `K` shows the next page or closes it. Everything else stands still.
+2. **Screen transition active:** advance it.
+3. **Menu open:** nothing moves. Only a player who has not walked yet is animated.
+4. **Pushed block sliding:** advance the slide.
+5. **Neighboring map loading:** only animate the player.
+6. **Otherwise:** move the player, then check map borders, collectibles, touched objects, the action key and hazards.
 
-`render` draws the background, objects, player and foreground, followed by the menu, the HUD and the pause overlay. During a screen transition, it draws both maps in the same way. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers.
+`render` draws the background, objects, player and foreground, followed by the menu, the dialogue, the HUD and the pause overlay. During a screen transition, it draws both maps in the same way. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers.
 
-Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `Escape` to close. `F10` starts and pauses the preview (`usePreviewLauncher`). If something is missing before it can start, `usePreviewLauncher` also decides the message, which is the same for Play and `F10`. Without a player or its sprite, Play opens the player dialog. If the project has no sprite, that dialog leads to the sprite import and selects the new sprite. The preview then starts after saving (`startsPreview` of the dialog `playerConfig`).
+Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `Escape` to close. `F10` starts and pauses the preview (`usePreviewLauncher`). While a dialog is open, it does not start. If something is missing before it can start, `usePreviewLauncher` also decides the message, which is the same for Play and `F10`. Without a player or its sprite, Play opens the player dialog. If the project has no sprite, that dialog leads to the sprite import and selects the new sprite. The preview then starts after saving (`startsPreview` of the dialog `playerConfig`).
 
 ### Classes
 
@@ -344,7 +345,7 @@ Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `E
 | `touchContacts` | Which objects the player touches, and which of these contacts are new |
 | `mapObjects` | Type, presence and cells of placed objects, shared by the rules |
 | `PlayerEntity` | Position, movement, collision with the map, sprite animation. The idle animation plays only until the first movement. After that, a standing player keeps the last frame |
-| `PlayerState` | Health and inventory |
+| `PlayerState` | Health and inventory. Keys, dungeon maps and compasses belong to a map group, equipment and custom items to the player. Custom items are told apart by their ID |
 | `InputHandler` | Keyboard state |
 | `PreviewMapLoader` | Loads neighboring maps and caches them. Closing the preview cancels its requests |
 | `Camera` | Follows the player within the map borders |
@@ -353,6 +354,7 @@ Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `E
 | `planBlockSlide` | Decides where a pushed block slides to and how long it takes |
 | `TileRenderer`, `AnimatedTileTracker` | Draw tile layers and select animation frames |
 | `HudRenderer`, `MenuRenderer` | HUD and pause menu |
+| `DialogueBox` | Text of an object with "Talk": breaks it into lines and pages and draws them |
 | `mapCrossing` | When the player leaves the map, and where and whether the next map can be entered |
 | `screenTransition` | Start, progress, camera and player position of the slide between two maps |
 
@@ -364,7 +366,7 @@ The player respawns at the spawn point of the current map. Without one, it is th
 
 ### Solid tiles
 
-`editor:model/tileCollision.ts` holds the rules for the editor and the preview: the setting of the tile comes before the one of its group, then the default of the group. It has one rule for painted tiles and one for tiles that are placed as objects, which are also solid by default if they come from an object tileset. It is also the only place that reads a collision mask and turns it into a hitbox, also for the tileset dialog. The dialog saves 16 rows with 16 cells each. A flat list is still accepted. A saved hitbox comes before the mask.
+`editor:model/tileCollision.ts` holds the rules for the editor and the preview: the setting of the tile comes before the one of its group, then the default of the group. It has one rule for painted tiles and one for tiles that are placed as objects, which are also solid by default if they come from an object tileset. It is also the only place that reads a collision mask and turns it into a hitbox, also for the tileset dialog. The dialog saves 16 rows with 16 cells each. A flat list is still accepted. A saved hitbox comes before the mask. It is saved in pixels of the tile. Older hitboxes of the dialog are in cells of the mask; `savedHitbox` recognizes and converts them when it reads them, so saved data stays as it is.
 
 The Collision tab, the inspector and the preview use the same rules, also for unusual data:
 
@@ -379,7 +381,6 @@ An action can fire a trigger ID. Objects send theirs from the `emitter` when the
 
 - Event types: only the interactions `item` and `trigger` have an effect. For example, `warp` and `npc` events do nothing.
 - Movement patterns `patrol` and `bounce`, which are only shown if they were saved before
-- "Talk", which writes the text to the browser console
 
 ## Known gaps
 

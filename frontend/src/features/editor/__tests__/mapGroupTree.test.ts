@@ -82,12 +82,20 @@ describe('project tree', () => {
     const expectStyle = (name: string, parts: string[]) => { for (const part of parts) expect(styleOf(name)).toContain(part) }
     expectStyle('Village', active)
     expectStyle('Forest', inactive)
-    expectStyle('Overworld', inactive)
-    expectStyle('Ungrouped', inactive)
+    expectStyle('Overworld', ['background:rgba(255,255,255,0.055);'])
+    expectStyle('Ungrouped', ['background:transparent;'])
 
     await editor.clickTree('Overworld')
     expectStyle('Overworld', active)
     expectStyle('Village', inactive)
+  })
+
+  it('insets only the maps of a group along a line', async () => {
+    const { editor } = await renderEditor({ data: (data) => { data.maps[0].mapGroupId = OVERWORLD_ID } })
+    const lineOf = (name: string) => getComputedStyle(editor.treeRow(name).parentElement!).borderLeftWidth
+    expect([lineOf('Village'), lineOf('Overworld'), lineOf('Forest')]).toEqual(['1px', '', ''])
+    await editor.clickTree('Village')
+    expect(lineOf('Village')).toBe('1px')
   })
 })
 

@@ -299,7 +299,7 @@ describe('leaving a map', () => {
     await editor.click([2, 0])
     await editor.openMenu('Project', 'Close Project')
 
-    expect(editor.hasText('Welcome back, tester')).toBe(true)
+    expect(editor.hasText('Welcome, tester')).toBe(true)
     expect(api.saves(VILLAGE_ID)).toHaveLength(1)
     expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual([...VILLAGE_TILES, '2,0:10/1'])
 

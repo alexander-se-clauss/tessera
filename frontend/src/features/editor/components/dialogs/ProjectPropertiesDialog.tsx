@@ -40,6 +40,7 @@ export function ProjectPropertiesDialog({ open, error, activeProject, maps, onCl
       error={error}
       title="Project Properties"
       maxWidth="sm"
+      actionsJustify="space-between"
       actions={
         <>
           <Button color="error" onClick={() => void onSave(null)} disabled={!activeProject?.entryPoint} sx={{ height: 34, borderRadius: '5px' }}>Clear</Button>

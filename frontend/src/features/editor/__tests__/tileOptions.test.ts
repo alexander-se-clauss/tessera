@@ -97,6 +97,7 @@ describe.each<DialogName>(['Import tiles', 'Edit tileset'])('picking from the la
     await dialog.openTab('Animation')
     await dialog.click('Add frame')
     expect(dialog.hasText('Cancel (Esc)')).toBe(true)
+    expect(dialog.hasText(name === 'Import tiles' ? 'Click the image or a tile of any group to add it as a frame.' : 'Click a tile of any group to add it as a frame.')).toBe(true)
     await dialog.selectTile([1, 0])
     expect(dialog.hasText('Cancel (Esc)')).toBe(false)
     const [upload] = api.requests<Upload>(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/0/0`)

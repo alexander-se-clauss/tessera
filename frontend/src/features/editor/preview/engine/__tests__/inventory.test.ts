@@ -83,7 +83,36 @@ it('ignores unknown pickups', () => {
   expect(state).toEqual(new PlayerState())
 })
 
-it.each(['map', 'compass', 'custom', 'heart', 'mystery', ''])('rejects the requirement "%s", also after a pickup', (itemType) => {
+it.each(['map', 'compass'] as const)('tracks the item "%s" for each map group', (itemType) => {
+  const state = new PlayerState()
+  expect(tryUseInventoryItem(state, 7, itemType, 1, false)).toBe(false)
+  addInventoryItem(state, 7, itemType, 1)
+  addInventoryItem(state, 7, itemType, 1)
+  const other = itemType === 'map' ? 'compass' : 'map'
+  expect([tryUseInventoryItem(state, 8, itemType, 1, true), tryUseInventoryItem(state, 7, other, 1, true)]).toEqual([false, false])
+  expect(tryUseInventoryItem(state, 7, itemType, 1, false)).toBe(true)
+  expect(tryUseInventoryItem(state, 7, itemType, 1, true)).toBe(true)
+  expect(tryUseInventoryItem(state, 7, itemType, 1, false)).toBe(false)
+})
+
+it('tells custom items apart by their ID and uses up one at a time, in every map group', () => {
+  const { state, add, use } = inventory()
+  // The amount is a leftover of another item type in the editor.
+  add('custom', 5, 'gem')
+  add('custom', 1, 'gem')
+  add('custom', 1, 'constructor')
+  add('custom', 1)
+  expect(use('custom', 1, true, 'rope')).toBe(false)
+  expect(tryUseInventoryItem(state, 8, 'custom', 3, true, 'gem')).toBe(true)
+  expect(use('custom', 1, false, 'gem')).toBe(true)
+  expect(use('custom', 1, true, 'gem')).toBe(true)
+  expect(use('custom', 1, true, 'gem')).toBe(false)
+  expect(use('custom', 1, true)).toBe(true)
+  expect(use('custom', 1, true)).toBe(false)
+  expect(use('custom', 1, true, 'constructor')).toBe(true)
+})
+
+it.each(['heart', 'mystery', ''])('rejects the requirement "%s", also after a pickup', (itemType) => {
   const { add, use } = inventory()
   expect(use(itemType, 1, true)).toBe(false)
   add(itemType, 1)

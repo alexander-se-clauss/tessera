@@ -1,3 +1,4 @@
+import { regionsAt } from '../../assets/components/sourceRegionTiles'
 import type { SpriteFrame } from '../types/sprite'
 
 export type Point = { x: number; y: number }
@@ -16,6 +17,18 @@ export function clampSingleRect(point: Point, imageWidth: number, imageHeight: n
     w: Math.min(baseFrameWidth, imageWidth),
     h: Math.min(baseFrameHeight, imageHeight),
   }
+}
+
+/** The complete grid cell at the point, or null if the image is smaller than one frame. */
+export function gridCellRect(point: Point, imageWidth: number, imageHeight: number, baseFrameWidth: number, baseFrameHeight: number): FrameRect | null {
+  const [cell] = regionsAt(point, {
+    image: { width: imageWidth, height: imageHeight },
+    tile: { width: baseFrameWidth, height: baseFrameHeight },
+    columns: 1,
+    rows: 1,
+    isSnapping: true,
+  })
+  return cell ? { x: cell.sourceX, y: cell.sourceY, w: cell.width, h: cell.height } : null
 }
 
 export function makeDragRect(startPoint: Point, currentPoint: Point, imageWidth: number, imageHeight: number) {
