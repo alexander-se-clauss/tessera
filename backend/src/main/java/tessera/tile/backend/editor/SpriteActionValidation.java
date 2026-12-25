@@ -79,6 +79,8 @@ final class SpriteActionValidation {
         if (step == null) throw new IllegalArgumentException("Step is missing.");
         requireId(step.id(), "Step", stepIds);
         requireRange(step.duration(), 1, MAX_STEP_DURATION, "Step duration");
+        requireRange(step.bodyOffsetX(), -MAX_OFFSET, MAX_OFFSET, "Pose offsetX");
+        requireRange(step.bodyOffsetY(), -MAX_OFFSET, MAX_OFFSET, "Pose offsetY");
         Held held = step.held();
         if (held == null) return;
         if (held.frame() == null) throw new IllegalArgumentException("Held art needs a frame.");

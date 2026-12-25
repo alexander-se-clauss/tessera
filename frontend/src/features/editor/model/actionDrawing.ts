@@ -65,6 +65,6 @@ function heldImage({ spriteId }: { spriteId: number | null }, images: ActorImage
   return spriteId === null ? images.sprite : images.held.get(spriteId)
 }
 
-function imageSize(image: SpriteImage): Size {
+export function imageSize(image: SpriteImage): Size {
   return image instanceof HTMLImageElement ? { width: image.naturalWidth, height: image.naturalHeight } : { width: image.width, height: image.height }
 }

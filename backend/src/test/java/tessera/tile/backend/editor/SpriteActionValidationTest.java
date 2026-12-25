@@ -59,8 +59,8 @@ class SpriteActionValidationTest {
     }
 
     @Test
-    void acceptsFlippedFrames() {
-        String step = "{'id':'l','duration':80,'body':%s,'flipBody':true,'held':%s}".formatted(
+    void acceptsFlippedAndMovedFrames() {
+        String step = "{'id':'l','duration':80,'body':%s,'flipBody':true,'bodyOffsetX':-512,'bodyOffsetY':512,'held':%s}".formatted(
                 FRAME, held(7L, -5, "back").replace("'order'", "'flip':true,'order'"));
         assertThatCode(() -> validate(action("'left':{'steps':[" + step + "]}"))).doesNotThrowAnyException();
     }
@@ -86,6 +86,8 @@ class SpriteActionValidationTest {
         assertInvalidSteps(step("", "null"), "Step ID is required");
         assertInvalidSteps(step("a", "null").replace("80", "0"), "Step duration");
         assertInvalidSteps(step("a", held(null, 513, "back")), "Held art offsetX");
+        assertInvalidSteps(step("a", "null").replace("'body'", "'bodyOffsetX':-513,'body'"), "Pose offsetX");
+        assertInvalidSteps(step("a", "null").replace("'body'", "'bodyOffsetY':513,'body'"), "Pose offsetY");
         assertInvalidSteps(step("a", held(null, 0, "middle")), "in front or in the back");
         assertInvalidSteps(step("a", "{'offsetX':0,'offsetY':0,'order':'back'}"), "needs a frame");
         assertInvalidSteps("{'id':{}}", "Failed to deserialize");
