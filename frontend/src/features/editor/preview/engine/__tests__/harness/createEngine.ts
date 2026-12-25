@@ -131,7 +131,7 @@ function recordDrawing() {
       fillRect: (_x: number, _y: number, width: number, height: number) => {
         if (width === this.width && height === this.height && !context.fillStyle.startsWith('rgba')) items.length = 0
       },
-      strokeRect: () => {}, beginPath: () => {}, moveTo: () => {}, lineTo: () => {}, stroke: () => {}, fillText: () => {},
+      strokeRect: () => {}, rect: () => {}, clip: () => {}, beginPath: () => {}, moveTo: () => {}, lineTo: () => {}, stroke: () => {}, fillText: () => {},
       measureText: (text: string) => ({ width: text.length * 4 }),
       drawImage: (image: NamedImage, ...numbers: number[]) => {
         const [x, y] = numbers.slice(4)
