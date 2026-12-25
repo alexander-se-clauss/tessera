@@ -134,16 +134,12 @@ export function createSaveQueue<T>({ send, isRetryable, onChange }: SaveQueueOpt
     ),
     settled,
     retry,
-    /**
-     * Sends everything again and waits for it, but not longer than the timeout.
-     * Then drops what could not be saved, unless `keepAll` returns true.
-     */
-    async finish(timeoutMs: number, keepAll: () => boolean = () => false): Promise<void> {
+    /** Sends everything again and waits for it, but not longer than the timeout. Keeps what could not be saved. */
+    async finish(timeoutMs: number): Promise<void> {
       retry()
       let timeout: ReturnType<typeof setTimeout> | undefined
       await Promise.race([settled(), new Promise((resolve) => { timeout = setTimeout(resolve, timeoutMs) })])
       clearTimeout(timeout)
-      if (!keepAll()) dropAll()
     },
     /** Turns the automatic retries on or off. */
     setRetrying(enabled: boolean) {

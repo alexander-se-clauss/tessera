@@ -109,10 +109,13 @@ export function useEventSaves(serverEvents: MapEvent[], selectedEventId: number 
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Whether a change of any event is not stored yet. */
+  const hasPendingEvents = () => waitingRef.current.size > 0 || !queue.isEmpty()
+
   // The browser asks before closing the tab while a change is not stored yet.
   useEffect(() => {
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (waitingRef.current.size === 0 && queue.isEmpty()) return
+      if (!hasPendingEvents()) return
       event.preventDefault()
       sendWaitingEdits()
       queue.retry()
@@ -121,17 +124,18 @@ export function useEventSaves(serverEvents: MapEvent[], selectedEventId: number 
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Saves all changes, but waits only a few seconds. Then drops what could not be saved. */
+  /** Saves all changes, but waits only a few seconds. Keeps what could not be saved. */
   const finishEventSaves = () => {
     sendWaitingEdits()
     return queue.finish(LEAVE_TIMEOUT_MS)
   }
 
-  /** Drops the changes of a deleted map. */
-  const discardEventsOfMap = (mapId: number) => {
-    for (const { event } of [...waitingRef.current.values()]) if (event.mapId === mapId) cancelTimer(event.id)
-    setEdits((current) => new Map([...current].filter(([, event]) => event.mapId !== mapId)))
-    queue.dropAll((change) => change.mapId === mapId)
+  /** Drops the changes of a deleted map, or all changes without a map. */
+  const discardEvents = (mapId?: number) => {
+    const isDropped = (event: { mapId: number }) => mapId === undefined || event.mapId === mapId
+    for (const { event } of [...waitingRef.current.values()]) if (isDropped(event)) cancelTimer(event.id)
+    setEdits((current) => new Map([...current].filter(([, event]) => !isDropped(event))))
+    queue.dropAll(isDropped)
   }
 
   const events = useMemo(() => serverEvents.map((event) => {
@@ -144,5 +148,5 @@ export function useEventSaves(serverEvents: MapEvent[], selectedEventId: number 
     failedEventNames: queueState.failed.map((change) => change.event.name),
   }
 
-  return { events, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, discardEventsOfMap, retryEventSaves: queue.retry }
+  return { events, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, hasPendingEvents, discardEvents, retryEventSaves: queue.retry }
 }

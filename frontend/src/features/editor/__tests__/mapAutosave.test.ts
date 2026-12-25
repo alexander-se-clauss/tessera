@@ -360,7 +360,7 @@ describe('leaving a map', () => {
     })
   })
 
-  it('TESS-49: waits for a slow save before logging out, but not forever', async () => {
+  it('TESS-49, TESS-254: waits for a slow save before logging out, but not forever, and then asks', async () => {
     const { api, editor, store } = await renderEditor()
     const isSignedIn = () => store.getState().auth.token !== null
     api.when('PUT /api/maps/1', { delay: 60_000 })
@@ -372,7 +372,11 @@ describe('leaving a map', () => {
     expect(isSignedIn()).toBe(true)
 
     await editor.wait(1500)
+    expect(isSignedIn()).toBe(true)
+    expect(editor.openDialogs()).toEqual(['Leave without saving?'])
+    await editor.clickButton('Leave without saving')
     expect(isSignedIn()).toBe(false)
+    await editor.wait(5000)
     expect(api.saves(VILLAGE_ID)).toHaveLength(1)
   })
 

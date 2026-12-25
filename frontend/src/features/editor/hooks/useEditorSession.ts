@@ -19,6 +19,7 @@ import { recordRecentProject } from '../model/recentProjectsSlice'
 import type { MapEvent, PlayerConfig } from '../model/types'
 import { useActiveTileset } from './useActiveTileset'
 import { useEventSaves } from './useEventSaves'
+import { useLeaveRequest } from './useLeaveRequest'
 import { useMapAutosave } from './useMapAutosave'
 
 const NO_EVENTS: MapEvent[] = []
@@ -57,10 +58,10 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
     refetch: retryLoadMapGroups,
   } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
-  const { draftMap, saveState, retrySaves, loadState, retryLoad, setDraftMap, flushDraft, finishSaves, saveAndFindConflict, resolveConflict, discardDraft, renameMap } = useMapAutosave(activeMapId)
+  const { draftMap, saveState, retrySaves, loadState, retryLoad, setDraftMap, flushDraft, saveAndFindConflict, hasPendingMaps, discardMaps, resolveConflict, discardDraft, renameMap } = useMapAutosave(activeMapId)
   // Unlike `data`, this contains a change that was just stored while the list is reloaded.
   const { currentData: serverEvents = NO_EVENTS } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
-  const { events, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, discardEventsOfMap, retryEventSaves } = useEventSaves(serverEvents, selectedEventId)
+  const { events, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, hasPendingEvents, discardEvents, retryEventSaves } = useEventSaves(serverEvents, selectedEventId)
 
   const activeProject = projects.find((project) => project.id === activeProjectId) ?? null
   // Every cell of the map gets this list, so it must stay the same while painting.
@@ -91,18 +92,28 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
     }
   }, [activeProject, activeProjectId, dispatch, isFetchingProjects, navigate])
 
-  /** Without the editor, a conflict could not be resolved anymore and the changes would be lost. */
-  const canLeaveEditor = async () => {
-    const isFinished = await finishSaves()
-    if (!isFinished) onConflict()
-    return isFinished
-  }
+  const { leaveRequest, leaveEditor } = useLeaveRequest({
+    hasPendingChanges: () => hasPendingMaps() || hasPendingEvents(),
+    save: async () => {
+      // Without the editor, a conflict could not be resolved anymore.
+      if (await saveAndFindConflict()) return 'conflict'
+      await finishEventSaves()
+      return 'done'
+    },
+    discard: () => {
+      discardMaps()
+      discardEvents()
+    },
+    onConflict,
+  })
 
-  const closeProject = async () => {
-    if (!(await canLeaveEditor())) return
+  const closeProject = () => leaveEditor(() => {
     dispatch(clearProjectSelection())
     navigate('/projects')
-  }
+  })
+
+  // Saving needs the token.
+  const logOut = () => leaveEditor(logout)
 
   /** Opens another project in the editor. Other failed saves are repeated and reported there. */
   const openProject = async (id: number, name: string) => {
@@ -112,13 +123,6 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
     }
     dispatch(setActiveProjectId(id))
     dispatch(recordRecentProject({ id, name }))
-  }
-
-  const logOut = async () => {
-    // Saving needs the token.
-    if (!(await canLeaveEditor())) return
-    await finishEventSaves()
-    logout()
   }
 
   const openMap = (mapId: number) => {
@@ -146,6 +150,8 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
     openProject,
     closeProject,
     logOut,
+    /** Set while the user has to decide whether to leave without saving. */
+    leaveRequest,
 
     // Maps and groups
     maps,
@@ -176,7 +182,7 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
     renameMap,
     /** Drops all changes of the open map, because it was deleted. */
     discardOpenMap: () => {
-      if (draftMap) discardEventsOfMap(draftMap.id)
+      if (draftMap) discardEvents(draftMap.id)
       discardDraft()
     },
     events,
