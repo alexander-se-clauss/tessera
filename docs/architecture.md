@@ -405,6 +405,8 @@ What happens to a running action:
 
 An ended action has no more hits, and the player can move and use an item in the next tick. Effects that already happened stay. In a tick, the hits of the action come before the damage by hazards, so a target that was reached is hit even if the player is hurt in the same tick.
 
+A reached object changes its state directly (`ObjectTriggers.switchState`), like a listener with a target state, and stops transitions that are still running. Its `emitter` sends the trigger for "On state change" once. A defeated object without a state is removed like a collected one, without a trigger. Being hit is not a touch: it neither collects an object nor starts its interaction.
+
 Controls: `W` `A` `S` `D` to move, `K` to interact, `J` and `L` for the items in slot 1 and 2, `Backspace` for the menu, `Escape` to close. In the menu, `A` and `D` select an item, and `1` and `2` put it into a slot. All keys of the engine are in `controls.ts`. `F10` starts and pauses the preview (`usePreviewLauncher`). While a dialog is open, it does not start. If something is missing before it can start, `usePreviewLauncher` also decides the message, which is the same for Play and `F10`. Without a player or its sprite, Play opens the player dialog. If the project has no sprite, that dialog leads to the sprite import and selects the new sprite. The preview then starts after saving (`startsPreview` of the dialog `playerConfig`).
 
 ### Classes
@@ -421,6 +423,8 @@ Controls: `W` `A` `S` `D` to move, `K` to interact, `J` and `L` for the items in
 | `PlayerState` | Health and inventory. Keys, dungeon maps and compasses belong to a map group, equipment and custom items to the player. `ownedItems` decides what the player has, also for requirements. `equipment` only says which of them are in the slots. Custom items are told apart by their ID |
 | `ActionRunner` | Runs one resolved action on the time of the simulation and reports every step that was active in a tick, also in a long frame. It knows neither keys nor the player, so another actor can use it |
 | `Strike`, `actionReach` | What a running action reaches, and each target only once |
+| `ContactResponses` | What an object does when it is reached, found by contact tag. Keeps the hit points of the placed objects, which start with those of the tile and exist only while the preview runs. A reset restores them. An object in its defeat state takes no damage |
+| `ContactCues` | Short pictures for a hit with an effect and for something solid that does not react, and the blinking of a damaged object. Without influence on the game |
 | `equipmentSlots`, `ItemMenu` | Owned items and the two slots: start, pickup, assignment, use, and what the button of a slot does right now. `ItemMenu` has the selection in the menu, without drawing |
 | `InputHandler`, `controls` | Keyboard state, and all keys |
 | `PreviewMapLoader` | Loads neighboring maps and caches them. Closing the preview cancels its requests |

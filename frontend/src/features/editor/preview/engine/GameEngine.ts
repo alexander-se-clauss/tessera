@@ -4,7 +4,9 @@ import { heldArtProblem } from '../../model/actionDrawing'
 import { type ActionActor, resolveItemAction, type ResolvedActionStep, type ResolvedItemAction } from '../../model/itemActions'
 import type { SpriteDefinition } from '../../model/sprite'
 import { ActionRunner } from './ActionRunner'
-import { Strike } from './Strike'
+import { ContactCues } from './ContactCues'
+import { ContactResponses } from './ContactResponses'
+import { type ActionContact, Strike } from './Strike'
 import { AnimatedTileTracker } from './AnimatedTileTracker'
 import { PreviewMapLoader } from './PreviewMapLoader'
 import { planBlockSlide } from './blockSlide'
@@ -105,6 +107,10 @@ export class GameEngine {
   private readonly actions = new ActionRunner()
   /** What the running action has reached so far. */
   private strike = new Strike()
+  private strikeHadEffect = false
+  private strikeHitTerrain = false
+  private readonly responses: ContactResponses
+  private readonly cues = new ContactCues()
   private readonly actor: ActionActor
   private readonly heldImages: NonNullable<GameEngineAssets['heldImages']>
 
@@ -130,6 +136,10 @@ export class GameEngine {
     this.tileImages = assets.tileImages
     this.tileHitboxes = assets.tileHitboxes
     this.objectTypeMap = new Map(assets.objectTypes.map((objectType) => [String(objectType.id), objectType]))
+    this.responses = new ContactResponses(this.objectTypeMap, {
+      switchState: (object, stateId) => this.triggers.switchState(object, stateId),
+      remove: (object) => this.removeObject(object),
+    })
     this.triggers = new ObjectTriggers(this.objectTypeMap, {
       useItem: (requirement) => this.useItem(requirement),
       onObjectsChanged: () => this.rebuildObjectCollisionMap(),
@@ -232,6 +242,7 @@ export class GameEngine {
 
     this.animatedTileTracker.update(dt * 1000)
     this.updateSpawnAnimations(dt)
+    this.cues.update(dt)
     this.triggers.update(dt)
 
     if (this.activeSlide) {
@@ -285,6 +296,8 @@ export class GameEngine {
     if (resolved.action.steps.some(({ held }) => held && heldArtProblem(held, images, this.actor.baseFrame))) return
     this.actions.start(used.item.id, resolved.action)
     this.strike = new Strike()
+    this.strikeHadEffect = false
+    this.strikeHitTerrain = false
     this.player.actionStep = this.actions.step
   }
 
@@ -306,9 +319,28 @@ export class GameEngine {
     switch (action.behavior.type) {
       case 'directional_contact': {
         const source = { id: null, box: this.player.collisionBox, origin: { x: this.player.pixelX, y: this.player.pixelY } }
-        this.strike.activate(step, action, source, { map: this.map, objectTypes: this.objectTypeMap, collision: this.collision })
+        const contacts = this.strike.activate(step, action, source, { map: this.map, objectTypes: this.objectTypeMap, collision: this.collision })
+        for (const contact of contacts) this.respondToContact(contact)
+        this.showBlockingTerrain()
       }
     }
+  }
+
+  private respondToContact(contact: ActionContact): void {
+    const result = this.responses.respond(contact)
+    if (result === 'damaged') this.cues.flash(contact.target)
+    if (result !== 'none') {
+      this.strikeHadEffect = true
+      this.cues.add('hit', contact.point)
+    } else if (contact.isSolid) this.cues.add('blocked', contact.point)
+  }
+
+  /** Once per strike, and not when it also had an effect, for example on a switch in a wall. */
+  private showBlockingTerrain(): void {
+    const point = this.strike.reach?.terrain
+    if (!point || this.strikeHadEffect || this.strikeHitTerrain) return
+    this.strikeHitTerrain = true
+    this.cues.add('blocked', point)
   }
 
   /** Ends the pose, the lock of the movement and all further hits. What already happened stays. */
@@ -387,6 +419,7 @@ export class GameEngine {
     this.renderBelowPlayer(this.map, this.camera)
     this.clipToPlayfield(() => this.player.draw(this.ctx, this.spriteImage, this.camera.x, this.camera.y))
     this.renderAbovePlayer(this.map, this.camera)
+    if (!this.cues.isEmpty) this.clipToPlayfield(() => this.cues.draw(this.ctx, this.camera))
     this.ctx.restore()
   }
 
@@ -444,7 +477,7 @@ export class GameEngine {
 
     const sortedObjects = [...(map.objects ?? [])].sort((a, b) => a.y - b.y || a.x - b.x)
     for (const object of sortedObjects) {
-      if (!isPresent(object, this.objectTypeMap)) continue
+      if (!isPresent(object, this.objectTypeMap) || this.cues.isHidden(object)) continue
 
       const objectType = this.objectTypeMap.get(String(object.objectTypeId))
       if (!objectType) continue
@@ -596,14 +629,19 @@ export class GameEngine {
     return tryUseInventoryItem(this.playerState, inventoryScopeId(this.map), item, amount, consume, itemId)
   }
 
-  private collectObject(target: MapObject): void {
-    const reward = collectReward(target, this.playerState, inventoryScopeId(this.map))
-    if (!reward) return
-
+  /** The object is gone until it is reset. */
+  private removeObject(target: MapObject): void {
     this.triggers.cancel(target)
     this.mapLoader.markCollected(this.map.id, target.id)
     this.map.objects = (this.map.objects ?? []).filter((object) => object.id !== target.id)
     this.rebuildObjectCollisionMap()
+  }
+
+  private collectObject(target: MapObject): void {
+    const reward = collectReward(target, this.playerState, inventoryScopeId(this.map))
+    if (!reward) return
+
+    this.removeObject(target)
     this.fireTrigger(reward.triggerId)
   }
 
@@ -637,6 +675,7 @@ export class GameEngine {
 
   private handleGameOver(): void {
     this.cancelAction()
+    this.cues.clear()
     this.playerState.heal(this.playerState.health.maxHalfHearts)
     this.player.invincibleTimer = 0
     this.resetObjects(this.mapLoader.loadedMaps(), 'on_respawn')
@@ -651,6 +690,7 @@ export class GameEngine {
       for (const object of resetObjects(map, this.mapLoader.initialObjects(map.id), this.objectTypeMap, moment)) {
         this.mapLoader.unmarkCollected(map.id, object.id)
         this.triggers.cancel(object)
+        this.responses.reset(object)
         if (this.activeSlide?.object === object) this.activeSlide = null
         const spawning = this.spawnAnimations.findIndex((animation) => animation.object === object)
         if (spawning >= 0) this.spawnAnimations.splice(spawning, 1)
@@ -697,6 +737,7 @@ export class GameEngine {
       return
     }
     this.cancelAction()
+    this.cues.clear()
     this.activeTransition = startTransition({ direction, fromMap: this.map, toMap: neighborMap, entry, player: this.player, camera: this.camera })
   }
 

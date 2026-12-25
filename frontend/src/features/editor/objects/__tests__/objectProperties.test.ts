@@ -253,3 +253,10 @@ describe('TESS-28: interaction "Trigger"', () => {
     expect(inspector.fields('Interaction')).toEqual(['Type', 'Fire trigger ID'])
   })
 })
+
+it('offers the reset of an object that reacts to items', async () => {
+  const contactReactions = { hitPoints: 2, defeatStateId: null, responses: [{ contactTag: 'blade', type: 'damage' as const }] }
+  const inspector = await renderObjectInspector({ config: { contactReactions } })
+  await inspector.choose('Reset', 'Reset behavior', 'On respawn')
+  expect(inspector.updated().resetBehavior).toBe('on_respawn')
+})
