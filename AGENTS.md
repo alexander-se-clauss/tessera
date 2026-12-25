@@ -80,6 +80,23 @@ docker run --rm -v "$PWD/backend":/app -v tessera-m2:/root/.m2 -w /app \
 
 If a check fails, compare with `main`. Do not add new failures. Report failures that already exist on `main` in the handoff comment.
 
+## Frontend tests
+
+Test a rule at the lowest layer that can show it. Add a test at a higher layer only for what that layer adds.
+
+| Layer | Use it for | Example in `frontend/src/features/editor` |
+|---|---|---|
+| Model | Calculations, validation and state machines, with all their edge cases | `model/__tests__/saveQueue.test.ts`: retry delays, newest version wins |
+| Hook | State, effects and timing that need React, but no editor | `hooks/__tests__/useMapAutosave.test.ts`: delay, flush, late answers |
+| Component | What one component shows and reports for its props | `components/__tests__/MapCellGrid.test.tsx` |
+| Workflow | The user's way through the real editor, up to the request that stores the result | `__tests__/mapAutosave.test.ts`: a painted tile is stored when the map is left |
+
+- **Where does a regression test go?** Where the bug was. A wrong frame order is a model test. A frame that is correct in the model but missing in the request is a workflow test. Name it with the ticket key, e.g. `TESS-54: ...`.
+- **Overlap is wanted** when a workflow proves that the parts are connected: one normal case, and each failure the user can see. It is not wanted when a workflow repeats the edge cases of a model or hook with the same connection.
+- **Assert behavior**: stored data, visible texts, enabled actions. Find controls by role, accessible name or an existing `data-testid`, not by size, sibling order or icon. Assert an exact list of requests only if the order or the number of requests is the requirement.
+- **Removing or moving a test**: name in the pull request, for each one, the test that still fails when the behavior breaks. If there is none, explain why the test checked no required behavior. Break the production code locally to verify this when in doubt. Do not remove a test with a ticket key unless its scenario is still tested. There is no quota.
+- **Measuring**: run `npm test` three times on an otherwise idle machine and compare the median with `main` on the same machine. For times per test, add `-- --reporter=json --outputFile=<file>`.
+
 ## Conventions
 
 - `frontend/design_system.md` is binding for every UI change. Read it first.
