@@ -1,9 +1,10 @@
 import type { GameMap, ItemRequirement, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
 import { currentStateDef } from '../../model/objectSolidity'
 import { heldArtProblem } from '../../model/actionDrawing'
-import { type ActionActor, resolveItemAction } from '../../model/itemActions'
+import { type ActionActor, resolveItemAction, type ResolvedActionStep, type ResolvedItemAction } from '../../model/itemActions'
 import type { SpriteDefinition } from '../../model/sprite'
 import { ActionRunner } from './ActionRunner'
+import { Strike } from './Strike'
 import { AnimatedTileTracker } from './AnimatedTileTracker'
 import { PreviewMapLoader } from './PreviewMapLoader'
 import { planBlockSlide } from './blockSlide'
@@ -102,6 +103,8 @@ export class GameEngine {
   /** Where the player came to the current map, in pixels. Used to respawn if the map has no spawn point. */
   private entrance: { x: number; y: number }
   private readonly actions = new ActionRunner()
+  /** What the running action has reached so far. */
+  private strike = new Strike()
   private readonly actor: ActionActor
   private readonly heldImages: NonNullable<GameEngineAssets['heldImages']>
 
@@ -281,6 +284,7 @@ export class GameEngine {
     const images = { sprite: this.spriteImage, held: this.heldImages }
     if (resolved.action.steps.some(({ held }) => held && heldArtProblem(held, images, this.actor.baseFrame))) return
     this.actions.start(used.item.id, resolved.action)
+    this.strike = new Strike()
     this.player.actionStep = this.actions.step
   }
 
@@ -290,11 +294,21 @@ export class GameEngine {
     this.input.discardPressed()
     this.player.hold(dt)
     if (!this.playerState.inventory.ownedItems.has(this.actions.itemId!)) this.actions.cancel()
-    this.actions.update(dt)
+    this.actions.update(dt, (step, action) => this.activateStep(step, action))
     this.player.actionStep = this.actions.step
     this.checkCollectibleContact()
     this.checkTouchedObjects(null)
     this.checkHazardContact()
+  }
+
+  /** Each type of behavior has its own effect here. */
+  private activateStep(step: ResolvedActionStep, action: ResolvedItemAction): void {
+    switch (action.behavior.type) {
+      case 'directional_contact': {
+        const source = { id: null, box: this.player.collisionBox, origin: { x: this.player.pixelX, y: this.player.pixelY } }
+        this.strike.activate(step, action, source, { map: this.map, objectTypes: this.objectTypeMap, collision: this.collision })
+      }
+    }
   }
 
   /** Ends the pose, the lock of the movement and all further hits. What already happened stays. */
