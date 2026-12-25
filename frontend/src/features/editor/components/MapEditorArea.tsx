@@ -5,6 +5,7 @@ import { findNeighborMaps } from '../model/mapNeighbors'
 import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { dialogPrimaryButtonSx } from './dialogButtonStyles'
+import { CANVAS_TOOLS_SPACE } from './EditorToolbar'
 import { MapCellGrid, type MapCellInputs } from './MapCellGrid'
 import { NeighborMapPreview, NEIGHBOR_PREVIEW_TILES } from './NeighborMapPreview'
 import { MAP_CELL_DISPLAY_SIZE as MAP_CELL_SIZE } from '../model/mapConstants'
@@ -97,7 +98,7 @@ export function MapEditorArea({
         }}
         onDragStart={(event) => event.preventDefault()}
       >
-        <Box sx={{ flex: 1, display: 'grid', placeItems: 'center', p: 3, minWidth: 'max-content', minHeight: 'max-content' }}>
+        <Box sx={{ flex: 1, display: 'grid', placeItems: 'center', p: 3, pb: `${CANVAS_TOOLS_SPACE}px`, minWidth: 'max-content', minHeight: 'max-content' }}>
           <Box sx={{ position: 'relative', width: centerWidth, height: centerHeight, flexShrink: 0, overflow: 'visible' }}>
             {neighborMaps.west ? (
               <NeighborMapPreview map={neighborMaps.west} tilesets={tilesets} side="west" sx={{ left: -(previewSizePx + NEIGHBOR_PREVIEW_GAP), top: 0, width: previewSizePx, height: centerHeight }} onSelectMap={onSelectMap} />

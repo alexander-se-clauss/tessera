@@ -31,6 +31,7 @@ const maps = [0, 1].map(gridCol => makeMap(gridCol + 1, 'Map' + gridCol,
   { gridCol, gridRow: 0, mapGroupId: 1 }, { background }))
 const noop = () => {}
 const props = {
+  tools: null,
   maps, mapListState: 'ready' as const, onRetryLoadMaps: noop, onCreateMap: noop,
   tilesetListState: 'ready' as const, paletteActions: { onRetryLoadTilesets: noop, onCreateTileset: noop, onImportTiles: noop }, activeMap: maps[0], mapLoadState: null, onRetryLoadMap: vi.fn(), activeTileset: sheet, activeTilesetId: sheet.id, tilesets: [sheet],
   activeTab: 'background' as const, drawMode: 'single' as const, showGrid: true, selectedTileIndex: 9,

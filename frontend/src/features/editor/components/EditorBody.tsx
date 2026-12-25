@@ -11,7 +11,7 @@ import { PlayMessage } from './PlayMessage'
 import { ProjectTreePanel } from './ProjectTreePanel'
 import { GroupEditor } from '../groups/GroupEditor'
 import { GroupDetailPanel } from '../groups/GroupDetailPanel'
-import { ToolRail } from './ToolRail'
+import { EditorTools } from './EditorTools'
 
 type EditorBodyProps = {
   activeProject: Project | null
@@ -134,7 +134,7 @@ export function EditorBody(props: EditorBodyProps) {
         display: 'grid',
         gridTemplateColumns: isGroupMode
           ? '300px minmax(600px, 1fr) minmax(200px, 224px)'
-          : '300px 68px minmax(600px, 1fr) minmax(232px, 264px)',
+          : '300px minmax(600px, 1fr) minmax(232px, 264px)',
         flex: 1,
         minHeight: 0,
         overflowX: 'auto',
@@ -184,18 +184,20 @@ export function EditorBody(props: EditorBodyProps) {
         </>
       ) : (
         <>
-          <ToolRail
-            drawMode={drawMode}
-            showGrid={showGrid}
-            gameRunning={gameRunning}
-            gamePaused={gamePaused}
-            playBlockedReason={props.playBlockedReason}
-            playMessage={props.playMessage}
-            onSelectDrawMode={onSelectDrawMode}
-            onToggleGrid={() => setShowGrid((prev) => !prev)}
-            onPlayPause={onPlayPause}
-          />
           <CenterEditor
+            tools={(
+              <EditorTools
+                drawMode={drawMode}
+                showGrid={showGrid}
+                gameRunning={gameRunning}
+                gamePaused={gamePaused}
+                playBlockedReason={props.playBlockedReason}
+                playMessage={props.playMessage}
+                onSelectDrawMode={onSelectDrawMode}
+                onToggleGrid={() => setShowGrid((prev) => !prev)}
+                onPlayPause={onPlayPause}
+              />
+            )}
             activeMap={activeMap}
             mapLoadState={props.mapLoadState}
             onRetryLoadMap={props.onRetryLoadMap}

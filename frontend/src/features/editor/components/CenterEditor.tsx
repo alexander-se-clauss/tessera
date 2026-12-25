@@ -1,4 +1,5 @@
 import { Box, Tab, Tabs, Typography } from '@mui/material'
+import type { ReactNode } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
 import type { DrawMode, EditorTab, EntryPoint, EventType, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model/types'
 import type { ListState } from '../hooks/useEditorSession'
@@ -14,6 +15,8 @@ import { tilesetsForTab } from './palette/tiles'
 const submenuHeight = 160
 
 type CenterEditorProps = {
+  /** Floats above the canvas. */
+  tools: ReactNode
   activeMap: GameMap | null
   mapLoadState: MapLoadState | null
   onRetryLoadMap: () => void
@@ -148,7 +151,7 @@ export function CenterEditor(props: CenterEditorProps) {
         ) : null}
       </Box>
 
-      <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: tok.surface.deep, overflow: 'hidden' }}>
+      <Box sx={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: tok.surface.deep, overflow: 'hidden' }}>
         <MapEditorArea
           activeMap={props.activeMap}
           loadState={props.mapLoadState}
@@ -175,6 +178,7 @@ export function CenterEditor(props: CenterEditorProps) {
           onCellContextMenu={props.onCellContextMenu}
           onSelectMap={props.onSelectMap}
         />
+        {props.tools}
       </Box>
     </Box>
   )

@@ -6,7 +6,7 @@ export { EditorToolbar } from './EditorToolbar'
 export { CenterEditor } from './CenterEditor'
 export { InspectorPanel } from './InspectorPanel'
 export { ProjectTreePanel } from './ProjectTreePanel'
-export { ToolRail } from './ToolRail'
+export { EditorTools } from './EditorTools'
 
 // Canvas & context
 export { MapEditorArea } from './MapEditorArea'
