@@ -11,6 +11,7 @@ import { editorApi } from '../../api/editorApi'
 import { editorReducer, setActiveProjectId } from '../../model/editorSlice'
 import { recentProjectsReducer } from '../../model/recentProjectsSlice'
 import type { LayerType, MapLayer } from '../../model/types'
+import { required } from './elements'
 import { makeEditorData, PROJECT_ID, type EditorData } from './fixtures'
 import { createMockApi, TEST_TOKEN, TEST_USER, type MockApi } from './mockApi'
 
@@ -19,7 +20,6 @@ export const AUTOSAVE_DELAY = 800
 /** Long enough for loading and for an autosave that should not happen. */
 const IDLE_TIME = 1000
 const TIME_STEP = 10
-const PALETTE_TILE_SELECTOR = 'canvas[width="42"]'
 
 type RenderEditorOptions = {
   /** Changes the default data before the editor loads it. */
@@ -126,12 +126,10 @@ function createEditorDriver(container: HTMLElement) {
 
   const all = (selector: string) => [...document.body.querySelectorAll<HTMLElement>(selector)]
 
-  function required<T>(element: T | null | undefined, description: string): T {
-    if (!element) throw new Error(`Not found: ${description}`)
-    return element
-  }
-
   const cell = ([x, y]: Point) => required(container.querySelector<HTMLElement>(`[data-cx="${x}"][data-cy="${y}"]`), `cell ${x},${y}`)
+
+  /** Tiles of the palette from top to bottom. The preview in the inspector has the name of the tileset in its label. */
+  const paletteTiles = () => all('canvas[aria-label]').filter((tile) => /^Tile \d+$/.test(tile.getAttribute('aria-label')!))
 
   /** The innermost elements with exactly this text. */
   const withText = (text: string, selector = '*') => all(selector).filter((element) => (
@@ -190,14 +188,14 @@ function createEditorDriver(container: HTMLElement) {
     await release(init)
   }
 
-  /** An input with a MUI label, below a caption, or the name field of the group editor ("Rename"). */
+  /** An input with a MUI label, next to a caption, or the name field of the group editor ("Rename"). */
   function field(label: string): HTMLInputElement {
     const labelElement = all('label').find((element) => element.textContent?.trim() === label) as HTMLLabelElement | undefined
     const input = label === 'Rename'
       ? all('input[maxlength="120"]')[0]
       : labelElement
         ? document.getElementById(labelElement.htmlFor)
-        : withText(label).map((element) => element.nextElementSibling?.querySelector('input')).find(Boolean)
+        : withText(label).map((element) => element.parentElement?.querySelector('input')).find(Boolean)
     return required(input, `field "${label}"`) as HTMLInputElement
   }
 
@@ -259,7 +257,7 @@ function createEditorDriver(container: HTMLElement) {
     selectTool: (name: 'Select' | 'Brush' | 'Eraser' | 'Rect') => clickButton(name),
     selectTab: async (name: 'Background' | 'Objects' | 'Events' | 'Collision') => clickElement(required(withText(name, '[role="tab"]')[0], `tab "${name}"`)),
     /** Selects the tile at this position of the palette. */
-    selectTile: async (index: number) => clickElement(required(all(PALETTE_TILE_SELECTOR)[index], `palette tile ${index}`)),
+    selectTile: async (index: number) => clickElement(required(paletteTiles()[index], `palette tile ${index}`)),
     /** Chooses an entry of the tileset selector next to the tabs. */
     async chooseTileset(name: string) {
       await mouse(tilesetSelect(), 'mousedown')
@@ -321,7 +319,7 @@ function createEditorDriver(container: HTMLElement) {
     hasButton: (name: string) => all('button').some((button) => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === name),
     isButtonDisabled: (name: string) => (required(all('button').find((button) => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === name), `button "${name}"`) as HTMLButtonElement).disabled,
     chosenTileset: () => tilesetSelect().textContent,
-    paletteSize: () => all(PALETTE_TILE_SELECTOR).length,
+    paletteSize: () => paletteTiles().length,
     openDialogs: () => all('[role="dialog"] h2').map((title) => title.textContent?.trim()),
     /** Image of the background tile shown in a cell. */
     shownTile: (point: Point) => cell(point).querySelector(`img[alt="cell-${point[0]}-${point[1]}"]`)?.getAttribute('src') ?? null,
@@ -332,7 +330,10 @@ function createEditorDriver(container: HTMLElement) {
     /** Text shown in a cell: "S" marks the entry point, "T" the temporary one. */
     cellText: (point: Point) => cell(point).textContent,
     /** Text next to a label in the inspector, e.g. "Position". */
-    property: (label: string) => withText(label).map((element) => element.nextElementSibling?.textContent?.trim()).find((value) => value !== undefined) ?? null,
+    property: (label: string) => withText(label).flatMap((element) => {
+      const row = [...element.parentElement!.children]
+      return row.length === 2 ? row.filter((child) => child !== element).map((child) => child.textContent?.trim() ?? '') : []
+    })[0] ?? null,
   }
 }
 

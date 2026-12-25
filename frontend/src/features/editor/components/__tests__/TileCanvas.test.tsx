@@ -127,7 +127,7 @@ test('import fallback offers tagged tiles then distinct typed tiles and dispatch
   await act(() => root.render(<CenterEditor {...props} activeTab="objects" activeTileset={tileset}
     tilesets={[{ ...tileset, type: 'object' }]} objectTypes={objectTypes}
     onSelectObjectType={onSelectObjectType} onSelectTile={onSelectTile} />))
-  const tiles = Array.from(host.querySelectorAll('canvas[width="42"]'))
+  const tiles = Array.from(host.querySelectorAll('canvas[aria-label^="Tile "]'))
   expect(tiles.map(tile => tile.getAttribute('aria-label'))).toEqual(['Tile 2', 'Tile 0'])
   act(() => { tiles[1].dispatchEvent(new MouseEvent('click', { bubbles: true })) })
   expect(onSelectObjectType).toHaveBeenCalledWith('b')

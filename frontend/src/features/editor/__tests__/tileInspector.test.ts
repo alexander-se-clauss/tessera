@@ -420,8 +420,7 @@ describe('animation', () => {
     await dialog.selectTile([0, 0])
     await dialog.openTab('Animation')
     await dialog.selectFrame(2)
-    const frame = [...document.querySelectorAll<HTMLCanvasElement>('[role="dialog"] .MuiTabs-root + * canvas')][0]
-    expect(canvas.transparentOn(frame)).toEqual(['3,2'])
+    expect(canvas.transparentOn(dialog.previewCanvas())).toEqual(['3,2'])
   })
 
   it('reports a failed upload', async () => {
