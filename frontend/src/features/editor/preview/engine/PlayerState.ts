@@ -2,7 +2,12 @@ export interface Inventory {
   rupees: number
   smallKeys: Record<number, number>
   bossKeys: Record<number, boolean>
+  /** Dungeon maps and compasses by map group. */
+  dungeonMaps: Record<number, boolean>
+  compasses: Record<number, boolean>
   equipment: [string | null, string | null]
+  /** How many the player has of each custom item, by its ID. They are valid in all map groups, like equipment. */
+  customItems: Map<string, number>
 }
 
 export interface Health {
@@ -15,7 +20,10 @@ export class PlayerState {
     rupees: 0,
     smallKeys: {},
     bossKeys: {},
+    dungeonMaps: {},
+    compasses: {},
     equipment: [null, null],
+    customItems: new Map(),
   }
 
   health: Health = {
