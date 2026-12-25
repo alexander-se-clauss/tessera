@@ -2,6 +2,7 @@ import { Box } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
 import type { DrawMode, EditorTab, EntryPoint, EventType, GameMap, MapEvent, MapGroup, MapObject, ObjectType, Project, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model'
+import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { CenterEditor } from './CenterEditor'
 import { InspectorPanel } from './InspectorPanel'
@@ -13,6 +14,8 @@ import { ToolRail } from './ToolRail'
 type EditorBodyProps = {
   activeProject: Project | null
   maps: GameMap[]
+  mapListState: ListState
+  onRetryLoadMaps: () => void
   mapGroups: MapGroup[]
   /** False until the groups of the project are loaded. */
   canCreateGroup: boolean
@@ -140,6 +143,8 @@ export function EditorBody(props: EditorBodyProps) {
       <ProjectTreePanel
         project={activeProject}
         maps={maps}
+        mapListState={props.mapListState}
+        onRetryLoadMaps={props.onRetryLoadMaps}
         mapGroups={mapGroups}
         canCreateGroup={props.canCreateGroup}
         groupsFailed={props.mapGroupsFailed}
@@ -188,6 +193,9 @@ export function EditorBody(props: EditorBodyProps) {
             mapLoadState={props.mapLoadState}
             onRetryLoadMap={props.onRetryLoadMap}
             maps={maps}
+            mapListState={props.mapListState}
+            onRetryLoadMaps={props.onRetryLoadMaps}
+            onCreateMap={onAddMap}
             activeTileset={activeTileset}
             tilesets={tilesets}
             activeTilesetId={activeTilesetId}

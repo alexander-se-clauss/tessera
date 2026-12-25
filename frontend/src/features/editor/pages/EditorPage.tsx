@@ -99,6 +99,8 @@ export function EditorPage() {
         <EditorBody
           activeProject={activeProject}
           maps={session.maps}
+          mapListState={session.mapListState}
+          onRetryLoadMaps={() => void session.retryLoadMaps()}
           mapGroups={session.mapGroups}
           canCreateGroup={session.canCreateGroup}
           mapGroupsFailed={session.mapGroupsFailed}

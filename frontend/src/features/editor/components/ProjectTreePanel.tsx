@@ -8,6 +8,7 @@ import PublicIcon from '@mui/icons-material/Public'
 import FolderOpenIcon from '@mui/icons-material/FolderOpen'
 import CreateNewFolderIcon from '@mui/icons-material/CreateNewFolder'
 import { useState } from 'react'
+import type { ListState } from '../hooks/useEditorSession'
 import { sortGroups, sortMaps } from '../model/mapGroups'
 import type { GameMap, MapGroup, Project } from '../model/types'
 import { dialogSecondaryButtonSx } from './dialogButtonStyles'
@@ -30,6 +31,8 @@ const treeRowSx = (active: boolean) => ({
 type ProjectTreePanelProps = {
   project: Project | null
   maps: GameMap[]
+  mapListState: ListState
+  onRetryLoadMaps: () => void
   mapGroups: MapGroup[]
   /** False until the groups are loaded: only then is it known whether there is an overworld. */
   canCreateGroup: boolean
@@ -48,6 +51,8 @@ type ProjectTreePanelProps = {
 export function ProjectTreePanel({
   project,
   maps,
+  mapListState,
+  onRetryLoadMaps,
   mapGroups,
   canCreateGroup,
   groupsFailed,
@@ -145,18 +150,14 @@ export function ProjectTreePanel({
 
       <Box sx={{ flex: 1, px: 1.5, pb: 1.5, overflowY: 'auto', pt: project ? 0 : 1 }}>
         {project && groupsFailed ? (
-          <Box role="alert" sx={{ px: 1.25, py: 1 }}>
-            <Typography variant="body2" sx={{ color: 'error.main' }}>Could not load the groups</Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
-              Maps in a group are not shown. Check your connection and try again.
-            </Typography>
-            <Button size="small" onClick={onRetryLoadGroups} sx={dialogSecondaryButtonSx}>Try again</Button>
-          </Box>
+          <TreeError title="Could not load the groups" text="Maps in a group are not shown. Check your connection and try again." onRetry={onRetryLoadGroups} />
         ) : null}
-        {!project || (mapGroups.length === 0 && maps.length === 0 && !groupsFailed) ? (
-          <Typography variant="body2" sx={{ px: 1.25, py: 1, color: '#667383' }}>
-            No data
-          </Typography>
+        {!project || mapListState === 'loading' ? (
+          <Typography variant="body2" sx={noticeSx}>{project ? 'Loading maps…' : 'No data'}</Typography>
+        ) : mapListState === 'failed' ? (
+          <TreeError title="Could not load the maps" text="Check your connection and try again." onRetry={onRetryLoadMaps} />
+        ) : mapGroups.length === 0 && maps.length === 0 && !groupsFailed ? (
+          <Typography variant="body2" sx={noticeSx}>No maps yet</Typography>
         ) : (
           <>
             {sortGroups(mapGroups).map((group) => {
@@ -215,6 +216,18 @@ export function ProjectTreePanel({
           </>
         )}
       </Box>
+    </Box>
+  )
+}
+
+const noticeSx = { px: 1.25, py: 1, color: '#667383' }
+
+function TreeError({ title, text, onRetry }: { title: string; text: string; onRetry: () => void }) {
+  return (
+    <Box role="alert" sx={{ px: 1.25, py: 1 }}>
+      <Typography variant="body2" sx={{ color: 'error.main' }}>{title}</Typography>
+      <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>{text}</Typography>
+      <Button size="small" onClick={onRetry} sx={dialogSecondaryButtonSx}>Try again</Button>
     </Box>
   )
 }

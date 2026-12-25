@@ -77,10 +77,10 @@ describe('placing maps', () => {
     await editor.wait(50)
     expect(editor.groupGrid()).toEqual(['0,0 | Village', '0,1 | 1,1'])
 
-    // The cache is rolled back at once, but the old data stays visible until the list is loaded again.
+    // The map is taken back at once, without waiting for the list to be loaded again.
     await editor.wait(600)
     expect(cachedVillage()).toMatchObject({ mapGroupId: null, gridCol: null, gridRow: null })
-    expect(editor.groupGrid()).toEqual(['0,0 | Village', '0,1 | 1,1'])
+    expect(editor.groupGrid()).toEqual(EMPTY_GRID)
 
     await editor.wait(500)
     expect(editor.groupGrid()).toEqual(EMPTY_GRID)

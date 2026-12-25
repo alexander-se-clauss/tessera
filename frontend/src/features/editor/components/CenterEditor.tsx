@@ -1,6 +1,7 @@
 import { Box, Tab, Tabs, Typography } from '@mui/material'
 import { editorTokens as tok } from '../../../app/theme'
 import type { DrawMode, EditorTab, EntryPoint, EventType, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model/types'
+import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { MapEditorArea } from './MapEditorArea'
 import { BackgroundPalette } from './palette/BackgroundPalette'
@@ -16,6 +17,9 @@ type CenterEditorProps = {
   mapLoadState: MapLoadState | null
   onRetryLoadMap: () => void
   maps: GameMap[]
+  mapListState: ListState
+  onRetryLoadMaps: () => void
+  onCreateMap: () => void
   activeTileset: Tileset | null
   tilesets: Tileset[]
   activeTilesetId: number | null
@@ -137,6 +141,9 @@ export function CenterEditor(props: CenterEditorProps) {
           loadState={props.mapLoadState}
           onRetryLoad={props.onRetryLoadMap}
           maps={props.maps}
+          mapListState={props.mapListState}
+          onRetryLoadMaps={props.onRetryLoadMaps}
+          onCreateMap={props.onCreateMap}
           tilesets={props.tilesets}
           activeTab={props.activeTab}
           drawMode={props.drawMode}

@@ -316,6 +316,8 @@ function createEditorDriver(container: HTMLElement) {
 
     // What the user sees
     hasText: (text: string) => withText(text).length > 0,
+    /** How often the text is shown. */
+    count: (text: string) => withText(text).length,
     hasButton: (name: string) => all('button').some((button) => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === name),
     isButtonDisabled: (name: string) => (required(all('button').find((button) => (button.getAttribute('aria-label') ?? button.textContent?.trim()) === name), `button "${name}"`) as HTMLButtonElement).disabled,
     chosenTileset: () => tilesetSelect().textContent,
