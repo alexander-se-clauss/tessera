@@ -32,7 +32,7 @@ async function renderAutosave() {
   })
   const wait = async (ms: number) => {
     for (let passed = 0; passed < ms; passed += 10) {
-      await act(async () => { await vi.advanceTimersByTimeAsync(10) })
+      await act(async () => { await vi.advanceTimersByTimeAsync(Math.min(10, ms - passed)) })
     }
   }
   const unmount = () => act(async () => root.unmount())
@@ -83,14 +83,14 @@ describe('useMapAutosave', () => {
     expect(draft()).toBeNull()
   })
 
-  it('saves only the last of several quick edits', async () => {
+  it('starts the delay again with every edit, and saves only the last one', async () => {
     const { api, edit, wait } = await renderAutosave()
     await edit({ name: 'A' })
     await wait(500)
     await edit({ name: 'B' })
-    await wait(AUTOSAVE_DELAY - 10)
+    await wait(AUTOSAVE_DELAY - 1)
     expect(api.saves(VILLAGE_ID)).toEqual([])
-    await wait(10)
+    await wait(1)
     expect(api.saves(VILLAGE_ID).map((map) => map.name)).toEqual(['B'])
   })
 
@@ -123,6 +123,17 @@ describe('useMapAutosave', () => {
     await flushDraft()
     await unmount()
     expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+  })
+
+  it.each<[string, (autosave: Awaited<ReturnType<typeof renderAutosave>>) => Promise<void>]>([
+    ['another map is opened', ({ open }) => open(FOREST_ID)],
+    ['no map is active, like in a map group', ({ open }) => open(null)],
+    ['the editor is closed', ({ unmount }) => unmount()],
+  ])('sends nothing without an edit when %s', async (_name, leave) => {
+    const autosave = await renderAutosave()
+    await leave(autosave)
+    await autosave.wait(3000)
+    expect(autosave.api.calls.filter((call) => call.method === 'PUT')).toEqual([])
   })
 
   it('reports the save state', async () => {
