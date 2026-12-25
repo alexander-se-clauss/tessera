@@ -12,6 +12,9 @@ const SEGMENT_HEIGHT = 34
 const SEGMENT_RADIUS = 10
 const SEPARATOR_HEIGHT = 22
 
+/** Free space that a scroll area needs below its content, so that a toolbar at its bottom covers nothing. */
+export const CANVAS_TOOLS_SPACE = 92
+
 type ToolbarButtonState = 'default' | 'active' | 'disabled'
 
 type EditorToolbarProps = {
@@ -23,6 +26,8 @@ type EditorToolbarButtonProps = {
   icon: ReactNode
   label: string
   active?: boolean
+  /** Set for buttons that stay on, so that screen readers know the state. */
+  pressed?: boolean
   disabled?: boolean
   onClick?: () => void
 }
@@ -110,6 +115,7 @@ export function EditorToolbarButton({
   icon,
   label,
   active = false,
+  pressed,
   disabled = false,
   onClick,
 }: EditorToolbarButtonProps) {
@@ -119,6 +125,7 @@ export function EditorToolbarButton({
     <ButtonBase
       disabled={disabled}
       aria-label={label}
+      aria-pressed={pressed}
       onClick={onClick}
       sx={{
         width: `${ICON_BUTTON_SIZE}px`,
@@ -135,6 +142,7 @@ export function EditorToolbarButton({
         transition: 'background 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease',
         ...stateStyles(state),
         '&:hover': hoverStyles(state),
+        '&.Mui-focusVisible': { outline: `2px solid ${tok.accent.main}`, outlineOffset: '2px' },
         '& .MuiSvgIcon-root': {
           fontSize: 19,
         },
