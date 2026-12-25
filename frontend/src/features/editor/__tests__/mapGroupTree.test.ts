@@ -33,7 +33,7 @@ describe('project tree', () => {
 
   it.each([
     [[makeGroup(OVERWORLD_ID, 'Overworld')], ['Overworld 0', 'No maps', 'Ungrouped 0']],
-    [[], ['No data']],
+    [[], ['No maps yet']],
   ])('shows a project without maps (%#)', async (mapGroups, tree) => {
     const { editor } = await renderEditor({ data: (data) => { data.maps = []; data.mapGroups = mapGroups } })
     expect(editor.tree()).toEqual(tree)
@@ -116,7 +116,7 @@ describe('TESS-245: a group list that could not be loaded', () => {
       data: (data) => { data.maps = [] },
       api: (api) => api.when('GET /api/projects/1/map-groups', { status: 500 }),
     })
-    expect(editor.hasText('No data')).toBe(false)
+    expect(editor.hasText('No maps yet')).toBe(false)
     await editor.clickButton('Try again')
     await editor.wait(100)
     expect(editor.hasText(MESSAGE)).toBe(true)

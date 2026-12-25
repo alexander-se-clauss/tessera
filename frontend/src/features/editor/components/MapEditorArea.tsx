@@ -2,6 +2,7 @@ import { Box, Button, Typography } from '@mui/material'
 import type { GameMap, SelectedArea } from '../model/types'
 import { normalizeSelectedArea } from '../model/utils'
 import { findNeighborMaps } from '../model/mapNeighbors'
+import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { dialogPrimaryButtonSx } from './dialogButtonStyles'
 import { MapCellGrid, type MapCellInputs } from './MapCellGrid'
@@ -11,6 +12,7 @@ import { rectangleCanvasPatternSx } from '../theme/canvasPattern'
 
 const NEIGHBOR_PREVIEW_GAP = 16
 const titleSx = { fontSize: 14, fontWeight: 600, color: 'text.primary', mb: 0.75 }
+const textSx = { fontSize: 12, color: 'text.secondary' }
 
 type MapEditorAreaProps = MapCellInputs & {
   activeMap: GameMap | null
@@ -18,6 +20,9 @@ type MapEditorAreaProps = MapCellInputs & {
   loadState: MapLoadState | null
   onRetryLoad: () => void
   maps: GameMap[]
+  mapListState: ListState
+  onRetryLoadMaps: () => void
+  onCreateMap: () => void
   selectedArea: SelectedArea | null
   onCellContextMenu: (mouseX: number, mouseY: number, cellX: number, cellY: number) => void
   onMapLeave: () => void
@@ -25,7 +30,7 @@ type MapEditorAreaProps = MapCellInputs & {
 }
 
 export function MapEditorArea({
-  activeMap, loadState, onRetryLoad, maps, selectedArea, onCellContextMenu, onMapLeave, onSelectMap, ...cellInputs
+  activeMap, loadState, onRetryLoad, maps, mapListState, onRetryLoadMaps, onCreateMap, selectedArea, onCellContextMenu, onMapLeave, onSelectMap, ...cellInputs
 }: MapEditorAreaProps) {
   const { tilesets } = cellInputs
   if (!activeMap) {
@@ -42,22 +47,24 @@ export function MapEditorArea({
           textAlign: 'center',
         }}
       >
-        {loadState === 'loading' ? (
-          <Typography role="status" sx={{ fontSize: 14, color: 'text.secondary' }}>Loading map…</Typography>
+        {mapListState === 'loading' ? (
+          <Loading text="Loading maps…" />
+        ) : mapListState === 'failed' ? (
+          <LoadError title="Could not load the maps" text="Check your connection and try again." onRetry={onRetryLoadMaps} />
+        ) : loadState === 'loading' ? (
+          <Loading text="Loading map…" />
         ) : loadState === 'failed' ? (
-          <Box role="alert">
-            <Typography sx={titleSx}>Could not load the map</Typography>
-            <Typography sx={{ fontSize: 12, color: 'text.secondary', mb: 2 }}>
-              Check your connection and try again, or select another map.
-            </Typography>
-            <Button variant="contained" onClick={onRetryLoad} sx={dialogPrimaryButtonSx}>Try again</Button>
+          <LoadError title="Could not load the map" text="Check your connection and try again, or select another map." onRetry={onRetryLoad} />
+        ) : maps.length > 0 ? (
+          <Box>
+            <Typography sx={titleSx}>Select a map</Typography>
+            <Typography sx={textSx}>Choose one from the list on the left.</Typography>
           </Box>
         ) : (
           <Box>
-            <Typography sx={titleSx}>Select or create a map</Typography>
-            <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
-              The editor canvas will appear here once a map is loaded.
-            </Typography>
+            <Typography sx={titleSx}>Start with a map</Typography>
+            <Typography sx={{ ...textSx, mb: 2 }}>A game is made of maps. Paint the first one with your own tiles.</Typography>
+            <Button variant="contained" onClick={onCreateMap} sx={dialogPrimaryButtonSx}>Create map</Button>
           </Box>
         )}
       </Box>
@@ -114,6 +121,20 @@ export function MapEditorArea({
           </Box>
         </Box>
       </Box>
+    </Box>
+  )
+}
+
+function Loading({ text }: { text: string }) {
+  return <Typography role="status" sx={{ fontSize: 14, color: 'text.secondary' }}>{text}</Typography>
+}
+
+function LoadError({ title, text, onRetry }: { title: string; text: string; onRetry: () => void }) {
+  return (
+    <Box role="alert">
+      <Typography sx={titleSx}>{title}</Typography>
+      <Typography sx={{ ...textSx, mb: 2 }}>{text}</Typography>
+      <Button variant="contained" onClick={onRetry} sx={dialogPrimaryButtonSx}>Try again</Button>
     </Box>
   )
 }

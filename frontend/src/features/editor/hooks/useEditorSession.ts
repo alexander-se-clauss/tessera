@@ -16,7 +16,7 @@ import {
   setActiveProjectId,
 } from '../model/editorSlice'
 import { recordRecentProject } from '../model/recentProjectsSlice'
-import type { MapEvent, PlayerConfig } from '../model/types'
+import type { GameMap, MapEvent, PlayerConfig } from '../model/types'
 import { useActiveTileset } from './useActiveTileset'
 import { useEventSaves } from './useEventSaves'
 import { useLeaveRequest } from './useLeaveRequest'
@@ -28,6 +28,11 @@ type UseEditorSessionParams = {
   /** Called instead of leaving the project while a map has a conflict. */
   onConflict: () => void
 }
+
+const NO_MAPS: GameMap[] = []
+
+/** Whether a list is known. A list that could not be loaded must not look like an empty one. */
+export type ListState = 'loading' | 'failed' | 'ready'
 
 /**
  * Loads the active project with its open map, and keeps the active project, map and tileset valid.
@@ -48,7 +53,10 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
 
   const projectQuery = useListProjectsQuery()
   const { data: projects = [], isFetching: isFetchingProjects } = projectQuery
-  const { data: maps = [], isFetching: isFetchingMaps } = useListMapsQuery(activeProjectId as number, { skip: !activeProjectId })
+  // Unlike `data`, this is never the list of the previous project.
+  const { currentData: loadedMaps, isError: hasMapsError, isFetching: isFetchingMaps, refetch: retryLoadMaps } = useListMapsQuery(activeProjectId as number, { skip: !activeProjectId })
+  const maps = loadedMaps ?? NO_MAPS
+  const mapListState: ListState = loadedMaps ? 'ready' : hasMapsError && !isFetchingMaps ? 'failed' : 'loading'
   const { data: tilesets = [], isFetching: isFetchingTilesets } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
   const {
     data: mapGroups = [],
@@ -73,15 +81,15 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
   }, [activeProjectId, activeProject?.playerConfig])
 
   useEffect(() => {
-    if (activeGroupId || isFetchingMaps) return
-    if (!activeProjectId || maps.length === 0) {
-      if (activeProjectId && maps.length === 0) dispatch(setActiveMapId(null))
+    if (activeGroupId || isFetchingMaps || !loadedMaps) return
+    if (maps.length === 0) {
+      dispatch(setActiveMapId(null))
       return
     }
     if (!activeMapId || !maps.some((map) => map.id === activeMapId)) {
       dispatch(setActiveMapId(maps[0].id))
     }
-  }, [activeGroupId, activeMapId, activeProjectId, dispatch, isFetchingMaps, maps])
+  }, [activeGroupId, activeMapId, dispatch, isFetchingMaps, loadedMaps, maps])
 
   useActiveTileset(environmentTilesets, isFetchingTilesets, draftMap)
 
@@ -155,6 +163,8 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
 
     // Maps and groups
     maps,
+    mapListState,
+    retryLoadMaps,
     mapGroups,
     canCreateGroup: loadedMapGroups !== undefined,
     mapGroupsFailed: hasMapGroupsError && !isFetchingMapGroups,

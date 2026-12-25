@@ -221,7 +221,7 @@ describe('deleting a map', () => {
     await editor.clickButton('Delete map')
     await editor.wait(1000)
 
-    expect(editor.hasText('Select or create a map')).toBe(true)
+    expect(editor.hasText('Start with a map')).toBe(true)
   })
 
   it('TESS-29: shows that the deletion failed, keeps the map and can try again', async () => {
