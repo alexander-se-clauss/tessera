@@ -416,6 +416,13 @@ Never use:
 - hard active outlines
 - giant selected cards
 
+## Sidebar Tree
+
+- A group header has the name in `font-weight: 600` and, while inactive, `background: rgba(255,255,255,0.055)`.
+- Its children are normal sidebar rows, inset along a guide line (`1px solid rgba(255,255,255,0.09)`) that ends with the group.
+- `16px` between groups, `4px` between rows.
+- The header of rows without a group has no background, and these rows are not inset.
+
 ---
 
 # INSPECTOR RULES
