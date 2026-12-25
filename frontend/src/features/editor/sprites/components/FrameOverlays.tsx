@@ -104,6 +104,7 @@ type GridProps = {
 export function FrameGrid({ baseFrameWidth, baseFrameHeight, zoom, panX, panY }: GridProps) {
   return (
     <Box
+      data-testid="frame-grid"
       sx={{
         position: 'absolute',
         inset: 0,

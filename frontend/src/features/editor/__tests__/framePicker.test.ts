@@ -7,11 +7,11 @@ import { renderEditor } from './harness/renderEditor'
 import { createSpriteDialogDriver, HERO_IMAGE, makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
 
 /** Opens a 64x32 sheet with 16x16 frames. The state "idle" is active. */
-async function openPicker(idle: SpriteFrame[] = [], walk: SpriteFrame[] = []) {
+async function openPicker(idle: SpriteFrame[] = [], walk: SpriteFrame[] = [], size = { width: 64, height: 32 }) {
   const { editor } = await renderEditor({
     data: (data) => setHero(data, makeSprite(HERO_ID, 'Hero', [makeState('idle', idle), makeState('walk_down', walk)])),
   })
-  stubCanvas({ sizes: { [HERO_IMAGE]: { width: 64, height: 32 } } })
+  stubCanvas({ sizes: { [HERO_IMAGE]: size } })
   const dialog = createSpriteDialogDriver(editor)
   await dialog.openEdit('Hero')
   return { editor, dialog }
@@ -24,21 +24,38 @@ describe('selecting frames', () => {
     expect(editor.hasButton('Free draw')).toBe(false)
   })
 
-  // Frames do not snap to the grid, see the decision in TESS-169.
-  it('"Single frame" starts at the clicked pixel', async () => {
+  it.each<[string, [number, number]]>([['first', [32, 0]], ['a middle', [41, 13]], ['last', [47.9, 15.9]]])('"Single frame" selects the grid cell below the pointer: %s pixel', async (_name, point) => {
     const { dialog } = await openPicker()
+    await dialog.clickSheet(point)
+    expect(dialog.frames()).toEqual(['32,0 16x16'])
+  })
+
+  it('"Single frame" starts at the clicked pixel without "Snap to grid"', async () => {
+    const { editor, dialog } = await openPicker()
+    await editor.clickButton('Snap to grid')
     await dialog.clickSheet([41, 13])
     expect(dialog.frames()).toEqual(['41,13 16x16'])
   })
 
-  it('"Single frame" stays inside the image', async () => {
-    const { dialog } = await openPicker()
+  it('selects only complete cells of the grid', async () => {
+    const { dialog } = await openPicker([], [], { width: 60, height: 30 })
+    await dialog.clickSheet([58, 28])
+    expect(dialog.frames()).toEqual(['32,0 16x16'])
+  })
+
+  it.each([true, false])('"Single frame" stays inside the image (snapping: %s)', async (isSnapping) => {
+    const { editor, dialog } = await openPicker()
+    if (!isSnapping) await editor.clickButton('Snap to grid')
     await dialog.clickSheet([63, 31])
     expect(dialog.frames()).toEqual(['48,16 16x16'])
   })
 
   it('"Single frame" uses the position where the button is released', async () => {
-    const { dialog } = await openPicker()
+    const { editor, dialog } = await openPicker()
+    await dialog.drag([0, 0], [20, 8])
+    expect(dialog.frames()).toEqual(['16,0 16x16'])
+    await dialog.clickSheet([20, 8])
+    await editor.clickButton('Snap to grid')
     await dialog.drag([0, 0], [20, 8])
     expect(dialog.frames()).toEqual(['20,8 16x16'])
   })
@@ -175,8 +192,22 @@ describe('moving and zooming', () => {
     expect(dialog.frames()).toEqual([])
   })
 
+  it('selects the cell below the pointer at every zoom level and position', async () => {
+    const { editor, dialog } = await openPicker()
+    await editor.clickButton('Zoom in')
+    await dialog.clickSheet([17, 1])
+    await dialog.sheetMouse('mousedown', [0, 0], { button: 2 })
+    await dialog.sheetMouse('mousemove', [7, 5])
+    await dialog.sheetMouse('mouseup', [7, 5])
+    await dialog.clickSheet([63, 31])
+    await dialog.wheel(-1)
+    await dialog.clickSheet([47, 16])
+    expect(dialog.frames()).toEqual(['16,0 16x16', '48,16 16x16', '32,16 16x16'])
+  })
+
   it('selects the right pixels at every zoom level', async () => {
     const { editor, dialog } = await openPicker()
+    await editor.clickButton('Snap to grid')
     await editor.clickButton('Zoom out')
     expect(dialog.view()).toBe('-8,-4 25%')
     await editor.clickButton('Zoom in')
@@ -201,11 +232,14 @@ describe('moving and zooming', () => {
     expect(dialog.frames()).toEqual(['5,3 13x18'])
   })
 
-  it('hides and shows the grid', async () => {
+  it('shows the grid only while frames snap to it', async () => {
     const { editor } = await openPicker()
-    await editor.clickButton('Hide grid')
-    await editor.clickButton('Show grid')
-    expect(editor.hasButton('Hide grid')).toBe(true)
+    const grids = () => document.querySelectorAll('[data-testid="frame-grid"]').length
+    expect(grids()).toBe(1)
+    await editor.clickButton('Snap to grid')
+    expect(grids()).toBe(0)
+    await editor.clickButton('Snap to grid')
+    expect(grids()).toBe(1)
   })
 })
 
