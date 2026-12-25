@@ -59,8 +59,8 @@ describe('source image', () => {
     expect(dialog.selectedRegions()).toEqual(['48,16 16x16'])
   })
 
-  it('replaces the selection, and removes it with a second click', async () => {
-    const { dialog } = await openWithImage()
+  it.each([false, true])('replaces the selection, and removes it with a second click (StrictMode: %s)', async (strict) => {
+    const { dialog } = await openWithImage({ strict })
     await dialog.clickSource([0, 0])
     await dialog.clickSource([16, 0])
     expect(dialog.selectedRegions()).toEqual(['16,0 16x16'])

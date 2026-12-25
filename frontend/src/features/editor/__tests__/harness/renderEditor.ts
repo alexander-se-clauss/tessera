@@ -1,5 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit'
-import { act, createElement } from 'react'
+import { act, createElement, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Provider } from 'react-redux'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -28,6 +28,8 @@ type RenderEditorOptions = {
   api?: (api: MockApi) => void
   /** Start of a console error that a known bug causes. The test fails if the error does not appear. */
   knownError?: string
+  /** Like the dev server: React calls updaters and effects twice to find side effects. */
+  strict?: boolean
 }
 
 // Same reducers and middleware as `app/store.ts`, which only exports a shared instance.
@@ -48,7 +50,7 @@ export function createTestStore() {
  * Opens the app on the editor with a project loaded. Uses fake timers, and cleans up when the test ends.
  * The editor is idle afterwards. Requests from loading are not in `api.calls`.
  */
-export async function renderEditor({ data: changeData, api: configureApi, knownError }: RenderEditorOptions = {}) {
+export async function renderEditor({ data: changeData, api: configureApi, knownError, strict = false }: RenderEditorOptions = {}) {
   vi.useFakeTimers()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const consoleError = vi.spyOn(console, 'error')
@@ -86,10 +88,8 @@ export async function renderEditor({ data: changeData, api: configureApi, knownE
   })
 
   await act(async () => {
-    root.render(createElement(
-      Provider,
-      { store, children: createElement(RouterProvider, { router }) },
-    ))
+    const app = createElement(Provider, { store, children: createElement(RouterProvider, { router }) })
+    root.render(strict ? createElement(StrictMode, null, app) : app)
   })
 
   const editor = createEditorDriver(container)
