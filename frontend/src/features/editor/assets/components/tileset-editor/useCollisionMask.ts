@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { readMask } from '../../../model/tileCollision'
+import { maskFromHitbox, readMask, savedHitbox } from '../../../model/tileCollision'
 import type { TileType } from '../../../model/types'
 import {
   buildEffectiveMask,
@@ -20,21 +20,24 @@ type CollisionMaskOptions = {
   selectedTileId: number | null
   effectiveType: TileType
   effectiveSolid: boolean
+  tileWidth: number
+  tileHeight: number
   onUpdateTileOverride: (tileId: number, groupId: string, updates: Partial<TileOverride>) => void
 }
 
 /** Collision mask of the selected tile and its changes. */
-export function useCollisionMask({ activeOverride, activeGroup, selectedTileId, effectiveType, effectiveSolid, onUpdateTileOverride }: CollisionMaskOptions) {
+export function useCollisionMask({ activeOverride, activeGroup, selectedTileId, effectiveType, effectiveSolid, tileWidth, tileHeight, onUpdateTileOverride }: CollisionMaskOptions) {
   const [selectedPreset, setSelectedPreset] = useState<MaskPreset>('full')
   const [dragPaint, setDragPaint] = useState<{
     anchorX: number
     anchorY: number
     mode: 'fill' | 'erase'
   } | null>(null)
-  const mask = useMemo(
-    () => buildEffectiveMask(activeOverride.collisionMask, effectiveSolid),
-    [activeOverride, effectiveSolid],
-  )
+  const mask = useMemo(() => {
+    // A placed object always blocks its whole cells.
+    const hitbox = effectiveType === 'object' ? null : savedHitbox(activeOverride, { tileWidth, tileHeight })
+    return buildEffectiveMask(activeOverride.collisionMask, effectiveSolid, hitbox && maskFromHitbox(hitbox, tileWidth, tileHeight))
+  }, [activeOverride, effectiveSolid, effectiveType, tileWidth, tileHeight])
   const collisionMode = readMask(activeOverride.collisionMask) ? 'custom' : effectiveSolid ? 'solid' : 'nonSolid'
 
   useEffect(() => {
@@ -65,7 +68,7 @@ export function useCollisionMask({ activeOverride, activeGroup, selectedTileId, 
       onUpdateTileOverride(selectedTileId, activeGroup.id, {
         solid: false,
         collisionMask: nextMask,
-        hitbox: deriveHitboxFromMask(nextMask),
+        hitbox: deriveHitboxFromMask(nextMask, tileWidth, tileHeight),
       })
       return
     }
@@ -75,7 +78,7 @@ export function useCollisionMask({ activeOverride, activeGroup, selectedTileId, 
     onUpdateTileOverride(selectedTileId, activeGroup.id, {
       solid: nextSolid,
       collisionMask: nextMask,
-      hitbox: deriveHitboxFromMask(nextMask),
+      hitbox: deriveHitboxFromMask(nextMask, tileWidth, tileHeight),
     })
   }
 
@@ -97,7 +100,7 @@ export function useCollisionMask({ activeOverride, activeGroup, selectedTileId, 
     onUpdateTileOverride(selectedTileId, activeGroup.id, {
       solid: hasAnyCollision(nextMask),
       collisionMask: nextMask,
-      hitbox: deriveHitboxFromMask(nextMask),
+      hitbox: deriveHitboxFromMask(nextMask, tileWidth, tileHeight),
     })
   }
 
@@ -108,7 +111,7 @@ export function useCollisionMask({ activeOverride, activeGroup, selectedTileId, 
       onUpdateTileOverride(selectedTileId, activeGroup.id, {
         solid: true,
         collisionMask: undefined,
-        hitbox: defaultHitboxForType(effectiveType, true),
+        hitbox: defaultHitboxForType(effectiveType, true, tileWidth, tileHeight),
       })
       return
     }
@@ -117,7 +120,7 @@ export function useCollisionMask({ activeOverride, activeGroup, selectedTileId, 
       onUpdateTileOverride(selectedTileId, activeGroup.id, {
         solid: false,
         collisionMask: undefined,
-        hitbox: defaultHitboxForType(effectiveType, false),
+        hitbox: defaultHitboxForType(effectiveType, false, tileWidth, tileHeight),
       })
       return
     }
@@ -127,7 +130,7 @@ export function useCollisionMask({ activeOverride, activeGroup, selectedTileId, 
     onUpdateTileOverride(selectedTileId, activeGroup.id, {
       solid: false,
       collisionMask: nextMask,
-      hitbox: deriveHitboxFromMask(nextMask),
+      hitbox: deriveHitboxFromMask(nextMask, tileWidth, tileHeight),
     })
   }
 

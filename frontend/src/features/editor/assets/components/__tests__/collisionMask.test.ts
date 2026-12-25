@@ -54,7 +54,7 @@ describe('presets', () => {
   it('has a border of two cells around the center', () => {
     const mask = presetCollisionMask('center')
     expect(countOf(mask)).toBe(144)
-    expect(deriveHitboxFromMask(mask)).toEqual({ offsetX: 2, offsetY: 2, width: 12, height: 12 })
+    expect(deriveHitboxFromMask(mask, 16, 16)).toEqual({ offsetX: 2, offsetY: 2, width: 12, height: 12 })
   })
 
   it('shows 16 scattered cells for "custom"', () => {
@@ -101,7 +101,7 @@ describe('buildEffectiveMask', () => {
 
 describe('deriveHitboxFromMask', () => {
   it('is empty for an empty mask', () => {
-    expect(deriveHitboxFromMask(emptyMask())).toEqual(NO_HITBOX)
+    expect(deriveHitboxFromMask(emptyMask(), 32, 32)).toEqual(NO_HITBOX)
   })
 
   it.each([
@@ -110,7 +110,9 @@ describe('deriveHitboxFromMask', () => {
   ])('spans %s', (_name, cells, hitbox) => {
     const mask = emptyMask()
     for (const [x, y] of cells) mask[y][x] = true
-    expect(deriveHitboxFromMask(mask)).toEqual(hitbox)
+    expect(deriveHitboxFromMask(mask, 16, 16)).toEqual(hitbox)
+    const { offsetX, offsetY, width, height } = hitbox
+    expect(deriveHitboxFromMask(mask, 32, 64)).toEqual({ offsetX: offsetX * 2, offsetY: offsetY * 4, width: width * 2, height: height * 4 })
     expect(hasAnyCollision(mask)).toBe(true)
   })
 })
@@ -122,8 +124,10 @@ describe('defaultHitboxForType', () => {
     ['water', { offsetX: 0, offsetY: 12, width: 16, height: 4 }],
     ['object', { offsetX: 2, offsetY: 6, width: 12, height: 10 }],
   ] as const)('%s', (type, hitbox) => {
-    expect(defaultHitboxForType(type, true)).toEqual(hitbox)
-    expect(defaultHitboxForType(type, false)).toEqual(NO_HITBOX)
+    expect(defaultHitboxForType(type, true, 16, 16)).toEqual(hitbox)
+    const { offsetX, offsetY, width, height } = hitbox
+    expect(defaultHitboxForType(type, true, 32, 32)).toEqual({ offsetX: offsetX * 2, offsetY: offsetY * 2, width: width * 2, height: height * 2 })
+    expect(defaultHitboxForType(type, false, 32, 32)).toEqual(NO_HITBOX)
   })
 })
 

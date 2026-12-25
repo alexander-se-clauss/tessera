@@ -1,4 +1,4 @@
-import { hitboxFromMask, MASK_SIZE, readMask, type SavedMask } from '../../model/tileCollision'
+import { type CollisionMask, defaultHitbox, hitboxFromMask, MASK_SIZE, readMask, type SavedMask } from '../../model/tileCollision'
 import type { TileType } from '../../model/types'
 import type { TileHitbox } from './types'
 
@@ -22,16 +22,15 @@ export const MASK_PRESETS = [
 
 export type MaskPreset = typeof MASK_PRESETS[number]
 
-export function defaultHitboxForType(type: TileType, solid: boolean): TileHitbox {
-  if (!solid) return { offsetX: 0, offsetY: 0, width: 0, height: 0 }
-  if (type === 'wall') return { offsetX: 0, offsetY: 0, width: 16, height: 16 }
-  if (type === 'water') return { offsetX: 0, offsetY: 12, width: 16, height: 4 }
-  if (type === 'object') return { offsetX: 2, offsetY: 6, width: 12, height: 10 }
-  return { offsetX: 0, offsetY: 0, width: 16, height: 16 }
+const NO_HITBOX: TileHitbox = { offsetX: 0, offsetY: 0, width: 0, height: 0 }
+
+export function defaultHitboxForType(type: TileType, solid: boolean, tileWidth: number, tileHeight: number): TileHitbox {
+  return solid ? defaultHitbox(type, tileWidth, tileHeight) : NO_HITBOX
 }
 
-export function buildEffectiveMask(saved: SavedMask | null | undefined, solid: boolean) {
-  return readMask(saved) ?? (solid ? fullMask() : emptyMask())
+/** The solid cells of a tile. Without a mask, they show the hitbox of a solid tile, for example of water. */
+export function buildEffectiveMask(saved: SavedMask | null | undefined, solid: boolean, hitboxCells: CollisionMask | null = null) {
+  return readMask(saved) ?? (solid ? hitboxCells ?? fullMask() : emptyMask())
 }
 
 export function emptyMask() {
@@ -122,6 +121,7 @@ export function hasAnyCollision(mask: boolean[][]) {
   return mask.some((row) => row.some(Boolean))
 }
 
-export function deriveHitboxFromMask(mask: boolean[][]): TileHitbox {
-  return hitboxFromMask(mask, MASK_SIZE, MASK_SIZE) ?? { offsetX: 0, offsetY: 0, width: 0, height: 0 }
+/** In pixels of the tile, like the map and the preview read it. */
+export function deriveHitboxFromMask(mask: boolean[][], tileWidth: number, tileHeight: number): TileHitbox {
+  return hitboxFromMask(mask, tileWidth, tileHeight) ?? NO_HITBOX
 }
