@@ -16,6 +16,7 @@ import { canEnter, crossingDirection, entryPosition } from './mapCrossing'
 import { isPresent, objectSpan } from './mapObjects'
 import { MenuRenderer } from './MenuRenderer'
 import { ObjectCollisionMap } from './ObjectCollisionMap'
+import { type ResetMoment, resetObjects } from './objectReset'
 import { ObjectTriggers } from './objectTriggers'
 import { type Direction, PlayerEntity } from './PlayerEntity'
 import { inventoryScopeId, tryUseInventoryItem } from './inventory'
@@ -241,7 +242,11 @@ export class GameEngine {
     if (!isComplete) return
 
     this.triggers.finish()
-    this.triggers.reset(this.map.objects ?? [], 'on_room_exit')
+    this.resetObjects([this.map], 'on_room_exit')
+    const leftScope = inventoryScopeId(this.map)
+    if (inventoryScopeId(transition.toMap) !== leftScope) {
+      this.resetObjects(this.mapLoader.loadedMaps().filter((map) => inventoryScopeId(map) === leftScope), 'on_group_exit')
+    }
     this.map = transition.toMap
     this.events = this.mapLoader.eventsFor(this.map.id)
     this.collision = new CollisionMap(this.map, this.tileHitboxes)
@@ -526,10 +531,24 @@ export class GameEngine {
   private handleGameOver(): void {
     this.playerState.heal(this.playerState.health.maxHalfHearts)
     this.player.invincibleTimer = 0
-    this.triggers.reset(this.mapLoader.loadedMaps().flatMap((map) => map.objects ?? []), 'on_respawn')
+    this.resetObjects(this.mapLoader.loadedMaps(), 'on_respawn')
     this.cancelCrossing()
     // After the reset, because it can close a door.
     this.placeAtRespawn()
+  }
+
+  /** Without triggers. Everything that an object was doing ends. */
+  private resetObjects(maps: LoadedMap[], moment: ResetMoment): void {
+    for (const map of maps) {
+      for (const object of resetObjects(map, this.mapLoader.initialObjects(map.id), this.objectTypeMap, moment)) {
+        this.mapLoader.unmarkCollected(map.id, object.id)
+        this.triggers.cancel(object)
+        if (this.activeSlide?.object === object) this.activeSlide = null
+        const spawning = this.spawnAnimations.findIndex((animation) => animation.object === object)
+        if (spawning >= 0) this.spawnAnimations.splice(spawning, 1)
+      }
+    }
+    this.rebuildObjectCollisionMap()
   }
 
   /** The player stays on the current map, also when the next one is still loading. */
