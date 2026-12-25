@@ -1,11 +1,11 @@
-import CloseIcon from '@mui/icons-material/Close'
-import { Box, Checkbox, FormControl, FormControlLabel, IconButton, InputLabel, MenuItem, Select, TextField, Tooltip, Typography } from '@mui/material'
+import DeleteIcon from '@mui/icons-material/DeleteOutlined'
+import { Box, Button, Checkbox, FormControl, FormControlLabel, InputLabel, MenuItem, Select, TextField, Typography } from '@mui/material'
 import { useState } from 'react'
 import type { TileType } from '../../../model/types'
 import type { GroupDraft } from '../types'
 import type { TilesetWorkspace } from '../useTilesetWorkspace'
 import { GroupSizeFields } from './GroupSizeFields'
-import { inspectorFieldSx, inspectorSelectSx } from './tilesetEditorStyles'
+import { inspectorFieldSx, inspectorSelectSx, sectionLabelSx } from './tilesetEditorStyles'
 
 /** Options of the selected group in the tileset dialog. */
 export function GroupForm({ workspace }: { workspace: TilesetWorkspace }) {
@@ -16,14 +16,8 @@ export function GroupForm({ workspace }: { workspace: TilesetWorkspace }) {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 0 }}>
-      <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
-        <GroupNameField key={group.id} group={group} onRename={(name) => workspace.renameGroup(group.id, name)} />
-        <Tooltip title="Delete group">
-          <IconButton onClick={() => workspace.deleteGroup(group.id)} sx={deleteButtonSx}>
-            <CloseIcon sx={{ fontSize: 14 }} />
-          </IconButton>
-        </Tooltip>
-      </Box>
+      <Typography sx={sectionLabelSx}>Group settings</Typography>
+      <GroupNameField key={group.id} group={group} onRename={(name) => workspace.renameGroup(group.id, name)} />
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
         {!isObjectTileset ? (
           <FormControl variant="standard" size="small" fullWidth sx={{ minWidth: 0 }}>
@@ -59,8 +53,12 @@ export function GroupForm({ workspace }: { workspace: TilesetWorkspace }) {
           />
         }
         label={<Typography sx={{ fontSize: 12, color: 'rgba(220,230,245,0.62)' }}>Tiles are solid by default</Typography>}
-        sx={{ mx: 0, gap: 0.25 }}
+        sx={{ mx: 0, ml: -0.5, gap: 0.25 }}
       />
+      <Typography sx={{ mt: 1, fontSize: 12, lineHeight: 1.5, color: 'rgba(220,230,245,0.45)' }}>
+        Select a tile of the group to edit it.
+      </Typography>
+      <Button startIcon={<DeleteIcon />} onClick={() => workspace.deleteGroup(group.id)} sx={deleteButtonSx}>Delete group</Button>
     </Box>
   )
 }
@@ -88,18 +86,14 @@ function GroupNameField({ group, onRename }: { group: GroupDraft; onRename: (nam
 }
 
 const deleteButtonSx = {
-  p: 0,
-  mb: 0.75,
-  width: 24,
-  height: 24,
-  flexShrink: 0,
-  borderRadius: '999px',
-  color: '#ff7b72',
-  border: '1px solid rgba(232,75,74,0.28)',
-  background: 'rgba(232,75,74,0.08)',
-  '&:hover': {
-    color: '#ffb4ae',
-    background: 'rgba(232,75,74,0.14)',
-    borderColor: 'rgba(232,75,74,0.38)',
-  },
+  alignSelf: 'flex-start',
+  ml: -1,
+  px: 1,
+  height: 34,
+  borderRadius: '10px',
+  fontSize: 13,
+  fontWeight: 500,
+  textTransform: 'none',
+  color: 'rgba(220,230,245,0.45)',
+  '&:hover, &.Mui-focusVisible': { color: '#ff7b72', bgcolor: 'rgba(255,255,255,0.035)' },
 }

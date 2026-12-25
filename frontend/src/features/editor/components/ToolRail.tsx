@@ -102,7 +102,6 @@ export function ToolRail({ drawMode, showGrid, gameRunning, gamePaused, playBloc
               icon={gameRunning && !gamePaused ? <PauseRoundedIcon /> : <PlayArrowRoundedIcon />}
               label={gameRunning && !gamePaused ? 'Pause' : 'Play'}
               active={gameRunning && !gamePaused}
-              primary={canPlay && !(gameRunning && !gamePaused)}
               onClick={onPlayPause}
             />
             <Typography sx={{ fontSize: 11, fontWeight: gameRunning || canPlay ? 600 : 500, color: gameRunning || canPlay ? '#97C459' : '#667383', lineHeight: 1 }}>

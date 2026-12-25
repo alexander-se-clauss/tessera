@@ -1,10 +1,31 @@
 export const sectionLabelSx = {
   fontSize: 11,
-  fontWeight: 700,
-  letterSpacing: '0.08em',
+  fontWeight: 650,
+  letterSpacing: '0.1em',
   textTransform: 'uppercase',
-  color: '#9aa6b5',
+  color: 'rgba(220,230,245,0.42)',
 }
+
+/** Explains the next step where something is still empty. */
+export const hintSx = {
+  fontSize: 13,
+  lineHeight: 1.5,
+  color: 'rgba(220,230,245,0.72)',
+} as const
+
+/** Controls next to the title of the dialog. */
+export const headerControlSx = {
+  height: 34,
+  flexShrink: 0,
+  borderRadius: '10px',
+  fontSize: 13,
+  fontWeight: 500,
+  letterSpacing: 0,
+  textTransform: 'none',
+  color: 'rgba(240,245,255,0.92)',
+  bgcolor: 'rgba(255,255,255,0.035)',
+  '&:hover': { bgcolor: 'rgba(255,255,255,0.055)' },
+} as const
 
 export const inspectorFieldSx = {
   '& .MuiInputBase-root': {
@@ -51,6 +72,8 @@ export const stateInlineFieldSx = {
 
 export const inspectorSelectSx = {
   '& .MuiSelect-select': {
+    // Starts at the same edge as a text field.
+    pl: 0,
     fontSize: 14,
     fontWeight: 500,
     color: 'rgba(240,245,255,0.9)',
@@ -73,6 +96,7 @@ export const inspectorSelectSx = {
 export const stateCollisionSelectSx = {
   ...inspectorSelectSx,
   '& .MuiSelect-select': {
+    pl: 0,
     fontSize: 14,
     fontWeight: 500,
     color: 'rgba(240,245,255,0.9)',
@@ -100,11 +124,11 @@ export function pixelModeButtonSx(active: boolean) {
     height: 32,
     borderRadius: '4px',
     color: active ? '#d8ecff' : '#8b949e',
-    background: active ? 'rgba(77,156,255,0.16)' : 'transparent',
-    border: active ? '1px solid rgba(77,156,255,0.45)' : '1px solid rgba(255,255,255,0.07)',
+    background: active ? 'rgba(93,158,255,0.16)' : 'transparent',
+    border: active ? '1px solid rgba(93,158,255,0.45)' : '1px solid rgba(255,255,255,0.07)',
     '&:hover': {
-      background: active ? 'rgba(77,156,255,0.22)' : 'rgba(255,255,255,0.04)',
-      borderColor: active ? 'rgba(77,156,255,0.55)' : 'rgba(255,255,255,0.1)',
+      background: active ? 'rgba(93,158,255,0.22)' : 'rgba(255,255,255,0.04)',
+      borderColor: active ? 'rgba(93,158,255,0.55)' : 'rgba(255,255,255,0.1)',
     },
   } as const
 }

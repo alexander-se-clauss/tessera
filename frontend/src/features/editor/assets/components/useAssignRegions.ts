@@ -8,17 +8,16 @@ import type { TilesetDraft } from './useTilesetDraft'
 
 type AssignRegionsOptions = {
   draft: TilesetDraft
-  activeGroup: GroupDraft | null
   setError: Dispatch<SetStateAction<string | null>>
 }
 
-/** Adds regions of the source image to the active group and uploads them. */
-export function useAssignRegions({ draft, activeGroup, setError }: AssignRegionsOptions) {
-  return (selectedTiles: ExtractedTile[]) => {
+/** Adds regions of the source image to a group and uploads them. */
+export function useAssignRegions({ draft, setError }: AssignRegionsOptions) {
+  return (group: GroupDraft, selectedTiles: ExtractedTile[]) => {
     const regions = selectedTiles.filter((tile) => !isUploaded(tile))
-    if (!activeGroup || !regions.length) return
-    const groupId = activeGroup.id
-    const overrides = tileOverridesOf(activeGroup)
+    if (!regions.length) return
+    const groupId = group.id
+    const overrides = tileOverridesOf(group)
     const tileIds = regions.map((tile) => tile.id)
 
     setError(null)
@@ -28,8 +27,8 @@ export function useAssignRegions({ draft, activeGroup, setError }: AssignRegions
       tiles: regions,
       settingsOf: (tileId) => overrides[String(tileId)],
       onFailed: (failedIds) => {
-        const [assigned] = assignTilesToGroup([activeGroup], groupId, tileIds)
-        draft.setGroups((current) => removeFailedTiles(current, failedIds, activeGroup, assigned))
+        const [assigned] = assignTilesToGroup([group], groupId, tileIds)
+        draft.setGroups((current) => removeFailedTiles(current, failedIds, group, assigned))
         setError(regions.length === 1 ? 'Failed to assign the tile.' : `Failed to assign ${failedIds.length} of ${regions.length} tiles.`)
       },
     })

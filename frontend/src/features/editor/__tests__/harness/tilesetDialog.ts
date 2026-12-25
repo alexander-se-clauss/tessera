@@ -35,11 +35,11 @@ export function addTilesets(data: EditorData, { outdoorGroups, outdoor }: { outd
   )
 }
 
-type SetupOptions = Parameters<typeof addTilesets>[1] & { sourceImages?: SourceImage[]; api?: (api: MockApi) => void; damaged?: string[]; knownError?: string }
+type SetupOptions = Parameters<typeof addTilesets>[1] & { sourceImages?: SourceImage[]; api?: (api: MockApi) => void; damaged?: string[]; knownError?: string; strict?: boolean }
 
 /** Opens the editor with these tilesets. The source images "tiles.png" and "other.png" have 64x32 px. */
-export async function setupTilesets({ api: configureApi, damaged, knownError, sourceImages = [], ...tilesets }: SetupOptions = {}) {
-  const app = await renderEditor({ data: (data) => { addTilesets(data, tilesets); data.sourceImages.push(...sourceImages) }, api: configureApi, knownError })
+export async function setupTilesets({ api: configureApi, damaged, knownError, strict, sourceImages = [], ...tilesets }: SetupOptions = {}) {
+  const app = await renderEditor({ data: (data) => { addTilesets(data, tilesets); data.sourceImages.push(...sourceImages) }, api: configureApi, knownError, strict })
   const canvas = stubCanvas({ damaged })
   return { ...app, canvas, dialog: createTilesetDialogDriver(app.editor, canvas), ...readRequests(app.api) }
 }
@@ -94,15 +94,24 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
   }
 
   // ── Controls ───────────────────────────────────────────────────────────
-  /** Tooltips label the button itself, or an element around a button that can be disabled. */
+  /** Tooltips label the button itself, or an element around a button that can be disabled. Other buttons have a text. */
   function labeledButton(label: string, index = 0) {
-    const element = required(all(`[aria-label="${label}"]`)[index], `button "${label}"`)
+    const element = required([...all(`[aria-label="${label}"]`), ...all('button').filter((button) => button.textContent === label)][index], `button "${label}"`)
     return (element.matches('button') ? element : required(element.querySelector('button'), `button in "${label}"`)) as HTMLButtonElement
+  }
+
+  const tilesetSettings = () => document.querySelector('[data-testid="tileset-settings"]')
+  const isTilesetSetting = (label: string) => label.startsWith('Tileset ')
+
+  /** Shows the part of the dialog that has the control. */
+  async function reveal(label: string) {
+    if (isTilesetSetting(label) && !tilesetSettings()) await click(labeledButton('Tileset settings'))
+    if (['W', 'H'].includes(label) && dialog().querySelector('[aria-label="Back to the group"]')) await click(labeledButton('Back to the group'))
   }
 
   /** The index is needed when several controls have the same label. They are counted from top to bottom. */
   const control = (label: string, index = 0) => required(
-    all('label').filter((element) => element.textContent === label)[index],
+    all('label', isTilesetSetting(label) ? required(tilesetSettings(), 'tileset settings') : dialog()).filter((element) => element.textContent === label)[index],
     `control "${label}" ${index}`,
   ).parentElement!
   const input = (label: string, index?: number) => required(control(label, index).querySelector('input'), `input "${label}"`)
@@ -129,10 +138,13 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
 
   // ── Source image ───────────────────────────────────────────────────────
   const fileField = () => required(dialog().querySelector<HTMLInputElement>('input[type="file"]'), 'file field')
-  const tilesetSelect = () => control('Tileset')
+  const tilesetSelect = () => required(dialog().querySelector('[role="combobox"][aria-label="Tileset"]')?.parentElement, 'tileset')
   const groupRows = () => [...required(dialog().querySelector('[data-testid="groups"]'), 'groups').children]
+  const groupName = (row: Element) => row.querySelector('p')!.textContent
   const sheet = () => required(dialog().querySelector('img'), 'source image').parentElement!
-  const matrixFields = () => all('input[type="number"]', required(caption('Matrix').parentElement, 'matrix')) as HTMLInputElement[]
+  const matrixFields = () => all('input[type="number"]', required(caption('Tiles per click').parentElement, 'matrix')) as HTMLInputElement[]
+
+  const addButtonOfSelection = () => all('button').find((button) => /^Add to /.test(button.textContent ?? ''))
 
   function toClient([x, y]: Point): MouseEventInit {
     const style = getComputedStyle(sheet())
@@ -157,7 +169,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     return position.split(',').map((value) => Number(value) / 16).join()
   }
 
-  const layoutGrid = () => required(caption('Layout preview').parentElement!.nextElementSibling?.firstElementChild, 'layout')
+  const layoutGrid = () => required(dialog().querySelector('[data-testid="layout"]'), 'layout')
   const layoutColumns = () => Number(/repeat\((\d+)/.exec(getComputedStyle(layoutGrid()).gridTemplateColumns)?.[1])
   const layoutCell = ([x, y]: Point) => required(layoutGrid().children[y * layoutColumns() + x], `layout cell ${x},${y}`)
   const layoutTile = (point: Point) => required(layoutCell(point).querySelector('canvas'), `tile at ${point}`)
@@ -194,9 +206,11 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
       await editor.openMenu('Assets', 'Edit Tileset…')
       await click(caption(tileset))
     },
-    selectGroup: async (name: string) => { await click(required(groupRows().find((row) => row.firstElementChild!.textContent === name), `group "${name}"`)) },
-    groups: () => groupRows().map((row) => row.firstElementChild!.textContent),
-    selectedGroup: () => groupRows().find((row) => row.getAttribute('aria-current') === 'true')?.firstElementChild!.textContent ?? null,
+    selectGroup: async (name: string) => { await click(required(groupRows().find((row) => groupName(row) === name), `group "${name}"`)) },
+    groups: () => groupRows().map((row) => groupName(row)),
+    /** The tile that is shown for each group, e.g. "1,0". "-" is a group without tiles. */
+    groupPictures: () => groupRows().map((row) => tileOn(row.querySelector('canvas, img'))),
+    selectedGroup: () => groupRows().filter((row) => row.getAttribute('aria-current') === 'true').map(groupName)[0] ?? null,
     async close() {
       await click(labeledButton('Close'))
     },
@@ -212,14 +226,26 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
       const select = control(label, index).querySelector('[role="combobox"]')
       return select ? select.textContent : input(label, index).value
     },
-    type: (label: string, value: string, index?: number) => type(input(label, index), value),
-    /** Types a new size of the group and applies it with Enter. */
+    type: async (label: string, value: string, index?: number) => {
+      await reveal(label)
+      await type(input(label, index), value)
+    },
+    openTilesetSettings: () => reveal('Tileset name'),
+    closeTilesetSettings: async () => {
+      await dispatch(input('Tileset name'), new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      await editor.wait(SETTLE_TIME)
+    },
+    /** Types a new size of the group and applies it with Enter. Selects the group if a tile is selected. */
     async resize(label: 'W' | 'H', value: string) {
+      await reveal(label)
       await dispatchInput(input(label), value)
       await dispatch(input(label), new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
       await editor.wait(SETTLE_TIME)
     },
-    choose: (label: string, option: string, index?: number) => choose(control(label, index), option),
+    choose: async (label: string, option: string, index?: number) => {
+      await reveal(label)
+      await choose(control(label, index), option)
+    },
     /** Opens the list, reads it and closes it again. */
     async options(label: string, index?: number) {
       await mouse(combobox(control(label, index)), 'mousedown')
@@ -278,8 +304,15 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
       await mouse(sheet(), 'click', end)
       await editor.wait(SETTLE_TIME)
     },
+    /** The button that adds the selected regions, e.g. "Add to Ground". Null without a selection. */
+    addAction: () => addButtonOfSelection()?.textContent ?? null,
+    addSelected: async () => { await click(required(addButtonOfSelection(), 'button to add the selection')) },
+    /** Cells that are highlighted because their tile was just added. */
+    addedTiles: () => all('[data-added]').map((cell) => tileOn(cell.querySelector('canvas, img'))),
     /** Selected regions of the source image, e.g. "16,0 16x16". */
-    selectedRegions: () => overlays('#4d9cff'),
+    selectedRegions: () => overlays('#5d9eff'),
+    /** Marked regions of the image that are in a group, e.g. "active 16,0". */
+    usedRegions: () => [...sheet().querySelectorAll('[data-used]')].map((mark) => mark.getAttribute('data-used')),
     hoveredRegion: () => overlays('rgba')[0] ?? null,
     /** Position of the source image, e.g. "-8,-4 25%". */
     view() {

@@ -1,22 +1,24 @@
-import AddPhotoAlternateIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
 import CloseIcon from '@mui/icons-material/Close'
 import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useGetTilesetQuery } from '../../tilesets'
 import { AppDialog } from '../../components/AppDialog'
 import type { Tileset } from '../../model/types'
 import { miniActionSx } from '../../components/miniActionSx'
+import { regionsSize } from './groupEdits'
 import type { SourceRegion } from './sourceRegionTiles'
 import { EmptySurface } from './tileset-editor/EmptySurface'
 import { GroupForm } from './tileset-editor/GroupForm'
+import { GroupList } from './tileset-editor/GroupList'
 import { LayoutPanel } from './tileset-editor/LayoutPanel'
 import { SourceImageList } from './tileset-editor/SourceImageList'
 import { SourceRegionPanel } from './tileset-editor/SourceRegionPanel'
 import { TileInspector } from './tileset-editor/TileInspector'
 import { sectionLabelSx } from './tileset-editor/tilesetEditorStyles'
-import { TilesetPanel } from './tileset-editor/TilesetPanel'
+import { TilesetHeader } from './tileset-editor/TilesetHeader'
 import { UploadImageButton } from './tileset-editor/UploadImageButton'
 import { useAssignRegions } from './useAssignRegions'
+import { usedRegions } from './usedRegions'
 import { useSourceImage } from './useSourceImage'
 import { useSourceRegionTiles } from './useSourceRegionTiles'
 import { useTileActions } from './useTileActions'
@@ -25,6 +27,7 @@ import { useTilesetDetails } from './useTilesetDetails'
 import { useTilesetWorkspace } from './useTilesetWorkspace'
 
 const DEFAULT_TILE_SIZE = 16
+const HIGHLIGHT_TIME = 1500
 
 type TilesetDialogProps = {
   open: boolean
@@ -42,12 +45,19 @@ type TilesetDialogProps = {
 /** Edits a tileset, and adds tiles to it from a source image. */
 export function TilesetDialog({ open, isImport, projectId, availableTilesets, initialTilesetId, initialTileIndex, onClose }: TilesetDialogProps) {
   const [title, setTitle] = useState('')
+  const [isSnapping, setIsSnapping] = useState(true)
   const [isSourceOpen, setIsSourceOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [tilesetId, setTilesetId] = useState<number | null>(null)
   /** Tiles for the selected regions of the source image. */
   const [selectedRegionIds, setSelectedRegionIds] = useState<number[]>([])
   const clearRegions = () => setSelectedRegionIds([])
+  /** Tiles that were just added, to highlight them in their group. */
+  const [addedTileIds, setAddedTileIds] = useState<number[]>([])
+  const showAddedTiles = (tileIds: number[]) => {
+    setAddedTileIds(tileIds)
+    window.setTimeout(() => setAddedTileIds((current) => (current === tileIds ? [] : current)), HIGHLIGHT_TIME)
+  }
 
   const tilesets = availableTilesets.filter((tileset) => tileset.assetType === 'environment')
   const { currentData: latestTileset } = useGetTilesetQuery(tilesetId ?? 0, { skip: !open || tilesetId === null })
@@ -63,13 +73,21 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
   const source = useSourceImage({ projectId, setError, onClear: clearRegions })
   const actions = useTileActions({ workspace, sourceImage: source.image, setError })
   const picker = useTilePicker({ workspace, actions, sourceImageUrl: source.image?.imageUrl })
+  const imageId = source.image?.id
+  const regionsInGroups = useMemo(() => (imageId === undefined ? [] : usedRegions({
+    groups: workspace.groups,
+    tiles,
+    activeGroupId: activeGroup?.id,
+    selectedTileId: picker.editedTileId,
+    imageId,
+  })), [activeGroup?.id, imageId, picker.editedTileId, tiles, workspace.groups])
   const { toggleRegions, createRegionTile } = useSourceRegionTiles({
     sourceImage: source.image,
     tiles,
     setTiles: workspace.setTiles,
     setSelectedTileIds: setSelectedRegionIds,
   })
-  const assignRegions = useAssignRegions({ draft: workspace, activeGroup, setError })
+  const assignRegions = useAssignRegions({ draft: workspace, setError })
 
   const selectTileset = (next: Tileset | null, tileIndex?: number) => {
     setTilesetId(next?.id ?? null)
@@ -90,6 +108,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
   const start = useEffectEvent(() => {
     setTitle(isImport ? 'Import tiles' : 'Edit tileset')
     setIsSourceOpen(isImport)
+    setIsSnapping(true)
   })
   const end = useEffectEvent(() => {
     isTilesetChosen.current = false
@@ -125,9 +144,18 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
     picker.finish()
   }
 
-  const assignSelectedRegions = () => {
-    assignRegions(tiles.filter((tile) => selectedRegionIds.includes(tile.id)))
+  /** Without a group, a new one is created in the size of the selection. */
+  const addSelectedRegions = () => {
+    const regions = selectedRegionIds.flatMap((id) => tiles.find((tile) => tile.id === id) ?? [])
+    const { width, height } = regionsSize(regions)
+    const group = activeGroup ?? workspace.createGroup(width, height)
+    if (!activeGroup) {
+      workspace.addGroup(group)
+      workspace.persistence.addGroup(group)
+    }
+    assignRegions(group, regions)
     clearRegions()
+    showAddedTiles(regions.map((tile) => tile.id))
   }
 
   const retry = () => {
@@ -141,6 +169,17 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
       open={open}
       onClose={onClose}
       title={title}
+      titleAdornment={
+        <TilesetHeader
+          tileset={tileset}
+          tilesets={tilesets}
+          details={details}
+          onSelectTileset={(id) => {
+            isTilesetChosen.current = true
+            selectTileset(tilesets.find((candidate) => candidate.id === id) ?? null)
+          }}
+        />
+      }
       error={saveError ?? error}
       errorAction={saveError && <Button color="inherit" size="small" onClick={retry}>Try again</Button>}
       maxWidth={isSourceOpen ? 'xl' : 'lg'}
@@ -149,7 +188,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
     >
       <Box sx={{ ...layoutSx, ...(isSourceOpen ? withSourceSx : withoutSourceSx) }}>
         {isSourceOpen && (
-          <Box sx={{ gridArea: 'source', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 2, p: 2 }}>
+          <Box sx={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 2, p: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexShrink: 0 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
                 <Typography noWrap sx={source.image ? { fontSize: 13, color: '#d6dee8' } : sectionLabelSx}>
@@ -181,12 +220,16 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
                 gridH={tileset?.tileHeight ?? DEFAULT_TILE_SIZE}
                 tiles={tiles}
                 selectedTileIds={selectedRegionIds}
+                usedRegions={regionsInGroups}
+                isSnapping={isSnapping}
+                onChangeSnapping={setIsSnapping}
                 picking={picker.kind}
                 onCancelPicking={picker.finish}
                 onToggleSourceRegion={toggleRegions}
                 onPickRegion={pickRegion}
-                onAssignSelected={assignSelectedRegions}
-                assignDisabled={!activeGroup}
+                onAddSelected={addSelectedRegions}
+                onClearSelected={clearRegions}
+                target={tileset && (activeGroup?.name ?? 'new group')}
               />
             ) : source.uploadingFileName ? (
               <EmptySurface message={`Uploading ${source.uploadingFileName}…`} />
@@ -196,36 +239,32 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
           </Box>
         )}
 
-        <Box sx={{ gridArea: 'tileset', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 2, p: 2 }}>
-          <TilesetPanel
-            workspace={workspace}
-            details={details}
-            tilesets={tilesets}
-            onSelectTileset={(id) => {
-              isTilesetChosen.current = true
-              selectTileset(tilesets.find((candidate) => candidate.id === id) ?? null)
-            }}
-          />
-        </Box>
-
-        <Box sx={{ gridArea: 'layout', minWidth: 0, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2, p: 2 }}>
-          {!isSourceOpen && (
-            <Button startIcon={<AddPhotoAlternateIcon />} onClick={openSource} sx={{ ...miniActionSx, alignSelf: 'flex-start', flexShrink: 0 }}>
-              Add tiles from image
-            </Button>
-          )}
-          <LayoutPanel workspace={workspace} actions={actions} picker={picker} tilesets={tilesets} hasCancelButton={!isSourceOpen || !source.image} />
-        </Box>
-
-        <Box sx={{ gridArea: 'inspector', minWidth: 0, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 3, p: 2 }}>
+        <Box sx={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: isSourceOpen ? 'column' : 'row', gap: 2, p: 2 }}>
+          <Box sx={{ minHeight: 0, flexShrink: isSourceOpen ? 1 : 0, width: isSourceOpen ? 'auto' : 280, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            <GroupList workspace={workspace} />
+          </Box>
           {activeGroup && (
-            <>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                <Typography sx={sectionLabelSx}>Group</Typography>
-                <GroupForm workspace={workspace} />
-              </Box>
+            <Box sx={groupLayoutSx}>
+              <LayoutPanel
+                workspace={workspace}
+                actions={actions}
+                picker={picker}
+                tilesets={tilesets}
+                addedTileIds={addedTileIds}
+                hasCancelButton={!isSourceOpen || !source.image}
+                isSourceOpen={isSourceOpen}
+                onOpenSource={openSource}
+              />
+            </Box>
+          )}
+        </Box>
+
+        <Box sx={{ minWidth: 0, minHeight: 0, p: 2, pl: 1 }}>
+          {activeGroup && (
+            <Box sx={inspectorSx}>
+              {picker.editedTileId === null && <GroupForm workspace={workspace} />}
               <TileInspector workspace={workspace} actions={actions} picker={picker} initialTab={initialTileIndex === undefined ? 'pixels' : 'states'} />
-            </>
+            </Box>
           )}
         </Box>
       </Box>
@@ -235,21 +274,46 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
 
 const layoutSx = {
   display: 'grid',
+  gridTemplateRows: 'minmax(0, 1fr)',
   flex: 1,
   minHeight: 0,
 }
 
-/** The source image needs the width, so the tileset is above its layout. */
+/** The tiles of the active group, in the color of its row in the list. */
+const groupLayoutSx = {
+  flex: '1 1 0',
+  minWidth: 0,
+  // The name of the group and two rows of tiles.
+  minHeight: 192,
+  overflowY: 'auto',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 1.5,
+  p: 2,
+  borderRadius: '16px',
+  bgcolor: 'rgba(93,158,255,0.05)',
+}
+
+/** Settings of the selected group or tile. The tone separates them from the content. */
+const inspectorSx = {
+  height: '100%',
+  boxSizing: 'border-box',
+  overflowY: 'auto',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 1.5,
+  p: 2,
+  borderRadius: '16px',
+  bgcolor: 'rgba(255,255,255,0.035)',
+}
+
+/** The source image needs the width, so the groups are above their layout. */
 const withSourceSx = {
   minWidth: 1140,
-  gridTemplateColumns: 'minmax(0, 1fr) 320px 350px',
-  gridTemplateRows: 'fit-content(45%) minmax(0, 1fr)',
-  gridTemplateAreas: '"source tileset inspector" "source layout inspector"',
+  gridTemplateColumns: 'minmax(0, 1fr) 312px 360px',
 }
 
 const withoutSourceSx = {
   minWidth: 900,
-  gridTemplateColumns: '300px minmax(0, 1fr) 350px',
-  gridTemplateRows: 'minmax(0, 1fr)',
-  gridTemplateAreas: '"tileset layout inspector"',
+  gridTemplateColumns: 'minmax(0, 1fr) 360px',
 }
