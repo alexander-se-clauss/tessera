@@ -1,16 +1,16 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { PlayerConfig } from '../model/types'
 import type { EditorData } from './harness/fixtures'
 import { editorApi } from '../api/editorApi'
 import { HERO_ID } from './harness/fixtures'
-import { stubCanvas } from './harness/canvasStub'
+import { makePng, stubCanvas } from './harness/canvasStub'
 import { renderEditor } from './harness/renderEditor'
-import { makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
+import { createSpriteDialogDriver, makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
 
 const SAVE = 'PUT /api/projects/1/player-config'
-const NO_SPRITES = 'No sprites imported yet'
+const NEEDS_SPRITE = 'The player needs a sprite'
 const VILLAIN_ID = 31
 const FIELDS = ['Width (px)', 'Height (px)', 'Offset X (px)', 'Offset Y (px)']
 const MIRROR_LEFT = 'Mirror left sprites for right movement'
@@ -79,6 +79,8 @@ async function openPlayerDialog(playerConfig: PlayerConfig | null, changeData?: 
       await act(async () => { option.click() })
       await editor.wait(500)
     },
+    /** Buttons with a text. */
+    buttons: () => [...dialog().querySelectorAll('button')].map((button) => button.textContent).filter(Boolean),
     message: () => dialog().querySelector('[role="alert"]')?.textContent ?? null,
     canSave: () => ![...dialog().querySelectorAll('button')].find((button) => button.textContent === 'Save Changes')!.disabled,
     async save() {
@@ -133,8 +135,8 @@ describe('showing the configuration', () => {
     const player = await openPlayerDialog(null, (data) => {
       data.tilesets = data.tilesets.filter((tileset) => tileset.assetType !== 'character')
     })
-    expect(player.selectedSprite()).toBe(NO_SPRITES)
-    expect(player.canSave()).toBe(false)
+    expect(player.editor.hasText(NEEDS_SPRITE)).toBe(true)
+    expect(player.buttons()).toEqual(['Import sprite', 'Cancel'])
   })
 
   it('previews the idle state and the walk animation', async () => {
@@ -163,9 +165,8 @@ describe('showing the configuration', () => {
     const player = await openPlayerDialog({ ...CONFIG, spriteId: 99 }, (data) => {
       data.tilesets = data.tilesets.filter((tileset) => tileset.assetType !== 'character')
     })
-    expect(player.selectedSprite()).toBe(NO_SPRITES)
-    expect(player.message()).toBe('The configured sprite no longer exists. Import a new one first.')
-    expect(player.canSave()).toBe(false)
+    expect(player.editor.hasText('The configured sprite no longer exists. Import a new one to continue.')).toBe(true)
+    expect(player.buttons()).toEqual(['Import sprite', 'Cancel'])
   })
 
   it('keeps the selected sprite when the image of the previous one arrives last', async () => {
@@ -275,12 +276,107 @@ describe('changing the configuration', () => {
 
   it('selects the first sprite when the sprites arrive after opening', async () => {
     const player = await openPlayerDialog(null, (data) => { data.tilesets = data.tilesets.filter((tileset) => tileset.assetType !== 'character') })
-    expect(player.canSave()).toBe(false)
+    expect(player.editor.hasText(NEEDS_SPRITE)).toBe(true)
     player.api.data.tilesets.push(makeSprite(VILLAIN_ID, 'Villain', [makeState('idle', [makeFrame(16, 0)])]))
     await act(async () => { player.store.dispatch(editorApi.util.invalidateTags(['Tileset'])) })
     await player.editor.wait(500)
 
     expect(player.selectedSprite()).toBe('Villain')
     expect(player.canSave()).toBe(true)
+  })
+})
+
+describe('importing the first sprite', () => {
+  const PLAY = 'Save and Play'
+
+  /** Opens the dialog of a project without sprites, with Play or the menu. */
+  async function openWithoutSprites({ fromPlay, playerConfig = null }: { fromPlay: boolean; playerConfig?: PlayerConfig | null }) {
+    const app = await renderEditor({
+      data: (data) => {
+        data.projects[0].playerConfig = playerConfig
+        data.tilesets = data.tilesets.filter((tileset) => tileset.assetType === 'environment')
+      },
+    })
+    stubCanvas({ sizes: { 'blob:sheet.png': { width: 64, height: 32 } } })
+    const { editor } = app
+    if (fromPlay) await editor.clickButton('Play')
+    else await editor.openMenu('Player', 'Configure player…')
+    await editor.wait(500)
+    const sprite = createSpriteDialogDriver(editor)
+    return {
+      ...app,
+      sprite,
+      async importKnight() {
+        await editor.clickButton('Import sprite')
+        await editor.wait(500)
+        expect(editor.openDialogs().toSorted()).toEqual(['Configure Player', 'Import sprite'])
+        await editor.typeInto('Sprite name', 'Knight')
+        await sprite.chooseFile(makePng('sheet.png'))
+        await editor.clickButton('Next')
+        await sprite.clickSheet([16, 0])
+        await editor.clickButton('Next')
+        await editor.clickButton('Save')
+        await editor.wait(1000)
+        expect(editor.openDialogs()).toEqual(['Configure Player'])
+        return app.api.data.tilesets.find((tileset) => tileset.name === 'Knight')!.id
+      },
+      selected: () => document.querySelector('[role="dialog"] [role="combobox"]')?.textContent,
+    }
+  }
+
+  it('gets from Play to the running preview without the menu', async () => {
+    const player = await openWithoutSprites({ fromPlay: true })
+    const spriteId = await player.importKnight()
+    expect(player.selected()).toBe('Knight')
+
+    // Images that never load, because the canvas of the harness is not enough for the engine.
+    vi.stubGlobal('Image', class {})
+    await player.editor.clickButton(PLAY)
+    await player.editor.wait(1000)
+    expect(player.api.requests<PlayerConfig>(SAVE)).toMatchObject([{ spriteId }])
+    expect(player.editor.openDialogs()).toEqual([])
+    expect(player.editor.hasButton('Pause')).toBe(true)
+  })
+
+  it('does not start the preview when the dialog was opened from the menu', async () => {
+    const player = await openWithoutSprites({ fromPlay: false })
+    await player.importKnight()
+    await player.editor.clickButton('Save Changes')
+    await player.editor.wait(1000)
+    expect(player.editor.openDialogs()).toEqual([])
+    expect(player.editor.hasButton('Play')).toBe(true)
+  })
+
+  it('selects the new sprite instead of a configured one that no longer exists', async () => {
+    const player = await openWithoutSprites({ fromPlay: true, playerConfig: { ...CONFIG, spriteId: 99 } })
+    await player.importKnight()
+    expect(player.selected()).toBe('Knight')
+  })
+
+  it('returns to the player when the import is cancelled', async () => {
+    const player = await openWithoutSprites({ fromPlay: true })
+    await player.editor.clickButton('Import sprite')
+    await player.editor.wait(500)
+    await player.sprite.pressEscape()
+    await player.editor.wait(500)
+    expect(player.editor.openDialogs()).toEqual(['Configure Player'])
+    expect(player.editor.hasText(NEEDS_SPRITE)).toBe(true)
+  })
+
+  it('stays open without starting when saving fails after Play', async () => {
+    const player = await openWithoutSprites({ fromPlay: true })
+    await player.importKnight()
+    player.api.when(SAVE, { status: 500 })
+    await player.editor.clickButton(PLAY)
+    await player.editor.wait(1000)
+    expect(player.editor.openDialogs()).toEqual(['Configure Player'])
+    expect(player.editor.hasButton('Pause')).toBe(false)
+  })
+
+  it('does not ask for a sprite while the list could not be loaded', async () => {
+    const { editor } = await renderEditor({ data: (data) => { data.projects[0].playerConfig = null }, api: (api) => api.when('GET /api/projects/1/tilesets', { status: 500 }) })
+    await editor.openMenu('Player', 'Configure player…')
+    await editor.wait(500)
+    expect(editor.hasText(NEEDS_SPRITE)).toBe(false)
   })
 })

@@ -92,6 +92,9 @@ export function usePreviewLauncher({
     setPaused(false)
   }
 
+  /** Starts with the player configuration of the next render, for example right after it was saved. */
+  const startAfterRender = () => setPendingMapId(requestedEntryPoint?.mapId ?? null)
+
   const playPause = () => {
     if (running) {
       setPaused((current) => !current)
@@ -164,6 +167,7 @@ export function usePreviewLauncher({
       ? { map: draftMap, playerConfig, sprite, spawnPoint: { x: requestedEntryPoint.x, y: requestedEntryPoint.y } }
       : null,
     playPause,
+    startAfterRender,
     stop,
   }
 }

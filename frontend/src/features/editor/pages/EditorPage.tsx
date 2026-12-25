@@ -63,7 +63,7 @@ export function EditorPage() {
     sprites,
     environmentTilesets,
     playerConfig,
-    onPlayerConfigMissing: () => dialogs.open('playerConfig'),
+    onPlayerConfigMissing: () => dialogs.open('playerConfig', { startsPreview: true }),
     onTilesetMissing: () => dialogs.open('assetChooser', { assetType: 'environment' }),
   })
 
@@ -96,7 +96,7 @@ export function EditorPage() {
           onEditExistingTileset={() => dialogs.open('assetChooser', { assetType: 'environment' })}
           onOpenImportSprite={() => dialogs.open('sprite', { editing: null })}
           onEditExistingSprite={() => dialogs.open('assetChooser', { assetType: 'character' })}
-          onOpenPlayerConfig={() => dialogs.open('playerConfig')}
+          onOpenPlayerConfig={() => dialogs.open('playerConfig', { startsPreview: false })}
         />
         <EditorBody
           activeProject={activeProject}
@@ -215,6 +215,7 @@ export function EditorPage() {
         tilesets={session.tilesets}
         environmentTilesets={environmentTilesets}
         sprites={sprites}
+        areSpritesLoaded={session.tilesetListState === 'ready'}
         activeTilesetId={session.activeTilesetId}
         playerConfig={playerConfig}
         conflictMap={session.conflictMap}
@@ -224,9 +225,10 @@ export function EditorPage() {
         onOpenProject={session.openProject}
         onSelectTab={painter.handleSelectTab}
         onMapDeleted={session.discardOpenMap}
-        onPlayerConfigSaved={(config) => {
+        onPlayerConfigSaved={(config, startsPreview) => {
           session.setSavedPlayerConfig(config)
           preview.stop()
+          if (startsPreview) preview.startAfterRender()
         }}
       />
     </>

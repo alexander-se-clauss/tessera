@@ -52,6 +52,7 @@ type EditorDialogsProps = {
   tilesets: Tileset[]
   environmentTilesets: Tileset[]
   sprites: Tileset[]
+  areSpritesLoaded: boolean
   activeTilesetId: number | null
   playerConfig: PlayerConfig | null
   /** A map that was changed here and elsewhere. */
@@ -64,7 +65,7 @@ type EditorDialogsProps = {
   onSelectTab: (tab: EditorTab) => void
   /** Called before the active map changes, so that the deleted map is not saved again. */
   onMapDeleted: () => void
-  onPlayerConfigSaved: (config: PlayerConfig) => void
+  onPlayerConfigSaved: (config: PlayerConfig, startsPreview: boolean) => void
 }
 
 /** Renders all dialogs of the editor and sends their changes to the API. */
@@ -79,6 +80,7 @@ export function EditorDialogs({
   tilesets,
   environmentTilesets,
   sprites,
+  areSpritesLoaded,
   activeTilesetId,
   playerConfig,
   conflictMap,
@@ -107,6 +109,7 @@ export function EditorDialogs({
 
   const createMapGroupId = dialogs.data.createMap?.groupId ?? null
   const editingTileset = dialogs.data.tileset?.editing ?? null
+  const playerDialog = dialogs.data.playerConfig
   const editingSprite = dialogs.data.sprite?.editing ?? null
 
   const handleCreateProject = async (name: string, description: string) => {
@@ -126,7 +129,7 @@ export function EditorDialogs({
     if (!activeProject) return
     await playerAction.run(async () => {
       const saved = await updatePlayerConfig({ projectId: activeProject.id, playerConfig: config }).unwrap()
-      onPlayerConfigSaved(saved.playerConfig ?? config)
+      onPlayerConfigSaved(saved.playerConfig ?? config, playerDialog?.startsPreview ?? false)
       dialogs.close('playerConfig')
     })
   }
@@ -268,7 +271,10 @@ export function EditorDialogs({
         projectName={activeProject?.name ?? ''}
         editingSprite={editingSprite}
         onClose={() => dialogs.close('sprite')}
-        onImported={() => dialogs.close('sprite')}
+        onImported={(importedSpriteId) => {
+          if (playerDialog) dialogs.open('playerConfig', { ...playerDialog, importedSpriteId })
+          dialogs.close('sprite')
+        }}
       />
 
       <AssetChooserDialog
@@ -310,7 +316,11 @@ export function EditorDialogs({
         open={dialogs.isOpen('playerConfig')}
         error={playerAction.error}
         sprites={sprites}
+        areSpritesLoaded={areSpritesLoaded}
+        importedSpriteId={playerDialog?.importedSpriteId}
         currentConfig={playerConfig}
+        startsPreview={playerDialog?.startsPreview ?? false}
+        onImportSprite={() => dialogs.open('sprite', { editing: null })}
         onClose={() => dialogs.close('playerConfig')}
         onSave={(config) => void handleSavePlayerConfig(config)}
       />

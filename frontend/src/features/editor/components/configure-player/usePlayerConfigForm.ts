@@ -3,8 +3,8 @@ import type { PlayerConfig } from '../../model/types'
 import { configToForm, defaultPlayerForm, fallbackSpeed, type PlayerConfigForm } from './playerConfigForm'
 import type { SpriteOption } from './types'
 
-/** Fills the form when the dialog opens. After that, only the user changes it. */
-export function usePlayerConfigForm(open: boolean, config: PlayerConfig | null, sprites: SpriteOption[]) {
+/** Fills the form when the dialog opens. After that, only the user changes it, also by importing a sprite. */
+export function usePlayerConfigForm(open: boolean, config: PlayerConfig | null, sprites: SpriteOption[], importedSpriteId?: number) {
   const [form, setForm] = useState(() => ({ ...defaultPlayerForm(), moveSpeed: String(fallbackSpeed) }))
   const firstSpriteId = sprites[0]?.id
 
@@ -21,6 +21,12 @@ export function usePlayerConfigForm(open: boolean, config: PlayerConfig | null, 
     if (firstSpriteId === undefined) return
     setForm((previous) => (previous.spriteId === '' ? { ...previous, spriteId: firstSpriteId } : previous))
   }, [firstSpriteId])
+
+  // The list is loaded again after the import.
+  const isImported = importedSpriteId !== undefined && sprites.some((sprite) => sprite.id === importedSpriteId)
+  useEffect(() => {
+    if (isImported) setForm((previous) => ({ ...previous, spriteId: importedSpriteId }))
+  }, [isImported, importedSpriteId])
 
   function changeForm(changes: Partial<PlayerConfigForm>) {
     setForm(previous => ({ ...previous, ...changes }))
