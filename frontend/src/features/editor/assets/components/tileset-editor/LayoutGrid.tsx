@@ -1,15 +1,18 @@
 import CloseIcon from '@mui/icons-material/Close'
 import ViewModuleIcon from '@mui/icons-material/ViewModule'
 import { Box, IconButton, Tooltip } from '@mui/material'
-import { useRef, type MouseEvent } from 'react'
+import { useEffect, useRef, type MouseEvent } from 'react'
 import { placedRefs } from '../../../model/groupLayout'
 import type { ExtractedTile, TileRef } from '../../../model/types'
 import type { LayoutItem } from '../groupEdits'
 import type { TileOverride } from '../types'
 import { TilePreviewImage } from './TilePreviewImage'
 
+/** Size of a cell. In the grid, cells can be larger. */
 const LAYOUT_CELL = 56
+const LARGE_LAYOUT_CELL = 88
 const LAYOUT_GAP = 8
+const REMOVE_BUTTON = 'remove-tile'
 
 export type LayoutCellOptions = {
   draggedItem: LayoutItem | null
@@ -21,6 +24,8 @@ export type LayoutCellOptions = {
   tileHeight: number
   highlightedTileId: number | null
   fadingTileId: number | null
+  /** They are highlighted and scrolled into view. */
+  addedTileIds: number[]
   onDragStart: (item: LayoutItem | null) => void
   onDropItem: (source: LayoutItem, target: LayoutItem) => void
   onRemove: (tileId: number) => void
@@ -34,7 +39,12 @@ type LayoutGridProps = LayoutCellOptions & {
 }
 
 /** The cells of a group. */
-export function LayoutGrid({ tileRefs, tiles, width, height, ...options }: LayoutGridProps & { width: number; height: number }) {
+export function LayoutGrid({ tileRefs, tiles, width, height, isLarge, ...options }: LayoutGridProps & {
+  width: number
+  height: number
+  /** Uses the free width for larger tiles. */
+  isLarge: boolean
+}) {
   const byId = new Map(tiles.map((tile) => [tile.id, tile]))
   const placed = placedRefs(tileRefs)
   const cells = Array.from({ length: Math.max(1, width * height) }, (_, index) => {
@@ -44,7 +54,15 @@ export function LayoutGrid({ tileRefs, tiles, width, height, ...options }: Layou
   })
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${Math.max(1, width)}, ${LAYOUT_CELL}px)`, gridAutoRows: `${LAYOUT_CELL}px`, gap: `${LAYOUT_GAP}px`, width: 'max-content', minWidth: '100%', justifyContent: 'start' }}>
+    <Box
+      data-testid="layout"
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: `repeat(${Math.max(1, width)}, minmax(${LAYOUT_CELL}px, ${isLarge ? LARGE_LAYOUT_CELL : LAYOUT_CELL}px))`,
+        gap: `${LAYOUT_GAP}px`,
+        justifyContent: 'start',
+      }}
+    >
       {cells.map(({ x, y, ref }, index) => (
         <LayoutCell key={index} x={x} y={y} tile={ref ? byId.get(ref.tileId) ?? null : null} {...options} />
       ))}
@@ -56,7 +74,7 @@ export function LayoutGrid({ tileRefs, tiles, width, height, ...options }: Layou
 export function UnplacedTiles({ tileRefs, tiles, ...options }: LayoutGridProps) {
   const byId = new Map(tiles.map((tile) => [tile.id, tile]))
   return (
-    <Box data-testid="unplaced-tiles" sx={{ display: 'flex', flexWrap: 'wrap', gap: `${LAYOUT_GAP}px`, pt: 1, pr: 1 }}>
+    <Box data-testid="unplaced-tiles" sx={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, ${LAYOUT_CELL}px)`, gap: `${LAYOUT_GAP}px` }}>
       {tileRefs.filter((ref) => ref.unplaced).map(({ tileId, x, y }) => (
         <LayoutCell key={tileId} x={x} y={y} tile={byId.get(tileId) ?? null} {...options} onDropItem={undefined} />
       ))}
@@ -84,6 +102,7 @@ function LayoutCell({
   tileHeight,
   highlightedTileId,
   fadingTileId,
+  addedTileIds,
   onDragStart,
   onDropItem,
   onRemove,
@@ -91,6 +110,11 @@ function LayoutCell({
   onOpenContextMenu,
 }: LayoutCellProps) {
   const longPressTimerRef = useRef<number | null>(null)
+  const cellRef = useRef<HTMLElement>(null)
+  const isAdded = tile != null && addedTileIds.includes(tile.id)
+  useEffect(() => {
+    if (isAdded) cellRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [isAdded])
   const isSelected = tile != null && tile.id === selectedTileId
   const isHighlighted = tile != null && tile.id === highlightedTileId
   const isFading = tile != null && tile.id === fadingTileId
@@ -98,6 +122,8 @@ function LayoutCell({
   const hasOverride = tileOverride != null
   return (
     <Box
+      ref={cellRef}
+      data-added={isAdded || undefined}
       onDragOver={(event) => { if (onDropItem) event.preventDefault() }}
       onDrop={() => {
         if (draggedItem && onDropItem) onDropItem(draggedItem, { tileId: tile?.id ?? null, x, y })
@@ -129,17 +155,18 @@ function LayoutCell({
         longPressTimerRef.current = null
       }}
       sx={{
-        width: 56,
-        height: 56,
-        borderRadius: '4px',
-        border: isHighlighted ? '1px solid rgba(77,156,255,0.85)' : isSelected ? '1px solid rgba(93,158,255,0.5)' : '1px dashed rgba(255,255,255,0.07)',
-        background: isHighlighted ? 'rgba(77,156,255,0.16)' : isSelected ? 'rgba(93,158,255,0.10)' : tile ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.01)',
+        aspectRatio: '1',
+        minWidth: 0,
+        borderRadius: '8px',
+        border: isHighlighted || isAdded ? '1px solid rgba(93,158,255,0.85)' : isSelected ? '1px solid rgba(93,158,255,0.5)' : '1px dashed rgba(255,255,255,0.07)',
+        background: isHighlighted || isAdded ? 'rgba(93,158,255,0.22)' : isSelected ? 'rgba(93,158,255,0.10)' : tile ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.01)',
         position: 'relative',
         display: 'grid',
         placeItems: 'center',
         cursor: tile ? (isPicking ? 'copy' : 'pointer') : 'default',
         opacity: isFading ? 0 : 1,
-        transition: 'opacity 200ms ease, border-color 120ms ease, background 120ms ease',
+        [`&:hover .${REMOVE_BUTTON}, .${REMOVE_BUTTON}.Mui-focusVisible`]: { opacity: 1 },
+        transition: 'opacity 200ms ease, border-color 300ms ease, background 300ms ease',
       }}
     >
       {tile ? (
@@ -147,11 +174,15 @@ function LayoutCell({
           <Tooltip title="Remove from group">
             <IconButton
               size="small"
+              className={REMOVE_BUTTON}
               onClick={(event) => {
                 event.stopPropagation()
                 onRemove(tile.id)
               }}
               sx={{
+                // Without a mouse, the context menu removes the tile.
+                '@media (hover: none)': { display: 'none' },
+                opacity: 0,
                 position: 'absolute',
                 top: -8,
                 right: -8,
@@ -169,12 +200,12 @@ function LayoutCell({
             tile={tile}
             tileWidth={tileWidth}
             tileHeight={tileHeight}
-            size={40}
+            size="72%"
             blockedColors={tileOverride?.blockedColors ?? []}
             deletedPixels={tileOverride?.deletedPixels ?? []}
             draggable
             onDragStart={() => onDragStart({ tileId: tile.id, x, y })}
-            sx={{ cursor: isPicking ? 'copy' : 'grab' }}
+            sx={{ height: 'auto', aspectRatio: '1', cursor: isPicking ? 'copy' : 'grab' }}
           />
           {hasOverride ? (
             <Box sx={{ position: 'absolute', bottom: 4, left: 4, width: 6, height: 6, borderRadius: '999px', bgcolor: '#5d9eff' }} />

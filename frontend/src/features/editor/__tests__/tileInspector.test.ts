@@ -11,17 +11,18 @@ const NO_HITBOX = { offsetX: 0, offsetY: 0, width: 0, height: 0 }
 const FULL_HITBOX = { offsetX: 0, offsetY: 0, width: 16, height: 16 }
 
 type Tab = 'Pixels' | 'Collision' | 'Animation' | 'States'
+type Dialog = Awaited<ReturnType<typeof setupTilesets>>['dialog']
 type Source = { imageId: number; x: number; y: number }
 type Upload = { sourceImage?: string; tile: { source?: Source; frames: Array<{ source?: Source }> | null } & Record<string, unknown> }
 
 /** Opens "Outdoor" with the first tile of a group selected. */
-async function openTile({ group = 'Ground', tab = 'Pixels' as Tab, settings = {} as Record<string, unknown>, states = {} as Record<string, unknown>, sparse = false } = {}) {
+async function openTile({ group = 'Ground', tab = 'Pixels' as Tab, settings = {} as Record<string, unknown>, states = {} as Record<string, unknown>, sparse = false, objectsWidth = 1 } = {}) {
   const app = await setupTilesets({
     outdoor: sparse ? { tileMap: { '0,0': {}, '2,0': {}, '3,0': {} } } : undefined,
     outdoorGroups: [
       makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '1,0'], { tileOverrides: settings }),
       makeTileGroup('walls', 'Walls', 'wall', 1, 1, ['2,0']),
-      makeTileGroup('objects', 'Objects', 'object', 1, 1, ['3,0'], { tileOverrides: { 4: states } }),
+      makeTileGroup('objects', 'Objects', 'object', objectsWidth, 1, ['3,0'], { tileOverrides: { 4: states } }),
     ],
   })
   await app.dialog.openImport('Outdoor')
@@ -43,8 +44,35 @@ describe('selecting a tile', () => {
     expect(dialog.tabs()).toEqual(['Pixels', 'Collision', 'Animation'])
     expect(dialog.preview()).toBe('0,0')
     await dialog.resize('W', '3')
+    await dialog.selectTile([0, 0])
     await dialog.selectTile([2, 0])
-    expect(dialog.hasText('Select a tile in the layout preview to edit its properties.')).toBe(true)
+    expect(dialog.hasText('Select a tile of the group to edit it.')).toBe(true)
+  })
+
+  it.each([
+    ['a click on the name of the group', (dialog) => dialog.click('Back to the group'), 'Ground'],
+    ['a click on an empty cell', (dialog) => dialog.selectTile([1, 0]), 'Ground'],
+    ['choosing another group', (dialog) => dialog.selectGroup('Walls'), 'Walls'],
+    ['removing the tile', (dialog) => dialog.removeTile([0, 0]), 'Ground'],
+  ] satisfies Array<[string, (dialog: Dialog) => Promise<void>, string]>)('shows either the group or the tile, and the group after %s', async (_, leave, group) => {
+    const { dialog } = await openTile()
+    await dialog.removeTile([1, 0])
+    await dialog.openTab('Collision')
+    expect([dialog.hasControl('Name'), dialog.hasControl('W'), dialog.tabs().length]).toEqual([false, false, 3])
+    await leave(dialog)
+    expect([dialog.value('Name'), dialog.tabs()]).toEqual([group, []])
+    if (group === 'Ground' && dialog.layout()[0].startsWith('0,0')) {
+      // The chosen tab stays.
+      await dialog.selectTile([0, 0])
+      expect(dialog.selectedTab()).toBe('Collision')
+    }
+  })
+
+  it('shows the next group after the group was deleted', async () => {
+    const { dialog } = await openTile()
+    await dialog.click('Back to the group')
+    await dialog.click('Delete group')
+    expect([dialog.value('Name'), dialog.tabs()]).toEqual(['Walls', []])
   })
 
   it('has states only in object groups', async () => {
@@ -80,7 +108,7 @@ describe('collision', () => {
     ['Wall', 'wall', FULL_HITBOX],
   ])('changes the type to %s, which decides the hitbox of a solid tile', async (option, tileType, hitbox) => {
     const { dialog, savedGroup, savedSettings } = await openTile({ tab: 'Collision' })
-    await dialog.choose('Type', option, 1)
+    await dialog.choose('Type', option)
     expect(savedSettings('ground', 1)).toEqual({ tileType })
     expect(savedGroup('ground').type).toBe('floor')
     await dialog.choose('Collision', 'Solid')
@@ -271,7 +299,7 @@ describe('pixels', () => {
   it('assigns a region with its original pixels', async () => {
     const { api, dialog } = await openTile()
     await dialog.clickSource([16, 0])
-    await dialog.click('Assign selected')
+    await dialog.addSelected()
     await dialog.selectTile([0, 1])
     await dialog.clickPixel([3, 2])
     expect(api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.tileMap!['4,0']).toMatchObject({ deletedPixels: ['3,2'] })
@@ -289,7 +317,7 @@ describe('pixels', () => {
   it('moves a tile on its source image, before and after reopening', async () => {
     const { api, dialog, savedGroups, savedSettings } = await openTile()
     await dialog.clickSource([16, 0])
-    await dialog.click('Assign selected')
+    await dialog.addSelected()
     await dialog.selectTile([0, 1])
     await dialog.clickPixel([3, 2])
     expect([dialog.value('X'), dialog.value('Y')]).toEqual(['16', '0'])
@@ -319,7 +347,7 @@ describe('pixels', () => {
   it('keeps a tile inside of its source image', async () => {
     const { api, dialog } = await openTile()
     await dialog.clickSource([16, 0])
-    await dialog.click('Assign selected')
+    await dialog.addSelected()
     await dialog.selectTile([0, 1])
     await dialog.type('X', '500')
     await dialog.type('Y', '-2')
@@ -450,7 +478,7 @@ describe('animation', () => {
     await dialog.click('Add frame')
     await dialog.clickSource([32, 16])
     await dialog.clickSource([48, 0])
-    await dialog.click('Assign selected')
+    await dialog.addSelected()
     expect(dialog.frames()).toEqual(['0,0', 'tiles.png@32,16'])
     await dialog.resize('W', '3')
     await dialog.close()
@@ -465,7 +493,7 @@ describe('animation', () => {
   it('uploads the pixels of the original image after another one was chosen', async () => {
     const { api, dialog } = await openTile()
     await dialog.clickSource([16, 0])
-    await dialog.click('Assign selected')
+    await dialog.addSelected()
     await dialog.chooseFile(makePng('other.png'))
     expect(dialog.layout()[1]).toBe('tiles.png@16,0 | -')
     await dialog.selectTile([0, 1])
@@ -608,7 +636,7 @@ describe('object states', () => {
     const { dialog, savedSettings } = await openStates()
     await dialog.resize('W', '2')
     await dialog.clickSource([32, 0])
-    await dialog.click('Assign selected')
+    await dialog.addSelected()
     await dialog.selectTile([1, 0])
     await dialog.openTab('States')
     expect(dialog.states()).toEqual([])
@@ -740,8 +768,8 @@ describe('picking a frame or a state sprite', () => {
     { id: 'open', name: 'Open', sprite: { tileIndex: 0, x: 0, y: 0 }, collision: 'passable' },
   ] }
 
-  async function startPicker(kind: 'frame' | 'state') {
-    const app = await openTile({ group: 'Objects', tab: kind === 'frame' ? 'Animation' : 'States', states: STATES })
+  async function startPicker(kind: 'frame' | 'state', objectsWidth?: number) {
+    const app = await openTile({ group: 'Objects', tab: kind === 'frame' ? 'Animation' : 'States', states: STATES, objectsWidth })
     const toggle = () => (kind === 'frame' ? app.dialog.click(app.dialog.hasText(HINT) ? 'Cancel adding a frame' : 'Add frame') : app.dialog.pickStateSprite(2))
     await toggle()
     expect(app.dialog.hasText(HINT)).toBe(true)
@@ -768,11 +796,25 @@ describe('picking a frame or a state sprite', () => {
     })
 
     it('ignores a click on an empty cell', async () => {
-      const app = await startPicker(kind)
-      await app.dialog.resize('W', '2')
+      const app = await startPicker(kind, 2)
       await app.dialog.selectTile([1, 0])
       expect(app.dialog.hasText(HINT)).toBe(true)
-      expect(app.changes()).toEqual([PUT_GROUPS])
+      expect(app.changes()).toEqual([])
+    })
+
+    it('ends with a click on the group of the tile, which shows its settings', async () => {
+      const app = await startPicker(kind)
+      await app.dialog.selectGroup('Ground')
+      await app.dialog.click('Back to the group')
+      expect(app.dialog.selectedGroup()).toBe('Objects')
+      expect([app.dialog.value('Name'), app.dialog.tabs()]).toEqual(['Objects', []])
+      await expectNormalClick(app)
+    })
+
+    it('uses the tile of the grid below the pointer', async () => {
+      const app = await startPicker(kind)
+      await app.dialog.clickSource([20, 20])
+      expect(kind === 'frame' ? app.dialog.frames()[1] : app.dialog.states()[1]).toContain('16,16')
     })
 
     it('ends when its tile is removed', async () => {
@@ -838,7 +880,7 @@ describe('image of the tileset after an upload', () => {
       await dialog.clickSource([32, 0])
     } else if (action === 'assigning a tile') {
       await dialog.clickSource([32, 0])
-      await dialog.click('Assign selected')
+      await dialog.addSelected()
     } else if (action === 'choosing a state sprite') {
       await dialog.openTab('States')
       await dialog.pickStateSprite(1)

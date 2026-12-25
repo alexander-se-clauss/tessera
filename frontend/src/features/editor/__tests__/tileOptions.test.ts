@@ -150,7 +150,7 @@ describe.each<DialogName>(['Import tiles', 'Edit tileset'])('picking from the la
 it('copies the source of a picked tile', async () => {
   const { api, dialog } = await openTileset('Import tiles')
   await dialog.clickSource([16, 16])
-  await dialog.click('Assign selected')
+  await dialog.addSelected()
   await dialog.selectTile([0, 0])
   await dialog.openTab('Animation')
   await dialog.click('Add frame')

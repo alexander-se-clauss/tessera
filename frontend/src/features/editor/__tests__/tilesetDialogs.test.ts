@@ -245,6 +245,7 @@ describe('editing a tileset', () => {
 
   it('shows the groups and the layout of the selected group', async () => {
     const { dialog } = await openEdit()
+    await dialog.openTilesetSettings()
     expect(dialog.value('Tileset name')).toBe('Outdoor')
     expect(dialog.value('Tileset type')).toBe('Background')
     expect(['2x1 · 2 tiles', '1x1 · 1 tiles'].map(dialog.hasText)).toEqual([true, true])
@@ -256,6 +257,24 @@ describe('editing a tileset', () => {
     expect(['Name', 'W', 'H'].map((label) => dialog.value(label))).toEqual(['Walls', '1', '1'])
     expect(dialog.value('Type')).toBe('Wall')
     expect(dialog.layout()).toEqual(['2,0'])
+  })
+
+  it('recognizes groups by their upper left tile', async () => {
+    const { dialog } = await openEdit()
+    expect(dialog.groupPictures()).toEqual(['0,0', '2,0', '3,0'])
+    await dialog.dragTile([0, 0], [1, 0])
+    expect(dialog.groupPictures()[0]).toBe('1,0')
+  })
+
+  it('explains the next step for a group without tiles', async () => {
+    const { dialog } = await openEdit()
+    await dialog.selectGroup('Walls')
+    await dialog.removeTile([0, 0])
+    expect(dialog.hasText('No tiles yet. Cut them from an image.')).toBe(true)
+    await dialog.clickText('Add tiles from image')
+    expect(dialog.hasText('No tiles yet. Select them in the source image to add them to this group.')).toBe(true)
+    await dialog.selectGroup('Ground')
+    expect(dialog.hasText('No tiles yet. Select them in the source image to add them to this group.')).toBe(false)
   })
 
   it('saves a new name when leaving the field', async () => {
@@ -277,6 +296,14 @@ describe('editing a tileset', () => {
       metadata: { type: 'background' },
     }])
     expect(dialog.value('Tileset name')).toBe('Meadow')
+  })
+
+  it('saves a new name when the settings are closed with Escape', async () => {
+    const { api, dialog, editor } = await openEdit()
+    await dialog.type('Tileset name', 'Meadow')
+    await dialog.closeTilesetSettings()
+    expect(api.requests(UPDATE)).toMatchObject([{ name: 'Meadow' }])
+    expect(editor.openDialogs()).toEqual(['Edit tileset'])
   })
 
   it.each(['Outdoor', '  '])('does not save the name "%s"', async (name) => {
@@ -347,7 +374,7 @@ describe('editing a tileset', () => {
 
   it('shows and saves a new empty group across edits', async () => {
     const { dialog, savedGroups, savedGroup, api } = await openEdit()
-    await dialog.click('Add group')
+    await dialog.click('New group')
     expect(savedGroups()).toEqual([
       'Ground floor 2x1: 0,0>0,0 1,0>1,0',
       'Walls wall 1x1: 2,0>0,0',
@@ -397,7 +424,7 @@ describe('editing a tileset', () => {
     const { dialog, savedGroups } = await openEdit({ outdoorGroups: [makeTileGroup('ground', 'Ground', 'floor', 1, 1, ['0,0'])] })
     await dialog.click('Delete group')
     expect(savedGroups()).toEqual([])
-    expect(dialog.hasText('Add a group first. Tiles are always assigned to a group.')).toBe(true)
+    expect(dialog.hasText('Tiles are arranged in groups. Create the first one, or select tiles in a source image.')).toBe(true)
   })
 
   it('moves tiles, also onto each other', async () => {

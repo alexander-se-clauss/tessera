@@ -1,4 +1,5 @@
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, Typography } from '@mui/material'
+import AddPhotoAlternateIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
+import { Box, Button, Snackbar, Typography } from '@mui/material'
 import { useState } from 'react'
 import type { Tileset } from '../../../model/types'
 import { tileOverridesOf } from '../tileOverrideEdits'
@@ -7,9 +8,12 @@ import { isUploaded } from '../uploadedTile'
 import type { TileActions } from '../useTileActions'
 import type { TilePicker } from '../useTilePicker'
 import type { TilesetWorkspace } from '../useTilesetWorkspace'
+import { AppDialog } from '../../../components/AppDialog'
+import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../../../components/dialogButtonStyles'
 import { miniActionSx } from '../../../components/miniActionSx'
 import { LayoutTileContextMenu, type LayoutTileContextMenuState, type LayoutTileMenuMode } from './LayoutTileContextMenu'
 import { TileLayoutPreview } from './TileLayoutPreview'
+import { hintSx } from './tilesetEditorStyles'
 
 type LayoutPanelProps = {
   workspace: TilesetWorkspace
@@ -17,12 +21,16 @@ type LayoutPanelProps = {
   picker: TilePicker
   /** All tilesets to which a tile can be moved. */
   tilesets: Tileset[]
+  /** Tiles to highlight, because they were just added. */
+  addedTileIds: number[]
   /** Off, if the source image next to it has the button already. */
   hasCancelButton?: boolean
+  isSourceOpen: boolean
+  onOpenSource: () => void
 }
 
-/** The layout of the active group with the context menu of its tiles. */
-export function LayoutPanel({ workspace, actions, picker, tilesets, hasCancelButton = true }: LayoutPanelProps) {
+/** The layout of the active group, headed by its name, with the context menu of its tiles. */
+export function LayoutPanel({ workspace, actions, picker, tilesets, addedTileIds, hasCancelButton = true, isSourceOpen, onOpenSource }: LayoutPanelProps) {
   const { activeGroup, groups, tiles, tileset } = workspace
   const moveTargets = tileMoveTargets(tilesets, tileset?.id)
   const [layoutContextMenu, setLayoutContextMenu] = useState<LayoutTileContextMenuState>(null)
@@ -102,10 +110,21 @@ export function LayoutPanel({ workspace, actions, picker, tilesets, hasCancelBut
   const contextMenuGroup = layoutContextMenu ? groups.find((group) => group.id === layoutContextMenu.groupId) ?? null : null
   const contextMenuTile = layoutContextMenu ? tiles.find((tile) => tile.id === layoutContextMenu.tileId) ?? null : null
   const contextMenuTargetGroups = contextMenuGroup ? groups.filter((group) => group.id !== contextMenuGroup.id) : []
-  if (!tileset) return null
+  if (!tileset || !activeGroup) return null
+
+  const openSourceButton = !isSourceOpen && (
+    <Button startIcon={<AddPhotoAlternateIcon />} onClick={onOpenSource} sx={{ ...miniActionSx, flexShrink: 0, alignSelf: 'flex-start' }}>
+      Add tiles from image
+    </Button>
+  )
+  const isEmpty = activeGroup.tileRefs.length === 0
 
   return (
     <>
+    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, minHeight: 30 }}>
+      <Typography noWrap sx={{ fontSize: 14, fontWeight: 600, color: 'rgba(240,245,255,0.92)' }}>{activeGroup.name}</Typography>
+      {!isEmpty && openSourceButton}
+    </Box>
     {picker.kind && (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
         <Typography sx={{ fontSize: 12, color: '#5d9eff', lineHeight: 1.45 }}>
@@ -116,17 +135,18 @@ export function LayoutPanel({ workspace, actions, picker, tilesets, hasCancelBut
     )}
     <TileLayoutPreview
       activeGroup={activeGroup}
-      groups={groups}
       tiles={tiles}
-      selectedTileId={activeGroup?.id === picker.editedGroup?.id ? picker.editedTileId : null}
+      selectedTileId={activeGroup.id === picker.editedGroup?.id ? picker.editedTileId : null}
       isPicking={picker.kind !== null}
       draggedItem={workspace.draggedItem}
-      tileOverrides={activeGroup ? tileOverridesOf(activeGroup) : {}}
+      tileOverrides={tileOverridesOf(activeGroup)}
       tileWidth={tileset.tileWidth}
       tileHeight={tileset.tileHeight}
       highlightedTileId={layoutContextMenu?.tileId ?? null}
       fadingTileId={fadingTileId}
-      flashActive={activeGroup?.id === flashGroupId}
+      addedTileIds={addedTileIds}
+      flashActive={activeGroup.id === flashGroupId}
+      isLarge={!isSourceOpen}
       onSetSelectedTileId={(tileId) => {
         if (!picker.kind) workspace.setSelectedTileId(tileId)
         else if (tileId != null) picker.pickLayoutTile(tileId)
@@ -135,8 +155,7 @@ export function LayoutPanel({ workspace, actions, picker, tilesets, hasCancelBut
       onMoveLayoutItem={workspace.moveLayoutItem}
       onRemoveTile={(tileId) => workspace.removeTile(tileId)}
       onOpenContextMenu={(tileId, event, mobile = false, groupId) => {
-        const targetGroupId = groupId ?? activeGroup?.id
-        if (!targetGroupId) return
+        const targetGroupId = groupId ?? activeGroup.id
         setLayoutContextMenu({
           tileId,
           groupId: targetGroupId,
@@ -147,6 +166,14 @@ export function LayoutPanel({ workspace, actions, picker, tilesets, hasCancelBut
         setLayoutMenuMode('root')
       }}
     />
+    {isEmpty && !picker.kind && (
+      <>
+        <Typography sx={hintSx}>
+          {isSourceOpen ? 'No tiles yet. Select them in the source image to add them to this group.' : 'No tiles yet. Cut them from an image.'}
+        </Typography>
+        {openSourceButton}
+      </>
+    )}
     <LayoutTileContextMenu
       open={layoutContextMenu != null && contextMenuGroup != null && contextMenuTile != null}
       state={layoutContextMenu}
@@ -161,28 +188,32 @@ export function LayoutPanel({ workspace, actions, picker, tilesets, hasCancelBut
       onDuplicate={handleDuplicateTileToGroup}
       onRemove={handleRemoveContextTile}
     />
-    <Dialog
+    <AppDialog
       open={pendingLastTileRemoval != null}
       onClose={() => setPendingLastTileRemoval(null)}
-      slotProps={{ paper: { sx: { bgcolor: '#1a1f26', color: '#d6dee8', border: '1px solid rgba(255,255,255,0.10)', borderRadius: 2 } } }}
+      title="Remove last tile?"
+      maxWidth="xs"
+      actions={
+        <>
+          <Button onClick={() => setPendingLastTileRemoval(null)} sx={dialogCancelButtonSx}>Cancel</Button>
+          <Button
+            color="error"
+            variant="contained"
+            onClick={() => {
+              if (pendingLastTileRemoval) removeContextTile(pendingLastTileRemoval.tileId, pendingLastTileRemoval.group)
+              setPendingLastTileRemoval(null)
+            }}
+            sx={dialogPrimaryButtonSx}
+          >
+            Remove
+          </Button>
+        </>
+      }
     >
-      <DialogTitle sx={{ fontSize: 16 }}>Remove last tile?</DialogTitle>
-      <DialogContent sx={{ fontSize: 13, color: '#8f9baa' }}>
+      <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.5 }}>
         This will empty the {pendingLastTileRemoval?.group.name} group. Continue?
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={() => setPendingLastTileRemoval(null)} sx={miniActionSx}>Cancel</Button>
-        <Button
-          onClick={() => {
-            if (pendingLastTileRemoval) removeContextTile(pendingLastTileRemoval.tileId, pendingLastTileRemoval.group)
-            setPendingLastTileRemoval(null)
-          }}
-          sx={{ ...miniActionSx, color: '#E24B4A', borderColor: 'rgba(226,75,74,0.35)' }}
-        >
-          Remove
-        </Button>
-      </DialogActions>
-    </Dialog>
+      </Typography>
+    </AppDialog>
     <Snackbar
       open={Boolean(toastMessage)}
       message={toastMessage}

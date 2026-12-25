@@ -64,7 +64,7 @@ export function ToolRail({ drawMode, showGrid, gameRunning, gamePaused, playBloc
             <Tooltip key={tool.mode} title={tool.label} placement="right">
               <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75 }}>
                 <EditorToolbarButton icon={tool.icon} label={tool.label} active={active} onClick={() => onSelectDrawMode(tool.mode)} />
-                <Typography sx={{ fontSize: 11, fontWeight: active ? 600 : 500, color: active ? '#4d9cff' : '#8f9baa', lineHeight: 1 }}>
+                <Typography sx={{ fontSize: 11, fontWeight: active ? 600 : 500, color: active ? tok.text.accent : '#8f9baa', lineHeight: 1 }}>
                   {tool.label}
                 </Typography>
               </Box>
@@ -90,7 +90,7 @@ export function ToolRail({ drawMode, showGrid, gameRunning, gamePaused, playBloc
         <Tooltip title={showGrid ? 'Hide grid' : 'Show grid'} placement="right">
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75 }}>
             <EditorToolbarButton icon={<GridOnRoundedIcon />} label={showGrid ? 'Hide grid' : 'Show grid'} active={showGrid} onClick={onToggleGrid} />
-            <Typography sx={{ fontSize: 11, fontWeight: showGrid ? 600 : 500, color: showGrid ? '#4d9cff' : '#8f9baa', lineHeight: 1 }}>Grid</Typography>
+            <Typography sx={{ fontSize: 11, fontWeight: showGrid ? 600 : 500, color: showGrid ? tok.text.accent : '#8f9baa', lineHeight: 1 }}>Grid</Typography>
           </Box>
         </Tooltip>
 
@@ -102,10 +102,9 @@ export function ToolRail({ drawMode, showGrid, gameRunning, gamePaused, playBloc
               icon={gameRunning && !gamePaused ? <PauseRoundedIcon /> : <PlayArrowRoundedIcon />}
               label={gameRunning && !gamePaused ? 'Pause' : 'Play'}
               active={gameRunning && !gamePaused}
-              primary={canPlay && !(gameRunning && !gamePaused)}
               onClick={onPlayPause}
             />
-            <Typography sx={{ fontSize: 11, fontWeight: gameRunning || canPlay ? 600 : 500, color: gameRunning || canPlay ? '#97C459' : '#667383', lineHeight: 1 }}>
+            <Typography sx={{ fontSize: 11, fontWeight: gameRunning || canPlay ? 600 : 500, color: gameRunning || canPlay ? tok.text.accent : '#667383', lineHeight: 1 }}>
               {gameRunning && !gamePaused ? 'Pause' : 'Play'}
             </Typography>
             <PlayMessage text={playMessage} sx={{ left: 'calc(100% + 8px)', top: 0 }} />

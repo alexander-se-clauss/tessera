@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState, type Dispatch, type SetStateAction
 import { useListSourceImagesQuery } from '../../tilesets'
 import type { Tileset, TileType } from '../../model/types'
 import {
+  createGroupDraft,
   moveItemInGroup,
   removeTile,
   renameGroup,
@@ -91,6 +92,10 @@ export function useTilesetWorkspace({ projectId, tileset, setError, onLoad }: Ti
       setActiveGroupId(groupId)
       setSelectedTileId(null)
     },
+    /** An empty group with a free name, which is not added yet. */
+    createGroup: (width: number, height: number) => (
+      createGroupDraft(crypto.randomUUID(), `Group ${groups.length + 1}`, isObjectTileset ? 'object' : 'floor', width, height)
+    ),
     /** Adds a group and selects it. */
     addGroup: (group: GroupDraft) => {
       editGroups((current) => [...current, group])
