@@ -1,11 +1,12 @@
 import AddIcon from '@mui/icons-material/Add'
 import FitScreenIcon from '@mui/icons-material/FitScreen'
+import GridOnIcon from '@mui/icons-material/GridOn'
 import PanToolIcon from '@mui/icons-material/PanTool'
 import RemoveIcon from '@mui/icons-material/Remove'
 import { Box, Button, TextField, Tooltip, Typography } from '@mui/material'
 import { useState, type MouseEvent } from 'react'
 import type { ExtractedTile } from '../../../model/types'
-import type { SourceRegion } from '../sourceRegionTiles'
+import { regionsAt, type SourceRegion } from '../sourceRegionTiles'
 import type { UsedRegion } from '../usedRegions'
 import { EditorToolbar, EditorToolbarButton, EditorToolbarLabel } from '../../../components/EditorToolbar'
 import { useCanvasViewport } from '../../../hooks/useCanvasViewport'
@@ -16,6 +17,8 @@ import { SelectionBar } from './SelectionBar'
 import { previewPatternSx } from './tilesetEditorStyles'
 import { UsedRegions } from './UsedRegions'
 
+const GRID_COLOR = 'rgba(240,245,255,0.16)'
+
 export function SourceRegionPanel({
   imageUrl,
   imageWidth,
@@ -25,6 +28,8 @@ export function SourceRegionPanel({
   tiles,
   selectedTileIds,
   usedRegions,
+  isSnapping,
+  onChangeSnapping,
   picking,
   onCancelPicking,
   onToggleSourceRegion,
@@ -42,6 +47,9 @@ export function SourceRegionPanel({
   selectedTileIds: number[]
   /** Regions that are already in a group. */
   usedRegions: UsedRegion[]
+  /** Regions start at the tile grid instead of at any pixel. */
+  isSnapping: boolean
+  onChangeSnapping: (isSnapping: boolean) => void
   /** What the next click is used for. Without it, a click selects regions. */
   picking: 'frame' | 'state' | null
   onCancelPicking: () => void
@@ -54,7 +62,7 @@ export function SourceRegionPanel({
 }) {
   const [matrixCols, setMatrixCols] = useState(1)
   const [matrixRows, setMatrixRows] = useState(1)
-  const [hoverAnchor, setHoverAnchor] = useState<{ x: number; y: number } | null>(null)
+  const [hoveredRegions, setHoveredRegions] = useState<SourceRegion[]>([])
   const [hasFailed, setHasFailed] = useState(false)
   const [panMode, setPanMode] = useState(false)
   /** The hint is only needed until something was selected. */
@@ -73,27 +81,18 @@ export function SourceRegionPanel({
     movePan,
     stopPan,
   } = useCanvasViewport({ contentWidth: imageWidth, contentHeight: imageHeight })
-  const matrixW = Math.max(1, matrixCols) * gridW
-  const matrixH = Math.max(1, matrixRows) * gridH
 
-  const anchorFromMouse = (event: MouseEvent<HTMLDivElement>) => {
+  /** The regions that a click selects, or the one that it picks. */
+  const regionsFromMouse = (event: MouseEvent<HTMLDivElement>) => {
     const point = imagePointFromMouse(event)
-    if (!point) return null
-    const maxX = Math.max(0, imageWidth - matrixW)
-    const maxY = Math.max(0, imageHeight - matrixH)
-    return {
-      x: Math.max(0, Math.min(maxX, point.x)),
-      y: Math.max(0, Math.min(maxY, point.y)),
-    }
-  }
-
-  const singleTileAnchorFromMouse = (event: MouseEvent<HTMLDivElement>) => {
-    const point = imagePointFromMouse(event)
-    if (!point) return null
-    return {
-      x: Math.max(0, Math.min(Math.max(0, imageWidth - gridW), point.x)),
-      y: Math.max(0, Math.min(Math.max(0, imageHeight - gridH), point.y)),
-    }
+    if (!point) return []
+    return regionsAt(point, {
+      image: { width: imageWidth, height: imageHeight },
+      tile: { width: gridW, height: gridH },
+      columns: picking ? 1 : matrixCols,
+      rows: picking ? 1 : matrixRows,
+      isSnapping,
+    })
   }
 
   const imagePointFromMouse = (event: MouseEvent<HTMLDivElement>) => {
@@ -108,21 +107,11 @@ export function SourceRegionPanel({
   const handleClick = (event: MouseEvent<HTMLDivElement>) => {
     if (event.button !== 0) return
     if (panMode || panning) return
+    const regions = regionsFromMouse(event)
+    if (!regions.length) return
     if (picking) {
-      const anchor = singleTileAnchorFromMouse(event)
-      if (!anchor) return
-      onPickRegion({ sourceX: anchor.x, sourceY: anchor.y, width: gridW, height: gridH })
+      onPickRegion(regions[0])
       return
-    }
-    const anchor = anchorFromMouse(event)
-    if (!anchor) return
-    const regions: SourceRegion[] = []
-    for (let row = 0; row < matrixRows; row += 1) {
-      for (let col = 0; col < matrixCols; col += 1) {
-        const sourceX = anchor.x + col * gridW
-        const sourceY = anchor.y + row * gridH
-        regions.push({ sourceX, sourceY, width: gridW, height: gridH })
-      }
     }
     setShowHint(false)
     onToggleSourceRegion(regions)
@@ -132,7 +121,7 @@ export function SourceRegionPanel({
     if (!panMode && event.button === 0 && !picking) {
       event.preventDefault()
       setMatrixDragging(true)
-      setHoverAnchor(anchorFromMouse(event))
+      setHoveredRegions(regionsFromMouse(event))
       return
     }
     if (!panMode && event.button !== 2) return
@@ -143,17 +132,16 @@ export function SourceRegionPanel({
     if (movePan(event)) {
       return
     }
-    if (matrixDragging) {
-      setHoverAnchor(anchorFromMouse(event))
-      return
-    }
-    setHoverAnchor(picking ? singleTileAnchorFromMouse(event) : anchorFromMouse(event))
+    setHoveredRegions(regionsFromMouse(event))
   }
 
   const handleMouseUp = () => {
     setMatrixDragging(false)
     stopPan()
   }
+
+  const [firstHovered] = hoveredRegions
+  const lastHovered = hoveredRegions.at(-1)
 
   if (hasFailed) return <EmptySurface message="This image cannot be loaded. Choose another one, or upload it again." />
 
@@ -189,7 +177,12 @@ export function SourceRegionPanel({
             />
           </Box>
 
-          <Box sx={{ display: 'flex' }}>
+          <Box sx={{ display: 'flex', gap: 0.5 }}>
+            <Tooltip title="Snap to grid">
+              <Box sx={{ display: 'inline-flex' }}>
+                <EditorToolbarButton icon={<GridOnIcon />} label="Snap to grid" active={isSnapping} onClick={() => onChangeSnapping(!isSnapping)} />
+              </Box>
+            </Tooltip>
             <Tooltip title="Pan">
               <Box sx={{ display: 'inline-flex' }}>
                 <EditorToolbarButton icon={<PanToolIcon />} label="Pan" active={panMode} onClick={() => setPanMode((current) => !current)} />
@@ -221,7 +214,7 @@ export function SourceRegionPanel({
         onContextMenu={(event) => event.preventDefault()}
         onMouseUp={handleMouseUp}
         onMouseLeave={() => {
-          setHoverAnchor(null)
+          setHoveredRegions([])
           handleMouseUp()
         }}
         sx={{ width: '100%', flex: 1, minHeight: 0, overflow: 'hidden', position: 'relative', ...previewPatternSx, ...(picking && { outline: '2px solid #5d9eff', outlineOffset: -2 }) }}
@@ -249,15 +242,31 @@ export function SourceRegionPanel({
             onDragStart={(event) => event.preventDefault()}
             sx={{ display: 'block', width: imageWidth, height: imageHeight, imageRendering: 'pixelated' }}
           />
+          {isSnapping && (
+            <Box
+              data-testid="tile-grid"
+              sx={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                // Only complete tiles can be selected.
+                width: Math.floor(imageWidth / gridW) * gridW,
+                height: Math.floor(imageHeight / gridH) * gridH,
+                pointerEvents: 'none',
+                backgroundImage: `linear-gradient(${GRID_COLOR} ${1 / zoom}px, transparent 0), linear-gradient(90deg, ${GRID_COLOR} ${1 / zoom}px, transparent 0)`,
+                backgroundSize: `${gridW}px ${gridH}px`,
+              }}
+            />
+          )}
           <UsedRegions regions={usedRegions} imageWidth={imageWidth} imageHeight={imageHeight} zoom={zoom} />
-          {hoverAnchor ? (
+          {firstHovered && lastHovered ? (
             <Box
               sx={{
                 position: 'absolute',
-                left: hoverAnchor.x,
-                top: hoverAnchor.y,
-                width: picking ? gridW : matrixW,
-                height: picking ? gridH : matrixH,
+                left: firstHovered.sourceX,
+                top: firstHovered.sourceY,
+                width: lastHovered.sourceX + gridW - firstHovered.sourceX,
+                height: lastHovered.sourceY + gridH - firstHovered.sourceY,
                 pointerEvents: 'none',
                 bgcolor: picking ? 'rgba(93,158,255,0.20)' : 'rgba(93,158,255,0.16)',
                 outline: picking ? '2px solid rgba(93,158,255,0.95)' : '2px solid rgba(93,158,255,0.85)',

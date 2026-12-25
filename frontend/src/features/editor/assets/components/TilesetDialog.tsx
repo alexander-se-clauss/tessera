@@ -45,6 +45,7 @@ type TilesetDialogProps = {
 /** Edits a tileset, and adds tiles to it from a source image. */
 export function TilesetDialog({ open, isImport, projectId, availableTilesets, initialTilesetId, initialTileIndex, onClose }: TilesetDialogProps) {
   const [title, setTitle] = useState('')
+  const [isSnapping, setIsSnapping] = useState(true)
   const [isSourceOpen, setIsSourceOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [tilesetId, setTilesetId] = useState<number | null>(null)
@@ -107,6 +108,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
   const start = useEffectEvent(() => {
     setTitle(isImport ? 'Import tiles' : 'Edit tileset')
     setIsSourceOpen(isImport)
+    setIsSnapping(true)
   })
   const end = useEffectEvent(() => {
     isTilesetChosen.current = false
@@ -219,6 +221,8 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
                 tiles={tiles}
                 selectedTileIds={selectedRegionIds}
                 usedRegions={regionsInGroups}
+                isSnapping={isSnapping}
+                onChangeSnapping={setIsSnapping}
                 picking={picker.kind}
                 onCancelPicking={picker.finish}
                 onToggleSourceRegion={toggleRegions}

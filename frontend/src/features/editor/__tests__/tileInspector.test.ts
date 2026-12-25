@@ -811,6 +811,12 @@ describe('picking a frame or a state sprite', () => {
       await expectNormalClick(app)
     })
 
+    it('uses the tile of the grid below the pointer', async () => {
+      const app = await startPicker(kind)
+      await app.dialog.clickSource([20, 20])
+      expect(kind === 'frame' ? app.dialog.frames()[1] : app.dialog.states()[1]).toContain('16,16')
+    })
+
     it('ends when its tile is removed', async () => {
       const app = await startPicker(kind)
       await app.dialog.removeTile([0, 0])
