@@ -3,7 +3,7 @@ import FitScreenIcon from '@mui/icons-material/FitScreen'
 import GridOnIcon from '@mui/icons-material/GridOn'
 import PanToolIcon from '@mui/icons-material/PanTool'
 import RemoveIcon from '@mui/icons-material/Remove'
-import { Box, Button, TextField, Tooltip, Typography } from '@mui/material'
+import { Box, TextField, Tooltip, Typography } from '@mui/material'
 import { useState, type MouseEvent } from 'react'
 import type { ExtractedTile } from '../../../model/types'
 import { regionsAt, type SourceRegion } from '../sourceRegionTiles'
@@ -11,7 +11,6 @@ import type { UsedRegion } from '../usedRegions'
 import { EditorToolbar, EditorToolbarButton, EditorToolbarLabel } from '../../../components/EditorToolbar'
 import { useCanvasViewport } from '../../../hooks/useCanvasViewport'
 import { placeOnImage } from '../uploadedTile'
-import { miniActionSx } from '../../../components/miniActionSx'
 import { EmptySurface } from './EmptySurface'
 import { SelectionBar } from './SelectionBar'
 import { previewPatternSx } from './tilesetEditorStyles'
@@ -31,7 +30,6 @@ export function SourceRegionPanel({
   isSnapping,
   onChangeSnapping,
   picking,
-  onCancelPicking,
   onToggleSourceRegion,
   onPickRegion,
   target,
@@ -52,7 +50,6 @@ export function SourceRegionPanel({
   onChangeSnapping: (isSnapping: boolean) => void
   /** What the next click is used for. Without it, a click selects regions. */
   picking: 'frame' | 'state' | null
-  onCancelPicking: () => void
   onToggleSourceRegion: (regions: SourceRegion[]) => void
   onPickRegion: (region: SourceRegion) => void
   /** The group for the selected regions, or null if no tileset is chosen. */
@@ -147,14 +144,6 @@ export function SourceRegionPanel({
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%', maxWidth: '100%', minHeight: 0, flex: 1 }}>
-      {picking ? (
-        <Box role="status" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1.5, flexShrink: 0, borderRadius: '8px', bgcolor: 'rgba(93,158,255,0.10)', px: 1.5, py: 0.5 }}>
-          <Typography sx={{ fontSize: 12, color: '#5d9eff' }}>
-            {picking === 'frame' ? 'Click the image to add a frame to the selected tile.' : 'Click the image to choose the tile of the state.'}
-          </Typography>
-          <Button onClick={onCancelPicking} sx={miniActionSx}>Cancel (Esc)</Button>
-        </Box>
-      ) : null}
         <EditorToolbar sx={{ alignSelf: 'center', maxWidth: '100%', overflowX: 'auto', flexShrink: 0, gap: 1.5 }}>
           <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
             <Typography sx={{ fontSize: 11, color: '#8b949e', whiteSpace: 'nowrap' }}>Tiles per click</Typography>

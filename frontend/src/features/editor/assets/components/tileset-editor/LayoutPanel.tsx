@@ -23,14 +23,12 @@ type LayoutPanelProps = {
   tilesets: Tileset[]
   /** Tiles to highlight, because they were just added. */
   addedTileIds: number[]
-  /** Off, if the source image next to it has the button already. */
-  hasCancelButton?: boolean
   isSourceOpen: boolean
   onOpenSource: () => void
 }
 
 /** The layout of the active group, headed by its name, with the context menu of its tiles. */
-export function LayoutPanel({ workspace, actions, picker, tilesets, addedTileIds, hasCancelButton = true, isSourceOpen, onOpenSource }: LayoutPanelProps) {
+export function LayoutPanel({ workspace, actions, picker, tilesets, addedTileIds, isSourceOpen, onOpenSource }: LayoutPanelProps) {
   const { activeGroup, groups, tiles, tileset } = workspace
   const moveTargets = tileMoveTargets(tilesets, tileset?.id)
   const [layoutContextMenu, setLayoutContextMenu] = useState<LayoutTileContextMenuState>(null)
@@ -125,14 +123,6 @@ export function LayoutPanel({ workspace, actions, picker, tilesets, addedTileIds
       <Typography noWrap sx={{ fontSize: 14, fontWeight: 600, color: 'rgba(240,245,255,0.92)' }}>{activeGroup.name}</Typography>
       {!isEmpty && openSourceButton}
     </Box>
-    {picker.kind && (
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-        <Typography sx={{ fontSize: 12, color: '#5d9eff', lineHeight: 1.45 }}>
-          {picker.kind === 'frame' ? 'Click a tile of any group to add it as a frame.' : 'Click a tile of any group to use it for the state.'}
-        </Typography>
-        {hasCancelButton && <Button onClick={picker.finish} sx={{ ...miniActionSx, flexShrink: 0 }}>Cancel (Esc)</Button>}
-      </Box>
-    )}
     <TileLayoutPreview
       activeGroup={activeGroup}
       tiles={tiles}
