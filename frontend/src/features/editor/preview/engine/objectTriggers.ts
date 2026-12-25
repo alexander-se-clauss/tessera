@@ -1,5 +1,5 @@
 import { currentStateDef } from '../../model/objectSolidity'
-import type { ItemRequirement, MapObject, ObjectInstanceProperties, ObjectStateTransitionCondition, TriggerCondition } from '../../model/types'
+import type { ItemRequirement, MapObject, ObjectStateTransitionCondition, TriggerCondition } from '../../model/types'
 import { type ObjectTypes, typeOfObject } from './mapObjects'
 import { readStringProperty } from './readProperty'
 import { type StartResult, StateRuns, type TriggerChain } from './stateRuns'
@@ -58,9 +58,9 @@ export class ObjectTriggers {
     if (this.runTransition(object, 'on_pushed') !== 'locked') this.effects.send(triggerId)
   }
 
-  /** A run that has already started continues. */
-  runTransition(object: MapObject, condition: ObjectStateTransitionCondition, chain: TriggerChain = new Set()): StartResult {
-    if (this.runs.isRunning(object)) return 'started'
+  /** "running": a run that has already started continues. */
+  runTransition(object: MapObject, condition: ObjectStateTransitionCondition, chain: TriggerChain = new Set()): StartResult | 'running' {
+    if (this.runs.isRunning(object)) return 'running'
     return this.runs.start(object, typeOfObject(object, this.objectTypes), condition, chain)
   }
 
@@ -77,17 +77,6 @@ export class ObjectTriggers {
       if (object.properties.listener?.triggerId === triggerId) this.reactAsListener(object, chain)
       else if (readStringProperty(object.properties, 'respondsToTriggerId') === triggerId) this.reactWithoutStates(object)
     }
-  }
-
-  /** Brings objects back to their initial state, without sending triggers. */
-  reset(objects: MapObject[], moment: ObjectInstanceProperties['resetBehavior']): void {
-    for (const object of objects) {
-      const { config } = typeOfObject(object, this.objectTypes) ?? {}
-      if (object.properties.resetBehavior !== moment || !config?.isStateful) continue
-      this.cancel(object)
-      object.properties.currentState = object.properties.initialStateId ?? config.stateDefs?.[0]?.id ?? null
-    }
-    this.effects.onObjectsChanged()
   }
 
   /** An object with states goes to the target state, or follows its transitions. */

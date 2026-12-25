@@ -63,6 +63,8 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
   const transitionRules = draft.transitionRules ?? {}
   const hasStates = isStateful && stateDefs.length > 0
   const isPushable = movementKind === 'push_once' || movementKind === 'push_infinite'
+  // Only these objects can change in the preview. A saved behavior is always shown.
+  const canReset = hasStates || isPushable || draft.interaction != null || draft.listener != null || (draft.resetBehavior ?? 'never') !== 'never'
   const pushDirections: PushDirections = draft.pushDirections ?? { up: true, down: true, left: true, right: true }
 
   return (
@@ -148,7 +150,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         onChange={updateProperties}
       />
 
-      {hasStates ? (
+      {canReset ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Typography sx={sectionLabelSx}>Reset</Typography>
           <FormControl size="small" fullWidth sx={ctrlSx}>
@@ -159,7 +161,8 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
               onChange={(event) => updateProperties({ ...draft, resetBehavior: event.target.value as ObjectInstanceProperties['resetBehavior'] })}
             >
               <MenuItem value="never">Never</MenuItem>
-              <MenuItem value="on_room_exit">On room exit</MenuItem>
+              <MenuItem value="on_room_exit">On leaving the map</MenuItem>
+              <MenuItem value="on_group_exit">On leaving the map group</MenuItem>
               <MenuItem value="on_respawn">On respawn</MenuItem>
             </Select>
           </FormControl>

@@ -1,4 +1,4 @@
-import type { GroupNeighbors, MapEvent } from '../../model/types'
+import type { GroupNeighbors, MapEvent, MapObject } from '../../model/types'
 import type { LoadedMap, NeighborCacheKey, ScreenTransitionDirection } from './types'
 
 export class PreviewMapLoader {
@@ -6,6 +6,7 @@ export class PreviewMapLoader {
   private readonly authToken: string | null
   private readonly abortController = new AbortController()
   private readonly mapCache = new Map<number, LoadedMap>()
+  private readonly initialObjectsByMap = new Map<number, MapObject[]>()
   private readonly eventCache = new Map<number, MapEvent[]>()
   private readonly neighborCache = new Map<NeighborCacheKey, GroupNeighbors>()
   private readonly collectedObjectIdsByMap = new Map<number, Set<string>>()
@@ -13,7 +14,7 @@ export class PreviewMapLoader {
   constructor(map: LoadedMap, events: MapEvent[], authToken: string | null) {
     this.initialMap = withInitialStates(cloneLoadedMap(map))
     this.authToken = authToken
-    this.mapCache.set(this.initialMap.id, this.initialMap)
+    this.addToCache(this.initialMap)
     this.eventCache.set(this.initialMap.id, cloneEvents(events))
   }
 
@@ -31,6 +32,11 @@ export class PreviewMapLoader {
     return [...this.mapCache.values()]
   }
 
+  /** The objects as they were when the map was loaded. They must not be changed. */
+  initialObjects(mapId: number): MapObject[] {
+    return this.initialObjectsByMap.get(mapId) ?? []
+  }
+
   markCollected(mapId: number, objectId: string): void {
     let ids = this.collectedObjectIdsByMap.get(mapId)
     if (!ids) {
@@ -38,6 +44,11 @@ export class PreviewMapLoader {
       this.collectedObjectIdsByMap.set(mapId, ids)
     }
     ids.add(objectId)
+  }
+
+  /** After an object came back. */
+  unmarkCollected(mapId: number, objectId: string): void {
+    this.collectedObjectIdsByMap.get(mapId)?.delete(objectId)
   }
 
   async resolveNeighborId(map: LoadedMap, direction: ScreenTransitionDirection): Promise<number | null> {
@@ -72,9 +83,14 @@ export class PreviewMapLoader {
       const loadedMeanwhile = this.mapCache.get(mapId)
       if (loadedMeanwhile) return loadedMeanwhile
       this.eventCache.set(map.id, cloneEvents(events ?? []))
-      this.mapCache.set(map.id, withInitialStates(map))
+      this.addToCache(withInitialStates(map))
     }
     return map
+  }
+
+  private addToCache(map: LoadedMap): void {
+    this.mapCache.set(map.id, map)
+    this.initialObjectsByMap.set(map.id, structuredClone(map.objects ?? []))
   }
 
   private async fetchJson<T>(url: string): Promise<T | null> {

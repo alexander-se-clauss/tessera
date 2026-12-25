@@ -27,6 +27,7 @@ export class PlayerEntity {
   private animMirrorX = false
   private frameIndex = 0
   private frameTimer = 0
+  private hasWalked = false
 
   private readonly tileW: number
   private readonly tileH: number
@@ -197,7 +198,14 @@ export class PlayerEntity {
     return null
   }
 
+  /**
+   * Until the first movement, the player shows an idle animation. After that, a standing player keeps the frame that was
+   * shown last, so the pose and the direction do not change.
+   */
   updateAnimation(dt: number, moving: boolean): void {
+    if (moving) this.hasWalked = true
+    else if (this.hasWalked) return
+
     const nextState = this.resolveAnimationState(moving)
 
     if (nextState.name !== this.animState || nextState.mirrorX !== this.animMirrorX) {

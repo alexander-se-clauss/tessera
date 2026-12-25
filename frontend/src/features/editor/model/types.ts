@@ -260,7 +260,8 @@ export type ObjectInstanceProperties = {
   initialStateId?: string
   /** By transition ID. A transition without a rule never starts. */
   transitionRules?: Record<string, TransitionRule>
-  resetBehavior?: 'never' | 'on_room_exit' | 'on_respawn'
+  /** When the object goes back to how it was placed: its position, state and loot. "Room" is the map. */
+  resetBehavior?: 'never' | 'on_room_exit' | 'on_group_exit' | 'on_respawn'
 }
 export type ObjectType = {
   id: string
