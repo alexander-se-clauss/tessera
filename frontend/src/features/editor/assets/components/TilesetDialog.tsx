@@ -9,12 +9,13 @@ import { miniActionSx } from '../../components/miniActionSx'
 import type { SourceRegion } from './sourceRegionTiles'
 import { EmptySurface } from './tileset-editor/EmptySurface'
 import { GroupForm } from './tileset-editor/GroupForm'
+import { GroupList } from './tileset-editor/GroupList'
 import { LayoutPanel } from './tileset-editor/LayoutPanel'
 import { SourceImageList } from './tileset-editor/SourceImageList'
 import { SourceRegionPanel } from './tileset-editor/SourceRegionPanel'
 import { TileInspector } from './tileset-editor/TileInspector'
 import { sectionLabelSx } from './tileset-editor/tilesetEditorStyles'
-import { TilesetPanel } from './tileset-editor/TilesetPanel'
+import { TilesetHeader } from './tileset-editor/TilesetHeader'
 import { UploadImageButton } from './tileset-editor/UploadImageButton'
 import { useAssignRegions } from './useAssignRegions'
 import { useSourceImage } from './useSourceImage'
@@ -141,6 +142,17 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
       open={open}
       onClose={onClose}
       title={title}
+      titleAdornment={
+        <TilesetHeader
+          tileset={tileset}
+          tilesets={tilesets}
+          details={details}
+          onSelectTileset={(id) => {
+            isTilesetChosen.current = true
+            selectTileset(tilesets.find((candidate) => candidate.id === id) ?? null)
+          }}
+        />
+      }
       error={saveError ?? error}
       errorAction={saveError && <Button color="inherit" size="small" onClick={retry}>Try again</Button>}
       maxWidth={isSourceOpen ? 'xl' : 'lg'}
@@ -196,16 +208,8 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
           </Box>
         )}
 
-        <Box sx={{ gridArea: 'tileset', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 2, p: 2 }}>
-          <TilesetPanel
-            workspace={workspace}
-            details={details}
-            tilesets={tilesets}
-            onSelectTileset={(id) => {
-              isTilesetChosen.current = true
-              selectTileset(tilesets.find((candidate) => candidate.id === id) ?? null)
-            }}
-          />
+        <Box sx={{ gridArea: 'groups', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 1, p: 2 }}>
+          <GroupList workspace={workspace} />
         </Box>
 
         <Box sx={{ gridArea: 'layout', minWidth: 0, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2, p: 2 }}>
@@ -217,15 +221,12 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
           <LayoutPanel workspace={workspace} actions={actions} picker={picker} tilesets={tilesets} hasCancelButton={!isSourceOpen || !source.image} />
         </Box>
 
-        <Box sx={{ gridArea: 'inspector', minWidth: 0, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 3, p: 2 }}>
+        <Box sx={{ gridArea: 'inspector', minWidth: 0, minHeight: 0, p: 2, pl: 1 }}>
           {activeGroup && (
-            <>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                <Typography sx={sectionLabelSx}>Group</Typography>
-                <GroupForm workspace={workspace} />
-              </Box>
+            <Box sx={inspectorSx}>
+              {picker.editedTileId === null && <GroupForm workspace={workspace} />}
               <TileInspector workspace={workspace} actions={actions} picker={picker} initialTab={initialTileIndex === undefined ? 'pixels' : 'states'} />
-            </>
+            </Box>
           )}
         </Box>
       </Box>
@@ -239,17 +240,30 @@ const layoutSx = {
   minHeight: 0,
 }
 
-/** The source image needs the width, so the tileset is above its layout. */
+/** Settings of the selected group or tile. The tone separates them from the content. */
+const inspectorSx = {
+  height: '100%',
+  boxSizing: 'border-box',
+  overflowY: 'auto',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 1.5,
+  p: 2,
+  borderRadius: '16px',
+  bgcolor: 'rgba(255,255,255,0.035)',
+}
+
+/** The source image needs the width, so the groups are above their layout. */
 const withSourceSx = {
   minWidth: 1140,
-  gridTemplateColumns: 'minmax(0, 1fr) 320px 350px',
+  gridTemplateColumns: 'minmax(0, 1fr) 312px 360px',
   gridTemplateRows: 'fit-content(45%) minmax(0, 1fr)',
-  gridTemplateAreas: '"source tileset inspector" "source layout inspector"',
+  gridTemplateAreas: '"source groups inspector" "source layout inspector"',
 }
 
 const withoutSourceSx = {
   minWidth: 900,
-  gridTemplateColumns: '300px minmax(0, 1fr) 350px',
+  gridTemplateColumns: '300px minmax(0, 1fr) 360px',
   gridTemplateRows: 'minmax(0, 1fr)',
-  gridTemplateAreas: '"tileset layout inspector"',
+  gridTemplateAreas: '"groups layout inspector"',
 }

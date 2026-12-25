@@ -57,8 +57,8 @@ export function AppDialog({
         },
       }}
     >
-      <DialogTitle sx={isSmall ? { fontSize: 20 } : undefined}>
-        {title}
+      <DialogTitle component="div" sx={isSmall ? { fontSize: 20 } : undefined}>
+        <Box component="h2" sx={{ m: 0, font: 'inherit', letterSpacing: 'inherit' }}>{title}</Box>
         {titleAdornment}
         <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center' }}>
           <Tooltip title="Close">

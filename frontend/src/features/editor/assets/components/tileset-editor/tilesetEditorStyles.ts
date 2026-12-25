@@ -1,10 +1,24 @@
 export const sectionLabelSx = {
   fontSize: 11,
-  fontWeight: 700,
-  letterSpacing: '0.08em',
+  fontWeight: 650,
+  letterSpacing: '0.1em',
   textTransform: 'uppercase',
-  color: '#9aa6b5',
+  color: 'rgba(220,230,245,0.42)',
 }
+
+/** Controls next to the title of the dialog. */
+export const headerControlSx = {
+  height: 34,
+  flexShrink: 0,
+  borderRadius: '10px',
+  fontSize: 13,
+  fontWeight: 500,
+  letterSpacing: 0,
+  textTransform: 'none',
+  color: 'rgba(240,245,255,0.92)',
+  bgcolor: 'rgba(255,255,255,0.035)',
+  '&:hover': { bgcolor: 'rgba(255,255,255,0.055)' },
+} as const
 
 export const inspectorFieldSx = {
   '& .MuiInputBase-root': {
@@ -51,6 +65,8 @@ export const stateInlineFieldSx = {
 
 export const inspectorSelectSx = {
   '& .MuiSelect-select': {
+    // Starts at the same edge as a text field.
+    pl: 0,
     fontSize: 14,
     fontWeight: 500,
     color: 'rgba(240,245,255,0.9)',
@@ -73,6 +89,7 @@ export const inspectorSelectSx = {
 export const stateCollisionSelectSx = {
   ...inspectorSelectSx,
   '& .MuiSelect-select': {
+    pl: 0,
     fontSize: 14,
     fontWeight: 500,
     color: 'rgba(240,245,255,0.9)',

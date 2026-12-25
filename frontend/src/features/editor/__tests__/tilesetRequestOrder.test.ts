@@ -38,6 +38,7 @@ describe('requests that still wait while the tileset is left', () => {
     await dialog.openTab('Animation')
     api.when(PUT_GROUPS, { delay: 3000 })
     await dialog.resize('W', '3')
+    await dialog.selectTile([0, 0])
     await dialog.click('Add frame')
     await dialog.selectTile([1, 0])
     expect(changes()).toEqual([PUT_GROUPS])

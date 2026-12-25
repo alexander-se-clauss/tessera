@@ -1,3 +1,5 @@
+import ChevronRightIcon from '@mui/icons-material/ChevronRight'
+import { Box, ButtonBase, Tooltip, Typography } from '@mui/material'
 import type { TileType } from '../../../model/types'
 import { tileOverridesOf } from '../tileOverrideEdits'
 import type { TileActions } from '../useTileActions'
@@ -6,7 +8,7 @@ import type { TilesetWorkspace } from '../useTilesetWorkspace'
 import { RegionFields, UnknownSourceHint } from './RegionFields'
 import { TileCollisionEditor, type TileTab } from './TileCollisionEditor'
 
-/** All settings of the selected tile. */
+/** All settings of the selected tile, with the way back to its group. Shows nothing without a tile, but keeps the chosen tab. */
 export function TileInspector({ workspace, actions, picker, initialTab }: { workspace: TilesetWorkspace; actions: TileActions; picker: TilePicker; initialTab: TileTab }) {
   const { sourceImages, tileset, tiles } = workspace
   const { editedGroup: group, editedTileId: tileId } = picker
@@ -14,7 +16,24 @@ export function TileInspector({ workspace, actions, picker, initialTab }: { work
   const override = group && tileId != null ? tileOverridesOf(group)[String(tileId)] ?? {} : {}
   const defaultCollision = String(group?.metadata.defaultCollision ?? ((group?.metadata.solid ?? false) ? 'solid' : 'none'))
 
+  const showGroup = () => {
+    picker.finish()
+    workspace.setSelectedTileId(null)
+  }
+
   return (
+    <>
+    {group && tileId != null && (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
+        <Tooltip title="Back to the group">
+          <ButtonBase onClick={showGroup} sx={groupLinkSx}>
+            <Typography noWrap sx={{ fontSize: 13, fontWeight: 500 }}>{group.name}</Typography>
+          </ButtonBase>
+        </Tooltip>
+        <ChevronRightIcon sx={{ fontSize: 16, color: 'rgba(220,230,245,0.42)' }} />
+        <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'rgba(240,245,255,0.92)' }}>Tile</Typography>
+      </Box>
+    )}
     <TileCollisionEditor
       initialTab={initialTab}
       selectedTile={tiles.find((tile) => tile.id === tileId) ?? null}
@@ -40,5 +59,16 @@ export function TileInspector({ workspace, actions, picker, initialTab }: { work
       onToggleStateSpritePick={picker.toggleState}
       onCancelPick={picker.finish}
     />
+    </>
   )
+}
+
+const groupLinkSx = {
+  minWidth: 0,
+  ml: -1,
+  px: 1,
+  py: 0.5,
+  borderRadius: '8px',
+  color: '#5d9eff',
+  '&:hover, &.Mui-focusVisible': { bgcolor: 'rgba(255,255,255,0.055)' },
 }

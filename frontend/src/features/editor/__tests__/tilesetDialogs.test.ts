@@ -245,6 +245,7 @@ describe('editing a tileset', () => {
 
   it('shows the groups and the layout of the selected group', async () => {
     const { dialog } = await openEdit()
+    await dialog.openTilesetSettings()
     expect(dialog.value('Tileset name')).toBe('Outdoor')
     expect(dialog.value('Tileset type')).toBe('Background')
     expect(['2x1 · 2 tiles', '1x1 · 1 tiles'].map(dialog.hasText)).toEqual([true, true])
@@ -277,6 +278,14 @@ describe('editing a tileset', () => {
       metadata: { type: 'background' },
     }])
     expect(dialog.value('Tileset name')).toBe('Meadow')
+  })
+
+  it('saves a new name when the settings are closed with Escape', async () => {
+    const { api, dialog, editor } = await openEdit()
+    await dialog.type('Tileset name', 'Meadow')
+    await dialog.closeTilesetSettings()
+    expect(api.requests(UPDATE)).toMatchObject([{ name: 'Meadow' }])
+    expect(editor.openDialogs()).toEqual(['Edit tileset'])
   })
 
   it.each(['Outdoor', '  '])('does not save the name "%s"', async (name) => {

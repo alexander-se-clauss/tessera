@@ -1,20 +1,11 @@
 import AddIcon from '@mui/icons-material/Add'
-import { Box, ButtonBase, FormControl, IconButton, InputLabel, MenuItem, Select, TextField, Tooltip, Typography } from '@mui/material'
-import type { Tileset } from '../../../model/types'
+import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material'
 import { createGroupDraft } from '../groupEdits'
-import type { TilesetDetails } from '../useTilesetDetails'
 import type { TilesetWorkspace } from '../useTilesetWorkspace'
-import { inspectorFieldSx, inspectorSelectSx, sectionLabelSx } from './tilesetEditorStyles'
+import { sectionLabelSx } from './tilesetEditorStyles'
 
-type TilesetPanelProps = {
-  workspace: TilesetWorkspace
-  details: TilesetDetails
-  tilesets: Tileset[]
-  onSelectTileset: (tilesetId: number | null) => void
-}
-
-/** Chooses the tileset and its group, and changes name and type of the tileset. */
-export function TilesetPanel({ workspace, details, tilesets, onSelectTileset }: TilesetPanelProps) {
+/** Chooses and adds the groups of the tileset. */
+export function GroupList({ workspace }: { workspace: TilesetWorkspace }) {
   const { activeGroup, groups, isObjectTileset, tileset } = workspace
 
   const addGroup = () => {
@@ -23,38 +14,8 @@ export function TilesetPanel({ workspace, details, tilesets, onSelectTileset }: 
 
   return (
     <>
-      <FormControl variant="standard" size="small" fullWidth>
-        <InputLabel shrink>Tileset</InputLabel>
-        <Select
-          value={tileset ? String(tileset.id) : ''}
-          displayEmpty
-          onChange={(event) => onSelectTileset(event.target.value === '' ? null : Number(event.target.value))}
-          sx={inspectorSelectSx}
-        >
-          <MenuItem value="">Select tileset</MenuItem>
-          {tilesets.map(({ id, name }) => <MenuItem key={id} value={String(id)}>{name}</MenuItem>)}
-        </Select>
-      </FormControl>
       {tileset ? (
         <>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 112px', gap: 1.5 }}>
-            <TextField
-              variant="standard"
-              size="small"
-              label="Tileset name"
-              value={details.name}
-              onChange={(event) => details.setName(event.target.value)}
-              onBlur={details.saveName}
-              sx={inspectorFieldSx}
-            />
-            <FormControl variant="standard" size="small">
-              <InputLabel>Tileset type</InputLabel>
-              <Select value={details.type} onChange={(event) => details.saveType(event.target.value)} sx={inspectorSelectSx}>
-                <MenuItem value="background">Background</MenuItem>
-                <MenuItem value="object">Object</MenuItem>
-              </Select>
-            </FormControl>
-          </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Typography sx={sectionLabelSx}>Groups</Typography>
             <Tooltip title="Add group">

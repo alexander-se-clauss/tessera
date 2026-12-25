@@ -94,15 +94,24 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
   }
 
   // ── Controls ───────────────────────────────────────────────────────────
-  /** Tooltips label the button itself, or an element around a button that can be disabled. */
+  /** Tooltips label the button itself, or an element around a button that can be disabled. Other buttons have a text. */
   function labeledButton(label: string, index = 0) {
-    const element = required(all(`[aria-label="${label}"]`)[index], `button "${label}"`)
+    const element = required([...all(`[aria-label="${label}"]`), ...all('button').filter((button) => button.textContent === label)][index], `button "${label}"`)
     return (element.matches('button') ? element : required(element.querySelector('button'), `button in "${label}"`)) as HTMLButtonElement
+  }
+
+  const tilesetSettings = () => document.querySelector('[data-testid="tileset-settings"]')
+  const isTilesetSetting = (label: string) => label.startsWith('Tileset ')
+
+  /** Shows the part of the dialog that has the control. */
+  async function reveal(label: string) {
+    if (isTilesetSetting(label) && !tilesetSettings()) await click(labeledButton('Tileset settings'))
+    if (['W', 'H'].includes(label) && dialog().querySelector('[aria-label="Back to the group"]')) await click(labeledButton('Back to the group'))
   }
 
   /** The index is needed when several controls have the same label. They are counted from top to bottom. */
   const control = (label: string, index = 0) => required(
-    all('label').filter((element) => element.textContent === label)[index],
+    all('label', isTilesetSetting(label) ? required(tilesetSettings(), 'tileset settings') : dialog()).filter((element) => element.textContent === label)[index],
     `control "${label}" ${index}`,
   ).parentElement!
   const input = (label: string, index?: number) => required(control(label, index).querySelector('input'), `input "${label}"`)
@@ -129,7 +138,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
 
   // ── Source image ───────────────────────────────────────────────────────
   const fileField = () => required(dialog().querySelector<HTMLInputElement>('input[type="file"]'), 'file field')
-  const tilesetSelect = () => control('Tileset')
+  const tilesetSelect = () => required(dialog().querySelector('[role="combobox"][aria-label="Tileset"]')?.parentElement, 'tileset')
   const groupRows = () => [...required(dialog().querySelector('[data-testid="groups"]'), 'groups').children]
   const sheet = () => required(dialog().querySelector('img'), 'source image').parentElement!
   const matrixFields = () => all('input[type="number"]', required(caption('Matrix').parentElement, 'matrix')) as HTMLInputElement[]
@@ -212,14 +221,26 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
       const select = control(label, index).querySelector('[role="combobox"]')
       return select ? select.textContent : input(label, index).value
     },
-    type: (label: string, value: string, index?: number) => type(input(label, index), value),
-    /** Types a new size of the group and applies it with Enter. */
+    type: async (label: string, value: string, index?: number) => {
+      await reveal(label)
+      await type(input(label, index), value)
+    },
+    openTilesetSettings: () => reveal('Tileset name'),
+    closeTilesetSettings: async () => {
+      await dispatch(input('Tileset name'), new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      await editor.wait(SETTLE_TIME)
+    },
+    /** Types a new size of the group and applies it with Enter. Selects the group if a tile is selected. */
     async resize(label: 'W' | 'H', value: string) {
+      await reveal(label)
       await dispatchInput(input(label), value)
       await dispatch(input(label), new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
       await editor.wait(SETTLE_TIME)
     },
-    choose: (label: string, option: string, index?: number) => choose(control(label, index), option),
+    choose: async (label: string, option: string, index?: number) => {
+      await reveal(label)
+      await choose(control(label, index), option)
+    },
     /** Opens the list, reads it and closes it again. */
     async options(label: string, index?: number) {
       await mouse(combobox(control(label, index)), 'mousedown')
