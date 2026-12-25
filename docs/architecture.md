@@ -320,6 +320,10 @@ ActionSet ── binding of the actor ──▶ SpriteAction ── facing ─�
 
 - **Reach.** `resolveReach` in `editor:preview` decides what an active area reaches, for any actor. It cuts the area into strips along the facing. A strip ends at the first solid tile or object between the front edge of the collision box and the end of the area. The solid object itself is still reached, and so is a passable object in the cell of a wall. Something solid that the actor stands in covers nothing. The nearest object comes first. The result also has the contact points and the open and covered parts of the area.
 - **Contacts.** `Strike` reports each object only once per use of the item, with contact tag, damage, direction and point. Solidity decides only what covers other objects. Whether an object reacts depends on its response and not on its collision, so a passable object can react and a solid one can be immune.
+- **Reactions.** Each tile of an object group can have `contactReactions` (`editor:model/contactReactions.ts`), stored next to its states in `metadata.tileOverrides`. `resolveObjectTypeStates` adds them to the `ObjectTypeConfig`, so all objects of the tile share them. The tab "Reactions" of the tileset dialog edits them, and `ContactReactionValidation` checks them when the groups are saved.
+  - Each contact tag has one response: `ignore`, `damage` or `switch_state` with a state. Tags are compared exactly. A tag that is not listed is ignored, so older objects do not react. Items, slots and names are never compared.
+  - `hitPoints` and `defeatStateId` belong to the tile and not to a tag. All damage takes from the same hit points. Without a state, a defeated object is removed.
+  - Deleting a state removes it from the reactions: a switch becomes `ignore`, and a defeat removes the object. While states are turned off, the references stay stored but have no effect.
 
 The behavior decides how the actor may move meanwhile. `directional_contact` locks movement and facing until the last step is over. It is the only type.
 

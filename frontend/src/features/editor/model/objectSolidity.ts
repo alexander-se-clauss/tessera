@@ -1,5 +1,5 @@
 import { composedTileDefaultSolid } from './tileCollision'
-import { tileStates } from './tileSettings'
+import { tileReactions, tileStates } from './tileSettings'
 import type { MapObject, ObjectStateDef, ObjectType, Tileset } from './types'
 
 /** The state of an object with states: the current one, else the initial one, else the first one. */
@@ -26,12 +26,14 @@ export function objectIsSolid(obj: MapObject, objectType: ObjectType): boolean {
   return obj.properties.solidOverride ?? objectType.config.defaultSolid
 }
 
-/** Adds the states and transitions that are defined for the tile of each object type. They are stored only in the tileset. */
+/** Adds the states, transitions and reactions that are defined for the tile of each object type. They are stored only in the tileset. */
 export function resolveObjectTypeStates(objectTypes: ObjectType[], tilesets: Tileset[]): ObjectType[] {
   return objectTypes.map((objectType) => {
-    const states = tileStates(tilesets.find((candidate) => candidate.id === objectType.tilesetId), objectType.config.visual.tileIndex)
-    if (!states && !objectType.config.isStateful) return objectType
-    return { ...objectType, config: { ...objectType.config, isStateful: false, stateDefs: undefined, stateTransitions: undefined, ...states } }
+    const tileset = tilesets.find((candidate) => candidate.id === objectType.tilesetId)
+    const states = tileStates(tileset, objectType.config.visual.tileIndex)
+    const contactReactions = tileReactions(tileset, objectType.config.visual.tileIndex)
+    if (!states && !objectType.config.isStateful && !contactReactions) return objectType
+    return { ...objectType, config: { ...objectType.config, isStateful: false, stateDefs: undefined, stateTransitions: undefined, ...states, contactReactions } }
   })
 }
 

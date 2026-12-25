@@ -29,6 +29,7 @@ import { useTilesetWorkspace } from './useTilesetWorkspace'
 
 const DEFAULT_TILE_SIZE = 16
 const HIGHLIGHT_TIME = 1500
+const NO_TAGS: string[] = []
 
 type TilesetDialogProps = {
   open: boolean
@@ -40,11 +41,13 @@ type TilesetDialogProps = {
   initialTilesetId: number | null
   /** Selects this tile and opens its states. */
   initialTileIndex?: number
+  /** The contact tags of all item actions of the project. */
+  contactTags?: string[]
   onClose: () => void
 }
 
 /** Edits a tileset, and adds tiles to it from a source image. */
-export function TilesetDialog({ open, isImport, projectId, availableTilesets, initialTilesetId, initialTileIndex, onClose }: TilesetDialogProps) {
+export function TilesetDialog({ open, isImport, projectId, availableTilesets, initialTilesetId, initialTileIndex, contactTags = NO_TAGS, onClose }: TilesetDialogProps) {
   const [title, setTitle] = useState('')
   const [isSnapping, setIsSnapping] = useState(true)
   const [isSourceOpen, setIsSourceOpen] = useState(false)
@@ -266,7 +269,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
           {activeGroup && (
             <Box sx={inspectorSx}>
               {picker.editedTileId === null && <GroupForm workspace={workspace} />}
-              <TileInspector workspace={workspace} actions={actions} picker={picker} initialTab={initialTileIndex === undefined ? 'pixels' : 'states'} />
+              <TileInspector contactTags={contactTags} workspace={workspace} actions={actions} picker={picker} initialTab={initialTileIndex === undefined ? 'pixels' : 'states'} />
             </Box>
           )}
         </Box>

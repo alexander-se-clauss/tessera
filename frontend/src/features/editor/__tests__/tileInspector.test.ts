@@ -44,7 +44,7 @@ describe('selecting a tile', () => {
 
   it('has states only in object groups', async () => {
     const { dialog } = await openTile({ group: 'Objects' })
-    expect(dialog.tabs()).toEqual(['Pixels', 'Collision', 'Animation', 'States'])
+    expect(dialog.tabs()).toEqual(['Pixels', 'Collision', 'Animation', 'States', 'Reactions'])
   })
 })
 

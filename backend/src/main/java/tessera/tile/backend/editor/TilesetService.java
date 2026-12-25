@@ -173,7 +173,9 @@ public class TilesetService {
     @Transactional
     public TilesetResponse createTilesetGroup(Long tilesetId, String username, TilesetGroupRequest request) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        tileset.setEditorGroups(TilesetGroups.create(tileset.getEditorGroups(), UUID.randomUUID().toString(), request));
+        List<Map<String, Object>> groups = TilesetGroups.create(tileset.getEditorGroups(), UUID.randomUUID().toString(), request);
+        ContactReactionValidation.requireValid(groups);
+        tileset.setEditorGroups(groups);
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
 
@@ -338,6 +340,7 @@ public class TilesetService {
     }
 
     private void changeGroups(TilesetEntity tileset, List<Map<String, Object>> groups) {
+        ContactReactionValidation.requireValid(groups);
         objectTypeUsage.requireNoRemovedTileStateInUse(tileset, groups);
         tileset.setEditorGroups(groups);
     }

@@ -6,11 +6,12 @@ import { AnimationTab } from './AnimationTab'
 import { CollisionTab } from './CollisionTab'
 import type { PixelEditMode } from './PixelEditorCanvas'
 import { PixelsTab } from './PixelsTab'
+import { ReactionsTab } from './ReactionsTab'
 import { StatesTabContent } from './StatesTabContent'
 import { useAnimationFrames } from './useAnimationFrames'
 import { useCollisionMask } from './useCollisionMask'
 
-export type TileTab = 'pixels' | 'collision' | 'animation' | 'states'
+export type TileTab = 'pixels' | 'collision' | 'animation' | 'states' | 'reactions'
 
 export function TileCollisionEditor({
   initialTab,
@@ -29,6 +30,7 @@ export function TileCollisionEditor({
   stateSpritePickerIdx,
   onToggleStateSpritePick,
   onCancelPick,
+  contactTags,
 }: {
   initialTab: TileTab
   selectedTile: ExtractedTile | null
@@ -46,6 +48,8 @@ export function TileCollisionEditor({
   stateSpritePickerIdx: number | null
   onToggleStateSpritePick: (stateIdx: number) => void
   onCancelPick: () => void
+  /** The tags of all item actions of the project, as suggestions. */
+  contactTags: string[]
 }) {
   const activeOverride = useMemo(
     () =>
@@ -63,8 +67,8 @@ export function TileCollisionEditor({
   const animation = useAnimationFrames({ activeOverride, activeGroup, allTiles, selectedTile, selectedTileId, onUpdateTileOverride })
   const [activeEditorTab, setActiveEditorTab] = useState<TileTab>(initialTab)
   const [pixelEditMode, setPixelEditMode] = useState<PixelEditMode>('delete')
-  // The chosen tab stays when the tile changes, but only object groups have states.
-  const visibleTab = activeEditorTab === 'states' && !isObjectsGroup ? 'pixels' : activeEditorTab
+  // The chosen tab stays when the tile changes, but only object groups have states and reactions.
+  const visibleTab = (activeEditorTab === 'states' || activeEditorTab === 'reactions') && !isObjectsGroup ? 'pixels' : activeEditorTab
 
   const cancelPick = useEffectEvent(onCancelPick)
   useEffect(() => () => cancelPick(), [visibleTab])
@@ -109,6 +113,7 @@ export function TileCollisionEditor({
         <Tab value="collision" label="Collision" />
         <Tab value="animation" label="Animation" />
         {isObjectsGroup && <Tab value="states" label="States" />}
+        {isObjectsGroup && <Tab value="reactions" label="Reactions" />}
       </Tabs>
 
       {visibleTab === 'collision' ? (
@@ -155,6 +160,15 @@ export function TileCollisionEditor({
           onUpdateTileOverride={onUpdateTileOverride}
           stateSpritePickerIdx={stateSpritePickerIdx}
           onToggleStateSpritePick={onToggleStateSpritePick}
+        />
+      ) : null}
+
+      {visibleTab === 'reactions' ? (
+        <ReactionsTab
+          key={selectedTileId}
+          settings={activeOverride}
+          contactTags={contactTags}
+          onChange={(contactReactions) => onUpdateTileOverride(selectedTileId, activeGroup.id, { contactReactions })}
         />
       ) : null}
 

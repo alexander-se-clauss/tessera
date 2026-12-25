@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { ContactReactions } from '../../model/contactReactions'
 import type { SavedMask } from '../../model/tileCollision'
 import type { AssetType, ExtractedTile, TileRef, TileType } from '../../model/types'
 
@@ -35,6 +36,7 @@ export type TileOverride = {
   isStateful?: boolean
   stateDefs?: ObjectStateDraftDef[]
   stateTransitions?: ObjectStateTransitionDraft[]
+  contactReactions?: ContactReactions
 }
 
 export type GroupDraft = {
