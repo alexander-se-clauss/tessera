@@ -31,6 +31,7 @@ vi.mock('../../engine/GameEngine', () => ({
     pause() { this.calls.push('pause') }
     resume() { this.calls.push('resume') }
     stop() { this.calls.push('stop') }
+    showContacts(isOn: boolean) { this.calls.push(isOn ? 'show contacts' : 'hide contacts') }
   },
 }))
 
@@ -187,4 +188,35 @@ it('hides the blocked colors and deleted pixels of a tile, also in animation fra
   const { images } = await openPreview({ tileMap: { '0,0': { deletedPixels: ['3,2'] }, '1,0': { blockedColors: [pixelColor(5, 6)] }, '2,0': {} } })
   const tileImages = [...engines[0].args[3].tileImages.values()].filter((image) => image instanceof HTMLCanvasElement)
   expect(tileImages.map(images.transparentOn)).toEqual([['3,2'], ['5,6'], []])
+})
+
+describe('showing contacts', () => {
+  const button = () => [...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Show contacts')!
+  const legend = () => [...document.querySelectorAll('[aria-label="Legend"] li')].map(({ textContent }) => textContent)
+
+  it('is off at the start, and explains the marks while it is on', async () => {
+    const { click } = await openPreview()
+    expect([button().getAttribute('aria-pressed'), legend()]).toEqual(['false', []])
+    await click('Show contacts')
+    expect([button().getAttribute('aria-pressed'), legend().length]).toEqual(['true', 7])
+    await click('Show contacts')
+    expect([button().getAttribute('aria-pressed'), legend()]).toEqual(['false', []])
+    expect(engines[0].calls).toEqual(['start', 'show contacts', 'hide contacts'])
+  })
+
+  it('works before the images are loaded', async () => {
+    const { click, release } = await openPreview({ hold: SPRITE_URL })
+    await click('Show contacts')
+    await release(SPRITE_URL)
+    expect(engines[0].calls).toEqual(['show contacts', 'start'])
+  })
+
+  it('gives the focus back to the game after a click, but not after a key', async () => {
+    await openPreview()
+    button().focus()
+    await act(async () => { button().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })) })
+    expect(document.activeElement).toBe(button())
+    await act(async () => { button().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })) })
+    expect(document.activeElement?.tagName).toBe('CANVAS')
+  })
 })

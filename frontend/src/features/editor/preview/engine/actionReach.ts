@@ -132,13 +132,14 @@ function viewOf({ box, facing }: ReachSource) {
   }
 }
 
-function presentObjects(source: ReachSource, { map, objectTypes }: ReachWorld) {
+/** The objects that an item can reach, with their bounds in world pixels. */
+export function presentObjects(source: Pick<ReachSource, 'id'>, { map, objectTypes }: Pick<ReachWorld, 'map' | 'objectTypes'>) {
   return (map.objects ?? []).flatMap((object) => {
     const objectType = typeOfObject(object, objectTypes)
     if (!objectType || object.id === source.id || !isPresent(object, objectTypes)) return []
     const span = objectSpan(objectType)
     const rect = { x: object.x * map.tileWidth, y: object.y * map.tileHeight, width: span.x * map.tileWidth, height: span.y * map.tileHeight }
-    return [{ object, rect, isSolid: objectIsSolid(object, objectType) }]
+    return [{ object, rect, isSolid: objectIsSolid(object, objectType), reacts: (objectType.config.contactReactions?.responses.length ?? 0) > 0 }]
   })
 }
 

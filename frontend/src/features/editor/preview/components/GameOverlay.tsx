@@ -1,5 +1,5 @@
 import { Box, Button, Tooltip, Typography } from '@mui/material'
-import { useEffect, useRef, useState } from 'react'
+import { type MouseEvent, useEffect, useRef, useState } from 'react'
 import { withoutBlockedColors } from '../../model/colorRemoval'
 import type { Equipment } from '../../model/equipment'
 import type { SpriteDefinition } from '../../model/sprite'
@@ -11,6 +11,7 @@ import { resolveObjectTypes } from '../../model/objectSolidity'
 import { drawFilteredTile } from '../../model/tilePixels'
 import { buildTileHitboxMap } from '../collisionMetadata'
 import { GameEngine } from '../engine/GameEngine'
+import { ContactLegend } from './ContactLegend'
 import type { TileImageMap } from '../engine/types'
 import { heldSpriteIds, iconSpriteIds, itemIcons, loadSpriteImages } from '../spriteImages'
 import { mapWithTileSize, tileImageSources } from '../runtimeTiles'
@@ -56,15 +57,26 @@ export function GameOverlay(props: GameOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<GameEngine | null>(null)
   const pausedRef = useRef(paused)
+  const showsContactsRef = useRef(false)
   const authToken = useAppSelector(selectAuthToken)
   const [scale, setScale] = useState(computeScale)
   const [failure, setFailure] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [mapName, setMapName] = useState(map.name)
+  const [showsContacts, setShowsContacts] = useState(false)
 
   const retry = () => {
     setFailure(null)
     setAttempt((current) => current + 1)
+  }
+
+  const toggleContacts = (event: MouseEvent) => {
+    const next = !showsContacts
+    setShowsContacts(next)
+    showsContactsRef.current = next
+    engineRef.current?.showContacts(next)
+    // After a click, the button must not react to the space bar during the game. With the keyboard, it keeps the focus.
+    if (event.detail > 0) canvasRef.current?.focus()
   }
 
   useEffect(() => {
@@ -126,6 +138,8 @@ export function GameOverlay(props: GameOverlayProps) {
         playerConfig,
       )
       engineRef.current = engine
+      // The button can be used while the images load.
+      if (showsContactsRef.current) engine.showContacts(true)
       engine.start()
       // The preview can be paused while the images load.
       if (pausedRef.current) engine.pause()
@@ -198,7 +212,28 @@ export function GameOverlay(props: GameOverlayProps) {
           color: '#6a737d',
         }}
       >
-        <span>{mapName}</span>
+        <span style={{ flexShrink: 0 }}>{mapName}</span>
+        {showsContacts && <ContactLegend />}
+        <button
+          type="button"
+          aria-pressed={showsContacts}
+          onClick={toggleContacts}
+          style={{
+            flexShrink: 0,
+            marginLeft: 'auto',
+            marginRight: 8,
+            height: 24,
+            padding: '0 8px',
+            borderRadius: 8,
+            border: 'none',
+            background: showsContacts ? 'rgba(93,158,255,0.22)' : 'rgba(255,255,255,0.06)',
+            color: showsContacts ? '#79b8ff' : '#8b949e',
+            font: 'inherit',
+            cursor: 'pointer',
+          }}
+        >
+          Show contacts
+        </button>
         <Tooltip title="Close preview (Esc)" describeChild slotProps={{ popper: { sx: { zIndex: OVERLAY_Z_INDEX + 1 } } }}>
           <button
             onClick={onClose}
