@@ -1,4 +1,6 @@
 import { Box } from '@mui/material'
+import { emptyEquipment } from '../model/equipment'
+import { tilesetToSpriteDefinition } from '../model/sprite'
 import { GameOverlay } from '../preview/components/GameOverlay'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import { editorTokens } from '../../../app/theme'
@@ -185,6 +187,8 @@ export function EditorPage() {
           tilesets={environmentTilesets}
           objectTypes={painter.objectTypes}
           sprite={preview.game.sprite}
+          sprites={sprites.map(tilesetToSpriteDefinition)}
+          equipment={activeProject?.equipment ?? emptyEquipment}
           spriteImageSrc={preview.game.sprite.imageUrl}
           spawnPoint={preview.game.spawnPoint}
           playerConfig={preview.game.playerConfig}

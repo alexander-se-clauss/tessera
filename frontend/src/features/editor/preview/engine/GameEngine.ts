@@ -7,12 +7,15 @@ import { planBlockSlide } from './blockSlide'
 import { Camera } from './Camera'
 import { collectReward, findCollectible } from './collectibles'
 import { CollisionMap } from './CollisionMap'
+import type { SlotIndex } from './controls'
 import { DialogueBox } from './DialogueBox'
 import { directionDelta } from './directionDelta'
+import { applyLoadout, slotAction, type SlotAction } from './equipmentSlots'
 import { hazardAt, hazardDamage, hurtPlayer } from './hazards'
 import { HudRenderer } from './HudRenderer'
 import { InputHandler } from './InputHandler'
 import { interact } from './interactions'
+import { ItemMenu } from './ItemMenu'
 import { canEnter, crossingDirection, entryPosition } from './mapCrossing'
 import { isPresent, objectSpan } from './mapObjects'
 import { MenuRenderer } from './MenuRenderer'
@@ -70,6 +73,8 @@ export class GameEngine {
   private readonly renderer: TileRenderer
   private readonly hudRenderer: HudRenderer
   private readonly menuRenderer: MenuRenderer
+  private readonly itemMenu: ItemMenu
+  private readonly equipment: NonNullable<GameEngineAssets['equipment']>
   private readonly dialogue: DialogueBox
   private readonly mapLoader: PreviewMapLoader
   private readonly onMapChange: GameEngineApi['onMapChange']
@@ -93,6 +98,8 @@ export class GameEngine {
   private readonly triggers: ObjectTriggers
   /** Where the player came to the current map, in pixels. Used to respawn if the map has no spawn point. */
   private entrance: { x: number; y: number }
+  /** What the last press of a slot button resolved to. */
+  requestedAction: SlotAction | null = null
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -129,9 +136,12 @@ export class GameEngine {
     this.objectCollision = this.buildObjectCollisionMap()
     this.input = new InputHandler()
     this.playerState = new PlayerState()
+    this.equipment = assets.equipment ?? { items: [], actionSets: [] }
+    applyLoadout(this.playerState.inventory, this.equipment, playerConfig.loadout)
+    this.itemMenu = new ItemMenu(this.playerState, this.equipment.items, assets.itemIcons)
     this.renderer = new TileRenderer()
     this.hudRenderer = new HudRenderer(this.ctx, this.playerState, inventoryScopeId(this.map))
-    this.menuRenderer = new MenuRenderer(this.ctx, this.playerState, inventoryScopeId(this.map))
+    this.menuRenderer = new MenuRenderer(this.ctx, this.playerState, inventoryScopeId(this.map), this.itemMenu)
     this.dialogue = new DialogueBox(this.ctx)
     this.player = new PlayerEntity(spawnPoint.x, spawnPoint.y, map.tileWidth, map.tileHeight, playerConfig, sprite)
     this.entrance = { x: spawnPoint.x * map.tileWidth, y: spawnPoint.y * map.tileHeight }
@@ -189,7 +199,10 @@ export class GameEngine {
     if (this.input.isMenuPressed()) {
       this.menuOpen = !this.menuOpen
     }
+    if (menuWasOpen && this.menuOpen && !this.activeTransition) this.updateItemMenu()
     if (menuWasOpen || this.menuOpen) this.input.discardPressed()
+    // Taken in every frame, so that a press while the player cannot act is not executed later.
+    const slotPress = this.input.takeSlotPress()
 
     if (this.activeTransition) {
       this.animatedTileTracker.update(dt * 1000)
@@ -228,12 +241,24 @@ export class GameEngine {
       if (this.input.isActionJustPressed()) {
         this.handleInteraction()
       }
+      if (slotPress !== null) this.useSlot(slotPress)
       this.checkHazardContact()
     } else {
       this.player.updateAnimation(dt, true)
     }
 
     this.updateCamera()
+  }
+
+  private updateItemMenu(): void {
+    const { step, slots } = this.input.takeMenuPresses()
+    if (step !== 0) this.itemMenu.move(step)
+    for (const slot of slots) this.itemMenu.assign(slot)
+  }
+
+  /** Both buttons go through here. The slot is read again for every press. */
+  private useSlot(slot: SlotIndex): void {
+    this.requestedAction = slotAction(this.playerState.inventory, this.equipment, slot)
   }
 
   private updateCamera(): void {

@@ -1,3 +1,5 @@
+import { CONTROLS, type SlotIndex, SLOTS } from './controls'
+
 export class InputHandler {
   private readonly held = new Set<string>()
   private readonly justPressed = new Set<string>()
@@ -10,7 +12,7 @@ export class InputHandler {
       if (e.key === 'Backspace') {
         e.preventDefault()
       }
-      if (e.key.toLowerCase() === 'k') {
+      if (e.key.toLowerCase() === CONTROLS.interact) {
         e.preventDefault()
       }
       if (!e.repeat) {
@@ -37,15 +39,27 @@ export class InputHandler {
   }
 
   isMenuPressed(): boolean {
-    if (!this.justPressed.has('backspace')) return false
-    this.justPressed.delete('backspace')
-    return true
+    return this.justPressed.delete(CONTROLS.menu)
   }
 
   isActionJustPressed(): boolean {
-    if (!this.justPressed.has('k')) return false
-    this.justPressed.delete('k')
-    return true
+    return this.justPressed.delete(CONTROLS.interact)
+  }
+
+  /** The slot whose item the player wants to use. If both keys were pressed, the first slot counts. */
+  takeSlotPress(): SlotIndex | null {
+    const pressed = SLOTS.filter((slot) => this.justPressed.delete(CONTROLS.useSlot[slot]))
+    return pressed[0] ?? null
+  }
+
+  /** What was pressed for the item menu since the last call. */
+  takeMenuPresses(): { step: -1 | 0 | 1; slots: SlotIndex[] } {
+    const left = this.justPressed.delete(CONTROLS.move.left)
+    const right = this.justPressed.delete(CONTROLS.move.right)
+    return {
+      step: left === right ? 0 : left ? -1 : 1,
+      slots: SLOTS.filter((slot) => this.justPressed.delete(CONTROLS.assignSlot[slot])),
+    }
   }
 
   /** Forgets presses that nobody has asked for yet. Held keys stay held. */

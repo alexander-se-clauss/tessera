@@ -1,3 +1,4 @@
+import type { Equipment } from '../../model/equipment'
 import type { GameMap, GroupNeighbors, ObjectType, TileHitbox, Tileset } from '../../model/types'
 
 export type LoadedMap = GameMap
@@ -30,11 +31,17 @@ export type TileHitboxMap = Map<TileHitboxKey, TileHitbox>
 /** What the engine needs to know about a tileset. Its images and hitboxes are prepared before. */
 export type AnimatedTileset = Pick<Tileset, 'id' | 'columns' | 'tileMap'>
 
+/** Images for the menu by item ID. */
+export type ItemIcons = ReadonlyMap<string, HTMLCanvasElement>
+
 export type GameEngineAssets = {
   tilesets: AnimatedTileset[]
   objectTypes: ObjectType[]
   tileImages: TileImageMap
   tileHitboxes: TileHitboxMap
+  /** The items and action sets of the project. */
+  equipment?: Pick<Equipment, 'items' | 'actionSets'>
+  itemIcons?: ItemIcons
 }
 
 export type GameEngineApi = {

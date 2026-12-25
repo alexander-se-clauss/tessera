@@ -1,6 +1,7 @@
 import { Box, Button, Tooltip, Typography } from '@mui/material'
 import { useEffect, useRef, useState } from 'react'
-import { applyColorRemoval } from '../../model/colorRemoval'
+import { withoutBlockedColors } from '../../model/colorRemoval'
+import type { Equipment } from '../../model/equipment'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { GameMap, MapEvent, ObjectType, PlayerConfig, Tileset } from '../../model/types'
 import { useAppSelector } from '../../../../app/hooks'
@@ -11,6 +12,7 @@ import { drawFilteredTile } from '../../model/tilePixels'
 import { buildTileHitboxMap } from '../collisionMetadata'
 import { GameEngine } from '../engine/GameEngine'
 import type { TileImageMap } from '../engine/types'
+import { iconSpriteIds, itemIcons, loadSpriteImages } from '../spriteImages'
 import { mapWithTileSize, tileImageSources } from '../runtimeTiles'
 
 /** Above everything of the editor, also its dialogs and tooltips. */
@@ -22,6 +24,9 @@ interface GameOverlayProps {
   tilesets: Tileset[]
   objectTypes: ObjectType[]
   sprite: SpriteDefinition
+  /** All sprites of the project, for the images of items. */
+  sprites: SpriteDefinition[]
+  equipment: Equipment
   spriteImageSrc: string
   spawnPoint: { x: number; y: number }
   playerConfig: PlayerConfig
@@ -46,7 +51,7 @@ function loadImage(src: string, name: string): Promise<HTMLImageElement> {
 }
 
 export function GameOverlay(props: GameOverlayProps) {
-  const { map, events, tilesets, objectTypes, sprite, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
+  const { map, events, tilesets, objectTypes, sprite, sprites, equipment, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<GameEngine | null>(null)
@@ -75,14 +80,8 @@ export function GameOverlay(props: GameOverlayProps) {
     const run = async () => {
       // Load sprite sheet and apply background color removal
       const spriteImg = await loadImage(spriteImageSrc, sprite.name)
-      const processedSprite = document.createElement('canvas')
-      processedSprite.width = spriteImg.naturalWidth
-      processedSprite.height = spriteImg.naturalHeight
-      const spriteCtx = processedSprite.getContext('2d')!
-      spriteCtx.drawImage(spriteImg, 0, 0)
-      if (sprite.blockedColors.length > 0) {
-        applyColorRemoval(spriteCtx, processedSprite.width, processedSprite.height, sprite.blockedColors)
-      }
+      const processedSprite = withoutBlockedColors(spriteImg, sprite.blockedColors)
+      const spriteImages = await loadSpriteImages(iconSpriteIds(equipment.items), sprites, loadImage)
 
       // Load each individual environment tile image by tileset+index.
       const tileImages: TileImageMap = new Map()
@@ -115,7 +114,10 @@ export function GameOverlay(props: GameOverlayProps) {
         canvasRef.current,
         mapWithTileSize(map, tilesets),
         events,
-        { tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: buildTileHitboxMap(tilesets) },
+        {
+          tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: buildTileHitboxMap(tilesets),
+          equipment, itemIcons: itemIcons(equipment.items, spriteImages),
+        },
         { authToken, onMapChange: (nextMap) => setMapName(nextMap.name) },
         sprite,
         processedSprite,
