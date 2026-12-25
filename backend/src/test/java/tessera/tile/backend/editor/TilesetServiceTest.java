@@ -276,6 +276,18 @@ class TilesetServiceTest {
     }
 
     @Test
+    void savesReactionsToContactsAndRejectsInvalidOnes() {
+        createWithGroup();
+        service.addTiles(1L, "owner", png, List.of(red, red));
+        Map<String, Object> reactions = Map.of("hitPoints", 2, "responses", List.of(Map.of("contactTag", "blade", "type", "damage")));
+        var saved = service.updateTilesetGroups(1L, "owner", groupWithSettings(Map.of("contactReactions", reactions)));
+        assertThat(saved.groups().getFirst()).extracting("metadata.tileOverrides.1.contactReactions").isEqualTo(reactions);
+
+        var invalid = groupWithSettings(Map.of("contactReactions", Map.of("hitPoints", 0, "responses", List.of())));
+        assertThatThrownBy(() -> service.updateTilesetGroups(1L, "owner", invalid)).hasMessageContaining("Hit points");
+    }
+
+    @Test
     void ignoresSettingsWhoseSlotIsUnknown() {
         createWithGroup();
         var before = service.addTiles(1L, "owner", png, List.of(red)).addedTiles();

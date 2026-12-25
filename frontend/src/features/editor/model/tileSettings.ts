@@ -1,3 +1,4 @@
+import type { ContactReactions } from './contactReactions'
 import type { SavedCollision } from './tileCollision'
 import { refOfSlot, savedTileSettings, slotOfTile } from './tileSlots'
 import type { ObjectStateDef, ObjectStateTransition, TileGroup, Tileset } from './types'
@@ -8,6 +9,7 @@ export type StoredTileSettings = SavedCollision & {
   isStateful?: boolean
   stateDefs?: ObjectStateDef[]
   stateTransitions?: ObjectStateTransition[]
+  contactReactions?: ContactReactions
 }
 
 /** All groups that contain a tile, with its settings there. */
@@ -26,4 +28,10 @@ export function tileStates(tileset: Tileset | undefined, tileIndex: number) {
   const settings = findTileInGroups(tileset, tileIndex).find((found) => found.settings?.isStateful && found.settings.stateDefs?.length)?.settings
   if (!settings) return null
   return { isStateful: true, stateDefs: settings.stateDefs, stateTransitions: settings.stateTransitions ?? [] }
+}
+
+/** How objects of a tile react to item actions, or undefined if they never do. */
+export function tileReactions(tileset: Tileset | undefined, tileIndex: number): ContactReactions | undefined {
+  if (!tileset) return undefined
+  return findTileInGroups(tileset, tileIndex).find((found) => found.settings?.contactReactions?.responses.length)?.settings?.contactReactions
 }

@@ -16,6 +16,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useEffect, useEffectEvent } from 'react'
+import { withoutState } from '../../../model/contactReactions'
 import type { ExtractedTile } from '../../../model/types'
 import { tileOverridesOf } from '../tileOverrideEdits'
 import { isUploaded } from '../uploadedTile'
@@ -99,6 +100,7 @@ export function StatesTabContent({
     update({
       stateDefs: stateDefs.filter((_, i) => i !== index),
       stateTransitions: stateTransitions.filter(t => t.fromStateId !== removedId && t.toStateId !== removedId),
+      ...(settings?.contactReactions && { contactReactions: withoutState(settings.contactReactions, removedId) }),
     })
   }
 

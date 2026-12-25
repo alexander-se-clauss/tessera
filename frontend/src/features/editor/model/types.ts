@@ -1,3 +1,4 @@
+import type { ContactReactions } from './contactReactions'
 import type { Equipment, Loadout } from './equipment'
 
 export * from './tileset'
@@ -184,6 +185,7 @@ export type ObjectTypeConfig = {
   isStateful?: boolean
   stateDefs?: ObjectStateDef[]
   stateTransitions?: ObjectStateTransition[]
+  contactReactions?: ContactReactions
 }
 export type PushDirections = {
   up: boolean

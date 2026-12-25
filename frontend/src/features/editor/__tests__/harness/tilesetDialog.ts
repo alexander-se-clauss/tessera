@@ -70,7 +70,7 @@ export const UNKNOWN_SOURCE = 'The position cannot be changed, because the sourc
 
 type OpenTileOptions = {
   group?: 'Ground' | 'Walls' | 'Objects'
-  tab?: 'Pixels' | 'Collision' | 'Animation' | 'States'
+  tab?: 'Pixels' | 'Collision' | 'Animation' | 'States' | 'Reactions'
   /** Settings of the tiles in "Ground", by tile ID. */
   settings?: Record<string, unknown>
   /** Settings of the tile in "Objects". */
@@ -272,8 +272,9 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
   }
   const absentBox = (row: Element) => required(row.querySelector<HTMLInputElement>('input[type="checkbox"]'), 'option "No sprite"')
   const isAbsent = (row: Element) => absentBox(row).checked
-  /** Buttons "Add" of the lists "States" and "Transitions". */
-  const addButton = (list: 'States' | 'Transitions') => required(caption(list).parentElement!.querySelector('button'), `add button of ${list}`)
+  const reactionRows = () => all('[role="group"][aria-label^="Reaction to"]')
+  /** Buttons "Add" of the lists. */
+  const addButton = (list: 'States' | 'Transitions' | 'Hit by an item') => required(caption(list).parentElement!.querySelector('button'), `add button of ${list}`)
 
   return {
     async openImport(tileset?: string) {
@@ -440,7 +441,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     pressOutside: () => dispatch(document.body, new Event('pointerdown', { bubbles: true })),
 
     // Tile inspector
-    openTab: async (name: 'Pixels' | 'Collision' | 'Animation' | 'States') => { await click(required(all('[role="tab"]').find((tab) => tab.textContent === name), `tab "${name}"`)) },
+    openTab: async (name: 'Pixels' | 'Collision' | 'Animation' | 'States' | 'Reactions') => { await click(required(all('[role="tab"]').find((tab) => tab.textContent === name), `tab "${name}"`)) },
     selectedTab: () => dialog().querySelector('[role="tab"][aria-selected="true"]')?.textContent ?? null,
     tabs: () => all('[role="tab"]').map((tab) => tab.textContent),
     clickPixel: async (point: Point) => { await click(pixel(point)) },
@@ -498,6 +499,15 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     typeInState: async (state: number, field: 'name' | 'x' | 'y', value: string) => type(required(stateField(state - 1, field), `${field} of state ${state}`), value),
     chooseStateCollision: (state: number, option: string) => choose(stateRows()[state - 1], option),
     pickStateSprite: async (state: number) => { await click(required(stateRows()[state - 1].querySelector('[aria-label="Assign tile"], [aria-label="Replace tile"], [aria-label="Cancel choosing a tile"]'), 'sprite slot')) },
+    /** Contact tag and reaction of each row, e.g. "blade Take damage" or "fire Switch state Burnt". */
+    reactions: () => reactionRows().map((row) => [
+      row.querySelector('input')!.value, ...all('[role="combobox"]:not(input)', row).map((element) => element.textContent),
+    ].join(' ')),
+    addReaction: () => click(addButton('Hit by an item')),
+    typeTag: async (reaction: number, value: string) => type(required(reactionRows()[reaction - 1]?.querySelector('input'), `tag ${reaction}`), value),
+    chooseReaction: (reaction: number, option: string) => choose(control('Reaction', reaction - 1), option),
+    chooseIn: (label: string, option: string) => choose(control(label), option),
+    typeHitPoints: async (value: string) => type(input('Hit points'), value),
     addTransition: () => click(addButton('Transitions')),
     canAddTransition: () => !addButton('Transitions').disabled,
     deleteTransition: async (number: number) => { await click(required(closestWith(control('From', number - 1), 'button')?.querySelector('button'), `delete button of transition ${number}`)) },
