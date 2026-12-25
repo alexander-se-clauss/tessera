@@ -1,4 +1,4 @@
-import { Box, Button, Typography } from '@mui/material'
+import { Box, Button, Tooltip, Typography } from '@mui/material'
 import { useEffect, useRef, useState } from 'react'
 import { applyColorRemoval } from '../../model/colorRemoval'
 import type { SpriteDefinition } from '../../model/sprite'
@@ -12,6 +12,9 @@ import { buildTileHitboxMap } from '../collisionMetadata'
 import { GameEngine } from '../engine/GameEngine'
 import type { TileImageMap } from '../engine/types'
 import { mapWithTileSize, tileImageSources } from '../runtimeTiles'
+
+/** Above everything of the editor, also its dialogs and tooltips. */
+const OVERLAY_Z_INDEX = 9999
 
 interface GameOverlayProps {
   map: GameMap
@@ -171,7 +174,7 @@ export function GameOverlay(props: GameOverlayProps) {
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 9999,
+        zIndex: OVERLAY_Z_INDEX,
         background: '#000',
         display: 'flex',
         flexDirection: 'column',
@@ -193,20 +196,22 @@ export function GameOverlay(props: GameOverlayProps) {
         }}
       >
         <span>{mapName}</span>
-        <button
-          onClick={onClose}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: '#6a737d',
-            cursor: 'pointer',
-            fontSize: 18,
-            lineHeight: 1,
-            padding: '0 4px',
-          }}
-        >
-          ×
-        </button>
+        <Tooltip title="Close preview (Esc)" describeChild slotProps={{ popper: { sx: { zIndex: OVERLAY_Z_INDEX + 1 } } }}>
+          <button
+            onClick={onClose}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#6a737d',
+              cursor: 'pointer',
+              fontSize: 18,
+              lineHeight: 1,
+              padding: '0 4px',
+            }}
+          >
+            ×
+          </button>
+        </Tooltip>
       </div>
 
       {/* Canvas */}

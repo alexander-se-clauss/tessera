@@ -170,6 +170,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
       open={open}
       onClose={onClose}
       title={title}
+      closesOnEscape={picker.kind === null}
       titleAdornment={
         <>
           <TilesetHeader

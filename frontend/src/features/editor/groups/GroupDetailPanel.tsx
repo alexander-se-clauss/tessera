@@ -78,8 +78,9 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, maps, selected
     setIsRenaming(false)
   }
 
+  const canApplyGridSize = gridDirty && !isResizing
   const saveGridSize = async () => {
-    if (isResizing || !gridDirty) return
+    if (!canApplyGridSize) return
     const minCols = Math.max(1, Math.min(64, parseInt(colsDraft ?? '') || gridSize.cols))
     const minRows = Math.max(1, Math.min(64, parseInt(rowsDraft ?? '') || gridSize.rows))
     setColsDraft(String(minCols))
@@ -152,12 +153,16 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, maps, selected
               sx={{ flex: 1, '& input': { fontSize: 14, fontWeight: 600 } }}
               slotProps={{ htmlInput: { maxLength: 120 } }}
             />
-            <IconButton size="small" onMouseDown={(e) => e.preventDefault()} onClick={() => void saveName()}>
-              <CheckIcon sx={{ fontSize: 14 }} />
-            </IconButton>
-            <IconButton size="small" onMouseDown={(e) => e.preventDefault()} onClick={() => setNameDraft(null)}>
-              <CloseIcon sx={{ fontSize: 14 }} />
-            </IconButton>
+            <Tooltip title="Save name (Enter)" describeChild>
+              <IconButton aria-label="Save name" size="small" onMouseDown={(e) => e.preventDefault()} onClick={() => void saveName()}>
+                <CheckIcon sx={{ fontSize: 14 }} />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Cancel (Esc)" describeChild>
+              <IconButton aria-label="Cancel" size="small" onMouseDown={(e) => e.preventDefault()} onClick={() => setNameDraft(null)}>
+                <CloseIcon sx={{ fontSize: 14 }} />
+              </IconButton>
+            </Tooltip>
           </Box>
         ) : (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -285,16 +290,18 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, maps, selected
             />
           </Box>
         </Box>
-        <Button
-          size="small"
-          variant="contained"
-          disabled={!gridDirty || isResizing}
-          onClick={() => void saveGridSize()}
-          sx={{ mt: 1, fontSize: 12 }}
-          fullWidth
-        >
-          {isResizing ? 'Saving…' : 'Apply'}
-        </Button>
+        <Tooltip title={canApplyGridSize ? 'Apply (Enter)' : ''} describeChild>
+          <Button
+            size="small"
+            variant="contained"
+            disabled={!canApplyGridSize}
+            onClick={() => void saveGridSize()}
+            sx={{ mt: 1, fontSize: 12 }}
+            fullWidth
+          >
+            {isResizing ? 'Saving…' : 'Apply'}
+          </Button>
+        </Tooltip>
         <ActionError message={resizeAction.error} />
       </Box>
 

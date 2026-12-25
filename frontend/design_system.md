@@ -370,6 +370,14 @@ Never use:
 
 ---
 
+# TOOLTIP RULES
+
+- A control with a keyboard shortcut shows it in its tooltip, after the action: `Close (Esc)`, `Play (F10)`.
+- Show a shortcut only while it works. A control without a shortcut gets no hint.
+- The accessible name of the control stays without the shortcut (`describeChild`).
+
+---
+
 # SIDEBAR RULES
 
 Sidebar must visually recede.

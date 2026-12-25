@@ -1,5 +1,5 @@
 import React, { useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { Box, Popover, Typography, Button, Divider, TextField } from '@mui/material';
+import { Box, Popover, Typography, Button, Divider, TextField, Tooltip } from '@mui/material';
 import NorthIcon from '@mui/icons-material/North';
 import SouthIcon from '@mui/icons-material/South';
 import WestIcon from '@mui/icons-material/West';
@@ -222,11 +222,13 @@ export default function PresetPicker({ anchorEl, existingNames, onAdd, onClose }
 
       {/* Add button */}
       {customName.trim() ? (
-        <Button fullWidth variant="contained" onClick={handleAddCustom}
-          disabled={!customName.trim() || existingNames.includes(customName.trim())}
-          sx={{ fontSize: 11, textTransform: 'none', fontFamily: 'inherit', py: 0.75 }}>
-          Add
-        </Button>
+        <Tooltip title={existingNames.includes(customName.trim()) ? '' : 'Add (Enter)'} describeChild>
+          <Button fullWidth variant="contained" onClick={handleAddCustom}
+            disabled={existingNames.includes(customName.trim())}
+            sx={{ fontSize: 11, textTransform: 'none', fontFamily: 'inherit', py: 0.75 }}>
+            Add
+          </Button>
+        </Tooltip>
       ) : (
         <Button fullWidth variant="contained" onClick={handleAdd}
           disabled={toCreate.length === 0}
