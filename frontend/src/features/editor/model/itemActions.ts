@@ -1,0 +1,103 @@
+import {
+  type Facing,
+  mirrorSpan,
+  resolveSpriteAction,
+  type ResolvedVisualStep,
+  type Size,
+  type SpriteAction,
+  type SpriteActionProblem,
+} from './spriteActions'
+
+export type Rect = { x: number; y: number; width: number; height: number }
+
+/** Hits what is inside of an area next to the actor. The actor cannot move or turn until the last step is over. */
+export type DirectionalContact = {
+  type: 'directional_contact'
+  /** Chosen by the creator. Targets decide by this tag how they respond. */
+  contactTag: string
+  damage: number
+  /**
+   * The active areas by the ID of the step, as authored for the facing that owns the step. The origin is the upper left
+   * corner of the base frame. A step without an area hits nothing.
+   */
+  contactAreas: Record<string, Rect>
+}
+
+/** A new kind of behavior is another member of this union, told apart by `type`. */
+export type ActionBehavior = DirectionalContact
+
+/** What an item does. Several items can use the same set, and nothing in it depends on the item. */
+export type ActionSet = {
+  id: string
+  name: string
+  behavior: ActionBehavior
+}
+
+/** Tells which animation of its sprite an actor uses for an action set. */
+export type ActionBinding = { actionSetId: string; spriteActionId: string }
+
+export type ActionActor = {
+  baseFrame: Size
+  actions: SpriteAction[]
+  bindings: ActionBinding[]
+}
+
+export type ResolvedActionStep = ResolvedVisualStep & {
+  /** The active area relative to the actor, already mirrored. */
+  contactArea: Rect | null
+}
+
+export type ResolvedItemAction = {
+  actionSetId: string
+  spriteActionId: string
+  facing: Facing
+  behavior: ActionBehavior
+  steps: ResolvedActionStep[]
+}
+
+export type ItemActionProblem = 'missing_binding' | 'missing_sprite_action' | SpriteActionProblem
+
+export type ItemActionResult =
+  | { ok: true; action: ResolvedItemAction }
+  | { ok: false; problem: ItemActionProblem }
+
+/**
+ * Combines the animation of the actor with the behavior of the action set. Everything is found by ID. A broken link is
+ * reported and never replaced by something with a similar name.
+ */
+export function resolveItemAction(actionSet: ActionSet, actor: ActionActor, facing: Facing): ItemActionResult {
+  const binding = actor.bindings.find((candidate) => candidate.actionSetId === actionSet.id)
+  if (!binding) return { ok: false, problem: 'missing_binding' }
+
+  const spriteAction = actor.actions.find((candidate) => candidate.id === binding.spriteActionId)
+  if (!spriteAction) return { ok: false, problem: 'missing_sprite_action' }
+
+  const sequence = resolveSpriteAction(spriteAction, facing, actor.baseFrame)
+  if (!sequence.ok) return sequence
+
+  const steps = sequence.steps.map((step) => ({
+    ...step,
+    contactArea: contactAreaOf(actionSet.behavior, step.id, sequence.isMirrored, actor.baseFrame),
+  }))
+  return {
+    ok: true,
+    action: { actionSetId: actionSet.id, spriteActionId: spriteAction.id, facing, behavior: actionSet.behavior, steps },
+  }
+}
+
+function contactAreaOf(behavior: ActionBehavior, stepId: string, isMirrored: boolean, baseFrame: Size): Rect | null {
+  if (!Object.hasOwn(behavior.contactAreas, stepId)) return null
+  const area = behavior.contactAreas[stepId]
+  return isMirrored ? { ...area, x: mirrorSpan(area.x, area.width, baseFrame.width) } : area
+}
+
+/** The active area in world pixels. `origin` is the upper left corner of the base frame of the actor. */
+export function contactWorldRect(step: ResolvedActionStep, origin: { x: number; y: number }): Rect | null {
+  const area = step.contactArea
+  return area && { ...area, x: origin.x + area.x, y: origin.y + area.y }
+}
+
+/** Areas that only touch at an edge do not overlap. */
+export function rectsOverlap(a: Rect, b: Rect): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+}

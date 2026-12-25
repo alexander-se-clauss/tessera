@@ -8,6 +8,7 @@ This document describes how Tessera works today. It is not a target design. Know
 - [Assets and images](#assets-and-images)
 - [Frontend](#frontend)
 - [Map editing and autosave](#map-editing-and-autosave)
+- [Item actions](#item-actions)
 - [Preview engine](#preview-engine)
 - [Known gaps](#known-gaps)
 
@@ -290,6 +291,36 @@ The same applies to events.
 
 - Undo does not exist.
 - The `foreground` layer is saved and shown in the preview, but the editor has no tab to paint it and does not draw it.
+
+## Item actions
+
+An item action is what happens on a single press of a button: an animation of the actor, combined with a behavior. The types and rules are pure functions in `editor:model`, so the editor and the preview get the same result. **Gap:** They are not stored, drawn or started yet.
+
+```text
+ActionSet ── binding of the actor ──▶ SpriteAction ── facing ──▶ timed steps
+    └── behavior ── contact areas by step ID ───────────────────────┘
+```
+
+| Part | Owner | Content |
+|---|---|---|
+| `SpriteAction` (`spriteActions.ts`) | Sprite | Name and one sequence per facing. A step has a stable ID, a duration, an optional body pose and an optional held frame with its offset and draw order |
+| `ActionSet` (`itemActions.ts`) | Project | The behavior with its settings. Several items can share a set |
+| `ActionBinding` | Actor | Which animation of its sprite an actor uses for an action set |
+
+`resolveItemAction` combines them for a facing. Rules:
+
+- **IDs only.** Names, item identity and the old `attack` tag of sprite states have no meaning. A broken link gives a reason (`ItemActionProblem`) and is never replaced by something similar.
+- **Origin.** All positions are pixels relative to the upper left corner of the unmirrored base frame of the actor, and can be negative. `contactWorldRect` adds the position of the actor. Areas that only touch at an edge do not overlap (`rectsOverlap`).
+- **Art and reach are separate.** The offset of the held frame only moves the picture. The contact area belongs to the action set and refers to the step by its ID.
+- **Mirroring.** Left or right can link to the other side (`mirrorOf`) if that side has its own steps. `resolveSpriteAction` reflects the body pose, the held frame and its offset about the vertical centerline of the base frame, and `resolveItemAction` the contact area. Timing and draw order stay. This happens once, and only here: drawing code follows `mirrorX` of the result. `mirrorMovements` of the player has no effect on actions.
+- **Steps.** A sequence can have any number of steps. There are no fixed phases. A step without a contact area hits nothing.
+
+The behavior decides how the actor may move meanwhile. `directional_contact` locks movement and facing until the last step is over. It is the only type.
+
+To extend this:
+
+- **Another behavior**, such as a hook, is a new member of the union `ActionBehavior` with its own settings. Code decides by `type`, never by item, name or slot.
+- **Other activations**, such as hold, release, continuous use or toggling, belong next to `behavior` in the `ActionSet`, because the slot only names the item. Today every action starts with a single press, so there is no setting for it.
 
 ## Preview engine
 
