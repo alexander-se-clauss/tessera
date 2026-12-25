@@ -8,6 +8,8 @@ type CanvasStubOptions = {
   sizes?: Record<string, Size>
   /** URLs of images that cannot be loaded. */
   damaged?: string[]
+  /** URLs of images that keep loading until `release`. */
+  held?: string[]
 }
 
 /** A PNG file for an upload field. */
@@ -25,10 +27,10 @@ export function pixelColor(x: number, y: number) {
  * Replaces image loading, object URLs, `FileReader` and the 2D context until the test ends.
  * Call it after `renderEditor` and before the canvas is shown.
  */
-export function stubCanvas({ sizes = {}, damaged = [] }: CanvasStubOptions = {}) {
+export function stubCanvas({ sizes = {}, damaged = [], held: initiallyHeld = [] }: CanvasStubOptions = {}) {
   const drawCalls = new Map<HTMLCanvasElement, DrawCall[]>()
   const transparentPixels = new Map<HTMLCanvasElement, Set<string>>()
-  const held = new Set<string>()
+  const held = new Set(initiallyHeld)
   const waiting: Array<{ path: string; load: () => void }> = []
 
   const drawnOn = (canvas: HTMLCanvasElement) => drawCalls.get(canvas) ?? []

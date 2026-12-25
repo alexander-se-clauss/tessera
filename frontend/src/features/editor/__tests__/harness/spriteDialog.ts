@@ -3,7 +3,8 @@ import type { SpriteFrame, SpriteState } from '../../sprites/types/sprite'
 import type { Tileset } from '../../model/types'
 import { commonParent, ownStyle, required } from './elements'
 import { HERO_ID, makeTileset, type EditorData } from './fixtures'
-import type { EditorDriver } from './renderEditor'
+import { stubCanvas } from './canvasStub'
+import { renderEditor, type EditorDriver } from './renderEditor'
 
 type Point = readonly [x: number, y: number]
 
@@ -53,6 +54,8 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
   /** Each state shows its number of frames, e.g. "2f". */
   const stateRows = () => [...dialog().querySelectorAll('p')].filter((element) => /^\d+f$/.test(element.textContent ?? '')).map((element) => element.parentElement!)
   const stateRow = (name: string) => required(stateRows().find((row) => row.querySelector('p')?.textContent === name), `state "${name}"`)
+
+  const activeStateName = () => required(commonParent(caption('State preview'), caption('Animation')).querySelector('p'), 'name of the active state')
 
   // ── Frame settings ─────────────────────────────────────────────────────
   type Setting = 'Duration' | 'Offset X' | 'Offset Y'
@@ -137,6 +140,9 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
     },
     error: () => dialog().querySelector('[role="alert"]')?.textContent ?? null,
 
+    /** The whole paragraph that contains this text. */
+    textWith: (text: string) => required([...dialog().querySelectorAll('.MuiTypography-root')].findLast((element) => element.textContent?.includes(text)), `text with "${text}"`).textContent,
+
     /** The reason beside "Next" why it is disabled. */
     blocker: () => dialog().querySelector('[role="status"]')?.textContent ?? null,
 
@@ -144,7 +150,8 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
     stateMessage: (name: string) => stateRow(name).querySelector('span.MuiTypography-root')?.textContent ?? null,
     /** Name and number of frames of each state, e.g. "idle 2f". */
     states: () => stateRows().map((row) => [...row.querySelectorAll('p')].map((text) => text.textContent).join(' ')),
-    activeState: () => required(commonParent(caption('State preview'), caption('Animation')).querySelector('p'), 'name of the active state').textContent,
+    activeState: () => activeStateName().textContent,
+    buttonsBesideActiveState: () => [...activeStateName().parentElement!.querySelectorAll('button')].map((button) => button.getAttribute('aria-label') ?? button.textContent),
     selectState: async (name: string) => { await mouse(stateRow(name), 'click') },
     canDeleteState: (name: string) => stateRow(name).querySelector('button') !== null,
     deleteState: async (name: string) => { await mouse(required(stateRow(name).querySelector('button'), `delete button of "${name}"`), 'click') },
@@ -194,4 +201,36 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
     },
     wheel: async (deltaY: number) => { await dispatch(viewport(), new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true })) },
   }
+}
+
+export const IDLE = makeState('idle', [makeFrame(0, 0), makeFrame(16, 0), makeFrame(32, 0)])
+export const WALK = makeState('walk_down', [makeFrame(0, 16)])
+
+type ImageOptions = Parameters<typeof stubCanvas>[0]
+
+/** Opens the import of a sprite. The file "sheet.png" has 64x32 px. */
+export async function openImport(options?: ImageOptions) {
+  const app = await renderEditor()
+  const canvas = stubCanvas({ ...options, sizes: { 'blob:sheet.png': { width: 64, height: 32 }, ...options?.sizes } })
+  const dialog = createSpriteDialogDriver(app.editor)
+  await dialog.openImport()
+  return { ...app, canvas, dialog }
+}
+
+/** Opens the sprite "Hero" for editing. It has a 64x32 image. */
+export async function openEdit(states: SpriteState[] = [IDLE, WALK], options?: ImageOptions, sprite?: Parameters<typeof makeSprite>[3]) {
+  const app = await renderEditor({
+    data: (data) => setHero(data, makeSprite(HERO_ID, 'Hero', states, sprite), makeSprite(31, 'Villain', [makeState('idle', [makeFrame(48, 0)])])),
+  })
+  const canvas = stubCanvas({ ...options, sizes: { [HERO_IMAGE]: { width: 64, height: 32 }, 'blob:sheet.png': { width: 64, height: 32 }, ...options?.sizes } })
+  const dialog = createSpriteDialogDriver(app.editor)
+  await dialog.openEdit('Hero')
+  return { ...app, canvas, dialog }
+}
+
+/** Continues from the states step and saves. */
+export async function save({ editor }: { editor: EditorDriver }) {
+  await editor.clickButton('Next')
+  await editor.clickButton('Save')
+  await editor.wait(1000)
 }

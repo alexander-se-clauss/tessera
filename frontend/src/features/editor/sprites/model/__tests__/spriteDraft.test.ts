@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { SpriteState } from '../../types/sprite'
-import { initialDraft, spriteDraftReducer as reduce, spriteRequest, uploadBlocker, validateStates } from '../spriteDraft'
+import { initialDraft, spriteDraftReducer as reduce, spriteRequest, uploadBlocker, uploadProblems, validateStates } from '../spriteDraft'
 
 const frame = { col: 0, row: 1, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 80 }
 const idle = { id: 'a', name: 'idle', tag: 'idle' as const, frames: [frame] }
@@ -42,6 +42,19 @@ it('tracks appended and removed frames independently of the confirmation snapsho
   expect(removed.frameIndexSnapshot.a).toBe(1)
 })
 
+it.each([
+  ['before the selected one', 2, 0, 1],
+  ['after the selected one', 0, 2, 0],
+  ['that is selected', 1, 1, 1],
+  ['that is selected and the last one', 2, 2, 1],
+])('keeps a sensible selection after removing a frame %s', (_name, selected, removed, nowSelected) => {
+  const frames = [1, 2, 3].map((duration) => ({ ...frame, duration }))
+  const draft = reduce({ ...loaded, states: [{ ...idle, frames }] }, { type: 'selectFrame', id: 'a', index: selected })
+  const next = reduce(draft, { type: 'removeFrame', id: 'a', index: removed })
+  expect(next.states[0].frames).toEqual(frames.filter((_, index) => index !== removed))
+  expect(next.currentFrameIndexByState.a).toBe(nowSelected)
+})
+
 it('deduplicates and removes blocked colors', () => {
   const color = '#111111'
   const added = reduce(loaded, { type: 'addColor', color })
@@ -57,10 +70,32 @@ it('names what is missing in the upload step', () => {
   expect(uploadBlocker(loaded, true, { image: 'Too large' })).toBe('Correct the marked values.')
 })
 
+describe('uploadProblems', () => {
+  const fields = { spriteName: 'Hero', baseFrameWidth: 10, baseFrameHeight: 10 }
+  const size = { width: 5120, height: 5120 }
+
+  it('allows every value at its limit', () => {
+    expect(uploadProblems({ ...fields, spriteName: 'x'.repeat(120) }, size, 10_000_000)).toEqual({})
+    expect(uploadProblems({ ...fields, baseFrameWidth: 256, baseFrameHeight: 256 }, size, 0)).toEqual({})
+  })
+
+  it.each([
+    ['name', { spriteName: 'x'.repeat(121) }, size, 0, { spriteName: 'At most 120 characters, now 121.' }],
+    ['frame width', { baseFrameWidth: 257 }, size, 0, { baseFrameWidth: 'At most 256 px.' }],
+    ['frame height', { baseFrameHeight: 257 }, size, 0, { baseFrameHeight: 'At most 256 px.' }],
+    ['columns', {}, { width: 5130, height: 5120 }, 0, { baseFrameWidth: 'At most 512 columns, now 513. Use wider frames.' }],
+    ['rows', {}, { width: 5120, height: 5130 }, 0, { baseFrameHeight: 'At most 512 rows, now 513. Use higher frames.' }],
+    ['image', {}, size, 10_000_001, { image: 'The image is too large. At most 7.5 MB are allowed.' }],
+  ])('names the problem beyond the limit: %s', (_name, change, imageSize, characters, problems) => {
+    expect(uploadProblems({ ...fields, ...change }, imageSize, characters)).toEqual(problems)
+  })
+})
+
 it('requires populated unique states including idle, and names the first problem', () => {
   expect(validate([idle, walk]).blocker).toBeNull()
   expect(validate([walk]).blocker).toBe('A state named "idle" is required.')
   expect(validate([{ ...idle, frames: [] }, walk]).blocker).toBe('idle: No frames')
+  expect(validate([idle, walk, { ...walk, id: 'c' }]).blocker).toBe('walk: Duplicate name')
   const result = validate([idle, { ...walk, name: 'idle', frames: [] }])
   expect(result.blocker).toBe('idle: Duplicate name, No frames')
   expect(result.validationErrors.get('b')).toBe('Duplicate name, No frames')
