@@ -427,6 +427,7 @@ Controls: `W` `A` `S` `D` to move, `K` to interact, `J` and `L` for the items in
 | `Strike`, `actionReach` | What a running action reaches, and each target only once |
 | `ContactResponses` | What an object does when it is reached, found by contact tag. Keeps the hit points of the placed objects, which start with those of the tile and exist only while the preview runs. A reset restores them. An object in its defeat state takes no damage |
 | `ContactCues` | Short pictures for a hit with an effect and for something solid that does not react, and the blinking of a damaged object. Without influence on the game |
+| `CombatOverlay` | Optional view for creators ("Show contacts" in the preview): boxes, the authored area of the last use with its reachable and covered parts, and its outcome. Only reads `Strike` and the outcomes, and is not saved |
 | `equipmentSlots`, `ItemMenu` | Owned items and the two slots: start, pickup, assignment, use, and what the button of a slot does right now. `ItemMenu` has the selection in the menu, without drawing |
 | `InputHandler`, `controls` | Keyboard state, and all keys |
 | `PreviewMapLoader` | Loads neighboring maps and caches them. Closing the preview cancels its requests |
