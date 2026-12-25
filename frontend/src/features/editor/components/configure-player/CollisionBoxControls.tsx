@@ -1,4 +1,5 @@
 import { Box, TextField, Typography } from '@mui/material'
+import { fieldId } from './playerDraft'
 import type { CollisionErrors } from './playerConfigForm'
 
 type CollisionBoxControlsProps = {
@@ -33,11 +34,13 @@ const numberFieldSx = {
 }
 
 function LabeledNumberField({
+  id,
   label,
   value,
   error,
   onChange,
 }: {
+  id: string
   label: string
   value: string
   error?: string
@@ -45,10 +48,11 @@ function LabeledNumberField({
 }) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-      <Typography sx={{ fontSize: 13, fontWeight: 500, color: 'rgba(220,230,245,0.72)' }}>
+      <Typography component="label" htmlFor={id} sx={{ fontSize: 13, fontWeight: 500, color: 'rgba(220,230,245,0.72)' }}>
         {label}
       </Typography>
       <TextField
+        id={id}
         size="small"
         type="number"
         value={value}
@@ -68,10 +72,10 @@ export function CollisionBoxControls(props: CollisionBoxControlsProps) {
         Collision Box
       </Typography>
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
-        <LabeledNumberField label="Width (px)" value={props.width} error={props.errors.collisionWidth} onChange={props.onWidthChange} />
-        <LabeledNumberField label="Height (px)" value={props.height} error={props.errors.collisionHeight} onChange={props.onHeightChange} />
-        <LabeledNumberField label="Offset X (px)" value={props.offsetX} error={props.errors.collisionOffsetX} onChange={props.onOffsetXChange} />
-        <LabeledNumberField label="Offset Y (px)" value={props.offsetY} error={props.errors.collisionOffsetY} onChange={props.onOffsetYChange} />
+        <LabeledNumberField id={fieldId('collisionWidth')} label="Width (px)" value={props.width} error={props.errors.collisionWidth} onChange={props.onWidthChange} />
+        <LabeledNumberField id={fieldId('collisionHeight')} label="Height (px)" value={props.height} error={props.errors.collisionHeight} onChange={props.onHeightChange} />
+        <LabeledNumberField id={fieldId('collisionOffsetX')} label="Offset X (px)" value={props.offsetX} error={props.errors.collisionOffsetX} onChange={props.onOffsetXChange} />
+        <LabeledNumberField id={fieldId('collisionOffsetY')} label="Offset Y (px)" value={props.offsetY} error={props.errors.collisionOffsetY} onChange={props.onOffsetYChange} />
       </Box>
     </Box>
   )

@@ -82,6 +82,18 @@ export const editorApi = createApi({
         method: 'PUT',
         body,
       }),
+      // The preview can start and the dialog can open again before the list is reloaded. Both need the new revision.
+      async onQueryStarted({ projectId }, { dispatch, queryFulfilled }) {
+        try {
+          const { data: saved } = await queryFulfilled
+          dispatch(editorApi.util.updateQueryData('listProjects', undefined, (draft) => {
+            const index = draft.findIndex((project) => project.id === projectId)
+            if (index >= 0) draft[index] = saved
+          }))
+        } catch {
+          // The dialog reports the error.
+        }
+      },
       invalidatesTags: (_result, _error, { projectId }) => [
         { type: 'Project', id: projectId },
         { type: 'Project', id: 'LIST' },

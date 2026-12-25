@@ -11,9 +11,9 @@ export function closestWith(element: Element | null | undefined, selector: strin
   return parent
 }
 
-/** An input whose caption is a paragraph beside it, and not a label. */
+/** An input with its caption beside it, as a paragraph or a label. */
 export function inputWithCaption(root: Element, caption: string): HTMLInputElement {
-  const text = [...root.querySelectorAll('p')].find((element) => element.textContent === caption)
+  const text = [...root.querySelectorAll('p, label')].find((element) => element.textContent === caption)
   return required(closestWith(text, 'input')?.querySelector('input'), `input "${caption}"`)
 }
 

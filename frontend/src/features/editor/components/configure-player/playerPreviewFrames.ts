@@ -16,7 +16,7 @@ export function playerPreviewArea(frame: SpriteFrameSource | null) {
   return { width: width * scale, height: height * scale, scale }
 }
 
-function resolveFrameSource(sprite: SpriteDefinition, frame: SpriteFrame | null | undefined): SpriteFrameSource {
+export function resolveFrameSource(sprite: SpriteDefinition, frame: SpriteFrame | null | undefined): SpriteFrameSource {
   const fallbackFrame = frame ?? {
     col: 0,
     row: 0,

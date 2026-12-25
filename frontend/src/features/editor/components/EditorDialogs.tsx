@@ -8,6 +8,7 @@ import {
   useDeleteMapMutation,
   useUpdateEntryPointMutation,
   useUpdatePlayerConfigMutation,
+  useUpdatePlayerSetupMutation,
 } from '../api/editorApi'
 import { useCreateTilesetMutation } from '../tilesets'
 import { CreateTilesetDialog } from '../assets/components/CreateTilesetDialog'
@@ -29,6 +30,7 @@ import type { EditorTab, EntryPoint, GameMap, MapGroup, MapGroupType, PlayerConf
 import { ImportSpriteDialog } from '../sprites/components/ImportSpriteDialog'
 import { AppDialog } from './AppDialog'
 import { ConfigurePlayerDialog } from './configure-player/ConfigurePlayerDialog'
+import type { PlayerSetup } from './configure-player/playerDraft'
 import { tilesetsForTab } from './palette/tiles'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from './dialogButtonStyles'
 import { AssetChooserDialog } from './dialogs/AssetChooserDialog'
@@ -97,6 +99,7 @@ export function EditorDialogs({
   const [createProject, { isLoading: isCreatingProject }] = useCreateProjectMutation()
   const [updateEntryPoint] = useUpdateEntryPointMutation()
   const [updatePlayerConfig] = useUpdatePlayerConfigMutation()
+  const [updatePlayerSetup] = useUpdatePlayerSetupMutation()
   const [createMap, { isLoading: isCreatingMap }] = useCreateMapMutation()
   const [deleteMap] = useDeleteMapMutation()
   const [createMapGroup, { isLoading: isCreatingGroup }] = useCreateMapGroupMutation()
@@ -125,10 +128,13 @@ export function EditorDialogs({
     })
   }
 
-  const handleSavePlayerConfig = async (config: PlayerConfig) => {
+  const handleSavePlayer = async ({ playerConfig: config, equipment }: PlayerSetup) => {
     if (!activeProject) return
     await playerAction.run(async () => {
-      const saved = await updatePlayerConfig({ projectId: activeProject.id, playerConfig: config }).unwrap()
+      const projectId = activeProject.id
+      const saved = await (equipment
+        ? updatePlayerSetup({ projectId, playerConfig: config, equipment })
+        : updatePlayerConfig({ projectId, playerConfig: config })).unwrap()
       onPlayerConfigSaved(saved.playerConfig ?? config, playerDialog?.startsPreview ?? false)
       dialogs.close('playerConfig')
     })
@@ -321,10 +327,12 @@ export function EditorDialogs({
         areSpritesLoaded={areSpritesLoaded}
         importedSpriteId={playerDialog?.importedSpriteId}
         currentConfig={playerConfig}
+        equipment={activeProject?.equipment}
         startsPreview={playerDialog?.startsPreview ?? false}
         onImportSprite={() => dialogs.open('sprite', { editing: null })}
+        onEditSprite={(sprite) => dialogs.open('sprite', { editing: sprite })}
         onClose={() => dialogs.close('playerConfig')}
-        onSave={(config) => void handleSavePlayerConfig(config)}
+        onSave={(setup) => void handleSavePlayer(setup)}
       />
     </>
   )

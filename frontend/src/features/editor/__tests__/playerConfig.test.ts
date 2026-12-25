@@ -63,6 +63,7 @@ async function openPlayerDialog(playerConfig: PlayerConfig | null, changeData?: 
     canvas,
     open,
     fields: () => FIELDS.map((label) => input(label).value),
+    fieldInput: input,
     isInvalid: (label: string) => input(label).getAttribute('aria-invalid') === 'true',
     changeField: (label: string, value: string) => change(input(label), value),
     changeSpeed: (value: string) => change(speed(), value),
@@ -80,7 +81,7 @@ async function openPlayerDialog(playerConfig: PlayerConfig | null, changeData?: 
     /** Buttons with a text. */
     buttons: () => [...dialog().querySelectorAll('button')].map((button) => button.textContent).filter(Boolean),
     message: () => dialog().querySelector('[role="alert"]')?.textContent ?? null,
-    canSave: () => ![...dialog().querySelectorAll('button')].find((button) => button.textContent === 'Save Changes')!.disabled,
+    focused: () => document.activeElement?.id,
     async save() {
       await editor.clickButton('Save Changes')
       await editor.wait(1000)
@@ -150,7 +151,9 @@ describe('showing the configuration', () => {
     expect(player.selectedSprite()).toBe('Choose a sprite')
     expect(player.message()).toBe('The configured sprite no longer exists. Choose another one.')
     expect(player.previews()).toEqual([])
-    expect(player.canSave()).toBe(false)
+    await player.save()
+    expect(player.api.requests(SAVE)).toEqual([])
+    expect(player.focused()).toBe('player-field-spriteId')
 
     await player.selectSprite('Villain')
     expect(player.message()).toBeNull()
@@ -235,12 +238,15 @@ describe('changing the configuration', () => {
       for (const invalid of ['', '257']) {
         await player.changeField(label, invalid)
         expect(FIELDS.filter(player.isInvalid)).toEqual([label])
-        expect(player.canSave()).toBe(false)
+        await player.save()
+        expect(player.api.requests(SAVE)).toEqual([])
+        expect(document.activeElement).toBe(player.fieldInput(label))
       }
       await player.changeField(label, '256')
       expect(FIELDS.filter(player.isInvalid)).toEqual([])
-      expect(player.canSave()).toBe(true)
     }
+    await player.save()
+    expect(player.api.requests(SAVE)).toHaveLength(1)
   })
 
   it('saves the values it shows', async () => {
@@ -279,7 +285,8 @@ describe('changing the configuration', () => {
     await player.editor.wait(500)
 
     expect(player.selectedSprite()).toBe('Villain')
-    expect(player.canSave()).toBe(true)
+    await player.save()
+    expect(player.savedConfig()?.spriteId).toBe(VILLAIN_ID)
   })
 })
 
