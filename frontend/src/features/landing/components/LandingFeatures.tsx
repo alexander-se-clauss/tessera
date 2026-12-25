@@ -1,13 +1,8 @@
 import { Box, Typography } from '@mui/material'
 import LayersIcon from '@mui/icons-material/Layers'
-import { authTokens as auth } from '../../../app/theme'
+import { editorTokens as tok } from '../../../app/theme'
 import TableChartIcon from '@mui/icons-material/TableChart'
 import BoltIcon from '@mui/icons-material/Bolt'
-
-const featureCardSx = {
-  background: auth.bg,
-  padding: '26px 28px',
-}
 
 export function LandingFeatures() {
   return (
@@ -18,41 +13,38 @@ export function LandingFeatures() {
       sx={{
         display: 'grid',
         gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
-        borderTop: '1px solid rgba(255,255,255,0.07)',
-        background: 'rgba(255,255,255,0.07)',
-        gap: '1px',
+        gap: '32px',
+        padding: '32px 36px 48px',
       }}
     >
-      <Box sx={featureCardSx}>
-        <LayersIcon sx={{ fontSize: '20px', color: auth.accent, display: 'block', mb: '10px' }} />
-        <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#e6edf3', mb: '6px' }}>
+      <Box>
+        <LayersIcon sx={{ fontSize: '20px', color: tok.accent.main, display: 'block', mb: '10px' }} />
+        <Typography sx={{ fontSize: '14px', fontWeight: 600, color: tok.text.primary, mb: '6px' }}>
           Layered editing
         </Typography>
-        <Typography sx={{ fontSize: '11px', color: auth.text.muted, lineHeight: 1.65 }}>
-          Background, foreground, collision, and event layers. Paint tiles independently. Toggle
-          visibility per layer.
+        <Typography sx={{ fontSize: '13px', color: tok.text.muted, lineHeight: 1.65 }}>
+          Paint the background, place objects and events, and mark solid cells. Each has its own tab.
         </Typography>
       </Box>
 
-      <Box sx={featureCardSx}>
-        <TableChartIcon sx={{ fontSize: '20px', color: auth.success, display: 'block', mb: '10px' }} />
-        <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#e6edf3', mb: '6px' }}>
-          Tileset management
+      <Box>
+        <TableChartIcon sx={{ fontSize: '20px', color: tok.accent.main, display: 'block', mb: '10px' }} />
+        <Typography sx={{ fontSize: '14px', fontWeight: 600, color: tok.text.primary, mb: '6px' }}>
+          Tilesets from your images
         </Typography>
-        <Typography sx={{ fontSize: '11px', color: auth.text.muted, lineHeight: 1.65 }}>
-          Register tilesets by URL. Visual tile palette. Switch tilesets per project. Columns,
-          rows, margin, spacing.
+        <Typography sx={{ fontSize: '13px', color: tok.text.muted, lineHeight: 1.65 }}>
+          Choose an image, select the regions you need and sort them into groups. Edit pixels, collision
+          and animation of each tile.
         </Typography>
       </Box>
 
-      <Box sx={featureCardSx}>
-        <BoltIcon sx={{ fontSize: '20px', color: '#e8a832', display: 'block', mb: '10px' }} />
-        <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#e6edf3', mb: '6px' }}>
+      <Box>
+        <BoltIcon sx={{ fontSize: '20px', color: tok.accent.main, display: 'block', mb: '10px' }} />
+        <Typography sx={{ fontSize: '14px', fontWeight: 600, color: tok.text.primary, mb: '6px' }}>
           Event system
         </Typography>
-        <Typography sx={{ fontSize: '11px', color: auth.text.muted, lineHeight: 1.65 }}>
-          Place NPC, warp, trigger, door, item, and script events on tiles. Attach free-form JSON
-          properties.
+        <Typography sx={{ fontSize: '13px', color: tok.text.muted, lineHeight: 1.65 }}>
+          Place NPCs, warps, doors, triggers and items on the map.
         </Typography>
       </Box>
     </Box>

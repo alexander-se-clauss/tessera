@@ -1,6 +1,6 @@
-import { AppBar, Avatar, Box, IconButton, Menu, MenuItem, Toolbar, Typography } from '@mui/material'
+import { AppBar, Avatar, Box, IconButton, Menu, MenuItem, Toolbar } from '@mui/material'
 import { editorTokens as tok } from '../../../app/theme'
-import ExtensionIcon from '@mui/icons-material/Extension'
+import { ProductLogo } from '../../../app/shell/ProductLogo'
 import AccountCircleIcon from '@mui/icons-material/AccountCircle'
 import LogoutIcon from '@mui/icons-material/Logout'
 import { useState } from 'react'
@@ -94,12 +94,7 @@ export function EditorTopBar({
         }}
       >
         <Toolbar variant="dense" sx={{ height: 56, px: 3, gap: 0 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pr: 3, flexShrink: 0 }}>
-            <ExtensionIcon sx={{ fontSize: 18, color: '#4d9cff' }} />
-            <Typography sx={{ fontWeight: 650, fontSize: 18, color: '#d6dee8' }}>
-              Tessera
-            </Typography>
-          </Box>
+          <Box sx={{ pr: 3, flexShrink: 0 }}><ProductLogo /></Box>
 
           {showMenuBar ? (
             <Box sx={{ minWidth: 0, display: 'flex', alignItems: 'center', flexShrink: 1 }}>
