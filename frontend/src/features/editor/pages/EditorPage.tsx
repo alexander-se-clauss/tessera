@@ -89,7 +89,7 @@ export function EditorPage() {
           onOpenCreateMap={() => dialogs.open('createMap', { groupId: null })}
           onOpenMapProperties={() => { if (draftMap) dialogs.open('mapProperties') }}
           onDeleteMap={() => { if (draftMap) dialogs.open('deleteMap') }}
-          onOpenCreateTileset={() => dialogs.open('createTileset')}
+          onOpenCreateTileset={() => dialogs.open('createTileset', {})}
           onOpenImportTiles={() => dialogs.open('tileset', { editing: null })}
           onEditExistingTileset={() => dialogs.open('assetChooser', { assetType: 'environment' })}
           onOpenImportSprite={() => dialogs.open('sprite', { editing: null })}
@@ -110,6 +110,12 @@ export function EditorPage() {
           onRetryLoadMap={() => void session.retryLoadMap()}
           activeGroup={session.activeGroup}
           tilesets={environmentTilesets}
+          tilesetListState={session.tilesetListState}
+          paletteActions={{
+            onRetryLoadTilesets: () => void session.retryLoadTilesets(),
+            onCreateTileset: (type) => dialogs.open('createTileset', { type }),
+            onImportTiles: () => dialogs.open('tileset', { editing: null }),
+          }}
           activeTileset={session.activeTileset}
           activeTilesetId={session.activeTilesetId}
           activeTab={activeTab}

@@ -257,6 +257,7 @@ export function EditorDialogs({
 
       <CreateTilesetDialog
         open={dialogs.isOpen('createTileset')}
+        initialType={dialogs.data.createTileset?.type}
         onClose={() => dialogs.close('createTileset')}
         onCreate={handleCreateTileset}
       />

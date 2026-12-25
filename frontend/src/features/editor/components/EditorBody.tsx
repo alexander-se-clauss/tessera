@@ -6,6 +6,7 @@ import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { CenterEditor } from './CenterEditor'
 import { InspectorPanel } from './InspectorPanel'
+import type { PaletteActions } from './palette/PaletteHint'
 import { ProjectTreePanel } from './ProjectTreePanel'
 import { GroupEditor } from '../groups/GroupEditor'
 import { GroupDetailPanel } from '../groups/GroupDetailPanel'
@@ -26,6 +27,8 @@ type EditorBodyProps = {
   onRetryLoadMap: () => void
   activeGroup: MapGroup | null
   tilesets: Tileset[]
+  tilesetListState: ListState
+  paletteActions: PaletteActions
   activeTileset: Tileset | null
   activeTilesetId: number | null
   activeTab: EditorTab
@@ -196,6 +199,8 @@ export function EditorBody(props: EditorBodyProps) {
             mapListState={props.mapListState}
             onRetryLoadMaps={props.onRetryLoadMaps}
             onCreateMap={onAddMap}
+            tilesetListState={props.tilesetListState}
+            paletteActions={props.paletteActions}
             activeTileset={activeTileset}
             tilesets={tilesets}
             activeTilesetId={activeTilesetId}

@@ -7,6 +7,7 @@ import { MapEditorArea } from './MapEditorArea'
 import { BackgroundPalette } from './palette/BackgroundPalette'
 import { ObjectsPalette } from './palette/ObjectsPalette'
 import { EventsPalette } from './palette/EventsPalette'
+import { PaletteOrHint, type PaletteActions } from './palette/PaletteHint'
 import { TilesetSelector } from './palette/TilesetSelector'
 import { tilesetsForTab } from './palette/tiles'
 
@@ -20,6 +21,8 @@ type CenterEditorProps = {
   mapListState: ListState
   onRetryLoadMaps: () => void
   onCreateMap: () => void
+  tilesetListState: ListState
+  paletteActions: PaletteActions
   activeTileset: Tileset | null
   tilesets: Tileset[]
   activeTilesetId: number | null
@@ -105,22 +108,32 @@ export function CenterEditor(props: CenterEditorProps) {
           flexDirection: 'column',
         }}
       >
-        {props.activeTab === 'background' ? (
-          <BackgroundPalette
+        {props.activeTab === 'background' || props.activeTab === 'objects' ? (
+          <PaletteOrHint
+            {...props.paletteActions}
+            tab={props.activeTab}
+            tilesetListState={props.tilesetListState}
+            tilesets={tilesetOptions ?? []}
             activeTileset={props.activeTileset}
-            selectedTileIndex={props.selectedTileIndex}
-            onSelectTile={props.onSelectTile}
-          />
-        ) : null}
-        {props.activeTab === 'objects' ? (
-          <ObjectsPalette
-            activeTileset={props.activeTileset}
-            selectedTileIndex={props.selectedTileIndex}
-            selectedObjectTypeId={props.selectedObjectTypeId}
             objectTypes={props.objectTypes}
-            onSelectTile={props.onSelectTile}
-            onSelectObjectType={props.onSelectObjectType}
-          />
+          >
+            {props.activeTab === 'background' ? (
+              <BackgroundPalette
+                activeTileset={props.activeTileset}
+                selectedTileIndex={props.selectedTileIndex}
+                onSelectTile={props.onSelectTile}
+              />
+            ) : (
+              <ObjectsPalette
+                activeTileset={props.activeTileset}
+                selectedTileIndex={props.selectedTileIndex}
+                selectedObjectTypeId={props.selectedObjectTypeId}
+                objectTypes={props.objectTypes}
+                onSelectTile={props.onSelectTile}
+                onSelectObjectType={props.onSelectObjectType}
+              />
+            )}
+          </PaletteOrHint>
         ) : null}
         {props.activeTab === 'events' ? (
           <EventsPalette

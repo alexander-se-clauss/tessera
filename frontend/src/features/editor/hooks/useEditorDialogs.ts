@@ -11,7 +11,8 @@ type EditorDialogData = {
   deleteMap: null
   mapConflict: null
   createGroup: null
-  createTileset: null
+  /** Without a type, the last choice of the user stays. */
+  createTileset: { type?: 'background' | 'object' }
   /** Edits the tileset, or imports tiles without one. A tile is selected with the states of its object. */
   tileset: { editing: Tileset | null; tileIndex?: number }
   /** Edits the sprite, or imports a new one. */
