@@ -21,6 +21,8 @@ type LayoutPanelProps = {
   picker: TilePicker
   /** All tilesets to which a tile can be moved. */
   tilesets: Tileset[]
+  /** Tiles to highlight, because they were just added. */
+  addedTileIds: number[]
   /** Off, if the source image next to it has the button already. */
   hasCancelButton?: boolean
   isSourceOpen: boolean
@@ -28,7 +30,7 @@ type LayoutPanelProps = {
 }
 
 /** The layout of the active group, headed by its name, with the context menu of its tiles. */
-export function LayoutPanel({ workspace, actions, picker, tilesets, hasCancelButton = true, isSourceOpen, onOpenSource }: LayoutPanelProps) {
+export function LayoutPanel({ workspace, actions, picker, tilesets, addedTileIds, hasCancelButton = true, isSourceOpen, onOpenSource }: LayoutPanelProps) {
   const { activeGroup, groups, tiles, tileset } = workspace
   const moveTargets = tileMoveTargets(tilesets, tileset?.id)
   const [layoutContextMenu, setLayoutContextMenu] = useState<LayoutTileContextMenuState>(null)
@@ -142,6 +144,7 @@ export function LayoutPanel({ workspace, actions, picker, tilesets, hasCancelBut
       tileHeight={tileset.tileHeight}
       highlightedTileId={layoutContextMenu?.tileId ?? null}
       fadingTileId={fadingTileId}
+      addedTileIds={addedTileIds}
       flashActive={activeGroup.id === flashGroupId}
       isLarge={!isSourceOpen}
       onSetSelectedTileId={(tileId) => {

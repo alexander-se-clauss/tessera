@@ -5,6 +5,7 @@ import { useGetTilesetQuery } from '../../tilesets'
 import { AppDialog } from '../../components/AppDialog'
 import type { Tileset } from '../../model/types'
 import { miniActionSx } from '../../components/miniActionSx'
+import { regionsSize } from './groupEdits'
 import type { SourceRegion } from './sourceRegionTiles'
 import { EmptySurface } from './tileset-editor/EmptySurface'
 import { GroupForm } from './tileset-editor/GroupForm'
@@ -25,6 +26,7 @@ import { useTilesetDetails } from './useTilesetDetails'
 import { useTilesetWorkspace } from './useTilesetWorkspace'
 
 const DEFAULT_TILE_SIZE = 16
+const HIGHLIGHT_TIME = 1500
 
 type TilesetDialogProps = {
   open: boolean
@@ -48,6 +50,12 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
   /** Tiles for the selected regions of the source image. */
   const [selectedRegionIds, setSelectedRegionIds] = useState<number[]>([])
   const clearRegions = () => setSelectedRegionIds([])
+  /** Tiles that were just added, to highlight them in their group. */
+  const [addedTileIds, setAddedTileIds] = useState<number[]>([])
+  const showAddedTiles = (tileIds: number[]) => {
+    setAddedTileIds(tileIds)
+    window.setTimeout(() => setAddedTileIds((current) => (current === tileIds ? [] : current)), HIGHLIGHT_TIME)
+  }
 
   const tilesets = availableTilesets.filter((tileset) => tileset.assetType === 'environment')
   const { currentData: latestTileset } = useGetTilesetQuery(tilesetId ?? 0, { skip: !open || tilesetId === null })
@@ -69,7 +77,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
     setTiles: workspace.setTiles,
     setSelectedTileIds: setSelectedRegionIds,
   })
-  const assignRegions = useAssignRegions({ draft: workspace, activeGroup, setError })
+  const assignRegions = useAssignRegions({ draft: workspace, setError })
 
   const selectTileset = (next: Tileset | null, tileIndex?: number) => {
     setTilesetId(next?.id ?? null)
@@ -125,9 +133,18 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
     picker.finish()
   }
 
-  const assignSelectedRegions = () => {
-    assignRegions(tiles.filter((tile) => selectedRegionIds.includes(tile.id)))
+  /** Without a group, a new one is created in the size of the selection. */
+  const addSelectedRegions = () => {
+    const regions = selectedRegionIds.flatMap((id) => tiles.find((tile) => tile.id === id) ?? [])
+    const { width, height } = regionsSize(regions)
+    const group = activeGroup ?? workspace.createGroup(width, height)
+    if (!activeGroup) {
+      workspace.addGroup(group)
+      workspace.persistence.addGroup(group)
+    }
+    assignRegions(group, regions)
     clearRegions()
+    showAddedTiles(regions.map((tile) => tile.id))
   }
 
   const retry = () => {
@@ -196,8 +213,9 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
                 onCancelPicking={picker.finish}
                 onToggleSourceRegion={toggleRegions}
                 onPickRegion={pickRegion}
-                onAssignSelected={assignSelectedRegions}
-                assignDisabled={!activeGroup}
+                onAddSelected={addSelectedRegions}
+                onClearSelected={clearRegions}
+                target={tileset && (activeGroup?.name ?? 'new group')}
               />
             ) : source.uploadingFileName ? (
               <EmptySurface message={`Uploading ${source.uploadingFileName}…`} />
@@ -218,6 +236,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
                 actions={actions}
                 picker={picker}
                 tilesets={tilesets}
+                addedTileIds={addedTileIds}
                 hasCancelButton={!isSourceOpen || !source.image}
                 isSourceOpen={isSourceOpen}
                 onOpenSource={openSource}

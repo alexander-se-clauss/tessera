@@ -299,7 +299,7 @@ describe('pixels', () => {
   it('assigns a region with its original pixels', async () => {
     const { api, dialog } = await openTile()
     await dialog.clickSource([16, 0])
-    await dialog.click('Assign selected')
+    await dialog.addSelected()
     await dialog.selectTile([0, 1])
     await dialog.clickPixel([3, 2])
     expect(api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.tileMap!['4,0']).toMatchObject({ deletedPixels: ['3,2'] })
@@ -317,7 +317,7 @@ describe('pixels', () => {
   it('moves a tile on its source image, before and after reopening', async () => {
     const { api, dialog, savedGroups, savedSettings } = await openTile()
     await dialog.clickSource([16, 0])
-    await dialog.click('Assign selected')
+    await dialog.addSelected()
     await dialog.selectTile([0, 1])
     await dialog.clickPixel([3, 2])
     expect([dialog.value('X'), dialog.value('Y')]).toEqual(['16', '0'])
@@ -347,7 +347,7 @@ describe('pixels', () => {
   it('keeps a tile inside of its source image', async () => {
     const { api, dialog } = await openTile()
     await dialog.clickSource([16, 0])
-    await dialog.click('Assign selected')
+    await dialog.addSelected()
     await dialog.selectTile([0, 1])
     await dialog.type('X', '500')
     await dialog.type('Y', '-2')
@@ -478,7 +478,7 @@ describe('animation', () => {
     await dialog.click('Add frame')
     await dialog.clickSource([32, 16])
     await dialog.clickSource([48, 0])
-    await dialog.click('Assign selected')
+    await dialog.addSelected()
     expect(dialog.frames()).toEqual(['0,0', 'tiles.png@32,16'])
     await dialog.resize('W', '3')
     await dialog.close()
@@ -493,7 +493,7 @@ describe('animation', () => {
   it('uploads the pixels of the original image after another one was chosen', async () => {
     const { api, dialog } = await openTile()
     await dialog.clickSource([16, 0])
-    await dialog.click('Assign selected')
+    await dialog.addSelected()
     await dialog.chooseFile(makePng('other.png'))
     expect(dialog.layout()[1]).toBe('tiles.png@16,0 | -')
     await dialog.selectTile([0, 1])
@@ -636,7 +636,7 @@ describe('object states', () => {
     const { dialog, savedSettings } = await openStates()
     await dialog.resize('W', '2')
     await dialog.clickSource([32, 0])
-    await dialog.click('Assign selected')
+    await dialog.addSelected()
     await dialog.selectTile([1, 0])
     await dialog.openTab('States')
     expect(dialog.states()).toEqual([])
@@ -874,7 +874,7 @@ describe('image of the tileset after an upload', () => {
       await dialog.clickSource([32, 0])
     } else if (action === 'assigning a tile') {
       await dialog.clickSource([32, 0])
-      await dialog.click('Assign selected')
+      await dialog.addSelected()
     } else if (action === 'choosing a state sprite') {
       await dialog.openTab('States')
       await dialog.pickStateSprite(1)

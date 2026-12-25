@@ -142,7 +142,9 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
   const groupRows = () => [...required(dialog().querySelector('[data-testid="groups"]'), 'groups').children]
   const groupName = (row: Element) => row.querySelector('p')!.textContent
   const sheet = () => required(dialog().querySelector('img'), 'source image').parentElement!
-  const matrixFields = () => all('input[type="number"]', required(caption('Matrix').parentElement, 'matrix')) as HTMLInputElement[]
+  const matrixFields = () => all('input[type="number"]', required(caption('Tiles per click').parentElement, 'matrix')) as HTMLInputElement[]
+
+  const addButtonOfSelection = () => all('button').find((button) => /^Add to /.test(button.textContent ?? ''))
 
   function toClient([x, y]: Point): MouseEventInit {
     const style = getComputedStyle(sheet())
@@ -302,6 +304,11 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
       await mouse(sheet(), 'click', end)
       await editor.wait(SETTLE_TIME)
     },
+    /** The button that adds the selected regions, e.g. "Add to Ground". Null without a selection. */
+    addAction: () => addButtonOfSelection()?.textContent ?? null,
+    addSelected: async () => { await click(required(addButtonOfSelection(), 'button to add the selection')) },
+    /** Cells that are highlighted because their tile was just added. */
+    addedTiles: () => all('[data-added]').map((cell) => tileOn(cell.querySelector('canvas, img'))),
     /** Selected regions of the source image, e.g. "16,0 16x16". */
     selectedRegions: () => overlays('#5d9eff'),
     hoveredRegion: () => overlays('rgba')[0] ?? null,

@@ -105,6 +105,13 @@ export class TilesetPersistence {
     return this.session !== null && !this.session.isChanged
   }
 
+  /** A group that is not shown yet, but gets tiles at once. Without it, it would be missing in the save before their upload. */
+  addGroup(group: GroupDraft): void {
+    if (!this.session) return
+    this.session.groups = [...this.session.groups, group]
+    this.markUnsaved()
+  }
+
   /** The groups were changed. They are saved with the next update. */
   markUnsaved(): void {
     if (this.session) Object.assign(this.session, { isUnsaved: true, isChanged: true })
