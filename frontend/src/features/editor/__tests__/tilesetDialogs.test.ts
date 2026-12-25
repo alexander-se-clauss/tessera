@@ -259,6 +259,24 @@ describe('editing a tileset', () => {
     expect(dialog.layout()).toEqual(['2,0'])
   })
 
+  it('recognizes groups by their upper left tile', async () => {
+    const { dialog } = await openEdit()
+    expect(dialog.groupPictures()).toEqual(['0,0', '2,0', '3,0'])
+    await dialog.dragTile([0, 0], [1, 0])
+    expect(dialog.groupPictures()[0]).toBe('1,0')
+  })
+
+  it('explains the next step for a group without tiles', async () => {
+    const { dialog } = await openEdit()
+    await dialog.selectGroup('Walls')
+    await dialog.removeTile([0, 0])
+    expect(dialog.hasText('No tiles yet. Cut them from an image.')).toBe(true)
+    await dialog.clickText('Add tiles from image')
+    expect(dialog.hasText('No tiles yet. Select them in the source image to add them to this group.')).toBe(true)
+    await dialog.selectGroup('Ground')
+    expect(dialog.hasText('No tiles yet. Select them in the source image to add them to this group.')).toBe(false)
+  })
+
   it('saves a new name when leaving the field', async () => {
     const { api, dialog } = await openEdit()
     await dialog.type('Tileset name', ' Meadow ')
@@ -356,7 +374,7 @@ describe('editing a tileset', () => {
 
   it('shows and saves a new empty group across edits', async () => {
     const { dialog, savedGroups, savedGroup, api } = await openEdit()
-    await dialog.click('Add group')
+    await dialog.click('New group')
     expect(savedGroups()).toEqual([
       'Ground floor 2x1: 0,0>0,0 1,0>1,0',
       'Walls wall 1x1: 2,0>0,0',
@@ -406,7 +424,7 @@ describe('editing a tileset', () => {
     const { dialog, savedGroups } = await openEdit({ outdoorGroups: [makeTileGroup('ground', 'Ground', 'floor', 1, 1, ['0,0'])] })
     await dialog.click('Delete group')
     expect(savedGroups()).toEqual([])
-    expect(dialog.hasText('Add a group first. Tiles are always assigned to a group.')).toBe(true)
+    expect(dialog.hasText('Tiles are arranged in groups. Create the first one to add tiles.')).toBe(true)
   })
 
   it('moves tiles, also onto each other', async () => {

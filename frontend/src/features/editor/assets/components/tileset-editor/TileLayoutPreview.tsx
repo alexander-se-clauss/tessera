@@ -2,13 +2,11 @@ import { Box, Typography } from '@mui/material'
 import type { MouseEvent } from 'react'
 import type { ExtractedTile } from '../../../model/types'
 import type { GroupDraft, TileOverride } from '../types'
-import { EmptySurface } from './EmptySurface'
 import { LayoutGrid, UnplacedTiles, type LayoutCellOptions } from './LayoutGrid'
 import { sectionLabelSx } from './tilesetEditorStyles'
 
 export function TileLayoutPreview({
   activeGroup,
-  groups,
   tiles,
   selectedTileId,
   isPicking,
@@ -19,14 +17,14 @@ export function TileLayoutPreview({
   highlightedTileId,
   fadingTileId,
   flashActive,
+  isLarge,
   onSetSelectedTileId,
   onSetDraggedLayoutItem,
   onMoveLayoutItem,
   onRemoveTile,
   onOpenContextMenu,
 }: {
-  activeGroup: GroupDraft | null
-  groups: GroupDraft[]
+  activeGroup: GroupDraft
   tiles: ExtractedTile[]
   selectedTileId: number | null
   isPicking: boolean
@@ -37,6 +35,7 @@ export function TileLayoutPreview({
   highlightedTileId: number | null
   fadingTileId: number | null
   flashActive: boolean
+  isLarge: boolean
   onSetSelectedTileId: (tileId: number | null) => void
   onSetDraggedLayoutItem: (item: { tileId: number | null; x: number; y: number } | null) => void
   onMoveLayoutItem: (source: { tileId: number | null; x: number; y: number }, target: { tileId: number | null; x: number; y: number }) => void
@@ -56,44 +55,34 @@ export function TileLayoutPreview({
     onDropItem: onMoveLayoutItem,
     onRemove: onRemoveTile,
     onSelectTile: onSetSelectedTileId,
-    onOpenContextMenu: (tileId, event, mobile = false) => onOpenContextMenu(tileId, event, mobile, activeGroup?.id),
+    onOpenContextMenu: (tileId, event, mobile = false) => onOpenContextMenu(tileId, event, mobile, activeGroup.id),
   }
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'hidden' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        <Typography sx={sectionLabelSx}>
-          Layout preview
-        </Typography>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, minWidth: 0 }}>
+      <Box
+        sx={{
+          overflowX: 'auto',
+          // Room for the remove buttons at the upper right corner.
+          m: -1,
+          p: 1,
+          minWidth: 0,
+          border: flashActive ? '1px solid rgba(65,214,117,0.45)' : '1px solid transparent',
+          boxShadow: flashActive ? '0 0 0 3px rgba(65,214,117,0.12)' : 'none',
+          borderRadius: '12px',
+          transition: 'border-color 300ms ease, box-shadow 300ms ease',
+        }}
+      >
+        <LayoutGrid
+          {...cellOptions}
+          isLarge={isLarge}
+          tileRefs={activeGroup.tileRefs}
+          tiles={tiles}
+          width={Math.max(1, Number(activeGroup.metadata.width ?? 1))}
+          height={Math.max(1, Number(activeGroup.metadata.height ?? 1))}
+        />
       </Box>
-      {activeGroup ? (
-        <Box
-          sx={{
-            overflowX: 'auto',
-            overflowY: 'hidden',
-            gap: 1.25,
-            pb: 0.25,
-            width: '100%',
-            maxWidth: '100%',
-            minWidth: 0,
-            border: flashActive ? '1px solid rgba(65,214,117,0.45)' : '1px solid transparent',
-            boxShadow: flashActive ? '0 0 0 3px rgba(65,214,117,0.12)' : 'none',
-            borderRadius: 1,
-            transition: 'border-color 300ms ease, box-shadow 300ms ease',
-          }}
-        >
-          <LayoutGrid
-            {...cellOptions}
-            tileRefs={activeGroup.tileRefs}
-            tiles={tiles}
-            width={Math.max(1, Number(activeGroup.metadata.width ?? 1))}
-            height={Math.max(1, Number(activeGroup.metadata.height ?? 1))}
-          />
-        </Box>
-      ) : (
-        <EmptySurface message={groups.length > 0 ? 'Select a group to arrange its tiles.' : 'Add a group first. Tiles are always assigned to a group.'} />
-      )}
-      {activeGroup?.tileRefs.some((ref) => ref.unplaced) ? (
+      {activeGroup.tileRefs.some((ref) => ref.unplaced) ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mt: 1.5 }}>
           <Typography sx={sectionLabelSx}>Unplaced tiles</Typography>
           <Typography sx={{ fontSize: 12, color: '#8f9baa', lineHeight: 1.45 }}>

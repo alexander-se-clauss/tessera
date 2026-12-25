@@ -1,4 +1,3 @@
-import AddPhotoAlternateIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
 import CloseIcon from '@mui/icons-material/Close'
 import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
@@ -161,7 +160,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
     >
       <Box sx={{ ...layoutSx, ...(isSourceOpen ? withSourceSx : withoutSourceSx) }}>
         {isSourceOpen && (
-          <Box sx={{ gridArea: 'source', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 2, p: 2 }}>
+          <Box sx={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 2, p: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexShrink: 0 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
                 <Typography noWrap sx={source.image ? { fontSize: 13, color: '#d6dee8' } : sectionLabelSx}>
@@ -208,20 +207,26 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
           </Box>
         )}
 
-        <Box sx={{ gridArea: 'groups', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 1, p: 2 }}>
-          <GroupList workspace={workspace} />
-        </Box>
-
-        <Box sx={{ gridArea: 'layout', minWidth: 0, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2, p: 2 }}>
-          {!isSourceOpen && (
-            <Button startIcon={<AddPhotoAlternateIcon />} onClick={openSource} sx={{ ...miniActionSx, alignSelf: 'flex-start', flexShrink: 0 }}>
-              Add tiles from image
-            </Button>
+        <Box sx={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: isSourceOpen ? 'column' : 'row', gap: 2, p: 2 }}>
+          <Box sx={{ minHeight: 0, flexShrink: isSourceOpen ? 1 : 0, width: isSourceOpen ? 'auto' : 280, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            <GroupList workspace={workspace} />
+          </Box>
+          {activeGroup && (
+            <Box sx={groupLayoutSx}>
+              <LayoutPanel
+                workspace={workspace}
+                actions={actions}
+                picker={picker}
+                tilesets={tilesets}
+                hasCancelButton={!isSourceOpen || !source.image}
+                isSourceOpen={isSourceOpen}
+                onOpenSource={openSource}
+              />
+            </Box>
           )}
-          <LayoutPanel workspace={workspace} actions={actions} picker={picker} tilesets={tilesets} hasCancelButton={!isSourceOpen || !source.image} />
         </Box>
 
-        <Box sx={{ gridArea: 'inspector', minWidth: 0, minHeight: 0, p: 2, pl: 1 }}>
+        <Box sx={{ minWidth: 0, minHeight: 0, p: 2, pl: 1 }}>
           {activeGroup && (
             <Box sx={inspectorSx}>
               {picker.editedTileId === null && <GroupForm workspace={workspace} />}
@@ -236,8 +241,24 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
 
 const layoutSx = {
   display: 'grid',
+  gridTemplateRows: 'minmax(0, 1fr)',
   flex: 1,
   minHeight: 0,
+}
+
+/** The tiles of the active group, in the color of its row in the list. */
+const groupLayoutSx = {
+  flex: '1 1 0',
+  minWidth: 0,
+  // The name of the group and two rows of tiles.
+  minHeight: 192,
+  overflowY: 'auto',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 1.5,
+  p: 2,
+  borderRadius: '16px',
+  bgcolor: 'rgba(93,158,255,0.05)',
 }
 
 /** Settings of the selected group or tile. The tone separates them from the content. */
@@ -257,13 +278,9 @@ const inspectorSx = {
 const withSourceSx = {
   minWidth: 1140,
   gridTemplateColumns: 'minmax(0, 1fr) 312px 360px',
-  gridTemplateRows: 'fit-content(45%) minmax(0, 1fr)',
-  gridTemplateAreas: '"source groups inspector" "source layout inspector"',
 }
 
 const withoutSourceSx = {
   minWidth: 900,
-  gridTemplateColumns: '300px minmax(0, 1fr) 360px',
-  gridTemplateRows: 'minmax(0, 1fr)',
-  gridTemplateAreas: '"groups layout inspector"',
+  gridTemplateColumns: 'minmax(0, 1fr) 360px',
 }

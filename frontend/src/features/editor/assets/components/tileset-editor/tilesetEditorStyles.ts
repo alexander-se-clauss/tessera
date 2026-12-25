@@ -6,6 +6,13 @@ export const sectionLabelSx = {
   color: 'rgba(220,230,245,0.42)',
 }
 
+/** Explains the next step where something is still empty. */
+export const hintSx = {
+  fontSize: 13,
+  lineHeight: 1.5,
+  color: 'rgba(220,230,245,0.72)',
+} as const
+
 /** Controls next to the title of the dialog. */
 export const headerControlSx = {
   height: 34,

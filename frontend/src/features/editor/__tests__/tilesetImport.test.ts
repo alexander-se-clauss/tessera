@@ -506,7 +506,7 @@ describe('assigning regions', () => {
 describe('groups', () => {
   it('adds a group and selects it', async () => {
     const { api, changes, dialog, savedGroup, savedGroups } = await openImport()
-    await dialog.click('Add group')
+    await dialog.click('New group')
     expect(changes()).toEqual([PUT_GROUPS])
     expect(dialog.selectedGroup()).toBe('Group 4')
     await dialog.type('Name', 'Lake')
@@ -525,7 +525,7 @@ describe('groups', () => {
 
   it('adds only object groups in an object tileset', async () => {
     const { api, dialog } = await openImport({}, 'Furniture')
-    await dialog.click('Add group')
+    await dialog.click('New group')
     expect(api.requests<unknown[]>('PUT /api/tilesets/42/groups').at(-1)![1]).toMatchObject({ name: 'Group 2', type: 'object', solid: true, metadata: { tileType: 'object' } })
     expect(dialog.hasControl('Type')).toBe(false)
   })
@@ -534,7 +534,7 @@ describe('groups', () => {
     const { api, changes, dialog, editor } = await openWithImage({ api: (mock) => mock.when(PUT_GROUPS, { delay: 2000 }) })
     // The new group has to wait for this save.
     await dialog.resize('W', '3')
-    await dialog.click('Add group')
+    await dialog.click('New group')
     await dialog.clickSource([16, 0])
     await dialog.click('Assign selected')
     await editor.wait(8000)
@@ -643,7 +643,7 @@ describe('groups', () => {
   it('asks for a group first in a tileset without groups', async () => {
     const { dialog } = await openImport({ outdoorGroups: [] })
     expect(dialog.groups()).toEqual([])
-    expect(dialog.hasText('Add a group first. Tiles are always assigned to a group.')).toBe(true)
+    expect(dialog.hasText('Tiles are arranged in groups. Create the first one to add tiles.')).toBe(true)
     await dialog.chooseFile(TILES)
     await dialog.clickSource([16, 0])
     expect(dialog.isEnabled('Assign selected')).toBe(false)
@@ -705,7 +705,7 @@ describe('tiles of a group', () => {
     await dialog.removeTile([0, 0])
     expect(changes()).toEqual([PUT_GROUPS])
     expect(savedGroups()[0]).toBe('Ground floor 2x1: 1,0>1,0')
-    expect(dialog.hasText('Select a tile in the layout preview to edit its properties.')).toBe(true)
+    expect(dialog.hasText('Select a tile of the group to edit it.')).toBe(true)
   })
 
   it('moves a tile to another group and leaves the cell empty', async () => {
