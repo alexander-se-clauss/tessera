@@ -94,15 +94,24 @@ export class ObjectTriggers {
     this.reactWithoutStates(object)
   }
 
+  /** Goes directly to a state of the object, also from the middle of its transitions. Returns whether the state is new. */
+  switchState(object: MapObject, toStateId: string): boolean {
+    const { isStateful, stateDefs = [] } = typeOfObject(object, this.objectTypes)?.config ?? {}
+    if (!isStateful || !stateDefs.some(({ id }) => id === toStateId)) return false
+    this.cancel(object)
+    return this.changeState(object, toStateId, new Set())
+  }
+
   /** Goes directly to a state. */
-  private changeState(object: MapObject, toStateId: string, chain: TriggerChain): void {
-    if (chain.has(object.id) || this.runs.isRunning(object)) return
-    if (currentStateDef(object, typeOfObject(object, this.objectTypes))?.id === toStateId) return
+  private changeState(object: MapObject, toStateId: string, chain: TriggerChain): boolean {
+    if (chain.has(object.id) || this.runs.isRunning(object)) return false
+    if (currentStateDef(object, typeOfObject(object, this.objectTypes))?.id === toStateId) return false
 
     chain.add(object.id)
     object.properties.currentState = toStateId
     this.effects.onObjectsChanged()
     this.sendFromEmitter(object, 'on_state_change', chain)
+    return true
   }
 
   /** The object appears and is not solid any more. */

@@ -64,7 +64,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
   const hasStates = isStateful && stateDefs.length > 0
   const isPushable = movementKind === 'push_once' || movementKind === 'push_infinite'
   // Only these objects can change in the preview. A saved behavior is always shown.
-  const canReset = hasStates || isPushable || draft.interaction != null || draft.listener != null || (draft.resetBehavior ?? 'never') !== 'never'
+  const canReset = hasStates || isPushable || draft.interaction != null || draft.listener != null || (objectType.config.contactReactions?.responses.length ?? 0) > 0 || (draft.resetBehavior ?? 'never') !== 'never'
   const pushDirections: PushDirections = draft.pushDirections ?? { up: true, down: true, left: true, right: true }
 
   return (
