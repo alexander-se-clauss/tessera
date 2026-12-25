@@ -2,6 +2,7 @@ import { Box } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
 import type { DrawMode, EditorTab, EntryPoint, EventType, GameMap, MapEvent, MapGroup, MapObject, ObjectType, Project, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model'
+import { useCollapsedPanels } from '../hooks/useCollapsedPanels'
 import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { CenterEditor } from './CenterEditor'
@@ -12,6 +13,7 @@ import { ProjectTreePanel } from './ProjectTreePanel'
 import { GroupEditor } from '../groups/GroupEditor'
 import { GroupDetailPanel } from '../groups/GroupDetailPanel'
 import { EditorTools } from './EditorTools'
+import { SidePanel } from './SidePanel'
 
 type EditorBodyProps = {
   activeProject: Project | null
@@ -118,6 +120,7 @@ export function EditorBody(props: EditorBodyProps) {
     activeMapId,
     activeGroupId,
   } = props
+  const panels = useCollapsedPanels()
   const [showGrid, setShowGrid] = useState(true)
   const [selectedGroupCell, setSelectedGroupCell] = useState<{ col: number; row: number } | null>(null)
 
@@ -132,36 +135,35 @@ export function EditorBody(props: EditorBodyProps) {
       sx={{
         position: 'relative',
         display: 'grid',
-        gridTemplateColumns: isGroupMode
-          ? '300px minmax(600px, 1fr) minmax(200px, 224px)'
-          : '300px minmax(600px, 1fr) minmax(232px, 264px)',
+        // The canvas is at least 640 px wide. The width of the panels is set by SidePanel.
+        gridTemplateColumns: 'auto minmax(640px, 1fr) auto',
         flex: 1,
         minHeight: 0,
         overflowX: 'auto',
-        px: 0,
-        py: 0,
-        gap: 0,
+        gap: '16px',
         alignItems: 'stretch',
         background: tok.surface.body,
       }}
     >
-      <ProjectTreePanel
-        project={activeProject}
-        maps={maps}
-        mapListState={props.mapListState}
-        onRetryLoadMaps={props.onRetryLoadMaps}
-        mapGroups={mapGroups}
-        canCreateGroup={props.canCreateGroup}
-        groupsFailed={props.mapGroupsFailed}
-        onRetryLoadGroups={props.onRetryLoadMapGroups}
-        activeMapId={activeMapId}
-        activeGroupId={activeGroupId}
-        onSelectMap={onSelectMap}
-        onSelectGroup={onSelectGroup}
-        onAddMap={onAddMap}
-        onCreateGroup={onCreateGroup}
-        onAddMapToGroup={onAddMapToGroup}
-      />
+      <SidePanel side="left" name="maps" collapsed={panels.isCollapsed('left')} onToggle={() => panels.toggle('left')}>
+        <ProjectTreePanel
+          project={activeProject}
+          maps={maps}
+          mapListState={props.mapListState}
+          onRetryLoadMaps={props.onRetryLoadMaps}
+          mapGroups={mapGroups}
+          canCreateGroup={props.canCreateGroup}
+          groupsFailed={props.mapGroupsFailed}
+          onRetryLoadGroups={props.onRetryLoadMapGroups}
+          activeMapId={activeMapId}
+          activeGroupId={activeGroupId}
+          onSelectMap={onSelectMap}
+          onSelectGroup={onSelectGroup}
+          onAddMap={onAddMap}
+          onCreateGroup={onCreateGroup}
+          onAddMapToGroup={onAddMapToGroup}
+        />
+      </SidePanel>
       {isGroupMode ? (
         <>
           <PlayMessage text={props.playMessage} sx={{ bottom: 24, left: '50%', transform: 'translateX(-50%)' }} />
@@ -172,15 +174,17 @@ export function EditorBody(props: EditorBodyProps) {
             selectedCell={selectedGroupCell}
             onSelectCell={(col, row) => setSelectedGroupCell({ col, row })}
           />
-          <GroupDetailPanel
-            key={activeGroup.id}
-            group={activeGroup}
-            projectId={activeProject.id}
-            maps={maps}
-            selectedCell={selectedGroupCell}
-            onOpenMap={onSelectMap}
-            onCellDeselect={() => setSelectedGroupCell(null)}
-          />
+          <SidePanel side="right" name="details" collapsed={panels.isCollapsed('right')} onToggle={() => panels.toggle('right')}>
+            <GroupDetailPanel
+              key={activeGroup.id}
+              group={activeGroup}
+              projectId={activeProject.id}
+              maps={maps}
+              selectedCell={selectedGroupCell}
+              onOpenMap={onSelectMap}
+              onCellDeselect={() => setSelectedGroupCell(null)}
+            />
+          </SidePanel>
         </>
       ) : (
         <>
@@ -235,22 +239,24 @@ export function EditorBody(props: EditorBodyProps) {
             onCellContextMenu={onCellContextMenu}
             onSelectMap={onSelectMap}
           />
-          <InspectorPanel
-            activeMap={activeMap}
-            tilesets={tilesets}
-            activeTileset={activeTileset}
-            activeTab={activeTab}
-            selectedCell={selectedCell}
-            selectedTileIndex={drawMode === 'select' && selectedCell ? null : selectedTileIndex}
-            selectedEvent={selectedEvent}
-            selectedObject={selectedObject}
-            events={events}
-            objectTypes={props.objectTypes}
-            onUpdateEvent={props.onUpdateEvent}
-            onDeleteEvent={props.onDeleteEvent}
-            onUpdateObject={props.onUpdateObject}
-            onEditObjectTile={props.onEditObjectTile}
-          />
+          <SidePanel side="right" name="details" collapsed={panels.isCollapsed('right')} onToggle={() => panels.toggle('right')}>
+            <InspectorPanel
+              activeMap={activeMap}
+              tilesets={tilesets}
+              activeTileset={activeTileset}
+              activeTab={activeTab}
+              selectedCell={selectedCell}
+              selectedTileIndex={drawMode === 'select' && selectedCell ? null : selectedTileIndex}
+              selectedEvent={selectedEvent}
+              selectedObject={selectedObject}
+              events={events}
+              objectTypes={props.objectTypes}
+              onUpdateEvent={props.onUpdateEvent}
+              onDeleteEvent={props.onDeleteEvent}
+              onUpdateObject={props.onUpdateObject}
+              onEditObjectTile={props.onEditObjectTile}
+            />
+          </SidePanel>
         </>
       )}
     </Box>

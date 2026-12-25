@@ -118,10 +118,8 @@ export function InspectorPanel({
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
+        flex: 1,
         minHeight: 0,
-        borderRadius: 0,
-        background: tok.surface.panel,
-        borderLeft: `1px solid ${tok.border.colorMid}`,
       }}
     >
       <Box
@@ -143,13 +141,13 @@ export function InspectorPanel({
             borderColor: 'rgba(255,255,255,0.18)',
           },
           '& .Mui-focused .MuiOutlinedInput-notchedOutline': {
-            borderColor: 'rgba(77,156,255,0.65) !important',
+            borderColor: 'rgba(93,158,255,0.65) !important',
           },
           '& .MuiInputLabel-root': {
             color: '#8f9baa',
           },
           '& .MuiInputLabel-root.Mui-focused': {
-            color: '#4d9cff',
+            color: tok.accent.main,
           },
         }}
       >
@@ -217,7 +215,7 @@ export function InspectorPanel({
                 {events.length === 0 ? (
                   <Typography sx={{ fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>No events in this map</Typography>
                 ) : events.map((event) => (
-                  <Box key={event.id} sx={{ px: 1, py: INSPECTOR_ROW_Y, borderRadius: '6px', bgcolor: selectedEvent?.id === event.id ? 'rgba(77,156,255,0.12)' : 'transparent', '&:hover': { bgcolor: selectedEvent?.id === event.id ? 'rgba(77,156,255,0.14)' : 'rgba(255,255,255,0.035)' } }}>
+                  <Box key={event.id} sx={{ px: 1, py: INSPECTOR_ROW_Y, borderRadius: '6px', bgcolor: selectedEvent?.id === event.id ? 'rgba(93,158,255,0.12)' : 'transparent', '&:hover': { bgcolor: selectedEvent?.id === event.id ? 'rgba(93,158,255,0.14)' : 'rgba(255,255,255,0.035)' } }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
                       {eventIcon(event.type)}
                       <Typography sx={{ fontSize: INSPECTOR_TEXT_SIZE, fontWeight: selectedEvent?.id === event.id ? 600 : 500 }}>
@@ -284,11 +282,9 @@ function InspectorAccordion({
         color: 'inherit',
         background: 'transparent',
         border: 'none',
-        borderTop: '1px solid rgba(255,255,255,0.07)',
         borderRadius: '0 !important',
         boxShadow: 'none',
         '&::before': { display: 'none' },
-        '&:first-of-type': { borderTop: 'none' },
       }}
     >
       <AccordionSummary

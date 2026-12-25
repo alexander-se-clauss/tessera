@@ -1,5 +1,4 @@
 import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material'
-import { editorTokens as tok } from '../../../app/theme'
 import AddIcon from '@mui/icons-material/Add'
 import MapIcon from '@mui/icons-material/Map'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
@@ -91,10 +90,8 @@ export function ProjectTreePanel({
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
+        flex: 1,
         minHeight: 0,
-        borderRadius: 0,
-        background: tok.surface.panel,
-        borderRight: `1px solid ${tok.border.colorMid}`,
       }}
     >
       {project ? (
