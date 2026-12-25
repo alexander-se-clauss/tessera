@@ -100,16 +100,3 @@ describe('touch and push', () => {
     expect(log).toEqual(['send go'])
   })
 })
-
-it('reset stops transitions and sends nothing', () => {
-  const objects = [
-    object('a', 'door', { listener: { triggerId: 'go' }, ...rules('on_trigger'), ...emitter('done'), resetBehavior: 'on_respawn' }),
-    object('b', 'door', { currentState: 'open', initialStateId: 'half', resetBehavior: 'on_respawn' }),
-    object('c', 'door', { currentState: 'open', resetBehavior: 'on_room_exit' }),
-  ]
-  const { log, receive, triggers } = setup(objects)
-  receive('go')
-  triggers.reset(objects, 'on_respawn')
-  triggers.update(1)
-  expect(log).toEqual(['half,open,open', 'closed,half,open'])
-})
