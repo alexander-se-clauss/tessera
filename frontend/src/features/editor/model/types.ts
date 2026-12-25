@@ -246,6 +246,8 @@ export type ObjectInstanceProperties = {
     patrolDistance?: number
   } | null
   interaction?: ObjectInteraction | null
+  /** What the object says with the interaction "talk". */
+  dialogue?: string
   solidOverride?: boolean | null
   // Push direction restriction: only meaningful when movement.pattern is a pushable type.
   // Absent means all directions are allowed.

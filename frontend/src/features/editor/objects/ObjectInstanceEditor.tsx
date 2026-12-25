@@ -282,6 +282,19 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
             ) : null}
           </>
         ) : null}
+        {draft.interaction?.type === 'talk' ? (
+          <TextField
+            size="small"
+            label="Text"
+            multiline
+            minRows={3}
+            maxRows={8}
+            // The other fields have a fixed height for one line.
+            sx={{ ...ctrlSx, '& .MuiInputBase-root.MuiInputBase-multiline': { height: 'auto', py: 1.25 } }}
+            value={draft.dialogue ?? ''}
+            onChange={(event) => updateProperties({ ...draft, dialogue: event.target.value })}
+          />
+        ) : null}
         {draft.interaction?.type === 'trigger' ? (
           <TextField size="small" label="Fire trigger ID" sx={ctrlSx} value={draft.interaction.triggerId ?? ''} onChange={(event) => updateInteraction({ triggerId: event.target.value })} />
         ) : null}
