@@ -320,22 +320,25 @@ describe('grid size', () => {
     expect(editor.isButtonDisabled('Apply')).toBe(true)
   })
 
-  it.each([
-    ['64', 64],
-    ['65', 64],
-    ['1', 1],
-    ['-3', 1],
-    ['2.9', 2],
-    // Not a usable number: the current size is kept. That includes 0.
-    ['0', 2],
-    ['', 2],
-  ])('turns the input "%s" into %i columns with Enter', async (value, minCols) => {
+  it('is limited to 1 to 64 whole columns when it is entered', async () => {
     const { api, editor } = await openGroup()
-    await editor.typeInto('Columns', value)
-    await editor.pressKeyIn('Columns', 'Enter')
-
-    expect(api.requests(UPDATE_GROUP)).toEqual([{ ...GROUP, minCols }])
-    expect(editor.fieldValue('Columns')).toBe(String(minCols))
+    for (const [index, [value, minCols]] of ([
+      ['64', 64],
+      ['65', 64],
+      ['1', 1],
+      ['-3', 1],
+      ['2.9', 2],
+      // Not a usable number: the current size is kept. That includes 0.
+      ['0', 2],
+      ['', 2],
+    ] as const).entries()) {
+      await editor.typeInto('Columns', value)
+      await editor.pressKeyIn('Columns', 'Enter')
+      await editor.wait(100)
+      expect(api.requests(UPDATE_GROUP), `"${value}"`).toHaveLength(index + 1)
+      expect(api.requests(UPDATE_GROUP).at(-1)).toEqual({ ...GROUP, minCols })
+      expect(editor.fieldValue('Columns')).toBe(String(minCols))
+    }
   })
 
   it('stays unsaved with an error when saving fails, and can be saved again', async () => {

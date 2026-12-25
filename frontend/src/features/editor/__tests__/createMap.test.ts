@@ -28,8 +28,11 @@ describe.each<[string, Record<string, number>]>([
 ])('TESS-252: when the map list is %s', (_name, delays) => {
   it('opens a new map and keeps it open', async () => {
     const app = await openWithDelays(delays)
-    const opened = new Set([selectActiveMapId(app.store.getState())])
-    app.store.subscribe(() => opened.add(selectActiveMapId(app.store.getState())))
+    const opened = [selectActiveMapId(app.store.getState())]
+    app.store.subscribe(() => {
+      const next = selectActiveMapId(app.store.getState())
+      if (next !== opened.at(-1)) opened.push(next)
+    })
     await app.editor.openMenu('Maps', 'New Map…')
     await nameMap(app)
     await app.editor.wait(500)
@@ -38,7 +41,7 @@ describe.each<[string, Record<string, number>]>([
     expect(selectActiveMapId(app.store.getState())).toBe(created.id)
 
     await app.editor.wait(6000)
-    expect([...opened]).toEqual([1, created.id])
+    expect(opened).toEqual([1, created.id])
     expect(app.editor.tree().filter((entry) => entry === 'Harbor')).toHaveLength(1)
   })
 

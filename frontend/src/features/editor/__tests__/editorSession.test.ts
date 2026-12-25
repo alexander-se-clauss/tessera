@@ -3,6 +3,7 @@ import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { editorApi } from '../api/editorApi'
 import { selectActiveGroupId, selectActiveMapId, selectActiveProjectId } from '../model/editorSlice'
+import { inputWithCaption } from './harness/elements'
 import { FOREST_ID, makeEvent, makeMap, OVERWORLD_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID, type EditorData } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 
@@ -275,10 +276,7 @@ describe('player configuration', () => {
     await editor.openMenu('Player', 'Configure player…')
     await editor.wait(500)
   }
-  const width = () => {
-    const caption = [...document.querySelectorAll('[role="dialog"] p')].find((element) => element.textContent === 'Width (px)')!
-    return caption.nextElementSibling!.querySelector('input')!
-  }
+  const width = () => inputWithCaption(document.querySelector('[role="dialog"]')!, 'Width (px)')
 
   it('shows the saved values before the project list is reloaded, and then those of the list', async () => {
     const app = await renderEditor()

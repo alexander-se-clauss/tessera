@@ -270,9 +270,9 @@ describe('frames', () => {
     const walk = makeState('walk_down', [makeFrame(0, 16), makeFrame(16, 16)])
     const { editor, dialog } = await openEdit([IDLE, walk])
     await editor.clickButton('Play animation')
-    expect(document.querySelector('[data-testid="PauseIcon"]')).toBeTruthy()
+    expect(editor.hasButton('Pause animation')).toBe(true)
     await dialog.selectState('walk_down')
-    expect(document.querySelector('[data-testid="PauseIcon"]')).toBeNull()
+    expect(editor.hasButton('Pause animation')).toBe(false)
     expect(dialog.selectedFrame()).toBe(1)
   })
 

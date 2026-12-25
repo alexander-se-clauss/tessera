@@ -5,6 +5,7 @@ import type { PlayerConfig } from '../model/types'
 import type { EditorData } from './harness/fixtures'
 import { editorApi } from '../api/editorApi'
 import { HERO_ID } from './harness/fixtures'
+import { inputWithCaption } from './harness/elements'
 import { makePng, stubCanvas } from './harness/canvasStub'
 import { renderEditor } from './harness/renderEditor'
 import { createSpriteDialogDriver, makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
@@ -49,10 +50,7 @@ async function openPlayerDialog(playerConfig: PlayerConfig | null, changeData?: 
   await open()
 
   const dialog = () => document.querySelector('[role="dialog"]')!
-  const input = (label: string) => {
-    const caption = [...dialog().querySelectorAll('p')].find((element) => element.textContent === label)!
-    return caption.nextElementSibling!.querySelector('input')!
-  }
+  const input = (label: string) => inputWithCaption(dialog(), label)
   const speed = () => dialog().querySelector<HTMLInputElement>('input[type="range"]')!
   const toggle = (label: string) => [...dialog().querySelectorAll('label')].find((element) => element.textContent === label)!.querySelector('input')!
   const change = (element: HTMLInputElement, value: string) => act(async () => {
@@ -219,31 +217,30 @@ describe('changing the configuration', () => {
     expect(player.api.requests(SAVE)).toEqual([])
   })
 
-  it.each([
-    ['2.4', 1],
-    ['2.5', 0],
-    ['6', 0],
-    ['6.1', 1],
-  ])('describes the speed %s', async (speed, extremes) => {
+  it('describes the speed', async () => {
     const player = await openPlayerDialog(CONFIG)
-    await player.changeSpeed(speed)
-    expect(player.editor.hasText('Normal')).toBe(extremes === 0)
-    // "Slow" and "Fast" also label both ends of the slider.
-    const shown = [...document.querySelectorAll('p')].map((element) => element.textContent).filter((text) => text === (Number(speed) < 4 ? 'Slow' : 'Fast'))
-    expect(shown).toHaveLength(1 + extremes)
+    for (const [speed, extremes] of [['2.4', 1], ['2.5', 0], ['6', 0], ['6.1', 1]] as const) {
+      await player.changeSpeed(speed)
+      expect(player.editor.hasText('Normal'), speed).toBe(extremes === 0)
+      // "Slow" and "Fast" also label both ends of the slider.
+      const shown = [...document.querySelectorAll('p')].map((element) => element.textContent).filter((text) => text === (Number(speed) < 4 ? 'Slow' : 'Fast'))
+      expect(shown, speed).toHaveLength(1 + extremes)
+    }
   })
 
-  it.each(FIELDS)('cannot be saved while "%s" is invalid', async (label) => {
+  // Which values are invalid is tested in `playerConfigForm.test.ts`.
+  it('cannot be saved while one of the fields is invalid', async () => {
     const player = await openPlayerDialog(CONFIG)
-    for (const invalid of ['', '-1', '257', '5.9']) {
-      await player.changeField(label, invalid)
-      expect(player.isInvalid(label)).toBe(true)
-      expect(player.canSave()).toBe(false)
+    for (const label of FIELDS) {
+      for (const invalid of ['', '257']) {
+        await player.changeField(label, invalid)
+        expect(FIELDS.filter(player.isInvalid)).toEqual([label])
+        expect(player.canSave()).toBe(false)
+      }
+      await player.changeField(label, '256')
+      expect(FIELDS.filter(player.isInvalid)).toEqual([])
+      expect(player.canSave()).toBe(true)
     }
-
-    await player.changeField(label, '256')
-    expect(FIELDS.filter(player.isInvalid)).toEqual([])
-    expect(player.canSave()).toBe(true)
   })
 
   it('saves the values it shows', async () => {

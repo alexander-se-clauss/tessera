@@ -90,14 +90,16 @@ describe('tile options in "Edit tileset"', () => {
   })
 })
 
-describe.each<DialogName>(['Import tiles', 'Edit tileset'])('picking from the layout in "%s"', (name) => {
+// Both names open the same dialog, but only "Import tiles" shows a source image here.
+// Picking a frame while an image is shown is tested in "copies the source of a picked tile".
+describe('picking from the layout', () => {
   it('adds a tile of the same group as a frame, which gets its own slot', async () => {
-    const { api, dialog, reopen, savedGroups } = await openTileset(name)
+    const { api, dialog, reopen, savedGroups } = await openTileset('Edit tileset')
     await dialog.selectTile([0, 0])
     await dialog.openTab('Animation')
     await dialog.click('Add frame')
     expect(dialog.hasText('Cancel (Esc)')).toBe(true)
-    expect(dialog.hasText(name === 'Import tiles' ? 'Click the image or a tile of any group to add it as a frame.' : 'Click a tile of any group to add it as a frame.')).toBe(true)
+    expect(dialog.hasText('Click a tile of any group to add it as a frame.')).toBe(true)
     await dialog.selectTile([1, 0])
     expect(dialog.hasText('Cancel (Esc)')).toBe(false)
     const [upload] = api.requests<Upload>(`PUT /api/tilesets/${OUTDOOR_ID}/tiles/0/0`)
@@ -115,7 +117,7 @@ describe.each<DialogName>(['Import tiles', 'Edit tileset'])('picking from the la
   })
 
   it('adds a tile of another group with its pixel settings', async () => {
-    const { api, dialog, showGroup } = await openTileset(name)
+    const { api, dialog, showGroup } = await openTileset('Edit tileset')
     await showGroup('Walls')
     await dialog.selectTile([0, 0])
     await dialog.openTab('Pixels')
@@ -133,7 +135,7 @@ describe.each<DialogName>(['Import tiles', 'Edit tileset'])('picking from the la
     expect(dialog.frames()).toEqual(['0,0', '4,0'])
   })
 
-  it('uses a tile of another group as the sprite of a state', async () => {
+  it.each<DialogName>(['Import tiles', 'Edit tileset'])('uses a tile of another group as the sprite of a state in "%s"', async (name) => {
     const { api, changes, dialog, savedSettings, showGroup } = await openTileset(name)
     await showGroup('Objects')
     await dialog.selectTile([0, 0])
