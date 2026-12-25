@@ -9,16 +9,18 @@ const SECOND_TILE = tileImageUrl(TERRAIN_ID, 1)
 const VILLAGE_TILES = ['0,0:10/0', '1,0:10/0']
 
 describe('autosave', () => {
-  it('saves the complete map 800 ms after an edit', async () => {
+  // The exact delay is tested in `useMapAutosave.test.ts`.
+  it('saves the complete map once after several quick edits', async () => {
     const { api, editor } = await renderEditor()
     const before = structuredClone(api.storedMap(VILLAGE_ID))
     await editor.selectTile(1)
     await editor.click([2, 0])
-
-    await editor.wait(AUTOSAVE_DELAY - 1)
+    await editor.wait(500)
+    await editor.click([3, 0])
+    await editor.wait(500)
     expect(api.calls).toEqual([])
 
-    await editor.wait(1)
+    await editor.wait(AUTOSAVE_DELAY)
     expect(api.saves(VILLAGE_ID)).toEqual([{
       name: 'Village',
       width: 5,
@@ -27,41 +29,13 @@ describe('autosave', () => {
       tileHeight: 16,
       layers: before.layers.map((layer) => (
         layer.type === 'background'
-          ? { ...layer, tiles: [...layer.tiles, { x: 2, y: 0, tilesetId: TERRAIN_ID, tileIndex: 1 }] }
+          ? { ...layer, tiles: [...layer.tiles, ...[2, 3].map((x) => ({ x, y: 0, tilesetId: TERRAIN_ID, tileIndex: 1 }))] }
           : layer
       )),
       objects: before.objects,
       spawnPoint: null,
       version: 0,
     }])
-  })
-
-  it('starts the delay again with every edit', async () => {
-    const { api, editor } = await renderEditor()
-    await editor.selectTile(1)
-    await editor.click([2, 0])
-    await editor.wait(500)
-    await editor.click([3, 0])
-    await editor.wait(AUTOSAVE_DELAY - 1)
-    expect(api.saves(VILLAGE_ID)).toHaveLength(0)
-
-    await editor.wait(1)
-    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
-    expect(tilesOf(api.saves(VILLAGE_ID)[0], 'background')).toEqual([...VILLAGE_TILES, '2,0:10/1', '3,0:10/1'])
-  })
-
-  it('loads the map and the map list again after a save', async () => {
-    const { api, editor } = await renderEditor()
-    await editor.selectTile(1)
-    await editor.click([2, 0])
-    await editor.wait(AUTOSAVE_DELAY + 100)
-
-    expect(api.calls.map((call) => `${call.method} ${call.path}`).sort()).toEqual([
-      'GET /api/maps/1',
-      'GET /api/projects/1/maps',
-      'PUT /api/maps/1',
-    ])
-    expect(editor.shownTile([2, 0])).toBe(SECOND_TILE)
   })
 
   it('does not save a map that was only opened', async () => {
@@ -74,7 +48,7 @@ describe('autosave', () => {
     expect(api.calls.filter((call) => call.method === 'PUT')).toEqual([])
   })
 
-  it('does not save again after loading its own save', async () => {
+  it('loads the map and the map list again after a save, and does not save again', async () => {
     const { api, editor } = await renderEditor()
     await editor.selectTile(1)
     await editor.click([2, 0])
@@ -82,6 +56,8 @@ describe('autosave', () => {
 
     expect(api.saves(VILLAGE_ID)).toHaveLength(1)
     expect(api.requests('GET /api/maps/1')).toHaveLength(1)
+    expect(api.requests('GET /api/projects/1/maps')).not.toHaveLength(0)
+    expect(editor.shownTile([2, 0])).toBe(SECOND_TILE)
   })
 
   it('saves an edit made after loading its own save', async () => {
@@ -351,13 +327,16 @@ describe('leaving a map', () => {
       await editor.wait(5000)
       expect(api.saves(VILLAGE_ID)).toHaveLength(1)
     })
+  })
 
-    it('sends nothing without a pending edit', async () => {
-      const { api, editor } = await renderEditor({ data })
-      await leave(editor)
-      await editor.wait(5000)
-      expect(api.calls.filter((call) => call.method === 'PUT')).toEqual([])
-    })
+  // The other ways to leave without an edit are tested in `useMapAutosave.test.ts`.
+  it('sends nothing when the user logs out without a pending edit', async () => {
+    const { api, editor, store } = await renderEditor()
+    await editor.clickButton('T')
+    await editor.clickMenuItem('Logout')
+    await editor.wait(5000)
+    expect(store.getState().auth.token).toBeNull()
+    expect(api.calls.filter((call) => call.method === 'PUT')).toEqual([])
   })
 
   it('TESS-49, TESS-254: waits for a slow save before logging out, but not forever, and then asks', async () => {
