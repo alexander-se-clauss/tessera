@@ -1,4 +1,4 @@
-import { Box, IconButton, Typography } from '@mui/material'
+import { Box, ButtonBase, IconButton, Typography } from '@mui/material'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import PauseIcon from '@mui/icons-material/Pause'
 import type { SpriteFrame } from '../../types/sprite'
@@ -7,6 +7,21 @@ import { drawSpriteFrame } from '../../utils/drawSpriteFrame'
 import { fitScale } from '../../utils/frameGeometry'
 
 const THUMB_SIZE = { width: 32, height: 32 }
+
+/** "Timeline Frames" in design_system.md */
+const timelineItemSx = {
+  width: 48,
+  height: 48,
+  flexShrink: 0,
+  borderRadius: '10px',
+  background: 'rgba(255,255,255,0.035)',
+  border: '1px solid rgba(255,255,255,0.06)',
+}
+const selectedFrameSx = {
+  border: '2px solid #5d9eff',
+  boxShadow: '0 0 0 3px rgba(93,158,255,0.14), 0 8px 20px rgba(0,0,0,0.28)',
+  background: 'rgba(93,158,255,0.10)',
+}
 
 type TimelineFrameProps = {
   frame: SpriteFrame
@@ -49,24 +64,18 @@ function TimelineFrame({
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
-      <Box
+      <ButtonBase
+        aria-label={`Frame ${index + 1}`}
+        aria-pressed={selected}
         onClick={() => onSetCurrentFrameIndex(index)}
         sx={{
-          width: 44,
-          height: 44,
-          flexShrink: 0,
-          border: selected ? '1px solid rgba(93,158,255,0.5)' : '1px solid rgba(255,255,255,0.06)',
-          borderRadius: '4px',
+          ...timelineItemSx,
           overflow: 'hidden',
-          background: selected ? 'rgba(93,158,255,0.10)' : 'transparent',
-          cursor: 'pointer',
           imageRendering: 'pixelated',
-          display: 'grid',
-          placeItems: 'center',
           transition: 'all 120ms ease',
-          '&:hover': {
-            background: selected ? 'rgba(93,158,255,0.14)' : 'rgba(255,255,255,0.05)',
-          },
+          '&:hover': { background: 'rgba(255,255,255,0.055)' },
+          '&.Mui-focusVisible': { outline: '2px solid #5d9eff', outlineOffset: '1px' },
+          ...(selected ? { ...selectedFrameSx, '&:hover': { background: 'rgba(93,158,255,0.14)' } } : {}),
         }}
       >
         <canvas
@@ -77,7 +86,7 @@ function TimelineFrame({
           }}
           style={{ display: 'block', imageRendering: 'pixelated' }}
         />
-      </Box>
+      </ButtonBase>
       <Typography sx={{ fontSize: 12, lineHeight: 1.3, color: selected ? '#5d9eff' : '#6a737d' }}>
         {index + 1}
       </Typography>
@@ -105,7 +114,9 @@ export function FrameTimeline({ frames, playing, canPlayAnimation, onToggle, ...
           gap: 1,
           overflowX: 'auto',
           overflowY: 'hidden',
+          // Space for the glow of the selected frame.
           px: 0.75,
+          pt: 0.5,
           pb: 0,
           minHeight: 72,
           '&::-webkit-scrollbar': { height: 3 },
@@ -120,17 +131,14 @@ export function FrameTimeline({ frames, playing, canPlayAnimation, onToggle, ...
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
           <IconButton
             size="small"
+            aria-label={playing ? 'Pause animation' : 'Play animation'}
             onClick={onToggle}
             disabled={!canPlayAnimation}
             sx={{
-              width: 44,
-              height: 44,
-              borderRadius: '4px',
-              bgcolor: 'rgba(255,255,255,0.04)',
-              border: '1px solid rgba(255,255,255,0.06)',
+              ...timelineItemSx,
               color: playing ? '#5d9eff' : '#8b949e',
-              '&:hover': { bgcolor: 'rgba(255,255,255,0.07)', color: '#c9d1d9' },
-              '&.Mui-disabled': { color: 'rgba(139,148,158,0.35)', bgcolor: 'rgba(255,255,255,0.025)' },
+              '&:hover': { background: 'rgba(255,255,255,0.07)', color: '#c9d1d9' },
+              '&.Mui-disabled': { color: 'rgba(139,148,158,0.35)', background: 'rgba(255,255,255,0.025)' },
             }}
           >
             {playing ? <PauseIcon sx={{ fontSize: 18 }} /> : <PlayArrowIcon sx={{ fontSize: 18 }} />}
