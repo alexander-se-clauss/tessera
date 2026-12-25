@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
-import { Alert, Box, Button, Divider, IconButton, TextField, Tooltip, Typography } from '@mui/material'
+import { Alert, Box, Button, IconButton, TextField, Tooltip, Typography } from '@mui/material'
 import EditIcon from '@mui/icons-material/Edit'
 import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
@@ -129,10 +129,8 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, maps, selected
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
+        flex: 1,
         minHeight: 0,
-        borderRadius: 0,
-        background: tok.surface.panel,
-        borderLeft: `1px solid ${tok.border.colorMid}`,
       }}
     >
       {/* Identity */}
@@ -174,8 +172,6 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, maps, selected
         )}
         <ActionError message={renameAction.error} />
       </Box>
-
-      <Divider sx={{ borderColor: 'rgba(255,255,255,0.07)' }} />
 
       {/* Cell details */}
       <Box sx={{ flex: 1, overflow: 'auto', px: 2, py: 1.5, display: 'flex', flexDirection: 'column', gap: 0.85 }}>
@@ -256,8 +252,6 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, maps, selected
         <ActionError message={cellAction.error} />
       </Box>
 
-      <Divider sx={{ borderColor: 'rgba(255,255,255,0.07)' }} />
-
       {/* Grid size */}
       <Box sx={{ px: 2, py: 1.5, flexShrink: 0 }}>
         <Typography sx={{ fontSize: 10, fontWeight: 700, color: '#9aa6b5', letterSpacing: '0.08em', textTransform: 'uppercase', mb: 1 }}>
@@ -303,8 +297,6 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, maps, selected
         </Button>
         <ActionError message={resizeAction.error} />
       </Box>
-
-      <Divider sx={{ borderColor: 'rgba(255,255,255,0.07)' }} />
 
       {/* Danger zone */}
       <Box sx={{ px: 2, py: 1.5, flexShrink: 0 }}>

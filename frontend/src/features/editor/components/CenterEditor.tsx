@@ -82,8 +82,8 @@ export function CenterEditor(props: CenterEditorProps) {
               textTransform: 'none',
               color: '#8f9baa',
             },
-            '& .Mui-selected': { color: '#4d9cff' },
-            '& .MuiTabs-indicator': { height: 2, bgcolor: '#4d9cff' },
+            '& .Mui-selected': { color: tok.accent.main },
+            '& .MuiTabs-indicator': { height: 2, bgcolor: tok.accent.main },
           }}
         >
           <Tab value="background" label="Background" />

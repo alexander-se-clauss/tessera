@@ -59,14 +59,16 @@ Desktop editor layout:
 
 Use:
 ```css
-grid-template-columns: 280px minmax(640px, 1fr) 340px;
-gap: 56px;
+grid-template-columns: 280px minmax(640px, 1fr) 280px;
+gap: 16px;
 ```
 
 Rules:
 - panels must never touch
 - center workspace must dominate visually
 - side panels must feel secondary
+- both side panels can be collapsed to a narrow strip with a labeled button; the canvas gets the space
+- the editor never scrolls sideways as a whole from a window width of 1280px on
 
 ---
 
@@ -88,7 +90,7 @@ Use only these spacing values:
 Rules:
 - control spacing: 8–12
 - section spacing: 32
-- major panel spacing: 48–56
+- major panel spacing: 48–56, but 16 between the canvas of the editor and its side panels
 - avoid random spacing values
 
 ---
