@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ExtractedTile, SourceImage } from '../../../model/types'
-import { addSourceRegionTiles } from '../sourceRegionTiles'
+import { addSourceRegionTiles, regionsAt } from '../sourceRegionTiles'
 
 const IMAGE: SourceImage = { id: 5, fileName: 'a.png', imageUrl: '/a.png', width: 64, height: 32 }
 const source = (x: number, y = 0) => ({ imageId: 5, url: '/a.png', x, y, width: 16, height: 16 })
@@ -8,6 +8,31 @@ const region = (sourceX: number, sourceY = 0) => ({ sourceX, sourceY, width: 16,
 const uploaded: ExtractedTile = {
   id: 7, index: 2, hash: 'existing-2', imageUrl: '/sheet.png', sourceOccurrences: [{ x: 32, y: 0 }], source: source(48, 0),
 }
+
+describe('regionsAt', () => {
+  const at = (x: number, y: number, options: Partial<Parameters<typeof regionsAt>[1]> = {}) => (
+    regionsAt({ x, y }, { image: { width: 70, height: 40 }, tile: { width: 16, height: 16 }, columns: 1, rows: 1, isSnapping: true, ...options })
+      .map(({ sourceX, sourceY, width, height }) => `${sourceX},${sourceY} ${width}x${height}`)
+  )
+
+  it('selects the same tile for each of its pixels', () => {
+    expect([at(16, 16), at(25, 20), at(31, 31)]).toEqual(Array(3).fill(['16,16 16x16']))
+    const wide = { tile: { width: 32, height: 16 } }
+    expect([at(32, 0, wide), at(50, 9, wide), at(63, 15, wide)]).toEqual(Array(3).fill(['32,0 32x16']))
+  })
+
+  it('selects only complete tiles at the edges', () => {
+    expect(at(69, 39)).toEqual(['48,16 16x16'])
+    expect(at(69, 39, { columns: 2, rows: 2 })).toEqual(['32,0 16x16', '48,0 16x16', '32,16 16x16', '48,16 16x16'])
+    expect(at(5, 5, { columns: 6 })).toEqual(['0,0 16x16', '16,0 16x16', '32,0 16x16', '48,0 16x16'])
+    expect(at(5, 5, { image: { width: 10, height: 40 } })).toEqual([])
+  })
+
+  it('starts at the pixel without the grid, and stays inside of the image', () => {
+    expect(at(20, 3, { isSnapping: false })).toEqual(['20,3 16x16'])
+    expect(at(69, 39, { isSnapping: false, columns: 2 })).toEqual(['38,24 16x16', '54,24 16x16'])
+  })
+})
 
 describe('addSourceRegionTiles', () => {
   it('creates tiles with the next free ids and without a slot', () => {

@@ -61,7 +61,7 @@ export function PixelsTab({
   }
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.75, minWidth: 0, overflowX: 'hidden' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.75, minWidth: 0, overflowX: 'clip' }}>
       <PixelEditorCanvas
         tile={selectedTile}
         tileWidth={tileWidth}

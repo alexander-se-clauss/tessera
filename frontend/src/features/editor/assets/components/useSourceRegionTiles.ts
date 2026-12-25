@@ -22,10 +22,11 @@ export function useSourceRegionTiles({
   const toggleRegions = useCallback((regions: SourceRegion[]) => {
     if (!sourceImage) return
     const version = sourceVersion.current
-    const tileIds: number[] = []
+    let tileIds: number[] = []
     setTiles((current) => {
       const { tiles: nextTiles, regionTiles } = addSourceRegionTiles(current, regions, sourceImage)
-      tileIds.push(...regionTiles.map((tile) => tile.id))
+      // Replaced and not extended, because React can call this twice.
+      tileIds = regionTiles.map((tile) => tile.id)
       return nextTiles
     })
     window.setTimeout(() => {

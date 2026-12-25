@@ -3,18 +3,16 @@ import { Box, ButtonBase, Typography } from '@mui/material'
 import type { SxProps, Theme } from '@mui/material/styles'
 import type { ReactNode } from 'react'
 
-const TOOLBAR_HEIGHT = 56
 const TOOLBAR_PADDING_Y = 8
 const TOOLBAR_PADDING_X = 10
-const TOOLBAR_GAP = 7
-const ICON_BUTTON_SIZE = 40
-const ICON_BUTTON_RADIUS = 8
-const SEGMENT_HEIGHT = 40
-const SEGMENT_RADIUS = 8
+const TOOLBAR_GAP = 8
+const ICON_BUTTON_SIZE = 34
+const ICON_BUTTON_RADIUS = 10
+const SEGMENT_HEIGHT = 34
+const SEGMENT_RADIUS = 10
 const SEPARATOR_HEIGHT = 22
-const TOOLBAR_RADIUS = 0
 
-type ToolbarButtonState = 'default' | 'active' | 'primary' | 'disabled'
+type ToolbarButtonState = 'default' | 'active' | 'disabled'
 
 type EditorToolbarProps = {
   children: ReactNode
@@ -25,7 +23,6 @@ type EditorToolbarButtonProps = {
   icon: ReactNode
   label: string
   active?: boolean
-  primary?: boolean
   disabled?: boolean
   onClick?: () => void
 }
@@ -39,18 +36,9 @@ type EditorToolbarSegmentProps = {
 function stateStyles(state: ToolbarButtonState) {
   if (state === 'active') {
     return {
-      background: 'rgba(77,156,255,0.14)',
-      border: '1px solid rgba(77,156,255,0.45)',
-      color: '#4d9cff',
-      boxShadow: 'none',
-    }
-  }
-
-  if (state === 'primary') {
-    return {
-      background: 'rgba(73,220,145,0.13)',
-      border: '1px solid rgba(73,220,145,0.46)',
-      color: 'rgba(160,255,200,0.95)',
+      background: tok.accent.soft,
+      border: `1px solid ${tok.accent.border}`,
+      color: tok.accent.main,
       boxShadow: 'none',
     }
   }
@@ -81,17 +69,9 @@ function hoverStyles(state: ToolbarButtonState) {
 
   if (state === 'active') {
     return {
-      background: 'rgba(77,156,255,0.18)',
-      border: '1px solid rgba(77,156,255,0.55)',
-      color: '#4d9cff',
-    }
-  }
-
-  if (state === 'primary') {
-    return {
-      background: 'rgba(73,220,145,0.18)',
-      border: '1px solid rgba(84,230,157,0.54)',
-      color: 'rgba(214,255,229,0.98)',
+      background: 'rgba(93,158,255,0.28)',
+      border: '1px solid rgba(93,158,255,0.45)',
+      color: tok.accent.main,
     }
   }
 
@@ -107,16 +87,16 @@ export function EditorToolbar({ children, sx }: EditorToolbarProps) {
     <Box
       sx={[
         {
-          minHeight: `${TOOLBAR_HEIGHT}px`,
           px: `${TOOLBAR_PADDING_X}px`,
           py: `${TOOLBAR_PADDING_Y}px`,
           display: 'inline-flex',
           alignItems: 'center',
           gap: `${TOOLBAR_GAP}px`,
-          borderRadius: `${TOOLBAR_RADIUS}px`,
-          background: 'transparent',
-          border: 'none',
-          boxShadow: 'none',
+          borderRadius: `${tok.radius.floating}px`,
+          background: tok.background.toolbar,
+          backdropFilter: 'blur(18px)',
+          border: `1px solid ${tok.border.colorMid}`,
+          boxShadow: tok.shadow.toolbar,
         },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
@@ -130,11 +110,10 @@ export function EditorToolbarButton({
   icon,
   label,
   active = false,
-  primary = false,
   disabled = false,
   onClick,
 }: EditorToolbarButtonProps) {
-  const state: ToolbarButtonState = disabled ? 'disabled' : primary ? 'primary' : active ? 'active' : 'default'
+  const state: ToolbarButtonState = disabled ? 'disabled' : active ? 'active' : 'default'
 
   return (
     <ButtonBase
@@ -178,8 +157,8 @@ export function EditorToolbarSegment({ children, width, sx }: EditorToolbarSegme
           display: 'inline-flex',
           alignItems: 'center',
           borderRadius: `${SEGMENT_RADIUS}px`,
-          background: '#111923',
-          border: '1px solid rgba(255,255,255,0.12)',
+          background: tok.background.soft,
+          border: `1px solid ${tok.border.colorMid}`,
           color: '#d6dee8',
           boxShadow: 'none',
         },

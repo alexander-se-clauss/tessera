@@ -3,6 +3,13 @@ import { createTheme } from '@mui/material/styles'
 export const fontStack = '"Inter", "SF Pro Display", "Segoe UI", sans-serif'
 
 export const editorTokens = {
+  /** The only accent color: selected, active, focused or editable. */
+  accent: {
+    main: '#5d9eff',
+    glow: 'rgba(93,158,255,0.14)',
+    soft: 'rgba(93,158,255,0.22)',
+    border: 'rgba(93,158,255,0.35)',
+  },
   background: {
     app: `
       radial-gradient(circle at 50% 20%, rgba(92,126,176,0.18), transparent 36%),
@@ -15,6 +22,7 @@ export const editorTokens = {
     `,
     panel: 'linear-gradient(180deg, rgba(24,31,42,0.62), rgba(15,20,28,0.52))',
     menu: 'linear-gradient(180deg, rgba(24,31,42,0.96), rgba(15,20,28,0.94))',
+    toolbar: 'linear-gradient(180deg, rgba(34,42,54,0.82), rgba(22,28,38,0.72))',
     hover: 'rgba(255,255,255,0.055)',
     soft: 'rgba(255,255,255,0.035)',
     dim: 'rgba(255,255,255,0.025)',
@@ -43,18 +51,21 @@ export const editorTokens = {
     primary: '#d6dee8',
     muted: '#8f9baa',
     faint: '#667383',
-    accent: '#4d9cff',
+    accent: '#5d9eff',
   },
   radius: {
     control: 10,
     row: 12,
     viewport: 16,
     panel: 22,
+    dialog: 24,
     floating: 999,
   },
   shadow: {
     panel: '0 20px 60px rgba(0,0,0,0.26)',
     menu: '0 18px 48px rgba(0,0,0,0.38)',
+    dialog: '0 30px 100px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.04)',
+    toolbar: '0 16px 45px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.05)',
     primaryButton: '0 8px 22px rgba(73,145,238,0.25)',
   },
   // Shared interactive-control sizing (dialog footer buttons, compact toolbar controls).
@@ -149,7 +160,7 @@ export const editorTheme = createTheme({
     },
     divider: 'rgba(166, 182, 202, 0.14)',
     primary: {
-      main: '#5da5ff',
+      main: editorTokens.accent.main,
       light: '#1f3652',
       dark: '#d6e7ff',
     },
@@ -248,26 +259,24 @@ export const editorTheme = createTheme({
         paper: {
           backgroundColor: editorTokens.surface.body,
           color: '#e6edf3',
-          borderRadius: `${editorTokens.radius.row}px`,
-          border: `1px solid ${editorTokens.border.colorMid}`,
-          boxShadow: '0 24px 80px rgba(0,0,0,0.65)',
-          backgroundImage: 'none',
+          borderRadius: `${editorTokens.radius.dialog}px`,
+          border: editorTokens.border.default,
+          boxShadow: editorTokens.shadow.dialog,
+          backgroundImage: editorTokens.background.dialog,
         },
       },
     },
     MuiDialogTitle: {
       styleOverrides: {
         root: {
-          fontSize: 13,
+          fontSize: 28,
           fontWeight: 600,
-          letterSpacing: '0.02em',
-          lineHeight: 1.2,
-          padding: '0 24px',
+          letterSpacing: '-0.02em',
+          lineHeight: 1.1,
+          padding: '16px 24px 12px',
           display: 'flex',
           alignItems: 'center',
-          minHeight: 48,
-          color: '#c9d1d9',
-          borderBottom: editorTokens.border.default,
+          color: 'rgba(240,245,255,0.92)',
         },
       },
     },
@@ -285,8 +294,7 @@ export const editorTheme = createTheme({
     MuiDialogActions: {
       styleOverrides: {
         root: {
-          padding: '10px 24px',
-          borderTop: editorTokens.border.default,
+          padding: '12px 24px 16px',
           '& .MuiButton-root': {
             textTransform: 'none',
             lineHeight: 1.2,

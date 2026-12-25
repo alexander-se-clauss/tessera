@@ -22,7 +22,7 @@ import { isUploaded } from '../uploadedTile'
 import type { GroupDraft, ObjectStateDraftDef, ObjectStateTransitionDraft, RenderRegion, TileOverride } from '../types'
 import { UnknownSourceHint } from './RegionFields'
 import { TilePreviewImage } from './TilePreviewImage'
-import { inspectorSelectSx, stateCollisionSelectSx, stateInlineFieldSx } from './tilesetEditorStyles'
+import { inspectorSelectSx, sectionLabelSx, stateCollisionSelectSx, stateInlineFieldSx } from './tilesetEditorStyles'
 
 const EMPTY_STATE_TILE_INDEX = -1
 
@@ -143,7 +143,7 @@ export function StatesTabContent({
         <>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Typography sx={{ fontSize: 10, fontWeight: 600, color: 'rgba(220,230,245,0.48)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>States</Typography>
+              <Typography sx={sectionLabelSx}>States</Typography>
               <Button size="small" startIcon={<AddIcon sx={{ fontSize: '12px !important' }} />} onClick={addState} sx={{ fontSize: 11, py: 0.25, px: 0.75, minWidth: 0, color: '#5d9eff', lineHeight: 1.4 }}>
                 Add
               </Button>
@@ -231,7 +231,7 @@ export function StatesTabContent({
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Typography sx={{ fontSize: 10, fontWeight: 600, color: 'rgba(220,230,245,0.48)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Transitions</Typography>
+              <Typography sx={sectionLabelSx}>Transitions</Typography>
               <Button size="small" startIcon={<AddIcon sx={{ fontSize: '12px !important' }} />} onClick={addTransition} disabled={stateDefs.length < 2} sx={{ fontSize: 11, py: 0.25, px: 0.75, minWidth: 0, color: '#5d9eff', lineHeight: 1.4 }}>
                 Add
               </Button>
