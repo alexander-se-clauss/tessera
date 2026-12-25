@@ -84,6 +84,12 @@ describe('eraseTiles', () => {
     expect(cells(map)).toHaveLength(4)
   })
 
+  it('returns the same map when all cells are empty', () => {
+    const map = makeMap(1, 'Map', {}, { background: [tile(0, 0)] })
+    expect(eraseTiles(map, 'background', area(1, 0, 4, 3))).toBe(map)
+    expect(eraseTiles(map, 'collision', area(0, 0, 4, 3))).toBe(map)
+  })
+
   it('returns the same map when the layer is missing', () => {
     const map = makeMap(1, 'Map', { layers: [] })
     expect(eraseTiles(map, 'background', cellArea(0, 0))).toBe(map)
@@ -104,6 +110,11 @@ describe('eraseObjectsInArea', () => {
     expect(objectIds(eraseObjectsInArea(mapWithObjects(), [], area(1, 3, 1, 3)))).toEqual(['crate', 'table'])
     expect(objectIds(eraseObjectsInArea(mapWithObjects(), [], area(0, 3, 0, 3)))).toEqual(['crate'])
   })
+})
+
+it('eraseObjectsInArea returns the same map when there is no object', () => {
+  const map = mapWithObjects()
+  expect(eraseObjectsInArea(map, OBJECT_TYPES, area(9, 9, 9, 9))).toBe(map)
 })
 
 describe('eraseObjectAt', () => {

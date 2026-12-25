@@ -172,11 +172,6 @@ export function useMapPainter({
     resetArea()
   }
 
-  const handleEraseSelectedArea = () => {
-    if (selectedArea && draftMap && isTileTab(activeTab)) setDraftMap(eraseTiles(draftMap, activeTab, selectedArea))
-    resetArea()
-  }
-
   const handleCellContextMenu = (mouseX: number, mouseY: number, cellX: number, cellY: number) => {
     if (activeTab === 'objects' && draftMap) {
       dispatch(setSelectedCell(null))
@@ -201,7 +196,6 @@ export function useMapPainter({
     objectTypes,
     handleSelectTab,
     handlePaintSelectedArea,
-    handleEraseSelectedArea,
     handleAreaSelectionStart: handleCellDown,
     handleAreaSelectionEnd: handleCellUp,
     handleCellHover,

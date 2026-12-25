@@ -148,7 +148,7 @@ describe('Background tab', () => {
 })
 
 describe('saving', () => {
-  it('saves a stroke, an erased rectangle and erasing an empty cell once each', async () => {
+  it('saves a stroke and an erased rectangle once each', async () => {
     const { api, editor } = await renderEditor()
     await editor.selectTile(1)
     await editor.drag([1, 1], [2, 1], [2, 2])
@@ -160,10 +160,20 @@ describe('saving', () => {
     await editor.wait(AUTOSAVE_DELAY + 500)
     expect(api.saves(VILLAGE_ID)).toHaveLength(2)
     expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual(VILLAGE_TILES)
+  })
 
-    await editor.click([3, 3])
+  it.each(['Background', 'Objects', 'Collision'] as const)('TESS-302: sends nothing after erasing empty cells on the tab "%s"', async (tab) => {
+    const { api, editor } = await renderEditor()
+    await editor.selectTab(tab)
+    await editor.selectTool('Eraser')
+    await editor.click([4, 1])
+    await editor.drag([4, 1], [4, 2])
+    if (tab !== 'Objects') {
+      await editor.rightClick([4, 1])
+      await editor.clickMenuItem('Erase tile')
+    }
     await editor.wait(AUTOSAVE_DELAY + 500)
-    expect(api.saves(VILLAGE_ID)).toHaveLength(3)
+    expect(api.calls).toEqual([])
   })
 })
 
