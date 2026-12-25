@@ -36,7 +36,6 @@ export function AssetChooserDialog({
       onClose={onClose}
       title={title}
       maxWidth="sm"
-      actionsJustify="flex-end"
       actions={<Button onClick={onClose} sx={dialogCancelButtonSx}>Close</Button>}
       contentSx={{ overflowY: 'auto' }}
     >

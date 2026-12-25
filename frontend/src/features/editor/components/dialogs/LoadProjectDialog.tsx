@@ -18,7 +18,6 @@ export function LoadProjectDialog({ open, projectQuery, activeProjectId, onClose
       onClose={onClose}
       title="Load project"
       maxWidth="sm"
-      actionsJustify="flex-end"
       actions={<Button onClick={onClose} sx={dialogCancelButtonSx}>Close</Button>}
       contentSx={{ overflowY: 'auto' }}
     >

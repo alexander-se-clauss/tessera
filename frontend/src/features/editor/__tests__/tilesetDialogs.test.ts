@@ -248,7 +248,7 @@ describe('editing a tileset', () => {
     await dialog.openTilesetSettings()
     expect(dialog.value('Tileset name')).toBe('Outdoor')
     expect(dialog.value('Tileset type')).toBe('Background')
-    expect(['2x1 · 2 tiles', '1x1 · 1 tiles'].map(dialog.hasText)).toEqual([true, true])
+    expect(['2x1 · 2 tiles', '1x1 · 1 tile'].map(dialog.hasText)).toEqual([true, true])
     expect(['Name', 'W', 'H'].map((label) => dialog.value(label))).toEqual(['Ground', '2', '1'])
     expect(dialog.value('Type')).toBe('Floor')
     expect(dialog.layout()).toEqual(['0,0 | 1,0'])
@@ -375,6 +375,7 @@ describe('editing a tileset', () => {
   it('shows and saves a new empty group across edits', async () => {
     const { dialog, savedGroups, savedGroup, api } = await openEdit()
     await dialog.click('New group')
+    expect(dialog.hasText('1x1 · 0 tiles')).toBe(true)
     expect(savedGroups()).toEqual([
       'Ground floor 2x1: 0,0>0,0 1,0>1,0',
       'Walls wall 1x1: 2,0>0,0',

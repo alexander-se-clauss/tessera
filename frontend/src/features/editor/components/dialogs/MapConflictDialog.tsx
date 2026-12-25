@@ -38,7 +38,7 @@ export function MapConflictDialog({ open, map, onClose, onResolve }: MapConflict
       actions={
         <>
           <Button onClick={onClose} sx={dialogCancelButtonSx}>Decide later</Button>
-          <Button disabled={isResolving} onClick={() => void resolve('loadOther')} sx={{ ...dialogSecondaryButtonSx, ml: 'auto' }}>
+          <Button disabled={isResolving} onClick={() => void resolve('loadOther')} sx={dialogSecondaryButtonSx}>
             Discard my changes
           </Button>
           <Button disabled={isResolving} variant="contained" onClick={() => void resolve('keepMine')} sx={dialogPrimaryButtonSx}>

@@ -628,6 +628,10 @@ box-shadow:
   inset 0 1px 0 rgba(255,255,255,0.04);
 ```
 
+Buttons of small dialogs (`maxWidth` `xs` and `sm`):
+- All buttons are at the right end. The main action is the last one, with "Cancel" directly before it.
+- Only an additional action, such as "Delete" in the map properties, is at the left end.
+
 Never:
 - strong header/footer separators
 - visible outer blue outlines

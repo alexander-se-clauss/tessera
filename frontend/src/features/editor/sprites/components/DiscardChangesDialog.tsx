@@ -15,7 +15,6 @@ export function DiscardChangesDialog({ open, onKeep, onDiscard }: DiscardChanges
       onClose={onKeep}
       title="Discard changes?"
       maxWidth="xs"
-      actionsJustify="flex-end"
       actions={
         <>
           <Button onClick={onKeep} sx={dialogCancelButtonSx}>Keep editing</Button>
