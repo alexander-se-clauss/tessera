@@ -318,6 +318,9 @@ ActionSet ── binding of the actor ──▶ SpriteAction ── facing ─�
 - **Drawing.** `drawActionStep` in `editor:model/actionDrawing.ts` draws a step for the dialogs and the game: the held art behind or in front of the pose, on whole pixels. The art can be larger than the base frame. The game clips it only to the playfield. A step without a pose shows the idle pose of the actual facing (`idlePose`), which follows `mirrorMovements` as in normal play. Held art without a usable image is left out, and `heldArtProblem` says why.
 - **Steps.** A sequence can have any number of steps. There are no fixed phases. A step without a contact area hits nothing.
 
+- **Reach.** `resolveReach` in `editor:preview` decides what an active area reaches, for any actor. It cuts the area into strips along the facing. A strip ends at the first solid tile or object between the front edge of the collision box and the end of the area. The solid object itself is still reached, and so is a passable object in the cell of a wall. Something solid that the actor stands in covers nothing. The nearest object comes first. The result also has the contact points and the open and covered parts of the area.
+- **Contacts.** `Strike` reports each object only once per use of the item, with contact tag, damage, direction and point. Solidity decides only what covers other objects. Whether an object reacts depends on its response and not on its collision, so a passable object can react and a solid one can be immune.
+
 The behavior decides how the actor may move meanwhile. `directional_contact` locks movement and facing until the last step is over. It is the only type.
 
 To extend this:
@@ -413,6 +416,7 @@ Controls: `W` `A` `S` `D` to move, `K` to interact, `J` and `L` for the items in
 | `PlayerEntity` | Position, movement, collision with the map, sprite animation (`editor:model/spriteAnimation.ts` finds the state) or the step of an action (`actionStep`). The idle animation plays only until the first movement. After that, a standing player keeps the last frame |
 | `PlayerState` | Health and inventory. Keys, dungeon maps and compasses belong to a map group, equipment and custom items to the player. `ownedItems` decides what the player has, also for requirements. `equipment` only says which of them are in the slots. Custom items are told apart by their ID |
 | `ActionRunner` | Runs one resolved action on the time of the simulation and reports every step that was active in a tick, also in a long frame. It knows neither keys nor the player, so another actor can use it |
+| `Strike`, `actionReach` | What a running action reaches, and each target only once |
 | `equipmentSlots`, `ItemMenu` | Owned items and the two slots: start, pickup, assignment, use, and what the button of a slot does right now. `ItemMenu` has the selection in the menu, without drawing |
 | `InputHandler`, `controls` | Keyboard state, and all keys |
 | `PreviewMapLoader` | Loads neighboring maps and caches them. Closing the preview cancels its requests |

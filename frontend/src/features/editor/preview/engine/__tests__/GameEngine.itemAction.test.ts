@@ -225,3 +225,19 @@ describe('an action that is interrupted (TESS-379)', () => {
     expect([running(), player.actionStep]).toEqual([null, null])
   })
 })
+
+it('reaches the object in front in the step with the active area, without touching or using it', () => {
+  const contactAreas = { d2: { x: 6, y: 16, width: 4, height: 8 } }
+  const equipment: Equipment = { ...EQUIPMENT, actionSets: EQUIPMENT.actionSets.map((set) => ({ ...set, behavior: { ...set.behavior, contactAreas } })) }
+  const map = makeMap(1, 'Test', { width: 10, height: 8, objects: [makeObject('bush', 'bush', 4, 4)] })
+  const { engine, tap, advance } = setup({ equipment, map, objectTypes: [makeObjectType('bush', 'Bush', 0)] })
+  const interact = vi.spyOn(engine as unknown as { handleInteraction: () => void }, 'handleInteraction')
+  const reached = () => engine['strike'].contacts.map(({ target, contactTag }) => [target.id, contactTag])
+  tap('j')
+  advance(0.1)
+  expect(reached()).toEqual([])
+  advance(0.06)
+  expect(reached()).toEqual([['bush', 'slash']])
+  advance(0.1)
+  expect([reached().length, interact.mock.calls.length, engine['contacts'].has('bush')]).toEqual([1, 0, false])
+})
