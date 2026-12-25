@@ -20,6 +20,8 @@ type InteractionEffects = {
   /** After a change that can make an object solid or passable. */
   onObjectsChanged: () => void
   send: (triggerId: string | null | undefined) => void
+  /** Shows a text to the player. */
+  say: (text: string) => void
 }
 
 /** What the action key does: it uses the topmost usable object in the cell, else the topmost event. */
@@ -49,7 +51,7 @@ function isUsable(object: MapObject, objectTypes: ObjectTypes): boolean {
     ruledTransitions(object, typeOfObject(object, objectTypes)).some(({ condition }) => condition === 'on_interact')
 }
 
-function activateObject(object: MapObject, { collect, onObjectsChanged, send }: InteractionEffects): void {
+function activateObject(object: MapObject, { collect, onObjectsChanged, send, say }: InteractionEffects): void {
   const { properties } = object
   const { interaction } = properties
   switch (interaction?.type) {
@@ -64,7 +66,7 @@ function activateObject(object: MapObject, { collect, onObjectsChanged, send }: 
       break
     case 'talk': {
       const dialogue = readStringProperty(properties, 'dialogue')
-      if (dialogue) console.log(dialogue)
+      if (dialogue) say(dialogue)
       break
     }
     case 'trigger':

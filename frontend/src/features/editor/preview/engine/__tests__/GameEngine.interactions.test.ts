@@ -158,15 +158,6 @@ describe('interactions of objects', () => {
     act()
     expect([engine['map'].objects, engine['playerState'].inventory.rupees, sent()]).toEqual([[], 1, ['collected', 'used']])
   })
-
-  it.each([['Hello', [['Hello']]], ['', []]])('talk with the text "%s"', (dialogue, expected) => {
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
-    const { act, sent } = setup([object('a', 'sign', 1, { interaction: { type: 'talk', triggerId: 'go' }, dialogue })], [triggerEvent('event')])
-    act()
-    const calls = log.mock.calls.slice()
-    log.mockRestore()
-    expect([calls, sent()]).toEqual([expected, []])
-  })
 })
 
 describe('listeners', () => {

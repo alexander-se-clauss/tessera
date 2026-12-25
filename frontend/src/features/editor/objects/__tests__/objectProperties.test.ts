@@ -206,6 +206,18 @@ describe('TESS-295: what starts the transitions', () => {
   })
 })
 
+describe('TESS-216: interaction "Talk"', () => {
+  it('shows and changes the text, and has no text field otherwise', async () => {
+    const inspector = await renderObjectInspector({ properties: { interaction: { type: 'talk' }, dialogue: 'Hello' } })
+    const field = () => inspector.section('Interaction').querySelector<HTMLTextAreaElement>('textarea:not([aria-hidden])')
+    expect(field()?.value).toBe('Hello')
+    await inspector.type('Interaction', 'Text', 'Hello\nagain')
+    expect(inspector.updated()).toMatchObject({ interaction: { type: 'talk' }, dialogue: 'Hello\nagain' })
+    await inspector.choose('Interaction', 'Type', 'Trigger')
+    expect(field()).toBeNull()
+  })
+})
+
 describe('TESS-28: interaction "Trigger"', () => {
   it('shows a saved trigger and changes its ID', async () => {
     const inspector = await renderObjectInspector({ properties: { interaction: { type: 'trigger', triggerId: 'x' } } })

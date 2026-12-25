@@ -89,7 +89,7 @@ export async function renderObjectInspector({ properties, config, others = [], e
     `"${label}" in "${name}"`,
   )
   const combobox = (name: string, label: string) => required(control(name, label).querySelector('[role="combobox"]'), `select "${label}"`)
-  const input = (name: string, label: string) => required(control(name, label).querySelector('input'), `field "${label}"`)
+  const input = (name: string, label: string) => required(control(name, label).querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea'), `field "${label}"`)
   const button = (name: string, text: string) => required(
     [...section(name).querySelectorAll('button')].find((element) => element.textContent === text),
     `button "${text}"`,
@@ -120,7 +120,7 @@ export async function renderObjectInspector({ properties, config, others = [], e
     isButtonDisabled: (name: string, text: string) => button(name, text).disabled,
     async type(name: string, label: string, value: string) {
       const target = input(name, label)
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(target, value)
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(target), 'value')!.set!.call(target, value)
       await dispatch(target, new Event('input', { bubbles: true }))
     },
     /** Opens a select and returns its options. Disabled ones are in parentheses. */

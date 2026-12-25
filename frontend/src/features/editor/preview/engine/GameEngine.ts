@@ -7,6 +7,7 @@ import { planBlockSlide } from './blockSlide'
 import { Camera } from './Camera'
 import { collectReward, findCollectible } from './collectibles'
 import { CollisionMap } from './CollisionMap'
+import { DialogueBox } from './DialogueBox'
 import { directionDelta } from './directionDelta'
 import { hazardAt, hazardDamage, hurtPlayer } from './hazards'
 import { HudRenderer } from './HudRenderer'
@@ -68,6 +69,7 @@ export class GameEngine {
   private readonly renderer: TileRenderer
   private readonly hudRenderer: HudRenderer
   private readonly menuRenderer: MenuRenderer
+  private readonly dialogue: DialogueBox
   private readonly mapLoader: PreviewMapLoader
   private readonly onMapChange: GameEngineApi['onMapChange']
 
@@ -129,6 +131,7 @@ export class GameEngine {
     this.renderer = new TileRenderer()
     this.hudRenderer = new HudRenderer(this.ctx, this.playerState, inventoryScopeId(this.map))
     this.menuRenderer = new MenuRenderer(this.ctx, this.playerState, inventoryScopeId(this.map))
+    this.dialogue = new DialogueBox(this.ctx)
     this.player = new PlayerEntity(spawnPoint.x, spawnPoint.y, map.tileWidth, map.tileHeight, playerConfig, sprite)
     this.entrance = { x: spawnPoint.x * map.tileWidth, y: spawnPoint.y * map.tileHeight }
   }
@@ -174,6 +177,13 @@ export class GameEngine {
   }
 
   private update(dt: number): void {
+    if (this.dialogue.isOpen) {
+      if (this.input.isActionJustPressed()) this.dialogue.next()
+      this.input.discardPressed()
+      this.player.updateAnimation(dt, false)
+      return
+    }
+
     const menuWasOpen = this.menuOpen
     if (this.input.isMenuPressed()) {
       this.menuOpen = !this.menuOpen
@@ -271,6 +281,7 @@ export class GameEngine {
       }
     }
 
+    this.dialogue.render()
     this.hudRenderer.render()
 
     if (this.paused) {
@@ -476,6 +487,7 @@ export class GameEngine {
       collect: (object) => this.collectObject(object),
       onObjectsChanged: () => this.rebuildObjectCollisionMap(),
       send: (triggerId) => this.fireTrigger(triggerId),
+      say: (text) => this.dialogue.open(text),
     })
   }
 
