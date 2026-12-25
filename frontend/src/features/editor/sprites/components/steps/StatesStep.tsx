@@ -1,9 +1,12 @@
 import { Box } from '@mui/material'
-import type { SpriteFrame, SpriteState } from '../../types/sprite'
+import { useMemo } from 'react'
+import type { SpriteAction } from '../../../model/spriteActions'
+import type { SpriteDefinition, SpriteFrame, SpriteState } from '../../types/sprite'
 import type { SelectionMode } from '../../hooks/useFrameSelection'
 import { StatesSidebar } from '../StatesSidebar'
 import { FramePicker } from '../FramePicker'
 import { StateDetail } from '../StateDetail'
+import { ActionEditor } from '../action/ActionEditor'
 
 type StatesStepProps = {
   imageUrl: string
@@ -13,6 +16,10 @@ type StatesStepProps = {
   imageNaturalHeight: number
   states: SpriteState[]
   activeStateId: string
+  actions: SpriteAction[]
+  activeActionId: string | null
+  /** The other sprites of the project, whose images can be held. */
+  heldSprites: SpriteDefinition[]
   selectionMode: SelectionMode
   validationErrors: Map<string, string>
   blockedColors: string[]
@@ -21,6 +28,9 @@ type StatesStepProps = {
   onSetSelectionMode: (mode: SelectionMode) => void
   onOpenPresetPicker: (anchorEl: HTMLElement) => void
   onDeleteState: (id: string) => void
+  onSelectAction: (id: string) => void
+  onDeleteAction: (id: string) => void
+  onChangeAction: (action: SpriteAction) => void
   onAddFrame: (stateId: string, frame: SpriteFrame) => void
   onRemoveFrame: (stateId: string, frameIndex: number) => void
   onUpdateFrame: (stateId: string, frameIndex: number, updates: Partial<SpriteFrame>) => void
@@ -37,6 +47,9 @@ export function StatesStep({
   imageNaturalHeight,
   states,
   activeStateId,
+  actions,
+  activeActionId,
+  heldSprites,
   selectionMode,
   validationErrors,
   blockedColors,
@@ -45,6 +58,9 @@ export function StatesStep({
   onSetSelectionMode,
   onOpenPresetPicker,
   onDeleteState,
+  onSelectAction,
+  onDeleteAction,
+  onChangeAction,
   onAddFrame,
   onRemoveFrame,
   onUpdateFrame,
@@ -53,6 +69,8 @@ export function StatesStep({
   onCurrentFrameIndexChange,
 }: StatesStepProps) {
   const activeState = states.find((state) => state.id === activeStateId) ?? null
+  const activeAction = actions.find((action) => action.id === activeActionId)
+  const heldSpriteIds = useMemo(() => new Set(heldSprites.map(({ id }) => Number(id))), [heldSprites])
 
   return (
     <Box
@@ -72,11 +90,35 @@ export function StatesStep({
       <StatesSidebar
         states={states}
         activeStateId={activeStateId}
+        actions={actions}
+        activeActionId={activeAction?.id ?? null}
+        heldSpriteIds={heldSpriteIds}
         validationErrors={validationErrors}
         onSetActiveState={onSetActiveState}
         onOpenPresetPicker={onOpenPresetPicker}
         onDeleteState={onDeleteState}
+        onSelectAction={onSelectAction}
+        onDeleteAction={onDeleteAction}
       />
+      {activeAction ? (
+        <ActionEditor
+          key={activeAction.id}
+          action={activeAction}
+          states={states}
+          imageUrl={imageUrl}
+          imageNaturalWidth={imageNaturalWidth}
+          imageNaturalHeight={imageNaturalHeight}
+          baseFrameWidth={baseFrameWidth}
+          baseFrameHeight={baseFrameHeight}
+          blockedColors={blockedColors}
+          heldSprites={heldSprites}
+          selectionMode={selectionMode}
+          onSetSelectionMode={onSetSelectionMode}
+          onAddBlockedColor={onAddBlockedColor}
+          onRemoveBlockedColor={onRemoveBlockedColor}
+          onChange={onChangeAction}
+        />
+      ) : (<>
       <FramePicker
         imageUrl={imageUrl}
         baseFrameWidth={baseFrameWidth}
@@ -104,6 +146,7 @@ export function StatesStep({
         onUpdateFrame={onUpdateFrame}
         onCurrentFrameIndexChange={onCurrentFrameIndexChange}
       />
+      </>)}
     </Box>
   )
 }

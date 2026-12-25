@@ -1,7 +1,7 @@
 import { onTestFinished, vi } from 'vitest'
 
 type Size = { width: number; height: number }
-type DrawCall = { image: string; source: number[]; target: number[] }
+type DrawCall = { image: string; source: number[]; target: number[]; isMirrored?: true }
 
 type CanvasStubOptions = {
   /** Image sizes by URL. Other images have 64x64 px. */
@@ -92,19 +92,37 @@ export function stubCanvas({ sizes = {}, damaged = [], held: initiallyHeld = [] 
         calls.length = 0
         transparentPixels.delete(this)
       }
+      let transform = { x: 0, y: 0, isMirrored: false }
+      const saved: Array<typeof transform> = []
+      /** Where the image appears on the canvas. */
+      const place = (target: number[]) => {
+        if (transform.x === 0 && transform.y === 0 && !transform.isMirrored) return { target }
+        const [x, y, width, height] = target
+        const left = transform.isMirrored ? transform.x - x - width : transform.x + x
+        return { target: [left, transform.y + y, width, height], ...(transform.isMirrored && { isMirrored: true as const }) }
+      }
       return {
+        save: () => { saved.push(transform) },
+        restore: () => { transform = saved.pop() ?? transform },
+        translate: (x: number, y: number) => { transform = { ...transform, x: transform.x + x, y: transform.y + y } },
+        scale: (x: number) => { transform = { ...transform, isMirrored: transform.isMirrored !== x < 0 } },
         clearRect: clear,
         fillRect: clear,
         drawImage: (image: ImageStub | HTMLImageElement | HTMLCanvasElement, ...numbers: number[]) => {
           if (image instanceof HTMLCanvasElement) {
             // A copy shows what is on the other canvas. Transparent pixels keep their position there.
-            calls.push(...drawnOn(image).map((call) => ({ ...call, target: numbers.slice(4) })))
+            calls.push(...drawnOn(image).map((call) => ({
+              ...call,
+              // The other canvas can show a whole image, of which this one shows a section.
+              source: call.target.length === 0 ? numbers.slice(0, 4) : call.source,
+              ...place(numbers.slice(4)),
+            })))
             transparentPixels.set(this, new Set([...transparentOn(this), ...transparentOn(image)]))
             return
           }
           const path = 'path' in image ? image.path : image.getAttribute('src') ?? ''
           // Some images are loaded with a timestamp to avoid the browser cache.
-          calls.push({ image: path.replace(/\?v=\d+$/, ''), source: numbers.slice(0, 4), target: numbers.slice(4) })
+          calls.push({ image: path.replace(/\?v=\d+$/, ''), source: numbers.slice(0, 4), ...place(numbers.slice(4)) })
         },
         getImageData: (x: number, y: number, width: number, height: number) => ({
           data: Uint8ClampedArray.from(Array.from({ length: width * height }, (_, index) => [x + (index % width), y + Math.floor(index / width), 255, 255]).flat()),

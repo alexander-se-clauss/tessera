@@ -2,10 +2,15 @@ import PauseIcon from '@mui/icons-material/Pause'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import { Box, IconButton, Tooltip, Typography } from '@mui/material'
 import { useEffect, useMemo, useRef } from 'react'
-import type { SpriteState } from '../../types/sprite'
+import { FACINGS, resolveSpriteAction, type SpriteAction } from '../../../model/spriteActions'
+import { idlePose } from '../../../model/spriteAnimation'
+import type { SpriteDefinition, SpriteState } from '../../types/sprite'
 import { TAG_COLORS } from '../../types/sprite'
 import { useAnimationPlayer } from '../../hooks/useAnimationPlayer'
+import { useActorImages } from '../../hooks/useActorImages'
 import { useLoadedImage } from '../../hooks/useLoadedImage'
+import { fitScale } from '../../utils/frameGeometry'
+import { StepCanvas, type StepScene } from '../action/StepCanvas'
 
 type ConfirmStepProps = {
   spriteName: string
@@ -14,6 +19,8 @@ type ConfirmStepProps = {
   columns: number
   rows: number
   states: SpriteState[]
+  actions: SpriteAction[]
+  heldSprites: SpriteDefinition[]
   imageUrl: string
   blockedColors: string[]
   frameIndexSnapshot: Record<string, number>
@@ -164,6 +171,36 @@ function PreviewCard({
   )
 }
 
+/** Shows the first step of the first direction that has one. */
+function ActionCard({ action, states, images, baseFrame }: Omit<StepScene, 'idle'> & { action: SpriteAction; states: SpriteState[] }) {
+  const facing = FACINGS.find((side) => resolveSpriteAction(action, side, baseFrame).ok) ?? 'down'
+  const resolved = resolveSpriteAction(action, facing, baseFrame)
+  const count = FACINGS.filter((side) => action.sequences[side]).length
+  const scale = fitScale({ width: baseFrame.width * 3, height: baseFrame.height * 3 }, PREVIEW_SIZE, 2)
+
+  return (
+    <Box sx={{ border: '1px solid rgba(255,255,255,0.06)', borderRadius: '4px', overflow: 'hidden' }}>
+      <Typography noWrap sx={{ px: 1, py: 0.5, fontSize: 12, fontWeight: 500, lineHeight: 1.4, color: '#e6edf3', background: 'rgba(255,255,255,0.025)' }}>
+        {action.name}
+      </Typography>
+      <Box sx={{ ...checkerBg, position: 'relative', height: 96, display: 'grid', placeItems: 'center' }}>
+        <StepCanvas step={resolved.ok ? resolved.steps[0] : null} images={images} idle={idlePose({ states }, facing)} baseFrame={baseFrame} scale={scale} />
+        <Typography component="span" sx={{ position: 'absolute', bottom: 6, left: 6, fontSize: 11, color: '#8b949e' }}>
+          {`action, ${count}/4 directions`}
+        </Typography>
+      </Box>
+    </Box>
+  )
+}
+
+type ActionCardsProps = Pick<ConfirmStepProps, 'actions' | 'states' | 'heldSprites' | 'imageUrl' | 'blockedColors' | 'baseFrameWidth' | 'baseFrameHeight'>
+
+function ActionCards({ actions, states, heldSprites, imageUrl, blockedColors, baseFrameWidth, baseFrameHeight }: ActionCardsProps) {
+  const images = useActorImages(imageUrl, blockedColors, actions, heldSprites)
+  const baseFrame = { width: baseFrameWidth, height: baseFrameHeight }
+  return actions.map((action) => <ActionCard key={action.id} action={action} states={states} images={images} baseFrame={baseFrame} />)
+}
+
 export function ConfirmStep({
   spriteName,
   baseFrameWidth,
@@ -171,6 +208,8 @@ export function ConfirmStep({
   columns,
   rows,
   states,
+  actions,
+  heldSprites,
   imageUrl,
   blockedColors,
   frameIndexSnapshot,
@@ -197,6 +236,7 @@ export function ConfirmStep({
             ['Cell size', `${baseFrameWidth} × ${baseFrameHeight} px`],
             ['Grid', `${columns} × ${rows}`],
             ['States', String(states.length)],
+            ...(actions.length > 0 ? [['Actions', String(actions.length)]] : []),
             ['Total frames', String(totalFrames)],
           ].map(([label, value]) => (
             <Box key={label} sx={{ display: 'contents' }}>
@@ -231,6 +271,12 @@ export function ConfirmStep({
             blockedColors={blockedColors}
           />
         ))}
+        {actions.length > 0 && (
+          <ActionCards
+            actions={actions} states={states} heldSprites={heldSprites} imageUrl={imageUrl} blockedColors={blockedColors}
+            baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
+          />
+        )}
       </Box>
     </Box>
   )

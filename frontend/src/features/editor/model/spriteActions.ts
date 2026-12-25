@@ -1,6 +1,7 @@
 import { getSpriteFrameSourceRect, type SpriteFrame } from './sprite'
 
 export type Facing = 'up' | 'down' | 'left' | 'right'
+export const FACINGS: readonly Facing[] = ['up', 'down', 'left', 'right']
 export type HorizontalFacing = Extract<Facing, 'left' | 'right'>
 
 export type HeldFrame = {
@@ -11,6 +12,8 @@ export type HeldFrame = {
   offsetX: number
   offsetY: number
   order: 'front' | 'back'
+  /** Shows the art mirrored, at the same place. */
+  flip?: boolean
 }
 
 export type SpriteActionStep = {
@@ -20,6 +23,8 @@ export type SpriteActionStep = {
   duration: number
   /** Null keeps the idle pose of the facing. */
   body: SpriteFrame | null
+  /** Shows the pose mirrored about the vertical centerline of the base frame. */
+  flipBody?: boolean
   held: HeldFrame | null
 }
 
@@ -85,16 +90,22 @@ function mirrorSource(action: SpriteAction, facing: Facing, mirrorOf: Facing): {
   return source && 'steps' in source ? source : null
 }
 
-function resolveStep({ id, duration, body, held }: SpriteActionStep, mirrorX: boolean, baseFrame: Size): ResolvedVisualStep {
-  const place = (frame: SpriteFrame, x: number, y: number): PlacedFrame => {
-    const { width } = getSpriteFrameSourceRect(frame, baseFrame.width, baseFrame.height)
-    return { frame, x: mirrorX ? mirrorSpan(x, width, baseFrame.width) : x, y, mirrorX }
-  }
+function resolveStep({ id, duration, body, flipBody = false, held }: SpriteActionStep, isMirrored: boolean, baseFrame: Size): ResolvedVisualStep {
+  const width = (frame: SpriteFrame) => getSpriteFrameSourceRect(frame, baseFrame.width, baseFrame.height).width
+  // A flipped pose that is mirrored again looks like the original.
+  const mirrorBody = flipBody !== isMirrored
 
   return {
     id,
     duration,
-    body: body && place(body, 0, 0),
-    held: held && { ...place(held.frame, held.offsetX, held.offsetY), spriteId: held.spriteId, order: held.order },
+    body: body && { frame: body, x: mirrorBody ? mirrorSpan(0, width(body), baseFrame.width) : 0, y: 0, mirrorX: mirrorBody },
+    held: held && {
+      frame: held.frame,
+      x: isMirrored ? mirrorSpan(held.offsetX, width(held.frame), baseFrame.width) : held.offsetX,
+      y: held.offsetY,
+      mirrorX: (held.flip ?? false) !== isMirrored,
+      spriteId: held.spriteId,
+      order: held.order,
+    },
   }
 }

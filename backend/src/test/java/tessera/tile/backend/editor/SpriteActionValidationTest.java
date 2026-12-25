@@ -58,6 +58,13 @@ class SpriteActionValidationTest {
         assertThat(SpriteActionValidation.heldSpriteIds(SpriteActionData.fromMetadata(metadata(action(right))))).containsExactly(7L);
     }
 
+    @Test
+    void acceptsFlippedFrames() {
+        String step = "{'id':'l','duration':80,'body':%s,'flipBody':true,'held':%s}".formatted(
+                FRAME, held(7L, -5, "back").replace("'order'", "'flip':true,'order'"));
+        assertThatCode(() -> validate(action("'left':{'steps':[" + step + "]}"))).doesNotThrowAnyException();
+    }
+
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '"', value = {
         "'left':{'mirrorOf':'right'}|cannot mirror 'right'",

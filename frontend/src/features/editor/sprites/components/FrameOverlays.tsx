@@ -12,6 +12,8 @@ type Props = {
   dragRect: FrameRect | null
   /** Whether a click removes a frame. Otherwise the sheet below handles the mouse. */
   removable: boolean
+  /** Shows the number of each frame. */
+  isNumbered: boolean
 }
 
 function getDisplayRect(frame: SpriteFrame, baseFrameWidth: number, baseFrameHeight: number) {
@@ -20,7 +22,7 @@ function getDisplayRect(frame: SpriteFrame, baseFrameWidth: number, baseFrameHei
 }
 
 export function FrameOverlays({
-  states, activeStateId, baseFrameWidth, baseFrameHeight, onRemoveFrame, dragRect, removable,
+  states, activeStateId, baseFrameWidth, baseFrameHeight, onRemoveFrame, dragRect, removable, isNumbered,
 }: Props) {
   const allFrameOverlays = useMemo(
     () =>
@@ -48,7 +50,7 @@ export function FrameOverlays({
                 '&:hover': removable ? { background: `${color}99` } : {},
               }}
             >
-              <Box
+              {isNumbered && <Box
                 sx={{
                   position: 'absolute',
                   top: 1,
@@ -64,12 +66,12 @@ export function FrameOverlays({
                 }}
               >
                 {index + 1}
-              </Box>
+              </Box>}
             </Box>
           )
         }),
       ),
-    [activeStateId, baseFrameHeight, baseFrameWidth, onRemoveFrame, removable, states],
+    [activeStateId, baseFrameHeight, baseFrameWidth, isNumbered, onRemoveFrame, removable, states],
   )
 
   return (
