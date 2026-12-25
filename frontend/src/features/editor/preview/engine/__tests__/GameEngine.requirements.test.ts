@@ -26,10 +26,10 @@ function setup({ requiredItem = 'small_key', consume = true, event }: { required
   }
 }
 
-const UNSUPPORTED = ['map', 'compass', 'custom', 'mystery', '']
+const NOT_OWNED = ['map', 'compass', 'custom', 'mystery', '']
 
 describe('doors', () => {
-  it.each(UNSUPPORTED)('stay closed when they need "%s"', (requiredItem) => {
+  it.each(NOT_OWNED)('stay closed when they need "%s"', (requiredItem) => {
     const { act, isOpen } = setup({ requiredItem })
     act('right')
     expect(isOpen('a')).toBe(false)
@@ -47,7 +47,7 @@ describe('doors', () => {
 })
 
 describe('item events', () => {
-  it.each(UNSUPPORTED)('fire nothing when they need "%s"', (itemType) => {
+  it.each(NOT_OWNED)('fire nothing when they need "%s"', (itemType) => {
     const { act, isOpen } = setup({ event: { itemType } })
     act('right')
     expect(isOpen('c')).toBe(false)

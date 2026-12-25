@@ -344,7 +344,7 @@ Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `E
 | `touchContacts` | Which objects the player touches, and which of these contacts are new |
 | `mapObjects` | Type, presence and cells of placed objects, shared by the rules |
 | `PlayerEntity` | Position, movement, collision with the map, sprite animation |
-| `PlayerState` | Health and inventory |
+| `PlayerState` | Health and inventory. Keys, dungeon maps and compasses belong to a map group, equipment and custom items to the player. Custom items are told apart by their ID |
 | `InputHandler` | Keyboard state |
 | `PreviewMapLoader` | Loads neighboring maps and caches them. Closing the preview cancels its requests |
 | `Camera` | Follows the player within the map borders |
