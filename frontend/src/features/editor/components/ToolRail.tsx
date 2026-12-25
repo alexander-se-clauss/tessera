@@ -11,6 +11,7 @@ import PauseRoundedIcon from '@mui/icons-material/PauseRounded'
 import RestoreRoundedIcon from '@mui/icons-material/RestoreRounded'
 import { Box, Tooltip, Typography } from '@mui/material'
 import type { DrawMode } from '../model'
+import { PlayMessage } from './PlayMessage'
 import { EditorToolbarButton } from './EditorToolbar'
 
 type ToolRailProps = {
@@ -18,7 +19,10 @@ type ToolRailProps = {
   showGrid: boolean
   gameRunning: boolean
   gamePaused: boolean
-  canPlay: boolean
+  /** Why the preview cannot start, or null. */
+  playBlockedReason: string | null
+  /** Shown next to Play after an attempt to start. */
+  playMessage: string | null
   onSelectDrawMode: (drawMode: DrawMode) => void
   onToggleGrid: () => void
   onPlayPause: () => void
@@ -31,7 +35,9 @@ const toolItems: Array<{ mode: DrawMode; label: string; icon: React.ReactNode }>
   { mode: 'area', label: 'Rect', icon: <CropFreeRoundedIcon /> },
 ]
 
-export function ToolRail({ drawMode, showGrid, gameRunning, gamePaused, canPlay, onSelectDrawMode, onToggleGrid, onPlayPause }: ToolRailProps) {
+export function ToolRail({ drawMode, showGrid, gameRunning, gamePaused, playBlockedReason, playMessage, onSelectDrawMode, onToggleGrid, onPlayPause }: ToolRailProps) {
+  const canPlay = playBlockedReason === null
+  const playTitle = playBlockedReason ? `Play (F10): ${playBlockedReason}` : 'Play (F10)'
   return (
     <Box
       sx={{
@@ -90,18 +96,18 @@ export function ToolRail({ drawMode, showGrid, gameRunning, gamePaused, canPlay,
 
         <Box sx={{ width: '70%', alignSelf: 'center', height: 1, my: 0.5, bgcolor: 'rgba(255,255,255,0.07)' }} />
 
-        <Tooltip title={gameRunning && !gamePaused ? 'Pause (F10)' : 'Play (F10)'} placement="right">
-          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75 }}>
+        <Tooltip title={playMessage ? '' : gameRunning && !gamePaused ? 'Pause (F10)' : playTitle} placement="right">
+          <Box sx={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75 }}>
             <EditorToolbarButton
               icon={gameRunning && !gamePaused ? <PauseRoundedIcon /> : <PlayArrowRoundedIcon />}
               label={gameRunning && !gamePaused ? 'Pause' : 'Play'}
               active={gameRunning && !gamePaused}
-              disabled={!canPlay && !gameRunning}
               onClick={onPlayPause}
             />
             <Typography sx={{ fontSize: 11, fontWeight: gameRunning || canPlay ? 600 : 500, color: gameRunning || canPlay ? tok.text.accent : '#667383', lineHeight: 1 }}>
               {gameRunning && !gamePaused ? 'Pause' : 'Play'}
             </Typography>
+            <PlayMessage text={playMessage} sx={{ left: 'calc(100% + 8px)', top: 0 }} />
           </Box>
         </Tooltip>
         <Tooltip title="Revert" placement="right">
