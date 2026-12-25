@@ -323,22 +323,29 @@ describe('Events tab', () => {
     expect(app.api.data.events).toHaveLength(2)
   })
 
-  it.each([
-    ['Warp', {}],
-    ['Checkpoint', {}],
-    ['Custom', {}],
-    ['Trigger', { interaction: { type: 'trigger', triggerId: '' } }],
-    ['Door', { interaction: { type: 'item', itemType: 'small_key', amount: 1, consume: true } }],
-    ['Item', { interaction: { type: 'item', itemType: 'small_key', amount: 1, consume: true } }],
-  ])('creates a %s event with default properties and selects it', async (label, properties) => {
+  it('creates an event of each type with default properties and selects it', async () => {
     const app = await openTab('Events')
-    await app.editor.clickText(label)
-    await app.editor.press([1, 1])
-    await app.editor.wait(100)
+    const types = [
+      // First, because the settings of a door also contain the text "Item".
+      ['Item', { interaction: { type: 'item', itemType: 'small_key', amount: 1, consume: true } }],
+      ['Warp', {}],
+      ['Checkpoint', {}],
+      ['Custom', {}],
+      ['Trigger', { interaction: { type: 'trigger', triggerId: '' } }],
+      ['Door', { interaction: { type: 'item', itemType: 'small_key', amount: 1, consume: true } }],
+    ] as const
+    for (const [index, [label, properties]] of types.entries()) {
+      const [x, y] = [index % 5, Math.floor(index / 5)]
+      await app.editor.clickText(label)
+      await app.editor.press([x, y])
+      await app.editor.release()
+      await app.editor.wait(100)
 
-    const type = label.toLowerCase()
-    expect(app.api.requests('POST /api/maps/1/events')).toEqual([{ name: type, x: 1, y: 1, type, iconTile: null, properties }])
-    expect(app.editor.hasText('col 1, row 1')).toBe(true)
+      const type = label.toLowerCase()
+      expect(app.api.requests('POST /api/maps/1/events').at(-1)).toEqual({ name: type, x, y, type, iconTile: null, properties })
+      expect(app.editor.hasText(`col ${x}, row ${y}`)).toBe(true)
+    }
+    expect(app.api.requests('POST /api/maps/1/events')).toHaveLength(types.length)
   })
 
   it.each(['Brush', 'Select'] as const)('selects an existing event with the %s tool', async (tool) => {

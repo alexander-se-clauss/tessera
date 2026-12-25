@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SpriteFrame } from '../sprites/types/sprite'
 import { HERO_ID } from './harness/fixtures'
+import { commonParent } from './harness/elements'
 import { pixelColor, stubCanvas } from './harness/canvasStub'
 import { renderEditor } from './harness/renderEditor'
 import { createSpriteDialogDriver, HERO_IMAGE, makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
@@ -19,9 +20,10 @@ async function openPicker(idle: SpriteFrame[] = [], walk: SpriteFrame[] = [], si
 
 describe('selecting frames', () => {
   it('offers one tool for each way to select', async () => {
-    const { editor } = await openPicker()
-    expect(['Pan', 'Single frame', 'Drag region', 'Remove color'].map(editor.hasButton)).toEqual([true, true, true, true])
-    expect(editor.hasButton('Free draw')).toBe(false)
+    await openPicker()
+    const toolbar = commonParent(document.querySelector('button[aria-label="Pan"]')!, document.querySelector('button[aria-label="Snap to grid"]')!)
+    expect([...toolbar.querySelectorAll('button')].map((button) => button.getAttribute('aria-label')))
+      .toEqual(['Pan', 'Single frame', 'Drag region', 'Remove color', 'Snap to grid', 'Zoom out', 'Zoom in', 'Fit to view'])
   })
 
   it.each<[string, [number, number]]>([['first', [32, 0]], ['a middle', [41, 13]], ['last', [47.9, 15.9]]])('"Single frame" selects the grid cell below the pointer: %s pixel', async (_name, point) => {

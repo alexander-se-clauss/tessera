@@ -39,15 +39,10 @@ describe('menu entries', () => {
     expect(api.calls.filter((call) => call.method !== 'GET')).toEqual([])
   })
 
-  it.each([true, false])('omits the sprite shortcut when a player sprite is configured: %s', async (configured) => {
-    const { editor } = await renderEditor({
-      data(data) {
-        if (!configured) data.projects[0].playerConfig = null
-      },
-    })
+  it('offers only the configuration in the menu "Player"', async () => {
+    const { editor } = await renderEditor()
     await editor.clickButton('Player')
-    expect(editor.hasText('Configure player…')).toBe(true)
-    expect(editor.hasText('Go to player sprite…')).toBe(false)
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent)).toEqual(['Configure player…'])
   })
 })
 
@@ -142,8 +137,11 @@ describe('creating and loading', () => {
     await editor.selectTool('Eraser')
     await editor.click([0, 0])
     await editor.wait(AUTOSAVE_DELAY)
-    const selected = new Set([selectActiveTilesetId(store.getState())])
-    store.subscribe(() => selected.add(selectActiveTilesetId(store.getState())))
+    const selected = [selectActiveTilesetId(store.getState())]
+    store.subscribe(() => {
+      const next = selectActiveTilesetId(store.getState())
+      if (next !== selected.at(-1)) selected.push(next)
+    })
     await editor.openMenu('Assets', 'New Tileset…')
     await editor.typeInto('Name', 'Desert')
     await editor.clickButton('Create')
@@ -153,7 +151,7 @@ describe('creating and loading', () => {
     expect(openDialogs(editor)).toEqual(['Import tiles'])
     // Shown by the closed list. The palette behind the dialog has its own selector.
     expect(document.querySelector('[role="dialog"] [role="combobox"]')?.textContent).toBe('Desert')
-    expect([...selected]).toEqual([TERRAIN_ID, api.data.tilesets.at(-1)!.id])
+    expect(selected).toEqual([TERRAIN_ID, api.data.tilesets.at(-1)!.id])
   })
 
   it('opens the Objects tab for a new object tileset', async () => {

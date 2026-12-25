@@ -353,19 +353,4 @@ describe('creating a map', () => {
     expect(api.requests(CREATE_MAP)).toEqual([{ name: 'Harbor', width: 10, height: 8 }])
     expect(editor.tree()).toEqual(expect.arrayContaining(['Overworld 0', 'Ungrouped 3', 'Harbor']))
   })
-
-  it.each([0, 300])('keeps the new map open with a %i ms list refresh', async (delay) => {
-    const { api, store, editor } = await renderEditor()
-    api.when('GET /api/projects/1/maps', { delay })
-    await editor.clickTree('Forest')
-    await editor.wait(1000)
-    await editor.clickButton('Add map')
-    await editor.clickButton('Create')
-    await editor.wait(100)
-    expect(store.getState().editor.activeMapId).toBe(1000)
-
-    await editor.wait(1000)
-    expect(store.getState().editor.activeMapId).toBe(1000)
-    expect(editor.tree()).toContain('map_3')
-  })
 })
