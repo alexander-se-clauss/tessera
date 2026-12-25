@@ -46,11 +46,41 @@ describe('source image', () => {
   it('shows the image and selects a region of one tile at any pixel', async () => {
     const { changes, dialog } = await openWithImage()
     expect(dialog.hasText('tiles.png')).toBe(true)
+    await dialog.click('Snap to grid')
     await dialog.hoverSource([20, 3])
     expect(dialog.hoveredRegion()).toBe('20,3 16x16')
     await dialog.clickSource([20, 3])
     expect(dialog.selectedRegions()).toEqual(['20,3 16x16'])
     expect(changes()).toEqual([])
+  })
+
+  it('selects the tile of the grid below the pointer, also after zooming and moving the image', async () => {
+    const { dialog } = await openWithImage()
+    await dialog.hoverSource([20, 3])
+    expect(dialog.hoveredRegion()).toBe('16,0 16x16')
+    for (const point of [[16, 16], [24, 20], [31, 31]] as const) {
+      await dialog.clickSource(point)
+      expect(dialog.selectedRegions()).toEqual(['16,16 16x16'])
+      await dialog.click('Clear selection')
+    }
+    await dialog.click('Zoom in')
+    await dialog.click('Pan')
+    await dialog.dragSource([0, 0], [10, 6])
+    await dialog.click('Pan')
+    await dialog.clickSource([31, 31])
+    expect(dialog.selectedRegions()).toEqual(['16,16 16x16'])
+  })
+
+  it('snaps to the grid again after the dialog was opened again, but keeps the setting for another image', async () => {
+    const { dialog } = await openWithImage()
+    await dialog.click('Snap to grid')
+    await dialog.chooseFile(makePng('other.png'))
+    await dialog.clickSource([20, 3])
+    expect(dialog.selectedRegions()).toEqual(['20,3 16x16'])
+    await reopen({ dialog })
+    await dialog.chooseFile(TILES)
+    await dialog.clickSource([20, 3])
+    expect(dialog.selectedRegions()).toEqual(['16,0 16x16'])
   })
 
   it('keeps the region inside the image', async () => {
@@ -229,6 +259,7 @@ describe('assigning regions', () => {
   it('adds the region to the group and uploads the image', async () => {
     const { api, changes, dialog } = await openWithImage()
     expect(dialog.addAction()).toBeNull()
+    await dialog.click('Snap to grid')
     await dialog.clickSource([20, 3])
     await dialog.addSelected()
 
@@ -426,6 +457,35 @@ describe('assigning regions', () => {
     await dialog.click('Clear selection')
     expect([dialog.selectedRegions(), dialog.addAction()]).toEqual([[], null])
     expect(dialog.hasText('Click the image to select tiles')).toBe(false)
+  })
+
+  it('marks regions that are in a group, but only on their own image', async () => {
+    const { dialog } = await openWithImage()
+    // The first tiles have no known source.
+    expect(dialog.usedRegions()).toEqual([])
+    await dialog.clickSource([16, 0])
+    expect(dialog.usedRegions()).toEqual([])
+    await dialog.addSelected()
+    expect(dialog.usedRegions()).toEqual(['active 16,0'])
+    await dialog.selectGroup('Walls')
+    await dialog.clickSource([32, 16])
+    await dialog.addSelected()
+    expect(dialog.usedRegions()).toEqual(['other 16,0', 'active 32,16'])
+
+    await dialog.selectGroup('Ground')
+    await dialog.selectTile([0, 1])
+    expect(dialog.usedRegions()).toEqual(['other 32,16', 'selected 16,0'])
+    await dialog.type('X', '20')
+    await dialog.leave('X')
+    expect(dialog.usedRegions()).toEqual(['other 32,16', 'selected 20,0'])
+
+    // A used region can be selected and added again.
+    await dialog.clickSource([32, 16])
+    expect(dialog.selectedRegions()).toEqual(['32,16 16x16'])
+    await dialog.removeTile([0, 1])
+    expect(dialog.usedRegions()).toEqual(['other 32,16'])
+    await dialog.chooseFile(makePng('other.png'))
+    expect(dialog.usedRegions()).toEqual([])
   })
 
   it('highlights the new tiles for a moment', async () => {
