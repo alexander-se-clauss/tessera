@@ -1,0 +1,60 @@
+package tessera.tile.backend.editor;
+
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class ContactReactionValidationTest {
+
+    /** The settings of one tile with the states "whole" and "cut". Single quotes stand for double quotes. */
+    private static List<Map<String, Object>> groups(String reactions) {
+        String json = """
+                [{'id': 'plants'}, {'metadata': {'tileOverrides': {'1': {'solid': true}, '2': {
+                  'stateDefs': [{'id': 'whole'}, {'id': 'cut'}], 'contactReactions': %s}}}}]""".formatted(reactions);
+        try {
+            return new ObjectMapper().readValue(json.replace('\'', '"'), new TypeReference<>() {});
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "null",
+            "{'hitPoints': 1, 'defeatStateId': null, 'responses': []}",
+            "{'hitPoints': 999, 'defeatStateId': 'cut', 'responses': [{'contactTag': 'blade', 'type': 'damage'},"
+                    + " {'contactTag': 'Blade', 'type': 'ignore'}, {'contactTag': 'fire', 'type': 'switch_state', 'stateId': 'cut'}]}",
+    })
+    void acceptsValidReactions(String reactions) {
+        assertThatCode(() -> ContactReactionValidation.requireValid(groups(reactions))).doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '"', value = {
+            "'yes' | need a list of responses",
+            "{'hitPoints': 1} | need a list of responses",
+            "{'hitPoints': 0, 'responses': []} | Hit points",
+            "{'hitPoints': 1000, 'responses': []} | Hit points",
+            "{'hitPoints': 1.5, 'responses': []} | Hit points",
+            "{'responses': []} | Hit points",
+            "{'hitPoints': 1, 'defeatStateId': 'gone', 'responses': []} | state after a defeat",
+            "{'hitPoints': 1, 'responses': [{'type': 'damage'}]} | needs a contact tag",
+            "{'hitPoints': 1, 'responses': [{'contactTag': ' ', 'type': 'damage'}]} | needs a contact tag",
+            "{'hitPoints': 1, 'responses': [{'contactTag': 'a', 'type': 'damage'}, {'contactTag': 'a', 'type': 'ignore'}]} | used twice",
+            "{'hitPoints': 1, 'responses': [{'contactTag': 'a', 'type': 'explode'}]} | is unknown",
+            "{'hitPoints': 1, 'responses': [{'contactTag': 'a', 'type': 'switch_state'}]} | does not exist",
+            "{'hitPoints': 1, 'responses': [{'contactTag': 'a', 'type': 'switch_state', 'stateId': 'gone'}]} | does not exist",
+    })
+    void rejectsInvalidReactions(String reactions, String message) {
+        assertThatThrownBy(() -> ContactReactionValidation.requireValid(groups(reactions)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining(message);
+    }
+}
