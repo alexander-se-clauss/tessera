@@ -1,4 +1,4 @@
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, Typography } from '@mui/material'
+import { Box, Button, Snackbar, Typography } from '@mui/material'
 import { useState } from 'react'
 import type { Tileset } from '../../../model/types'
 import { tileOverridesOf } from '../tileOverrideEdits'
@@ -7,6 +7,8 @@ import { isUploaded } from '../uploadedTile'
 import type { TileActions } from '../useTileActions'
 import type { TilePicker } from '../useTilePicker'
 import type { TilesetWorkspace } from '../useTilesetWorkspace'
+import { AppDialog } from '../../../components/AppDialog'
+import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../../../components/dialogButtonStyles'
 import { miniActionSx } from '../../../components/miniActionSx'
 import { LayoutTileContextMenu, type LayoutTileContextMenuState, type LayoutTileMenuMode } from './LayoutTileContextMenu'
 import { TileLayoutPreview } from './TileLayoutPreview'
@@ -161,28 +163,32 @@ export function LayoutPanel({ workspace, actions, picker, tilesets, hasCancelBut
       onDuplicate={handleDuplicateTileToGroup}
       onRemove={handleRemoveContextTile}
     />
-    <Dialog
+    <AppDialog
       open={pendingLastTileRemoval != null}
       onClose={() => setPendingLastTileRemoval(null)}
-      slotProps={{ paper: { sx: { bgcolor: '#1a1f26', color: '#d6dee8', border: '1px solid rgba(255,255,255,0.10)', borderRadius: 2 } } }}
+      title="Remove last tile?"
+      maxWidth="xs"
+      actions={
+        <>
+          <Button onClick={() => setPendingLastTileRemoval(null)} sx={dialogCancelButtonSx}>Cancel</Button>
+          <Button
+            color="error"
+            variant="contained"
+            onClick={() => {
+              if (pendingLastTileRemoval) removeContextTile(pendingLastTileRemoval.tileId, pendingLastTileRemoval.group)
+              setPendingLastTileRemoval(null)
+            }}
+            sx={dialogPrimaryButtonSx}
+          >
+            Remove
+          </Button>
+        </>
+      }
     >
-      <DialogTitle sx={{ fontSize: 16 }}>Remove last tile?</DialogTitle>
-      <DialogContent sx={{ fontSize: 13, color: '#8f9baa' }}>
+      <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.5 }}>
         This will empty the {pendingLastTileRemoval?.group.name} group. Continue?
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={() => setPendingLastTileRemoval(null)} sx={miniActionSx}>Cancel</Button>
-        <Button
-          onClick={() => {
-            if (pendingLastTileRemoval) removeContextTile(pendingLastTileRemoval.tileId, pendingLastTileRemoval.group)
-            setPendingLastTileRemoval(null)
-          }}
-          sx={{ ...miniActionSx, color: '#E24B4A', borderColor: 'rgba(226,75,74,0.35)' }}
-        >
-          Remove
-        </Button>
-      </DialogActions>
-    </Dialog>
+      </Typography>
+    </AppDialog>
     <Snackbar
       open={Boolean(toastMessage)}
       message={toastMessage}

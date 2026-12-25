@@ -1,5 +1,7 @@
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField } from '@mui/material'
+import { Box, Button, MenuItem, TextField } from '@mui/material'
 import { useState } from 'react'
+import { AppDialog } from '../../components/AppDialog'
+import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
 import { useDialogAction } from '../../hooks/useDialogAction'
 
 type TilesetType = 'background' | 'object'
@@ -39,10 +41,22 @@ export function CreateTilesetDialog({ open, onClose, onCreate }: CreateTilesetDi
   }
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>New Tileset</DialogTitle>
-      <DialogContent sx={{ display: 'grid', gap: 2, pt: '20px !important' }}>
-        {error ? <Alert severity="error">{error}</Alert> : null}
+    <AppDialog
+      open={open}
+      onClose={onClose}
+      title="New Tileset"
+      error={error}
+      maxWidth="xs"
+      actions={
+        <>
+          <Button onClick={onClose} sx={dialogCancelButtonSx}>Cancel</Button>
+          <Button variant="contained" disabled={!name.trim() || saving} onClick={() => void run(submit)} sx={dialogPrimaryButtonSx}>
+            Create
+          </Button>
+        </>
+      }
+    >
+      <Box sx={{ display: 'grid', gap: 2 }}>
         <TextField autoFocus label="Name" value={name} onChange={(event) => setName(event.target.value)} />
         <TextField select label="Type" value={type} onChange={(event) => setType(event.target.value as TilesetType)}>
           <MenuItem value="background">Background</MenuItem>
@@ -50,13 +64,7 @@ export function CreateTilesetDialog({ open, onClose, onCreate }: CreateTilesetDi
         </TextField>
         <TextField label="Tile width" type="number" value={tileWidth} onChange={(event) => setTileWidth(Number(event.target.value))} />
         <TextField label="Tile height" type="number" value={tileHeight} onChange={(event) => setTileHeight(Number(event.target.value))} />
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" disabled={!name.trim() || saving} onClick={() => void run(submit)}>
-          Create
-        </Button>
-      </DialogActions>
-    </Dialog>
+      </Box>
+    </AppDialog>
   )
 }

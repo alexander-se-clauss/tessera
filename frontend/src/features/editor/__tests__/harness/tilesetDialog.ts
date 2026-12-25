@@ -279,7 +279,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
       await editor.wait(SETTLE_TIME)
     },
     /** Selected regions of the source image, e.g. "16,0 16x16". */
-    selectedRegions: () => overlays('#4d9cff'),
+    selectedRegions: () => overlays('#5d9eff'),
     hoveredRegion: () => overlays('rgba')[0] ?? null,
     /** Position of the source image, e.g. "-8,-4 25%". */
     view() {

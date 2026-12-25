@@ -102,7 +102,8 @@ Use only these radii:
 10  inputs/buttons
 12  rows/chips
 16  viewports
-22  panels/dialogs
+22  panels
+24  dialogs
 999 floating toolbars
 ```
 
@@ -141,6 +142,8 @@ font-weight: 600;
 letter-spacing: -0.02em;
 line-height: 1.1;
 ```
+
+Small dialogs (`maxWidth` `xs` and `sm`) use `font-size: 20px` with the same weight and spacing.
 
 ### Section Labels
 

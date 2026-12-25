@@ -156,7 +156,7 @@ export function SourceRegionPanel({
           <Button onClick={onCancelPicking} sx={miniActionSx}>Cancel (Esc)</Button>
         </Box>
       ) : null}
-        <EditorToolbar sx={{ alignSelf: 'center', maxWidth: '100%', overflowX: 'auto', flexShrink: 0, minHeight: 40, py: 0, px: 0, gap: 1.5 }}>
+        <EditorToolbar sx={{ alignSelf: 'center', maxWidth: '100%', overflowX: 'auto', flexShrink: 0, gap: 1.5 }}>
           <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
             <Typography sx={{ fontSize: 11, color: '#8b949e', whiteSpace: 'nowrap' }}>Matrix</Typography>
             <TextField
@@ -253,8 +253,8 @@ export function SourceRegionPanel({
                 width: picking ? gridW : matrixW,
                 height: picking ? gridH : matrixH,
                 pointerEvents: 'none',
-                bgcolor: picking ? 'rgba(93,158,255,0.20)' : 'rgba(77,156,255,0.16)',
-                outline: picking ? '2px solid rgba(93,158,255,0.95)' : '2px solid rgba(77,156,255,0.85)',
+                bgcolor: picking ? 'rgba(93,158,255,0.20)' : 'rgba(93,158,255,0.16)',
+                outline: picking ? '2px solid rgba(93,158,255,0.95)' : '2px solid rgba(93,158,255,0.85)',
                 outlineOffset: -1,
                 backgroundImage: `
                   linear-gradient(rgba(255,255,255,0.45) 1px, transparent 1px),
@@ -280,8 +280,8 @@ export function SourceRegionPanel({
                   width: gridW,
                   height: gridH,
                   pointerEvents: 'none',
-                  bgcolor: 'rgba(77,156,255,0.42)',
-                  outline: '2px solid #4d9cff',
+                  bgcolor: 'rgba(93,158,255,0.42)',
+                  outline: '2px solid #5d9eff',
                   outlineOffset: -1,
                 }}
               />
@@ -296,9 +296,9 @@ export function SourceRegionPanel({
 const toolbarNumberFieldSx = {
   width: 54,
   '& .MuiOutlinedInput-root': {
-    height: 40,
-    borderRadius: '8px',
-    background: '#111923',
+    height: 34,
+    borderRadius: '10px',
+    background: 'rgba(255,255,255,0.035)',
     color: '#d6dee8',
     '& fieldset': {
       borderColor: 'rgba(255,255,255,0.12)',
