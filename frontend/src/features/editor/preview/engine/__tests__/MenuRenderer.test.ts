@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { MenuRenderer } from '../MenuRenderer'
+import { ItemMenu } from '../ItemMenu'
 import { PlayerState } from '../PlayerState'
 import { isInside, overlaps, panelLayout } from './harness/panelLayout'
 
@@ -7,22 +8,25 @@ const VIEWPORT = { left: 0, top: 16, right: 160, bottom: 144 }
 
 // The canvas is scaled as a whole, so this layout applies to every size.
 it.each<[string, [string | null, string | null], string[]]>([
-  ['empty', [null, null], ['A', 'B']],
+  ['empty', [null, null], ['Empty', 'Empty']],
   ['equipped', ['equipment', 'bow'], ['equipment', 'bow']],
-  ['equipped with long names', ['golden_master_sword', 'magic_boomerang'], ['golden_ma…', 'magic_boo…']],
+  ['equipped with long names', ['golden_master_sword', 'magic_boomerang'], ['golden_maste…', 'magic_boomer…']],
 ])('keeps %s slots and all texts readable within the panel', (_name, equipment, labels) => {
   const state = new PlayerState()
   state.inventory.equipment = equipment
-  const { texts, frames: [panel, ...slots], lines: [divider] } = panelLayout(MenuRenderer, state)
+  state.inventory.ownedItems = new Set([...equipment.filter((id) => id !== null)])
+  const { texts, frames: [panel, firstSlot, secondSlot, ...cells], lines: [divider] } = panelLayout(MenuRenderer, state)
 
   expect(isInside(panel, VIEWPORT)).toBe(true)
-  expect(slots).toHaveLength(2)
+  const slots = [firstSlot, secondSlot]
+  expect(cells).toHaveLength(state.inventory.ownedItems.size)
+  for (const cell of cells) expect(isInside(cell, panel) && !slots.some((slot) => overlaps(cell, slot))).toBe(true)
   expect(overlaps(slots[0], slots[1])).toBe(false)
   slots.forEach((slot, index) => {
     expect(isInside(slot, panel)).toBe(true)
     expect(slot.bottom).toBeLessThan(divider)
     expect(texts.filter((text) => overlaps(text, slot)).map(({ text }) => text)).toEqual([labels[index]])
-    expect(isInside(texts.find(({ text }) => text === labels[index])!, slot)).toBe(true)
+    expect(texts.some((text) => text.text === labels[index] && isInside(text, slot))).toBe(true)
   })
 
   const help = texts.find(({ text }) => text === 'BACKSPACE to close')!
@@ -31,4 +35,19 @@ it.each<[string, [string | null, string | null], string[]]>([
     expect(isInside(text, panel), text.text).toBe(true)
     for (const other of texts.slice(index + 1)) expect(overlaps(text, other), `${text.text} / ${other.text}`).toBe(false)
   })
+})
+
+it('shows the page with the selected item, its name and the buttons', () => {
+  const state = new PlayerState()
+  const items = Array.from({ length: 10 }, (_, index) => ({ id: `i${index}`, name: `Item ${index}`, icon: null, actionSetId: null }))
+  state.inventory.ownedItems = new Set(items.map(({ id }) => id))
+  state.inventory.equipment = ['i9', null]
+  const menu = new ItemMenu(state, items)
+  const cells = () => panelLayout(MenuRenderer, state, menu).frames.length - 3
+  const shown = () => panelLayout(MenuRenderer, state, menu).texts.map(({ text }) => text)
+  expect(cells()).toBe(8)
+  expect(shown()).toEqual(expect.arrayContaining(['J', 'L', 'Item 9', 'Empty', 'Item 0', 'A/D SELECT  1/2 EQUIP']))
+  menu.move(-1)
+  expect(cells()).toBe(2)
+  expect(shown().filter((text) => text === 'Item 9')).toHaveLength(2)
 })

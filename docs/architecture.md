@@ -379,11 +379,11 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 3. **Menu open:** nothing moves. Only a player who has not walked yet is animated.
 4. **Pushed block sliding:** advance the slide.
 5. **Neighboring map loading:** only animate the player.
-6. **Otherwise:** move the player, then check map borders, collectibles, touched objects, the action key and hazards.
+6. **Otherwise:** move the player, then check map borders, collectibles, touched objects, the interaction key, the slot buttons and hazards. A press of a slot button in any other case is dropped.
 
 `render` draws the background, objects, player and foreground, followed by the menu, the dialogue, the HUD and the pause overlay. During a screen transition, it draws both maps in the same way. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers.
 
-Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `Escape` to close. `F10` starts and pauses the preview (`usePreviewLauncher`). While a dialog is open, it does not start. If something is missing before it can start, `usePreviewLauncher` also decides the message, which is the same for Play and `F10`. Without a player or its sprite, Play opens the player dialog. If the project has no sprite, that dialog leads to the sprite import and selects the new sprite. The preview then starts after saving (`startsPreview` of the dialog `playerConfig`).
+Controls: `W` `A` `S` `D` to move, `K` to interact, `J` and `L` for the items in slot 1 and 2, `Backspace` for the menu, `Escape` to close. In the menu, `A` and `D` select an item, and `1` and `2` put it into a slot. All keys of the engine are in `controls.ts`. `F10` starts and pauses the preview (`usePreviewLauncher`). While a dialog is open, it does not start. If something is missing before it can start, `usePreviewLauncher` also decides the message, which is the same for Play and `F10`. Without a player or its sprite, Play opens the player dialog. If the project has no sprite, that dialog leads to the sprite import and selects the new sprite. The preview then starts after saving (`startsPreview` of the dialog `playerConfig`).
 
 ### Classes
 
@@ -396,8 +396,9 @@ Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `E
 | `touchContacts` | Which objects the player touches, and which of these contacts are new |
 | `mapObjects` | Type, presence and cells of placed objects, shared by the rules |
 | `PlayerEntity` | Position, movement, collision with the map, sprite animation (`editor:model/spriteAnimation.ts` finds the state) or the step of an action (`actionStep`). The idle animation plays only until the first movement. After that, a standing player keeps the last frame |
-| `PlayerState` | Health and inventory. Keys, dungeon maps and compasses belong to a map group, equipment and custom items to the player. Custom items are told apart by their ID |
-| `InputHandler` | Keyboard state |
+| `PlayerState` | Health and inventory. Keys, dungeon maps and compasses belong to a map group, equipment and custom items to the player. `ownedItems` decides what the player has, also for requirements. `equipment` only says which of them are in the slots. Custom items are told apart by their ID |
+| `equipmentSlots`, `ItemMenu` | Owned items and the two slots: start, pickup, assignment, use, and what the button of a slot does right now. `ItemMenu` has the selection in the menu, without drawing |
+| `InputHandler`, `controls` | Keyboard state, and all keys |
 | `PreviewMapLoader` | Loads neighboring maps and caches them. Closing the preview cancels its requests |
 | `Camera` | Follows the player within the map borders |
 | `CollisionMap` | Hitboxes from tiles and the collision layer |

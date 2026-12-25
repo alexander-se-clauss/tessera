@@ -1,3 +1,4 @@
+import { pickUpItem, removeItem } from './equipmentSlots'
 import type { PlayerState } from './PlayerState'
 import type { LoadedMap } from './types'
 
@@ -26,7 +27,7 @@ export function addInventoryItem(
   } else if (isGroupItem(normalizedType)) {
     ownedInGroups(state, normalizedType)[scopeId] = true
   } else if (normalizedType === 'equipment') {
-    state.inventory.equipment[0] = itemId || 'equipment'
+    pickUpItem(state.inventory, itemId || 'equipment')
   } else if (normalizedType === 'custom') {
     // The editor offers no amount for these items, so one pickup is one item.
     const { customItems } = state.inventory
@@ -67,9 +68,8 @@ export function tryUseInventoryItem(
   }
 
   if (normalizedType === 'equipment') {
-    const slot = state.inventory.equipment.indexOf(itemId || 'equipment')
-    if (slot < 0) return false
-    if (consume) state.inventory.equipment[slot] = null
+    if (!state.inventory.ownedItems.has(itemId || 'equipment')) return false
+    if (consume) removeItem(state.inventory, itemId || 'equipment')
     return true
   }
 

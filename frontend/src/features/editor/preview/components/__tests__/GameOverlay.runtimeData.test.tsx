@@ -6,6 +6,8 @@ import { pixelColor, stubCanvas } from '../../../__tests__/harness/canvasStub'
 import { makeComposedTileset, makeMap, makeObjectType, makeTileGroup, makeTileset } from '../../../__tests__/harness/fixtures'
 import { createTestStore } from '../../../__tests__/harness/renderEditor'
 import type { GameEngine } from '../../engine/GameEngine'
+import { makeFrame } from '../../../__tests__/harness/spriteDialog'
+import { emptyEquipment } from '../../../model/equipment'
 import { GameOverlay } from '../GameOverlay'
 
 type Props = ComponentProps<typeof GameOverlay>
@@ -48,7 +50,7 @@ async function openPreview(props: Partial<Props>, { hold, damaged }: { hold?: st
   const render = (changes: Partial<Props> = {}) => act(async () => root.render(
     <Provider store={store}>
       <GameOverlay
-        map={makeMap(1, 'Village')} events={[]} tilesets={[]} objectTypes={[]} sprite={sprite} spriteImageSrc="/assets/hero.png"
+        map={makeMap(1, 'Village')} events={[]} tilesets={[]} objectTypes={[]} sprite={sprite} sprites={[]} equipment={emptyEquipment} spriteImageSrc="/assets/hero.png"
         spawnPoint={{ x: 0, y: 0 }} playerConfig={{ spriteId: 1, moveSpeed: 3, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 } }}
         paused={false} onClose={() => {}} {...props} {...changes}
       />
@@ -155,4 +157,18 @@ it.each([['without', [], []], ['with', [pixelColor(0, 0)], expect.arrayContainin
   expect(images.transparentOn(canvas)).toEqual(transparent)
   expect(engineSprite).toMatchObject({ states: [], baseFrameWidth: 16, baseFrameHeight: 16 })
   expect(spawnPoint).toEqual({ x: 0, y: 0 })
+})
+
+it('the icon of an item is cut out of the sheet of its sprite, and a deleted sprite is no problem', async () => {
+  const icon = (spriteId: number) => ({ spriteId, frame: makeFrame(4, 8, { pixelW: 5, pixelH: 9 }) })
+  const { images } = await openPreview({
+    sprites: [{ ...sprite, id: '7', imageUrl: '/assets/weapons.png' }],
+    equipment: { ...emptyEquipment, items: [
+      { id: 'sword', name: 'Sword', icon: icon(7), actionSetId: null },
+      { id: 'lost', name: 'Lost', icon: icon(8), actionSetId: null },
+      { id: 'plain', name: 'Plain', icon: null, actionSetId: null },
+    ] },
+  })
+  const icons = [...engines[0][3].itemIcons!]
+  expect(icons.map(([id, canvas]) => [id, images.sectionsOn(canvas)])).toEqual([['sword', '/assets/weapons.png 4,8 5x9']])
 })

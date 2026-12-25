@@ -8,6 +8,7 @@ import { createTestStore } from '../../../__tests__/harness/renderEditor'
 import type { Tileset } from '../../../model/types'
 import type { SpriteDefinition } from '../../../sprites/types/sprite'
 import type { GameEngine } from '../../engine/GameEngine'
+import { emptyEquipment } from '../../../model/equipment'
 import { GameOverlay } from '../GameOverlay'
 
 type EngineArguments = ConstructorParameters<typeof GameEngine>
@@ -61,6 +62,8 @@ async function openPreview({ damaged = [], hold, tileMap }: { damaged?: string[]
         events={[]}
         tilesets={[makeComposedTileset(10, 'Terrain', ['0,0'], [], tileMap && { tileMap }), makeTileset(11, 'Old tiles', 2)]}
         objectTypes={[]}
+        sprites={[]}
+        equipment={emptyEquipment}
         sprite={sprite}
         spriteImageSrc={SPRITE_URL}
         spawnPoint={{ x: 0, y: 0 }}

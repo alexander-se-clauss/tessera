@@ -5,6 +5,9 @@ export interface Inventory {
   /** Dungeon maps and compasses by map group. */
   dungeonMaps: Record<number, boolean>
   compasses: Record<number, boolean>
+  /** IDs of the owned items that can be equipped. They are valid in all map groups. */
+  ownedItems: Set<string>
+  /** The owned items in the two slots. */
   equipment: [string | null, string | null]
   /** How many the player has of each custom item, by its ID. They are valid in all map groups, like equipment. */
   customItems: Map<string, number>
@@ -22,6 +25,7 @@ export class PlayerState {
     bossKeys: {},
     dungeonMaps: {},
     compasses: {},
+    ownedItems: new Set(),
     equipment: [null, null],
     customItems: new Map(),
   }

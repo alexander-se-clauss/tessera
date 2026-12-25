@@ -79,6 +79,7 @@ describe('consuming', () => {
     ['bow', true, false, 'sword'],
   ])('an event that needs the equipment "%s", consume %s', (itemId, consume, fires, left) => {
     const { act, isOpen, state } = setup({ event: { itemType: 'equipment', itemId, consume } })
+    state.inventory.ownedItems.add('sword')
     state.inventory.equipment[0] = 'sword'
     act('right')
     expect(isOpen('c')).toBe(fires)
