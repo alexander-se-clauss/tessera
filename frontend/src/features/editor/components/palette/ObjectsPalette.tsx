@@ -1,7 +1,7 @@
-import { Box, Typography } from '@mui/material'
+import { Box } from '@mui/material'
 import type { Tileset, ObjectType } from '../../model/types'
-import { isObjectGroup, objectTypeForTile } from '../../model/utils'
-import { fallbackTiles, objectTypeTileIndex, sortGroups, tilesetGroups, tilesetMode } from './tiles'
+import { objectTypeForTile } from '../../model/utils'
+import { fallbackTiles, groupsForTab, isComposed, objectTypeTileIndex } from './tiles'
 import { ComposedTileGroupGrid, TileGroupGrid, TileThumbnail } from './TileGroupGrid'
 
 type ObjectsPaletteProps = {
@@ -14,9 +14,7 @@ type ObjectsPaletteProps = {
 }
 
 export function ObjectsPalette({ activeTileset, selectedTileIndex, selectedObjectTypeId, objectTypes, onSelectTile, onSelectObjectType }: ObjectsPaletteProps) {
-  const activeTilesetIsObject = activeTileset ? tilesetMode(activeTileset) === 'object' : false
-  const groups = tilesetGroups(activeTileset)
-  const objectGroups = sortGroups(activeTilesetIsObject ? groups : groups.filter(isObjectGroup))
+  const objectGroups = groupsForTab(activeTileset, 'objects')
   const selectedObjectType = objectTypes.find((objectType) => String(objectType.id) === String(selectedObjectTypeId))
   const selectedObjectTileIndex = selectedTileIndex ?? objectTypeTileIndex(selectedObjectType)
 
@@ -31,7 +29,7 @@ export function ObjectsPalette({ activeTileset, selectedTileIndex, selectedObjec
     }
   }
 
-  if (activeTileset?.tileMap && Object.keys(activeTileset.tileMap).length > 0) {
+  if (isComposed(activeTileset)) {
     return (
       <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', px: 1, py: 0.75 }}>
         {objectGroups.length > 0 ? (
@@ -82,9 +80,6 @@ export function ObjectsPalette({ activeTileset, selectedTileIndex, selectedObjec
             />
           ))}
         </Box>
-      ) : null}
-      {objectGroups.length === 0 && fallbackObjectTiles.length === 0 ? (
-        <Typography sx={{ px: 0.5, py: 1, fontSize: 11, color: 'text.disabled' }}>No object tiles</Typography>
       ) : null}
     </Box>
   )

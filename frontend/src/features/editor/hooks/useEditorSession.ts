@@ -16,7 +16,7 @@ import {
   setActiveProjectId,
 } from '../model/editorSlice'
 import { recordRecentProject } from '../model/recentProjectsSlice'
-import type { GameMap, MapEvent, PlayerConfig } from '../model/types'
+import type { GameMap, MapEvent, PlayerConfig, Tileset } from '../model/types'
 import { useActiveTileset } from './useActiveTileset'
 import { useEventSaves } from './useEventSaves'
 import { useLeaveRequest } from './useLeaveRequest'
@@ -30,9 +30,12 @@ type UseEditorSessionParams = {
 }
 
 const NO_MAPS: GameMap[] = []
+const NO_TILESETS: Tileset[] = []
 
 /** Whether a list is known. A list that could not be loaded must not look like an empty one. */
 export type ListState = 'loading' | 'failed' | 'ready'
+
+const listState = (list: unknown[] | undefined, hasFailed: boolean): ListState => (list ? 'ready' : hasFailed ? 'failed' : 'loading')
 
 /**
  * Loads the active project with its open map, and keeps the active project, map and tileset valid.
@@ -56,8 +59,9 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
   // Unlike `data`, this is never the list of the previous project.
   const { currentData: loadedMaps, isError: hasMapsError, isFetching: isFetchingMaps, refetch: retryLoadMaps } = useListMapsQuery(activeProjectId as number, { skip: !activeProjectId })
   const maps = loadedMaps ?? NO_MAPS
-  const mapListState: ListState = loadedMaps ? 'ready' : hasMapsError && !isFetchingMaps ? 'failed' : 'loading'
-  const { data: tilesets = [], isFetching: isFetchingTilesets } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
+  const mapListState = listState(loadedMaps, hasMapsError && !isFetchingMaps)
+  const { currentData: loadedTilesets, isError: hasTilesetsError, isFetching: isFetchingTilesets, refetch: retryLoadTilesets } = useListTilesetsQuery(activeProjectId as number, { skip: !activeProjectId })
+  const tilesets = loadedTilesets ?? NO_TILESETS
   const {
     data: mapGroups = [],
     currentData: loadedMapGroups,
@@ -177,6 +181,8 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
 
     // Tilesets and object types
     tilesets,
+    tilesetListState: listState(loadedTilesets, hasTilesetsError && !isFetchingTilesets),
+    retryLoadTilesets,
     environmentTilesets,
     sprites: tilesets.filter((tileset) => tileset.assetType === 'character'),
     activeTilesetId,

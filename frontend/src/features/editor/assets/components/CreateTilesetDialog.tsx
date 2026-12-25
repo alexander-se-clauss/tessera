@@ -1,19 +1,24 @@
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField } from '@mui/material'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useDialogAction } from '../../hooks/useDialogAction'
 
 type TilesetType = 'background' | 'object'
 
 type CreateTilesetDialogProps = {
   open: boolean
+  /** Preselected when the dialog opens. */
+  initialType?: TilesetType
   onClose: () => void
   onCreate: (payload: { name: string; type: TilesetType; tileWidth: number; tileHeight: number }) => Promise<void>
 }
 
-export function CreateTilesetDialog({ open, onClose, onCreate }: CreateTilesetDialogProps) {
+export function CreateTilesetDialog({ open, initialType, onClose, onCreate }: CreateTilesetDialogProps) {
   const { error, run } = useDialogAction(open, 'Could not create the tileset.')
   const [name, setName] = useState('')
   const [type, setType] = useState<TilesetType>('background')
+  useEffect(() => {
+    if (open && initialType) setType(initialType)
+  }, [initialType, open])
   const [tileWidth, setTileWidth] = useState(16)
   const [tileHeight, setTileHeight] = useState(16)
   const [saving, setSaving] = useState(false)
