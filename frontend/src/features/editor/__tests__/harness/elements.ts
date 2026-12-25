@@ -17,3 +17,30 @@ export function commonParent(first: Element, second: Element): Element {
   while (!parent.contains(second)) parent = required(parent.parentElement, 'common parent')
   return parent
 }
+
+const rulesOfSheets = new WeakMap<HTMLStyleElement, CSSStyleRule[]>()
+
+/** Emotion adds a style element for each rule and does not change it afterwards. */
+function rulesOf(sheet: HTMLStyleElement): CSSStyleRule[] {
+  const known = rulesOfSheets.get(sheet)
+  if (known) return known
+  const rules = [...sheet.sheet?.cssRules ?? []].filter((rule): rule is CSSStyleRule => 'selectorText' in rule)
+  rulesOfSheets.set(sheet, rules)
+  return rules
+}
+
+/**
+ * A style that the element sets itself, with `sx` or `style`. Empty if it does not.
+ * `getComputedStyle` of happy-dom compares every rule of the page with the element and all its parents
+ * for each property, which took a quarter of the time of the dialog tests.
+ */
+export function ownStyle(element: Element, property: string): string {
+  const inline = (element as HTMLElement).style.getPropertyValue(property)
+  if (inline) return inline
+  const selectors = new Set([...element.classList].map((name) => `.${name}`))
+  const values = [...document.querySelectorAll('style')]
+    .flatMap(rulesOf)
+    .filter((rule) => selectors.has(rule.selectorText))
+    .map((rule) => rule.style.getPropertyValue(property))
+  return values.findLast(Boolean) ?? ''
+}

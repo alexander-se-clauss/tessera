@@ -1,7 +1,7 @@
 import { act } from 'react'
 import type { SourceImage, TileGroup, TileRef, Tileset } from '../../model/types'
-import { stubCanvas, type CanvasStub } from './canvasStub'
-import { closestWith, commonParent, required } from './elements'
+import { makePng, stubCanvas, type CanvasStub } from './canvasStub'
+import { closestWith, commonParent, ownStyle, required } from './elements'
 import { makeComposedTileset, makeTileGroup, type EditorData } from './fixtures'
 import type { MockApi } from './mockApi'
 import { renderEditor, type EditorDriver } from './renderEditor'
@@ -36,13 +36,34 @@ export function addTilesets(data: EditorData, { outdoorGroups, outdoor }: { outd
   )
 }
 
-type SetupOptions = Parameters<typeof addTilesets>[1] & { sourceImages?: SourceImage[]; api?: (api: MockApi) => void; damaged?: string[]; knownError?: string; strict?: boolean }
+export type TilesetOptions = Parameters<typeof addTilesets>[1] & { sourceImages?: SourceImage[]; api?: (api: MockApi) => void; damaged?: string[]; knownError?: string; strict?: boolean }
 
 /** Opens the editor with these tilesets. The source images "tiles.png" and "other.png" have 64x32 px. */
-export async function setupTilesets({ api: configureApi, damaged, knownError, strict, sourceImages = [], ...tilesets }: SetupOptions = {}) {
+export async function setupTilesets({ api: configureApi, damaged, knownError, strict, sourceImages = [], ...tilesets }: TilesetOptions = {}) {
   const app = await renderEditor({ data: (data) => { addTilesets(data, tilesets); data.sourceImages.push(...sourceImages) }, api: configureApi, knownError, strict })
   const canvas = stubCanvas({ damaged })
   return { ...app, canvas, dialog: createTilesetDialogDriver(app.editor, canvas), ...readRequests(app.api) }
+}
+
+/** Opens "Import Tiles…" with a tileset. Requests from opening are not in `api.calls`. */
+export async function openImport(options?: TilesetOptions, tileset = 'Outdoor') {
+  const app = await setupTilesets(options)
+  await app.dialog.openImport(tileset)
+  app.api.calls.length = 0
+  return app
+}
+
+/** Also chooses the source image "tiles.png". */
+export async function openWithImage(options?: TilesetOptions) {
+  const app = await openImport(options)
+  await app.dialog.chooseFile(makePng('tiles.png'))
+  return app
+}
+
+/** Closes the dialog and opens the tileset again. */
+export async function reopen({ dialog }: { dialog: TilesetDialogDriver }, tileset = 'Outdoor') {
+  await dialog.close()
+  await dialog.openImport(tileset)
 }
 
 type SavedGroup = Required<Pick<TileGroup, 'id' | 'name' | 'type' | 'solid' | 'tiles'>> & {
@@ -142,17 +163,25 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
 
   const addButtonOfSelection = () => all('button').find((button) => /^Add to /.test(button.textContent ?? ''))
 
+  function sheetPosition() {
+    const image = sheet()
+    return {
+      left: parseFloat(ownStyle(image, 'left')),
+      top: parseFloat(ownStyle(image, 'top')),
+      zoom: Number(/scale\((.+)\)/.exec(ownStyle(image, 'transform'))?.[1]),
+    }
+  }
+
   function toClient([x, y]: Point): MouseEventInit {
-    const style = getComputedStyle(sheet())
-    const zoom = Number(/scale\((.+)\)/.exec(style.transform)?.[1])
-    return { clientX: parseFloat(style.left) + x * zoom, clientY: parseFloat(style.top) + y * zoom }
+    const { left, top, zoom } = sheetPosition()
+    return { clientX: left + x * zoom, clientY: top + y * zoom }
   }
 
   /** Rectangles above the image: the selected regions, and the one below the pointer. */
   const overlays = (outline: string) => [...sheet().children].slice(1).flatMap((element) => {
-    const style = getComputedStyle(element)
-    if (!style.outline.includes(outline)) return []
-    return [`${[style.left, style.top].map(parseFloat).join()} ${[style.width, style.height].map(parseFloat).join('x')}`]
+    if (!ownStyle(element, 'outline').includes(outline)) return []
+    const [left, top, width, height] = ['left', 'top', 'width', 'height'].map((property) => parseFloat(ownStyle(element, property)))
+    return [`${left},${top} ${width}x${height}`]
   })
 
   // ── Layout ─────────────────────────────────────────────────────────────
@@ -166,14 +195,14 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
   }
 
   const layoutGrid = () => required(dialog().querySelector('[data-testid="layout"]'), 'layout')
-  const layoutColumns = () => Number(/repeat\((\d+)/.exec(getComputedStyle(layoutGrid()).gridTemplateColumns)?.[1])
+  const layoutColumns = () => Number(/repeat\((\d+)/.exec(ownStyle(layoutGrid(), 'grid-template-columns'))?.[1])
   const layoutCell = ([x, y]: Point) => required(layoutGrid().children[y * layoutColumns() + x], `layout cell ${x},${y}`)
   const layoutTile = (point: Point) => required(layoutCell(point).querySelector('canvas'), `tile at ${point}`)
 
   const unplacedCells = () => [...dialog().querySelector('[data-testid="unplaced-tiles"]')?.children ?? []]
 
   // ── Context menu ───────────────────────────────────────────────────────
-  const menu = () => [...document.body.children].find((element) => getComputedStyle(element).zIndex === '5000') ?? null
+  const menu = () => [...document.body.children].find((element) => ownStyle(element, 'z-index') === '5000') ?? null
   const menuEntries = () => [...menu()?.children ?? []].filter((element) => element.textContent !== '')
 
   /** The first picture of the inspector, which is the smallest element with the tabs and their content. */
@@ -187,7 +216,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
   // ── Tile inspector ─────────────────────────────────────────────────────
   /** Both the pixel editor and the collision mask cover the tile with one element per pixel. */
   const pixel = ([x, y]: Point) => required(all('div').find((element) => element.childElementCount === 256), 'pixel grid').children[y * 16 + x]
-  const isTinted = (element: Element) => !['', 'transparent', 'rgba(0, 0, 0, 0)'].includes(getComputedStyle(element).backgroundColor)
+  const isTinted = (element: Element) => !['', 'transparent', 'rgba(0, 0, 0, 0)'].includes(ownStyle(element, 'background-color'))
 
   /** The frames are the pictures in the row of the buttons "Add frame" and "Preview animation". */
   const frames = () => {
@@ -327,8 +356,8 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     hoveredRegion: () => overlays('rgba')[0] ?? null,
     /** Position of the source image, e.g. "-8,-4 25%". */
     view() {
-      const style = getComputedStyle(sheet())
-      return `${parseFloat(style.left)},${parseFloat(style.top)} ${Number(/scale\((.+)\)/.exec(style.transform)?.[1]) * 100}%`
+      const { left, top, zoom } = sheetPosition()
+      return `${left},${top} ${zoom * 100}%`
     },
 
     // Layout of the group

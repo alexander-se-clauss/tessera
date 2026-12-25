@@ -11,7 +11,7 @@ import { editorApi } from '../../api/editorApi'
 import { editorReducer, setActiveProjectId } from '../../model/editorSlice'
 import { recentProjectsReducer } from '../../model/recentProjectsSlice'
 import type { LayerType, MapLayer } from '../../model/types'
-import { required } from './elements'
+import { ownStyle, required } from './elements'
 import { makeEditorData, PROJECT_ID, type EditorData } from './fixtures'
 import { createMockApi, TEST_TOKEN, TEST_USER, type MockApi } from './mockApi'
 
@@ -306,7 +306,7 @@ function createEditorDriver(container: HTMLElement) {
     /** Rows of the group editor: the map name, or "column,row" for an empty cell. */
     groupGrid: () => {
       const cells = [...groupGrid().children].map((element) => element.textContent ?? '')
-      const columns = Number(/repeat\((\d+)/.exec(getComputedStyle(groupGrid()).gridTemplateColumns)?.[1])
+      const columns = Number(/repeat\((\d+)/.exec(ownStyle(groupGrid(), 'grid-template-columns'))?.[1])
       return Array.from({ length: cells.length / columns }, (_, row) => cells.slice(row * columns, (row + 1) * columns).join(' | '))
     },
     clickGroupCell: async (text: string) => clickElement(groupCell(text)),
@@ -324,9 +324,9 @@ function createEditorDriver(container: HTMLElement) {
     /** Image of the background tile shown in a cell. */
     shownTile: (point: Point) => cell(point).querySelector(`img[alt="cell-${point[0]}-${point[1]}"]`)?.getAttribute('src') ?? null,
     /** Whether the cell has the outline of the cell under the mouse. */
-    isHighlighted: (point: Point) => getComputedStyle(cell(point)).outline.endsWith(' 1px'),
+    isHighlighted: (point: Point) => ownStyle(cell(point), 'outline').endsWith(' 1px'),
     /** Whether the Collision tab shows the cell as solid. */
-    isShownSolid: (point: Point) => [...cell(point).children].some((child) => getComputedStyle(child).backgroundColor.replaceAll(' ', '') === 'rgba(220,50,50,0.46)'),
+    isShownSolid: (point: Point) => [...cell(point).children].some((child) => ownStyle(child, 'background-color').replaceAll(' ', '') === 'rgba(220,50,50,0.46)'),
     /** Text shown in a cell: "S" marks the entry point, "T" the temporary one. */
     cellText: (point: Point) => cell(point).textContent,
     /** Text next to a label in the inspector, e.g. "Position". */
