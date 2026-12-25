@@ -1,7 +1,8 @@
+import type { SpriteAction } from '../../model/spriteActions'
 import type { Tileset } from '../../model/types'
 import type { SpriteDefinition, SpriteState } from '../types/sprite'
 
-export type SpriteDraft = Pick<SpriteDefinition, 'states' | 'blockedColors' | 'baseFrameWidth' | 'baseFrameHeight'>
+export type SpriteDraft = Pick<SpriteDefinition, 'states' | 'actions' | 'blockedColors' | 'baseFrameWidth' | 'baseFrameHeight'>
 
 export function makeInitialStates(): SpriteState[] {
   return [{ id: crypto.randomUUID(), name: 'idle', tag: 'idle', frames: [] }]
@@ -14,6 +15,7 @@ export function readSpriteDraft(tileset: Tileset): SpriteDraft {
     states: Array.isArray(metadata.states) && metadata.states.length > 0
       ? metadata.states as SpriteState[]
       : makeInitialStates(),
+    actions: Array.isArray(metadata.actions) ? metadata.actions as SpriteAction[] : [],
     blockedColors: Array.isArray(metadata.blockedColors)
       ? metadata.blockedColors.filter((value): value is string => typeof value === 'string')
       : [],

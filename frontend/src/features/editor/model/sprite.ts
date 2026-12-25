@@ -1,3 +1,4 @@
+import type { SpriteAction } from './spriteActions'
 import type { Tileset } from './types'
 
 export type SpriteStateTag =
@@ -37,6 +38,7 @@ export interface SpriteDefinition {
   columns: number
   rows: number
   states: SpriteState[]
+  actions: SpriteAction[]
   createdAt: string
   updatedAt: string
 }
@@ -73,6 +75,7 @@ export function getSpriteFrameSourceRect(
 export function tilesetToSpriteDefinition(tileset: Tileset): SpriteDefinition {
   const meta = tileset.metadata as {
     states?: SpriteDefinition['states']
+    actions?: SpriteDefinition['actions']
     blockedColors?: string[]
     baseFrameWidth?: number
     baseFrameHeight?: number
@@ -89,6 +92,7 @@ export function tilesetToSpriteDefinition(tileset: Tileset): SpriteDefinition {
     columns: tileset.columns,
     rows: tileset.rows,
     states: meta.states ?? [],
+    actions: meta.actions ?? [],
     createdAt: tileset.createdAt,
     updatedAt: tileset.updatedAt,
   }

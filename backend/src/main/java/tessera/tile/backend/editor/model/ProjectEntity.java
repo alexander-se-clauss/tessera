@@ -45,6 +45,11 @@ public class ProjectEntity extends TimestampedEntity {
     @ColumnTransformer(write = "?::jsonb")
     private PlayerConfigData playerConfig;
 
+    @Convert(converter = EquipmentJsonConverter.class)
+    @Column(name = "equipment", columnDefinition = "jsonb")
+    @ColumnTransformer(write = "?::jsonb")
+    private EquipmentData equipment;
+
     @Formula("(select min(g.id) from map_groups g where g.project_id = id and g.is_overworld)")
     private Long overworldGroupId;
 
@@ -64,6 +69,10 @@ public class ProjectEntity extends TimestampedEntity {
 
     public PlayerConfigData getPlayerConfig() { return playerConfig; }
     public void setPlayerConfig(PlayerConfigData playerConfig) { this.playerConfig = playerConfig; }
+
+    /** Never null. */
+    public EquipmentData getEquipment() { return equipment == null ? EquipmentData.EMPTY : equipment; }
+    public void setEquipment(EquipmentData equipment) { this.equipment = equipment; }
 
     public Long getOverworldGroupId() { return overworldGroupId; }
 }

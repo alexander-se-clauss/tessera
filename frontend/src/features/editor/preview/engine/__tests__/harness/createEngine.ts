@@ -46,7 +46,7 @@ export function createEngine({
   const image = (name: string): NamedImage => ({ name, width: TILE, height: TILE })
   const tileImages = new Map(Object.entries(images).map(([key, name]) => [key, image(name)])) as unknown as TileImageMap
   const sprite: SpriteDefinition = {
-    id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], baseFrameWidth: frame.width, baseFrameHeight: frame.height,
+    id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], actions: [], baseFrameWidth: frame.width, baseFrameHeight: frame.height,
     columns: 1, rows: 1, createdAt: '', updatedAt: '',
     states: [{ id: 'idle', name: 'idle', tag: 'idle', frames: [{ row: 0, col: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 100 }] }],
   }

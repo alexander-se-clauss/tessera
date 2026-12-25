@@ -111,7 +111,7 @@ These columns are `jsonb`. The converters in `backend:editor/model` read and wri
 
 | Table | Columns |
 |---|---|
-| `project` | `entry_point`, `player_config` |
+| `project` | `entry_point`, `player_config`, `equipment` |
 | `game_map` | `layers` (with all tile cells), `objects`, `spawn_point` |
 | `map_event` | `icon_tile`, `properties` |
 | `object_type` | `config` |
@@ -126,7 +126,8 @@ The database does not check references inside JSON:
 - A tile cell refers to `tilesetId` and `tileIndex`.
 - A placed object refers to `objectTypeId`.
 - The project entry point refers to `mapId`, and the player configuration to `spriteId`.
-- The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. `PUT /api/projects/{id}` replaces all settings and is not used by the frontend.
+- The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. `PUT /api/projects/{id}` replaces all settings except the equipment and is not used by the frontend.
+- Items, action sets and the loadout of the player refer to each other and to sprites, see [Stored item actions](#stored-item-actions).
 
 An object type cannot be deleted while a map contains such an object, neither directly nor together with its tileset. A state of a tile or of an object type cannot be removed while an object refers to it, neither directly nor together with the tile or its group. In all cases, the API answers 409 and names the maps (`ObjectTypeUsage`).
 
@@ -294,7 +295,7 @@ The same applies to events.
 
 ## Item actions
 
-An item action is what happens on a single press of a button: an animation of the actor, combined with a behavior. The types and rules are pure functions in `editor:model`, so the editor and the preview get the same result. **Gap:** They are not stored, drawn or started yet.
+An item action is what happens on a single press of a button: an animation of the actor, combined with a behavior. The types and rules are pure functions in `editor:model`, so the editor and the preview get the same result. **Gap:** They can be stored, but not edited, drawn or started yet.
 
 ```text
 ActionSet ── binding of the actor ──▶ SpriteAction ── facing ──▶ timed steps
@@ -321,6 +322,23 @@ To extend this:
 
 - **Another behavior**, such as a hook, is a new member of the union `ActionBehavior` with its own settings. Code decides by `type`, never by item, name or slot.
 - **Other activations**, such as hold, release, continuous use or toggling, belong next to `behavior` in the `ActionSet`, because the slot only names the item. Today every action starts with a single press, so there is no setting for it.
+
+### Stored item actions
+
+| Part | Location | Content |
+|---|---|---|
+| Items, action sets | `project.equipment` | An item has a stable ID, a name, an optional menu icon and an optional action set. The `revision` grows with every save |
+| Loadout | `loadout` in `project.player_config` | Action bindings of the player sprite, owned item IDs and two starting slots, which can be empty |
+| Sprite actions | `actions` in `tileset.metadata` | As in the table above. A mirrored side is stored as a link, without copies of the frames |
+
+- `PUT /api/projects/{id}/player-setup` saves the player configuration and the equipment in one transaction, because they refer to each other. It locks the project and answers 409 if the `revision` in the request is not the stored one.
+- `PUT /api/projects/{id}/player-config` keeps the stored loadout if the request has none.
+- A new project has no items, and nothing is created for it. `equipment` is `NULL` until the first save, and the API then returns empty lists.
+- `EquipmentValidation` and `SpriteActionValidation` check IDs, ranges and references. Sprites must belong to the project (`SpriteReferences`). A mirrored side needs an opposite side with its own steps. Step IDs are unique in the whole sprite, because contact areas name only the step.
+- A stored reference can break later, for example when a sprite or an animation is deleted. It can still be saved unchanged, so that it does not block other edits, but a new one is rejected. Nothing replaces it.
+- Contact areas of deleted steps stay stored. `deletedContactSteps` in `editor:model/equipment.ts` finds them for repair.
+- The item ID of a pickup does not have to exist in the equipment. Older pickups keep working for the inventory checks.
+- Deleting the player sprite removes the whole player configuration including the loadout. The items and action sets stay.
 
 ## Preview engine
 

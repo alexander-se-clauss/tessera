@@ -12,6 +12,7 @@ import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetGroupRequest;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
 import tessera.tile.backend.editor.model.AssetType;
 import tessera.tile.backend.editor.model.ProjectEntity;
+import tessera.tile.backend.editor.model.SpriteActionData;
 import tessera.tile.backend.editor.model.TileGroupEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
 import tessera.tile.backend.editor.model.TilesetTileEntity;
@@ -38,6 +39,7 @@ public class TilesetService {
     private final ObjectTypeRepository objectTypeRepository;
     private final ObjectTypeUsage objectTypeUsage;
     private final SourceImageService sourceImageService;
+    private final SpriteReferences spriteReferences;
 
     public TilesetService(
             TilesetRepository tilesetRepository,
@@ -48,7 +50,8 @@ public class TilesetService {
             AssetAccessService assetAccessService,
             ObjectTypeRepository objectTypeRepository,
             ObjectTypeUsage objectTypeUsage,
-            SourceImageService sourceImageService
+            SourceImageService sourceImageService,
+            SpriteReferences spriteReferences
     ) {
         this.tilesetRepository = tilesetRepository;
         this.tilesetTileRepository = tilesetTileRepository;
@@ -59,6 +62,7 @@ public class TilesetService {
         this.objectTypeRepository = objectTypeRepository;
         this.objectTypeUsage = objectTypeUsage;
         this.sourceImageService = sourceImageService;
+        this.spriteReferences = spriteReferences;
     }
 
     // ── Tilesets ─────────────────────────────────────────────────────────────
@@ -314,7 +318,18 @@ public class TilesetService {
         tileset.setComposedHeight(Math.max(1, tileset.getRows()) * tileset.getTileHeight());
         tileset.setMargin(request.margin() == null ? 0 : request.margin());
         tileset.setSpacing(request.spacing() == null ? 0 : request.spacing());
-        tileset.setMetadata(request.metadata() == null ? Map.of() : request.metadata());
+        Map<String, Object> metadata = request.metadata() == null ? Map.of() : request.metadata();
+        validateSpriteActions(tileset, metadata);
+        tileset.setMetadata(metadata);
+    }
+
+    private void validateSpriteActions(TilesetEntity tileset, Map<String, Object> metadata) {
+        List<SpriteActionData> actions = SpriteActionData.fromMetadata(metadata);
+        SpriteActionValidation.validate(actions);
+        spriteReferences.requireValid(
+                tileset.getProject(),
+                SpriteActionValidation.heldSpriteIds(actions),
+                SpriteActionValidation.heldSpriteIds(SpriteActionData.fromMetadata(tileset.getMetadata())));
     }
 
     private String normalizeTilesetType(String type) {

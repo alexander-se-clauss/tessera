@@ -1,3 +1,5 @@
+import type { Equipment, Loadout } from './equipment'
+
 export * from './tileset'
 
 export type LayerType = 'background' | 'foreground' | 'object' | 'collision' | 'event'
@@ -46,6 +48,8 @@ export type PlayerConfig = {
   moveSpeed: number
   collisionBox: CollisionBox
   mirrorMovements?: MirrorMovements
+  /** The server keeps the stored one if it is not sent. */
+  loadout?: Loadout | null
 }
 
 export type MirrorMovements = {
@@ -86,6 +90,7 @@ export type Project = {
   description: string | null
   entryPoint: EntryPoint | null
   playerConfig: PlayerConfig | null
+  equipment: Equipment
   overworldGroupId: number | null
   createdAt: string
   updatedAt: string

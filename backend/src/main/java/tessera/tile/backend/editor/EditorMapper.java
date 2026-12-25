@@ -23,6 +23,7 @@ import tessera.tile.backend.editor.model.MapGroupEntity;
 import tessera.tile.backend.editor.model.MapLayerData;
 import tessera.tile.backend.editor.model.MirrorMovementsData;
 import tessera.tile.backend.editor.model.ObjectTypeEntity;
+import tessera.tile.backend.editor.model.LoadoutData;
 import tessera.tile.backend.editor.model.PlayerConfigData;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.TileGroupEntity;
@@ -45,6 +46,7 @@ final class EditorMapper {
                 project.getDescription(),
                 project.getEntryPoint(),
                 project.getPlayerConfig(),
+                project.getEquipment(),
                 project.getOverworldGroupId(),
                 project.getCreatedAt(),
                 project.getUpdatedAt()
@@ -235,7 +237,7 @@ final class EditorMapper {
         return new TileCellData(request.x(), request.y(), request.tilesetId(), request.tileIndex());
     }
 
-    static PlayerConfigData toPlayerConfigData(PlayerConfigRequest request) {
+    static PlayerConfigData toPlayerConfigData(PlayerConfigRequest request, LoadoutData loadout) {
         return new PlayerConfigData(
                 request.spriteId(),
                 request.moveSpeed(),
@@ -248,7 +250,8 @@ final class EditorMapper {
                         ? new MirrorMovementsData(false, false)
                         : new MirrorMovementsData(
                                 request.mirrorMovements().leftToRight(),
-                                request.mirrorMovements().rightToLeft())
+                                request.mirrorMovements().rightToLeft()),
+                loadout
         );
     }
 

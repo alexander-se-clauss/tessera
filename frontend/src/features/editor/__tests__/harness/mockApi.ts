@@ -1,4 +1,5 @@
-import type { AssignMapToGroupRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, ProjectRequest, TileGroup, Tileset } from '../../model/types'
+import { emptyEquipment, type Equipment } from '../../model/equipment'
+import type { AssignMapToGroupRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, Project, ProjectRequest, TileGroup, Tileset } from '../../model/types'
 import type { TilesetRequest } from '../../tilesets'
 import type { PixelSettings } from '../../model/tilePixels'
 import { makeComposedTileset, makeSourceImage, makeMap, makeTileset, type EditorData } from './fixtures'
@@ -16,6 +17,12 @@ type TileRegion = { clientId: string; animated?: boolean; frameDuration?: number
 /** Multipart requests are recorded as an object: files by their name, everything else as parsed JSON. */
 function readForm(form: FormData) {
   return Object.fromEntries([...form.entries()].map(([key, value]) => [key, typeof value === 'string' ? JSON.parse(value) : value.name]))
+}
+
+/** Without a loadout in the request, the stored one is kept. */
+const withStoredLoadout = (config: PlayerConfig, project: Project): PlayerConfig => {
+  const loadout = config.loadout ?? project.playerConfig?.loadout
+  return loadout ? { ...config, loadout } : config
 }
 
 /**
@@ -187,6 +194,7 @@ export function createMockApi(data: EditorData) {
           description: request.description ?? null,
           entryPoint: null,
           playerConfig: null,
+          equipment: emptyEquipment,
           overworldGroupId: null,
           createdAt: now,
           updatedAt: now,
@@ -196,7 +204,20 @@ export function createMockApi(data: EditorData) {
       case 'DELETE projects/:id/entry-point':
         return found(data.projects.find((project) => project.id === id), (project) => update(project, { entryPoint: (body as EntryPoint | undefined) ?? null }))
       case 'PUT projects/:id/player-config':
-        return found(data.projects.find((project) => project.id === id), (project) => update(project, { playerConfig: body as PlayerConfig }))
+        return found(data.projects.find((project) => project.id === id), (project) => (
+          update(project, { playerConfig: withStoredLoadout(body as PlayerConfig, project) })
+        ))
+      case 'PUT projects/:id/player-setup': {
+        const { playerConfig, equipment } = body as { playerConfig: PlayerConfig; equipment: Equipment }
+        return found(data.projects.find((project) => project.id === id), (project) => (
+          equipment.revision !== project.equipment.revision
+            ? { status: 409, body: { message: 'The equipment was changed elsewhere in the meantime.' } }
+            : update(project, {
+              playerConfig: withStoredLoadout(playerConfig, project),
+              equipment: { ...equipment, revision: equipment.revision + 1 },
+            })
+        ))
+      }
       case 'GET projects/:id/maps':
         return { status: 200, body: data.maps.toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt)) }
       case 'POST projects/:id/maps': {

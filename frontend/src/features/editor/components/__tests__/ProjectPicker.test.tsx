@@ -1,6 +1,7 @@
 import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, onTestFinished, test, vi } from 'vitest'
+import { emptyEquipment } from '../../model/equipment'
 import type { Project } from '../../model/types'
 import { setActiveProjectId } from '../../model/editorSlice'
 import { ProjectsStartPage } from '../../pages/ProjectsStartPage'
@@ -81,7 +82,7 @@ test.each(['editor', 'start'])('%s keeps project order, selection and close timi
   query.data = []
   render()
   expect(dialog.textContent).toBe((wrapper === 'start' ? 'Open project' : 'Load project') + 'No projects available yet.')
-  const defaults = { ownerId: 1, entryPoint: null, playerConfig: null, overworldGroupId: null, createdAt: '', updatedAt: '' }
+  const defaults = { ownerId: 1, entryPoint: null, playerConfig: null, equipment: emptyEquipment, overworldGroupId: null, createdAt: '', updatedAt: '' }
   query.data = [
     { ...defaults, id: 2, name: 'Zoo', description: null },
     { ...defaults, id: 1, name: 'Alps', description: 'Snow' },

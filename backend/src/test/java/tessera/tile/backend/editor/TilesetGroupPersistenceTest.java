@@ -42,7 +42,7 @@ class TilesetGroupPersistenceTest {
     private final EditorAccessService access = mock();
     private final ObjectTypeUsage usage = mock();
     private final TilesetService service = new TilesetService(
-            repository, mock(), mock(), access, storage, mock(), mock(), usage, mock());
+            repository, mock(), mock(), access, storage, mock(), mock(), usage, mock(), new SpriteReferences(repository));
     private final TileRegionRequest region =
             new TileRegionRequest("tile", 0, 0, 1, 1, null, null, false, null, null, null);
     private MockMultipartFile png;

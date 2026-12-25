@@ -42,7 +42,7 @@ describe('canEnter', () => {
   const crate = makeObjectType('crate', 'crate', 0)
   const types = new Map([['crate', { ...crate, config: { ...crate.config, defaultSolid: true } }]])
   const player = new PlayerEntity(0, 0, 16, 16, { spriteId: 1, moveSpeed: 4, collisionBox: { offsetX: 2, offsetY: 6, width: 12, height: 10 } }, {
-    id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], baseFrameWidth: 16, baseFrameHeight: 16, columns: 1, rows: 1, states: [], createdAt: '', updatedAt: '',
+    id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], actions: [], baseFrameWidth: 16, baseFrameHeight: 16, columns: 1, rows: 1, states: [], createdAt: '', updatedAt: '',
   })
   /** 80x64 px. */
   const enter = (x: number, y: number, map: Partial<GameMap> = {}, tiles: Parameters<typeof makeMap>[3] = {}) =>

@@ -13,6 +13,7 @@ import tessera.tile.backend.editor.EditorDtos.MapUpdateRequest;
 import tessera.tile.backend.editor.EditorDtos.ObjectTypeRequest;
 import tessera.tile.backend.editor.EditorDtos.ObjectTypeResponse;
 import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
+import tessera.tile.backend.editor.EditorDtos.PlayerSetupRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectResponse;
 import tessera.tile.backend.editor.EditorDtos.SaveTilesetRequest;
@@ -105,6 +106,12 @@ public class EditorController {
     public ProjectResponse updatePlayerConfig(
             @PathVariable Long projectId, Principal principal, @Valid @RequestBody PlayerConfigRequest request) {
         return projectService.updatePlayerConfig(projectId, principal.getName(), request);
+    }
+
+    @PutMapping("/projects/{projectId}/player-setup")
+    public ProjectResponse updatePlayerSetup(
+            @PathVariable Long projectId, Principal principal, @Valid @RequestBody PlayerSetupRequest request) {
+        return projectService.updatePlayerSetup(projectId, principal.getName(), request);
     }
 
     @DeleteMapping("/projects/{projectId}")

@@ -10,7 +10,7 @@ import type { Direction } from '../PlayerEntity'
 const TILE = 16
 const FULL_TILE: TileHitbox = { offsetX: 0, offsetY: 0, width: TILE, height: TILE }
 const sprite: SpriteDefinition = {
-  id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], baseFrameWidth: 16, baseFrameHeight: 16,
+  id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], actions: [], baseFrameWidth: 16, baseFrameHeight: 16,
   columns: 1, rows: 1, states: [], createdAt: '', updatedAt: '',
 }
 
