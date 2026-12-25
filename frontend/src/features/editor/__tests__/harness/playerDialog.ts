@@ -49,21 +49,27 @@ function textOf(element: Element) {
   return copy.textContent
 }
 
-export type PlayerDialogOptions = { equipment?: Equipment; loadout?: Loadout; heroActions?: SpriteAction[] }
+export type PlayerDialogOptions = { equipment?: Equipment; loadout?: Loadout; heroActions?: SpriteAction[]; villainActions?: SpriteAction[]; /** Of the first item. */ icon?: Equipment['items'][number]['icon'] }
 
 /** Opens "Configure Player" of a project with two items. "Hero" has the actions "Swing" and "Stab", "Villain" has none. */
-export async function openPlayer({ equipment = EQUIPMENT, loadout = LOADOUT, heroActions = [SWING, STAB] }: PlayerDialogOptions = {}) {
+export async function openPlayer({ equipment = EQUIPMENT, loadout = LOADOUT, heroActions = [SWING, STAB], villainActions = [], icon }: PlayerDialogOptions = {}) {
   const app = await renderEditor({
     data: (data) => {
-      Object.assign(data.projects[0], { playerConfig: { ...PLAYER, loadout }, equipment })
+      Object.assign(data.projects[0], {
+        playerConfig: { ...PLAYER, loadout },
+        equipment: icon ? { ...equipment, items: equipment.items.map((item, index) => (index === 0 ? { ...item, icon } : item)) } : equipment,
+      })
       const states = [makeState('idle', [makeFrame(0, 0)])]
-      setHero(data, makeSprite(HERO_ID, 'Hero', states, { actions: heroActions }), makeSprite(VILLAIN_ID, 'Villain', states))
+      setHero(data, makeSprite(HERO_ID, 'Hero', states, { actions: heroActions }), makeSprite(VILLAIN_ID, 'Villain', states, { actions: villainActions }))
     },
   })
   stubCanvas()
   const { editor } = app
   const open = async () => {
-    await editor.openMenu('Player', 'Configure player…')
+    await editor.clickButton('Player')
+    // The entry has a longer text while an item needs a repair.
+    const entry = [...document.querySelectorAll('[role="menuitem"]')].find(({ textContent }) => textContent?.startsWith('Configure player…'))
+    await editor.clickMenuItem(required(entry, 'menu item "Configure player…"').textContent!)
     await editor.wait(500)
   }
   await open()

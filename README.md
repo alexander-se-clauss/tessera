@@ -40,6 +40,7 @@ See [docs/architecture.md](docs/architecture.md) for how the parts work together
 - Object types with custom sprites and collision data
 - Map events placed on tiles (triggers, transitions)
 - Player configurator: sprite selection, collision box, movement speed, mirror movements
+- Items with their own actions, contact areas and damage, and objects that react to them
 
 **In-browser game preview** (canvas, 160×144 viewport)
 - Camera tracking, tile renderer, animated tile support
@@ -47,6 +48,27 @@ See [docs/architecture.md](docs/architecture.md) for how the parts work together
 - Object collision map
 - HUD and menu renderer
 - Screen transitions between connected maps
+- Two item slots, an item menu and an optional view of all contacts
+
+## Items and controls
+
+A new project has no items. You define them in the editor:
+
+1. **Assets → Import Sprite…**: add your own action to the sprite, with steps for each direction and optional held art.
+2. **Player → Configure player… → Items & Actions**: create an item, choose its action and animation, and set the contact areas, the contact tag and the damage.
+3. **Starting Equipment**: choose the owned items and assign them to the slots J and L.
+4. **Assets → Import Tiles…**: select a tile of an object tileset and set how it reacts to a contact tag.
+
+| Key in the preview | Effect |
+|---|---|
+| W, A, S, D | Walk |
+| J, L | Use the item in this slot |
+| K | Interact |
+| Backspace | Open and close the menu |
+| A, D in the menu | Select an item |
+| 1, 2 in the menu | Put the selected item into slot J or L |
+
+The [practice room](docs/practice-room/README.md) is a complete example with a sword and a hammer. You can build it step by step from an empty project.
 
 ## Start
 

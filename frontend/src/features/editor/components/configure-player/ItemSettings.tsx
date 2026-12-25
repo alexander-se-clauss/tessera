@@ -13,13 +13,16 @@ import type { SpriteOption } from './types'
 type ItemSettingsProps = {
   item: Item
   sprites: SpriteOption[]
+  /** The player has it at the start of the game. */
+  isOwned: boolean
   onChange: (changes: Partial<Omit<Item, 'id'>>) => void
   onRemove: () => void
 }
 
 /** Name, menu icon and ID of an item. */
-export function ItemSettings({ item, sprites, onChange, onRemove }: ItemSettingsProps) {
+export function ItemSettings({ item, sprites, isOwned, onChange, onRemove }: ItemSettingsProps) {
   const [isPickingIcon, setIsPickingIcon] = useState(false)
+  const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false)
   const [isCopied, setIsCopied] = useState(false)
   const isIconLost = item.icon !== null && !sprites.some(({ id }) => id === item.icon?.spriteId)
 
@@ -50,7 +53,9 @@ export function ItemSettings({ item, sprites, onChange, onRemove }: ItemSettings
           },
         }}
       />
-      <Button color="error" onClick={onRemove} sx={{ alignSelf: 'flex-start' }}>Delete item</Button>
+      <Button color="error" onClick={() => (isOwned && !isConfirmingRemoval ? setIsConfirmingRemoval(true) : onRemove())} sx={{ alignSelf: 'flex-start' }}>
+        {isOwned && isConfirmingRemoval ? 'Also delete from the starting equipment?' : 'Delete item'}
+      </Button>
       {isPickingIcon && (
         <ItemIconDialog
           icon={item.icon}

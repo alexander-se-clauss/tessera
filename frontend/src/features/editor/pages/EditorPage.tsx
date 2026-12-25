@@ -25,6 +25,7 @@ import { EditorTopBar } from '../components/EditorTopBar'
 import { MapContextMenu } from '../components/MapContextMenu'
 import { useEditorDialogs } from '../hooks/useEditorDialogs'
 import { useEditorSession } from '../hooks/useEditorSession'
+import { useHasBrokenItems } from '../hooks/useHasBrokenItems'
 import { useMapPainter } from '../hooks/useMapPainter'
 import { usePreviewLauncher } from '../hooks/usePreviewLauncher'
 
@@ -69,6 +70,8 @@ export function EditorPage() {
     onTilesetMissing: () => dialogs.open('assetChooser', { assetType: 'environment' }),
   })
 
+  const hasBrokenItems = useHasBrokenItems(activeProject, playerConfig, sprites)
+
   return (
     <>
       <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden', background: editorTokens.background.app, fontFamily: 'inherit' }}>
@@ -77,6 +80,7 @@ export function EditorPage() {
           hasActiveProject={Boolean(activeProject)}
           hasActiveMap={Boolean(draftMap)}
           playerConfig={playerConfig}
+          hasBrokenItems={hasBrokenItems}
           spawnPoint={preview.mapEntryPoint}
           temporaryEntryPoint={preview.mapTemporaryEntryPoint}
           gameRunning={preview.running}

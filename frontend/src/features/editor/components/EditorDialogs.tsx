@@ -30,7 +30,7 @@ import type { EditorTab, EntryPoint, GameMap, MapGroup, MapGroupType, PlayerConf
 import { ImportSpriteDialog } from '../sprites/components/ImportSpriteDialog'
 import { AppDialog } from './AppDialog'
 import { ConfigurePlayerDialog } from './configure-player/ConfigurePlayerDialog'
-import type { PlayerSetup } from './configure-player/playerDraft'
+import { type PlayerSetup, storedPlayer } from './configure-player/playerDraft'
 import { tilesetsForTab } from './palette/tiles'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from './dialogButtonStyles'
 import { AssetChooserDialog } from './dialogs/AssetChooserDialog'
@@ -278,6 +278,7 @@ export function EditorDialogs({
         projectName={activeProject?.name ?? ''}
         editingSprite={editingSprite}
         sprites={sprites}
+        itemLinks={editingSprite && editingSprite.id === playerConfig?.spriteId ? storedPlayer(playerConfig, activeProject?.equipment) : null}
         onClose={() => dialogs.close('sprite')}
         onImported={(importedSpriteId) => {
           if (playerDialog) dialogs.open('playerConfig', { ...playerDialog, importedSpriteId })

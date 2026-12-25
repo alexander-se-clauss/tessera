@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { emptyEquipment, emptyLoadout, type Equipment, type Loadout } from '../../../model/equipment'
 import type { SpriteAction } from '../../../model/spriteActions'
 import { defaultPlayerForm } from '../playerConfigForm'
-import { bindAction, draftProblems, draftToSetup, fieldId, itemProblem, type PlayerDraft, setOwned, setSlot, storedPlayer } from '../playerDraft'
+import { bindAction, draftProblems, draftToSetup, fieldId, type PlayerDraft, setOwned, setSlot, storedPlayer } from '../playerDraft'
 
 const swing: SpriteAction = { id: 'swing', name: 'Swing', sequences: {} }
 const equipment: Equipment = {
@@ -41,14 +41,6 @@ describe('slots and owned items', () => {
 it('has one animation for each action set', () => {
   expect(bindAction(loadout, 'slash', 'stab').actionBindings).toEqual([{ actionSetId: 'slash', spriteActionId: 'stab' }])
   expect(bindAction(loadout, 'slash', null).actionBindings).toEqual([])
-})
-
-it('tells what an item is missing', () => {
-  const [sword, , key] = equipment.items
-  expect(itemProblem(sword, draft(), [swing])).toBeNull()
-  expect(itemProblem(sword, draft(), [])).toBe('missing_sprite_action')
-  expect(itemProblem(sword, draft({ loadout: emptyLoadout }), [swing])).toBe('missing_binding')
-  expect(itemProblem(key, draft(), [swing])).toBe('missing_action_set')
 })
 
 describe('problems before saving', () => {

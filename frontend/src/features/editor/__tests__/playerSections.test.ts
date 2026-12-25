@@ -148,7 +148,7 @@ describe('items and actions', () => {
   it('warns about a stored animation that another sprite does not have, but saves it', async () => {
     const player = await openPlayer()
     await player.choose('Player sprite', 'Villain')
-    expect(player.mark('Items & Actions')).toBe('Missing animation')
+    expect(player.mark('Items & Actions')).toBe('Needs a repair')
     await player.show('Items & Actions')
     expect(player.valueOf('Animation of Villain')).toBe('Missing animation')
     expect(player.editor.hasText('The chosen animation does not exist on Villain. Choose another one.')).toBe(true)

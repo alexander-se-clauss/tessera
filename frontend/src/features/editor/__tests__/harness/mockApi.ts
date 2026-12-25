@@ -209,14 +209,14 @@ export function createMockApi(data: EditorData) {
         ))
       case 'PUT projects/:id/player-setup': {
         const { playerConfig, equipment } = body as { playerConfig: PlayerConfig; equipment: Equipment }
-        return found(data.projects.find((project) => project.id === id), (project) => (
-          equipment.revision !== project.equipment.revision
-            ? { status: 409, body: { message: 'The equipment was changed elsewhere in the meantime.' } }
-            : update(project, {
-              playerConfig: withStoredLoadout(playerConfig, project),
-              equipment: { ...equipment, revision: equipment.revision + 1 },
-            })
-        ))
+        const project = data.projects.find((candidate) => candidate.id === id)
+        if (project && equipment.revision !== project.equipment.revision) {
+          return { status: 409, body: { message: 'The equipment was changed elsewhere in the meantime.' } }
+        }
+        return found(project, (stored) => update(stored, {
+          playerConfig: withStoredLoadout(playerConfig, stored),
+          equipment: { ...equipment, revision: equipment.revision + 1 },
+        }))
       }
       case 'GET projects/:id/maps':
         return { status: 200, body: data.maps.toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt)) }

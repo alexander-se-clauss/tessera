@@ -16,6 +16,7 @@ type EditorTopBarProps = {
   hasActiveProject: boolean
   hasActiveMap?: boolean
   playerConfig?: PlayerConfig | null
+  hasBrokenItems?: boolean
   spawnPoint?: SpawnPoint | null
   temporaryEntryPoint?: EntryPoint | null
   gameRunning?: boolean
@@ -47,6 +48,7 @@ export function EditorTopBar({
   hasActiveProject,
   hasActiveMap = false,
   playerConfig = null,
+  hasBrokenItems = false,
   spawnPoint = null,
   temporaryEntryPoint = null,
   gameRunning = false,
@@ -102,6 +104,7 @@ export function EditorTopBar({
                 hasActiveProject={hasActiveProject}
                 hasActiveMap={hasActiveMap}
                 playerConfig={playerConfig}
+                hasBrokenItems={hasBrokenItems}
                 spawnPoint={spawnPoint}
                 temporaryEntryPoint={temporaryEntryPoint}
                 gameRunning={gameRunning}
