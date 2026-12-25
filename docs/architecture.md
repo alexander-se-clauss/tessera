@@ -364,7 +364,7 @@ The player respawns at the spawn point of the current map. Without one, it is th
 
 ### Solid tiles
 
-`editor:model/tileCollision.ts` holds the rules for the editor and the preview: the setting of the tile comes before the one of its group, then the default of the group. It has one rule for painted tiles and one for tiles that are placed as objects, which are also solid by default if they come from an object tileset. It is also the only place that reads a collision mask and turns it into a hitbox, also for the tileset dialog. The dialog saves 16 rows with 16 cells each. A flat list is still accepted. A saved hitbox comes before the mask.
+`editor:model/tileCollision.ts` holds the rules for the editor and the preview: the setting of the tile comes before the one of its group, then the default of the group. It has one rule for painted tiles and one for tiles that are placed as objects, which are also solid by default if they come from an object tileset. It is also the only place that reads a collision mask and turns it into a hitbox, also for the tileset dialog. The dialog saves 16 rows with 16 cells each. A flat list is still accepted. A saved hitbox comes before the mask. It is saved in pixels of the tile. Older hitboxes of the dialog are in cells of the mask; `savedHitbox` recognizes and converts them when it reads them, so saved data stays as it is.
 
 The Collision tab, the inspector and the preview use the same rules, also for unusual data:
 

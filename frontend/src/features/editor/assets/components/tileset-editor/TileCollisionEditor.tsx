@@ -59,7 +59,7 @@ export function TileCollisionEditor({
   const isObjectsGroup = effectiveType === 'object' || String(activeGroup?.metadata.tileType) === 'object'
 
   // Called here and not in the tabs, so that their state survives a change of the tab.
-  const collisionMask = useCollisionMask({ activeOverride, activeGroup, selectedTileId, effectiveType, effectiveSolid, onUpdateTileOverride })
+  const collisionMask = useCollisionMask({ activeOverride, activeGroup, selectedTileId, effectiveType, effectiveSolid, tileWidth, tileHeight, onUpdateTileOverride })
   const animation = useAnimationFrames({ activeOverride, activeGroup, allTiles, selectedTile, selectedTileId, onUpdateTileOverride })
   const [activeEditorTab, setActiveEditorTab] = useState<TileTab>(initialTab)
   const [pixelEditMode, setPixelEditMode] = useState<PixelEditMode>('delete')

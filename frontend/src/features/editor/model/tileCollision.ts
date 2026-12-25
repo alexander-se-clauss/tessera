@@ -1,5 +1,5 @@
 import { findTileInGroups } from './tileSettings'
-import type { TileGroup, TileHitbox, Tileset } from './types'
+import type { TileGroup, TileHitbox, Tileset, TileType } from './types'
 
 /** Cells of a mask in each direction, whatever the tile size of the tileset is. */
 export const MASK_SIZE = 16
@@ -60,9 +60,57 @@ export function composedTileDefaultSolid(tileset: Tileset | undefined, tileIndex
   ))
 }
 
-/** The part of a solid tile that blocks the player, or null for the whole tile. */
-function savedHitbox(saved: SavedCollision | undefined, tileset: Tileset): TileHitbox | null {
-  return saved?.hitbox ?? hitboxFromMask(saved?.collisionMask, tileset.tileWidth, tileset.tileHeight)
+/** The hitboxes of solid tiles without a mask, in cells of a mask. */
+const FULL_CELLS: TileHitbox = { offsetX: 0, offsetY: 0, width: MASK_SIZE, height: MASK_SIZE }
+const DEFAULT_CELLS: Partial<Record<TileType, TileHitbox>> = {
+  water: { offsetX: 0, offsetY: 12, width: 16, height: 4 },
+  object: { offsetX: 2, offsetY: 6, width: 12, height: 10 },
+}
+
+/** The hitbox in pixels of a solid tile without a mask. */
+export function defaultHitbox(type: TileType, tileWidth: number, tileHeight: number): TileHitbox {
+  return cellsToPixels(DEFAULT_CELLS[type] ?? FULL_CELLS, MASK_SIZE, tileWidth, tileHeight)
+}
+
+/**
+ * The part of a solid tile that blocks the player, or null for the whole tile. Hitboxes are saved in pixels, but before
+ * TESS-310 the tileset dialog saved them in cells of the mask. These are recognized and converted: they are the box of
+ * the mask or one of the default hitboxes, and for tiles of 16 px there is no difference.
+ */
+export function savedHitbox(saved: SavedCollision | undefined, { tileWidth, tileHeight }: Pick<Tileset, 'tileWidth' | 'tileHeight'>): TileHitbox | null {
+  const { hitbox, collisionMask } = saved ?? {}
+  if (!hitbox) return hitboxFromMask(collisionMask, tileWidth, tileHeight)
+  const oldHitboxes = maskRows(collisionMask)
+    ? [hitboxFromMask(collisionMask, MASK_SIZE, MASK_SIZE)]
+    : [FULL_CELLS, ...Object.values(DEFAULT_CELLS)]
+  if (!oldHitboxes.some((old) => old && isSameHitbox(old, hitbox))) return hitbox
+  return cellsToPixels(hitbox, MASK_SIZE, tileWidth, tileHeight)
+}
+
+function isSameHitbox(a: TileHitbox, b: TileHitbox): boolean {
+  return a.offsetX === b.offsetX && a.offsetY === b.offsetY && a.width === b.width && a.height === b.height
+}
+
+/** Converts a box in cells of a mask with this size to pixels, rounded outwards. */
+function cellsToPixels({ offsetX, offsetY, width, height }: TileHitbox, maskSize: number, tileWidth: number, tileHeight: number): TileHitbox {
+  const left = Math.floor((offsetX * tileWidth) / maskSize)
+  const top = Math.floor((offsetY * tileHeight) / maskSize)
+  return {
+    offsetX: left,
+    offsetY: top,
+    width: Math.ceil(((offsetX + width) * tileWidth) / maskSize) - left,
+    height: Math.ceil(((offsetY + height) * tileHeight) / maskSize) - top,
+  }
+}
+
+/** The cells of a mask that a hitbox in pixels touches. */
+export function maskFromHitbox({ offsetX, offsetY, width, height }: TileHitbox, tileWidth: number, tileHeight: number): CollisionMask {
+  const touches = (cell: number, tileSize: number, start: number, size: number) => (
+    (cell * tileSize) / MASK_SIZE < start + size && ((cell + 1) * tileSize) / MASK_SIZE > start
+  )
+  return Array.from({ length: MASK_SIZE }, (_, y) => Array.from({ length: MASK_SIZE }, (_, x) => (
+    touches(x, tileWidth, offsetX, width) && touches(y, tileHeight, offsetY, height)
+  )))
 }
 
 /** The rows of a saved mask, or null if there is no valid one. A flat list keeps its own number of cells. */
@@ -105,12 +153,5 @@ export function hitboxFromMask(saved: SavedMask | null | undefined, tileWidth: n
     maxX = Math.max(maxX, x)
     maxY = Math.max(maxY, y)
   })
-  const cellW = tileWidth / maskSize
-  const cellH = tileHeight / maskSize
-  return {
-    offsetX: Math.floor(minX * cellW),
-    offsetY: Math.floor(minY * cellH),
-    width: Math.ceil((maxX - minX + 1) * cellW),
-    height: Math.ceil((maxY - minY + 1) * cellH),
-  }
+  return cellsToPixels({ offsetX: minX, offsetY: minY, width: maxX - minX + 1, height: maxY - minY + 1 }, maskSize, tileWidth, tileHeight)
 }
