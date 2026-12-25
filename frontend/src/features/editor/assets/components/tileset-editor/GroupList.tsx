@@ -1,7 +1,7 @@
 import AddIcon from '@mui/icons-material/Add'
 import { Box, Button, ButtonBase, Typography } from '@mui/material'
 import type { ExtractedTile } from '../../../model/types'
-import { createGroupDraft, firstTileId } from '../groupEdits'
+import { firstTileId } from '../groupEdits'
 import { tileOverridesOf } from '../tileOverrideEdits'
 import type { GroupDraft } from '../types'
 import type { TilesetWorkspace } from '../useTilesetWorkspace'
@@ -10,17 +10,13 @@ import { hintSx, sectionLabelSx } from './tilesetEditorStyles'
 
 /** Chooses and adds the groups of the tileset. */
 export function GroupList({ workspace }: { workspace: TilesetWorkspace }) {
-  const { activeGroup, groups, isObjectTileset, tileset, tiles } = workspace
+  const { activeGroup, groups, tileset, tiles } = workspace
   if (!tileset) return <Typography sx={hintSx}>Select a tileset to edit.</Typography>
-
-  const addGroup = () => {
-    workspace.addGroup(createGroupDraft(crypto.randomUUID(), `Group ${groups.length + 1}`, isObjectTileset ? 'object' : 'floor', 1, 1))
-  }
 
   return (
     <>
       <Typography sx={{ ...sectionLabelSx, flexShrink: 0, mb: 0.5 }}>Groups</Typography>
-      {groups.length === 0 && <Typography sx={hintSx}>Tiles are arranged in groups. Create the first one to add tiles.</Typography>}
+      {groups.length === 0 && <Typography sx={hintSx}>Tiles are arranged in groups. Create the first one, or select tiles in a source image.</Typography>}
       <Box data-testid="groups" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, minHeight: 0, overflowY: 'auto' }}>
         {groups.map((group) => {
           const isActive = group.id === activeGroup?.id
@@ -55,7 +51,7 @@ export function GroupList({ workspace }: { workspace: TilesetWorkspace }) {
           )
         })}
       </Box>
-      <Button startIcon={<AddIcon />} onClick={addGroup} sx={newGroupSx}>New group</Button>
+      <Button startIcon={<AddIcon />} onClick={() => workspace.addGroup(workspace.createGroup(1, 1))} sx={newGroupSx}>New group</Button>
     </>
   )
 }

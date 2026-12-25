@@ -1,7 +1,7 @@
 import CloseIcon from '@mui/icons-material/Close'
 import ViewModuleIcon from '@mui/icons-material/ViewModule'
 import { Box, IconButton, Tooltip } from '@mui/material'
-import { useRef, type MouseEvent } from 'react'
+import { useEffect, useRef, type MouseEvent } from 'react'
 import { placedRefs } from '../../../model/groupLayout'
 import type { ExtractedTile, TileRef } from '../../../model/types'
 import type { LayoutItem } from '../groupEdits'
@@ -24,6 +24,8 @@ export type LayoutCellOptions = {
   tileHeight: number
   highlightedTileId: number | null
   fadingTileId: number | null
+  /** They are highlighted and scrolled into view. */
+  addedTileIds: number[]
   onDragStart: (item: LayoutItem | null) => void
   onDropItem: (source: LayoutItem, target: LayoutItem) => void
   onRemove: (tileId: number) => void
@@ -100,6 +102,7 @@ function LayoutCell({
   tileHeight,
   highlightedTileId,
   fadingTileId,
+  addedTileIds,
   onDragStart,
   onDropItem,
   onRemove,
@@ -107,6 +110,11 @@ function LayoutCell({
   onOpenContextMenu,
 }: LayoutCellProps) {
   const longPressTimerRef = useRef<number | null>(null)
+  const cellRef = useRef<HTMLElement>(null)
+  const isAdded = tile != null && addedTileIds.includes(tile.id)
+  useEffect(() => {
+    if (isAdded) cellRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [isAdded])
   const isSelected = tile != null && tile.id === selectedTileId
   const isHighlighted = tile != null && tile.id === highlightedTileId
   const isFading = tile != null && tile.id === fadingTileId
@@ -114,6 +122,8 @@ function LayoutCell({
   const hasOverride = tileOverride != null
   return (
     <Box
+      ref={cellRef}
+      data-added={isAdded || undefined}
       onDragOver={(event) => { if (onDropItem) event.preventDefault() }}
       onDrop={() => {
         if (draggedItem && onDropItem) onDropItem(draggedItem, { tileId: tile?.id ?? null, x, y })
@@ -148,15 +158,15 @@ function LayoutCell({
         aspectRatio: '1',
         minWidth: 0,
         borderRadius: '8px',
-        border: isHighlighted ? '1px solid rgba(93,158,255,0.85)' : isSelected ? '1px solid rgba(93,158,255,0.5)' : '1px dashed rgba(255,255,255,0.07)',
-        background: isHighlighted ? 'rgba(93,158,255,0.16)' : isSelected ? 'rgba(93,158,255,0.10)' : tile ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.01)',
+        border: isHighlighted || isAdded ? '1px solid rgba(93,158,255,0.85)' : isSelected ? '1px solid rgba(93,158,255,0.5)' : '1px dashed rgba(255,255,255,0.07)',
+        background: isHighlighted || isAdded ? 'rgba(93,158,255,0.22)' : isSelected ? 'rgba(93,158,255,0.10)' : tile ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.01)',
         position: 'relative',
         display: 'grid',
         placeItems: 'center',
         cursor: tile ? (isPicking ? 'copy' : 'pointer') : 'default',
         opacity: isFading ? 0 : 1,
         [`&:hover .${REMOVE_BUTTON}, .${REMOVE_BUTTON}.Mui-focusVisible`]: { opacity: 1 },
-        transition: 'opacity 200ms ease, border-color 120ms ease, background 120ms ease',
+        transition: 'opacity 200ms ease, border-color 300ms ease, background 300ms ease',
       }}
     >
       {tile ? (

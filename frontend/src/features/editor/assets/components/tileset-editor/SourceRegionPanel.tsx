@@ -1,5 +1,4 @@
 import AddIcon from '@mui/icons-material/Add'
-import AdjustIcon from '@mui/icons-material/Adjust'
 import FitScreenIcon from '@mui/icons-material/FitScreen'
 import PanToolIcon from '@mui/icons-material/PanTool'
 import RemoveIcon from '@mui/icons-material/Remove'
@@ -12,6 +11,7 @@ import { useCanvasViewport } from '../../../hooks/useCanvasViewport'
 import { placeOnImage } from '../uploadedTile'
 import { miniActionSx } from '../../../components/miniActionSx'
 import { EmptySurface } from './EmptySurface'
+import { SelectionBar } from './SelectionBar'
 import { previewPatternSx } from './tilesetEditorStyles'
 
 export function SourceRegionPanel({
@@ -26,8 +26,9 @@ export function SourceRegionPanel({
   onCancelPicking,
   onToggleSourceRegion,
   onPickRegion,
-  onAssignSelected,
-  assignDisabled,
+  target,
+  onAddSelected,
+  onClearSelected,
 }: {
   imageUrl: string
   imageWidth: number
@@ -41,14 +42,18 @@ export function SourceRegionPanel({
   onCancelPicking: () => void
   onToggleSourceRegion: (regions: SourceRegion[]) => void
   onPickRegion: (region: SourceRegion) => void
-  onAssignSelected: () => void
-  assignDisabled: boolean
+  /** The group for the selected regions, or null if no tileset is chosen. */
+  target: string | null
+  onAddSelected: () => void
+  onClearSelected: () => void
 }) {
   const [matrixCols, setMatrixCols] = useState(1)
   const [matrixRows, setMatrixRows] = useState(1)
   const [hoverAnchor, setHoverAnchor] = useState<{ x: number; y: number } | null>(null)
   const [hasFailed, setHasFailed] = useState(false)
   const [panMode, setPanMode] = useState(false)
+  /** The hint is only needed until something was selected. */
+  const [showHint, setShowHint] = useState(true)
   const [matrixDragging, setMatrixDragging] = useState(false)
   const {
     viewportRef,
@@ -114,6 +119,7 @@ export function SourceRegionPanel({
         regions.push({ sourceX, sourceY, width: gridW, height: gridH })
       }
     }
+    setShowHint(false)
     onToggleSourceRegion(regions)
   }
 
@@ -158,7 +164,7 @@ export function SourceRegionPanel({
       ) : null}
         <EditorToolbar sx={{ alignSelf: 'center', maxWidth: '100%', overflowX: 'auto', flexShrink: 0, gap: 1.5 }}>
           <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
-            <Typography sx={{ fontSize: 11, color: '#8b949e', whiteSpace: 'nowrap' }}>Matrix</Typography>
+            <Typography sx={{ fontSize: 11, color: '#8b949e', whiteSpace: 'nowrap' }}>Tiles per click</Typography>
             <TextField
               type="number"
               size="small"
@@ -204,12 +210,6 @@ export function SourceRegionPanel({
               </Box>
             </Tooltip>
           </Box>
-
-          <Tooltip title="Assign selected">
-            <Box sx={{ display: 'inline-flex' }}>
-              <EditorToolbarButton icon={<AdjustIcon />} label="Assign selected" disabled={assignDisabled || selectedTileIds.length === 0} onClick={onAssignSelected} />
-            </Box>
-          </Tooltip>
         </EditorToolbar>
       <Box
         ref={viewportRef}
@@ -288,9 +288,31 @@ export function SourceRegionPanel({
             )
           })}
         </Box>
+        {!picking && selectedTileIds.length > 0 && (
+          <SelectionBar count={selectedTileIds.length} target={target} onAdd={onAddSelected} onClear={onClearSelected} />
+        )}
+        {!picking && !selectedTileIds.length && showHint && (
+          <Typography sx={selectHintSx}>Click the image to select tiles</Typography>
+        )}
       </Box>
     </Box>
   )
+}
+
+const selectHintSx = {
+  position: 'absolute',
+  bottom: 16,
+  left: '50%',
+  transform: 'translateX(-50%)',
+  px: 2,
+  py: 1,
+  borderRadius: '999px',
+  whiteSpace: 'nowrap',
+  fontSize: 12,
+  color: 'rgba(240,245,255,0.92)',
+  bgcolor: 'rgba(18,24,32,0.72)',
+  backdropFilter: 'blur(14px)',
+  pointerEvents: 'none',
 }
 
 const toolbarNumberFieldSx = {

@@ -55,7 +55,7 @@ describe('requests that still wait while the tileset is left', () => {
     const { api, changes, dialog, editor, savedGroups } = app
     api.when(ASSIGN, { delay: 2000, status: 500 })
     await dialog.clickSource([0, 0])
-    await dialog.click('Assign selected')
+    await dialog.addSelected()
     await leave[way](app)
     await editor.wait(3000)
     expect(changes()).toEqual([ASSIGN, PUT_GROUPS])
@@ -87,7 +87,7 @@ describe('another tileset', () => {
     const { api, changes, dialog, editor, savedGroups } = await openOutdoor()
     api.when(ASSIGN, { delay: 2000 })
     await dialog.clickSource([0, 0])
-    await dialog.click('Assign selected')
+    await dialog.addSelected()
     await dialog.selectTileset('Cave')
     await dialog.resize('W', '2')
     expect(changes()).toEqual([ASSIGN])

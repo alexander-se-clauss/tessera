@@ -424,7 +424,7 @@ describe('editing a tileset', () => {
     const { dialog, savedGroups } = await openEdit({ outdoorGroups: [makeTileGroup('ground', 'Ground', 'floor', 1, 1, ['0,0'])] })
     await dialog.click('Delete group')
     expect(savedGroups()).toEqual([])
-    expect(dialog.hasText('Tiles are arranged in groups. Create the first one to add tiles.')).toBe(true)
+    expect(dialog.hasText('Tiles are arranged in groups. Create the first one, or select tiles in a source image.')).toBe(true)
   })
 
   it('moves tiles, also onto each other', async () => {

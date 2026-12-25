@@ -231,3 +231,9 @@ export function firstTileId({ tileRefs }: GroupDraft): number | null {
   const [first] = placedRefs(tileRefs).toSorted((a, b) => a.y - b.y || a.x - b.x)
   return (first ?? tileRefs[0])?.tileId ?? null
 }
+
+/** Columns and rows of regions that were selected with one click, e.g. 3x2. Added in their order, they keep their arrangement. */
+export function regionsSize(tiles: ExtractedTile[]): { width: number; height: number } {
+  const count = (values: Array<number | undefined>) => Math.max(1, new Set(values).size)
+  return { width: count(tiles.map(({ source }) => source?.x)), height: count(tiles.map(({ source }) => source?.y)) }
+}

@@ -16,6 +16,7 @@ export function TileLayoutPreview({
   tileHeight,
   highlightedTileId,
   fadingTileId,
+  addedTileIds,
   flashActive,
   isLarge,
   onSetSelectedTileId,
@@ -34,6 +35,7 @@ export function TileLayoutPreview({
   tileHeight: number
   highlightedTileId: number | null
   fadingTileId: number | null
+  addedTileIds: number[]
   flashActive: boolean
   isLarge: boolean
   onSetSelectedTileId: (tileId: number | null) => void
@@ -51,6 +53,7 @@ export function TileLayoutPreview({
     tileHeight,
     highlightedTileId,
     fadingTileId,
+    addedTileIds,
     onDragStart: onSetDraggedLayoutItem,
     onDropItem: onMoveLayoutItem,
     onRemove: onRemoveTile,
