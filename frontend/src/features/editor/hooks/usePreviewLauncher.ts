@@ -2,9 +2,15 @@ import { useEffect, useState } from 'react'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import { selectTemporaryEntryPoint, setActiveGroupId, setActiveMapId } from '../model/editorSlice'
 import { tilesetToSpriteDefinition } from '../model/sprite'
+import type { ListState } from './useEditorSession'
 import type { GameMap, PlayerConfig, Project, Tileset } from '../model/types'
 
+/** How long the message stays that says why the preview did not start. */
+export const PLAY_MESSAGE_DURATION = 6000
+
 type UsePreviewLauncherParams = {
+  mapListState: ListState
+  hasMaps: boolean
   activeMapId: number | null
   mapLoadFailed: boolean
   project: Project | null
@@ -20,6 +26,8 @@ type UsePreviewLauncherParams = {
 
 /** Starts, pauses and stops the preview, also with F10. Opens the map with the entry point first if needed. */
 export function usePreviewLauncher({
+  mapListState,
+  hasMaps,
   activeMapId,
   mapLoadFailed,
   project,
@@ -34,6 +42,8 @@ export function usePreviewLauncher({
   const temporaryEntryPoint = useAppSelector(selectTemporaryEntryPoint)
   const [running, setRunning] = useState(false)
   const [paused, setPaused] = useState(false)
+  // A new object for each attempt, so that the time starts again.
+  const [notice, setNotice] = useState<{ text: string } | null>(null)
   const [pendingMapId, setPendingMapId] = useState<number | null>(null)
 
   const mapEntryPoint = project?.entryPoint && draftMap && project.entryPoint.mapId === draftMap.id
@@ -49,6 +59,20 @@ export function usePreviewLauncher({
 
   const spriteTileset = playerConfig ? sprites.find((sprite) => sprite.id === playerConfig.spriteId) ?? null : null
   const sprite = spriteTileset ? tilesetToSpriteDefinition(spriteTileset) : null
+
+  /** The first thing that is missing before the preview has a place to start, or null. */
+  const findBlockedReason = () => {
+    if (!project) return 'Open a project first.'
+    if (requestedEntryPoint) return null
+    if (mapListState === 'loading') return 'The maps are still loading.'
+    if (mapListState === 'failed') return 'The maps could not be loaded.'
+    if (!hasMaps) return 'Create a map first.'
+    if (activeMapId === null) return 'Open a map first.'
+    if (!draftMap) return mapLoadFailed ? 'The map could not be loaded.' : 'The map is still loading.'
+    return 'Right-click a map cell and choose Test from here.'
+  }
+  const blockedReason = running ? null : findBlockedReason()
+  const message = notice && notice.text === blockedReason ? notice.text : null
 
   const stop = () => {
     setRunning(false)
@@ -71,6 +95,10 @@ export function usePreviewLauncher({
   const playPause = () => {
     if (running) {
       setPaused((current) => !current)
+      return
+    }
+    if (blockedReason) {
+      setNotice({ text: blockedReason })
       return
     }
     if (!requestedEntryPoint) return
@@ -104,10 +132,29 @@ export function usePreviewLauncher({
     return () => window.removeEventListener('keydown', handleShortcut)
   })
 
+  useEffect(() => {
+    if (!notice) return
+    if (!message) {
+      setNotice(null)
+      return
+    }
+    const hide = () => setNotice(null)
+    const handleEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') hide() }
+    const timer = window.setTimeout(hide, PLAY_MESSAGE_DURATION)
+    window.addEventListener('keydown', handleEscape)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('keydown', handleEscape)
+    }
+  }, [notice, message])
+
   return {
     running,
     paused,
-    canPlay: Boolean(requestedEntryPoint && project),
+    /** Why the preview cannot start, or null. */
+    blockedReason,
+    /** The reason, for a while after the user tried to start. */
+    message,
     /** Entry point of the project, if it is on the open map. */
     mapEntryPoint,
     /** "Test from here" cell of the open map. */

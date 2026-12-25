@@ -1,10 +1,16 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
+import { PLAY_MESSAGE_DURATION } from '../hooks/usePreviewLauncher'
+import type { EditorData } from './harness/fixtures'
 import { FOREST_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
 import { renderEditor, tilesOf } from './harness/renderEditor'
 
 // happy-dom does not load images, so the preview opens but never starts the engine.
 const CLOSE_PREVIEW = '×'
+const TEST_FROM_HERE = 'Right-click a map cell and choose Test from here.'
+
+type Editor = Awaited<ReturnType<typeof renderEditor>>['editor']
+const status = () => [...document.querySelectorAll('[role="status"]')].map((element) => element.textContent).join()
 
 describe('starting the preview', () => {
   it('starts on the open map when it has the entry point', async () => {
@@ -104,12 +110,50 @@ describe('starting the preview', () => {
     expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
   })
 
-  it('cannot start without an entry point', async () => {
-    const { editor } = await renderEditor({ data: (data) => { data.projects[0].entryPoint = null } })
-    expect(editor.isButtonDisabled('Play')).toBe(true)
+  describe.each([
+    ['Play', (editor: Editor) => editor.clickButton('Play')],
+    ['F10', (editor: Editor) => editor.pressKey('F10')],
+  ])('TESS-321: %s without an entry point', (_, tryToPlay) => {
+    it.each<[string, string, (data: EditorData) => void]>([
+      ['without a map', 'Create a map first.', (data) => { data.maps = [] }],
+      ['with an open map', TEST_FROM_HERE, () => {}],
+    ])('says what is missing %s', async (_name, text, change) => {
+      const { editor } = await renderEditor({ data: (data) => { data.projects[0].entryPoint = null; change(data) } })
+      expect(status()).toBe('')
+      await tryToPlay(editor)
+      expect(status()).toBe(text)
+      expect(editor.hasButton(CLOSE_PREVIEW)).toBe(false)
+    })
 
+    it('hides the message after a while, on Escape and when the map gets an entry point', async () => {
+      const { editor } = await renderEditor({ data: (data) => { data.projects[0].entryPoint = null } })
+      await tryToPlay(editor)
+      await editor.wait(PLAY_MESSAGE_DURATION - 1000)
+      await tryToPlay(editor)
+      await editor.wait(PLAY_MESSAGE_DURATION - 1000)
+      expect(status()).toBe(TEST_FROM_HERE)
+      await editor.wait(1000)
+      expect(status()).toBe('')
+
+      await tryToPlay(editor)
+      await editor.pressKey('Escape')
+      expect(status()).toBe('')
+
+      await tryToPlay(editor)
+      await editor.rightClick([3, 2])
+      await editor.clickMenuItem('Test from here')
+      expect(status()).toBe('')
+      await tryToPlay(editor)
+      expect(editor.hasButton(CLOSE_PREVIEW)).toBe(true)
+    })
+  })
+
+  it('TESS-321: shows the message for F10 in the view of a map group', async () => {
+    const { editor } = await renderEditor({ data: (data) => { data.projects[0].entryPoint = null } })
+    await editor.clickTree('Overworld')
+    expect(editor.hasButton('Play')).toBe(false)
     await editor.pressKey('F10')
-    expect(editor.hasButton(CLOSE_PREVIEW)).toBe(false)
+    expect(status()).toBe('Open a map first.')
   })
 
   it.each([VILLAGE_ID, FOREST_ID])('asks for the player configuration when it is missing (entry point on map %i)', async (mapId) => {

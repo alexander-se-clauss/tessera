@@ -331,7 +331,7 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 
 `render` draws the background, objects, player and foreground, followed by the menu, the HUD and the pause overlay. During a screen transition, it draws both maps in the same way. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers.
 
-Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `Escape` to close. `F10` starts and pauses the preview (`usePreviewLauncher`).
+Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `Escape` to close. `F10` starts and pauses the preview (`usePreviewLauncher`). If something is missing before it can start, `usePreviewLauncher` also decides the message, which is the same for Play and `F10`.
 
 ### Classes
 

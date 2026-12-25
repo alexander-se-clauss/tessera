@@ -7,6 +7,7 @@ import type { MapLoadState } from '../hooks/useMapAutosave'
 import { CenterEditor } from './CenterEditor'
 import { InspectorPanel } from './InspectorPanel'
 import type { PaletteActions } from './palette/PaletteHint'
+import { PlayMessage } from './PlayMessage'
 import { ProjectTreePanel } from './ProjectTreePanel'
 import { GroupEditor } from '../groups/GroupEditor'
 import { GroupDetailPanel } from '../groups/GroupDetailPanel'
@@ -43,7 +44,8 @@ type EditorBodyProps = {
   events: MapEvent[]
   gameRunning: boolean
   gamePaused: boolean
-  canPlay: boolean
+  playBlockedReason: string | null
+  playMessage: string | null
   objectTypes: ObjectType[]
   onSelectMap: (mapId: number) => void
   onSelectGroup: (groupId: number) => void
@@ -95,7 +97,6 @@ export function EditorBody(props: EditorBodyProps) {
     events,
     gameRunning,
     gamePaused,
-    canPlay,
     onSelectMap,
     onSelectGroup,
     onSelectTileset,
@@ -129,6 +130,7 @@ export function EditorBody(props: EditorBodyProps) {
   return (
     <Box
       sx={{
+        position: 'relative',
         display: 'grid',
         gridTemplateColumns: isGroupMode
           ? '300px minmax(600px, 1fr) minmax(200px, 224px)'
@@ -162,6 +164,7 @@ export function EditorBody(props: EditorBodyProps) {
       />
       {isGroupMode ? (
         <>
+          <PlayMessage text={props.playMessage} sx={{ bottom: 24, left: '50%', transform: 'translateX(-50%)' }} />
           <GroupEditor
             group={activeGroup}
             maps={maps}
@@ -186,7 +189,8 @@ export function EditorBody(props: EditorBodyProps) {
             showGrid={showGrid}
             gameRunning={gameRunning}
             gamePaused={gamePaused}
-            canPlay={canPlay}
+            playBlockedReason={props.playBlockedReason}
+            playMessage={props.playMessage}
             onSelectDrawMode={onSelectDrawMode}
             onToggleGrid={() => setShowGrid((prev) => !prev)}
             onPlayPause={onPlayPause}

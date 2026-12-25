@@ -54,6 +54,8 @@ export function EditorPage() {
   })
 
   const preview = usePreviewLauncher({
+    mapListState: session.mapListState,
+    hasMaps: session.maps.length > 0,
     activeMapId: session.activeMapId,
     mapLoadFailed: session.mapLoadState === 'failed',
     project: activeProject,
@@ -130,7 +132,8 @@ export function EditorPage() {
           events={events}
           gameRunning={preview.running}
           gamePaused={preview.paused}
-          canPlay={preview.canPlay}
+          playBlockedReason={preview.blockedReason}
+          playMessage={preview.message}
           objectTypes={painter.objectTypes}
           onUpdateEvent={session.updateEvent}
           onDeleteEvent={painter.handleDeleteEvent}
