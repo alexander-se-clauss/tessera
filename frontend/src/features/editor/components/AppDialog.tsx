@@ -7,6 +7,8 @@ type AppDialogProps = {
   open: boolean
   onClose: () => void
   title: ReactNode
+  /** False while Escape does something else than closing the dialog. */
+  closesOnEscape?: boolean
   titleAdornment?: ReactNode
   /** Shown above the content when the last action failed. */
   error?: string | null
@@ -27,6 +29,7 @@ export function AppDialog({
   open,
   onClose,
   title,
+  closesOnEscape = true,
   titleAdornment,
   error,
   errorAction,
@@ -62,8 +65,9 @@ export function AppDialog({
         <Box component="h2" sx={{ m: 0, font: 'inherit', letterSpacing: 'inherit' }}>{title}</Box>
         {titleAdornment}
         <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center' }}>
-          <Tooltip title="Close">
+          <Tooltip title={closesOnEscape ? 'Close (Esc)' : 'Close'} describeChild>
             <IconButton
+              aria-label="Close"
               size="small"
               onClick={onClose}
               sx={{ color: '#6a737d', '&:hover': { color: '#e6edf3', background: 'rgba(255,255,255,0.04)' } }}

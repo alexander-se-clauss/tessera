@@ -861,8 +861,11 @@ describe('picking a frame or a state sprite', () => {
     })
 
     it('is cancelled with Escape, which does not close the dialog', async () => {
+      const closeHint = () => document.querySelector('[role="dialog"] button[aria-label="Close"]')!.getAttribute('title')
       const app = await startPicker(kind)
+      expect(closeHint()).toBe('Close')
       await app.dialog.pressEscape()
+      expect(closeHint()).toBe('Close (Esc)')
       expect(app.editor.openDialogs()).toEqual(['Import tiles'])
       await expectNormalClick(app)
       await app.dialog.pressEscape()
