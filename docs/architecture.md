@@ -348,6 +348,7 @@ To extend this:
 - `EquipmentValidation` and `SpriteActionValidation` check IDs, ranges and references. Sprites must belong to the project (`SpriteReferences`). A mirrored side needs an opposite side with its own steps. Step IDs are unique in the whole sprite, because contact areas name only the step.
 - A stored reference can break later, for example when a sprite or an animation is deleted. It can still be saved unchanged, so that it does not block other edits, but a new one is rejected. Nothing replaces it.
 - Contact areas of deleted steps stay stored. `deletedContactSteps` in `editor:model/equipment.ts` finds them for repair.
+- `itemLinks.ts` in `editor:model` checks the links between items and the player sprite. `itemLosses` compares the sprite before and after a change, and `ImportSpriteDialog` asks before it saves a loss. `itemProblem` finds broken links on load: a missing animation, missing held art or contact areas without a step. They are marked in the menu and in `ConfigurePlayerDialog`. All repairs there are explicit. A missing menu icon is not a broken link, because the item still works.
 - The item ID of a pickup does not have to exist in the equipment. Older pickups keep working for the inventory checks.
 - Deleting the player sprite removes the whole player configuration including the loadout. The items and action sets stay.
 

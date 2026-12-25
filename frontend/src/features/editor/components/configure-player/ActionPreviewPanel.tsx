@@ -1,8 +1,10 @@
 import EditIcon from '@mui/icons-material/Edit'
 import { Box, Button, ButtonBase, Typography } from '@mui/material'
 import { type ReactNode, useMemo, useState } from 'react'
-import type { Item } from '../../model/equipment'
-import { type Rect, resolveItemAction } from '../../model/itemActions'
+import { heldArtProblem } from '../../model/actionDrawing'
+import { deletedContactSteps, type Item } from '../../model/equipment'
+import { type ActionSet, type Rect, resolveItemAction } from '../../model/itemActions'
+import { type ItemProblem, mirroredContactAreas, moveContactArea } from '../../model/itemLinks'
 import { type Facing, FACINGS } from '../../model/spriteActions'
 import { idlePose } from '../../model/spriteAnimation'
 import type { CollisionBox } from '../../model/types'
@@ -15,9 +17,10 @@ import { facingLabel, linkedSide } from '../../sprites/model/actionDraft'
 import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
 import { AreaOutline } from './AreaOutline'
 import { ContactAreaControls } from './ContactAreaControls'
-import { defaultContactArea } from './itemDraft'
+import { defaultContactArea, setContactArea } from './itemDraft'
 import { itemProblemText } from './itemProblemText'
-import type { ItemProblem, PlayerDraft } from './playerDraft'
+import { LostContactAreas } from './LostContactAreas'
+import type { PlayerDraft } from './playerDraft'
 import type { SpriteOption } from './types'
 
 const MOVEMENT_COLOR = '#5d9eff'
@@ -33,12 +36,12 @@ type ActionPreviewPanelProps = {
   /** Shown instead of a problem while there is no item. */
   emptyText: string
   onEditSprite: () => void
-  /** Without it, the contact areas are only shown. Null removes the area of the step. */
-  onChangeArea?: (actionSetId: string, stepId: string, area: Rect | null) => void
+  /** Without it, the contact areas are only shown. */
+  onChangeActionSet?: (actionSetId: string, change: (actionSet: ActionSet) => ActionSet) => void
 }
 
 /** Shows what an item does: one direction of its animation, with the box of the movement and the area that hits. */
-export function ActionPreviewPanel({ item, draft: { equipment, loadout }, sprite, sprites, collisionBox, emptyText, onEditSprite, onChangeArea }: ActionPreviewPanelProps) {
+export function ActionPreviewPanel({ item, draft: { equipment, loadout }, sprite, sprites, collisionBox, emptyText, onEditSprite, onChangeActionSet }: ActionPreviewPanelProps) {
   const [facing, setFacing] = useState<Facing>('down')
   const [selectedIndex, setSelectedIndex] = useState(0)
 
@@ -50,9 +53,8 @@ export function ActionPreviewPanel({ item, draft: { equipment, loadout }, sprite
     [actionSet, actions, baseFrame, facing, loadout.actionBindings],
   )
   const steps = useMemo(() => (resolved?.ok ? resolved.action.steps : []), [resolved])
-  const problem: ItemProblem | null = !item || resolved?.ok ? null : resolved?.problem ?? 'missing_action_set'
 
-  const spriteActionId = resolved?.ok ? resolved.action.spriteActionId : null
+  const spriteActionId = loadout.actionBindings.find(({ actionSetId }) => actionSetId === actionSet?.id)?.spriteActionId
   const usedActions = useMemo(() => actions.filter(({ id }) => id === spriteActionId), [actions, spriteActionId])
   const heldSprites = useMemo(() => sprites.map((option) => option.sprite), [sprites])
   const images = useActorImages(imageUrl, blockedColors, usedActions, heldSprites)
@@ -62,20 +64,36 @@ export function ActionPreviewPanel({ item, draft: { equipment, loadout }, sprite
   const shownIndex = player.index ?? Math.max(0, Math.min(selectedIndex, steps.length - 1))
   const step = steps[shownIndex] ?? null
   const scene = { images, idle, baseFrame }
-  const mirroredSide = usedActions[0] ? linkedSide(usedActions[0], facing) : null
+  const usedAction = usedActions[0]
+  const hasLostArt = steps.some(({ held }) => held && (
+    (held.spriteId !== null && !sprites.some(({ id }) => id === held.spriteId)) || (images !== null && heldArtProblem(held, images, baseFrame) === 'outside_image')
+  ))
+  const lostSteps = actionSet && usedAction ? deletedContactSteps(actionSet, usedAction) : []
+  const problem = ((): ItemProblem | null => {
+    if (!item) return null
+    if (!resolved?.ok) return resolved?.problem ?? 'missing_action_set'
+    if (hasLostArt) return 'missing_held_art'
+    // While the areas can be changed, `LostContactAreas` says it.
+    return lostSteps.length > 0 && !onChangeActionSet ? 'lost_contact_areas' : null
+  })()
+
+  const mirroredSide = usedAction ? linkedSide(usedAction, facing) : null
   /** An area belongs to the side with the steps, so it cannot be changed on the mirrored one. */
-  const changeArea = onChangeArea && actionSet && step && !mirroredSide
-    ? (area: Rect | null) => { player.stop(); setSelectedIndex(shownIndex); onChangeArea(actionSet.id, step.id, area) }
-    : undefined
+  const changeSet = onChangeActionSet && actionSet ? (change: (current: ActionSet) => ActionSet) => {
+    player.stop()
+    setSelectedIndex(shownIndex)
+    onChangeActionSet(actionSet.id, change)
+  } : undefined
+  const changeArea = changeSet && step && !mirroredSide ? (area: Rect | null) => changeSet((current) => setContactArea(current, step.id, area)) : undefined
+  const copiedAreas = changeArea && actionSet && usedAction ? mirroredContactAreas(actionSet, usedAction, facing, baseFrame) : null
   const showFacing = (side: Facing) => {
     player.stop()
     setSelectedIndex(0)
     setFacing(side)
   }
-  const hasLostArt = steps.some(({ held }) => held && held.spriteId !== null && !sprites.some(({ id }) => id === held.spriteId))
 
   const message = item ? problem && itemProblemText(problem, sprite.name, facingLabel(facing)) : emptyText
-  const isSpriteToBlame = problem === 'missing_sequence' || problem === 'broken_mirror' || (problem !== null && problem !== 'missing_action_set' && actions.length === 0)
+  const isSpriteToBlame = problem === 'missing_sequence' || problem === 'broken_mirror' || problem === 'missing_held_art' || (problem !== null && problem !== 'missing_action_set' && actions.length === 0)
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 0 }}>
@@ -112,12 +130,24 @@ export function ActionPreviewPanel({ item, draft: { equipment, loadout }, sprite
           {isSpriteToBlame && <Button startIcon={<EditIcon sx={{ fontSize: 16 }} />} onClick={onEditSprite} sx={dialogSecondaryButtonSx}>Edit sprite</Button>}
         </Box>
       )}
-      {hasLostArt && <Typography role="status" sx={{ fontSize: 13, color: 'warning.main' }}>A sprite with held art was deleted. The art is not shown.</Typography>}
       {steps.length > 0 && (
         <ActionTimeline
           {...scene} steps={steps} shownIndex={shownIndex} isPlaying={player.isPlaying}
           onTogglePlay={player.isPlaying ? player.stop : player.play}
           onSelect={(index) => { player.stop(); setSelectedIndex(index) }}
+        />
+      )}
+      {changeSet && copiedAreas && (
+        <Button onClick={() => changeSet((current) => ({ ...current, behavior: { ...current.behavior, contactAreas: { ...current.behavior.contactAreas, ...copiedAreas } } }))} sx={{ ...dialogSecondaryButtonSx, alignSelf: 'flex-start' }}>
+          {`Copy the contact areas of ${facing === 'left' ? 'right' : 'left'}, mirrored`}
+        </Button>
+      )}
+      {changeSet && actionSet && lostSteps.length > 0 && (
+        <LostContactAreas
+          areas={lostSteps.map((stepId) => ({ stepId, area: actionSet.behavior.contactAreas[stepId] }))}
+          stepNumber={changeArea && !step?.contactArea ? shownIndex + 1 : null}
+          onMove={(stepId) => { if (step) changeSet((current) => moveContactArea(current, stepId, step.id)) }}
+          onRemove={(stepIds) => changeSet((current) => stepIds.reduce((set, stepId) => setContactArea(set, stepId, null), current))}
         />
       )}
       {step && changeArea && (
@@ -126,7 +156,7 @@ export function ActionPreviewPanel({ item, draft: { equipment, loadout }, sprite
           onChange={changeArea} onAdd={() => changeArea(defaultContactArea(facing, baseFrame))}
         />
       )}
-      {onChangeArea && mirroredSide && (
+      {onChangeActionSet && mirroredSide && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
           <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{`${facingLabel(facing)} mirrors ${mirroredSide}, also its contact areas.`}</Typography>
           <Button onClick={() => showFacing(mirroredSide)} sx={dialogSecondaryButtonSx}>{`Edit ${mirroredSide}`}</Button>

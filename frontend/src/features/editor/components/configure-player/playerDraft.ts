@@ -1,5 +1,5 @@
-import { emptyEquipment, emptyLoadout, type Equipment, type Item, type Loadout } from '../../model/equipment'
-import type { ActionBinding, ItemActionProblem } from '../../model/itemActions'
+import { emptyEquipment, emptyLoadout, type Equipment, type Loadout } from '../../model/equipment'
+import type { ActionBinding } from '../../model/itemActions'
 import type { SpriteAction } from '../../model/spriteActions'
 import type { PlayerConfig } from '../../model/types'
 import { collisionErrors, formToConfig, type PlayerConfigForm } from './playerConfigForm'
@@ -49,17 +49,7 @@ export function draftToSetup({ form, equipment, loadout }: PlayerDraft, sprite: 
   return { playerConfig: { ...config, loadout: { ...loadout, actionBindings } }, equipment }
 }
 
-// ── Links between items and the sprite ─────────────────────────────────────
-
-export type ItemProblem = ItemActionProblem | 'missing_action_set'
-
-/** Why an item can do nothing with this sprite in any direction, or null if it can. */
-export function itemProblem(item: Item, { equipment, loadout }: Pick<PlayerDraft, 'equipment' | 'loadout'>, actions: SpriteAction[]): ItemProblem | null {
-  if (!equipment.actionSets.some(({ id }) => id === item.actionSetId)) return 'missing_action_set'
-  const binding = loadout.actionBindings.find(({ actionSetId }) => actionSetId === item.actionSetId)
-  if (!binding) return 'missing_binding'
-  return actions.some(({ id }) => id === binding.spriteActionId) ? null : 'missing_sprite_action'
-}
+// ── Problems before saving ─────────────────────────────────────────────────
 
 /** A broken link that was already saved stays allowed, so that another sprite can be tried. A new one must work. */
 function isNewAndBroken(binding: ActionBinding, stored: StoredPlayer, actions: SpriteAction[]) {

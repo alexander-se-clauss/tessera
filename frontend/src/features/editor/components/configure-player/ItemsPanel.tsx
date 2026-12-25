@@ -2,13 +2,14 @@ import AddIcon from '@mui/icons-material/Add'
 import WarningIcon from '@mui/icons-material/WarningAmberRounded'
 import { Box, Button, ButtonBase, Typography } from '@mui/material'
 import type { Item } from '../../model/equipment'
+import { isBroken, itemProblem } from '../../model/itemLinks'
 import { sectionLabelSx } from '../../sprites/components/action/actionStyles'
 import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
 import { ActionSettings } from './ActionSettings'
 import { addItem, changeItem, removeItem } from './itemDraft'
 import { ItemIcon } from './ItemIcon'
 import { ItemSettings } from './ItemSettings'
-import { itemProblem, type PlayerDraft } from './playerDraft'
+import type { PlayerDraft } from './playerDraft'
 import { rowSx } from './rowStyles'
 import type { SpriteOption } from './types'
 
@@ -25,6 +26,7 @@ type ItemsPanelProps = {
 /** The items of the project with the settings of the selected one. */
 export function ItemsPanel({ draft, selectedItem, sprite, sprites, isAnimationInvalid, onSelectItem, onChange }: ItemsPanelProps) {
   const { items } = draft.equipment
+  const spriteIds = new Set(sprites.map(({ id }) => id))
   const create = () => {
     const added = addItem(draft)
     onChange(() => added.draft)
@@ -43,12 +45,12 @@ export function ItemsPanel({ draft, selectedItem, sprite, sprites, isAnimationIn
         {items.length > 0 && (
           <Box role="group" aria-label="Items" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, maxHeight: 232, overflowY: 'auto' }}>
             {items.map((item) => {
-              const problem = itemProblem(item, draft, sprite.sprite.actions)
+              const problem = itemProblem(item, draft, sprite.sprite.actions, spriteIds)
               return (
                 <ButtonBase key={item.id} aria-pressed={item === selectedItem} onClick={() => onSelectItem(item.id)} sx={{ ...rowSx(item === selectedItem), flexShrink: 0 }}>
                   <ItemIcon item={item} sprites={sprites} />
                   <Box component="span" sx={{ flex: 1, minWidth: 0, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</Box>
-                  {problem && problem !== 'missing_action_set' && <WarningIcon titleAccess="No animation" sx={{ fontSize: 18, color: 'warning.main' }} />}
+                  {(isBroken(problem) || problem === 'missing_binding') && <WarningIcon titleAccess={problem === 'missing_binding' ? 'No animation' : 'Needs a repair'} sx={{ fontSize: 18, color: 'warning.main' }} />}
                 </ButtonBase>
               )
             })}
@@ -63,6 +65,7 @@ export function ItemsPanel({ draft, selectedItem, sprite, sprites, isAnimationIn
             key={selectedItem.id}
             item={selectedItem}
             sprites={sprites}
+            isOwned={draft.loadout.ownedItemIds.includes(selectedItem.id)}
             onChange={(changes) => onChange((current) => changeItem(current, selectedItem.id, changes))}
             onRemove={() => onChange((current) => removeItem(current, selectedItem.id))}
           />

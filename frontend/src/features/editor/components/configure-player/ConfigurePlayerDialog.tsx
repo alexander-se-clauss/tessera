@@ -5,6 +5,7 @@ import WarningIcon from '@mui/icons-material/WarningAmberRounded'
 import { Box, Button, Tab, Tabs } from '@mui/material'
 import { type ReactElement, useEffect, useMemo, useState } from 'react'
 import type { Equipment } from '../../model/equipment'
+import { isBroken, itemProblem } from '../../model/itemLinks'
 import type { PlayerConfig, Tileset } from '../../model/types'
 import type { SlotIndex } from '../../preview/engine/controls'
 import { AppDialog } from '../AppDialog'
@@ -14,8 +15,8 @@ import { ItemsPanel } from './ItemsPanel'
 import { MissingSprite } from './MissingSprite'
 import { MovementPreviewStrip } from './MovementPreviewStrip'
 import { collisionErrors, formToConfig } from './playerConfigForm'
-import { changeActionSet, setContactArea } from './itemDraft'
-import { draftProblems, draftToSetup, itemProblem, type PlayerSection, type PlayerSetup, setOwned, setSlot } from './playerDraft'
+import { changeActionSet } from './itemDraft'
+import { draftProblems, draftToSetup, type PlayerSection, type PlayerSetup, setOwned, setSlot } from './playerDraft'
 import { PlayerInspectorPanel } from './PlayerInspectorPanel'
 import { toSpriteOption } from './playerPreviewFrames'
 import { PlayerPreviewPanel } from './PlayerPreviewPanel'
@@ -87,9 +88,8 @@ export function ConfigurePlayerDialog({
   const hasNoSprites = areSpritesLoaded && sprites.length === 0
   const problems = draftProblems(draft, stored, selectedSprite?.sprite ?? null)
   const selectedItem = items.find(({ id }) => id === view.itemId) ?? items[0] ?? null
-  const hasLostAnimation = selectedSprite !== null && items.some((item) => (
-    itemProblem(item, draft, selectedSprite.sprite.actions) === 'missing_sprite_action'
-  ))
+  const spriteIds = new Set(spriteOptions.map(({ id }) => id))
+  const hasBrokenItem = selectedSprite !== null && items.some((item) => isBroken(itemProblem(item, draft, selectedSprite.sprite.actions, spriteIds)))
 
   const save = () => {
     const [problem] = problems
@@ -111,15 +111,13 @@ export function ConfigurePlayerDialog({
       collisionBox={config.collisionBox}
       emptyText={emptyText}
       onEditSprite={() => onEditSprite(selectedSprite.tileset)}
-      onChangeArea={isEditable
-        ? (actionSetId, stepId, area) => changeDraft((current) => changeActionSet(current, actionSetId, (set) => setContactArea(set, stepId, area)))
-        : undefined}
+      onChangeActionSet={isEditable ? (actionSetId, change) => changeDraft((current) => changeActionSet(current, actionSetId, change)) : undefined}
     />
   )
 
   const markOf = (section: PlayerSection): ReactElement | undefined => {
     if (problems.some((problem) => problem.section === section)) return <ErrorIcon titleAccess="Needs a correction" sx={{ fontSize: 16, color: 'error.main' }} />
-    if (section === 'items' && hasLostAnimation) return <WarningIcon titleAccess="Missing animation" sx={{ fontSize: 16, color: 'warning.main' }} />
+    if (section === 'items' && hasBrokenItem) return <WarningIcon titleAccess="Needs a repair" sx={{ fontSize: 16, color: 'warning.main' }} />
     return undefined
   }
 

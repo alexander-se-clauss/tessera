@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Box, ButtonBase, Menu, MenuItem } from '@mui/material'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
+import WarningIcon from '@mui/icons-material/WarningAmberRounded'
 import type { EntryPoint, PlayerConfig, SpawnPoint } from '../model/types'
 import { editorTokens as tok } from '../../../app/theme'
 
@@ -8,6 +9,8 @@ type EditorMenuBarProps = {
   hasActiveProject: boolean
   hasActiveMap: boolean
   playerConfig: PlayerConfig | null
+  /** An item lost its animation, its art or a contact area. */
+  hasBrokenItems: boolean
   spawnPoint: SpawnPoint | null
   temporaryEntryPoint: EntryPoint | null
   gameRunning: boolean
@@ -75,16 +78,19 @@ function EditorMenuBarItem({
   label,
   open = false,
   disabled = false,
+  hasWarning = false,
   onClick,
 }: {
   label: string
   open?: boolean
   disabled?: boolean
+  hasWarning?: boolean
   onClick: (event: React.MouseEvent<HTMLElement>) => void
 }) {
   return (
     <ButtonBase disabled={disabled} onClick={onClick} sx={{ ...menuItemTriggerSx, ...(open ? { background: 'rgba(77,156,255,0.12)', color: '#d6dee8' } : null) }}>
       <Box component="span">{label}</Box>
+      {hasWarning && <WarningIcon sx={{ fontSize: 16, color: 'warning.main' }} />}
       <KeyboardArrowDownIcon sx={{ fontSize: 16, color: 'currentColor', opacity: 0.75 }} />
     </ButtonBase>
   )
@@ -94,6 +100,7 @@ export function EditorMenuBar(props: EditorMenuBarProps) {
   const {
     hasActiveProject,
     hasActiveMap,
+    hasBrokenItems,
     onOpenCreateProject,
     onOpenLoadProject,
     onOpenProjectProperties,
@@ -185,7 +192,7 @@ export function EditorMenuBar(props: EditorMenuBarProps) {
         </MenuItem>
       </Menu>
 
-      <EditorMenuBarItem label="Player" open={Boolean(playerAnchor)} disabled={!hasActiveProject} onClick={(e) => setPlayerAnchor(e.currentTarget)} />
+      <EditorMenuBarItem label="Player" hasWarning={hasBrokenItems} open={Boolean(playerAnchor)} disabled={!hasActiveProject} onClick={(e) => setPlayerAnchor(e.currentTarget)} />
 
       <Menu
         anchorEl={playerAnchor}
@@ -194,7 +201,7 @@ export function EditorMenuBar(props: EditorMenuBarProps) {
         slotProps={{ paper: { sx: menuPaperSx } }}
       >
         <MenuItem dense onClick={() => { setPlayerAnchor(null); onOpenPlayerConfig() }}>
-          Configure player…
+          {hasBrokenItems ? 'Configure player… (items need a repair)' : 'Configure player…'}
         </MenuItem>
       </Menu>
     </Box>

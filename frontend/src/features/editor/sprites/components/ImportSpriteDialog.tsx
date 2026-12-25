@@ -9,12 +9,14 @@ import { dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } 
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import type { Tileset } from '../../model/types'
 import { requestErrorMessage } from '../../model/requestErrorMessage'
+import { type ItemLinks, type ItemLoss, itemLosses } from '../../model/itemLinks'
 import { tilesetToSpriteDefinition } from '../../model/sprite'
 import { makeAction } from '../model/actionDraft'
 import { readSpriteDraft } from '../utils/spriteDefinition'
 import { draftContent, initialDraft, spriteDraftReducer, spriteGrid, spriteRequest, uploadBlocker, uploadProblems, validateStates } from '../model/spriteDraft'
 import { dataUrlLength, fileToDataUrl, useSpriteImage } from '../hooks/useSpriteImage'
 import { DiscardChangesDialog } from './DiscardChangesDialog'
+import { ItemLossDialog } from './ItemLossDialog'
 import { StepIndicator } from './StepIndicator'
 import type { SelectionMode } from '../hooks/useFrameSelection'
 import { useCreateTilesetMutation, useUpdateTilesetMutation } from '../../tilesets'
@@ -30,18 +32,22 @@ type ImportSpriteDialogProps = {
   editingSprite?: Tileset | null
   /** All sprites of the project. Their images can be used as held art. */
   sprites: Tileset[]
+  /** The items that use this sprite. Null if it is not the one of the player. */
+  itemLinks?: ItemLinks | null
   onClose: () => void
   onImported: (spriteId: number) => void
 }
 
 export function ImportSpriteDialog({
-  open, projectId, projectName, editingSprite = null, sprites, onClose, onImported,
+  open, projectId, projectName, editingSprite = null, sprites, itemLinks = null, onClose, onImported,
 }: ImportSpriteDialogProps) {
   const isEditing = Boolean(editingSprite)
   const [step, setStep] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [isAskingToDiscard, setIsAskingToDiscard] = useState(false)
+  /** What items lose with this change. The user has to agree first. */
+  const [losses, setLosses] = useState<ItemLoss[]>([])
 
   const [draft, dispatch] = useReducer(spriteDraftReducer, undefined, initialDraft)
   const { spriteName, baseFrameWidth, baseFrameHeight, states, activeStateId, actions, activeActionId,
@@ -67,6 +73,7 @@ export function ImportSpriteDialog({
     setPickerAnchorEl(null)
     setError(null)
     setIsAskingToDiscard(false)
+    setLosses([])
     if (editingDraft && editingSprite) {
       setStep(1)
       dispatch({ type: 'load', name: editingSprite.name, draft: editingDraft })
@@ -131,6 +138,12 @@ export function ImportSpriteDialog({
     finally { setIsSaving(false) }
   }
 
+  const handleSaveClick = () => {
+    const found = itemLinks && editingSprite ? itemLosses(itemLinks, tilesetToSpriteDefinition(editingSprite).actions, actions) : []
+    setLosses(found)
+    if (found.length === 0) void handleSave()
+  }
+
   return (
     <AppDialog
       open={open}
@@ -160,7 +173,7 @@ export function ImportSpriteDialog({
               </Button>
             )}
             {step === 2 && (
-              <Button onClick={() => void handleSave()} disabled={isSaving} sx={dialogPrimaryButtonSx}>
+              <Button onClick={handleSaveClick} disabled={isSaving} sx={dialogPrimaryButtonSx}>
                 {isSaving ? 'Saving…' : 'Save'}
               </Button>
             )}
@@ -218,6 +231,14 @@ export function ImportSpriteDialog({
         onClose={() => setPickerAnchorEl(null)}
       />
       <DiscardChangesDialog open={isAskingToDiscard} onKeep={() => setIsAskingToDiscard(false)} onDiscard={onClose} />
+      <ItemLossDialog
+        losses={losses}
+        onKeep={() => setLosses([])}
+        onSave={() => {
+          setLosses([])
+          void handleSave()
+        }}
+      />
     </AppDialog>
   )
 }

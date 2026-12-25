@@ -1,10 +1,11 @@
 import { Box, Button, ButtonBase, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material'
 import type { Item } from '../../model/equipment'
+import { itemProblem } from '../../model/itemLinks'
 import { CONTROLS, type SlotIndex, SLOTS } from '../../preview/engine/controls'
 import { sectionLabelSx } from '../../sprites/components/action/actionStyles'
 import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
 import { ItemIcon } from './ItemIcon'
-import { itemProblem, type PlayerDraft } from './playerDraft'
+import type { PlayerDraft } from './playerDraft'
 import { rowSx } from './rowStyles'
 import type { SpriteOption } from './types'
 
@@ -55,7 +56,7 @@ export function StartingEquipmentPanel({ draft, slot, sprite, sprites, onSelectS
           <MenuItem value="">Empty</MenuItem>
           {ownedItems.map(({ id, name }) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
         </TextField>
-        {selected && itemProblem(selected, draft, sprite.sprite.actions) && (
+        {selected && itemProblem(selected, draft, sprite.sprite.actions, new Set(sprites.map(({ id }) => id))) && (
           <Button onClick={() => onShowItem(selected.id)} sx={{ ...dialogSecondaryButtonSx, alignSelf: 'flex-start' }}>{`Set up ${selected.name}`}</Button>
         )}
       </Box>

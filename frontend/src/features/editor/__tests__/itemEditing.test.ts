@@ -139,6 +139,7 @@ describe('removing', () => {
   it('deletes an item with its slot, and saves the rest', async () => {
     const player = await openItems()
     await player.show('Delete item')
+    await player.show('Also delete from the starting equipment?')
     expect(player.pressed()).toContain('Wooden stick')
     await player.save()
     expect(player.saved().equipment.items.map(({ id }) => id)).toEqual(['stick'])
