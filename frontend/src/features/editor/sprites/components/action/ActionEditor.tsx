@@ -6,13 +6,13 @@ import WestIcon from '@mui/icons-material/West'
 import { Box, Button, ButtonBase, MenuItem, TextField, Tooltip, Typography } from '@mui/material'
 import { useMemo, useState } from 'react'
 import { dialogSecondaryButtonSx } from '../../../components/dialogButtonStyles'
-import { heldArtProblem } from '../../../model/actionDrawing'
+import { heldArtProblem, imageSize } from '../../../model/actionDrawing'
 import { type Facing, FACINGS, resolveSpriteAction, type SpriteAction, type SpriteActionStep } from '../../../model/spriteActions'
 import { idlePose } from '../../../model/spriteAnimation'
 import { useActorImages } from '../../hooks/useActorImages'
 import type { SelectionMode } from '../../hooks/useFrameSelection'
 import { useStepPlayer } from '../../hooks/useStepPlayer'
-import { addStep, changeStep, facingLabel, limitOffset, linkableSide, linkedSide, linkSide, ownSteps, removeStep, unlinkSide } from '../../model/actionDraft'
+import { addStep, changeStep, facingLabel, limitOffset, linkableSide, linkedSide, linkSide, NO_POSE, ownSteps, removeStep, unlinkSide } from '../../model/actionDraft'
 import type { SpriteDefinition, SpriteFrame, SpriteState } from '../../types/sprite'
 import { SingleFramePicker, SpriteFramePicker } from '../SingleFramePicker'
 import { ColorRemoval } from '../state-detail/ColorRemoval'
@@ -109,6 +109,11 @@ export function ActionEditor({
     return images && resolved && heldArtProblem(resolved, images, baseFrame) === 'outside_image' ? 'Outside the image' : null
   })()
 
+  const sheetOf = (spriteId: number | null) => {
+    const image = spriteId === null ? images?.sprite : images?.held.get(spriteId)
+    return image ? imageSize(image) : null
+  }
+
   const linkTo = (side: 'left' | 'right') => {
     if (own.length > 0 && !isConfirmingLink) {
       setIsConfirmingLink(true)
@@ -158,7 +163,7 @@ export function ActionEditor({
                 <SingleFramePicker
                   key="own" frame={layer === 'pose' ? step?.body ?? null : step?.held?.spriteId === null ? step.held.frame : null}
                   onPick={layer === 'pose' ? (body) => change({ body, flipBody: false }) : pickArt}
-                  onClear={() => change(layer === 'pose' ? { body: null, flipBody: false } : { held: null })}
+                  onClear={() => change(layer === 'pose' ? NO_POSE : { held: null })}
                   imageUrl={imageUrl} imageNaturalWidth={imageNaturalWidth} imageNaturalHeight={imageNaturalHeight}
                   baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
                   selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode} blockedColors={blockedColors} onAddBlockedColor={onAddBlockedColor}
@@ -201,7 +206,7 @@ export function ActionEditor({
         />
         {link && <Typography sx={{ fontSize: 12, color: 'rgba(220,230,245,0.52)' }}>{`Linked to ${link}`}</Typography>}
         {step && (
-          <StepSettings key={step.id} step={step} artProblem={artProblem} onChange={change} onRemove={() => {
+          <StepSettings key={step.id} step={step} baseFrame={baseFrame} poseSheet={sheetOf(null)} artSheet={step.held && sheetOf(step.held.spriteId)} artProblem={artProblem} onChange={change} onRemove={() => {
             onChange(removeStep(action, facing, index))
             selectStep(Math.max(0, index - 1))
           }} />

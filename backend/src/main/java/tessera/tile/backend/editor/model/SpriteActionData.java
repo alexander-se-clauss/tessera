@@ -11,7 +11,7 @@ public record SpriteActionData(String id, String name, Map<String, Sequence> seq
     public record Sequence(List<Step> steps, String mirrorOf) {
     }
 
-    public record Step(String id, int duration, SpriteFrameData body, boolean flipBody, Held held) {
+    public record Step(String id, int duration, SpriteFrameData body, boolean flipBody, int bodyOffsetX, int bodyOffsetY, Held held) {
     }
 
     /** Without a sprite ID, the frame is on the image of the sprite that owns the action. */

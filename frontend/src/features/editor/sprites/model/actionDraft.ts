@@ -43,9 +43,10 @@ export function unlinkSide(action: SpriteAction, facing: Facing, baseFrame: Size
   return side ? withSteps(action, facing, ownSteps(action, side).map((step) => mirroredCopy(step, baseFrame))) : action
 }
 
-function mirroredCopy({ flipBody, held, ...step }: SpriteActionStep, baseFrame: Size): SpriteActionStep {
+function mirroredCopy({ flipBody, bodyOffsetX, held, ...step }: SpriteActionStep, baseFrame: Size): SpriteActionStep {
   const copy: SpriteActionStep = { ...step, id: crypto.randomUUID(), held: null }
   if (step.body && !flipBody) copy.flipBody = true
+  if (bodyOffsetX) copy.bodyOffsetX = -bodyOffsetX
   if (held) {
     const { flip, ...art } = held
     const { width } = getSpriteFrameSourceRect(held.frame, baseFrame.width, baseFrame.height)
@@ -55,6 +56,9 @@ function mirroredCopy({ flipBody, held, ...step }: SpriteActionStep, baseFrame: 
 }
 
 export const limitOffset = (offset: number) => Math.max(-ACTION_LIMITS.offset, Math.min(ACTION_LIMITS.offset, Math.round(offset)))
+
+/** A step without its own pose shows the idle pose, at its usual place. */
+export const NO_POSE: Partial<SpriteActionStep> = { body: null, flipBody: false, bodyOffsetX: undefined, bodyOffsetY: undefined }
 
 /** Adds a step after the one at `index`, as a copy of it. The first step has no pose and no art. */
 export function addStep(action: SpriteAction, facing: Facing, index: number, changes: Partial<SpriteActionStep> = {}): SpriteAction {
@@ -109,7 +113,7 @@ export function actionContent({ name, sequences }: SpriteAction) {
   return [name, FACINGS.map((facing) => {
     const sequence = sequences[facing]
     return sequence && 'steps' in sequence
-      ? sequence.steps.map(({ duration, body, flipBody, held }) => [duration, body, flipBody ?? false, held])
+      ? sequence.steps.map(({ duration, body, flipBody, bodyOffsetX, bodyOffsetY, held }) => [duration, body, flipBody ?? false, bodyOffsetX ?? 0, bodyOffsetY ?? 0, held])
       : sequence ?? null
   })]
 }

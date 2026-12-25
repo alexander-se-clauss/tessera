@@ -71,6 +71,12 @@ export function getSpriteFrameSourceRect(
   }
 }
 
+/** The frame with the same size at another position on the image. */
+export function moveFrameOnSheet(frame: SpriteFrame, position: { x?: number; y?: number }, baseFrameWidth: number, baseFrameHeight: number): SpriteFrame {
+  const { x, y, width, height } = getSpriteFrameSourceRect(frame, baseFrameWidth, baseFrameHeight)
+  return { ...frame, offsetX: 0, offsetY: 0, pixelX: position.x ?? x, pixelY: position.y ?? y, pixelW: width, pixelH: height }
+}
+
 /** Sprites are stored as tilesets with their states in `metadata`. Does not check the types of the metadata. */
 export function tilesetToSpriteDefinition(tileset: Tileset): SpriteDefinition {
   const meta = tileset.metadata as {

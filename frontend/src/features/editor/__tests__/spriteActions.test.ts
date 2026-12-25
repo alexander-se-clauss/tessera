@@ -107,6 +107,28 @@ describe('authoring an action', () => {
     expect(lastActions(app)).toEqual([action])
   })
 
+  it('TESS-392: corrects where the pictures are cut from the sheet, and moves the pose', async () => {
+    const app = await openWithActions([{ ...SWING, sequences: { right: SWING.sequences.right } }])
+    await app.editor.clickButton('Action Swing')
+    await app.editor.clickButton('Right')
+    await app.editor.wait(50)
+    expect([input('Pose on sheet X').value, input('Pose on sheet Y').value, input('Pose X').value]).toEqual(['16', '16', '0'])
+    await type('Pose on sheet X', '18')
+    await type('Pose on sheet Y', '15')
+    await type('Pose X', '-4')
+    await type('Pose Y', '-3')
+    await type('Held art on sheet X', '47')
+    expect(guide(app)).toEqual([
+      { image: HERO_IMAGE, source: [18, 15, 20, 16], target: [12, 13, 20, 16] },
+      { image: '/assets/31.png', source: [47, 0, 11, 5], target: [28, 22, 11, 5] },
+    ])
+    await save(app)
+    expect(lastActions(app)[0].sequences.right).toMatchObject({ steps: [{
+      body: { pixelX: 18, pixelY: 15, pixelW: 20, pixelH: 16 }, bodyOffsetX: -4, bodyOffsetY: -3,
+      held: { frame: { pixelX: 47, pixelY: 0 }, offsetX: 12, offsetY: 6 },
+    }, { id: 'r2' }] })
+  })
+
   it('keeps the ID and the steps when an action is renamed', async () => {
     const app = await openWithActions([SWING])
     await app.editor.clickButton('Action Swing')

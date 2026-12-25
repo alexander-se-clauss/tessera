@@ -25,6 +25,9 @@ export type SpriteActionStep = {
   body: SpriteFrame | null
   /** Shows the pose mirrored about the vertical centerline of the base frame. */
   flipBody?: boolean
+  /** Moves the pose from its place at the upper left corner of the base frame. Can be negative. */
+  bodyOffsetX?: number
+  bodyOffsetY?: number
   held: HeldFrame | null
 }
 
@@ -90,15 +93,17 @@ function mirrorSource(action: SpriteAction, facing: Facing, mirrorOf: Facing): {
   return source && 'steps' in source ? source : null
 }
 
-function resolveStep({ id, duration, body, flipBody = false, held }: SpriteActionStep, isMirrored: boolean, baseFrame: Size): ResolvedVisualStep {
+function resolveStep({ id, duration, body, flipBody = false, bodyOffsetX = 0, bodyOffsetY = 0, held }: SpriteActionStep, isMirrored: boolean, baseFrame: Size): ResolvedVisualStep {
   const width = (frame: SpriteFrame) => getSpriteFrameSourceRect(frame, baseFrame.width, baseFrame.height).width
   // A flipped pose that is mirrored again looks like the original.
   const mirrorBody = flipBody !== isMirrored
+  // The offset has the direction that is shown, also for a flipped pose. Only a mirrored side reflects it.
+  const bodyX = (frame: SpriteFrame) => (mirrorBody ? mirrorSpan(0, width(frame), baseFrame.width) : 0) + (isMirrored ? -bodyOffsetX : bodyOffsetX)
 
   return {
     id,
     duration,
-    body: body && { frame: body, x: mirrorBody ? mirrorSpan(0, width(body), baseFrame.width) : 0, y: 0, mirrorX: mirrorBody },
+    body: body && { frame: body, x: bodyX(body), y: bodyOffsetY, mirrorX: mirrorBody },
     held: held && {
       frame: held.frame,
       x: isMirrored ? mirrorSpan(held.offsetX, width(held.frame), baseFrame.width) : held.offsetX,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { type Facing, resolveSpriteAction, type SpriteAction, type SpriteActionStep } from '../../../model/spriteActions'
 import type { SpriteFrame } from '../../types/sprite'
-import { actionContent, actionError, actionHint, addStep, changeStep, linkableSide, linkSide, makeAction, ownSteps, removeStep, unlinkSide } from '../actionDraft'
+import { actionContent, actionError, actionHint, addStep, changeStep, linkableSide, linkSide, makeAction, NO_POSE, ownSteps, removeStep, unlinkSide } from '../actionDraft'
 
 const BASE = { width: 16, height: 24 }
 const frame = (pixelX: number, pixelW = 16): SpriteFrame => ({
@@ -47,6 +47,27 @@ describe('linking left and right', () => {
     const left = ownSteps(unlinkSide(linked(), 'left', BASE), 'left')
     const back = unlinkSide(linkSide(action({ left: { steps: left } }), 'right', 'left'), 'right', BASE)
     expect(visuals(back, 'right')).toEqual(visuals(linked(), 'right'))
+  })
+})
+
+describe('TESS-392: a pose with an offset', () => {
+  const moved = (changes: Partial<SpriteActionStep> = {}): SpriteActionStep => ({ id: 'big', duration: 80, body: frame(0, 32), bodyOffsetX: -10, bodyOffsetY: -8, held: null, ...changes })
+  const placed = (value: SpriteAction, facing: Facing) => visuals(value, facing).map(({ body }) => [body?.x, body?.y, body?.mirrorX])
+
+  it('moves in the direction that is shown, also if it is flipped, and is reflected on a mirrored side', () => {
+    const value = linkSide(action({ right: { steps: [moved(), moved({ flipBody: true })] } }), 'left', 'right')
+    // The picture is 16 px wider than the base frame.
+    expect(placed(value, 'right')).toEqual([[-10, -8, false], [-26, -8, true]])
+    expect(placed(value, 'left')).toEqual([[-6, -8, true], [10, -8, false]])
+    const unlinked = unlinkSide(value, 'left', BASE)
+    expect(placed(unlinked, 'left')).toEqual(placed(value, 'left'))
+  })
+
+  it('is a change, and is not left over for the idle pose', () => {
+    const value = action({ up: { steps: [moved()] } })
+    expect(actionContent(changeStep(value, 'up', 0, { bodyOffsetY: 0 }))).not.toEqual(actionContent(value))
+    const without = action({ up: { steps: [{ id: 'big', duration: 80, body: null, held: null }] } })
+    expect(actionContent(changeStep(value, 'up', 0, NO_POSE))).toEqual(actionContent(without))
   })
 })
 
