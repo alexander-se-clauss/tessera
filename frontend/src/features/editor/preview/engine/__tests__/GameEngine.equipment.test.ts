@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeMap, makeObject } from '../../../__tests__/harness/fixtures'
 import type { Equipment, Loadout } from '../../../model/equipment'
+import { FACINGS, type SpriteAction } from '../../../model/spriteActions'
 import { createEngine } from './harness/createEngine'
 
 const EQUIPMENT: Equipment = {
@@ -9,20 +10,26 @@ const EQUIPMENT: Equipment = {
   items: ['Sword', 'Hammer', 'Bow'].map((name, index) => ({ id: `i${index + 1}`, name, icon: null, actionSetId: `a${index + 1}` })),
   actionSets: [1, 2, 3].map((number) => ({ id: `a${number}`, name: '', behavior: { type: 'directional_contact', contactTag: 'blade', damage: 1, contactAreas: {} } })),
 }
-const LOADOUT: Loadout = { actionBindings: [], ownedItemIds: ['i1', 'i2', 'i3'], startingSlots: ['i1', 'i2'] }
+/** One short step without art in every direction. */
+const ACTION: SpriteAction = {
+  id: 'use', name: '', sequences: Object.fromEntries(FACINGS.map((facing) => [facing, { steps: [{ id: facing, duration: 10, body: null, held: null }] }])),
+}
+const LOADOUT: Loadout = { actionBindings: ['a1', 'a2', 'a3'].map((actionSetId) => ({ actionSetId, spriteActionId: 'use' })), ownedItemIds: ['i1', 'i2', 'i3'], startingSlots: ['i1', 'i2'] }
 
 function setup(options: Parameters<typeof createEngine>[0] = {}) {
-  const game = createEngine({ equipment: EQUIPMENT, player: { loadout: LOADOUT }, ...options })
-  const usedItem = () => game.engine.requestedAction?.item.name ?? null
+  const game = createEngine({ equipment: EQUIPMENT, actions: [ACTION], player: { loadout: LOADOUT }, ...options })
+  const usedItem = () => EQUIPMENT.items.find(({ id }) => id === game.engine['actions'].itemId)?.name ?? null
   return {
     ...game,
+    usedItem,
     slots: () => game.state.inventory.equipment,
     /** Presses a key and returns the name of the item that it uses. */
     use(key: string) {
-      game.engine.requestedAction = null
       game.tap(key)
-      game.advance(0.02)
-      return usedItem()
+      game.advance(0.001)
+      const used = usedItem()
+      game.advance(0.04)
+      return used
     },
     menu(...keys: string[]) {
       for (const key of ['Backspace', ...keys, 'Backspace']) {
@@ -66,31 +73,30 @@ describe('the menu', () => {
   })
 
   it('assigns only while it is open, and uses nothing that was pressed in it', () => {
-    const { menu, use, slots, engine } = setup()
+    const { menu, use, slots, usedItem } = setup()
     use('2')
     expect(slots()).toEqual(['i1', 'i2'])
-    engine.requestedAction = null
     menu('j', 'l')
-    expect(engine.requestedAction).toBeNull()
+    expect(usedItem()).toBeNull()
   })
 })
 
 it('forgets a press while a block slides', () => {
-  const { engine, tap, advance } = setup()
+  const { engine, tap, advance, usedItem } = setup()
   engine['activeSlide'] = { object: makeObject('a', 'b', 5, 5), fromX: 5, fromY: 5, toX: 5, toY: 5, progress: 0, duration: 0.1 }
   tap('j')
-  advance(0.3)
-  expect(engine.requestedAction).toBeNull()
+  advance(0.12)
+  expect(usedItem()).toBeNull()
 })
 
 it('forgets a press during a pause', () => {
-  const { engine, tap, advance } = setup()
+  const { engine, tap, advance, usedItem } = setup()
   engine.start()
   engine.pause()
   tap('j')
   engine.resume()
   advance(0.02)
-  expect(engine.requestedAction).toBeNull()
+  expect(usedItem()).toBeNull()
 })
 
 it('stops using an item that was consumed, until it is picked up again', () => {

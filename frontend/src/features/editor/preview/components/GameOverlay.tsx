@@ -12,7 +12,7 @@ import { drawFilteredTile } from '../../model/tilePixels'
 import { buildTileHitboxMap } from '../collisionMetadata'
 import { GameEngine } from '../engine/GameEngine'
 import type { TileImageMap } from '../engine/types'
-import { iconSpriteIds, itemIcons, loadSpriteImages } from '../spriteImages'
+import { heldSpriteIds, iconSpriteIds, itemIcons, loadSpriteImages } from '../spriteImages'
 import { mapWithTileSize, tileImageSources } from '../runtimeTiles'
 
 /** Above everything of the editor, also its dialogs and tooltips. */
@@ -81,7 +81,7 @@ export function GameOverlay(props: GameOverlayProps) {
       // Load sprite sheet and apply background color removal
       const spriteImg = await loadImage(spriteImageSrc, sprite.name)
       const processedSprite = withoutBlockedColors(spriteImg, sprite.blockedColors)
-      const spriteImages = await loadSpriteImages(iconSpriteIds(equipment.items), sprites, loadImage)
+      const spriteImages = await loadSpriteImages([...iconSpriteIds(equipment.items), ...heldSpriteIds(sprite, playerConfig.loadout)], sprites, loadImage)
 
       // Load each individual environment tile image by tileset+index.
       const tileImages: TileImageMap = new Map()
@@ -117,6 +117,7 @@ export function GameOverlay(props: GameOverlayProps) {
         {
           tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: buildTileHitboxMap(tilesets),
           equipment, itemIcons: itemIcons(equipment.items, spriteImages),
+          heldImages: new Map([...spriteImages].map(([id, { image }]) => [id, image])),
         },
         { authToken, onMapChange: (nextMap) => setMapName(nextMap.name) },
         sprite,

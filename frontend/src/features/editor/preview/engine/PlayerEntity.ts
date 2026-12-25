@@ -126,6 +126,11 @@ export class PlayerEntity {
     return objectCollision.getCollidingObjectForBox(x, y, x + this.collisionW - 1, y + this.collisionH - 1, this.tileW, this.tileH) !== null
   }
 
+  /** For a tick in which the player can neither move nor turn. */
+  hold(dt: number): void {
+    this.invincibleTimer = Math.max(0, this.invincibleTimer - dt)
+  }
+
   update(
     dt: number,
     input: InputHandler,

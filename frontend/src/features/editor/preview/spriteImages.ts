@@ -1,5 +1,5 @@
 import { withoutBlockedColors } from '../model/colorRemoval'
-import type { Item } from '../model/equipment'
+import type { Item, Loadout } from '../model/equipment'
 import { getSpriteFrameSourceRect, type SpriteDefinition } from '../model/sprite'
 import type { ItemIcons } from './engine/types'
 
@@ -16,6 +16,14 @@ export async function loadSpriteImages(ids: Iterable<number>, sprites: SpriteDef
 }
 
 export const iconSpriteIds = (items: Item[]) => items.flatMap(({ icon }) => (icon ? [icon.spriteId] : []))
+
+/** The other sprites whose art the player holds in actions that belong to an action set. */
+export function heldSpriteIds({ actions }: Pick<SpriteDefinition, 'actions'>, loadout: Loadout | null | undefined): number[] {
+  const used = new Set(loadout?.actionBindings.map(({ spriteActionId }) => spriteActionId))
+  return actions.filter(({ id }) => used.has(id)).flatMap(({ sequences }) => Object.values(sequences)).flatMap((sequence) => (
+    'steps' in sequence ? sequence.steps.flatMap(({ held }) => held?.spriteId ?? []) : []
+  ))
+}
 
 /** Cuts the icons of the items out of the sheets. */
 export function itemIcons(items: Item[], images: SpriteImages): ItemIcons {
