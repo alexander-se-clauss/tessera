@@ -1,4 +1,3 @@
-import type { RootState } from '../../../app/store'
 import { editorApi } from '../api/editorApi'
 import type { SourceImage, Tileset } from '../model/tileset'
 import type {
@@ -102,22 +101,11 @@ export const tilesetApi = editorApi.injectEndpoints({
       ],
     }),
     assignTileToTilesetGroup: builder.mutation<Tileset, AssignTileToGroupRequest>({
-      async queryFn({ tilesetId, groupId, sourceImage, tile }, api) {
-        const token = (api.getState() as RootState).auth.token
-        const formData = new FormData()
-        if (sourceImage) formData.append('sourceImage', sourceImage)
-        formData.append('tile', JSON.stringify(tile))
-        try {
-          const response = await fetch(`/api/tilesets/${tilesetId}/groups/${groupId}/tiles`, {
-            method: 'POST',
-            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-            body: formData,
-          })
-          if (!response.ok) return { error: { status: response.status, data: await response.text() } }
-          return { data: (await response.json()) as Tileset }
-        } catch (error) {
-          return { error: { status: 'FETCH_ERROR', error: error instanceof Error ? error.message : 'Tile assignment failed.' } }
-        }
+      query: ({ tilesetId, groupId, sourceImage, tile }) => {
+        const body = new FormData()
+        if (sourceImage) body.append('sourceImage', sourceImage)
+        body.append('tile', JSON.stringify(tile))
+        return { url: `/tilesets/${tilesetId}/groups/${groupId}/tiles`, method: 'POST', body }
       },
       invalidatesTags: (_result, _error, { tilesetId, projectId }) => [
         { type: 'Tileset', id: tilesetId },
@@ -136,22 +124,11 @@ export const tilesetApi = editorApi.injectEndpoints({
       },
     }),
     restitchTilesetTile: builder.mutation<Tileset, RestitchTilesetTileRequest>({
-      async queryFn({ tilesetId, col, row, sourceImage, tile }, api) {
-        const token = (api.getState() as RootState).auth.token
-        const formData = new FormData()
-        if (sourceImage) formData.append('sourceImage', sourceImage)
-        formData.append('tile', JSON.stringify(tile))
-        try {
-          const response = await fetch(`/api/tilesets/${tilesetId}/tiles/${col}/${row}`, {
-            method: 'PUT',
-            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-            body: formData,
-          })
-          if (!response.ok) return { error: { status: response.status, data: await response.text() } }
-          return { data: (await response.json()) as Tileset }
-        } catch (error) {
-          return { error: { status: 'FETCH_ERROR', error: error instanceof Error ? error.message : 'Tile restitch failed.' } }
-        }
+      query: ({ tilesetId, col, row, sourceImage, tile }) => {
+        const body = new FormData()
+        if (sourceImage) body.append('sourceImage', sourceImage)
+        body.append('tile', JSON.stringify(tile))
+        return { url: `/tilesets/${tilesetId}/tiles/${col}/${row}`, method: 'PUT', body }
       },
       invalidatesTags: (_result, _error, { tilesetId, projectId }) => [
         { type: 'Tileset', id: tilesetId },

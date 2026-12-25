@@ -5,6 +5,7 @@ import { makeTileset } from '../../__tests__/harness/fixtures'
 import { TEST_TOKEN, TEST_USER } from '../../__tests__/harness/mockApi'
 import { createTestStore } from '../../__tests__/harness/renderEditor'
 import { editorApi } from '../../api/editorApi'
+import { selectActiveProjectId, setActiveProjectId } from '../../model/editorSlice'
 import * as tilesets from '..'
 
 const { endpoints } = tilesets.tilesetApi
@@ -170,20 +171,36 @@ describe('failed uploads', () => {
   const ASSIGN = 'POST /api/tilesets/10/groups/g/tiles'
   const RESTITCH = 'PUT /api/tilesets/10/tiles/0/0'
 
-  it.each([['assign', assign, ASSIGN], ['restitch', restitch, RESTITCH]] as const)('%s: returns the status and the text, and stays logged in after a 401', async (_name, upload, request) => {
-    answers[request] = () => new Response('No access', { status: 401 })
-    expect((await upload()).error).toEqual({ status: 401, data: 'No access' })
-    expect(store.getState().auth.token).toBe(TEST_TOKEN)
+  const uploads = [['assign', assign, ASSIGN], ['restitch', restitch, RESTITCH]] as const
+  const isLoggedIn = () => store.getState().auth.token !== null
+  const hasProject = () => selectActiveProjectId(store.getState()) !== null
+
+  it.each(uploads)('%s: logs out after a 401', async (_name, upload, request) => {
+    store.dispatch(setActiveProjectId(PROJECT))
+    answers[request] = json({ message: 'Unauthorized' }, 401)
+    expect((await upload()).error).toEqual({ status: 401, data: { message: 'Unauthorized' } })
+    expect([isLoggedIn(), hasProject()]).toEqual([false, false])
   })
 
-  it.each([
-    ['assign', assign, ASSIGN, new Error('offline'), 'offline'],
-    ['restitch', restitch, RESTITCH, new Error('offline'), 'offline'],
-    ['assign', assign, ASSIGN, 'unknown', 'Tile assignment failed.'],
-    ['restitch', restitch, RESTITCH, 'unknown', 'Tile restitch failed.'],
-  ] as const)('%s: reports a missing connection', async (_name, upload, request, thrown, message) => {
-    answers[request] = () => { throw thrown }
-    expect((await upload()).error).toEqual({ status: 'FETCH_ERROR', error: message })
+  it.each(uploads)('%s: closes the project after a 403', async (_name, upload, request) => {
+    store.dispatch(setActiveProjectId(PROJECT))
+    answers[request] = json({ message: 'No access' }, 403)
+    expect((await upload()).error).toEqual({ status: 403, data: { message: 'No access' } })
+    expect([isLoggedIn(), hasProject()]).toEqual([true, false])
+  })
+
+  it.each(uploads)('%s: returns the message of the server after a 500', async (_name, upload, request) => {
+    store.dispatch(setActiveProjectId(PROJECT))
+    answers[request] = json({ message: 'Could not store the image' }, 500)
+    expect((await upload()).error).toEqual({ status: 500, data: { message: 'Could not store the image' } })
+    expect([isLoggedIn(), hasProject()]).toEqual([true, true])
+  })
+
+  it.each(uploads)('%s: reports a missing connection', async (_name, upload, request) => {
+    store.dispatch(setActiveProjectId(PROJECT))
+    answers[request] = () => { throw new TypeError('Failed to fetch') }
+    expect((await upload()).error).toEqual({ status: 'FETCH_ERROR', error: 'TypeError: Failed to fetch' })
+    expect([isLoggedIn(), hasProject()]).toEqual([true, true])
   })
 
   it('sends no token without a login', async () => {
