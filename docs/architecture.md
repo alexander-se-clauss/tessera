@@ -324,7 +324,7 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 `update` handles the first matching case:
 
 1. **Screen transition active:** advance it.
-2. **Menu open:** only animate the player.
+2. **Menu open:** nothing moves. Only a player who has not walked yet is animated.
 3. **Pushed block sliding:** advance the slide.
 4. **Neighboring map loading:** only animate the player.
 5. **Otherwise:** move the player, then check map borders, collectibles, touched objects, the action key and hazards.
@@ -343,7 +343,7 @@ Controls: `W` `A` `S` `D` to move, `K` for actions, `Backspace` for the menu, `E
 | `hazards`, `collectibles` | Which hazard hurts the player or which object is collected in a tick, and the effect on health and inventory |
 | `touchContacts` | Which objects the player touches, and which of these contacts are new |
 | `mapObjects` | Type, presence and cells of placed objects, shared by the rules |
-| `PlayerEntity` | Position, movement, collision with the map, sprite animation |
+| `PlayerEntity` | Position, movement, collision with the map, sprite animation. The idle animation plays only until the first movement. After that, a standing player keeps the last frame |
 | `PlayerState` | Health and inventory |
 | `InputHandler` | Keyboard state |
 | `PreviewMapLoader` | Loads neighboring maps and caches them. Closing the preview cancels its requests |
