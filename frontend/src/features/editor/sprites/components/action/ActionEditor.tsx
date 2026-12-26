@@ -82,20 +82,27 @@ export function ActionEditor({
     setSelectedIndex(next)
     setChosenSheet(undefined)
   }
-  const addAfter = (changes?: Partial<SpriteActionStep>) => {
-    onChange(addStep(action, facing, index, changes))
+  const addAfter = () => {
+    onChange(addStep(action, facing, index))
     selectStep(own.length > 0 ? index + 1 : 0)
   }
-  /** Picking a frame for a direction without steps creates the first one. */
   const change = (changes: Partial<SpriteActionStep>) => {
     if (step) onChange(changeStep(action, facing, index, changes))
-    else addAfter(changes)
   }
 
   const sheetId = chosenSheet === undefined ? step?.held?.spriteId ?? null : chosenSheet
-  const pickArt = (frame: SpriteFrame) => change({
-    held: { offsetX: 0, offsetY: 0, order: 'front', ...step?.held, flip: false, spriteId: sheetId, frame },
-  })
+  // Fill the other layer of a step before starting another one.
+  const pickFrame = (frame: SpriteFrame) => {
+    const changes: Partial<SpriteActionStep> = layer === 'pose'
+      ? { body: frame, flipBody: false }
+      : { held: { offsetX: 0, offsetY: 0, order: 'front', flip: false, spriteId: sheetId, frame } }
+    if (step && !(layer === 'pose' ? step.body : step.held)) {
+      change(changes)
+      return
+    }
+    onChange(addStep(action, facing, own.length - 1, changes))
+    selectStep(own.length)
+  }
 
   const artProblem = (() => {
     const held = step?.held
@@ -141,7 +148,7 @@ export function ActionEditor({
             {layer === 'pose' || sheetId === null ? (
               <SingleFramePicker
                 key="own" frame={layer === 'pose' ? step?.body ?? null : step?.held?.spriteId === null ? step.held.frame : null}
-                onPick={layer === 'pose' ? (body) => change({ body, flipBody: false }) : pickArt}
+                onPick={pickFrame}
                 onClear={() => change(layer === 'pose' ? NO_POSE : { held: null })}
                 imageUrl={imageUrl} imageNaturalWidth={imageNaturalWidth} imageNaturalHeight={imageNaturalHeight}
                 baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
@@ -150,7 +157,7 @@ export function ActionEditor({
             ) : (
               <SpriteFramePicker
                 key={sheetId} sprite={heldSprites.find(({ id }) => Number(id) === sheetId)}
-                frame={step?.held?.spriteId === sheetId ? step.held.frame : null} onPick={pickArt} onClear={() => change({ held: null })}
+                frame={step?.held?.spriteId === sheetId ? step.held.frame : null} onPick={pickFrame} onClear={() => change({ held: null })}
                 selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode}
               />
             )}
@@ -193,7 +200,7 @@ export function ActionEditor({
             onChange(removeStep(action, facing, index))
             selectStep(Math.max(0, index - 1))
           } : undefined}
-          onTogglePlay={player.isPlaying ? player.stop : player.play} onSelect={selectStep} onAdd={link ? undefined : () => addAfter()}
+          onTogglePlay={player.isPlaying ? player.stop : player.play} onSelect={selectStep} onAdd={link ? undefined : addAfter}
         />
         {!link && (
           <Box>

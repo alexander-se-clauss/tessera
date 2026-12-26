@@ -65,6 +65,31 @@ describe('authoring an action', () => {
     ])
   })
 
+  it('TESS-393: appends picks on a filled layer and pairs picks on an empty layer', async () => {
+    const app = await openEdit()
+    const { editor, dialog } = app
+    await addAction(app, 'Swing')
+    await dialog.clickSheet([5, 5])
+    await type('Step duration', '85')
+    await dialog.clickSheet([20, 5])
+    expect(pressed('Step 2')).toBe(true)
+    await editor.clickButton('Held art')
+    await dialog.clickSheet([36, 5])
+    await dialog.clickSheet([52, 5])
+    expect(pressed('Step 3')).toBe(true)
+    await editor.clickButton('Step 1')
+    await editor.clickButton('Pose')
+    await dialog.clickSheet([5, 20])
+    expect(pressed('Step 4')).toBe(true)
+    await save(app)
+    expect(lastActions(app)[0].sequences.down).toMatchObject({ steps: [
+      { duration: 85, body: { pixelX: 0, pixelY: 0 }, held: null },
+      { duration: 85, body: { pixelX: 16 }, held: { frame: { pixelX: 32 } } },
+      { duration: 85, body: null, held: { frame: { pixelX: 48 } } },
+      { duration: 85, body: { pixelY: 16 }, held: null },
+    ] })
+  })
+
   it('picks a pose and held art of another sprite, and edits both', async () => {
     const app = await openEdit()
     const { editor, dialog } = app

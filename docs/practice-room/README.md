@@ -19,7 +19,7 @@ Positions are written as (column, row) and start with 0 in the upper left corner
 3. **Import Sprite…** again: upload `hero.png`. `idle` is the first cell.
 4. **Add state → walk → Select all available**, then **Add 4 states**. Give each of them the standing cell of its direction.
 5. **Add action** beside **Actions**, enter `Swing`, then **Create action**. Do the same with `Smash`. There is no preset for attacks: both are your own actions.
-6. Fill the steps from the tables. The first pose creates step 1. **Add step** keeps the duration only. Choose **Pose** and **Held art** for each step. The poses are in the lower row of `hero.png`, the held art is in the sheet `items`. For **Left**, choose **Mirror right**.
+6. Fill the steps from the tables. Choose consecutive poses on the sheet to append steps. A pick fills the selected step if that layer is empty. **Add step** inserts a blank step after the selected one and keeps only its duration. Choose **Pose** and **Held art** for each step. The poses are in the lower row of `hero.png`, the held art is in the sheet `items`. For **Left**, choose **Mirror right**.
 
 `Swing` — step 1 takes 80 ms, step 2 takes 160 ms:
 
