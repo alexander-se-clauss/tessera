@@ -1,6 +1,6 @@
-import type { Direction } from './PlayerEntity'
+import type { Facing } from '../../model/spriteActions'
 
-export function directionDelta(direction: Direction): { x: number; y: number } {
+export function directionDelta(direction: Facing): { x: number; y: number } {
   switch (direction) {
     case 'left':
       return { x: -1, y: 0 }

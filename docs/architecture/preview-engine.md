@@ -54,7 +54,8 @@ See [item execution](../features/items.md), [player controls](../features/player
 | `hazards`, `collectibles` | Which hazard hurts the player or which object is collected in a tick, and the effect on health and inventory |
 | `touchContacts` | Which objects the player touches, and which of these contacts are new |
 | `mapObjects` | Type, presence and cells of placed objects, shared by the rules |
-| `PlayerEntity` | Position, movement, collision with the map, sprite animation (`editor:model/spriteAnimation.ts` finds the state) or the step of an action (`actionStep`). The idle animation plays only until the first movement. After that, a standing player keeps the last frame. While the player walks against a solid object, a cell of the collision layer or a tile with a hitbox, the `push` state of the direction plays. Without one, the walk animation plays. A player who stops pushing stands on the first walk frame of the direction. The border of the map does not count as an obstacle |
+| `Actor` | Something with a sprite that walks on the map: position, movement up to an obstacle, collision with the map, walk and idle animation (`editor:model/spriteAnimation.ts` finds the state) or the step of an action (`actionStep`). It knows neither keys nor the player configuration. The idle animation plays only until the first movement. After that, a standing actor keeps the last frame |
+| `PlayerEntity` | The `Actor` that the keyboard moves, with invincibility and pushing. While the player walks against a solid object, a cell of the collision layer or a tile with a hitbox, the `push` state of the direction plays. Without one, the walk animation plays. A player who stops pushing stands on the first walk frame of the direction. The border of the map does not count as an obstacle |
 | `PlayerState` | Health and inventory. Keys, dungeon maps and compasses belong to a map group, equipment and custom items to the player. `ownedItems` decides what the player has, also for requirements. `equipment` only says which of them are in the slots. Custom items are told apart by their ID |
 | `ActionRunner` | Runs one resolved action on the time of the simulation and reports every step that was active in a tick, also in a long frame. It knows neither keys nor the player, so another actor can use it |
 | `Strike`, `actionReach` | What a running action reaches, and each target only once |
@@ -66,7 +67,7 @@ See [item execution](../features/items.md), [player controls](../features/player
 | `PreviewMapLoader` | Loads neighboring maps and caches them. Closing the preview cancels its requests |
 | `Camera` | Follows the player within the map borders |
 | `CollisionMap` | Hitboxes from tiles and the collision layer |
-| `ObjectCollisionMap` | Cells blocked by solid objects, rebuilt when objects change. An object that becomes solid where the player stands does not block until the player has left it (`PlayerEntity.move`). The Collision tab uses the same rules from `editor:model/objectSolidity.ts` |
+| `ObjectCollisionMap` | Cells blocked by solid objects, rebuilt when objects change. An object that becomes solid where the player stands does not block until the player has left it (`Actor.move`). The Collision tab uses the same rules from `editor:model/objectSolidity.ts` |
 | `planBlockSlide` | Decides where a pushed block slides to and how long it takes. The block moves only as many cells as the player can follow. The time per tile is `pushDuration` of the player configuration, or 0.15 s without it |
 | `TileRenderer`, `AnimatedTileTracker` | Draw tile layers and select animation frames |
 | HUD and menu modules | [Display and input responsibilities](../features/hud-and-menus.md#preview) |

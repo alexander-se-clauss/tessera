@@ -112,3 +112,18 @@ describe.each([[16, 16], [32, 16], [16, 32]])('with tiles of %s x %s px', (tileW
     expect(player.collisionY / tileHeight).toBeCloseTo(7 + tilesY)
   })
 })
+
+it.each([
+  [['up', 'left'], 'left'],
+  [['down', 'right'], 'right'],
+  [['left', 'right'], 'right'],
+  [['up', 'down'], 'down'],
+] as Array<[Direction[], Direction]>)('walks in one direction while the keys for %s are held: %s', (held, expected) => {
+  const { player, press, advance } = createEngine({ map: makeMap(1, 'Test', { width: 15, height: 15 }), spawn: { x: 7, y: 7 } })
+  for (const direction of held) press(KEYS[direction])
+  advance(0.5)
+  const delta: Record<Direction, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
+  expect(player.direction).toBe(expected)
+  expect(player.collisionX).toBeCloseTo((7 + delta[expected][0] * 2) * TILE)
+  expect(player.collisionY).toBeCloseTo((7 + delta[expected][1] * 2) * TILE)
+})
