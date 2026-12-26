@@ -122,12 +122,34 @@ describe('states', () => {
     expect(editor.hasButton('Add action')).toBe(true)
   })
 
-  it('adds one state per direction and activates the first one', async () => {
+  it('TESS-394: adds all four directions of a preset as one row', async () => {
+    const { api, editor, dialog } = await openEdit([IDLE])
+    await editor.clickButton('Add state')
+    await editor.clickButton('push')
+    expect(editor.hasButton('Up')).toBe(false)
+    await editor.clickButton('Add push')
+    await editor.wait(500)
+    expect(dialog.states()).toEqual(['idle', 'push'])
+    for (const side of ['Up', 'Down', 'Left', 'Right']) {
+      await editor.clickButton(side)
+      await dialog.clickSheet([0, 0])
+    }
+
+    await editor.clickButton('Add state')
+    expect(editor.isButtonDisabled('push')).toBe(true)
+    await editor.clickButton('Close animation picker')
+    await save({ editor })
+    expect(api.requests<TilesetRequest>(UPDATE)[0].metadata?.states).toEqual([
+      IDLE,
+      ...['push_up', 'push_down', 'push_left', 'push_right'].map((name) => ({ id: expect.any(String), name, tag: 'push', frames: [makeFrame(0, 0)] })),
+    ])
+  })
+
+  it('adds only the missing directions and activates the first one', async () => {
     const { editor, dialog } = await openEdit()
     await editor.clickButton('Add state')
     await editor.clickButton('walk')
-    await editor.clickButton('Select all available')
-    await editor.clickButton('Add 3 states')
+    await editor.clickButton('Add missing directions')
     await editor.wait(500)
 
     // walk_down exists already.
@@ -136,6 +158,7 @@ describe('states', () => {
     for (const side of ['Down', 'Left', 'Right', 'Up']) {
       await editor.clickButton(side)
       expect(dialog.activeState()).toBe('walk_' + side.toLowerCase())
+      expect(dialog.frames()).toEqual(side === 'Down' ? ['0,16 16x16'] : [])
     }
     expect(dialog.isEnabled('Save')).toBe(false)
   })
@@ -144,7 +167,7 @@ describe('states', () => {
     const { editor, dialog } = await openEdit()
     await editor.clickButton('Add state')
     await editor.clickButton('jump')
-    await editor.clickButton('Add 1 state')
+    await editor.clickButton('Add jump')
     await editor.wait(500)
 
     expect(dialog.states()).toEqual(['idle', 'walk_down', 'jump'])
