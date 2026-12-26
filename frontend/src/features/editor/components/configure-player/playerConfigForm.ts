@@ -1,6 +1,9 @@
 import type { PlayerConfig } from '../../model/types'
+import { DEFAULT_PUSH_DURATION } from '../../preview/engine/blockSlide'
 
 export const speedLimits = { min: 0.1, max: 20 }
+/** Seconds per tile. The same limits as `PlayerConfigRequest` in the backend. */
+export const pushDurationLimits = { min: 0.05, max: 2 }
 /** The same limits as `CollisionBoxRequest` in the backend. */
 const maxPixels = 256
 const minPixels = { collisionWidth: 1, collisionHeight: 1, collisionOffsetX: 0, collisionOffsetY: 0 }
@@ -12,6 +15,7 @@ export function defaultPlayerForm(spriteId: number | '' = '') {
   return {
     spriteId,
     moveSpeed: '3.5',
+    pushDuration: String(DEFAULT_PUSH_DURATION),
     collisionWidth: String(defaultWidth),
     collisionHeight: String(defaultHeight),
     collisionOffsetX: '2',
@@ -26,6 +30,7 @@ export function configToForm(config: PlayerConfig): PlayerConfigForm {
   return {
     spriteId: config.spriteId,
     moveSpeed: String(config.moveSpeed),
+    pushDuration: String(config.pushDuration ?? DEFAULT_PUSH_DURATION),
     collisionWidth: String(collisionBox.width),
     collisionHeight: String(collisionBox.height),
     collisionOffsetX: String(collisionBox.offsetX ?? 0),
@@ -85,12 +90,20 @@ export function playerSpeed(value: string) {
   return Number.isNaN(speed) ? fallbackSpeed : Math.max(speedLimits.min, Math.min(speedLimits.max, speed))
 }
 
+export function pushDuration(value: string) {
+  const seconds = Number.parseFloat(value)
+  return Number.isNaN(seconds) ? DEFAULT_PUSH_DURATION : Math.max(pushDurationLimits.min, Math.min(pushDurationLimits.max, seconds))
+}
+
+export const pushDurationText = (seconds: number) => `${seconds.toFixed(2)} s/tile`
+
 export const speedText = (speed: number) => `${speed.toFixed(1)} tiles/s`
 
 export function formToConfig(form: PlayerConfigForm, spriteId: number) {
   return {
     spriteId,
     moveSpeed: playerSpeed(form.moveSpeed),
+    pushDuration: pushDuration(form.pushDuration),
     collisionBox: {
       width: pixels(form.collisionWidth, defaultWidth, minPixels.collisionWidth),
       height: pixels(form.collisionHeight, defaultHeight, minPixels.collisionHeight),

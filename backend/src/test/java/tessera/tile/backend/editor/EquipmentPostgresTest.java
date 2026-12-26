@@ -226,7 +226,7 @@ class EquipmentPostgresTest {
     }
 
     private PlayerConfigRequest player(double moveSpeed, LoadoutData loadout) {
-        return new PlayerConfigRequest(heroId, moveSpeed, new CollisionBoxRequest(8, 6, 1, 2), loadout);
+        return new PlayerConfigRequest(heroId, moveSpeed, null, new CollisionBoxRequest(8, 6, 1, 2), loadout);
     }
 
     private void save(EquipmentData equipment, LoadoutData loadout) {

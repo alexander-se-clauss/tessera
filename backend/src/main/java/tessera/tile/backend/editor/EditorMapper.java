@@ -241,6 +241,7 @@ final class EditorMapper {
         return new PlayerConfigData(
                 request.spriteId(),
                 request.moveSpeed(),
+                request.pushDuration(),
                 new CollisionBoxData(
                         request.collisionBox().width(),
                         request.collisionBox().height(),

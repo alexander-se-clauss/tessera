@@ -91,6 +91,8 @@ export class GameEngine {
   private readonly renderer: TileRenderer
   private readonly menu: PauseMenu
   private readonly equipment: NonNullable<GameEngineAssets['equipment']>
+  /** Seconds per tile. */
+  private readonly pushDuration: number | undefined
   private readonly dialogue: DialogueBox
   private readonly mapLoader: PreviewMapLoader
   private readonly mapGroups: MapGroup[]
@@ -175,6 +177,7 @@ export class GameEngine {
     this.input = new InputHandler()
     this.playerState = new PlayerState()
     this.equipment = assets.equipment ?? { items: [], actionSets: [] }
+    this.pushDuration = playerConfig.pushDuration ?? undefined
     applyLoadout(this.playerState.inventory, this.equipment, playerConfig.loadout)
     this.menu = new PauseMenu(new ItemMenu(this.playerState, this.equipment.items, assets.itemIcons))
     this.renderer = new TileRenderer()
@@ -641,7 +644,7 @@ export class GameEngine {
         const distance = gap + cells * cellSize
         return this.player.freeDistance(direction, distance, this.collision, others) === distance
       },
-    })
+    }, this.pushDuration)
     if (!slide) return false
 
     this.player.setCollisionPosition(start.x, start.y)

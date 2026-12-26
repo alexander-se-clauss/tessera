@@ -161,6 +161,15 @@ class ProjectSettingsPostgresTest {
         assertStored(2, 2);
     }
 
+    @Test
+    void storesThePushDuration() {
+        assertThat(service.getProject(projectId, "alex").playerConfig().pushDuration()).isNull();
+
+        var request = new PlayerConfigRequest(spriteId, 2, 0.4, new CollisionBoxRequest(8, 6, 1, 2), null);
+        service.updatePlayerConfig(projectId, "alex", request);
+        assertThat(service.getProject(projectId, "alex").playerConfig().pushDuration()).isEqualTo(0.4);
+    }
+
     private void assertStored(int entryPointX, double moveSpeed) {
         var project = service.getProject(projectId, "alex");
         assertThat(project.entryPoint()).isEqualTo(new EntryPointData(mapId, entryPointX, 0));
@@ -172,7 +181,7 @@ class ProjectSettingsPostgresTest {
     }
 
     private PlayerConfigRequest player(double moveSpeed) {
-        return new PlayerConfigRequest(spriteId, moveSpeed, new CollisionBoxRequest(8, 6, 1, 2), null);
+        return new PlayerConfigRequest(spriteId, moveSpeed, null, new CollisionBoxRequest(8, 6, 1, 2), null);
     }
 
     private long insert(String sql, Object... values) {
