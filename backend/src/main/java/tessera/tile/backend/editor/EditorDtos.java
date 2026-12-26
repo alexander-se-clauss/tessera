@@ -2,6 +2,7 @@ package tessera.tile.backend.editor;
 
 import tessera.tile.backend.editor.model.EntryPointData;
 import tessera.tile.backend.editor.model.EquipmentData;
+import tessera.tile.backend.editor.model.HudSettingsData;
 import tessera.tile.backend.editor.model.IconTileData;
 import tessera.tile.backend.editor.model.AssetImportStatus;
 import tessera.tile.backend.editor.model.AssetType;
@@ -132,6 +133,8 @@ public final class EditorDtos {
             EntryPointData entryPoint,
             PlayerConfigData playerConfig,
             EquipmentData equipment,
+            /** Null for the built-in HUD. */
+            HudSettingsData hudSettings,
             Long overworldGroupId,
             Instant createdAt,
             Instant updatedAt

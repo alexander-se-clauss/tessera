@@ -47,6 +47,7 @@ final class EditorMapper {
                 project.getEntryPoint(),
                 project.getPlayerConfig(),
                 project.getEquipment(),
+                project.getHudSettings(),
                 project.getOverworldGroupId(),
                 project.getCreatedAt(),
                 project.getUpdatedAt()

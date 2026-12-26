@@ -19,6 +19,7 @@ import tessera.tile.backend.editor.EditorDtos.ProjectResponse;
 import tessera.tile.backend.editor.EditorDtos.SaveTilesetRequest;
 import tessera.tile.backend.editor.EditorDtos.TilesetResponse;
 import tessera.tile.backend.editor.model.AssetType;
+import tessera.tile.backend.editor.model.HudSettingsData;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.util.List;
@@ -112,6 +113,17 @@ public class EditorController {
     public ProjectResponse updatePlayerSetup(
             @PathVariable Long projectId, Principal principal, @Valid @RequestBody PlayerSetupRequest request) {
         return projectService.updatePlayerSetup(projectId, principal.getName(), request);
+    }
+
+    @PutMapping("/projects/{projectId}/hud-settings")
+    public ProjectResponse updateHudSettings(
+            @PathVariable Long projectId, Principal principal, @RequestBody HudSettingsData request) {
+        return projectService.updateHudSettings(projectId, principal.getName(), request);
+    }
+
+    @DeleteMapping("/projects/{projectId}/hud-settings")
+    public ProjectResponse resetHudSettings(@PathVariable Long projectId, Principal principal) {
+        return projectService.updateHudSettings(projectId, principal.getName(), null);
     }
 
     @DeleteMapping("/projects/{projectId}")

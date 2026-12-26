@@ -82,7 +82,7 @@ test.each(['editor', 'start'])('%s keeps project order, selection and close timi
   query.data = []
   render()
   expect(dialog.textContent).toBe((wrapper === 'start' ? 'Open project' : 'Load project') + 'No projects available yet.')
-  const defaults = { ownerId: 1, entryPoint: null, playerConfig: null, equipment: emptyEquipment, overworldGroupId: null, createdAt: '', updatedAt: '' }
+  const defaults = { ownerId: 1, entryPoint: null, playerConfig: null, equipment: emptyEquipment, hudSettings: null, overworldGroupId: null, createdAt: '', updatedAt: '' }
   query.data = [
     { ...defaults, id: 2, name: 'Zoo', description: null },
     { ...defaults, id: 1, name: 'Alps', description: 'Snow' },

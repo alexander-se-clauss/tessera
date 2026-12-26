@@ -111,7 +111,7 @@ These columns are `jsonb`. The converters in `backend:editor/model` read and wri
 
 | Table | Columns |
 |---|---|
-| `project` | `entry_point`, `player_config`, `equipment` |
+| `project` | `entry_point`, `player_config`, `equipment`, `hud_settings` |
 | `game_map` | `layers` (with all tile cells), `objects`, `spawn_point` |
 | `map_event` | `icon_tile`, `properties` |
 | `object_type` | `config` |
@@ -126,7 +126,7 @@ The database does not check references inside JSON:
 - A tile cell refers to `tilesetId` and `tileIndex`.
 - A placed object refers to `objectTypeId`.
 - The project entry point refers to `mapId`, and the player configuration to `spriteId`.
-- The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. `PUT /api/projects/{id}` replaces all settings except the equipment and is not used by the frontend.
+- The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. `PUT /api/projects/{id}` replaces all settings except the equipment and the HUD, and is not used by the frontend.
 - Items, action sets and the loadout of the player refer to each other and to sprites, see [Stored item actions](#stored-item-actions).
 
 An object type cannot be deleted while a map contains such an object, neither directly nor together with its tileset. A state of a tile or of an object type cannot be removed while an object refers to it, neither directly nor together with the tile or its group. In all cases, the API answers 409 and names the maps (`ObjectTypeUsage`).
@@ -218,6 +218,21 @@ Defined in `frontend/src/app/router.tsx`. `app/routes.tsx` puts them into a data
 | `/dashboard` | Editor | Logged in, and a project is active |
 
 Unknown paths redirect to `/`. The active project is not part of the URL, so reloading the editor leads back to `/projects`.
+
+### HUD settings
+
+`project.hud_settings` changes the look of the HUD in one project. It is `NULL` for the built-in HUD. `PUT /api/projects/{id}/hud-settings` replaces it, `DELETE` resets it, and no other endpoint changes it. Every value is optional:
+
+| Value | If it is missing |
+|---|---|
+| `icons`: `fullHeart`, `halfHeart`, `emptyHeart`, `rupee`, `smallKey`, `bossKey` | The drawn icon |
+| `showHealth`, `showRupees`, `showKeys` (small keys and boss key) | Visible |
+| `alwaysShowSmallKeys` | Zero small keys are shown only in a dungeon |
+| `padCounters` | Numbers without leading zeros |
+
+- An icon refers to a sprite and stores the area of one frame. There are no copies of the image.
+- A new icon must belong to a sprite of the project (`SpriteReferences`). If the sprite is deleted later, the reference stays. It blocks neither loading nor saving nor a reset.
+- Defaults are not stored and the backend does not know them.
 
 ### State
 

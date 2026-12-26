@@ -125,6 +125,7 @@ class TilesetApiTest {
                 "[PUT] /api/projects/{projectId}/entry-point", "[DELETE] /api/projects/{projectId}/entry-point",
                 "[PUT] /api/projects/{projectId}/player-config",
                 "[PUT] /api/projects/{projectId}/player-setup",
+                "[PUT] /api/projects/{projectId}/hud-settings", "[DELETE] /api/projects/{projectId}/hud-settings",
                 "[GET] /api/projects/{projectId}/maps", "[POST] /api/projects/{projectId}/maps",
                 "[GET] /api/maps/{mapId}", "[PUT] /api/maps/{mapId}", "[DELETE] /api/maps/{mapId}",
                 "[PUT] /api/maps/{mapId}/group",
