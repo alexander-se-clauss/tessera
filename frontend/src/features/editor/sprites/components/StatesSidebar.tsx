@@ -3,11 +3,11 @@ import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
 import type { SpriteAction } from '../../model/spriteActions'
 import { actionHint } from '../model/actionDraft'
-import type { SpriteState } from '../types/sprite'
+import type { StateGroup } from '../model/stateGroups'
 import { TAG_COLORS } from '../types/sprite'
 
 type StatesSidebarProps = {
-  states: SpriteState[]
+  groups: StateGroup[]
   activeStateId: string
   actions: SpriteAction[]
   activeActionId: string | null
@@ -22,7 +22,7 @@ type StatesSidebarProps = {
 }
 
 export function StatesSidebar({
-  states,
+  groups,
   activeStateId,
   actions,
   activeActionId,
@@ -38,12 +38,12 @@ export function StatesSidebar({
     display: 'flex',
     alignItems: 'center',
     gap: 1,
-    px: 1.25,
-    py: 0.875,
+    px: 1.5,
+    py: 1,
     cursor: 'pointer',
-    borderRadius: '4px',
+    borderRadius: '12px',
     minHeight: 36,
-    background: active ? 'rgba(93,158,255,0.11)' : 'transparent',
+    background: active ? 'linear-gradient(90deg, rgba(93,158,255,0.20), rgba(93,158,255,0.08))' : 'rgba(255,255,255,0.025)',
     '&:hover': {
       background: active ? 'rgba(93,158,255,0.15)' : 'rgba(255,255,255,0.04)',
     },
@@ -87,52 +87,42 @@ export function StatesSidebar({
         </Tooltip>
       </Box>
 
-      <Box sx={{ flex: 1, overflowY: 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 0.75, pr: 0.25 }}>
-        {states.map((state, index) => {
-          const active = activeActionId === null && state.id === activeStateId
-          const deletable = !(state.tag === 'idle' && index === 0)
-          const error = validationErrors.get(state.id)
-
+      <Box sx={{ flex: 1, overflowY: 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 0.5, pr: 0.25 }}>
+        {groups.map(({ name, members }, index) => {
+          const selected = members.find(state => state.id === activeStateId)
+          const active = activeActionId === null && !!selected
+          const invalid = members.find(state => validationErrors.has(state.id))
+          const state = selected ?? invalid ?? members[0]
+          const grouped = members.length > 1
+          const title = grouped ? name : state.name
+          const deletable = !grouped && !(index === 0 && state.tag === 'idle')
+          const frames = members.reduce((total, member) => total + member.frames.length, 0)
           return (
-            <Box
-              key={state.id}
-              sx={{
-                ...rowSx(active),
-                '&:hover .state-delete': { opacity: deletable ? 1 : 0 },
-              }}
-              onClick={() => onSetActiveState(state.id)}
-            >
-              <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: active ? '#388bfd' : TAG_COLORS[state.tag], flexShrink: 0 }} />
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography sx={{ fontSize: 15, fontWeight: 500, lineHeight: 1.35, color: active ? '#e6edf3' : error ? '#ff9080' : '#8b949e', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {state.name}
-                </Typography>
-                {error && (
-                  <Typography component="span" sx={{ display: 'block', fontSize: 12, lineHeight: 1.35, color: '#ff9080' }}>
-                    {error}
-                  </Typography>
-                )}
-              </Box>
-              <Typography sx={{ fontSize: 13, lineHeight: 1.35, color: '#6a737d', flexShrink: 0, minWidth: 32, textAlign: 'right' }}>
-                {state.frames.length}f
-              </Typography>
-              <Box sx={{ width: 20, flexShrink: 0, display: 'flex', justifyContent: 'center' }}>
-                {deletable && (
-                  <Tooltip title="Delete state">
-                    <IconButton
-                      size="small"
-                      className="state-delete"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        onDeleteState(state.id)
-                      }}
-                      sx={{ opacity: 0, p: 0, color: '#6a737d', '&:hover': { color: '#e84b4a' } }}
-                    >
-                      <CloseIcon sx={{ fontSize: 12 }} />
-                    </IconButton>
-                  </Tooltip>
-                )}
-              </Box>
+            <Box key={members[0].id} sx={{ position: 'relative', '&:hover .state-delete, .state-delete:focus-visible': { opacity: 1 } }}>
+              <ButtonBase
+                aria-label={`State ${title}${grouped && groups.some(other => other.members.length === 1 && other.members[0].name === title) ? ' directions' : ''}`} aria-pressed={active} onClick={() => onSetActiveState(state.id)}
+                sx={{ ...rowSx(active), width: '100%', pr: 4, textAlign: 'left', '&.Mui-focusVisible': { outline: '2px solid #5d9eff' } }}
+              >
+                <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: active ? '#5d9eff' : TAG_COLORS[state.tag], flexShrink: 0 }} />
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography noWrap title={title} sx={{ fontSize: 14, color: active ? '#e6edf3' : '#abbacf' }}>{title}</Typography>
+                  {grouped && <Typography component="span" sx={{ display: 'block', fontSize: 12, color: '#91a0b5' }}>{members.length} directions</Typography>}
+                  {invalid && <Typography component="span" role="note" sx={{ display: 'block', fontSize: 12, color: '#ff9080' }}>
+                    {grouped && invalid.name + ': '}{validationErrors.get(invalid.id)}
+                  </Typography>}
+                </Box>
+                <Typography sx={{ fontSize: 12, color: '#91a0b5' }}>{frames}f</Typography>
+              </ButtonBase>
+              {deletable && (
+                <Tooltip title="Delete state">
+                  <IconButton
+                    size="small" className="state-delete" aria-label={`Delete state ${state.name}`} onClick={() => onDeleteState(state.id)}
+                    sx={{ position: 'absolute', right: 4, top: 4, opacity: 0, color: '#91a0b5', '&:hover': { color: '#e84b4a' } }}
+                  >
+                    <CloseIcon sx={{ fontSize: 16 }} />
+                  </IconButton>
+                </Tooltip>
+              )}
             </Box>
           )
         })}
@@ -154,7 +144,7 @@ export function StatesSidebar({
               >
                 <Box sx={{ width: 8, height: 8, borderRadius: '2px', bgcolor: active ? '#388bfd' : TAG_COLORS.custom, flexShrink: 0 }} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography component="span" sx={{ display: 'block', fontSize: 15, fontWeight: 500, lineHeight: 1.35, color: active ? '#e6edf3' : error ? '#ff9080' : '#8b949e', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <Typography component="span" sx={{ display: 'block', fontSize: 14, fontWeight: 500, lineHeight: 1.35, color: active ? '#e6edf3' : error ? '#ff9080' : '#8b949e', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {action.name}
                   </Typography>
                   {hint && <Typography component="span" sx={{ display: 'block', fontSize: 12, lineHeight: 1.35, color: error ? '#ff9080' : '#6a737d' }}>{hint}</Typography>}

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import CloseIcon from '@mui/icons-material/Close'
 import FlipIcon from '@mui/icons-material/Flip'
 import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material'
@@ -55,7 +56,7 @@ function PositionRow({ caption, hint, label, x, y, min, max, onChange }: {
   return (
     <>
       <Tooltip title={hint} placement="left"><Typography sx={settingLabelSx}>{caption}</Typography></Tooltip>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1.25 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1 }}>
         <StepperField label={`${label} X`} value={x} min={min} max={max.x} onChange={(value) => onChange({ x: value })} />
         <StepperField label={`${label} Y`} value={y} min={min} max={max.y} onChange={(value) => onChange({ y: value })} />
       </Box>
@@ -80,6 +81,7 @@ function SheetRow({ label, frame, baseFrame, sheet, onChange }: { label: string;
 }
 
 export function StepSettings({ step, baseFrame, poseSheet, artSheet, artProblem, onChange, onRemove }: StepSettingsProps) {
+  const [showSheet, setShowSheet] = useState(false)
   const { body, flipBody = false, bodyOffsetX = 0, bodyOffsetY = 0, held } = step
   const changeArt = (changes: Partial<NonNullable<typeof held>>) => { if (held) onChange({ held: { ...held, ...changes } }) }
 
@@ -89,7 +91,7 @@ export function StepSettings({ step, baseFrame, poseSheet, artSheet, artProblem,
         <Typography sx={sectionLabelSx}>Step settings</Typography>
         <RemoveButton label="Delete step" onClick={onRemove} />
       </Box>
-      <Box sx={{ display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr) auto', columnGap: 1.25, rowGap: 1, alignItems: 'center', minHeight: 36 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr) auto', columnGap: 1, rowGap: 1, alignItems: 'center', minHeight: 36 }}>
         <Typography sx={settingLabelSx}>Duration</Typography>
         <StepperField label="Step duration" value={step.duration} min={1} max={ACTION_LIMITS.duration} onChange={(duration) => onChange({ duration })} />
         <Typography sx={settingLabelSx}>ms</Typography>
@@ -104,7 +106,7 @@ export function StepSettings({ step, baseFrame, poseSheet, artSheet, artProblem,
         ) : <Box />}
         {body && (
           <>
-            <SheetRow label="Pose" frame={body} baseFrame={baseFrame} sheet={poseSheet} onChange={(frame) => onChange({ body: frame })} />
+            {showSheet && <SheetRow label="Pose" frame={body} baseFrame={baseFrame} sheet={poseSheet} onChange={(frame) => onChange({ body: frame })} />}
             <PositionRow
               caption="Offset" hint="Moves the pose from its usual place" label="Pose" x={bodyOffsetX} y={bodyOffsetY} min={-ACTION_LIMITS.offset} max={LIMIT}
               onChange={({ x = bodyOffsetX, y = bodyOffsetY }) => onChange({ bodyOffsetX: x, bodyOffsetY: y })}
@@ -123,7 +125,7 @@ export function StepSettings({ step, baseFrame, poseSheet, artSheet, artProblem,
 
         {held && (
           <>
-            <SheetRow label="Held art" frame={held.frame} baseFrame={baseFrame} sheet={artSheet} onChange={(frame) => changeArt({ frame })} />
+            {showSheet && <SheetRow label="Held art" frame={held.frame} baseFrame={baseFrame} sheet={artSheet} onChange={(frame) => changeArt({ frame })} />}
             <PositionRow
               caption="Offset" hint="Where the art is, from the upper left corner of the character" label="Held art" x={held.offsetX} y={held.offsetY} min={-ACTION_LIMITS.offset} max={LIMIT}
               onChange={({ x = held.offsetX, y = held.offsetY }) => changeArt({ offsetX: x, offsetY: y })}
@@ -138,6 +140,11 @@ export function StepSettings({ step, baseFrame, poseSheet, artSheet, artProblem,
           </>
         )}
       </Box>
+      {(body || held) && (
+        <ButtonBase aria-expanded={showSheet} onClick={() => setShowSheet(!showSheet)} sx={{ ...choiceSx(showSheet), alignSelf: 'flex-start' }}>
+          {showSheet ? 'Hide sheet coordinates' : 'Show sheet coordinates'}
+        </ButtonBase>
+      )}
     </Box>
   )
 }

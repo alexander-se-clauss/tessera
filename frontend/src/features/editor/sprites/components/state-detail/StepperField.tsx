@@ -7,6 +7,10 @@ const fieldSx = {
   width: '100%',
   '& .MuiInputBase-root': {
     height: 36,
+    background: 'rgba(255,255,255,0.035)',
+    borderRadius: '10px',
+    px: 0.5,
+    '&.Mui-focused': { boxShadow: 'inset 0 0 0 1px #5d9eff' },
     color: 'rgba(240,245,255,0.9)',
     fontSize: 14,
     fontWeight: 500,
@@ -14,15 +18,6 @@ const fieldSx = {
   '& .MuiInputBase-input': {
     textAlign: 'right' as const,
     py: 0.5,
-  },
-  '& .MuiInput-underline:before': {
-    borderBottomColor: 'rgba(255,255,255,0.14)',
-  },
-  '& .MuiInput-underline:hover:not(.Mui-disabled):before': {
-    borderBottomColor: 'rgba(255,255,255,0.22)',
-  },
-  '& .MuiInput-underline:after': {
-    borderBottomColor: '#5d9eff',
   },
 }
 
@@ -48,6 +43,7 @@ type Props = {
 }
 
 export function StepperField({ label, value, min, max, onChange }: Props) {
+  const axis = label?.match(/ ([XY])$/)?.[1]
   const { inputProps, step } = useNumberField({ value, min, max, onChange })
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 16px', alignItems: 'end', columnGap: 0.5 }}>
@@ -56,12 +52,16 @@ export function StepperField({ label, value, min, max, onChange }: Props) {
         size="small"
         type="number"
         {...inputProps}
-        slotProps={{ htmlInput: { min, max, 'aria-label': label } }}
+        slotProps={{
+          input: { disableUnderline: true, startAdornment: axis && <Box component="span" sx={{ fontSize: 12, color: 'text.secondary' }}>{axis}</Box> },
+          htmlInput: { min, max, 'aria-label': label },
+        }}
         sx={fieldSx}
       />
       <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', mb: '1px' }}>
         <IconButton
           size="small"
+          aria-label={`Increase ${label ?? 'value'}`}
           onClick={() => step(1)}
           sx={stepperButtonSx}
         >
@@ -69,6 +69,7 @@ export function StepperField({ label, value, min, max, onChange }: Props) {
         </IconButton>
         <IconButton
           size="small"
+          aria-label={`Decrease ${label ?? 'value'}`}
           onClick={() => step(-1)}
           sx={stepperButtonSx}
         >

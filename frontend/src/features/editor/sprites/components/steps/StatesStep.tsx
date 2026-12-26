@@ -1,8 +1,12 @@
-import { Box } from '@mui/material'
+import { Box, IconButton, Tooltip } from '@mui/material'
 import { useMemo } from 'react'
+import DeleteIcon from '@mui/icons-material/Delete'
+import { FACINGS } from '../../../model/spriteActions'
+import { DirectionPicker } from '../DirectionPicker'
 import type { SpriteAction } from '../../../model/spriteActions'
 import type { SpriteDefinition, SpriteFrame, SpriteState } from '../../types/sprite'
 import type { SelectionMode } from '../../hooks/useFrameSelection'
+import { stateGroups } from '../../model/stateGroups'
 import { StatesSidebar } from '../StatesSidebar'
 import { FramePicker } from '../FramePicker'
 import { StateDetail } from '../StateDetail'
@@ -68,7 +72,10 @@ export function StatesStep({
   onRemoveBlockedColor,
   onCurrentFrameIndexChange,
 }: StatesStepProps) {
+  const groups = stateGroups(states)
   const activeState = states.find((state) => state.id === activeStateId) ?? null
+  const group = groups.find(group => group.members.some(state => state.id === activeStateId))
+  const facing = FACINGS.find(side => group?.directions[side]?.id === activeStateId)
   const activeAction = actions.find((action) => action.id === activeActionId)
   const heldSpriteIds = useMemo(() => new Set(heldSprites.map(({ id }) => Number(id))), [heldSprites])
 
@@ -78,7 +85,8 @@ export function StatesStep({
         display: 'grid',
         gridTemplateColumns: {
           xs: '1fr',
-          lg: '260px minmax(0, 1fr) 300px',
+          md: '240px minmax(0, 1fr) 320px',
+          lg: 'clamp(280px, 23vw, 320px) minmax(0, 1fr) 336px',
         },
         gap: 0,
         flex: 1,
@@ -88,7 +96,7 @@ export function StatesStep({
       }}
     >
       <StatesSidebar
-        states={states}
+        groups={groups}
         activeStateId={activeStateId}
         actions={actions}
         activeActionId={activeAction?.id ?? null}
@@ -145,7 +153,32 @@ export function StatesStep({
         onRemoveFrame={onRemoveFrame}
         onUpdateFrame={onUpdateFrame}
         onCurrentFrameIndexChange={onCurrentFrameIndexChange}
-      />
+      >
+        {group && facing && activeState && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box sx={{ flex: 1 }}>
+              <DirectionPicker
+                selected={facing}
+                status={side => {
+                  const member = group.directions[side]
+                  return !member ? 'missing' : validationErrors.has(member.id) ? 'invalid' : 'ready'
+                }}
+                onSelect={side => {
+                  const member = group.directions[side]
+                  if (member) onSetActiveState(member.id)
+                }}
+              />
+            </Box>
+            {group.members.length > 1 && !(states[0] === activeState && activeState.tag === 'idle') && (
+              <Tooltip title={`Delete state ${activeState.name}`}>
+                <IconButton size="small" onClick={() => onDeleteState(activeStateId)}>
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
+          </Box>
+        )}
+      </StateDetail>
       </>)}
     </Box>
   )

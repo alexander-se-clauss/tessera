@@ -32,7 +32,7 @@ export function StatePreview({ previewCanvasRef, playing, canPlayAnimation, onTo
           `,
           backgroundSize: '8px 8px',
           backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0',
-          borderRadius: '2px',
+          borderRadius: '16px',
           border: '1px solid rgba(255,255,255,0.05)',
           display: 'grid',
           placeItems: 'center',

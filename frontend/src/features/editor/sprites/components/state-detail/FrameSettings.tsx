@@ -11,7 +11,7 @@ type Props = {
 
 export function FrameSettings({ selectedFrame, onRemove, onUpdate }: Props) {
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, mt: 0.5 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 0.5 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Typography sx={{ fontSize: 11, fontWeight: 650, color: 'rgba(220,230,245,0.42)', letterSpacing: '0.1em', textTransform: 'uppercase', lineHeight: 1.35 }}>
           Frame settings
@@ -29,10 +29,10 @@ export function FrameSettings({ selectedFrame, onRemove, onUpdate }: Props) {
         )}
       </Box>
       {selectedFrame ? (
-        <Box sx={{ display: 'grid', gridTemplateColumns: '68px minmax(0, 1fr) 24px', columnGap: 1.25, rowGap: 0.75, alignItems: 'center' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: '68px minmax(0, 1fr) 24px', columnGap: 1, rowGap: 1, alignItems: 'center' }}>
           <Typography sx={{ fontSize: 13, color: 'rgba(220,230,245,0.68)' }}>Duration</Typography>
           <StepperField
-            value={selectedFrame.duration} min={1} max={9999}
+            label="Duration" value={selectedFrame.duration} min={1} max={9999}
             onChange={value => onUpdate({ duration: value })}
           />
           <Typography sx={{ fontSize: 13, color: 'rgba(220,230,245,0.52)' }}>ms</Typography>
@@ -40,15 +40,15 @@ export function FrameSettings({ selectedFrame, onRemove, onUpdate }: Props) {
           <Typography sx={{ fontSize: 13, color: 'rgba(220,230,245,0.68)' }}>Offset</Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1.25, alignItems: 'end' }}>
             <StepperField
-              value={selectedFrame.offsetX} min={-15} max={15}
+              label="Offset X" value={selectedFrame.offsetX} min={-15} max={15}
               onChange={value => onUpdate({ offsetX: value })}
             />
             <StepperField
-              value={selectedFrame.offsetY} min={-15} max={15}
+              label="Offset Y" value={selectedFrame.offsetY} min={-15} max={15}
               onChange={value => onUpdate({ offsetY: value })}
             />
           </Box>
-          <Box />
+          <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>px</Typography>
         </Box>
       ) : (
         <Box sx={{ minHeight: 8 }} />

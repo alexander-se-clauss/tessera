@@ -12,6 +12,7 @@ import { ColorRemoval } from './state-detail/ColorRemoval'
 const PREVIEW_SIZE = { width: 240, height: 128 }
 
 type StateDetailProps = {
+  children?: React.ReactNode
   imageUrl: string
   baseFrameWidth: number
   baseFrameHeight: number
@@ -25,6 +26,7 @@ type StateDetailProps = {
 }
 
 export function StateDetail({
+  children,
   imageUrl,
   baseFrameWidth,
   baseFrameHeight,
@@ -124,7 +126,7 @@ export function StateDetail({
         pl: 2,
         pr: 2.5,
         py: 1.75,
-        gap: 1.75,
+        gap: 1.5,
       }}
     >
       <Box
@@ -140,6 +142,7 @@ export function StateDetail({
         </Typography>
       </Box>
 
+      {children}
       <StatePreview previewCanvasRef={previewCanvasRef} {...playback} />
       <FrameTimeline
         {...playback}

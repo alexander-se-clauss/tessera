@@ -1,13 +1,10 @@
-import EastIcon from '@mui/icons-material/East'
+import { DirectionPicker } from '../DirectionPicker'
 import LinkIcon from '@mui/icons-material/Link'
-import NorthIcon from '@mui/icons-material/North'
-import SouthIcon from '@mui/icons-material/South'
-import WestIcon from '@mui/icons-material/West'
 import { Box, Button, ButtonBase, MenuItem, TextField, Tooltip, Typography } from '@mui/material'
 import { useMemo, useState } from 'react'
 import { dialogSecondaryButtonSx } from '../../../components/dialogButtonStyles'
 import { heldArtProblem, imageSize } from '../../../model/actionDrawing'
-import { type Facing, FACINGS, resolveSpriteAction, type SpriteAction, type SpriteActionStep } from '../../../model/spriteActions'
+import { type Facing, resolveSpriteAction, type SpriteAction, type SpriteActionStep } from '../../../model/spriteActions'
 import { idlePose } from '../../../model/spriteAnimation'
 import { useActorImages } from '../../hooks/useActorImages'
 import type { SelectionMode } from '../../hooks/useFrameSelection'
@@ -21,7 +18,6 @@ import { choiceSx } from './actionStyles'
 import { ActionTimeline } from './ActionTimeline'
 import { StepSettings } from './StepSettings'
 
-const FACING_ICONS = { up: NorthIcon, down: SouthIcon, left: WestIcon, right: EastIcon }
 
 /** Value of the select for the image of the edited sprite. */
 const OWN_SHEET = 'own'
@@ -185,17 +181,10 @@ export function ActionEditor({
           label="Action name" size="small" value={action.name} error={!action.name.trim()}
           onChange={({ target }) => onChange({ ...action, name: target.value })}
         />
-        <Box role="group" aria-label="Direction" sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 0.5, flexShrink: 0 }}>
-          {FACINGS.map((side) => {
-            const Icon = linkedSide(action, side) ? LinkIcon : FACING_ICONS[side]
-            const label = facingLabel(side)
-            return (
-              <ButtonBase key={side} aria-label={label} aria-pressed={facing === side} onClick={() => showFacing(side)} sx={{ ...choiceSx(facing === side), px: 0.5, opacity: action.sequences[side] || facing === side ? 1 : 0.55 }}>
-                <Icon sx={{ fontSize: 14 }} />{label}
-              </ButtonBase>
-            )
-          })}
-        </Box>
+        <DirectionPicker
+          selected={facing} onSelect={showFacing}
+          status={side => linkedSide(action, side) ? 'linked' : action.sequences[side] ? 'ready' : 'empty'}
+        />
         <ActionGuide
           {...scene} step={steps[shownIndex] ?? null}
           onMoveArt={step?.held && !player.isPlaying ? ({ x, y }) => { if (step.held) change({ held: { ...step.held, offsetX: limitOffset(x), offsetY: limitOffset(y) } }) } : undefined}

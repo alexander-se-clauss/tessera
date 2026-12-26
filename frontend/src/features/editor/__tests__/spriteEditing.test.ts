@@ -119,6 +119,22 @@ describe('editing a sprite', () => {
 })
 
 describe('states', () => {
+  it('TESS-393: saves edits and deletion only for the chosen sword direction', async () => {
+    const left = makeState('sword_left', [makeFrame(16, 0), makeFrame(16, 16)], 'custom')
+    const right = makeState('sword_right', [makeFrame(32, 0), makeFrame(32, 16)], 'custom')
+    const { api, editor, dialog } = await openEdit([IDLE, left, right])
+    await dialog.selectState('sword')
+    await editor.clickButton('Right')
+    await dialog.changeSetting('Duration', '325')
+    await editor.clickButton('Left')
+    expect(dialog.setting('Duration')).toBe(String(left.frames[0].duration))
+    await editor.clickButton('Delete state sword_left')
+    await save({ editor })
+    expect(api.requests<TilesetRequest>(UPDATE)[0].metadata).toMatchObject({
+      states: [IDLE, { ...right, frames: [{ ...right.frames[0], duration: 325 }, right.frames[1]] }],
+    })
+  })
+
   it('explains when the idle animation is used, and how a direction replaces it', async () => {
     const { dialog } = await openEdit()
     const help = dialog.textWith('idle_left')
@@ -136,8 +152,12 @@ describe('states', () => {
     await editor.wait(500)
 
     // walk_down exists already.
-    expect(dialog.states()).toEqual(['idle 3f', 'walk_down 1f', 'walk_up 0f', 'walk_left 0f', 'walk_right 0f'])
+    expect(dialog.states()).toEqual(['idle 3f', 'walk 1f'])
     expect(dialog.activeState()).toBe('walk_up')
+    for (const side of ['Down', 'Left', 'Right', 'Up']) {
+      await editor.clickButton(side)
+      expect(dialog.activeState()).toBe('walk_' + side.toLowerCase())
+    }
     expect(dialog.isEnabled('Next')).toBe(false)
   })
 

@@ -112,6 +112,7 @@ describe('authoring an action', () => {
     await app.editor.clickButton('Action Swing')
     await app.editor.clickButton('Right')
     await app.editor.wait(50)
+    await app.editor.clickButton('Show sheet coordinates')
     expect([input('Pose on sheet X').value, input('Pose on sheet Y').value, input('Pose X').value]).toEqual(['16', '16', '0'])
     await type('Pose on sheet X', '18')
     await type('Pose on sheet Y', '15')

@@ -53,15 +53,14 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
 
   // ── States ─────────────────────────────────────────────────────────────
   /** Each state shows its number of frames, e.g. "2f". */
-  const stateRows = () => [...dialog().querySelectorAll('p')].filter((element) => /^\d+f$/.test(element.textContent ?? '')).map((element) => element.parentElement!)
-  const stateRow = (name: string) => required(stateRows().find((row) => row.querySelector('p')?.textContent === name), `state "${name}"`)
-
+  const stateRows = () => [...dialog().querySelectorAll('button[aria-label^="State "][aria-pressed]')]
+  const stateRow = (name: string) => required(stateRows().find(row => row.getAttribute('aria-label') === 'State ' + name), `state "${name}"`)
+  const deleteButton = (name: string) => stateRow(name).parentElement!.querySelector('button[aria-label^="Delete state "]')
   const activeStateName = () => required(commonParent(caption('State preview'), caption('Animation')).querySelector('p'), 'name of the active state')
 
   // ── Frame settings ─────────────────────────────────────────────────────
   type Setting = 'Duration' | 'Offset X' | 'Offset Y'
-  const settingIndex = (name: Setting) => ['Duration', 'Offset X', 'Offset Y'].indexOf(name)
-  const setting = (name: Setting) => required(dialog().querySelectorAll<HTMLInputElement>('input[type="number"]')[settingIndex(name)], name)
+  const setting = (name: Setting) => required(dialog().querySelector<HTMLInputElement>(`input[aria-label="${name}"]`), name)
   const timeline = () => [...dialog().querySelectorAll('button[aria-label]')].filter((button) => /^Frame \d+$/.test(button.getAttribute('aria-label')!))
 
   // ── Sheet ──────────────────────────────────────────────────────────────
@@ -148,14 +147,14 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
     blocker: () => dialog().querySelector('[role="status"]')?.textContent ?? null,
 
     // States
-    stateMessage: (name: string) => stateRow(name).querySelector('span.MuiTypography-root')?.textContent ?? null,
+    stateMessage: (name: string) => stateRow(name).querySelector('span[role=note]')?.textContent ?? null,
     /** Name and number of frames of each state, e.g. "idle 2f". */
     states: () => stateRows().map((row) => [...row.querySelectorAll('p')].map((text) => text.textContent).join(' ')),
     activeState: () => activeStateName().textContent,
     buttonsBesideActiveState: () => [...activeStateName().parentElement!.querySelectorAll('button')].map((button) => button.getAttribute('aria-label') ?? button.textContent),
     selectState: async (name: string) => { await mouse(stateRow(name), 'click') },
-    canDeleteState: (name: string) => stateRow(name).querySelector('button') !== null,
-    deleteState: async (name: string) => { await mouse(required(stateRow(name).querySelector('button'), `delete button of "${name}"`), 'click') },
+    canDeleteState: (name: string) => deleteButton(name) !== null,
+    deleteState: async (name: string) => { await mouse(required(deleteButton(name), `delete button of "${name}"`), 'click') },
     rightClickState: async (name: string) => { await mouse(stateRow(name), 'contextmenu', { button: 2 }) },
     async typeStateName(name: string) {
       const input = required(document.querySelector<HTMLInputElement>('input[placeholder="State name"]'), 'state name')
@@ -176,8 +175,8 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
       return dispatch(document.getElementById(element.htmlFor)!, new FocusEvent('focusout', { bubbles: true }))
     },
     stepSetting: async (name: Setting, direction: 'Up' | 'Down') => {
-      const buttons = dialog().querySelectorAll(`button:has([data-testid="KeyboardArrow${direction}Icon"])`)
-      await mouse(required(buttons[settingIndex(name)], `${direction} button of ${name}`), 'click')
+      const label = `${direction === 'Up' ? 'Increase' : 'Decrease'} ${name}`
+      await mouse(required(dialog().querySelector(`button[aria-label="${label}"]`), label), 'click')
     },
     selectFrame: async (number: number) => { await mouse(required(timeline()[number - 1], `frame ${number}`), 'click') },
     /** Number of the frame that is highlighted in the timeline. */
