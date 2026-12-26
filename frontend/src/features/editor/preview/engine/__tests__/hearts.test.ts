@@ -4,9 +4,6 @@ import { PIXEL_COLORS } from '../pixelArt'
 import { PlayerState } from '../PlayerState'
 import { pixelCanvas } from './harness/pixelCanvas'
 
-/** In the middle of the 16 px. */
-const SINGLE_ROW_Y = 4
-
 function setup(currentHearts: number, maxHearts: number) {
   const state = new PlayerState()
   state.health = { currentHalfHearts: currentHearts * 2, maxHalfHearts: maxHearts * 2 }
@@ -19,12 +16,11 @@ function setup(currentHearts: number, maxHearts: number) {
 }
 
 /** What each of the 20 places in the HUD shows, read from a pixel in both halves of the heart. */
-function shownHearts({ at, state }: ReturnType<typeof setup>): string[] {
-  const top = state.health.maxHalfHearts > 20 ? HUD_REGIONS.hearts.y : SINGLE_ROW_Y
+function shownHearts({ at }: ReturnType<typeof setup>): string[] {
   const fills: Record<string, string> = { [PIXEL_COLORS.red]: 'r', [PIXEL_COLORS.shade]: '-', [PIXEL_COLORS.paper]: ' ' }
   return Array.from({ length: 20 }, (_, index) => {
     const x = HUD_REGIONS.hearts.x + (index % 10) * 8
-    const y = top + Math.floor(index / 10) * 7
+    const y = HUD_REGIONS.hearts.y + Math.floor(index / 10) * 7
     return fills[at(x + 2, y + 2)] + fills[at(x + 4, y + 2)]
   }).filter((heart) => heart !== '  ')
 }

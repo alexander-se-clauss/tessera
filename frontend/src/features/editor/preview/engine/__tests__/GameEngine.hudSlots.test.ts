@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
 import type { Equipment, Loadout } from '../../../model/equipment'
 import { HUD_REGIONS } from '../hud'
+import { PIXEL_COLORS } from '../pixelArt'
 import { createEngine } from './harness/createEngine'
 
 const EQUIPMENT: Equipment = {
@@ -12,7 +13,7 @@ const EQUIPMENT: Equipment = {
 }
 const loadout = (ownedItemIds: string[], startingSlots: Loadout['startingSlots']): Loadout => ({ actionBindings: [], ownedItemIds, startingSlots })
 /** The area of the icon in each slot. */
-const ICONS = [87, 109].map((x) => ({ x, y: 0, width: 16, height: 16 }))
+const ICONS = [6, 30].map((x) => ({ x, y: 0, width: 16, height: 16 }))
 
 function setup(start: Loadout, options: Parameters<typeof createEngine>[0] = {}) {
   const game = createEngine({ equipment: EQUIPMENT, player: { loadout: start }, ...options })
@@ -23,8 +24,8 @@ function setup(start: Loadout, options: Parameters<typeof createEngine>[0] = {})
       const { findText, count } = game.hud()
       expect([findText('J', HUD_REGIONS.slots), findText('L', HUD_REGIONS.slots)]).not.toContain(null)
       return ICONS.map((area) => {
-        // Empty is only an outline.
-        if (count('light', area) === 0 && count('shade', area) === 60) return null
+        // Empty is only the ends of the right bracket.
+        if (count('shade', area) === 4 && count('paper', area) === 252) return null
         return ['A', 'B', 'C'].find((letter) => findText(letter, area)) ?? 'unknown'
       })
     },
@@ -42,6 +43,13 @@ describe('TESS-400: the slots in the HUD', () => {
     ['both filled', ['axe', 'bow']], ['one empty', ['axe', null]], ['the other one empty', [null, 'bow']], ['both empty', [null, null]],
   ])('show the items of J and L: %s', (_case, slots) => {
     expect(setup(loadout(['axe', 'bow'], slots)).shown()).toEqual(slots.map((id) => id && id[0].toUpperCase()))
+  })
+
+  it('have the buttons in the upper left corner, and brackets also without an item', () => {
+    const { hud } = setup(loadout([], [null, null]))
+    const { findText, at } = hud()
+    expect([findText('J', HUD_REGIONS.slots), findText('L', HUD_REGIONS.slots)]).toMatchObject([{ x: 1, y: 1 }, { x: 25, y: 1 }])
+    for (const x of [1, 22, 25, 46]) expect(at(x, 12)).toBe(PIXEL_COLORS.shade)
   })
 
   it('follow a change in the menu, while it is still open', () => {
@@ -77,8 +85,8 @@ describe('TESS-400: the slots in the HUD', () => {
     const entry = engine['menu'].items['owned'].entry
     engine['menu'].items['owned'].entry = (id) => ({ ...entry(id), icon })
     expect(hud().images).toEqual([
-      expect.objectContaining({ image: icon, x: 87, y: 4, width: 16, height: 8 }),
-      expect.objectContaining({ image: icon, x: 109, y: 4, width: 16, height: 8 }),
+      expect.objectContaining({ image: icon, x: 6, y: 4, width: 16, height: 8 }),
+      expect.objectContaining({ image: icon, x: 30, y: 4, width: 16, height: 8 }),
     ])
   })
 })

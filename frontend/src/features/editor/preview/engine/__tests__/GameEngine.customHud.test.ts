@@ -68,7 +68,7 @@ describe('the options', () => {
   it.each(Array.from({ length: 8 }, (_, bits) => [Boolean(bits & 1), Boolean(bits & 2), Boolean(bits & 4)]))('show health %s, rupees %s, keys %s', (showHealth, showRupees, showKeys) => {
     const options = { ...DEFAULT_HUD_OPTIONS, showHealth, showRupees, showKeys }
     const sample = draw(options)
-    expect(parts(sample)).toEqual([...(showHealth ? ['hearts'] : []), 'slots', ...(showKeys ? ['smallKeys', 'bossKey'] : []), ...(showRupees ? ['rupees'] : [])])
+    expect(parts(sample)).toEqual(['slots', ...(showKeys ? ['smallKeys', 'bossKey'] : []), ...(showRupees ? ['rupees'] : []), ...(showHealth ? ['hearts'] : [])])
     expect(renderGame(undefined, FULL, options).pixels.join()).toBe(sample.pixels.join())
   })
 
