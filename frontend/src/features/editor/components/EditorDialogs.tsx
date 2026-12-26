@@ -7,6 +7,7 @@ import {
   useCreateProjectMutation,
   useDeleteMapMutation,
   useUpdateEntryPointMutation,
+  useUpdateHudSettingsMutation,
   useUpdatePlayerConfigMutation,
   useUpdatePlayerSetupMutation,
 } from '../api/editorApi'
@@ -26,6 +27,7 @@ import {
 import type { LeaveRequest } from '../hooks/useLeaveRequest'
 import type { ConflictChoice } from '../hooks/useMapAutosave'
 import { STANDARD_MAP_COLUMNS, STANDARD_MAP_ROWS } from '../model/mapConstants'
+import type { HudSettings } from '../model/hudSettings'
 import type { EditorTab, EntryPoint, GameMap, MapGroup, MapGroupType, PlayerConfig, Project, Tileset } from '../model/types'
 import { ImportSpriteDialog } from '../sprites/components/ImportSpriteDialog'
 import { AppDialog } from './AppDialog'
@@ -42,6 +44,7 @@ import { LoadProjectDialog } from './dialogs/LoadProjectDialog'
 import { MapConflictDialog } from './dialogs/MapConflictDialog'
 import { MapPropertiesDialog } from './dialogs/MapPropertiesDialog'
 import { ProjectPropertiesDialog } from './dialogs/ProjectPropertiesDialog'
+import { ConfigurePlayerMenuDialog } from './player-menu/ConfigurePlayerMenuDialog'
 
 type EditorDialogsProps = {
   dialogs: EditorDialogsState
@@ -100,6 +103,7 @@ export function EditorDialogs({
   const [updateEntryPoint] = useUpdateEntryPointMutation()
   const [updatePlayerConfig] = useUpdatePlayerConfigMutation()
   const [updatePlayerSetup] = useUpdatePlayerSetupMutation()
+  const [updateHudSettings, { isLoading: isSavingHud }] = useUpdateHudSettingsMutation()
   const [createMap, { isLoading: isCreatingMap }] = useCreateMapMutation()
   const [deleteMap] = useDeleteMapMutation()
   const [createMapGroup, { isLoading: isCreatingGroup }] = useCreateMapGroupMutation()
@@ -107,6 +111,7 @@ export function EditorDialogs({
 
   const projectAction = useDialogAction(dialogs.isOpen('projectProperties'), 'Could not save the project properties.')
   const playerAction = useDialogAction(dialogs.isOpen('playerConfig'), 'Could not save the player configuration.')
+  const hudAction = useDialogAction(dialogs.isOpen('playerMenu'), 'Could not save the player menu.')
   const renameAction = useDialogAction(dialogs.isOpen('mapProperties'), 'Could not save the map properties.')
   const deleteAction = useDialogAction(dialogs.isOpen('deleteMap'), 'Could not delete the map.')
 
@@ -137,6 +142,14 @@ export function EditorDialogs({
         : updatePlayerConfig({ projectId, playerConfig: config })).unwrap()
       onPlayerConfigSaved(saved.playerConfig ?? config, playerDialog?.startsPreview ?? false)
       dialogs.close('playerConfig')
+    })
+  }
+
+  const handleSaveHud = async (hudSettings: HudSettings | null) => {
+    if (!activeProject) return
+    await hudAction.run(async () => {
+      await updateHudSettings({ projectId: activeProject.id, hudSettings }).unwrap()
+      dialogs.close('playerMenu')
     })
   }
 
@@ -333,6 +346,17 @@ export function EditorDialogs({
         onEditSprite={(sprite) => dialogs.open('sprite', { editing: sprite })}
         onClose={() => dialogs.close('playerConfig')}
         onSave={(setup) => void handleSavePlayer(setup)}
+      />
+
+      <ConfigurePlayerMenuDialog
+        open={dialogs.isOpen('playerMenu')}
+        error={hudAction.error}
+        isSaving={isSavingHud}
+        settings={activeProject?.hudSettings ?? null}
+        sprites={sprites}
+        areSpritesLoaded={areSpritesLoaded}
+        onClose={() => dialogs.close('playerMenu')}
+        onSave={(settings) => void handleSaveHud(settings)}
       />
     </>
   )

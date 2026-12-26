@@ -1,42 +1,11 @@
-import { drawPixelArt, type PixelArt } from './pixelArt'
+import type { HudIconName } from '../../model/hudSettings'
+import { drawHudIcon, type HudIconImages } from './hudIcons'
 import type { Health } from './PlayerState'
 
 const HEARTS_PER_ROW = 8
 /** Two rows. The panels have no space for more. */
 const MAX_DRAWN_HEARTS = 16
 export const HEART_SIZE = 7
-
-export type HeartFill = 'empty' | 'half' | 'full'
-
-export const HEART_ART: Record<HeartFill, PixelArt> = {
-  full: [
-    '.oo.oo.',
-    'owrorro',
-    'orrrrro',
-    'orrrrdo',
-    '.orrdo.',
-    '..odo..',
-    '...o...',
-  ],
-  half: [
-    '.oo.oo.',
-    'owrosso',
-    'orrrsso',
-    'orrrsso',
-    '.orrso.',
-    '..odo..',
-    '...o...',
-  ],
-  empty: [
-    '.oo.oo.',
-    'ossosso',
-    'ossssso',
-    'ossssso',
-    '.ossso.',
-    '..oso..',
-    '...o...',
-  ],
-}
 
 type HeartLayout = { x: number; y: number; stepX: number; stepY: number }
 
@@ -49,20 +18,20 @@ export function heartRows(health: Health): number {
   return heartsAreSummarized(health) ? 1 : Math.ceil(health.maxHalfHearts / 2 / HEARTS_PER_ROW)
 }
 
-function heartFill(halfHearts: number): HeartFill {
-  return halfHearts >= 2 ? 'full' : halfHearts >= 1 ? 'half' : 'empty'
+function heartIcon(halfHearts: number): HudIconName {
+  return halfHearts >= 2 ? 'fullHeart' : halfHearts >= 1 ? 'halfHeart' : 'emptyHeart'
 }
 
-export function drawHearts(ctx: CanvasRenderingContext2D, health: Health, { x, y, stepX, stepY }: HeartLayout): void {
+export function drawHearts(ctx: CanvasRenderingContext2D, health: Health, { x, y, stepX, stepY }: HeartLayout, icons?: HudIconImages): void {
   const count = heartsAreSummarized(health) ? 1 : Math.ceil(health.maxHalfHearts / 2)
   for (let i = 0; i < count; i += 1) {
-    drawHeart(ctx, health.currentHalfHearts - i * 2, x + (i % HEARTS_PER_ROW) * stepX, y + Math.floor(i / HEARTS_PER_ROW) * stepY)
+    drawHeart(ctx, health.currentHalfHearts - i * 2, x + (i % HEARTS_PER_ROW) * stepX, y + Math.floor(i / HEARTS_PER_ROW) * stepY, icons)
   }
 }
 
 /** One heart that is full, half full or empty. More than two halves are a full heart. */
-export function drawHeart(ctx: CanvasRenderingContext2D, halfHearts: number, x: number, y: number): void {
-  drawPixelArt(ctx, HEART_ART[heartFill(halfHearts)], x, y)
+export function drawHeart(ctx: CanvasRenderingContext2D, halfHearts: number, x: number, y: number, icons?: HudIconImages): void {
+  drawHudIcon(ctx, heartIcon(halfHearts), x, y, icons)
 }
 
 /** For example "16.5/17". Without decimals and with "K" if it would get too long. */

@@ -20,6 +20,7 @@ type EditorDialogData = {
   assetChooser: { assetType: AssetType }
   /** With the sprite that was imported from this dialog, and whether the preview starts after saving. */
   playerConfig: { startsPreview: boolean; importedSpriteId?: number }
+  playerMenu: null
 }
 
 type EditorDialogName = keyof EditorDialogData

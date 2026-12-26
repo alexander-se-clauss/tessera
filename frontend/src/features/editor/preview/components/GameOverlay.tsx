@@ -14,6 +14,7 @@ import { GameEngine } from '../engine/GameEngine'
 import { ContactLegend } from './ContactLegend'
 import type { TileImageMap } from '../engine/types'
 import { heldSpriteIds, iconSpriteIds, itemIcons, loadSpriteImages } from '../spriteImages'
+import { ImageLoadError, loadImage } from '../loadImage'
 import { mapWithTileSize, tileImageSources } from '../runtimeTiles'
 
 /** Above everything of the editor, also its dialogs and tooltips. */
@@ -40,18 +41,6 @@ interface GameOverlayProps {
 
 function computeScale(): number {
   return Math.max(1, Math.floor(Math.min(window.innerWidth / 160, (window.innerHeight - 32) / 144)))
-}
-
-class ImageLoadError extends Error {}
-
-/** `name` says in the error message which image is missing. */
-function loadImage(src: string, name: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    img.onload = () => resolve(img)
-    img.onerror = () => reject(new ImageLoadError(`The image of "${name}" could not be loaded.`))
-    img.src = src
-  })
 }
 
 export function GameOverlay(props: GameOverlayProps) {

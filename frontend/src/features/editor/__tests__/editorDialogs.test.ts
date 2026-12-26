@@ -25,6 +25,7 @@ describe('menu entries', () => {
     ['Assets', 'Import Sprite…', 'Import sprite', 'Close'],
     ['Assets', 'Edit Sprite…', 'Edit sprite', 'Close'],
     ['Player', 'Configure player…', 'Configure Player', 'Cancel'],
+    ['Player', 'Configure Player Menu…', 'Configure Player Menu', 'Cancel'],
   ])('%s > %s opens "%s", which can be closed and opened again', async (menu, entry, title, closeButton) => {
     const { api, editor } = await renderEditor()
     for (let round = 0; round < 2; round += 1) {
@@ -39,10 +40,10 @@ describe('menu entries', () => {
     expect(api.calls.filter((call) => call.method !== 'GET')).toEqual([])
   })
 
-  it('offers only the configuration in the menu "Player"', async () => {
+  it('offers the character and the menu in the menu "Player"', async () => {
     const { editor } = await renderEditor()
     await editor.clickButton('Player')
-    expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent)).toEqual(['Configure player…'])
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent)).toEqual(['Configure player…', 'Configure Player Menu…'])
   })
 })
 

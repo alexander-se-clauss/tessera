@@ -103,6 +103,7 @@ export function EditorPage() {
           onOpenImportSprite={() => dialogs.open('sprite', { editing: null })}
           onEditExistingSprite={() => dialogs.open('assetChooser', { assetType: 'character' })}
           onOpenPlayerConfig={() => dialogs.open('playerConfig', { startsPreview: false })}
+          onOpenPlayerMenu={() => dialogs.open('playerMenu')}
         />
         <EditorBody
           activeProject={activeProject}

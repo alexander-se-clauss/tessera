@@ -7,7 +7,7 @@ import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
 import { RequiredTextField } from './DraftFields'
 import { EQUIPMENT_LIMITS } from './itemDraft'
 import { ItemIcon } from './ItemIcon'
-import { ItemIconDialog } from './ItemIconDialog'
+import { SpriteIconDialog } from './SpriteIconDialog'
 import type { SpriteOption } from './types'
 
 type ItemSettingsProps = {
@@ -57,7 +57,9 @@ export function ItemSettings({ item, sprites, isOwned, onChange, onRemove }: Ite
         {isOwned && isConfirmingRemoval ? 'Also delete from the starting equipment?' : 'Delete item'}
       </Button>
       {isPickingIcon && (
-        <ItemIconDialog
+        <SpriteIconDialog
+          title="Menu icon"
+          emptyLabel="Use no icon"
           icon={item.icon}
           sprites={sprites}
           onClose={() => setIsPickingIcon(false)}
