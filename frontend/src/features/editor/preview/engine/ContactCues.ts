@@ -1,8 +1,11 @@
+import type { Actor } from './Actor'
 import type { Point } from './actionReach'
 
 type Cue = { kind: 'hit' | 'blocked'; point: Point; age: number }
 
 const CUE_DURATION = 0.16
+const ACTOR_INTERVAL = 0.05
+const ACTOR_FLASHES = 3
 const FLASH_DURATION = 0.24
 const FLASH_INTERVAL = 0.06
 /** Pixels of the right lower quarter at the start and at the end. The other quarters mirror them. */
@@ -16,6 +19,7 @@ const SHAPES: Record<Cue['kind'], { color: string; frames: Array<Array<[x: numbe
 /** Short pictures that show what an action has reached. They change neither the time nor the rules of the game. */
 export class ContactCues {
   private cues: Cue[] = []
+  private readonly actorFlashes = new Map<Actor, number>()
   private readonly flashes = new Map<object, number>()
 
   get isEmpty(): boolean {
@@ -26,7 +30,16 @@ export class ContactCues {
     this.cues.push({ kind, point, age: 0 })
   }
 
-  /** Lets a damaged object or enemy blink. */
+  flashActor(actor: Actor): void {
+    this.actorFlashes.set(actor, 0)
+  }
+
+  isInverted(actor: Actor): boolean {
+    const age = this.actorFlashes.get(actor)
+    return age !== undefined && Math.floor((age + 1e-9) / ACTOR_INTERVAL) % 2 === 0
+  }
+
+  /** Lets a damaged object blink. */
   flash(target: object): void {
     this.flashes.set(target, FLASH_DURATION)
   }
@@ -38,6 +51,10 @@ export class ContactCues {
   }
 
   update(dt: number): void {
+    for (const [actor, age] of this.actorFlashes) {
+      if (age + dt >= ACTOR_INTERVAL * ACTOR_FLASHES * 2) this.actorFlashes.delete(actor)
+      else this.actorFlashes.set(actor, age + dt)
+    }
     for (const cue of this.cues) cue.age += dt
     this.cues = this.cues.filter(({ age }) => age < CUE_DURATION)
     for (const [target, left] of this.flashes) {
@@ -48,6 +65,7 @@ export class ContactCues {
 
   clear(): void {
     this.cues = []
+    this.actorFlashes.clear()
     this.flashes.clear()
   }
 

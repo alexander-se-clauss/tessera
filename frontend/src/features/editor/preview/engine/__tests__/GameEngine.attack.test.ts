@@ -67,7 +67,11 @@ it('shows a windup, strikes once and shifts the player away', () => {
   expect(game.health()).toBe(6)
   game.advance(0.04)
   expect([game.pose(), game.health(), game.player.isShifted]).toEqual(['r2', 4, true])
-  game.advance(1.5)
+  game.advance(0.02)
+  expect(game.playerAt()[0]).toBeGreaterThan(4)
+  expect(game.playerAt()[0]).toBeLessThan(4.5)
+  expect(game.drawn().some(({ name }) => name === 'player')).toBe(true)
+  game.advance(1.48)
   expect([game.pose(), game.health(), game.playerAt()]).toEqual([null, 4, [4.5, 3]])
 })
 

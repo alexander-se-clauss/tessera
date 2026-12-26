@@ -55,7 +55,7 @@ See [item execution](../features/items.md), [player controls](../features/player
 | `GameEngine` | Loop and order of the steps in a tick, owner of the current map and its objects, sends triggers to the current map, loads the next map and changes to it |
 | `interactions` | What the action key does with the object or event in front of the player |
 | `ObjectTriggers`, `StateRuns` | How objects react to triggers and to being touched, used or pushed: state changes, resets and the triggers that they send |
-| `hurtReaction` | Invincible time, blinking and shift after damage. `GameEngine.hurt` is the only way to hurt the player, with a direction for a shift |
+| `hurtReaction` | Default invincible time and shared shift settings after damage. `GameEngine.hurt` is the only way to hurt the player, with a direction for a shift |
 | `hazards`, `collectibles` | Which hazard hurts the player or which object is collected in a tick, and the effect on health and inventory |
 | `touchContacts` | Which objects the player touches, and which of these contacts are new |
 | `mapObjects` | Type, presence and cells of placed objects, shared by the rules |
@@ -70,7 +70,7 @@ See [item execution](../features/items.md), [player controls](../features/player
 | `ActionRunner` | Runs one resolved action on the time of the simulation and reports every step that was active in a tick, also in a long frame, and the time that is left after the end. It knows neither keys nor items nor the player, so items and attacks of enemies use it |
 | `Strike`, `actionReach` | What a running action reaches, and each target only once. Objects stand on cells and can cover, actors have a box in pixels and never cover |
 | `ContactResponses` | What an object does when it is reached, found by contact tag. Keeps the hit points of the placed objects, which start with those of the tile and exist only while the preview runs. A reset restores them. An object in its defeat state takes no damage |
-| `ContactCues` | Short pictures for a hit with an effect and for something solid that does not react, and the blinking of a damaged object or enemy. Without influence on the game |
+| `ContactCues` | Short pictures for a hit with an effect and for something solid that does not react, and object blinking and timed color inversion for damaged actors. Without influence on the game |
 | `CombatOverlay` | Optional view for creators ("Show contacts" in the preview): boxes, the ranges of enemies, the authored area of the last strike of the player and of each enemy with its reachable and covered parts, and its outcome. Only reads `Strike` and the outcomes, and is not saved |
 | `equipmentSlots`, `ItemMenu` | Owned items and the two slots: start, pickup, assignment, use, and what the button of a slot does right now. `ItemMenu` has the selection in the menu, without drawing. In a project without items, it shows demo items (`demoItems`) with slots of their own until the player picks up a real one. They never get into the inventory |
 | `InputHandler`, `controls` | Keyboard state, and all keys |

@@ -66,6 +66,7 @@ Enemy types that were stored before these settings existed have no damage on tou
 - The player and the enemies block each other with their collision boxes. Enemies do not block one another. Two that overlap do not block until they are apart.
 - It is a touch when one walks against the other, or when both stand side by side without a visible gap. Two corners that meet do not touch.
 - An item reaches an enemy by its collision box, once per use, and can reach several. Walls and solid objects cover enemies, but enemies cover nothing. An item without effect shows the cue for "blocked".
+- A surviving enemy flashes like the [player](player.md#damage) and moves away from the player by up to half a tile in 0.1 s. Another strike can hurt it immediately.
 - A defeated enemy no longer moves, blocks or hurts. It plays the sprite state with the tag `die` once, if there is one, and disappears.
 - The player does not start, respawn or enter a map inside of an enemy. See [Respawning](player.md#respawning).
 
@@ -84,7 +85,7 @@ An enemy type has an ordered list of attacks, which can be empty. Edit them in *
 | Pause | 1 to 10000 ms |
 
 - An enemy attacks only while it has noticed the player, and only if both are lined up horizontally or vertically. The first attack in the list that is in range and has cooled down starts.
-- The enemy stands still during the whole sequence. It turns to the player before each action, but not during it.
+- The enemy does not walk during the sequence. It turns to the player before each action, but not during it.
 - A strike reaches only the player, by the collision box, and at most once per action. Walls and solid objects cover the player. Objects and other enemies are not hit.
 - The player is hurt as by a touch and shifted in the direction of the strike. A strike that reaches an invincible player is used up.
 - Damage does not interrupt the sequence. The defeat of the enemy, a respawn and a change of the map end it. It waits while the dialogue or the menu is open, while the next map is loaded and while the preview is paused.

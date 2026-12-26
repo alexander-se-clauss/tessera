@@ -159,6 +159,7 @@ describe('shift', () => {
     expect(game.player.isShifted).toBe(true)
     game.advance(0.04)
     expect(game.player.direction).toBe(facing)
+    expect(game.drawn().find(({ name }) => name === 'player')?.inverted).toBe(true)
     const between = game.at()
     expect(Math.abs(between[0] - hitAt[0]) + Math.abs(between[1] - hitAt[1])).toBeCloseTo(0.2)
     game.release(key)
@@ -251,24 +252,23 @@ describe('shift', () => {
   })
 })
 
-describe('invincible time and blinking', () => {
-  it.each([[undefined, 0.8], [null, 0.8], [2, 2], [0.2, 0.2], [5, 5]])('with %s lasts %s s and blinks 2 times', (invincibleDuration, seconds) => {
+describe('invincible time and flashes', () => {
+  it.each([[undefined, 0.8], [null, 0.8], [2, 2], [0.2, 0.2], [5, 5]])('with %s lasts %s s with three fixed flashes', (invincibleDuration, seconds) => {
     const game = setup({ enemies: [], map: { objects: [makeObject('s', 'spikes', 4, 3)] }, player: { invincibleDuration } })
     game.player.setCollisionPosition(4 * TILE, 3 * TILE)
     game.advance(0.001)
     expect(game.player.invincibleTimer).toBe(seconds)
     game.player.setCollisionPosition(3 * TILE, 3 * TILE)
-    const shown = [game.drawn().some(({ name }) => name === 'player')]
-    let time = 0
-    for (; game.player.invincibleTimer > 0; time += 0.01) {
+    expect(game.player.isShifted).toBe(false)
+    for (let frame = 0; frame <= 30; frame++) {
+      const player = game.drawn().find(({ name }) => name === 'player')
+      expect(player).toBeDefined()
+      expect(!!player?.inverted).toBe(frame < 30 && frame % 10 < 5)
+      expect(game.player.invincibleTimer).toBeCloseTo(Math.max(0, seconds - frame / 100))
       game.advance(0.01)
-      shown.push(game.drawn().some(({ name }) => name === 'player'))
     }
-    expect(time).toBeCloseTo(seconds, 1)
-    expect(shown.filter((isShown, index) => !isShown && shown[index - 1] !== false)).toHaveLength(2)
-    expect(shown.at(-1)).toBe(true)
-    // Each blink is short, also in a long time.
-    expect(shown.filter((isShown) => !isShown).length).toBeLessThanOrEqual(32)
+    game.advance(Math.max(0, seconds - 0.31))
+    expect(game.player.invincibleTimer).toBeCloseTo(0)
   })
 
   it('also protects against a hazard directly after an enemy', () => {
@@ -286,11 +286,11 @@ describe('hits', () => {
   const face = (game: ReturnType<typeof setup>) => { game.player.direction = 'right' }
 
   it('take hit points once per strike, separately for each enemy, and defeat with the rest', () => {
-    const game = setup({ enemies: [enemy('ogre', 5, 3), enemy('ogre', 0, 0)], kinds: { ogre: { hitPoints: 5 } } })
+    const game = setup({ enemies: [enemy('ogre', 4, 3), enemy('ogre', 0, 0)], kinds: { ogre: { hitPoints: 5 } } })
     face(game)
     game.strike(2 * FRAME)
     expect(game.outcomes()).toEqual(['hit'])
-    expect(game.engine['cues']['flashes'].has(game.enemies()[0])).toBe(true)
+    expect(game.drawn().some(({ inverted }) => inverted)).toBe(true)
     game.advance(0.3)
     expect(game.enemies().map((one) => one['hitPoints'])).toEqual([3, 5])
     game.strike()
@@ -300,6 +300,41 @@ describe('hits', () => {
     game.press('d')
     game.advance(0.6)
     expect(game.at()[0]).toBeGreaterThan(5)
+  })
+
+  it('TESS-418: a surviving enemy travels visibly and flashes three times without affecting the player', () => {
+    const game = setup({ enemies: [enemy('ogre', 4, 3)], kinds: { ogre: { hitPoints: 5 } } })
+    face(game)
+    game.strike(2 * FRAME)
+    for (let frame = 0; frame <= 6; frame++) {
+      const drawn = game.drawn()
+      const target = drawn.find(({ name }) => name === 'slime')
+      expect(target).toBeDefined()
+      expect(!!target?.inverted).toBe(frame < 6 && frame % 2 === 0)
+      expect(drawn.find(({ name }) => name === 'player')?.inverted).toBeUndefined()
+      expect(game.enemyAt()[0]).toBeCloseTo(4 + Math.min(0.5, 0.1 + frame * 0.25))
+      game.advance(0.05)
+    }
+  })
+
+  it('stops enemy recoil at terrain, objects and the map edge', () => {
+    for (const options of [{ collision: solid([5, 3]) }, { map: { objects: [makeObject('c', 'crate', 5, 3)] } }, { map: { width: 5 } }]) {
+      const game = setup({ ...options, enemies: [enemy('ogre', 4, 3)], kinds: { ogre: { hitPoints: 5 } } })
+      face(game)
+      game.strike()
+      expect(game.enemies()[0]['hitPoints']).toBe(3)
+      expect(game.enemyAt()).toEqual([4, 3])
+    }
+  })
+
+  it('a new strike can hit during recoil', () => {
+    const game = setup({ enemies: [enemy('ogre', 4, 3)], kinds: { ogre: { hitPoints: 5 } } })
+    face(game)
+    game.strike(2 * FRAME)
+    expect(game.enemies()[0].isShifted).toBe(true)
+    game.engine['cancelAction']()
+    game.strike(2 * FRAME)
+    expect(game.enemies()[0]['hitPoints']).toBe(1)
   })
 
   it('reach two enemies in one strike', () => {
@@ -314,6 +349,8 @@ describe('hits', () => {
     face(game)
     game.strike(2 * FRAME)
     expect(game.outcomes()).toEqual(['blocked'])
+    expect(game.enemies()[0].isShifted).toBe(false)
+    expect(game.drawn().some(({ inverted }) => inverted)).toBe(false)
     game.advance(0.12)
     expect(game.outcomes()).toHaveLength(1)
     game.advance(0.1)
