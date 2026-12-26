@@ -1,4 +1,3 @@
-import { SourceImageInput } from '../../components/SourceImageInput'
 import { SpriteWorkspace } from './SpriteWorkspace'
 import {
   Box,
@@ -142,9 +141,9 @@ export function ImportSpriteDialog({
         </>
       }
     >
-      <Box inert={isSaving} sx={{ flex: 1, minHeight: 0, minWidth: 1184, display: 'flex', flexDirection: 'column', p: 2, gap: 2 }}>
-        <SourceImageInput fileName={file?.name ?? editingSprite?.name} onSelectFile={chooseFile} />
+      <Box inert={isSaving} sx={{ flex: 1, minHeight: 0, minWidth: 1184, display: 'flex', flexDirection: 'column', p: 2 }}>
         <SpriteWorkspace
+          fileName={file?.name ?? editingSprite?.name} onSelectFile={chooseFile}
           imageUrl={imageUrl} baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
           imageNaturalWidth={imageSize.width} imageNaturalHeight={imageSize.height}
           states={states} activeStateId={activeStateId} actions={actions} activeActionId={activeActionId} heldSprites={heldSprites} selectionMode={selectionMode}

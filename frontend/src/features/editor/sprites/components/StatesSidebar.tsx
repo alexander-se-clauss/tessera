@@ -1,3 +1,4 @@
+import { UploadImageButton } from '../../components/SourceImageInput'
 import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
@@ -8,6 +9,8 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { sectionLabelSx } from './action/actionStyles'
 
 type StatesSidebarProps = {
+  fileName?: string
+  onSelectFile: (file: File) => void
   groups: StateGroup[]
   activeStateId: string
   actions: SpriteAction[]
@@ -66,6 +69,8 @@ function AnimationRow({ kind, name, active, warning, onSelect, onDelete }: Anima
 }
 
 export function StatesSidebar({
+  fileName,
+  onSelectFile,
   groups,
   activeStateId,
   actions,
@@ -78,8 +83,9 @@ export function StatesSidebar({
   onSelectAction,
   onDeleteAction,
 }: StatesSidebarProps) {
+  const headingSx = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 0.5, height: 34, flexShrink: 0 }
   const heading = (kind: 'state' | 'action') => (
-    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 0.5, py: 0.5 }}>
+    <Box sx={headingSx}>
       <Typography sx={sectionLabelSx}>
         {kind === 'state' ? 'States' : 'Actions'}
       </Typography>
@@ -98,6 +104,14 @@ export function StatesSidebar({
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, p: 1 }}>
+      <Box component="section" aria-label="Image" sx={{ minWidth: 0, mb: 1 }}>
+        <Box sx={headingSx}>
+          <Typography sx={sectionLabelSx}>Image</Typography>
+        </Box>
+        <Box sx={{ px: 0.5 }}>
+          <UploadImageButton fileName={fileName} onSelectFile={onSelectFile} fullWidth />
+        </Box>
+      </Box>
       {heading('state')}
       <Box sx={listSx}>
         {groups.map(({ name, members }, index) => {

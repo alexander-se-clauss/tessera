@@ -14,6 +14,8 @@ import { StateDetail } from './StateDetail'
 import { ActionEditor } from './action/ActionEditor'
 
 type SpriteWorkspaceProps = {
+  fileName?: string
+  onSelectFile: (file: File) => void
   imageUrl: string
   baseFrameWidth: number
   baseFrameHeight: number
@@ -46,6 +48,8 @@ type SpriteWorkspaceProps = {
 }
 
 export function SpriteWorkspace({
+  fileName,
+  onSelectFile,
   imageUrl,
   baseFrameWidth,
   baseFrameHeight,
@@ -104,6 +108,7 @@ export function SpriteWorkspace({
         />
       ) : (
         <StatesSidebar
+          fileName={fileName} onSelectFile={onSelectFile}
           groups={groups}
           activeStateId={activeStateId}
           actions={actions}

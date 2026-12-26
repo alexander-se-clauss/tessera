@@ -120,7 +120,7 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
       await editor.wait(500)
     },
     async chooseFile(file: File) {
-      const input = required(dialog().querySelector<HTMLInputElement>('input[type="file"]'), 'file field')
+      const input = required(dialog().querySelector<HTMLInputElement>('section[aria-label="Image"] input[type="file"]'), 'file field')
       Object.defineProperty(input, 'files', { configurable: true, value: [file] })
       await dispatch(input, new Event('change', { bubbles: true }))
       await editor.wait(50)

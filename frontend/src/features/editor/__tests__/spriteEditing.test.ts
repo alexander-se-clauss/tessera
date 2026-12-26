@@ -49,7 +49,7 @@ describe('editing a sprite', () => {
     const { api, editor, dialog } = await openEdit(undefined, { damaged: ['blob:damaged.png'] })
     await dialog.chooseFile(makePng('damaged.png'))
     expect(dialog.error()).toBe('Failed to load image. Make sure it is a valid PNG.')
-    expect(editor.hasText('Upload new image')).toBe(true)
+    expect(document.querySelector('section[aria-label="Image"]')?.textContent).toContain('Hero')
     expect(document.querySelector('img[alt="sprite sheet"]')?.getAttribute('src')).toBe(HERO_IMAGE)
     await save({ editor })
 
