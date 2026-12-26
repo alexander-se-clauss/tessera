@@ -12,6 +12,7 @@ An enemy type belongs to the project. It has a name, a sprite, a movement with a
 - Directions without a walk animation are only a hint. They do not keep the enemy from being saved.
 - An enemy type that is placed on a map cannot be deleted. The dialog names these maps. A sprite that an enemy type uses cannot be deleted either.
 - Without a sprite in the project, the dialog leads to the sprite import.
+- The tab **Character** has everything but the attacks, which have a tab of their own, see [Attacks](#attacks).
 
 `components/configure-enemies` holds the dialog. It shares the controls for sprite, speed, collision box and preview with the [player dialog](player.md) in `components/actor-settings`.
 
@@ -72,7 +73,7 @@ What happens to the player is described in [Player setup and movement](player.md
 
 ## Attacks
 
-An enemy type has an ordered list of attacks, which can be empty. **Gap:** The dialog cannot edit them yet, but it keeps them when it saves.
+An enemy type has an ordered list of attacks, which can be empty. Edit them in **Configure Enemies… → Attacks**.
 
 | Value | Content |
 |---|---|
@@ -89,7 +90,16 @@ An enemy type has an ordered list of attacks, which can be empty. **Gap:** The d
 - Damage does not interrupt the sequence. The defeat of the enemy, a respawn and a change of the map end it. It waits while the dialogue or the menu is open, while the next map is loaded and while the preview is paused.
 - An attack does not start if one of its actions is missing, has the contact area of a deleted step, has no steps for the direction to the player, or holds art that cannot be shown. If the player is on a side without steps before a later action, the sequence ends.
 
-`EnemyAttackValidation` in the backend refuses new links to missing actions and steps. A link that the same attack already had stays valid, so that it does not block other changes. `attackProblem` in `model/enemyAttacks.ts` finds broken links.
+In the editor:
+
+- The animations are made in the sprite. An attack only combines them, so without an action in the sprite, the dialog leads there. A new attack starts with one action, and the last action cannot be removed.
+- The preview plays the whole sequence in the chosen direction. Meanwhile the inspector keeps the selected entry.
+- Contact areas are edited as for items, and a mirrored side is read-only.
+- Hints tell that an attack has no contact area and never hits, that the enemy does not notice the player, and in which direction an attack does not start. They do not keep the enemy from being saved.
+- After choosing another animation, the areas of the old one stay until they are moved or removed. This has to be done before saving.
+- Broken links are marked at the entry, the attack, the tab and the enemy. Before a sprite is saved, `attackLosses` finds what the attacks of its enemies would lose, and the sprite dialog asks as for items.
+
+`EnemyAttackValidation` in the backend refuses new links to missing actions and steps. A link that the same attack already had stays valid, so that it does not block other changes. `newBrokenLink` in `attackDraft.ts` has the same rule. `attackProblem` in `model/enemyAttacks.ts` finds broken links.
 
 ## Placing enemies
 

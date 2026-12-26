@@ -1,11 +1,10 @@
 import type { Item } from '../../model/equipment'
-import type { ActionSet, Rect } from '../../model/itemActions'
+import type { ActionSet } from '../../model/itemActions'
 import { nextName } from '../../model/nextName'
-import type { Facing, Size } from '../../model/spriteActions'
 import { bindAction, type PlayerDraft, setOwned } from './playerDraft'
 
 /** The same limits as in `EquipmentValidation` of the backend. */
-export const EQUIPMENT_LIMITS = { name: 120, damage: 999, pixels: 512 }
+export const EQUIPMENT_LIMITS = { name: 120, damage: 999 }
 
 /** Short enough to be typed into a pickup. Random, because older pickups can still name an item that was deleted. */
 function newItemId(items: Item[]): string {
@@ -75,29 +74,6 @@ export function removeActionSet(draft: PlayerDraft, actionSetId: string): Player
 
 const withActionSets = (draft: PlayerDraft, actionSets: ActionSet[]): PlayerDraft => ({ ...draft, equipment: { ...draft.equipment, actionSets } })
 
-export function changeBehavior(actionSet: ActionSet, changes: Partial<Pick<ActionSet['behavior'], 'contactTag' | 'damage'>>): ActionSet {
+export function changeBehavior(actionSet: ActionSet, changes: Partial<Pick<ActionSet['behavior'], 'contactTag' | 'damage' | 'contactAreas'>>): ActionSet {
   return { ...actionSet, behavior: { ...actionSet.behavior, ...changes } }
-}
-
-// ── Contact areas ──────────────────────────────────────────────────────────
-
-/** Null removes the area, so that the step hits nothing. */
-export function setContactArea(actionSet: ActionSet, stepId: string, area: Rect | null): ActionSet {
-  const contactAreas = { ...actionSet.behavior.contactAreas }
-  if (area) contactAreas[stepId] = limitArea(area)
-  else delete contactAreas[stepId]
-  return { ...actionSet, behavior: { ...actionSet.behavior, contactAreas } }
-}
-
-const limit = (value: number, min: number) => Math.max(min, Math.min(EQUIPMENT_LIMITS.pixels, Math.round(value)))
-
-function limitArea({ x, y, width, height }: Rect): Rect {
-  return { x: limit(x, -EQUIPMENT_LIMITS.pixels), y: limit(y, -EQUIPMENT_LIMITS.pixels), width: limit(width, 1), height: limit(height, 1) }
-}
-
-/** As large as the actor, directly in front of it. */
-export function defaultContactArea(facing: Facing, { width, height }: Size): Rect {
-  const x = { up: 0, down: 0, left: -width, right: width }[facing]
-  const y = { up: -height, down: height, left: 0, right: 0 }[facing]
-  return { x, y, width, height }
 }

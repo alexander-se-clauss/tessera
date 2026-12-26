@@ -260,6 +260,7 @@ export function EditorPage() {
         environmentTilesets={environmentTilesets}
         sprites={sprites}
         areSpritesLoaded={session.tilesetListState === 'ready'}
+        enemyTypes={enemyTypes}
         activeTilesetId={session.activeTilesetId}
         playerConfig={playerConfig}
         conflictMap={session.conflictMap}

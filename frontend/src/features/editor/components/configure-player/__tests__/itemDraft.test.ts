@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyEquipment, emptyLoadout } from '../../../model/equipment'
-import type { ActionSet } from '../../../model/itemActions'
 import {
-  addActionSet, addItem, changeActionSet, changeBehavior, changeItem, defaultContactArea, duplicateActionSet, removeActionSet, removeItem, setContactArea,
+  addActionSet, addItem, changeActionSet, changeBehavior, changeItem, duplicateActionSet, removeActionSet, removeItem,
 } from '../itemDraft'
 import { defaultPlayerForm } from '../playerConfigForm'
 import { bindAction, type PlayerDraft, setOwned, setSlot } from '../playerDraft'
@@ -15,7 +14,7 @@ function withSword() {
   const withAction = addActionSet(draft, itemId)
   const setId = withAction.equipment.actionSets[0].id
   const bound = { ...withAction, loadout: bindAction(withAction.loadout, setId, 'swing') }
-  return { draft: changeActionSet(bound, setId, (set) => setContactArea(set, 'r1', { x: 16, y: 0, width: 8, height: 8 })), itemId, setId }
+  return { draft: changeActionSet(bound, setId, (set) => changeBehavior(set, { contactAreas: { r1: { x: 16, y: 0, width: 8, height: 8 } } })), itemId, setId }
 }
 
 describe('items', () => {
@@ -58,7 +57,7 @@ describe('actions', () => {
     expect(copyId).not.toBe(setId)
     expect(copied.loadout.actionBindings).toEqual([{ actionSetId: setId, spriteActionId: 'swing' }, { actionSetId: copyId, spriteActionId: 'swing' }])
 
-    const changed = changeActionSet(copied, copyId, (set) => changeBehavior(setContactArea(set, 'r1', null), { damage: 5, contactTag: 'blunt' }))
+    const changed = changeActionSet(copied, copyId, (set) => changeBehavior(set, { damage: 5, contactTag: 'blunt', contactAreas: {} }))
     const [original, copy] = changed.equipment.actionSets
     expect(original).toEqual(draft.equipment.actionSets[0])
     expect(copy).toMatchObject({ name: 'Action 1 copy', behavior: { damage: 5, contactTag: 'blunt', contactAreas: {} } })
@@ -71,24 +70,5 @@ describe('actions', () => {
     const next = removeActionSet(shared, setId)
     expect(next.equipment.items.map(({ actionSetId }) => actionSetId)).toEqual([null, null])
     expect([next.equipment.actionSets, next.loadout.actionBindings]).toEqual([[], []])
-  })
-})
-
-describe('contact areas', () => {
-  const set: ActionSet = { id: 's', name: 'S', behavior: { type: 'directional_contact', contactTag: 'hit', damage: 1, contactAreas: {} } }
-
-  it.each([['up', 0, -24], ['down', 0, 24], ['left', -16, 0], ['right', 16, 0]] as const)('starts in front of the actor for "%s"', (facing, x, y) => {
-    expect(defaultContactArea(facing, { width: 16, height: 24 })).toEqual({ x, y, width: 16, height: 24 })
-  })
-
-  it('stays within the limits of the server', () => {
-    const area = { x: -600, y: 600.4, width: 0, height: 900 }
-    expect(setContactArea(set, 'a', area).behavior.contactAreas).toEqual({ a: { x: -512, y: 512, width: 1, height: 512 } })
-  })
-
-  it('belongs to one step', () => {
-    const area = { x: 0, y: 0, width: 4, height: 4 }
-    const both = setContactArea(setContactArea(set, 'a', area), 'b', area)
-    expect(setContactArea(both, 'a', null).behavior.contactAreas).toEqual({ b: area })
   })
 })

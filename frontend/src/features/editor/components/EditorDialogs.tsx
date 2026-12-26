@@ -28,7 +28,7 @@ import type { LeaveRequest } from '../hooks/useLeaveRequest'
 import type { ConflictChoice } from '../hooks/useMapAutosave'
 import { STANDARD_MAP_COLUMNS, STANDARD_MAP_ROWS } from '../model/mapConstants'
 import type { HudSettings } from '../model/hudSettings'
-import type { EditorTab, EntryPoint, GameMap, MapGroup, MapGroupType, PlayerConfig, Project, Tileset } from '../model/types'
+import type { EditorTab, EnemyType, EntryPoint, GameMap, MapGroup, MapGroupType, PlayerConfig, Project, Tileset } from '../model/types'
 import { ImportSpriteDialog } from '../sprites/components/ImportSpriteDialog'
 import { AppDialog } from './AppDialog'
 import { ConfigureEnemiesDialog } from './configure-enemies/ConfigureEnemiesDialog'
@@ -59,6 +59,7 @@ type EditorDialogsProps = {
   environmentTilesets: Tileset[]
   sprites: Tileset[]
   areSpritesLoaded: boolean
+  enemyTypes: EnemyType[]
   activeTilesetId: number | null
   playerConfig: PlayerConfig | null
   /** A map that was changed here and elsewhere. */
@@ -87,6 +88,7 @@ export function EditorDialogs({
   environmentTilesets,
   sprites,
   areSpritesLoaded,
+  enemyTypes,
   activeTilesetId,
   playerConfig,
   conflictMap,
@@ -295,6 +297,7 @@ export function EditorDialogs({
         editingSprite={editingSprite}
         sprites={sprites}
         itemLinks={editingSprite && editingSprite.id === playerConfig?.spriteId ? storedPlayer(playerConfig, activeProject?.equipment) : null}
+        enemyTypes={enemyTypes}
         onClose={() => dialogs.close('sprite')}
         onImported={(importedSpriteId) => {
           if (playerDialog) dialogs.open('playerConfig', { ...playerDialog, importedSpriteId })

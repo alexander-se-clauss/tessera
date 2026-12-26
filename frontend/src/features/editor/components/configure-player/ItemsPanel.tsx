@@ -1,17 +1,18 @@
 import AddIcon from '@mui/icons-material/Add'
 import { Box, Button, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material'
 import type { Item } from '../../model/equipment'
-import type { ActionSet, Rect } from '../../model/itemActions'
+import { type ContactAreas, setContactArea } from '../../model/contactAreas'
+import type { Rect } from '../../model/itemActions'
 import { isBroken, itemProblem } from '../../model/itemLinks'
 import type { CollisionBox } from '../../model/types'
 import { sectionLabelSx } from '../assetDialogStyles'
 import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
 import { ProblemMark } from '../ProblemMark'
-import { ActionPreviewPanel } from './ActionPreviewPanel'
 import { ActionSettings } from './ActionSettings'
-import { ContactAreaControls } from './ContactAreaControls'
-import { addItem, changeActionSet, changeItem, removeItem, setContactArea } from './itemDraft'
+import { ContactAreaControls } from '../actor-settings/ContactAreaControls'
+import { addItem, changeActionSet, changeBehavior, changeItem, removeItem } from './itemDraft'
 import { ItemIcon } from './ItemIcon'
+import { ItemPreviewPanel } from './ItemPreviewPanel'
 import { ItemSettings } from './ItemSettings'
 import { hintSx, panelSx } from '../actor-settings/panelStyles'
 import type { PlayerDraft, PlayerGroups } from './playerDraft'
@@ -78,17 +79,17 @@ export function ItemsPanel({ selectedItem, onSelectItem, ...props }: ItemsPanelP
 function ItemWorkspace({ item, draft, sprite, sprites, collisionBox, isAnimationInvalid, groups, onChange, onEditSprite, onCreate }: Omit<ItemsPanelProps, 'selectedItem' | 'onSelectItem'> & { item: Item | null; onCreate: () => void }) {
   const preview = useItemPreview({ item, draft, sprite, sprites })
   const { actionSet, step, mirroredSide } = preview
-  const changeSet = (change: (current: ActionSet) => ActionSet) => {
+  const changeAreas = (change: (areas: ContactAreas) => ContactAreas) => {
     if (!actionSet) return
     preview.holdStep()
-    onChange((current) => changeActionSet(current, actionSet.id, change))
+    onChange((current) => changeActionSet(current, actionSet.id, (set) => changeBehavior(set, { contactAreas: change(set.behavior.contactAreas) })))
   }
   /** An area belongs to the side with the steps, so it cannot be changed on the mirrored one. */
-  const changeArea = step && !mirroredSide ? (area: Rect | null) => changeSet((current) => setContactArea(current, step.id, area)) : undefined
+  const changeArea = step && !mirroredSide ? (area: Rect | null) => changeAreas((current) => setContactArea(current, step.id, area)) : undefined
 
   return (
     <>
-      <ActionPreviewPanel
+      <ItemPreviewPanel
         preview={preview} sprite={sprite} collisionBox={collisionBox} emptyText="Without an item, the player only moves."
         onEditSprite={onEditSprite} onChangeArea={changeArea} hidesLostAreas
       />
@@ -101,7 +102,7 @@ function ItemWorkspace({ item, draft, sprite, sprites, collisionBox, isAnimation
               onRemove={() => onChange((current) => removeItem(current, item.id))}
             />
             <ActionSettings key={item.actionSetId} item={item} draft={draft} sprite={sprite} isAnimationInvalid={isAnimationInvalid} groups={groups} onChange={onChange} />
-            <ContactAreaControls preview={preview} groups={groups} onChangeSet={changeSet} onChangeArea={changeArea} />
+            <ContactAreaControls preview={preview} groups={groups} onChangeAreas={changeAreas} onChangeArea={changeArea} />
           </>
         ) : (
           <>

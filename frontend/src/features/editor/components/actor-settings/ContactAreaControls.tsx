@@ -1,36 +1,33 @@
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material'
-import type { ActionSet, Rect } from '../../model/itemActions'
-import { mirroredContactAreas, moveContactArea } from '../../model/itemLinks'
+import { type ContactAreas, defaultContactArea, MAX_AREA_PIXELS, mirroredContactAreas, moveContactArea, setContactArea } from '../../model/contactAreas'
+import type { Rect } from '../../model/itemActions'
 import { facingLabel } from '../../sprites/model/actionDraft'
 import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
 import { InspectorGroup } from '../InspectorGroup'
-import { defaultContactArea, EQUIPMENT_LIMITS, setContactArea } from './itemDraft'
 import { LostContactAreas } from './LostContactAreas'
-import { hintSx } from '../actor-settings/panelStyles'
-import { SettingRow, WholeNumberField } from '../actor-settings/SettingFields'
-import type { ItemPreviewState } from './useItemPreview'
-import type { PlayerGroups } from './playerDraft'
-
-const { pixels } = EQUIPMENT_LIMITS
+import { hintSx } from './panelStyles'
+import { SettingRow, WholeNumberField } from './SettingFields'
+import type { ActionPreviewState } from './useActionPreview'
+import type { GroupState } from './useGroups'
 
 type ContactAreaControlsProps = {
-  preview: ItemPreviewState
-  groups: PlayerGroups
-  onChangeSet: (change: (actionSet: ActionSet) => ActionSet) => void
+  preview: ActionPreviewState
+  groups: GroupState<'contact'>
+  onChangeAreas: (change: (areas: ContactAreas) => ContactAreas) => void
   /** Null removes the area. Missing on a side that only mirrors the other one. */
   onChangeArea?: (area: Rect | null) => void
 }
 
 /** The area that the shown step hits, relative to the upper left corner of the base frame. */
-export function ContactAreaControls({ preview, groups, onChangeSet, onChangeArea }: ContactAreaControlsProps) {
-  const { actionSet, usedAction, facing, baseFrame, step, shownIndex, lostSteps, mirroredSide } = preview
-  if (!actionSet || (!step && lostSteps.length === 0)) return null
+export function ContactAreaControls({ preview, groups, onChangeAreas, onChangeArea }: ContactAreaControlsProps) {
+  const { contactAreas, usedAction, facing, baseFrame, step, shownIndex, lostSteps, mirroredSide } = preview
+  if (!contactAreas || (!step && lostSteps.length === 0)) return null
   const area = step?.contactArea ?? null
-  const copiedAreas = onChangeArea && usedAction ? mirroredContactAreas(actionSet, usedAction, facing, baseFrame) : null
+  const copiedAreas = onChangeArea && usedAction ? mirroredContactAreas(contactAreas, usedAction, facing, baseFrame) : null
   const renderField = (field: keyof Rect, label: string, shortLabel: string, min: number) => area && onChangeArea && (
-    <WholeNumberField label={label} shortLabel={shortLabel} value={area[field]} min={min} max={pixels} onChange={(value) => onChangeArea({ ...area, [field]: value })} />
+    <WholeNumberField label={label} shortLabel={shortLabel} value={area[field]} min={min} max={MAX_AREA_PIXELS} onChange={(value) => onChangeArea({ ...area, [field]: value })} />
   )
 
   return (
@@ -51,8 +48,8 @@ export function ContactAreaControls({ preview, groups, onChangeSet, onChangeArea
       {step && onChangeArea && (area ? (
         <Box key={step.id} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           <SettingRow label="Position" columns="1fr 1fr">
-            {renderField('x', 'X (px)', 'X', -pixels)}
-            {renderField('y', 'Y (px)', 'Y', -pixels)}
+            {renderField('x', 'X (px)', 'X', -MAX_AREA_PIXELS)}
+            {renderField('y', 'Y (px)', 'Y', -MAX_AREA_PIXELS)}
           </SettingRow>
           <SettingRow label="Size" columns="1fr 1fr">
             {renderField('width', 'Width (px)', 'W', 1)}
@@ -68,7 +65,7 @@ export function ContactAreaControls({ preview, groups, onChangeSet, onChangeArea
       ))}
       {copiedAreas && (
         <Button
-          onClick={() => onChangeSet((current) => ({ ...current, behavior: { ...current.behavior, contactAreas: { ...current.behavior.contactAreas, ...copiedAreas } } }))}
+          onClick={() => onChangeAreas((current) => ({ ...current, ...copiedAreas }))}
           sx={{ ...dialogSecondaryButtonSx, alignSelf: 'flex-start' }}
         >
           {`Copy the contact areas of ${facing === 'left' ? 'right' : 'left'}, mirrored`}
@@ -82,10 +79,10 @@ export function ContactAreaControls({ preview, groups, onChangeSet, onChangeArea
       )}
       {lostSteps.length > 0 && (
         <LostContactAreas
-          areas={lostSteps.map((stepId) => ({ stepId, area: actionSet.behavior.contactAreas[stepId] }))}
+          areas={lostSteps.map((stepId) => ({ stepId, area: contactAreas[stepId] }))}
           stepNumber={step && onChangeArea && !area ? shownIndex + 1 : null}
-          onMove={(stepId) => { if (step) onChangeSet((current) => moveContactArea(current, stepId, step.id)) }}
-          onRemove={(stepIds) => onChangeSet((current) => stepIds.reduce((set, stepId) => setContactArea(set, stepId, null), current))}
+          onMove={(stepId) => { if (step) onChangeAreas((current) => moveContactArea(current, stepId, step.id)) }}
+          onRemove={(stepIds) => onChangeAreas((current) => stepIds.reduce((areas, stepId) => setContactArea(areas, stepId, null), current))}
         />
       )}
     </InspectorGroup>
