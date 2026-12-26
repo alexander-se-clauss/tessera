@@ -3,6 +3,7 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material'
 import { type ContactAreas, defaultContactArea, MAX_AREA_PIXELS, mirroredContactAreas, moveContactArea, setContactArea } from '../../model/contactAreas'
 import type { Rect } from '../../model/itemActions'
+import { oppositeSide } from '../../model/spriteActions'
 import { facingLabel } from '../../sprites/model/actionDraft'
 import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
 import { InspectorGroup } from '../InspectorGroup'
@@ -68,7 +69,7 @@ export function ContactAreaControls({ preview, groups, onChangeAreas, onChangeAr
           onClick={() => onChangeAreas((current) => ({ ...current, ...copiedAreas }))}
           sx={{ ...dialogSecondaryButtonSx, alignSelf: 'flex-start' }}
         >
-          {`Copy the contact areas of ${facing === 'left' ? 'right' : 'left'}, mirrored`}
+          {`Copy the contact areas of ${oppositeSide(facing)}, mirrored`}
         </Button>
       )}
       {mirroredSide && (

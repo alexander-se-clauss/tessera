@@ -1,4 +1,4 @@
-import { resolveFrameSource } from '../components/actor-settings/spriteOptions'
+import { placedFrameSource } from '../components/actor-settings/spriteOptions'
 import type { SpriteFrameSource } from '../components/actor-settings/types'
 import { completeEnemyConfig } from '../model/enemies'
 import { tilesetToSpriteDefinition } from '../model/sprite'
@@ -22,7 +22,7 @@ export function enemyLooks(enemyTypes: EnemyType[], sprites: Tileset[]): Readonl
     const sprite = tileset ? tilesetToSpriteDefinition(tileset) : null
     const frames = Object.fromEntries(FACINGS.map((facing) => {
       const placed = sprite && standingFrame(sprite, facing)
-      return [facing, placed ? resolveFrameSource(sprite, { ...placed.frame, flip: placed.mirrorX }) : null]
+      return [facing, placed ? placedFrameSource(sprite, placed) : null]
     })) as EnemyLook['frames']
     const { collisionBox, senses } = completeEnemyConfig(config)
     return [id, { name, collisionBox, senses, frames }]

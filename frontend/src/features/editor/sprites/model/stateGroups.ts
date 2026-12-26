@@ -1,6 +1,5 @@
-import { FACINGS, type Facing } from '../../model/spriteActions'
+import { FACINGS, type Facing, oppositeSide } from '../../model/spriteActions'
 import type { SpriteState } from '../types/sprite'
-import { oppositeSide } from './actionDraft'
 
 export type StateGroup = {
   name: string
@@ -33,7 +32,6 @@ export function stateGroups(states: SpriteState[]) {
 
 /** The other side, if the state of the direction can mirror it. The same rule as `linkableSide` of an action. */
 export function linkableState({ directions }: StateGroup, facing: Facing): SpriteState | null {
-  const side = oppositeSide(facing)
-  const source = side && directions[side]
+  const source = directions[oppositeSide(facing)]
   return source && source.frames.length > 0 && directions[facing]?.mirrorOf === undefined ? source : null
 }

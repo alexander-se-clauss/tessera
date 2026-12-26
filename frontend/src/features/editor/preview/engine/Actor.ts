@@ -35,7 +35,7 @@ export class Actor {
   protected hasWalked = false
 
   private animState = 'idle'
-  private animMirrorX = false
+  private animMirror: Pick<ResolvedAnimation, 'mirrorX' | 'mirrorY'> = { mirrorX: false }
   private frameIndex = 0
   private frameTimer = 0
 
@@ -209,9 +209,10 @@ export class Actor {
 
   /** Continues the animation, or starts it with the first frame if another one was shown. */
   protected playAnimation(dt: number, animation: ResolvedAnimation): void {
-    if (animation.name !== this.animState || animation.mirrorX !== this.animMirrorX) {
-      this.animState = animation.name
-      this.animMirrorX = animation.mirrorX
+    const { name, mirrorX, mirrorY } = animation
+    if (name !== this.animState || mirrorX !== this.animMirror.mirrorX || mirrorY !== this.animMirror.mirrorY) {
+      this.animState = name
+      this.animMirror = { mirrorX, mirrorY }
       this.frameIndex = 0
       this.frameTimer = 0
     }
@@ -248,7 +249,7 @@ export class Actor {
 
     const frames = this.currentFrames()
     const frame = frames[Math.min(this.frameIndex, frames.length - 1)]
-    if (frame) drawPlacedFrame(ctx, spriteImage, placeFrame(frame, this.animMirrorX), baseFrame, origin)
+    if (frame) drawPlacedFrame(ctx, spriteImage, placeFrame(frame, this.animMirror), baseFrame, origin)
   }
 
   private collidesAt(px: number, py: number, collision: CollisionMap): boolean {

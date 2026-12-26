@@ -1,6 +1,6 @@
 import { getSpriteFrameSourceRect } from '../../model/sprite'
 import {
-  type Facing, FACINGS, type HorizontalFacing, mirrorSpan, type Size, type SpriteAction, type SpriteActionSequence, type SpriteActionStep,
+  type Facing, FACINGS, mirrorAxis, type MirrorAxis, mirrorRect, oppositeSide, type Size, type SpriteAction, type SpriteActionSequence, type SpriteActionStep,
 } from '../../model/spriteActions'
 
 /** The same limits as in the backend. */
@@ -12,11 +12,6 @@ export function makeAction(name: string): SpriteAction {
   return { id: crypto.randomUUID(), name, sequences: {} }
 }
 
-export function oppositeSide(facing: Facing): HorizontalFacing | null {
-  if (facing === 'left') return 'right'
-  return facing === 'right' ? 'left' : null
-}
-
 /** The own steps of the facing. Empty if there are none, or if it mirrors the other side. */
 export function ownSteps({ sequences }: SpriteAction, facing: Facing): SpriteActionStep[] {
   const sequence = sequences[facing]
@@ -24,33 +19,39 @@ export function ownSteps({ sequences }: SpriteAction, facing: Facing): SpriteAct
 }
 
 /** The side that the facing mirrors, or null if it does not. */
-export function linkedSide({ sequences }: SpriteAction, facing: Facing): HorizontalFacing | null {
+export function linkedSide({ sequences }: SpriteAction, facing: Facing): Facing | null {
   const sequence = sequences[facing]
   return sequence && 'mirrorOf' in sequence ? sequence.mirrorOf : null
 }
 
-/** The other side, if the facing can mirror it. */
-export function linkableSide(action: SpriteAction, facing: Facing): HorizontalFacing | null {
+/** The other side, if the facing can mirror it. Steps that only show the idle pose are nothing to mirror. */
+export function linkableSide(action: SpriteAction, facing: Facing): Facing | null {
   const side = oppositeSide(facing)
-  return side && ownSteps(action, side).length > 0 && linkedSide(action, facing) === null ? side : null
+  return ownSteps(action, side).some(({ body, held }) => body || held) && linkedSide(action, facing) === null ? side : null
 }
 
-export const linkSide = (action: SpriteAction, facing: Facing, mirrorOf: HorizontalFacing) => withSequence(action, facing, { mirrorOf })
+export const linkSide = (action: SpriteAction, facing: Facing, mirrorOf: Facing) => withSequence(action, facing, { mirrorOf })
 
 /** Replaces the link by own steps that look the same. They get new IDs, because an ID is unique within the sprite. */
 export function unlinkSide(action: SpriteAction, facing: Facing, baseFrame: Size): SpriteAction {
   const side = linkedSide(action, facing)
-  return side ? withSteps(action, facing, ownSteps(action, side).map((step) => mirroredCopy(step, baseFrame))) : action
+  return side ? withSteps(action, facing, ownSteps(action, side).map((step) => mirroredCopy(step, mirrorAxis(facing), baseFrame))) : action
 }
 
-function mirroredCopy({ flipBody, bodyOffsetX, held, ...step }: SpriteActionStep, baseFrame: Size): SpriteActionStep {
+function mirroredCopy({ flipBody, flipBodyY, bodyOffsetX = 0, bodyOffsetY = 0, held, ...step }: SpriteActionStep, axis: MirrorAxis, baseFrame: Size): SpriteActionStep {
   const copy: SpriteActionStep = { ...step, id: crypto.randomUUID(), held: null }
-  if (step.body && !flipBody) copy.flipBody = true
-  if (bodyOffsetX) copy.bodyOffsetX = -bodyOffsetX
+  if (step.body && !flipBody === (axis === 'x')) copy.flipBody = true
+  if (step.body && !flipBodyY === (axis === 'y')) copy.flipBodyY = true
+  if (bodyOffsetX) copy.bodyOffsetX = axis === 'x' ? -bodyOffsetX : bodyOffsetX
+  if (bodyOffsetY) copy.bodyOffsetY = axis === 'y' ? -bodyOffsetY : bodyOffsetY
   if (held) {
-    const { flip, ...art } = held
-    const { width } = getSpriteFrameSourceRect(held.frame, baseFrame.width, baseFrame.height)
-    copy.held = { ...art, offsetX: limitOffset(mirrorSpan(held.offsetX, width, baseFrame.width)), ...(!flip && { flip: true }) }
+    const { flip, flipY, ...art } = held
+    const { width, height } = getSpriteFrameSourceRect(held.frame, baseFrame.width, baseFrame.height)
+    const { x, y } = mirrorRect({ x: held.offsetX, y: held.offsetY, width, height }, axis, baseFrame)
+    copy.held = {
+      ...art, offsetX: limitOffset(x), offsetY: limitOffset(y),
+      ...(!flip === (axis === 'x') && { flip: true }), ...(!flipY === (axis === 'y') && { flipY: true }),
+    }
   }
   return copy
 }
@@ -58,7 +59,7 @@ function mirroredCopy({ flipBody, bodyOffsetX, held, ...step }: SpriteActionStep
 export const limitOffset = (offset: number) => Math.max(-ACTION_LIMITS.offset, Math.min(ACTION_LIMITS.offset, Math.round(offset)))
 
 /** A step without its own pose shows the idle pose, at its usual place. */
-export const NO_POSE: Partial<SpriteActionStep> = { body: null, flipBody: false, bodyOffsetX: undefined, bodyOffsetY: undefined }
+export const NO_POSE: Partial<SpriteActionStep> = { body: null, flipBody: false, flipBodyY: undefined, bodyOffsetX: undefined, bodyOffsetY: undefined }
 
 /** Adds a step after the one at `index`, keeping only its timing. */
 export function addStep(action: SpriteAction, facing: Facing, index: number, changes: Partial<SpriteActionStep> = {}): SpriteAction {
@@ -113,7 +114,7 @@ export function actionContent({ name, sequences }: SpriteAction) {
   return [name, FACINGS.map((facing) => {
     const sequence = sequences[facing]
     return sequence && 'steps' in sequence
-      ? sequence.steps.map(({ duration, body, flipBody, bodyOffsetX, bodyOffsetY, held }) => [duration, body, flipBody ?? false, bodyOffsetX ?? 0, bodyOffsetY ?? 0, held])
+      ? sequence.steps.map(({ duration, body, flipBody, flipBodyY, bodyOffsetX, bodyOffsetY, held }) => [duration, body, flipBody ?? false, flipBodyY ?? false, bodyOffsetX ?? 0, bodyOffsetY ?? 0, held])
       : sequence ?? null
   })]
 }

@@ -200,6 +200,17 @@ describe('TESS-396: mirrored states', () => {
     expect(play('right', true, 1)).toEqual([`${name} 1 mirrored`, `${name} 2 mirrored`])
   })
 
+  it.each([['up', 'down'], ['down', 'up']] as const)('TESS-417: shows the other side upside down, within the same area: %s', (direction, source) => {
+    const { play, player, draw } = createPlayer([state('idle', 'idle'), state(`walk_${source}`), mirrorOf(`walk_${source}`, `walk_${direction}`)])
+    expect(play(source, true, 1)).toEqual([`walk_${source} 1`, `walk_${source} 2`])
+    // Turning starts the animation again, although both sides show the same state.
+    expect(play(direction, true, 1)).toEqual([`walk_${source} 1 mirrored`, `walk_${source} 2 mirrored`])
+    player.updateAnimation(0, true)
+    const mirrored = draw()
+    expect(mirrored.translate).toHaveBeenCalledWith(50, 84)
+    expect(mirrored.scale).toHaveBeenCalledWith(1, -1)
+  })
+
   it('does not mirror a missing direction without a link', () => {
     expect(createPlayer([state('idle', 'idle'), state('walk_left')]).play('right', true, 0)).toEqual(['idle 1'])
   })

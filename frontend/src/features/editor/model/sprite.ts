@@ -20,6 +20,8 @@ export interface SpriteFrame {
   duration: number
   /** Shows the frame mirrored, within the same area. Only for the frames of states. */
   flip?: boolean
+  /** The same upside down, for a copy of the other side of up and down. */
+  flipY?: boolean
 }
 
 export interface SpriteState {

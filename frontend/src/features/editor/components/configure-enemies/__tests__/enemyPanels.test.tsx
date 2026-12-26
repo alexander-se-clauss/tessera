@@ -34,7 +34,7 @@ async function render(element: ReactElement) {
     button,
     click: (name: string) => act(async () => button(name).click()),
     hint: () => host.querySelector('[role="status"]')?.textContent ?? null,
-    shownFrame: () => canvas.drawnOn(host.querySelector('canvas')!).map(({ source: [x, y], isMirrored }) => `${x},${y}${isMirrored ? ' mirrored' : ''}`).join(),
+    shownFrame: () => canvas.drawnOn(host.querySelector('canvas')!).map(({ source: [x, y], isMirrored, isUpsideDown }) => `${x},${y}${isMirrored ? ' mirrored' : ''}${isUpsideDown ? ' upside down' : ''}`).join(),
   }
 }
 
@@ -97,6 +97,14 @@ describe('preview', () => {
     await click('Left')
     expect(shownFrame()).toBe('16,0 mirrored')
     expect(hint()).toBeNull()
+  })
+
+  it('TESS-417: shows up as down upside down', async () => {
+    const down = makeState('walk_down', [makeFrame(0, 16)])
+    const { shownFrame, click } = await render(preview([down, { ...makeState('walk_up', []), mirrorOf: down.id }]))
+    expect(shownFrame()).toBe('0,16')
+    await click('Up')
+    expect(shownFrame()).toBe('0,16 upside down')
   })
 
   it('plays the frames for their duration and pauses', async () => {

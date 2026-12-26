@@ -21,10 +21,10 @@ export function drawPlacedFrame(ctx: CanvasRenderingContext2D, image: SpriteImag
   const top = Math.round(origin.y) + placed.y
 
   ctx.imageSmoothingEnabled = false
-  if (placed.mirrorX) {
+  if (placed.mirrorX || placed.mirrorY) {
     ctx.save()
-    ctx.translate(left + width, top)
-    ctx.scale(-1, 1)
+    ctx.translate(left + (placed.mirrorX ? width : 0), top + (placed.mirrorY ? height : 0))
+    ctx.scale(placed.mirrorX ? -1 : 1, placed.mirrorY ? -1 : 1)
     ctx.drawImage(image, x, y, width, height, 0, 0, width, height)
     ctx.restore()
   } else {

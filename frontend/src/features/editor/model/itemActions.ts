@@ -1,6 +1,7 @@
 import {
   type Facing,
-  mirrorSpan,
+  type MirrorAxis,
+  mirrorRect,
   resolveSpriteAction,
   type ResolvedVisualStep,
   type Size,
@@ -90,15 +91,14 @@ export function resolveAction(behavior: ActionBehavior, spriteActionId: string, 
 
   const steps = sequence.steps.map((step) => ({
     ...step,
-    contactArea: contactAreaOf(behavior, step.id, sequence.isMirrored, actor.baseFrame),
+    contactArea: contactAreaOf(behavior, step.id, sequence.mirroredAxis, actor.baseFrame),
   }))
   return { ok: true, action: { spriteActionId, facing, behavior, steps } }
 }
 
-function contactAreaOf(behavior: ActionBehavior, stepId: string, isMirrored: boolean, baseFrame: Size): Rect | null {
+function contactAreaOf(behavior: ActionBehavior, stepId: string, mirroredAxis: MirrorAxis | null, baseFrame: Size): Rect | null {
   if (!Object.hasOwn(behavior.contactAreas, stepId)) return null
-  const area = behavior.contactAreas[stepId]
-  return isMirrored ? { ...area, x: mirrorSpan(area.x, area.width, baseFrame.width) } : area
+  return mirrorRect(behavior.contactAreas[stepId], mirroredAxis, baseFrame)
 }
 
 /** The active area in world pixels. `origin` is the upper left corner of the base frame of the actor. */

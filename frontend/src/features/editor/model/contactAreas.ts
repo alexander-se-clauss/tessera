@@ -1,5 +1,5 @@
 import type { Rect } from './itemActions'
-import { type Facing, mirrorSpan, type Size, type SpriteAction, type SpriteActionStep } from './spriteActions'
+import { type Facing, mirrorAxis, mirrorRect, oppositeSide, type Size, type SpriteAction, type SpriteActionStep } from './spriteActions'
 
 /** The active areas by the ID of the step, as authored for the facing that owns the step. */
 export type ContactAreas = Record<string, Rect>
@@ -39,14 +39,12 @@ export function moveContactArea(areas: ContactAreas, fromStepId: string, toStepI
  * link was replaced by own steps. Null if the sides do not match.
  */
 export function mirroredContactAreas(areas: ContactAreas, action: SpriteAction, facing: Facing, baseFrame: Size): ContactAreas | null {
-  if (facing !== 'left' && facing !== 'right') return null
   const own = stepsOf(action, facing)
-  const opposite = stepsOf(action, facing === 'left' ? 'right' : 'left')
+  const opposite = stepsOf(action, oppositeSide(facing))
   if (own.length !== opposite.length || own.some(({ id }) => Object.hasOwn(areas, id))) return null
   const entries = opposite.flatMap(({ id }, index) => {
     if (!Object.hasOwn(areas, id)) return []
-    const area = areas[id]
-    return [[own[index].id, { ...area, x: mirrorSpan(area.x, area.width, baseFrame.width) }] as const]
+    return [[own[index].id, mirrorRect(areas[id], mirrorAxis(facing), baseFrame)] as const]
   })
   return entries.length > 0 ? Object.fromEntries(entries) : null
 }

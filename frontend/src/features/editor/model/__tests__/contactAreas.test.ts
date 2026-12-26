@@ -28,6 +28,12 @@ describe('repair', () => {
     expect(moveContactArea({ gone: area, d1: area }, 'gone', 'd2')).toEqual({ d1: area, d2: area })
   })
 
+  it('TESS-417: mirrors the areas of up and down from top to bottom', () => {
+    const unlinked: SpriteAction = { id: 'swing', name: 'Swing', sequences: { down: { steps: [step('d1')] }, up: { steps: [step('u1')] } } }
+    expect(mirroredContactAreas({ d1: area }, unlinked, 'up', { width: 16, height: 24 })).toEqual({ u1: { ...area, y: 10 } })
+    expect(mirroredContactAreas({ u1: area }, unlinked, 'down', { width: 16, height: 24 })).toEqual({ d1: { ...area, y: 10 } })
+  })
+
   it('mirrors the areas of the opposite side for own steps without areas', () => {
     const unlinked = swing({ steps: [step('l1'), step('l2')] })
     const size = { width: 16, height: 16 }

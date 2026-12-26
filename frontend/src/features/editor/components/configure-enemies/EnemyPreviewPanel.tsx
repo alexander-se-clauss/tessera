@@ -12,7 +12,7 @@ import { facingLabel } from '../../sprites/model/actionDraft'
 import type { CollisionArea } from '../actor-settings/actorForm'
 import { ActorPreviewPanel } from '../actor-settings/ActorPreviewPanel'
 import { hintSx, previewColumnSx } from '../actor-settings/panelStyles'
-import { resolveFrameSource } from '../actor-settings/spriteOptions'
+import { placedFrameSource } from '../actor-settings/spriteOptions'
 import type { SpriteOption } from '../actor-settings/types'
 import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
 
@@ -33,8 +33,8 @@ export function EnemyPreviewPanel({ sprite, collisionBox, onResizeBox, onEditSpr
   /** The same frames as in the game. */
   const frames = useMemo(() => (definition && Object.fromEntries(FACINGS.map((side) => [
     side,
-    walkFrames(definition, side).map(({ frame, mirrorX }) => ({ duration: frame.duration, source: resolveFrameSource(definition, { ...frame, flip: mirrorX }) })),
-  ])) as Record<Facing, Array<{ duration: number; source: ReturnType<typeof resolveFrameSource> }>>), [definition])
+    walkFrames(definition, side).map((placed) => ({ duration: placed.frame.duration, source: placedFrameSource(definition, placed) })),
+  ])) as Record<Facing, Array<{ duration: number; source: ReturnType<typeof placedFrameSource> }>>), [definition])
   const missing = definition ? missingWalkDirections(definition) : []
   const shown = frames?.[facing] ?? []
   const player = useStepPlayer(shown)

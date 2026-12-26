@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Facing, resolveSpriteAction, type SpriteAction, type SpriteActionStep } from '../../../model/spriteActions'
+import { type Facing, FACINGS, resolveSpriteAction, type SpriteAction, type SpriteActionStep } from '../../../model/spriteActions'
 import type { SpriteFrame } from '../../types/sprite'
 import { actionContent, actionError, actionHint, addStep, changeStep, linkableSide, linkSide, makeAction, NO_POSE, ownSteps, removeStep, unlinkSide } from '../actionDraft'
 
@@ -18,12 +18,33 @@ const visuals = (value: SpriteAction, facing: Facing) => {
   return resolved.steps.map(({ duration, body, held }) => ({ duration, body, held }))
 }
 
-describe('linking left and right', () => {
-  it('is offered only for a side with own steps', () => {
-    const value = action({ right: { steps: [POSE] }, up: { steps: [POSE] } })
-    expect(linkableSide(value, 'left')).toBe('right')
-    expect((['up', 'down', 'right'] as const).map((facing) => linkableSide(value, facing))).toEqual([null, null, null])
-    expect(linkableSide(linked(), 'right')).toBeNull()
+describe('linking sides', () => {
+  const PAIRS = [['left', 'right'], ['right', 'left'], ['up', 'down'], ['down', 'up']] as const
+
+  it.each(PAIRS)('TESS-417: is offered for "%s" while "%s" has artwork', (facing, source) => {
+    const offered = (sequences: SpriteAction['sequences']) => FACINGS.filter((side) => linkableSide(action(sequences), side))
+    expect(linkableSide(action({ [source]: { steps: [POSE] } }), facing)).toBe(source)
+    expect(offered({ [source]: { steps: [POSE] } })).toEqual([facing])
+    expect(offered({ [source]: { steps: [IDLE] } })).toEqual([facing])
+    expect(offered({ [source]: { steps: [{ id: 'empty', duration: 80, body: null, held: null }] } })).toEqual([])
+    expect(offered({ [source]: { steps: [POSE] }, [facing]: { steps: [IDLE] } }).toSorted()).toEqual([facing, source].toSorted())
+    expect(offered({ [source]: { steps: [POSE] }, [facing]: { mirrorOf: source } })).toEqual([])
+  })
+
+  it.each(PAIRS)('TESS-417: looks the same after unlinking "%s" from "%s", and like the original when mirrored back', (facing, source) => {
+    const steps = [POSE, IDLE, { ...POSE, id: 'moved', flipBody: true, flipBodyY: true, bodyOffsetX: 3, bodyOffsetY: -5 }]
+    const value = linkSide(action({ [source]: { steps } }), facing, source)
+    const copy = unlinkSide(value, facing, BASE)
+    expect(visuals(copy, facing)).toEqual(visuals(value, facing))
+    const back = unlinkSide(linkSide(action({ [facing]: { steps: ownSteps(copy, facing) } }), source, facing), source, BASE)
+    expect(visuals(back, source)).toEqual(visuals(value, source))
+  })
+
+  it('TESS-417: reflects a tall pose and held art about the horizontal centerline', () => {
+    const tall = { ...POSE, body: { ...frame(0), pixelH: 32 }, bodyOffsetX: 3, bodyOffsetY: -5 }
+    const [{ body, held }] = visuals(linkSide(action({ down: { steps: [tall] } }), 'up', 'down'), 'up')
+    expect(body).toMatchObject({ x: 3, y: -8 + 5, mirrorX: false, mirrorY: true })
+    expect(held).toMatchObject({ x: 12, y: 24 + 4 - 24, mirrorX: false, mirrorY: true, order: 'back' })
   })
 
   it('follows later changes of the other side', () => {
@@ -104,4 +125,5 @@ it('compares the content without IDs and without the order of the directions', (
   const same = action({ down: { steps: [{ ...IDLE, id: 'other' }] }, up: { steps: [{ ...POSE, flipBody: false }] } })
   expect(actionContent(one)).toEqual(actionContent({ ...same, id: 'x' }))
   expect(actionContent(one)).not.toEqual(actionContent(changeStep(one, 'up', 0, { flipBody: true })))
+  expect(actionContent(one)).not.toEqual(actionContent(changeStep(one, 'up', 0, { flipBodyY: true })))
 })

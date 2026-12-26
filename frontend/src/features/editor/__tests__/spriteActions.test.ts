@@ -286,6 +286,56 @@ describe('mirroring a side', () => {
     expect(left.steps.map(({ id }) => id)).not.toContain('r1')
   })
 
+  it.each([['Left', 'Right'], ['Right', 'Left'], ['Up', 'Down'], ['Down', 'Up']])('TESS-417: lets %s mirror %s, also after reopening', async (side, other) => {
+    const [facing, source] = [side.toLowerCase(), other.toLowerCase()]
+    const states = [IDLE, WALK]
+    const app = await openWithActions([{ ...SWING, sequences: { [source]: SWING.sequences.right } }], states)
+    const { editor, dialog, api } = app
+    const show = async (name: string) => {
+      await editor.clickButton(name)
+      await editor.wait(50)
+    }
+    await editor.clickButton('Action Swing')
+    await show(other)
+    expect(editor.hasButton(`Mirror ${facing}`)).toBe(false)
+    await show(side)
+    await editor.clickButton(`Mirror ${source}`)
+    await show(other)
+    expect(editor.hasButton(`Mirror ${facing}`)).toBe(false)
+    await save(app)
+    expect(lastActions(app)[0].sequences).toEqual({ [source]: SWING.sequences.right, [facing]: { mirrorOf: source } })
+    expect(api.requests<TilesetRequest>(UPDATE).at(-1)!.metadata).toMatchObject({ states })
+
+    await dialog.openEdit('Hero')
+    await editor.clickButton('Action Swing')
+    await show(side)
+    // The pose is 20×16 px and the art 11×5 px at 12,6. The middle frame starts at 16,16.
+    const expected = side === 'Up' || side === 'Down'
+      ? [{ target: [16, 16, 20, 16], isUpsideDown: true }, { target: [28, 21, 11, 5], isUpsideDown: true }]
+      : [{ target: [12, 16, 20, 16], isMirrored: true }, { target: [9, 22, 11, 5], isMirrored: true }]
+    expect(guide(app)).toMatchObject(expected)
+    await editor.clickButton('Unlink')
+    expect(guide(app)).toMatchObject(expected)
+    expect(editor.hasButton(`Mirror ${source}`)).toBe(true)
+  })
+
+  it('TESS-417: offers a mirror only while the other side has artwork', async () => {
+    const app = await openWithActions([])
+    const { editor, dialog } = app
+    await addAction(app, 'Swing')
+    await editor.clickButton('Add step')
+    await editor.clickButton('Up')
+    expect(editor.hasButton('Mirror down')).toBe(false)
+    await editor.clickButton('Down')
+    await dialog.clickSheet([5, 5])
+    await editor.clickButton('Up')
+    expect(editor.hasButton('Mirror down')).toBe(true)
+    await editor.clickButton('Down')
+    await editor.clickButton('Remove pose')
+    await editor.clickButton('Up')
+    expect(editor.hasButton('Mirror down')).toBe(false)
+  })
+
   it('asks before it replaces own steps', async () => {
     const app = await openWithActions([{ ...SWING, sequences: { ...SWING.sequences, left: { steps: [{ id: 'l1', duration: 50, body: null, held: null }] } } }])
     await app.editor.clickButton('Action Swing')
