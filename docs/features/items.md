@@ -26,6 +26,10 @@ A new project has no items. You define them in the editor:
 
 The [practice room](../practice-room/README.md) is a complete example with a sword and a hammer. You can build it step by step from an empty project.
 
+## Menu icons
+
+In **Items & Actions**, choose the menu icon and pick a frame on a sprite sheet. Adjust the X and Y offsets in pixels to move the crop within the sheet. Positive values move it right and down. The checkerboard shows transparency, including blocked colors inherited from Import Sprites. Switching sheets clears the selection. Choose **Use icon** to keep the crop in the player draft, then save the player setup.
+
 ## Item actions
 
 An item action is what happens on a single press of a button: an animation of the actor, combined with a behavior. The types and rules are pure functions in `editor:model`, so the editor and the preview get the same result. **Gap:** The animation can be edited, but no item can use it yet, and nothing starts it.

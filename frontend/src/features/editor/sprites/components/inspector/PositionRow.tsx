@@ -11,7 +11,7 @@ export function PositionRow({ caption, hint, label, x, y, min, max, onChange }: 
   label: string
   x: number
   y: number
-  min: number
+  min: number | { x: number; y: number }
   max: { x: number; y: number }
   onChange: (position: Position) => void
 }) {
@@ -19,8 +19,8 @@ export function PositionRow({ caption, hint, label, x, y, min, max, onChange }: 
     <Box sx={{ ...settingGridSx('24px'), gridColumn: '1 / -1' }}>
       <Tooltip title={hint ?? ''} placement="left"><Typography sx={settingLabelSx}>{caption}</Typography></Tooltip>
       <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1.25, alignItems: 'end' }}>
-        <StepperField label={`${label} X`} value={x} min={min} max={max.x} onChange={(value) => onChange({ x: value })} />
-        <StepperField label={`${label} Y`} value={y} min={min} max={max.y} onChange={(value) => onChange({ y: value })} />
+        <StepperField label={`${label} X`} value={x} min={typeof min === 'number' ? min : min.x} max={max.x} onChange={(value) => onChange({ x: value })} />
+        <StepperField label={`${label} Y`} value={y} min={typeof min === 'number' ? min : min.y} max={max.y} onChange={(value) => onChange({ y: value })} />
       </Box>
       <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>px</Typography>
     </Box>
