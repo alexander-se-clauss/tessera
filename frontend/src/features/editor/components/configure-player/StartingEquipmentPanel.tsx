@@ -6,8 +6,8 @@ import { CONTROLS, type SlotIndex, SLOTS } from '../../preview/engine/controls'
 import { settingLabelSx } from '../../sprites/components/action/actionStyles'
 import { sectionLabelSx } from '../assetDialogStyles'
 import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
-import { ActionPreviewPanel } from './ActionPreviewPanel'
 import { ItemIcon } from './ItemIcon'
+import { ItemPreviewPanel } from './ItemPreviewPanel'
 import { hintSx, panelSx } from '../actor-settings/panelStyles'
 import type { PlayerDraft } from './playerDraft'
 import { rowSx } from '../actor-settings/rowStyles'
@@ -88,7 +88,7 @@ function SlotWorkspace({ slot, item, draft, sprite, sprites, collisionBox, onSet
 
   return (
     <>
-      <ActionPreviewPanel
+      <ItemPreviewPanel
         preview={preview} sprite={sprite} collisionBox={collisionBox}
         emptyText="This slot is empty. Its button does nothing until an item is assigned." onEditSprite={onEditSprite}
       />

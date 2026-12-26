@@ -1,6 +1,6 @@
 import { deletedContactSteps, type Equipment, type Item, type Loadout } from './equipment'
-import { type ActionSet, type ItemActionProblem, type Rect, resolveItemAction } from './itemActions'
-import { type Facing, FACINGS, mirrorSpan, type Size, type SpriteAction, type SpriteActionStep } from './spriteActions'
+import { type ActionBehavior, type ItemActionProblem, type Rect, resolveAction } from './itemActions'
+import { type Facing, FACINGS, type SpriteAction } from './spriteActions'
 
 /** The part of a project that connects items with the actions of the player sprite. */
 export type ItemLinks = {
@@ -34,7 +34,8 @@ export function isBroken(problem: ItemProblem | null): boolean {
   return problem === 'missing_sprite_action' || problem === 'missing_held_art' || problem === 'lost_contact_areas'
 }
 
-function hasLostArt({ sequences }: SpriteAction, spriteIds: ReadonlySet<number>): boolean {
+/** Whether an action holds art of a deleted sprite. */
+export function hasLostArt({ sequences }: SpriteAction, spriteIds: ReadonlySet<number>): boolean {
   return Object.values(sequences).some((sequence) => 'steps' in sequence && sequence.steps.some(({ held }) => (
     held && held.spriteId !== null && !spriteIds.has(held.spriteId)
   )))
@@ -42,8 +43,8 @@ function hasLostArt({ sequences }: SpriteAction, spriteIds: ReadonlySet<number>)
 
 // ── Before a sprite is saved ───────────────────────────────────────────────
 
-export type ItemLoss = {
-  item: Item
+/** What is gone from an animation that something uses. */
+export type ActionLoss = {
   /** The whole animation, or null if only some directions lose something. */
   animation: string | null
   /** Directions without steps after the change. */
@@ -52,57 +53,31 @@ export type ItemLoss = {
   areas: Facing[]
 }
 
+export type ItemLoss = ActionLoss & { item: Item }
+
 /** What items can do with the actions before a change of the player sprite, and cannot do after it. */
 export function itemLosses(links: ItemLinks, before: SpriteAction[], after: SpriteAction[]): ItemLoss[] {
-  // Which steps exist and have an area does not depend on the size.
-  const baseFrame = { width: 1, height: 1 }
-  const bindings = links.loadout.actionBindings
   return links.equipment.items.flatMap((item): ItemLoss[] => {
     const { actionSet, action } = linkedAction(item, links, before)
-    if (!actionSet || !action) return []
-    if (!after.some(({ id }) => id === action.id)) return [{ item, animation: action.name, facings: [], areas: [] }]
-
-    const facings: Facing[] = []
-    const areas: Facing[] = []
-    for (const facing of FACINGS) {
-      const [old, next] = [before, after].map((actions) => resolveItemAction(actionSet, { baseFrame, actions, bindings }, facing))
-      if (!old.ok) continue
-      if (!next.ok) facings.push(facing)
-      else if (activeSteps(next.action.steps) < activeSteps(old.action.steps)) areas.push(facing)
-    }
-    return facings.length > 0 || areas.length > 0 ? [{ item, animation: null, facings, areas }] : []
+    const loss = actionSet && action && actionLoss(actionSet.behavior, action, before, after)
+    return loss ? [{ item, ...loss }] : []
   })
+}
+
+/** What a behavior can do with an action before a change of the sprite, and cannot do after it. Null if nothing is lost. */
+export function actionLoss(behavior: ActionBehavior, action: SpriteAction, before: SpriteAction[], after: SpriteAction[]): ActionLoss | null {
+  if (!after.some(({ id }) => id === action.id)) return { animation: action.name, facings: [], areas: [] }
+  // Which steps exist and have an area does not depend on the size.
+  const baseFrame = { width: 1, height: 1 }
+  const facings: Facing[] = []
+  const areas: Facing[] = []
+  for (const facing of FACINGS) {
+    const [old, next] = [before, after].map((actions) => resolveAction(behavior, action.id, { baseFrame, actions }, facing))
+    if (!old.ok) continue
+    if (!next.ok) facings.push(facing)
+    else if (activeSteps(next.action.steps) < activeSteps(old.action.steps)) areas.push(facing)
+  }
+  return facings.length > 0 || areas.length > 0 ? { animation: null, facings, areas } : null
 }
 
 const activeSteps = (steps: Array<{ contactArea: Rect | null }>) => steps.filter(({ contactArea }) => contactArea).length
-
-// ── Repair ─────────────────────────────────────────────────────────────────
-
-/** Gives the area of a deleted step to another one. */
-export function moveContactArea(actionSet: ActionSet, fromStepId: string, toStepId: string): ActionSet {
-  const { [fromStepId]: area, ...others } = actionSet.behavior.contactAreas
-  return area ? { ...actionSet, behavior: { ...actionSet.behavior, contactAreas: { ...others, [toStepId]: area } } } : actionSet
-}
-
-/**
- * Areas for a side whose own steps have none, mirrored from the opposite side, step by step. This is the state after a
- * link was replaced by own steps. Null if the sides do not match.
- */
-export function mirroredContactAreas(actionSet: ActionSet, action: SpriteAction, facing: Facing, baseFrame: Size): Record<string, Rect> | null {
-  if (facing !== 'left' && facing !== 'right') return null
-  const { contactAreas } = actionSet.behavior
-  const own = stepsOf(action, facing)
-  const opposite = stepsOf(action, facing === 'left' ? 'right' : 'left')
-  if (own.length !== opposite.length || own.some(({ id }) => Object.hasOwn(contactAreas, id))) return null
-  const entries = opposite.flatMap(({ id }, index) => {
-    if (!Object.hasOwn(contactAreas, id)) return []
-    const area = contactAreas[id]
-    return [[own[index].id, { ...area, x: mirrorSpan(area.x, area.width, baseFrame.width) }] as const]
-  })
-  return entries.length > 0 ? Object.fromEntries(entries) : null
-}
-
-function stepsOf({ sequences }: SpriteAction, facing: Facing): SpriteActionStep[] {
-  const sequence = sequences[facing]
-  return sequence && 'steps' in sequence ? sequence.steps : []
-}

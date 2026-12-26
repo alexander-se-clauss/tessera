@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyLoadout, type Item } from '../equipment'
 import type { ActionSet } from '../itemActions'
-import { isBroken, itemLosses, type ItemLinks, itemProblem, mirroredContactAreas, moveContactArea } from '../itemLinks'
+import { isBroken, itemLosses, type ItemLinks, itemProblem } from '../itemLinks'
 import type { SpriteAction, SpriteActionStep } from '../spriteActions'
 
 const step = (id: string, spriteId?: number): SpriteActionStep => ({
@@ -77,21 +77,5 @@ describe('what items lose with a changed sprite', () => {
 
   it('does not include actions that no item uses', () => {
     expect(losses([], { loadout: emptyLoadout })).toEqual([])
-  })
-})
-
-describe('repair', () => {
-  it('moves an area to another step', () => {
-    expect(moveContactArea(set({ gone: area, d1: area }), 'gone', 'd2').behavior.contactAreas).toEqual({ d1: area, d2: area })
-  })
-
-  it('mirrors the areas of the opposite side for own steps without areas', () => {
-    const unlinked = swing({ ...SWING.sequences, left: { steps: [step('l1'), step('l2')] } })
-    const size = { width: 16, height: 16 }
-    expect(mirroredContactAreas(set({ r1: area }), unlinked, 'left', size)).toEqual({ l1: { ...area, x: -10 } })
-    expect(mirroredContactAreas(set({ r1: area, l2: area }), unlinked, 'left', size)).toBeNull()
-    expect(mirroredContactAreas(set({ d1: area }), unlinked, 'left', size)).toBeNull()
-    expect(mirroredContactAreas(set({ r1: area }), unlinked, 'down', size)).toBeNull()
-    expect(mirroredContactAreas(set({ r1: area }), swing({ ...SWING.sequences, left: { steps: [step('l1')] } }), 'left', size)).toBeNull()
   })
 })

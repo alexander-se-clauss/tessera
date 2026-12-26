@@ -1,9 +1,11 @@
 import { completeEnemyConfig, NEW_ENEMY_CONFIG } from '../../model/enemies'
 import { nextName } from '../../model/nextName'
+import type { SpriteAction } from '../../model/spriteActions'
 import { MAX_HALF_HEARTS } from '../../preview/engine/PlayerState'
 import { MAX_HIT_POINTS } from '../../model/contactReactions'
 import type { EnemyAttack, EnemyConfig, EnemyMovement, EnemyReturn, EnemySenses, EnemyType, EnemyTypeRequest } from '../../model/types'
 import { clampSpeed, collisionErrors, type CollisionField, type CollisionForm, formToCollisionBox, storedBoxToForm } from '../actor-settings/actorForm'
+import { type NewBrokenLink, newBrokenLink } from './attackDraft'
 
 /** The same limit as in `EnemyTypeRequest` of the backend. */
 export const MAX_NAME_LENGTH = 120
@@ -37,7 +39,6 @@ export type EnemyForm = CollisionForm & EnemySenses & {
   immuneTags: string[]
   returns: EnemyReturn
   noticesPlayer: boolean
-  /** Kept as they are. */
   attacks: EnemyAttack[]
 }
 
@@ -53,7 +54,9 @@ export type EnemyDraft = {
 }
 
 /** The groups of the inspector that can be closed. */
-export type EnemyGroupId = 'movement' | 'senses' | 'fight' | 'collision'
+export type EnemyGroupId = 'movement' | 'senses' | 'fight' | 'collision' | 'attack' | 'entry' | 'contact'
+
+export type EnemySection = 'character' | 'attacks'
 
 /** The settings as the fields show them. */
 function configToForm(config: EnemyConfig) {
@@ -92,13 +95,28 @@ export function hasUnsavedChanges({ stored, form }: EnemyDraft): boolean {
   return stored === null || (Object.keys(form) as Array<keyof EnemyForm>).some((field) => JSON.stringify(form[field]) !== JSON.stringify(stored[field]))
 }
 
-export const fieldId = (name: CollisionField | 'spriteId') => `enemy-field-${name}`
+export const fieldId = (name: CollisionField | 'spriteId' | 'attackAnimation' | 'contactAreas') => `enemy-field-${name}`
 
-/** The first field that has to be corrected before saving. */
-export function firstProblem(form: EnemyForm, spriteIds: ReadonlySet<number>): { fieldId: string; group?: EnemyGroupId } | null {
-  if (form.spriteId === '' || !spriteIds.has(form.spriteId)) return { fieldId: fieldId('spriteId') }
+/** A field that keeps the enemy from being saved, and what has to be shown to see it. */
+export type EnemyProblem = {
+  fieldId: string
+  section: EnemySection
+  group?: EnemyGroupId
+  /** The entry of an attack that has to be selected. */
+  link?: NewBrokenLink
+}
+
+/** The first field that has to be corrected before saving. The sprites are given with their actions. */
+export function firstProblem({ form, stored }: Pick<EnemyDraft, 'form' | 'stored'>, sprites: ReadonlyMap<number, SpriteAction[]>): EnemyProblem | null {
+  const actions = form.spriteId === '' ? undefined : sprites.get(form.spriteId)
+  if (!actions) return { section: 'character', fieldId: fieldId('spriteId') }
   const [field] = Object.keys(collisionErrors(form)) as CollisionField[]
-  return field ? { fieldId: fieldId(field), group: 'collision' } : null
+  if (field) return { section: 'character', fieldId: fieldId(field), group: 'collision' }
+  const link = newBrokenLink(form.attacks, stored?.attacks ?? [], actions)
+  if (!link) return null
+  return link.missing === 'action'
+    ? { section: 'attacks', fieldId: fieldId('attackAnimation'), group: 'entry', link }
+    : { section: 'attacks', fieldId: fieldId('contactAreas'), group: 'contact', link }
 }
 
 function formToMovement({ movement, wanderRadius, patrolAxis, patrolDistance }: EnemyForm): EnemyMovement {

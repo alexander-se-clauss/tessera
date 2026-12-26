@@ -7,18 +7,22 @@ import {
 import { AppDialog } from '../../components/AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
 import { useEffect, useMemo, useReducer, useState } from 'react'
-import type { Tileset } from '../../model/types'
+import type { EnemyType, Tileset } from '../../model/types'
 import { requestErrorMessage } from '../../model/requestErrorMessage'
-import { type ItemLinks, type ItemLoss, itemLosses } from '../../model/itemLinks'
+import { attackLosses } from '../../model/enemyAttacks'
+import { type ItemLinks, itemLosses } from '../../model/itemLinks'
 import { tilesetToSpriteDefinition } from '../../model/sprite'
 import { makeAction } from '../model/actionDraft'
 import { readSpriteDraft } from '../utils/spriteDefinition'
 import { draftContent, initialDraft, spriteDraftReducer, imageProblem, spriteRequest, validateStates } from '../model/spriteDraft'
 import { dataUrlLength, fileToDataUrl, useSpriteImage } from '../hooks/useSpriteImage'
 import { DiscardChangesDialog } from '../../components/dialogs/DiscardChangesDialog'
-import { ItemLossDialog } from './ItemLossDialog'
+import { ActionLossDialog, type SpriteLosses } from './ActionLossDialog'
 import type { SelectionMode } from '../hooks/useFrameSelection'
 import { useCreateTilesetMutation, useUpdateTilesetMutation } from '../../tilesets'
+
+const NO_ENEMY_TYPES: EnemyType[] = []
+const NO_LOSSES: SpriteLosses = { items: [], attacks: [] }
 
 type ImportSpriteDialogProps = {
   open: boolean
@@ -28,19 +32,21 @@ type ImportSpriteDialogProps = {
   sprites: Tileset[]
   /** The items that use this sprite. Null if it is not the one of the player. */
   itemLinks?: ItemLinks | null
+  /** All enemy types of the project. */
+  enemyTypes?: EnemyType[]
   onClose: () => void
   onImported: (spriteId: number) => void
 }
 
 export function ImportSpriteDialog({
-  open, projectId, editingSprite = null, sprites, itemLinks = null, onClose, onImported,
+  open, projectId, editingSprite = null, sprites, itemLinks = null, enemyTypes = NO_ENEMY_TYPES, onClose, onImported,
 }: ImportSpriteDialogProps) {
   const isEditing = Boolean(editingSprite)
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [isAskingToDiscard, setIsAskingToDiscard] = useState(false)
-  /** What items lose with this change. The user has to agree first. */
-  const [losses, setLosses] = useState<ItemLoss[]>([])
+  /** What items and enemies lose with this change. The user has to agree first. */
+  const [losses, setLosses] = useState(NO_LOSSES)
 
   const [draft, dispatch] = useReducer(spriteDraftReducer, undefined, initialDraft)
   const { baseFrameWidth, baseFrameHeight, states, activeStateId, actions, activeActionId,
@@ -65,7 +71,7 @@ export function ImportSpriteDialog({
     setSelectionMode('single')
     setError(null)
     setIsAskingToDiscard(false)
-    setLosses([])
+    setLosses(NO_LOSSES)
     if (editingDraft && editingSprite) {
       dispatch({ type: 'load', draft: editingDraft })
     } else {
@@ -114,9 +120,13 @@ export function ImportSpriteDialog({
   }
 
   const handleSaveClick = () => {
-    const found = itemLinks && editingSprite ? itemLosses(itemLinks, tilesetToSpriteDefinition(editingSprite).actions, actions) : []
+    const before = editingSprite ? tilesetToSpriteDefinition(editingSprite).actions : []
+    const found: SpriteLosses = {
+      items: itemLinks ? itemLosses(itemLinks, before, actions) : [],
+      attacks: attackLosses(enemyTypes.filter(({ spriteId }) => spriteId === editingSprite?.id), before, actions),
+    }
     setLosses(found)
-    if (found.length === 0) void handleSave()
+    if (found.items.length + found.attacks.length === 0) void handleSave()
   }
 
   return (
@@ -163,11 +173,11 @@ export function ImportSpriteDialog({
       </Box>
 
       <DiscardChangesDialog subject="sprite" open={isAskingToDiscard} onKeep={() => setIsAskingToDiscard(false)} onDiscard={onClose} />
-      <ItemLossDialog
+      <ActionLossDialog
         losses={losses}
-        onKeep={() => setLosses([])}
+        onKeep={() => setLosses(NO_LOSSES)}
         onSave={() => {
-          setLosses([])
+          setLosses(NO_LOSSES)
           void handleSave()
         }}
       />

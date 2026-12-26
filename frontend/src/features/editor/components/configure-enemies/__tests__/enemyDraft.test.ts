@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { SpriteAction } from '../../../model/spriteActions'
 import type { EnemyType } from '../../../model/types'
 import { duplicateEnemy, type EnemyForm, enemyToDraft, firstProblem, formToRequest, hasUnsavedChanges, MAX_NAME_LENGTH, newEnemy } from '../enemyDraft'
 
@@ -64,11 +65,29 @@ describe('new enemies', () => {
   })
 })
 
-it.each([
-  ['nothing', {}, null],
-  ['a missing sprite', { spriteId: 99 }, { fieldId: 'enemy-field-spriteId' }],
-  ['no sprite', { spriteId: '' as const }, { fieldId: 'enemy-field-spriteId' }],
-  ['an empty height', { collisionHeight: '' }, { fieldId: 'enemy-field-collisionHeight', group: 'collision' }],
-])('finds the field to correct: %s', (_name, changes, expected) => {
-  expect(firstProblem(change(changes).form, new Set([30]))).toEqual(expected)
+describe('the field to correct before saving', () => {
+  const BITE: SpriteAction = { id: 'bite', name: 'Bite', sequences: { right: { steps: [{ id: 's1', duration: 100, body: null, held: null }] } } }
+  const CLAW: SpriteAction = { ...BITE, id: 'claw', sequences: {} }
+  const sprites = new Map([[30, [BITE, CLAW]], [31, []]])
+
+  it.each([
+    ['nothing', {}, null],
+    ['a missing sprite', { spriteId: 99 }, { section: 'character', fieldId: 'enemy-field-spriteId' }],
+    ['no sprite', { spriteId: '' as const }, { section: 'character', fieldId: 'enemy-field-spriteId' }],
+    ['an empty height', { collisionHeight: '' }, { section: 'character', fieldId: 'enemy-field-collisionHeight', group: 'collision' }],
+    ['a stored attack whose link broke with another sprite', { spriteId: 31 }, null],
+  ])('is found: %s', (_name, changes, expected) => {
+    expect(firstProblem(change(changes), sprites)).toEqual(expected)
+  })
+
+  it('is the animation of an attack that a copy cannot store', () => {
+    const copy = duplicateEnemy(change({ spriteId: 31 }), [])
+    expect(firstProblem(copy, sprites)).toEqual({ section: 'attacks', group: 'entry', fieldId: 'enemy-field-attackAnimation', link: { attackId: 'a', entryIndex: 1, missing: 'action' } })
+  })
+
+  it('is a contact area that does not fit to a newly chosen animation', () => {
+    const [attack] = enemyToDraft(SLIME).form.attacks
+    const sequence = attack.sequence.map((entry) => (entry.type === 'action' ? { ...entry, spriteActionId: 'claw' } : entry))
+    expect(firstProblem(change({ attacks: [{ ...attack, sequence }] }), sprites)).toMatchObject({ section: 'attacks', group: 'contact', fieldId: 'enemy-field-contactAreas', link: { missing: 'steps' } })
+  })
 })

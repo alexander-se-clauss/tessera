@@ -1,6 +1,6 @@
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded'
-import { Box, Button, Tab, Tabs } from '@mui/material'
+import { Box, Button } from '@mui/material'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import type { Equipment } from '../../model/equipment'
 import { isBroken, itemProblem } from '../../model/itemLinks'
@@ -15,6 +15,7 @@ import { MovementPreviewStrip } from './MovementPreviewStrip'
 import { collisionBoxToForm } from '../actor-settings/actorForm'
 import { formToConfig } from './playerConfigForm'
 import { panelSx, previewColumnSx } from '../actor-settings/panelStyles'
+import { SectionTabs } from '../actor-settings/SectionTabs'
 import { draftProblems, draftToSetup, type InspectorGroupId, type PlayerSection, type PlayerSetup, setOwned, setSlot } from './playerDraft'
 import { PlayerInspectorPanel } from './PlayerInspectorPanel'
 import { toSpriteOption } from '../actor-settings/spriteOptions'
@@ -141,22 +142,10 @@ export function ConfigurePlayerDialog({
     >
       {hasNoSprites ? <MissingSprite title="The player needs a sprite" hasLostSprite={currentConfig !== null} onImport={onImportSprite} /> : (
         <>
-          <Tabs
-            aria-label="Sections"
-            value={view.section}
-            onChange={(_event, section: PlayerSection) => setView((current) => ({ ...current, section }))}
-            selectionFollowsFocus
-            sx={{
-              px: { xs: 1, sm: 3 }, minHeight: 36, flexShrink: 0,
-              '& .MuiTab-root': { minHeight: 36, minWidth: 0, px: { xs: 1, sm: 1.5 }, textTransform: 'none', color: 'rgba(220,230,245,0.72)' },
-              '& .MuiTab-root.Mui-selected': { color: '#5d9eff' },
-              '& .MuiTab-root.Mui-focusVisible': { background: 'rgba(93,158,255,0.14)' },
-            }}
-          >
-            {SECTIONS.map(({ id, label }) => (
-              <Tab key={id} id={`player-tab-${id}`} aria-controls={view.section === id ? 'player-section' : undefined} value={id} label={label} icon={markOf(id)} iconPosition="end" />
-            ))}
-          </Tabs>
+          <SectionTabs
+            idPrefix="player" sections={SECTIONS} selected={view.section} markOf={markOf}
+            onSelect={(section) => setView((current) => ({ ...current, section }))}
+          />
           {/* Each panel scrolls on its own if they are side by side. Otherwise they scroll together. */}
           <Box
             role="tabpanel"

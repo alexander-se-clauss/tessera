@@ -74,7 +74,7 @@ export function RequiredTextField({ label, shortLabel, value, maxLength, onChang
   )
 }
 
-type WholeNumberFieldProps = {
+type NumberFieldProps = {
   label: string
   shortLabel?: string
   value: number
@@ -84,9 +84,14 @@ type WholeNumberFieldProps = {
 }
 
 /** A whole number. An invalid one is not taken over. */
-export function WholeNumberField({ label, shortLabel, value, min, max, onChange }: WholeNumberFieldProps) {
+export const WholeNumberField = (props: NumberFieldProps) => <NumberField {...props} pattern={/^-?\d+$/} />
+
+/** A number that can have decimals. An invalid one is not taken over. */
+export const DecimalField = (props: NumberFieldProps) => <NumberField {...props} pattern={/^-?\d*\.?\d+$/} step="any" />
+
+function NumberField({ label, shortLabel, value, min, max, pattern, step, onChange }: NumberFieldProps & { pattern: RegExp; step?: 'any' }) {
   const draft = useDraftText(String(value))
-  const isValid = (text: string) => /^-?\d+$/.test(text) && Number(text) >= min && Number(text) <= max
+  const isValid = (text: string) => pattern.test(text) && Number(text) >= min && Number(text) <= max
   const hasError = !isValid(draft.text)
   return (
     <TextField
@@ -101,7 +106,7 @@ export function WholeNumberField({ label, shortLabel, value, min, max, onChange 
         if (number !== null) onChange(number)
       }}
       onBlur={draft.reset}
-      slotProps={{ input: { startAdornment: shortLabel && <ShortLabel>{shortLabel}</ShortLabel> }, htmlInput: { min, max, 'aria-label': label } }}
+      slotProps={{ input: { startAdornment: shortLabel && <ShortLabel>{shortLabel}</ShortLabel> }, htmlInput: { min, max, step, 'aria-label': label } }}
       sx={settingFieldSx}
     />
   )
