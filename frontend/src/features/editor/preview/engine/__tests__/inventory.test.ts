@@ -36,6 +36,15 @@ it('heals in half hearts, caps healing and expands capacity with containers', ()
   expect(state.health).toEqual({ currentHalfHearts: 8, maxHalfHearts: 10 })
 })
 
+it.each([
+  ['just below the limit', 38, 1, 40], ['with more than fits', 38, 3, 40], ['at the limit', 40, 1, 40],
+])('TESS-400: a heart container never raises the health above 20 hearts, but always heals: %s', (_case, max, amount, expected) => {
+  const { state, add } = inventory()
+  state.health = { currentHalfHearts: 5, maxHalfHearts: max }
+  add('heart_container', amount)
+  expect(state.health).toEqual({ currentHalfHearts: 5 + amount * 2, maxHalfHearts: expected })
+})
+
 it.each<[number | null, number]>([[7, 7], [0, 0], [null, -12]])('scopes keys for group %s', (group, scope) => {
   const { state, add, use } = inventory(group)
   add('dungeon key', 2)

@@ -10,7 +10,7 @@ import { pixelCanvas } from './harness/pixelCanvas'
 const custom = (...names: Array<keyof HudIconImages>): HudIconImages => (
   Object.fromEntries(names.map((name) => [name, { width: HUD_ICONS[name].width, height: HUD_ICONS[name].height }]))
 )
-const FULL: HudValues = { health: { currentHalfHearts: 5, maxHalfHearts: 8 }, rupees: 9999, smallKeys: 100, hasBossKey: true, isDungeon: true }
+const FULL: HudValues = { health: { currentHalfHearts: 5, maxHalfHearts: 8 }, rupees: 9999, smallKeys: 100, hasBossKey: true, isDungeon: true, slots: [null, null] }
 
 /** What the running game draws in the area of the HUD. */
 function renderGame(hudIcons: HudIconImages | undefined, values: HudValues, hudOptions?: HudOptions) {
@@ -50,7 +50,9 @@ it('keeps custom icons in their places and away from the numbers', () => {
       icon.x >= x && icon.x + icon.width <= x + width && icon.y >= y && icon.y + icon.height <= y + height
     ))
     expect(isInside, JSON.stringify(icon)).toBe(true)
-    for (const text of texts) expect(icon.x + icon.width <= text.x || icon.x >= text.x + text.width).toBe(true)
+    for (const text of texts) {
+      expect(icon.x + icon.width <= text.x || icon.x >= text.x + text.width || icon.y + icon.height <= text.y || icon.y >= text.y + text.height).toBe(true)
+    }
   }
 })
 
@@ -66,7 +68,7 @@ describe('the options', () => {
   it.each(Array.from({ length: 8 }, (_, bits) => [Boolean(bits & 1), Boolean(bits & 2), Boolean(bits & 4)]))('show health %s, rupees %s, keys %s', (showHealth, showRupees, showKeys) => {
     const options = { ...DEFAULT_HUD_OPTIONS, showHealth, showRupees, showKeys }
     const sample = draw(options)
-    expect(parts(sample)).toEqual([...(showHealth ? ['hearts'] : []), ...(showKeys ? ['smallKeys', 'bossKey'] : []), ...(showRupees ? ['rupees'] : [])])
+    expect(parts(sample)).toEqual([...(showHealth ? ['hearts'] : []), 'slots', ...(showKeys ? ['smallKeys', 'bossKey'] : []), ...(showRupees ? ['rupees'] : [])])
     expect(renderGame(undefined, FULL, options).pixels.join()).toBe(sample.pixels.join())
   })
 

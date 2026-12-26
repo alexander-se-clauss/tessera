@@ -107,6 +107,16 @@ describe('the options', () => {
     expect(menu.api.data.projects[0].hudSettings).toEqual({ showKeys: false, padCounters: true })
   })
 
+  it('show items in the slots of the sample, and empty slots with "Zero"', async () => {
+    const menu = await openPlayerMenu()
+    const filled = () => menu.sample().count('light', HUD_REGIONS.slots) > 0
+    expect(filled()).toBe(true)
+    await menu.editor.clickButton('Zero')
+    expect(filled()).toBe(false)
+    await menu.editor.clickButton('Large numbers')
+    expect(filled()).toBe(true)
+  })
+
   it('can be tried with zero and with large numbers', async () => {
     const menu = await openPlayerMenu()
     await menu.editor.clickButton('Zero')
@@ -116,7 +126,12 @@ describe('the options', () => {
     await menu.toggle('Leading zeros, like 0042')
     expect([shown(menu).has('0000'), shown(menu).has('00')]).not.toContain(null)
     await menu.editor.clickButton('Large numbers')
-    expect([shown(menu).has('9999'), shown(menu).has('99+'), shown(menu).has('16.5/20')]).not.toContain(null)
+    expect([shown(menu).has('9999'), shown(menu).has('99+')]).not.toContain(null)
+    // 16.5 of 20 hearts, in two rows.
+    const { x, y, width } = HUD_REGIONS.hearts
+    const [upper, lower] = [0, 7].map((offset) => menu.sample().count('red', { x, y: y + offset, width, height: 7 }))
+    expect(lower).toBeGreaterThan(upper / 2)
+    expect(lower).toBeLessThan(upper)
   })
 })
 
