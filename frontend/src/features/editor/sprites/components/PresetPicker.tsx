@@ -1,3 +1,5 @@
+import { inspectorFieldSx } from '../../components/assetDialogStyles'
+import { dialogPrimaryButtonSx, dialogSecondaryButtonSx } from '../../components/dialogButtonStyles'
 import { useState } from 'react'
 import CloseIcon from '@mui/icons-material/Close'
 import { Box, Button, ButtonBase, IconButton, TextField, Tooltip, Typography } from '@mui/material'
@@ -67,7 +69,7 @@ export default function PresetPicker({ existingNames, onAdd, onAddAction, onClos
         </Tooltip>
       </Box>
       <TextField
-        autoFocus fullWidth size="small" placeholder="State name" label="Custom state or action"
+        autoFocus variant="standard" sx={inspectorFieldSx} fullWidth size="small" placeholder="State name" label="Custom state or action"
         value={custom} onChange={event => { setCustom(event.target.value); setPreset(null); setDirections([]) }}
         onKeyDown={event => { if (event.key === 'Enter' && name) add() }}
       />
@@ -104,9 +106,9 @@ export default function PresetPicker({ existingNames, onAdd, onAddAction, onClos
         </>
       )}
       <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
-        {name && <Button onClick={() => { onAddAction(name); onClose() }}>Add as action</Button>}
+        {name && <Button sx={dialogSecondaryButtonSx} onClick={() => { onAddAction(name); onClose() }}>Add as action</Button>}
         <Tooltip title={name && names.length ? 'Add (Enter)' : ''} describeChild>
-          <Button variant="contained" disabled={!names.length} onClick={add}>
+          <Button sx={dialogPrimaryButtonSx} disabled={!names.length} onClick={add}>
             {preset && names.length ? `Add ${names.length} state${names.length > 1 ? 's' : ''}` : 'Add'}
           </Button>
         </Tooltip>

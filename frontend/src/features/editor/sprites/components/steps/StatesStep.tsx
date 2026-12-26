@@ -87,12 +87,9 @@ export function StatesStep({
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: {
-          xs: '1fr',
-          md: '240px minmax(0, 1fr) 320px',
-          lg: 'clamp(280px, 23vw, 320px) minmax(0, 1fr) 336px',
-        },
-        gap: 0,
+        gridTemplateColumns: 'clamp(280px, 22vw, 320px) minmax(0, 1fr) 344px',
+        gridTemplateRows: 'minmax(0, 1fr)',
+        gap: 2,
         flex: 1,
         minHeight: 0,
         alignItems: 'stretch',

@@ -4,6 +4,7 @@ import { getSpriteFrameSourceRect, TAG_COLORS, type SpriteFrame, type SpriteStat
 import type { FrameRect } from '../utils/frameGeometry'
 
 type Props = {
+  zoom: number
   states: SpriteState[]
   activeStateId: string
   baseFrameWidth: number
@@ -22,7 +23,7 @@ function getDisplayRect(frame: SpriteFrame, baseFrameWidth: number, baseFrameHei
 }
 
 export function FrameOverlays({
-  states, activeStateId, baseFrameWidth, baseFrameHeight, onRemoveFrame, dragRect, removable, isNumbered,
+  zoom, states, activeStateId, baseFrameWidth, baseFrameHeight, onRemoveFrame, dragRect, removable, isNumbered,
 }: Props) {
   const allFrameOverlays = useMemo(
     () =>
@@ -57,11 +58,13 @@ export function FrameOverlays({
                   left: 1,
                   background: color,
                   color: '#fff',
-                  fontSize: 9,
-                  fontWeight: 700,
+                  transform: `scale(${Math.min(0.6, 1 / zoom)})`,
+                  transformOrigin: 'top left',
+                  fontSize: 12,
+                  fontWeight: 600,
                   lineHeight: 1,
-                  padding: '1px 3px',
-                  borderRadius: '2px',
+                  padding: '4px',
+                  borderRadius: '8px',
                   fontFamily: 'inherit',
                 }}
               >
@@ -71,7 +74,7 @@ export function FrameOverlays({
           )
         }),
       ),
-    [activeStateId, baseFrameHeight, baseFrameWidth, isNumbered, onRemoveFrame, removable, states],
+    [zoom, activeStateId, baseFrameHeight, baseFrameWidth, isNumbered, onRemoveFrame, removable, states],
   )
 
   return (

@@ -1,9 +1,10 @@
 import {
-  Alert,
   Box,
   Button,
   Typography,
+  TextField,
 } from '@mui/material'
+import { inspectorFieldSx } from '../../components/assetDialogStyles'
 import { AppDialog } from '../../components/AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } from '../../components/dialogButtonStyles'
 import { useEffect, useMemo, useReducer, useState } from 'react'
@@ -51,6 +52,7 @@ export function ImportSpriteDialog({
   const [draft, dispatch] = useReducer(spriteDraftReducer, undefined, initialDraft)
   const { spriteName, baseFrameWidth, baseFrameHeight, states, activeStateId, actions, activeActionId,
     blockedColors, currentFrameIndexByState, frameIndexSnapshot } = draft
+  const activeAction = step === 1 ? actions.find(action => action.id === activeActionId) : undefined
   const editingDraft = useMemo(
     () => open && editingSprite ? readSpriteDraft(editingSprite) : null,
     [open, editingSprite],
@@ -146,16 +148,34 @@ export function ImportSpriteDialog({
       open={open}
       onClose={handleClose}
       title={isEditing ? 'Edit sprite' : 'Import sprite'}
-      titleAdornment={<StepIndicator step={step} />}
-      height="min(860px, calc(100vh - 40px))"
-      contentSx={{ p: 0, pt: '0 !important', overflow: 'hidden' }}
+      paperSx={{ '&:focus': { outline: 'none' } }}
+      titleAdornment={
+        <>
+          <StepIndicator step={step} />
+          {activeAction && (
+            <Box sx={{ display: 'flex', alignItems: 'center', ml: 4, gap: 1, minWidth: 0 }}>
+              <Typography component="label" htmlFor="sprite-action-name" noWrap sx={{ fontSize: 13, color: 'text.secondary' }}>Action name</Typography>
+              <TextField
+                id="sprite-action-name" variant="standard" size="small"
+                sx={{ ...inspectorFieldSx, width: 180 }}
+                value={activeAction.name} error={!activeAction.name.trim()}
+                onChange={({ target }) => dispatch({ type: 'updateAction', action: { ...activeAction, name: target.value } })}
+              />
+            </Box>
+          )}
+        </>
+      }
+      error={error}
+      height="min(900px, calc(100vh - 40px))"
+      contentSx={{ p: '0 !important', overflowX: 'auto', overflowY: 'hidden' }}
+      actionsJustify="flex-end"
       actions={
         <>
+          {blocker && (
+            <Typography role="status" sx={{ fontSize: 12, mr: 'auto', color: 'rgba(220,230,245,0.72)' }}>{blocker}</Typography>
+          )}
           <Button onClick={handleClose} disabled={isSaving} sx={dialogCancelButtonSx}>Cancel</Button>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-            {blocker && (
-              <Typography role="status" sx={{ fontSize: 12, mr: 0.75, color: 'rgba(220,230,245,0.72)' }}>{blocker}</Typography>
-            )}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             {step > 0 && (
               <Button onClick={() => setStep((s) => s - 1)} disabled={isSaving} sx={dialogSecondaryButtonSx}>Back</Button>
             )}
@@ -178,12 +198,7 @@ export function ImportSpriteDialog({
         </>
       }
     >
-      {error && (
-        <Box sx={{ px: 3, pt: 1.5, flexShrink: 0 }}>
-          <Alert severity="error">{error}</Alert>
-        </Box>
-      )}
-      <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <Box sx={{ flex: 1, minHeight: 0, minWidth: step === 1 ? 1184 : 720, display: 'flex', flexDirection: 'column', px: 2, py: 1 }}>
         {step === 0 && (
           <UploadStep
             projectName={projectName} spriteName={spriteName} setSpriteName={(value) => dispatch({ type: 'change', fields: { spriteName: value } })}

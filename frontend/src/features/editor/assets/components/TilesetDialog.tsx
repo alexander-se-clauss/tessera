@@ -1,3 +1,4 @@
+import { inspectorSx } from '../../components/assetDialogStyles'
 import CloseIcon from '@mui/icons-material/Close'
 import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
@@ -298,19 +299,6 @@ const groupLayoutSx = {
   p: 2,
   borderRadius: '16px',
   bgcolor: 'rgba(93,158,255,0.05)',
-}
-
-/** Settings of the selected group or tile. The tone separates them from the content. */
-const inspectorSx = {
-  height: '100%',
-  boxSizing: 'border-box',
-  overflowY: 'auto',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 1.5,
-  p: 2,
-  borderRadius: '16px',
-  bgcolor: 'rgba(255,255,255,0.035)',
 }
 
 /** The source image needs the width, so the groups are above their layout. */

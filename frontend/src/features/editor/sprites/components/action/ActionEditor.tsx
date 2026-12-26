@@ -1,3 +1,4 @@
+import { inspectorFieldSx, inspectorSx } from '../../../components/assetDialogStyles'
 import LinkIcon from '@mui/icons-material/Link'
 import { Box, Button, Tab, Tabs, MenuItem, TextField, Tooltip, Typography } from '@mui/material'
 import { useMemo, useState } from 'react'
@@ -135,54 +136,48 @@ export function ActionEditor({
             </Box>
           </Box>
         ) : (
-            <Box sx={{ flex: 1, minHeight: 0 }}>
-              {layer === 'pose' || sheetId === null ? (
-                <SingleFramePicker
-                  key="own" frame={layer === 'pose' ? step?.body ?? null : step?.held?.spriteId === null ? step.held.frame : null}
-                  onPick={layer === 'pose' ? (body) => change({ body, flipBody: false }) : pickArt}
-                  onClear={() => change(layer === 'pose' ? NO_POSE : { held: null })}
-                  imageUrl={imageUrl} imageNaturalWidth={imageNaturalWidth} imageNaturalHeight={imageNaturalHeight}
-                  baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
-                  selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode} blockedColors={blockedColors} onAddBlockedColor={onAddBlockedColor}
-                />
-              ) : (
-                <SpriteFramePicker
-                  key={sheetId} sprite={heldSprites.find(({ id }) => Number(id) === sheetId)}
-                  frame={step?.held?.spriteId === sheetId ? step.held.frame : null} onPick={pickArt} onClear={() => change({ held: null })}
-                  selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode}
-                />
-              )}
-            </Box>
+          <Box sx={{ flex: 1, minHeight: 0 }}>
+            {layer === 'pose' || sheetId === null ? (
+              <SingleFramePicker
+                key="own" frame={layer === 'pose' ? step?.body ?? null : step?.held?.spriteId === null ? step.held.frame : null}
+                onPick={layer === 'pose' ? (body) => change({ body, flipBody: false }) : pickArt}
+                onClear={() => change(layer === 'pose' ? NO_POSE : { held: null })}
+                imageUrl={imageUrl} imageNaturalWidth={imageNaturalWidth} imageNaturalHeight={imageNaturalHeight}
+                baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
+                selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode} blockedColors={blockedColors} onAddBlockedColor={onAddBlockedColor}
+              />
+            ) : (
+              <SpriteFramePicker
+                key={sheetId} sprite={heldSprites.find(({ id }) => Number(id) === sheetId)}
+                frame={step?.held?.spriteId === sheetId ? step.held.frame : null} onPick={pickArt} onClear={() => change({ held: null })}
+                selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode}
+              />
+            )}
+          </Box>
         )}
-        <Box sx={{ px: 2, py: 1 }}>
-          <ActionTimeline
-            {...scene} steps={steps} shownIndex={shownIndex} isPlaying={player.isPlaying}
-            timing={step && !player.isPlaying ? {
-              id: step.id,
-              duration: step.duration,
-              onChange: duration => change({ duration }),
-              onRemove: () => {
-                onChange(removeStep(action, facing, index))
-                selectStep(Math.max(0, index - 1))
-              },
-            } : undefined}
-            onTogglePlay={player.isPlaying ? player.stop : player.play} onSelect={selectStep} onAdd={link ? undefined : () => addAfter()}
-          />
-        </Box>
       </Box>
 
-      <Box sx={{ minWidth: 0, minHeight: 0, overflowY: 'auto', borderLeft: '1px solid rgba(255,255,255,0.06)', pl: 2, pr: 2.5, py: 1.5, display: 'flex', flexDirection: 'column', gap: 1, '& > *': { flexShrink: 0 } }}>
-        <TextField
-          label="Action name" size="small" value={action.name} error={!action.name.trim()}
-          onChange={({ target }) => onChange({ ...action, name: target.value })}
-        />
+      <Box component="aside" aria-label="Action inspector" sx={{ ...inspectorSx, minWidth: 0, gap: 1, '& > *': { flexShrink: 0 } }}>
         <DirectionPicker
           selected={facing} onSelect={showFacing}
           status={side => linkedSide(action, side) ? 'linked' : action.sequences[side] ? 'ready' : 'empty'}
         />
-        <ActionGuide height={152}
+        <ActionGuide height={112}
           {...scene} step={steps[shownIndex] ?? null}
           onMoveArt={step?.held && !player.isPlaying ? ({ x, y }) => { if (step.held) change({ held: { ...step.held, offsetX: limitOffset(x), offsetY: limitOffset(y) } }) } : undefined}
+        />
+        <ActionTimeline
+          {...scene} steps={steps} shownIndex={shownIndex} isPlaying={player.isPlaying}
+          timing={step && !player.isPlaying ? {
+            id: step.id,
+            duration: step.duration,
+            onChange: duration => change({ duration }),
+            onRemove: () => {
+              onChange(removeStep(action, facing, index))
+              selectStep(Math.max(0, index - 1))
+            },
+          } : undefined}
+          onTogglePlay={player.isPlaying ? player.stop : player.play} onSelect={selectStep} onAdd={link ? undefined : () => addAfter()}
         />
         {!link && (
           <Box>
@@ -195,16 +190,19 @@ export function ActionEditor({
             </Tabs>
             <Box role="tabpanel" id="layer-settings" aria-labelledby={layer + '-tab'}>
               {layer === 'art' && (
-                <TextField
-                  select fullWidth label="Art sheet" size="small" value={sheetId ?? OWN_SHEET}
-                  onChange={({ target }) => setChosenSheet(target.value === OWN_SHEET ? null : Number(target.value))}
-                  slotProps={{ select: { 'aria-label': 'Sheet of the held art' } }}
-                  sx={{ mt: 1, mb: 1, '& .MuiInputBase-root': { height: 36, fontSize: 13 } }}
-                >
-                  <MenuItem value={OWN_SHEET}>This sprite</MenuItem>
-                  {heldSprites.map(({ id, name }) => <MenuItem key={id} value={Number(id)}>{name}</MenuItem>)}
-                  {sheetId !== null && !heldSprites.some(({ id }) => Number(id) === sheetId) && <MenuItem value={sheetId} disabled>Deleted sprite</MenuItem>}
-                </TextField>
+                <Box sx={{ display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr)', alignItems: 'center', gap: 1, mb: 1 }}>
+                  <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Sheet</Typography>
+                  <TextField
+                    select fullWidth variant="standard" size="small" value={sheetId ?? OWN_SHEET}
+                    onChange={({ target }) => setChosenSheet(target.value === OWN_SHEET ? null : Number(target.value))}
+                    slotProps={{ select: { 'aria-label': 'Sheet of the held art' } }}
+                    sx={inspectorFieldSx}
+                  >
+                    <MenuItem value={OWN_SHEET}>This sprite</MenuItem>
+                    {heldSprites.map(({ id, name }) => <MenuItem key={id} value={Number(id)}>{name}</MenuItem>)}
+                    {sheetId !== null && !heldSprites.some(({ id }) => Number(id) === sheetId) && <MenuItem value={sheetId} disabled>Deleted sprite</MenuItem>}
+                  </TextField>
+                </Box>
               )}
               {!step && (
                 <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>

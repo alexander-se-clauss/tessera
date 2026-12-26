@@ -108,35 +108,31 @@ export function StepSettings({ layer, step, baseFrame, poseSheet, artSheet, artP
           </>
         ) : (
           <>
-            <Typography sx={settingLabelSx}>Held art</Typography>
-            <Typography sx={{ fontSize: 13, color: artProblem ? '#ff9080' : undefined }}>{artProblem ?? (held ? 'Shown' : 'None')}</Typography>
             {held ? (
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                <FlipButton label="Flip held art" isFlipped={held.flip ?? false} onChange={(flip) => changeArt({ flip })} />
-                <RemoveButton label="Remove held art" onClick={() => onChange({ held: null })} />
-              </Box>
-            ) : <Box />}
-
-            {held && (
               <>
+                <Typography sx={settingLabelSx}>Order</Typography>
+                <Box sx={{ display: 'flex', gap: 0.5 }}>
+                  {([['front', 'In front'], ['back', 'Behind']] as const).map(([order, label]) => (
+                    <ButtonBase key={order} aria-pressed={held.order === order} onClick={() => changeArt({ order })} sx={choiceSx(held.order === order)}>{label}</ButtonBase>
+                  ))}
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                  <FlipButton label="Flip held art" isFlipped={held.flip ?? false} onChange={(flip) => changeArt({ flip })} />
+                  <RemoveButton label="Remove held art" onClick={() => onChange({ held: null })} />
+                </Box>
                 <SheetRow label="Held art" frame={held.frame} baseFrame={baseFrame} sheet={artSheet} onChange={(frame) => changeArt({ frame })} />
                 <PositionRow
                   caption="Offset" hint="Where the art is, from the upper left corner of the character" label="Held art" x={held.offsetX} y={held.offsetY} min={-ACTION_LIMITS.offset} max={LIMIT}
                   onChange={({ x = held.offsetX, y = held.offsetY }) => changeArt({ offsetX: x, offsetY: y })}
                 />
-
-                <Typography sx={settingLabelSx}>Order</Typography>
-                <Box sx={{ display: 'flex', gap: 0.5, gridColumn: '2 / -1' }}>
-                  {([['front', 'In front'], ['back', 'Behind']] as const).map(([order, label]) => (
-                    <ButtonBase key={order} aria-pressed={held.order === order} onClick={() => changeArt({ order })} sx={choiceSx(held.order === order)}>{label}</ButtonBase>
-                  ))}
-                </Box>
               </>
+            ) : (
+              <Typography sx={{ ...settingLabelSx, gridColumn: '1 / -1' }}>Pick held art on the sheet.</Typography>
             )}
           </>
         )}
       </Box>
-      {layer === 'pose' && artProblem && <Typography color="error" sx={{ fontSize: 13 }}>{artProblem}</Typography>}
+      {artProblem && <Typography color="error" sx={{ fontSize: 13 }}>{artProblem}</Typography>}
     </Box>
   )
 }

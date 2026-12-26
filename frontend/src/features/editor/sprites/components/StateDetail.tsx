@@ -1,3 +1,4 @@
+import { inspectorSx } from '../../components/assetDialogStyles'
 import { Box, Typography } from '@mui/material'
 import { useEffect, useMemo, useRef } from 'react'
 import type { SpriteFrame, SpriteState } from '../types/sprite'
@@ -85,16 +86,7 @@ export function StateDetail({
     }
   }, [activeState, currentIndex, setCurrentIndex])
 
-  if (!activeState) {
-    return (
-      <Box
-        sx={{
-          minHeight: 0,
-          borderLeft: '1px solid rgba(255,255,255,0.06)',
-        }}
-      />
-    )
-  }
+  if (!activeState) return <Box />
 
   const selectedFrame = activeState.frames[selectedFrameIndex] ?? null
 
@@ -111,24 +103,7 @@ export function StateDetail({
   }
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        width: '100%',
-        height: '100%',
-        minWidth: 0,
-        minHeight: 0,
-        overflowX: 'hidden',
-        overflowY: 'auto',
-        flexShrink: 0,
-        borderLeft: '1px solid rgba(255,255,255,0.06)',
-        pl: 2,
-        pr: 2.5,
-        py: 1.75,
-        gap: 1.5,
-      }}
-    >
+    <Box component="aside" aria-label="State inspector" sx={{ ...inspectorSx, minWidth: 0, '& > *': { flexShrink: 0 } }}>
       <Box
         sx={{
           minHeight: 24,

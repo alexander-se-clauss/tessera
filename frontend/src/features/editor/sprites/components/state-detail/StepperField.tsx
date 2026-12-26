@@ -1,24 +1,13 @@
+import { inspectorFieldSx } from '../../../components/assetDialogStyles'
 import { Box, IconButton, TextField } from '@mui/material'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
 import { useNumberField } from '../../hooks/useNumberField'
 
 const fieldSx = {
+  ...inspectorFieldSx,
   width: '100%',
-  '& .MuiInputBase-root': {
-    height: 36,
-    background: 'rgba(255,255,255,0.035)',
-    borderRadius: '10px',
-    px: 0.5,
-    '&.Mui-focused': { boxShadow: 'inset 0 0 0 1px #5d9eff' },
-    color: 'rgba(240,245,255,0.9)',
-    fontSize: 14,
-    fontWeight: 500,
-  },
-  '& .MuiInputBase-input': {
-    textAlign: 'right' as const,
-    py: 0.5,
-  },
+  '& .MuiInputBase-input': { ...inspectorFieldSx['& .MuiInputBase-input'], textAlign: 'right' },
 }
 
 const stepperButtonSx = {
@@ -53,7 +42,7 @@ export function StepperField({ label, value, min, max, onChange }: Props) {
         type="number"
         {...inputProps}
         slotProps={{
-          input: { disableUnderline: true, startAdornment: axis && <Box component="span" sx={{ fontSize: 12, color: 'text.secondary' }}>{axis}</Box> },
+          input: { startAdornment: axis && <Box component="span" sx={{ fontSize: 12, color: 'text.secondary' }}>{axis}</Box> },
           htmlInput: { min, max, 'aria-label': label },
         }}
         sx={fieldSx}

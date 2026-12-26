@@ -148,8 +148,7 @@ export function FramePicker({
         flexDirection: 'column',
         alignItems: 'center',
         gap: 1.5,
-        px: 1.5,
-        pt: 1.5,
+        pt: 1,
       }}
     >
       <FramePickerToolbar
@@ -198,6 +197,7 @@ export function FramePicker({
           }}
         >
           <FrameOverlays
+            zoom={zoom}
             states={states} activeStateId={activeStateId} onRemoveFrame={onRemoveFrame}
             baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
             dragRect={dragRect} isNumbered={isNumbered}

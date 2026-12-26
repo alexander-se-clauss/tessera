@@ -45,7 +45,7 @@ export function ActionTimeline({ steps, timing, shownIndex, isPlaying, onToggleP
   const playLabel = isPlaying ? 'Pause action' : 'Play action'
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, flexShrink: 0 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, flexShrink: 0 }}>
       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', minHeight: 36 }}>
         <Typography sx={{ ...sectionLabelSx, mr: 'auto' }}>Steps</Typography>
         {timing && (
@@ -62,7 +62,7 @@ export function ActionTimeline({ steps, timing, shownIndex, isPlaying, onToggleP
         )}
       </Box>
       {/* The space around the frames is for the glow of the selected one. */}
-      <Box sx={{ display: 'flex', gap: 1, overflowX: 'auto', px: 0.75, pt: 0.5, pb: 0.5, scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.12) transparent' }}>
+      <Box sx={{ display: 'flex', gap: 1, overflowX: 'auto', px: 0.5, pt: 0.5, pb: 0.5, scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.12) transparent' }}>
         <Box sx={{ flexShrink: 0 }}>
           <Tooltip title={steps.length > 1 ? playLabel : 'Needs at least two steps'}>
             <span>

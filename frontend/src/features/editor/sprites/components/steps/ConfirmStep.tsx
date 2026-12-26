@@ -1,3 +1,4 @@
+import { inspectorSx, previewPatternSx } from '../../../components/assetDialogStyles'
 import PauseIcon from '@mui/icons-material/Pause'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import { Box, IconButton, Tooltip, Typography } from '@mui/material'
@@ -24,18 +25,6 @@ type ConfirmStepProps = {
   imageUrl: string
   blockedColors: string[]
   frameIndexSnapshot: Record<string, number>
-}
-
-const checkerBg = {
-  background: '#090d13',
-  backgroundImage: `
-    linear-gradient(45deg, #0f131a 25%, transparent 25%),
-    linear-gradient(-45deg, #0f131a 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #0f131a 75%),
-    linear-gradient(-45deg, transparent 75%, #0f131a 75%)
-  `,
-  backgroundSize: '8px 8px',
-  backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0',
 }
 
 /** Fits into the narrowest card, inside its border. */
@@ -84,8 +73,7 @@ function PreviewCard({
     <Box
       sx={{
         border: '1px solid rgba(255,255,255,0.06)',
-        borderLeft: `2px solid ${color}70`,
-        borderRadius: '4px',
+        borderRadius: '16px',
         overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
@@ -96,7 +84,6 @@ function PreviewCard({
           px: 1,
           py: 0.5,
           background: 'rgba(255,255,255,0.025)',
-          borderBottom: '1px solid rgba(255,255,255,0.05)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -135,7 +122,7 @@ function PreviewCard({
 
       <Box
         sx={{
-          ...checkerBg,
+          ...previewPatternSx,
           position: 'relative',
           display: 'flex',
           alignItems: 'center',
@@ -151,11 +138,11 @@ function PreviewCard({
         <Box
           sx={{
             position: 'absolute',
-            bottom: 6,
-            left: 6,
+            bottom: 8,
+            left: 8,
             bgcolor: `${color}33`,
             border: `1px solid ${color}60`,
-            borderRadius: '3px',
+            borderRadius: '8px',
             px: 0.75,
             py: 0.125,
             fontSize: 11,
@@ -179,13 +166,13 @@ function ActionCard({ action, states, images, baseFrame }: Omit<StepScene, 'idle
   const scale = fitScale({ width: baseFrame.width * 3, height: baseFrame.height * 3 }, PREVIEW_SIZE, 2)
 
   return (
-    <Box sx={{ border: '1px solid rgba(255,255,255,0.06)', borderRadius: '4px', overflow: 'hidden' }}>
+    <Box sx={{ border: '1px solid rgba(255,255,255,0.06)', borderRadius: '16px', overflow: 'hidden' }}>
       <Typography noWrap sx={{ px: 1, py: 0.5, fontSize: 12, fontWeight: 500, lineHeight: 1.4, color: '#e6edf3', background: 'rgba(255,255,255,0.025)' }}>
         {action.name}
       </Typography>
-      <Box sx={{ ...checkerBg, position: 'relative', height: 96, display: 'grid', placeItems: 'center' }}>
+      <Box sx={{ ...previewPatternSx, position: 'relative', height: 96, display: 'grid', placeItems: 'center' }}>
         <StepCanvas step={resolved.ok ? resolved.steps[0] : null} images={images} idle={idlePose({ states }, facing)} baseFrame={baseFrame} scale={scale} />
-        <Typography component="span" sx={{ position: 'absolute', bottom: 6, left: 6, fontSize: 11, color: '#8b949e' }}>
+        <Typography component="span" sx={{ position: 'absolute', bottom: 8, left: 8, fontSize: 11, color: '#8b949e' }}>
           {`action, ${count}/4 directions`}
         </Typography>
       </Box>
@@ -217,10 +204,10 @@ export function ConfirmStep({
   const totalFrames = states.reduce((sum, s) => sum + s.frames.length, 0)
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: '200px minmax(0, 1fr)', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: '280px minmax(0, 1fr)', gap: 2, flex: 1, minHeight: 0, overflow: 'hidden' }}>
       {/* Left: metadata */}
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, pl: 3, pr: 2.5, py: 2.5, borderRight: '1px solid rgba(255,255,255,0.06)', overflowY: 'auto' }}>
-        <Typography sx={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6a737d', mb: 1 }}>
+      <Box sx={inspectorSx}>
+        <Typography sx={{ fontSize: 14, fontWeight: 600, overflowWrap: 'anywhere' }}>
           {spriteName}
         </Typography>
         <Box
@@ -228,7 +215,7 @@ export function ConfirmStep({
             display: 'grid',
             gridTemplateColumns: 'auto 1fr',
             columnGap: 2,
-            rowGap: 0.875,
+            rowGap: 1,
             alignItems: 'baseline',
           }}
         >
@@ -240,7 +227,7 @@ export function ConfirmStep({
             ['Total frames', String(totalFrames)],
           ].map(([label, value]) => (
             <Box key={label} sx={{ display: 'contents' }}>
-              <Typography sx={{ fontSize: 11, lineHeight: 1.5, color: '#6a737d' }}>{label}</Typography>
+              <Typography sx={{ fontSize: 12, lineHeight: 1.5, color: 'text.secondary' }}>{label}</Typography>
               <Typography sx={{ fontSize: 13, lineHeight: 1.5, color: '#c9d1d9', fontWeight: 500, wordBreak: 'break-all' }}>
                 {value}
               </Typography>
@@ -254,10 +241,10 @@ export function ConfirmStep({
         sx={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
-          gap: 1.25,
+          gap: 1.5,
           alignContent: 'start',
           overflowY: 'auto',
-          p: 2,
+          p: 0,
         }}
       >
         {states.map((state) => (

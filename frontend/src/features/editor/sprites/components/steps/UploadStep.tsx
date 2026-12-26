@@ -1,3 +1,5 @@
+import { inspectorFieldSx, inspectorSx, previewPatternSx } from '../../../components/assetDialogStyles'
+import { dialogSecondaryButtonSx } from '../../../components/dialogButtonStyles'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import ImageIcon from '@mui/icons-material/Image'
 import { Box, Button, TextField, Typography } from '@mui/material'
@@ -41,20 +43,6 @@ export function UploadStep({
   const widthField = useNumberField({ value: baseFrameWidth, min: 1, onChange: setBaseFrameWidth })
   const heightField = useNumberField({ value: baseFrameHeight, min: 1, onChange: setBaseFrameHeight })
   const [previewScale, setPreviewScale] = useState(1)
-  const inputSx = {
-    '& .MuiInputLabel-root': {
-      fontSize: 11,
-      color: 'rgba(220,230,245,0.52)',
-      letterSpacing: '0.04em',
-    },
-    '& .MuiInputLabel-root.Mui-focused': {
-      color: 'rgba(220,230,245,0.58)',
-    },
-    '& .MuiInputBase-input': {
-      fontSize: 14,
-    },
-  }
-
   const columns =
     imageNaturalWidth > 0 && baseFrameWidth > 0
       ? Math.max(1, Math.floor(imageNaturalWidth / baseFrameWidth))
@@ -89,7 +77,8 @@ export function UploadStep({
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: { xs: '1fr', md: '280px minmax(0, 1fr)' },
+        gridTemplateColumns: '280px minmax(0, 1fr)',
+        gap: 2,
         flex: 1,
         minHeight: 0,
         height: '100%',
@@ -97,24 +86,13 @@ export function UploadStep({
       }}
     >
       {/* Left: form */}
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 2.5,
-          pl: 3,
-          pr: 2.5,
-          py: 2.5,
-          borderRight: '1px solid rgba(255,255,255,0.06)',
-          overflowY: 'auto',
-        }}
-      >
+      <Box sx={{ ...inspectorSx, gap: 2 }}>
         <TextField
           label="Project"
           value={projectName}
           variant="standard"
           slotProps={{ input: { readOnly: true } }}
-          sx={{ ...inputSx, '& .MuiInputBase-input': { color: '#8b949e', fontSize: 14 } }}
+          sx={{ ...inspectorFieldSx, '& .MuiInputBase-input': { color: '#8b949e', fontSize: 14 } }}
         />
         <TextField
           label="Sprite name"
@@ -124,7 +102,7 @@ export function UploadStep({
           onChange={(event) => setSpriteName(event.target.value)}
           error={Boolean(problems.spriteName)}
           helperText={problems.spriteName}
-          sx={inputSx}
+          sx={inspectorFieldSx}
         />
         <Box>
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
@@ -136,7 +114,7 @@ export function UploadStep({
               error={Boolean(problems.baseFrameWidth)}
               helperText={problems.baseFrameWidth}
               slotProps={{ htmlInput: { min: 1 } }}
-              sx={inputSx}
+              sx={inspectorFieldSx}
             />
             <TextField
               label="Frame height"
@@ -146,10 +124,10 @@ export function UploadStep({
               error={Boolean(problems.baseFrameHeight)}
               helperText={problems.baseFrameHeight}
               slotProps={{ htmlInput: { min: 1 } }}
-              sx={inputSx}
+              sx={inspectorFieldSx}
             />
           </Box>
-          <Typography sx={{ fontSize: 10, color: '#6a737d', mt: 0.75 }}>
+          <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 1 }}>
             Size of the grid and of a frame selected with one click. Dragging selects frames of any size.
           </Typography>
         </Box>
@@ -158,23 +136,9 @@ export function UploadStep({
           variant="outlined"
           fullWidth
           startIcon={file ? <CheckCircleIcon sx={{ fontSize: 16, color: '#3d8a4e' }} /> : undefined}
-          sx={{
-            py: 0.75,
-            justifyContent: 'flex-start',
-            textTransform: 'none',
-            fontSize: 13,
-            fontWeight: 400,
-            color: file ? '#c9d1d9' : '#6a737d',
-            background: 'transparent',
-            borderColor: 'rgba(255,255,255,0.07)',
-            borderRadius: '4px',
-            '&:hover': {
-              background: 'rgba(255,255,255,0.03)',
-              borderColor: 'rgba(255,255,255,0.12)',
-            },
-          }}
+          sx={{ ...dialogSecondaryButtonSx, minWidth: 0, textTransform: 'none' }}
         >
-          {file ? file.name : 'Choose PNG'}
+          <Typography component="span" noWrap sx={{ fontSize: 14 }}>{file ? file.name : 'Choose PNG'}</Typography>
           <Box
             component="input"
             hidden
@@ -193,15 +157,8 @@ export function UploadStep({
         ref={previewRef}
         sx={{
           flex: 1,
-          background: '#080c12',
-          backgroundImage: `
-            linear-gradient(45deg, #0d1118 25%, transparent 25%),
-            linear-gradient(-45deg, #0d1118 25%, transparent 25%),
-            linear-gradient(45deg, transparent 75%, #0d1118 75%),
-            linear-gradient(-45deg, transparent 75%, #0d1118 75%)
-          `,
-          backgroundSize: '12px 12px',
-          backgroundPosition: '0 0, 0 6px, 6px -6px, -6px 0px',
+          ...previewPatternSx,
+          borderRadius: '16px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -211,7 +168,7 @@ export function UploadStep({
         }}
       >
         {!imageUrl ? (
-          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5, opacity: 0.35 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5, opacity: 0.85 }}>
             <ImageIcon sx={{ fontSize: 48, color: '#6a737d' }} />
             <Typography sx={{ fontSize: 13, lineHeight: 1.45, color: '#6a737d' }}>Upload a PNG to preview</Typography>
           </Box>
@@ -256,16 +213,15 @@ export function UploadStep({
           <Box
             sx={{
               position: 'absolute',
-              bottom: 0,
-              left: 0,
-              right: 0,
+              bottom: 12,
+              left: 12,
               px: 1.5,
-              py: 0.75,
+              py: 1,
               background: 'rgba(0,0,0,0.55)',
               backdropFilter: 'blur(4px)',
               display: 'flex',
               gap: 2,
-              borderTop: '1px solid rgba(255,255,255,0.05)',
+              borderRadius: '12px',
             }}
           >
             <Typography sx={{ fontSize: 11, color: '#8b949e' }}>

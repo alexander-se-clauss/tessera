@@ -175,6 +175,8 @@ describe('authoring an action', () => {
     expect(pressed('Step 1')).toBe(true)
     await editor.clickButton('Pause action')
 
+    const inspector = required(document.querySelector('aside[aria-label="Action inspector"]'), 'action inspector')
+    expect(inspector.querySelector('button[aria-label="Add step"]')).not.toBeNull()
     await editor.clickButton('Add step')
     expect(pressed('Step 2')).toBe(true)
     await editor.clickButton('Step 3')

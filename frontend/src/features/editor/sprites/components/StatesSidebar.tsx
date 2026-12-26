@@ -57,10 +57,8 @@ export function StatesSidebar({
         flexDirection: 'column',
         minHeight: 0,
         bgcolor: 'transparent',
-        borderRight: '1px solid rgba(255,255,255,0.06)',
-        pl: 2,
-        pr: 1.5,
-        py: 1.5,
+        px: 1,
+        py: 1,
       }}
     >
       <Box
@@ -68,12 +66,12 @@ export function StatesSidebar({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          px: 0.75,
+          px: 0.5,
           py: 0.5,
           mb: 1,
         }}
       >
-        <Typography sx={{ fontSize: 11, fontWeight: 600, color: '#6a737d', letterSpacing: '0.1em', textTransform: 'uppercase', lineHeight: 1.3 }}>
+        <Typography sx={{ fontSize: 11, fontWeight: 650, color: 'rgba(220,230,245,0.52)', letterSpacing: '0.1em', textTransform: 'uppercase', lineHeight: 1.3 }}>
           States
         </Typography>
         <Tooltip title="Add state">
@@ -87,7 +85,7 @@ export function StatesSidebar({
         </Tooltip>
       </Box>
 
-      <Box sx={{ flex: 1, overflowY: 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 0.5, pr: 0.25 }}>
+      <Box sx={{ flex: 1, overflowY: 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 0.5, pr: 0.5 }}>
         {groups.map(({ name, members }, index) => {
           const selected = members.find(state => state.id === activeStateId)
           const active = activeActionId === null && !!selected
@@ -128,7 +126,7 @@ export function StatesSidebar({
         })}
 
         {actions.length > 0 && (
-          <Typography sx={{ fontSize: 11, fontWeight: 600, color: '#6a737d', letterSpacing: '0.1em', textTransform: 'uppercase', lineHeight: 1.3, px: 0.75, pt: 1.5 }}>
+          <Typography sx={{ fontSize: 11, fontWeight: 650, color: 'rgba(220,230,245,0.52)', letterSpacing: '0.1em', textTransform: 'uppercase', lineHeight: 1.3, px: 0.5, pt: 1.5 }}>
             Actions
           </Typography>
         )}
@@ -163,7 +161,7 @@ export function StatesSidebar({
         })}
       </Box>
 
-      <Typography component="div" sx={{ fontSize: 12, lineHeight: 1.45, color: 'rgba(220,230,245,0.45)', px: 0.75, pt: 1.5 }}>
+      <Typography component="div" sx={{ fontSize: 12, lineHeight: 1.45, color: 'rgba(220,230,245,0.45)', px: 0.5, pt: 1.5 }}>
         "idle" plays while the player stands. A state named "idle_left" replaces it when the player looks left. Other directions work the same way.
       </Typography>
     </Box>
