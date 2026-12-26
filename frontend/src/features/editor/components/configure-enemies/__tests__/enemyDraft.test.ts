@@ -4,7 +4,8 @@ import { duplicateEnemy, type EnemyForm, enemyToDraft, firstProblem, formToReque
 
 const SLIME: EnemyType = {
   id: '7', projectId: 1, spriteId: 30, name: 'Slime', createdAt: '', updatedAt: '',
-  config: { moveSpeed: 1.5, collisionBox: { width: 8, height: 6, offsetX: 4, offsetY: 9 }, movement: { type: 'patrol', axis: 'vertical', distance: 5 }, touchDamage: 2, hitPoints: 4, immuneTags: ['fire'], returns: 'never', senses: { range: 3, giveUpRange: 7, needsClearView: false, reaction: 'turn', followSpeed: 4 } },
+  config: { moveSpeed: 1.5, collisionBox: { width: 8, height: 6, offsetX: 4, offsetY: 9 }, movement: { type: 'patrol', axis: 'vertical', distance: 5 }, touchDamage: 2, hitPoints: 4, immuneTags: ['fire'], returns: 'never', senses: { range: 3, giveUpRange: 7, needsClearView: false, reaction: 'turn', followSpeed: 4 },
+    attacks: [{ id: 'a', name: 'Bite', range: 1.5, cooldown: 800, sequence: [{ type: 'pause', duration: 200 }, { type: 'action', spriteActionId: 'bite', damage: 2, contactAreas: { s1: { x: 16, y: 0, width: 8, height: 8 } } }] }] },
 }
 const change = (changes: Partial<EnemyForm>) => {
   const draft = enemyToDraft(SLIME)
@@ -16,8 +17,8 @@ it('saves a loaded enemy type unchanged', () => {
 })
 
 it('shows the defaults for settings that were never stored', () => {
-  const draft = enemyToDraft({ ...SLIME, config: { moveSpeed: null, collisionBox: null, movement: null, touchDamage: null, hitPoints: null, immuneTags: null, returns: null, senses: null } })
-  expect(formToRequest(draft.form).config).toEqual({ moveSpeed: 2, collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 }, movement: { type: 'stand' }, touchDamage: 0, hitPoints: 1, immuneTags: [], returns: 'on_room_exit', senses: null })
+  const draft = enemyToDraft({ ...SLIME, config: { moveSpeed: null, collisionBox: null, movement: null, touchDamage: null, hitPoints: null, immuneTags: null, returns: null, senses: null, attacks: null } })
+  expect(formToRequest(draft.form).config).toEqual({ moveSpeed: 2, collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 }, movement: { type: 'stand' }, touchDamage: 0, hitPoints: 1, immuneTags: [], returns: 'on_room_exit', senses: null, attacks: [] })
   expect(hasUnsavedChanges(draft)).toBe(false)
 })
 

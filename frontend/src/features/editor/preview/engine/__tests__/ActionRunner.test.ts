@@ -1,9 +1,9 @@
 import { expect, it, vi } from 'vitest'
-import type { ResolvedItemAction } from '../../../model/itemActions'
+import type { ResolvedAction } from '../../../model/itemActions'
 import { ActionRunner } from '../ActionRunner'
 
-const action = (...durations: number[]): ResolvedItemAction => ({
-  actionSetId: 'a', spriteActionId: 's', facing: 'up',
+const action = (...durations: number[]): ResolvedAction => ({
+  spriteActionId: 's', facing: 'up',
   behavior: { type: 'directional_contact', contactTag: 'blade', damage: 1, contactAreas: {} },
   steps: durations.map((duration, index) => ({ id: String(index), duration, body: null, held: null, contactArea: null })),
 })
@@ -12,7 +12,7 @@ function start(...durations: number[]) {
   const runner = new ActionRunner()
   const passed: string[] = []
   const onStep = (step: { id: string }) => { passed.push(step.id) }
-  runner.start('sword', action(...durations))
+  runner.start(action(...durations))
   return { runner, passed, advance: (ms: number) => { runner.update(ms / 1000, onStep) } }
 }
 
@@ -25,7 +25,7 @@ it('changes the step exactly at its duration and ends after the last one', () =>
   advance(119)
   expect(runner.isRunning).toBe(true)
   advance(1)
-  expect([runner.isRunning, runner.step, runner.itemId]).toEqual([false, null, null])
+  expect([runner.isRunning, runner.step, runner.action]).toEqual([false, null, null])
 })
 
 it('ends at the same time with uneven frames', () => {
@@ -42,17 +42,25 @@ it('reports every step of a long frame once', () => {
 
 it('ignores a second start, and can start again afterwards', () => {
   const { runner, advance } = start(50)
-  expect(runner.start('bow', action(50))).toBe(false)
-  expect(runner.itemId).toBe('sword')
+  const first = runner.action
+  expect(runner.start(action(50))).toBe(false)
+  expect(runner.action).toBe(first)
   advance(50)
-  expect(runner.start('bow', action(50))).toBe(true)
+  expect(runner.start(action(50))).toBe(true)
 })
 
 it('reports nothing more after it was cancelled in a step', () => {
   const runner = new ActionRunner()
   const onStep = vi.fn((step: { id: string }) => { if (step.id === '1') runner.cancel() })
-  runner.start('sword', action(10, 10, 10))
+  runner.start(action(10, 10, 10))
   runner.update(1, onStep)
   expect(onStep.mock.calls.map(([{ id }]) => id)).toEqual(['0', '1'])
   expect(runner.isRunning).toBe(false)
+})
+
+it('returns the time that is left after the end', () => {
+  const { runner } = start(50, 50)
+  expect(runner.update(0.06)).toBe(0)
+  expect(runner.update(0.06)).toBeCloseTo(0.02)
+  expect(runner.update(0.06)).toBe(0.06)
 })

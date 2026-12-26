@@ -24,7 +24,7 @@ Solid lines are parents whose deletion also deletes the children in the database
 - **`map_groups`**: Arranges maps on a grid (`grid_col`, `grid_row` on the map). At most one group per project is the overworld, and each cell holds at most one map. The service checks both rules, and unique indexes stop simultaneous requests. Both answer 409. The only stored designation is `map_groups.is_overworld`. Project responses derive `overworldGroupId` from that flag. Project settings ignore the ID sent by older clients.
 - **`map_event`**: Has its own table and endpoints, unlike placed objects.
 - **`object_type`**: Template for placed objects. Its ID is a UUID.
-- **`enemy_type`**: Template for placed enemies: a character sprite and a configuration with collision box and speed. Its ID is a UUID. Settings that were added after a type was stored are missing in its configuration.
+- **`enemy_type`**: Template for placed enemies: a character sprite and a configuration with collision box and speed. Its ID is a UUID. Its [attacks](../features/enemies.md#attacks) refer to actions and steps of the sprite. Settings that were added after a type was stored are missing in its configuration.
 - **`tileset`**: Represents both environment tilesets and character sprites, distinguished by `asset_type`.
 
 ## Data stored as JSON

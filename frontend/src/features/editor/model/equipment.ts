@@ -1,4 +1,4 @@
-import type { ActionBinding, ActionSet } from './itemActions'
+import type { ActionBehavior, ActionBinding, ActionSet } from './itemActions'
 import type { SpriteFrame } from './sprite'
 import type { SpriteAction } from './spriteActions'
 
@@ -31,7 +31,7 @@ export const emptyEquipment: Equipment = { revision: 0, items: [], actionSets: [
 export const emptyLoadout: Loadout = { actionBindings: [], ownedItemIds: [], startingSlots: [null, null] }
 
 /** IDs of steps that have a contact area, but no longer exist in the animation. Their areas have to be assigned again. */
-export function deletedContactSteps({ behavior }: ActionSet, action: SpriteAction): string[] {
+export function deletedContactSteps({ behavior }: { behavior: Pick<ActionBehavior, 'contactAreas'> }, action: SpriteAction): string[] {
   const stepIds = new Set(Object.values(action.sequences).flatMap((sequence) => (
     'steps' in sequence ? sequence.steps.map((step) => step.id) : []
   )))

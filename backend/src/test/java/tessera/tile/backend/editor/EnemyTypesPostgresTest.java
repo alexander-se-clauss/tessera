@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +38,7 @@ class EnemyTypesPostgresTest {
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
     private static final EnemyConfigRequest CONFIG = new EnemyConfigRequest(2.5, new CollisionBoxRequest(12, 10, 2, 6),
             new EnemyMovementRequest(EnemyMovementType.WANDER, 3, PatrolAxis.VERTICAL, 5), 1, 3, List.of("fire"), EnemyReturn.ON_RESPAWN,
-            new EnemySensesRequest(4, 6, true, EnemyReaction.FOLLOW, 2.5));
+            new EnemySensesRequest(4, 6, true, EnemyReaction.FOLLOW, 2.5), List.of());
 
     @Autowired private EnemyTypeService types;
     @Autowired private TilesetService tilesets;
@@ -72,18 +73,18 @@ class EnemyTypesPostgresTest {
         assertThat(List.of(slime.name(), slime.projectId(), slime.spriteId())).isEqualTo(List.of("Slime", projectId, spriteId));
         assertThat(slime.config()).isEqualTo(new EnemyConfigData(2.5, new CollisionBoxData(12, 10, 2, 6),
                 new EnemyMovementData(EnemyMovementType.WANDER, 3, null, null), 1, 3, List.of("fire"), EnemyReturn.ON_RESPAWN,
-                new EnemySensesData(4, 6, true, EnemyReaction.FOLLOW, 2.5)));
+                new EnemySensesData(4, 6, true, EnemyReaction.FOLLOW, 2.5), List.of()));
         assertThat(types.getEnemyType(slime.id(), "alex").config()).isEqualTo(slime.config());
 
         long otherSprite = createTileset(projectId, AssetType.CHARACTER);
         types.updateEnemyType(slime.id(), "alex", new EnemyTypeRequest(
                 "Bat", otherSprite, new EnemyConfigRequest(4.0, new CollisionBoxRequest(8, 8, 0, 0),
-                new EnemyMovementRequest(EnemyMovementType.PATROL, null, PatrolAxis.VERTICAL, 5), 0, 1, List.of(), EnemyReturn.NEVER, null)));
+                new EnemyMovementRequest(EnemyMovementType.PATROL, null, PatrolAxis.VERTICAL, 5), 0, 1, List.of(), EnemyReturn.NEVER, null, List.of())));
         assertThat(types.listEnemyTypes(projectId, "alex")).singleElement().satisfies(bat -> {
             assertThat(bat.id()).isEqualTo(slime.id());
             assertThat(List.of(bat.name(), bat.spriteId())).isEqualTo(List.of("Bat", otherSprite));
             assertThat(bat.config()).isEqualTo(new EnemyConfigData(4.0, new CollisionBoxData(8, 8, 0, 0),
-                    new EnemyMovementData(EnemyMovementType.PATROL, null, PatrolAxis.VERTICAL, 5), 0, 1, List.of(), EnemyReturn.NEVER, null));
+                    new EnemyMovementData(EnemyMovementType.PATROL, null, PatrolAxis.VERTICAL, 5), 0, 1, List.of(), EnemyReturn.NEVER, null, List.of()));
         });
         assertThat(types.listEnemyTypes(otherProjectId, "alex")).isEmpty();
 
@@ -94,7 +95,25 @@ class EnemyTypesPostgresTest {
     @Test
     void readsConfigurationsWithoutLaterSettings() {
         jdbc.update("UPDATE enemy_type SET config = '{}'");
-        assertThat(types.getEnemyType(slime.id(), "alex").config()).isEqualTo(new EnemyConfigData(null, null, null, null, null, null, null, null));
+        assertThat(types.getEnemyType(slime.id(), "alex").config()).isEqualTo(new EnemyConfigData(null, null, null, null, null, null, null, null, null));
+    }
+
+    @Test
+    void storesAttacksAndKeepsTheirLinksAfterAChangeOfTheSprite() {
+        jdbc.update("UPDATE tileset SET metadata = ?::jsonb WHERE id = ?", """
+                {"actions": [{"id": "bite", "name": "Bite", "sequences": {"right": {"steps": [{"id": "r1", "duration": 100}]}}}]}""", spriteId);
+        var attack = new EnemyAttackData("a", "Bite", 1.5, 800, List.of(EnemyAttackData.Entry.pause(200),
+                EnemyAttackData.Entry.action("bite", 2, Map.of("r1", new EquipmentData.Area(16, 0, 8, 8)))));
+        var saved = types.updateEnemyType(slime.id(), "alex", withAttacks(spriteId, attack));
+        assertThat(saved.config().attacks()).containsExactly(attack);
+        assertThat(types.getEnemyType(slime.id(), "alex").config().attacks()).containsExactly(attack);
+        assertThat(jdbc.queryForObject("SELECT config -> 'attacks' -> 0 -> 'sequence' ->> 0 FROM enemy_type", String.class))
+                .isEqualTo("{\"type\": \"pause\", \"duration\": 200}");
+
+        long otherSprite = createTileset(projectId, AssetType.CHARACTER);
+        assertThatIllegalArgumentException().isThrownBy(() -> types.createEnemyType(projectId, "alex", withAttacks(otherSprite, attack)))
+                .withMessageContaining("does not have");
+        assertThat(types.updateEnemyType(slime.id(), "alex", withAttacks(otherSprite, attack)).config().attacks()).containsExactly(attack);
     }
 
     @Test
@@ -179,6 +198,11 @@ class EnemyTypesPostgresTest {
             assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
             assertThat(error.getReason()).contains(reason);
         });
+    }
+
+    private static EnemyTypeRequest withAttacks(long sprite, EnemyAttackData... attacks) {
+        return new EnemyTypeRequest("Slime", sprite, new EnemyConfigRequest(CONFIG.moveSpeed(), CONFIG.collisionBox(), CONFIG.movement(),
+                CONFIG.touchDamage(), CONFIG.hitPoints(), CONFIG.immuneTags(), CONFIG.returns(), CONFIG.senses(), List.of(attacks)));
     }
 
     private PlacedEnemyData enemy(int x, int y, Facing facing) {

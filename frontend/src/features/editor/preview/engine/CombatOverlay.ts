@@ -1,5 +1,6 @@
 import type { Rect } from '../../model/itemActions'
 import { type Point, presentObjects, type Reach, type ReachWorld } from './actionReach'
+import type { Strike } from './Strike'
 
 /** Also used by the legend. The boxes have the same colors as in "Configure Player". */
 export const OVERLAY_COLORS = {
@@ -18,14 +19,14 @@ const RESULT_DURATION = 1.5
 const DASH = 2
 
 type Outcome = { kind: 'hit' | 'blocked'; point: Point }
+/** The last strike of an actor with an active area. */
+type Use = { strike: unknown; area: Rect; reach: Reach; outcomes: Outcome[]; age: number }
 
-/** Shows why an item hit, missed or was blocked. It only draws results of the game and never changes them. */
+/** Shows why an item or an enemy hit, missed or was blocked. It only draws results of the game and never changes them. */
 export class CombatOverlay {
   private isOn = false
-  private area: Rect | null = null
-  private reach: Reach | null = null
-  private outcomes: Outcome[] = []
-  private age = 0
+  /** By the actor that strikes. */
+  private readonly uses = new Map<object, Use>()
 
   get isVisible(): boolean {
     return this.isOn
@@ -36,30 +37,34 @@ export class CombatOverlay {
     this.clear()
   }
 
-  /** Forgets the last use of an item. */
+  /** Forgets all strikes. */
   clear(): void {
-    this.area = null
-    this.reach = null
-    this.outcomes = []
-    this.age = 0
+    this.uses.clear()
+  }
+
+  /** Forgets the last strike of the actor. */
+  forget(actor: object): void {
+    this.uses.delete(actor)
   }
 
   /** A step without an active area leaves the one of the step before. */
-  addReach(area: Rect | null, reach: Reach | null): void {
+  addReach(actor: object, strike: Pick<Strike, 'area' | 'reach'>): void {
+    const { area, reach } = strike
     if (!this.isOn || !area || !reach) return
-    this.area = area
-    this.reach = reach
-    this.age = 0
+    const last = this.uses.get(actor)
+    this.uses.set(actor, { strike, area, reach, outcomes: last?.strike === strike ? last.outcomes : [], age: 0 })
   }
 
-  addOutcome(kind: Outcome['kind'], point: Point): void {
-    if (this.isOn) this.outcomes.push({ kind, point })
+  /** Belongs to the last reach of the actor. */
+  addOutcome(actor: object, kind: Outcome['kind'], point: Point): void {
+    this.uses.get(actor)?.outcomes.push({ kind, point })
   }
 
   update(dt: number): void {
-    if (!this.area) return
-    this.age += dt
-    if (this.age >= RESULT_DURATION) this.clear()
+    for (const [actor, use] of this.uses) {
+      use.age += dt
+      if (use.age >= RESULT_DURATION) this.uses.delete(actor)
+    }
   }
 
   /** `ranges` are the bounds of the circles in which enemies notice the player. */
@@ -70,16 +75,17 @@ export class CombatOverlay {
       for (const { x, y, width, height } of rects.map(at)) ctx.fillRect(x, y, width, height)
     }
 
-    fill(this.reach?.open ?? [], OVERLAY_COLORS.reachable)
-    fill(this.reach?.covered ?? [], OVERLAY_COLORS.covered)
+    const uses = [...this.uses.values()]
+    fill(uses.flatMap(({ reach }) => reach.open), OVERLAY_COLORS.reachable)
+    fill(uses.flatMap(({ reach }) => reach.covered), OVERLAY_COLORS.covered)
     for (const { rect, isSolid, reacts } of presentObjects({ id: null }, world)) {
       if (isSolid || reacts) outline(ctx, at(rect), OVERLAY_COLORS.object)
     }
     for (const { collisionBox } of world.actors ?? []) outline(ctx, at(collisionBox), OVERLAY_COLORS.enemy)
     for (const range of ranges) dottedEllipse(ctx, at(range), OVERLAY_COLORS.enemy)
     outline(ctx, at(playerBox), OVERLAY_COLORS.player)
-    if (this.area) outline(ctx, at(this.area), OVERLAY_COLORS.area, true)
-    for (const { kind, point } of this.outcomes) drawOutcome(ctx, kind, Math.round(point.x - camera.x), Math.round(point.y - camera.y))
+    for (const { area } of uses) outline(ctx, at(area), OVERLAY_COLORS.area, true)
+    for (const { kind, point } of uses.flatMap(({ outcomes }) => outcomes)) drawOutcome(ctx, kind, Math.round(point.x - camera.x), Math.round(point.y - camera.y))
   }
 }
 

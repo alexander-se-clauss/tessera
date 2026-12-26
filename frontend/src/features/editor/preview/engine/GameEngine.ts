@@ -1,7 +1,7 @@
 import type { GameMap, ItemRequirement, MapGroup, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
 import { currentStateDef } from '../../model/objectSolidity'
-import { heldArtProblem } from '../../model/actionDrawing'
-import { type ActionActor, type Rect, resolveItemAction, type ResolvedActionStep, type ResolvedItemAction } from '../../model/itemActions'
+import { canShowHeldArt } from '../../model/actionDrawing'
+import { type ActionActor, type Rect, resolveItemAction, type ResolvedAction, type ResolvedActionStep, type ResolvedItemAction } from '../../model/itemActions'
 import type { SpriteDefinition } from '../../model/sprite'
 import { ActionRunner } from './ActionRunner'
 import type { Point, ReachWorld } from './actionReach'
@@ -135,7 +135,8 @@ export class GameEngine {
   private readonly triggers: ObjectTriggers
   /** Where the player came to the current map, in pixels. Used to respawn if the map has no spawn point. */
   private entrance: { x: number; y: number }
-  private readonly actions = new ActionRunner()
+  /** With the item that was used, so that the action can end with it. */
+  private readonly actions = new ActionRunner<ResolvedItemAction & { itemId: string }>()
   /** What the running action has reached so far. */
   private strike = new Strike<EnemyEntity>()
   private strikeHadEffect = false
@@ -342,7 +343,7 @@ export class GameEngine {
   private createEnemies(map: LoadedMap): EnemyEntity[] {
     return (map.enemies ?? []).flatMap((enemy) => {
       const kind = this.enemyKinds.get(enemy.enemyTypeId)
-      return kind && !this.defeatedEnemies.has(map.id, enemy.id) ? [new EnemyEntity(enemy, kind, map, this.random)] : []
+      return kind && !this.defeatedEnemies.has(map.id, enemy.id) ? [new EnemyEntity(enemy, kind, map, this.random, this.heldImages)] : []
     })
   }
 
@@ -366,7 +367,9 @@ export class GameEngine {
     // The player has moved. The enemies could already be gone again after their own movement.
     this.checkEnemyTouch()
     const obstacles = { collision: this.collision, objects: this.currentObjectCollision }
-    for (const enemy of this.enemies) enemy.update(dt, obstacles, this.player)
+    for (const enemy of this.enemies) {
+      enemy.update(dt, obstacles, this.player, (step, action, strike) => this.strikePlayer(enemy, step, action, strike))
+    }
     if (this.enemies.some(({ isGone }) => isGone)) this.setEnemies(this.enemies.filter(({ isGone }) => !isGone))
     this.checkEnemyTouch()
     for (const enemy of this.enemies) enemy.endContact()
@@ -375,7 +378,19 @@ export class GameEngine {
   private checkEnemyTouch(): void {
     if (this.player.invincibleTimer > 0) return
     const enemy = this.enemies.find((candidate) => candidate.kind.touchDamage > 0 && candidate.isTouching(this.player))
-    if (enemy) this.hurt(enemy.kind.touchDamage, enemy.collisionBox)
+    if (enemy) this.hurt(enemy.kind.touchDamage, directionAway(this.player.collisionBox, enemy.collisionBox))
+  }
+
+  /** One step of an attack. An invincible player uses up the strike without damage. */
+  private strikePlayer(enemy: EnemyEntity, step: ResolvedActionStep, action: ResolvedAction, strike: Strike<Actor>): void {
+    const source = { id: enemy.id, box: enemy.collisionBox, origin: { x: enemy.pixelX, y: enemy.pixelY } }
+    const [contact] = strike.activate(step, action, source, { ...this.reachWorld, actors: [this.player] }).actors
+    this.overlay.addReach(enemy, strike)
+    if (!contact) return
+    const { damage, facing, point } = contact
+    const hurts = damage > 0 && this.player.invincibleTimer <= 0
+    this.overlay.addOutcome(enemy, hurts ? 'hit' : 'blocked', point)
+    if (hurts) this.hurt(damage, facing)
   }
 
   /** The solid objects, with the way of a block that slides. */
@@ -389,15 +404,15 @@ export class GameEngine {
     this.player.updateShift(dt, size, this.collision, this.currentObjectCollision)
   }
 
-  /** The reaction to all damage. An attacker also shifts the player away from it. */
-  private hurt(damage: number, attacker?: Rect): void {
+  /** The reaction to all damage. Enemies also shift the player into a direction. */
+  private hurt(damage: number, shift?: Direction): void {
     this.cancelAction()
     if (hurtPlayer(this.player, this.playerState, damage)) {
       this.handleGameOver()
       return
     }
-    if (!attacker) return
-    this.player.startShift(directionAway(this.player.collisionBox, attacker))
+    if (!shift) return
+    this.player.startShift(shift)
     this.cancelCrossing()
     if (this.activeSlide) this.activeSlide.hasPlayer = false
   }
@@ -422,14 +437,12 @@ export class GameEngine {
     if (!used) return
     const resolved = resolveItemAction(used.actionSet, this.actor, this.player.direction)
     if (!resolved.ok) return
-    // Without its art, the action would have an effect that nobody can see.
-    const images = { sprite: this.spriteImage, held: this.heldImages }
-    if (resolved.action.steps.some(({ held }) => held && heldArtProblem(held, images, this.actor.baseFrame))) return
-    this.actions.start(used.item.id, resolved.action)
+    if (!canShowHeldArt(resolved.action.steps, { sprite: this.spriteImage, held: this.heldImages }, this.actor.baseFrame)) return
+    this.actions.start({ ...resolved.action, itemId: used.item.id })
     this.strike = new Strike<EnemyEntity>()
     this.strikeHadEffect = false
     this.strikeHitTerrain = false
-    this.overlay.clear()
+    this.overlay.forget(this.player)
     this.player.actionStep = this.actions.step
   }
 
@@ -438,7 +451,7 @@ export class GameEngine {
     // Not later, when the player can use it again.
     this.input.discardPressed()
     this.player.hold(dt)
-    if (!this.playerState.inventory.ownedItems.has(this.actions.itemId!)) this.actions.cancel()
+    if (!this.playerState.inventory.ownedItems.has(this.actions.action!.itemId)) this.actions.cancel()
     this.actions.update(dt, (step, action) => this.activateStep(step, action))
     this.player.actionStep = this.actions.step
     this.checkCollectibleContact()
@@ -452,7 +465,7 @@ export class GameEngine {
       case 'directional_contact': {
         const source = { id: null, box: this.player.collisionBox, origin: { x: this.player.pixelX, y: this.player.pixelY } }
         const { objects, actors } = this.strike.activate(step, action, source, this.reachWorld)
-        this.overlay.addReach(this.strike.area, this.strike.reach)
+        this.overlay.addReach(this.player, this.strike)
         for (const contact of objects) this.respondToContact(contact)
         for (const contact of actors) this.hitEnemy(contact)
         this.showBlockingTerrain()
@@ -487,7 +500,7 @@ export class GameEngine {
 
   private showOutcome(kind: 'hit' | 'blocked', point: Point): void {
     this.cues.add(kind, point)
-    this.overlay.addOutcome(kind, point)
+    this.overlay.addOutcome(this.player, kind, point)
   }
 
   /** Once per strike, and not when it also had an effect, for example on a switch in a wall. */
@@ -916,6 +929,8 @@ export class GameEngine {
     this.player.endShift()
     this.resetObjects(this.mapLoader.loadedMaps(), 'on_respawn')
     this.defeatedEnemies.respawn()
+    // One of them can be the reason, and the others can still have their turn in this tick.
+    for (const enemy of this.enemies) enemy.cancelAttack()
     this.setEnemies(this.createEnemies(this.map))
     this.cancelCrossing()
     if (this.activeSlide) this.activeSlide.hasPlayer = false

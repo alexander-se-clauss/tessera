@@ -61,6 +61,11 @@ export function heldArtProblem(held: NonNullable<ResolvedVisualStep['held']>, im
   return x >= size.width || y >= size.height || x + width <= 0 || y + height <= 0 ? 'outside_image' : null
 }
 
+/** Whether all held art can be shown. Without it, an action would have an effect that nobody can see. */
+export function canShowHeldArt(steps: Array<Pick<ResolvedVisualStep, 'held'>>, images: ActorImages, baseFrame: Size): boolean {
+  return steps.every(({ held }) => !held || heldArtProblem(held, images, baseFrame) === null)
+}
+
 function heldImage({ spriteId }: { spriteId: number | null }, images: ActorImages): SpriteImage | undefined {
   return spriteId === null ? images.sprite : images.held.get(spriteId)
 }

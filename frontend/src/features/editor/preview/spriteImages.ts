@@ -1,6 +1,6 @@
 import { withoutBlockedColors } from '../model/colorRemoval'
 import { completeEnemyConfig } from '../model/enemies'
-import type { Item, Loadout } from '../model/equipment'
+import type { Item } from '../model/equipment'
 import { getSpriteFrameSourceRect, type SpriteDefinition } from '../model/sprite'
 import type { EnemyType } from '../model/types'
 import type { EnemyKind } from './engine/EnemyEntity'
@@ -32,12 +32,21 @@ export async function loadEnemyKinds(enemyTypes: EnemyType[], sprites: SpriteDef
 
 export const iconSpriteIds = (items: Item[]) => items.flatMap(({ icon }) => (icon ? [icon.spriteId] : []))
 
-/** The other sprites whose art the player holds in actions that belong to an action set. */
-export function heldSpriteIds({ actions }: Pick<SpriteDefinition, 'actions'>, loadout: Loadout | null | undefined): number[] {
-  const used = new Set(loadout?.actionBindings.map(({ spriteActionId }) => spriteActionId))
+/** The other sprites whose art is held in these actions of a sprite. */
+export function heldSpriteIds({ actions }: Pick<SpriteDefinition, 'actions'>, spriteActionIds: Iterable<string>): number[] {
+  const used = new Set(spriteActionIds)
   return actions.filter(({ id }) => used.has(id)).flatMap(({ sequences }) => Object.values(sequences)).flatMap((sequence) => (
     'steps' in sequence ? sequence.steps.flatMap(({ held }) => held?.spriteId ?? []) : []
   ))
+}
+
+/** The other sprites whose art enemies hold in their attacks. */
+export function enemyHeldSpriteIds(enemyTypes: EnemyType[], sprites: SpriteDefinition[]): number[] {
+  return enemyTypes.flatMap(({ spriteId, config }) => {
+    const sprite = sprites.find(({ id }) => Number(id) === spriteId)
+    const entries = completeEnemyConfig(config).attacks.flatMap(({ sequence }) => sequence)
+    return sprite ? heldSpriteIds(sprite, entries.flatMap((entry) => (entry.type === 'action' ? [entry.spriteActionId] : []))) : []
+  })
 }
 
 /** Cuts the icons of the items out of the sheets. */

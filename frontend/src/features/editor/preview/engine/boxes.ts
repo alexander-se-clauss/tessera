@@ -25,6 +25,12 @@ export function areTouching(a: Rect, b: Rect): boolean {
   return (x < TOUCH_GAP - EPSILON && y < -EPSILON) || (y < TOUCH_GAP - EPSILON && x < -EPSILON)
 }
 
+/** The free space between two boxes that are lined up horizontally or vertically. Null if they are not. */
+export function gapInLine(a: Rect, b: Rect): number | null {
+  const { x, y } = gaps(a, b)
+  return Math.min(x, y) < -EPSILON ? Math.max(0, x, y) : null
+}
+
 /** The direction in which a box leaves another one on the shortest way. */
 export function directionAway(box: Rect, from: Rect): Facing {
   const { x, y } = gaps(box, from)

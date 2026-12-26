@@ -1,4 +1,4 @@
-import { contactWorldRect, type Rect, type ResolvedActionStep, type ResolvedItemAction } from '../../model/itemActions'
+import { contactWorldRect, type Rect, type ResolvedAction, type ResolvedActionStep } from '../../model/itemActions'
 import type { Facing } from '../../model/spriteActions'
 import type { MapObject } from '../../model/types'
 import { type Point, type Reach, type ReachableActor, type ReachSource, type ReachWorld, resolveReach } from './actionReach'
@@ -27,7 +27,7 @@ export type StrikeSource = Omit<ReachSource, 'facing'> & {
   origin: Point
 }
 
-/** One use of a `directional_contact`. It reaches each target only once, however many steps have an active area. */
+/** One use of a `directional_contact`, by an item or in an attack. It reaches each target only once, however many steps have an active area. */
 export class Strike<Target extends ReachableActor = ReachableActor> {
   readonly contacts: ActionContact[] = []
   readonly actorContacts: Array<ActorContact<Target>> = []
@@ -37,7 +37,7 @@ export class Strike<Target extends ReachableActor = ReachableActor> {
   reach: Reach<Target> | null = null
 
   /** Returns the targets that this strike has not reached before. */
-  activate(step: ResolvedActionStep, { facing, behavior }: ResolvedItemAction, source: StrikeSource, world: ReachWorld<Target>): { objects: ActionContact[]; actors: Array<ActorContact<Target>> } {
+  activate(step: ResolvedActionStep, { facing, behavior }: ResolvedAction, source: StrikeSource, world: ReachWorld<Target>): { objects: ActionContact[]; actors: Array<ActorContact<Target>> } {
     this.area = contactWorldRect(step, source.origin)
     this.reach = this.area && resolveReach({ id: source.id, box: source.box, facing }, this.area, world)
     const strike = { sourceId: source.id, facing, contactTag: behavior.contactTag, damage: behavior.damage }

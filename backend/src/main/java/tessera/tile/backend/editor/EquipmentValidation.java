@@ -100,13 +100,15 @@ final class EquipmentValidation {
         }
         requireText(behavior.contactTag(), MAX_NAME, "The contact tag of action set '%s'".formatted(actionSet.name()));
         requireRange(behavior.damage(), 0, MAX_DAMAGE, "Damage");
-        if (behavior.contactAreas() == null) {
-            throw new IllegalArgumentException("Action set '%s' has no contact areas.".formatted(actionSet.name()));
-        }
-        for (Map.Entry<String, Area> entry : behavior.contactAreas().entrySet()) {
+        validateContactAreas(behavior.contactAreas(), "Action set '%s'".formatted(actionSet.name()));
+    }
+
+    static void validateContactAreas(Map<String, Area> contactAreas, String owner) {
+        if (contactAreas == null) throw new IllegalArgumentException("%s has no contact areas.".formatted(owner));
+        for (Map.Entry<String, Area> entry : contactAreas.entrySet()) {
             Area area = entry.getValue();
             if (entry.getKey().isBlank() || area == null) {
-                throw new IllegalArgumentException("Action set '%s' has an invalid contact area.".formatted(actionSet.name()));
+                throw new IllegalArgumentException("%s has an invalid contact area.".formatted(owner));
             }
             requireRange(area.x(), -MAX_PIXELS, MAX_PIXELS, "Contact area x");
             requireRange(area.y(), -MAX_PIXELS, MAX_PIXELS, "Contact area y");
