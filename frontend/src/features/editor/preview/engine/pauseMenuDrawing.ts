@@ -5,6 +5,7 @@ import { drawBox, drawKeyCap, KEY_CAP_HEIGHT, keyCapWidth, MENU_BODY } from './m
 import { MENU_PAGES, type MenuPage, type PauseMenu } from './PauseMenu'
 import { fill } from './pixelArt'
 import { drawText, textWidth } from './pixelText'
+import { drawWearablesPage } from './wearablesPage'
 
 /** The menu covers the playfield, but not the HUD. */
 const PANEL = { x: 0, y: 16, width: 160, height: 128 }
@@ -18,7 +19,7 @@ type Hint = { keys: readonly string[]; label: string }
 const MOVE: Hint = { keys: [Object.values(CONTROLS.move).join('')], label: 'Move' }
 const HINTS: Record<MenuPage, Hint[]> = {
   items: [MOVE, { keys: CONTROLS.assignSlot, label: 'Equip' }],
-  wearables: [],
+  wearables: [MOVE, { keys: [CONTROLS.confirm], label: 'Wear' }],
   map: [],
 }
 
@@ -26,6 +27,7 @@ export function drawPauseMenu(ctx: CanvasRenderingContext2D, menu: PauseMenu, va
   drawBox(ctx, PANEL.x, PANEL.y, PANEL.width, PANEL.height, 'paper')
   drawTabs(ctx, menu.page)
   if (menu.page === 'items') drawItemsPage(ctx, menu.items, values)
+  if (menu.page === 'wearables') drawWearablesPage(ctx, menu.wearables)
 
   fill(ctx, 'shade', MENU_BODY.x, HINTS_Y - 3, MENU_BODY.width, 1)
   drawHints(ctx, HINTS[menu.page], HINTS_Y)

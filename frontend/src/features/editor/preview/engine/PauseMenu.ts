@@ -1,5 +1,6 @@
 import { CONTROLS, type SlotIndex, SLOTS } from './controls'
 import type { ItemMenu } from './ItemMenu'
+import { WearablesMenu } from './WearablesMenu'
 
 export const MENU_PAGES = ['items', 'wearables', 'map'] as const
 export type MenuPage = (typeof MENU_PAGES)[number]
@@ -19,6 +20,7 @@ export class PauseMenu {
   isOpen = false
   page: MenuPage = 'items'
   readonly items: ItemMenu
+  readonly wearables = new WearablesMenu()
 
   constructor(items: ItemMenu) {
     this.items = items
@@ -52,6 +54,7 @@ export class PauseMenu {
   }
 
   private get controls(): MenuPageControls {
-    return this.page === 'items' ? this.items : {}
+    const pages: Partial<Record<MenuPage, MenuPageControls>> = { items: this.items, wearables: this.wearables }
+    return pages[this.page] ?? {}
   }
 }
