@@ -1,0 +1,70 @@
+# Data model
+
+[Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
+
+```text
+user_account
+└── project
+    ├── map_groups
+    ├── game_map ············▶ map_groups (optional, with grid position)
+    │   └── map_event
+    ├── tileset ·············▶ asset_import (optional)
+    │   ├── object_type        (also belongs to project)
+    │   └── tileset_tile ····▶ extracted_tile
+    ├── source_image
+    └── asset_import
+        ├── extracted_tile
+        └── tile_group
+```
+
+Solid lines are parents whose deletion also deletes the children in the database. Dotted arrows are other references.
+
+- **`game_map`**: Contains its tile layers and placed objects as JSON.
+- **`map_groups`**: Arranges maps on a grid (`grid_col`, `grid_row` on the map). At most one group per project is the overworld, and each cell holds at most one map. The service checks both rules, and unique indexes stop simultaneous requests. Both answer 409. The only stored designation is `map_groups.is_overworld`. Project responses derive `overworldGroupId` from that flag. Project settings ignore the ID sent by older clients.
+- **`map_event`**: Has its own table and endpoints, unlike placed objects.
+- **`object_type`**: Template for placed objects. Its ID is a UUID.
+- **`tileset`**: Represents both environment tilesets and character sprites, distinguished by `asset_type`.
+
+## Data stored as JSON
+
+These columns are `jsonb`. The converters in `backend:editor/model` read and write them as a whole.
+
+| Table | Columns |
+|---|---|
+| `project` | `entry_point`, `player_config`, `equipment`, `hud_settings` |
+| `game_map` | `layers` (with all tile cells), `objects`, `spawn_point` |
+| `map_event` | `icon_tile`, `properties` |
+| `object_type` | `config` |
+| `tileset` | `metadata`, `tile_map`, `editor_groups` |
+| `asset_import` | `metadata` |
+| `extracted_tile` | `source_occurrences` |
+| `tile_group` | `tile_refs`, `metadata` |
+| `tileset_tile` | `metadata` |
+
+The database does not check references inside JSON:
+
+- A tile cell refers to `tilesetId` and `tileIndex`.
+- A placed object refers to `objectTypeId`.
+- The project entry point refers to `mapId`, and the player configuration to `spriteId`.
+- The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. `PUT /api/projects/{id}` replaces all settings except the equipment and the HUD, and is not used by the frontend.
+- Items, action sets and the loadout of the player refer to each other and to sprites, see [Stored item actions](../features/items.md#stored-item-actions).
+
+An object type cannot be deleted while a map contains such an object, neither directly nor together with its tileset. A state of a tile or of an object type cannot be removed while an object refers to it, neither directly nor together with the tile or its group. In all cases, the API answers 409 and names the maps (`ObjectTypeUsage`).
+
+**Gap:** Deleting a tileset through the API leaves the references of tile cells behind. Every later save of a map that uses it then fails with 404. The UI does not offer this deletion.
+
+`map_event.object_type_id` is no longer used, because objects are stored in the map. The API rejects a value with 400. Events from before that keep their stored value.
+
+## Map layers
+
+A map has one layer per type: `background`, `object`, `foreground`, `collision` and `event`. `MapService` rejects duplicate types and adds a missing `object` layer. The other four are required. Placed objects are stored in `objects`, and events in `map_event`. The `object` and `event` layers are therefore normally empty. The `object` layer can still hold tiles, which the editor turns into objects when they are selected.
+
+## Flyway
+
+Migrations are in `backend/src/main/resources/db/migration`. Spring Boot's own Flyway integration is disabled (`spring.flyway.enabled=false`). `FlywayConfig` runs the migrations and makes JPA wait for them. Hibernate then only validates the schema (`ddl-auto=validate`).
+
+Migrations are read from the source folder and the classpath. Identical copies count as one.
+
+## Legacy tilesets
+
+V3 used `environment` as the default asset type. The entity expects `ENVIRONMENT`. Compatibility with tilesets created before V3 is unverified.

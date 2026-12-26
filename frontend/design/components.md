@@ -1,0 +1,343 @@
+# Components
+
+Part of the binding [design system](../design_system.md).
+
+## TOOLBAR RULES
+
+Toolbars must float.
+
+Never attach toolbars directly to edges.
+
+Toolbar style:
+
+```css
+background:
+  linear-gradient(
+    180deg,
+    rgba(34,42,54,0.82),
+    rgba(22,28,38,0.72)
+  );
+
+backdrop-filter: blur(18px);
+
+border:
+  1px solid rgba(255,255,255,0.07);
+
+border-radius: 999px;
+padding: 8px 10px;
+```
+
+Toolbar buttons:
+- size: 34px
+- radius: 10px
+- icon-first
+- compact
+- subtle hover states
+
+Active button:
+
+```css
+background: rgba(93,158,255,0.22);
+border: 1px solid rgba(93,158,255,0.35);
+```
+
+Never use:
+- segmented toolbar borders
+- visible separators
+- boxed toolbar groups
+
+---
+
+## TOOLTIP RULES
+
+- A control with a keyboard shortcut shows it in its tooltip, after the action: `Close (Esc)`, `Play (F10)`.
+- Show a shortcut only while it works. A control without a shortcut gets no hint.
+- The accessible name of the control stays without the shortcut (`describeChild`).
+
+---
+
+## SIDEBAR RULES
+
+Sidebar must visually recede.
+
+Never:
+- render sidebar as a strong card
+- use strong outer border
+- use bright background
+
+Sidebar should feel integrated into workspace.
+
+Preferred:
+```css
+background: transparent;
+border: none;
+```
+
+---
+
+### Sidebar Rows
+
+Inactive:
+
+```css
+background: rgba(255,255,255,0.025);
+border: 1px solid rgba(255,255,255,0.035);
+```
+
+Active:
+
+```css
+background:
+  linear-gradient(
+    90deg,
+    rgba(93,158,255,0.20),
+    rgba(93,158,255,0.08)
+  );
+
+border:
+  1px solid rgba(93,158,255,0.28);
+```
+
+Never use:
+- hard active outlines
+- giant selected cards
+
+### Sidebar Tree
+
+- A group header has the name in `font-weight: 600` and, while inactive, `background: rgba(255,255,255,0.055)`.
+- Its children are normal sidebar rows, inset along a guide line (`1px solid rgba(255,255,255,0.09)`) that ends with the group.
+- `16px` between groups, `4px` between rows.
+- The header of rows without a group has no background, and these rows are not inset.
+
+---
+
+## INSPECTOR RULES
+
+Inspector should feel:
+- compact
+- assistive
+- tool-like
+
+Never:
+- giant forms
+- stacked settings cards
+- card-in-card layouts
+
+Inspector panel:
+
+```css
+background:
+  linear-gradient(
+    180deg,
+    rgba(24,31,42,0.70),
+    rgba(15,20,28,0.66)
+  );
+
+backdrop-filter: blur(14px);
+
+border:
+  1px solid rgba(255,255,255,0.04);
+
+border-radius: 22px;
+
+padding: 28px 26px;
+```
+
+Use spacing between sections instead of separators.
+
+### Inspector Groups
+
+Related settings are a group (`components/InspectorGroup.tsx`) inside the inspector panel, without a card of its own.
+
+- The header is a button with a chevron and a section label. It tells whether the group is open (`aria-expanded`).
+- Groups start open if all of them fit without scrolling. Otherwise only the most used one is open.
+- A closed group shows a short summary, such as "8 × 6 px", and a mark (`components/ProblemMark.tsx`) if something in it needs attention.
+- If saving finds an error in a closed group, open the group and move the focus to the field.
+- Show only groups that apply to the current selection.
+- Rows have the label on the left and the field on the right. Short values that belong together, such as X and Y, share a row.
+- Rarely used and destructive actions are in a menu in the header (`components/OptionsMenu.tsx`). If one needs a confirmation, its entry changes to the question, and the second click does it.
+
+---
+
+## CANVAS RULES
+
+Canvas is the primary focus.
+
+Never:
+- trap canvas in thick frames
+- over-border the workspace
+- clutter around the viewport
+
+Canvas viewport:
+
+```css
+background:
+  radial-gradient(
+    circle at center,
+    rgba(255,255,255,0.04),
+    transparent 60%
+  ),
+  rgba(4,8,12,0.45);
+
+border-radius: 16px;
+
+box-shadow:
+  0 24px 70px rgba(0,0,0,0.45);
+```
+
+Sprite rendering:
+```css
+image-rendering: pixelated;
+```
+
+---
+
+## INPUT RULES
+
+Inputs must feel compact and tool-like.
+
+Never:
+- oversized mobile inputs
+- default browser number steppers
+- giant outlined Material fields
+
+Input style:
+
+```css
+background: rgba(255,255,255,0.035);
+
+border:
+  1px solid rgba(255,255,255,0.07);
+
+border-radius: 10px;
+
+height: 36px;
+
+font-size: 14px;
+```
+
+Hide native number steppers:
+
+```css
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+```
+
+---
+
+## ANIMATION EDITOR RULES
+
+Animations are sequences.
+Not lists of forms.
+
+Never:
+- stacked frame cards
+- repeated duration labels
+- repeated offset controls
+
+Always use:
+- horizontal frame timeline
+- compact thumbnails
+- shared selected-frame editing
+
+---
+
+### Timeline Structure
+
+```text
+[Play] [Frame] [Frame] [Frame] [+]
+```
+
+Rules:
+- horizontal scroll only
+- no wrapping
+- compact layout
+- timeline should scale to many frames
+
+---
+
+### Timeline Frames
+
+```css
+width: 48px;
+height: 48px;
+
+border-radius: 10px;
+
+background:
+  rgba(255,255,255,0.035);
+
+border:
+  1px solid rgba(255,255,255,0.06);
+```
+
+Selected frame:
+
+```css
+border:
+  2px solid #5d9eff;
+
+box-shadow:
+  0 0 0 3px rgba(93,158,255,0.14),
+  0 8px 20px rgba(0,0,0,0.28);
+
+background:
+  rgba(93,158,255,0.10);
+```
+
+---
+
+## SCROLLBAR RULES
+
+Scrollbars must be hidden or extremely subtle.
+
+Preferred:
+
+```css
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.12);
+  border-radius: 999px;
+}
+```
+
+Never use:
+- thick default scrollbars
+- bright scrollbar tracks
+
+---
+
+## MODAL RULES
+
+Modal/dialog shell:
+
+```css
+border-radius: 24px;
+
+border:
+  1px solid rgba(255,255,255,0.06);
+
+box-shadow:
+  0 30px 100px rgba(0,0,0,0.55),
+  inset 0 1px 0 rgba(255,255,255,0.04);
+```
+
+Buttons of small dialogs (`maxWidth` `xs` and `sm`):
+- All buttons are at the right end. The main action is the last one, with "Cancel" directly before it.
+- Only an additional action, such as "Delete" in the map properties, is at the left end.
+
+Never:
+- strong header/footer separators
+- visible outer blue outlines
+- flat dialog backgrounds
