@@ -11,6 +11,7 @@ import AdsClickIcon from '@mui/icons-material/AdsClick'
 import Inventory2Icon from '@mui/icons-material/Inventory2'
 import CodeIcon from '@mui/icons-material/Code'
 import type { EditorTab, GameMap, MapEvent, MapObject, ObjectType, SelectedCell, Tileset } from '../model'
+import { itemKind } from '../model/gameplayItems'
 import { composedTileDefaultSolid } from '../model/tileCollision'
 import { tileSection } from '../model/tilePixels'
 import { findTileInGroups } from '../model/tileSettings'
@@ -19,6 +20,7 @@ import { getCellDisplay } from '../model/utils'
 import { type EnemyEditing, EnemyInstanceEditor } from '../enemies'
 import { EventInstanceEditor } from '../events'
 import { ObjectInstanceEditor } from '../objects'
+import type { ProjectItems } from './ItemIdField'
 import { ObjectTypeThumbnail } from './ObjectTypeThumbnail'
 
 const INSPECTOR_LABEL_SIZE = 11
@@ -55,6 +57,7 @@ type InspectorPanelProps = {
   events: MapEvent[]
   objectTypes: ObjectType[]
   enemies: EnemyEditing
+  projectItems: ProjectItems
   onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>) => void
   onDeleteEvent: (event: MapEvent) => void
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
@@ -74,6 +77,7 @@ export function InspectorPanel({
   events,
   objectTypes,
   enemies,
+  projectItems,
   onUpdateEvent,
   onDeleteEvent,
   onUpdateObject,
@@ -197,7 +201,7 @@ export function InspectorPanel({
             </InspectorAccordion>
             {selectedObject ? (
               <InspectorAccordion label="Instance Settings" defaultExpanded>
-                <ObjectInstanceEditor object={selectedObject} objectType={selectedObjectType} tilesets={tilesets} hideHeader onUpdate={onUpdateObject} onEditTile={onEditObjectTile} mapObjects={activeMap?.objects ?? []} mapEvents={events.filter((event) => event.mapId === activeMap?.id)} mapEnemies={activeMap?.enemies ?? []} />
+                <ObjectInstanceEditor projectItems={projectItems} object={selectedObject} objectType={selectedObjectType} tilesets={tilesets} hideHeader onUpdate={onUpdateObject} onEditTile={onEditObjectTile} mapObjects={activeMap?.objects ?? []} mapEvents={events.filter((event) => event.mapId === activeMap?.id)} mapEnemies={activeMap?.enemies ?? []} />
               </InspectorAccordion>
             ) : null}
           </>
@@ -222,7 +226,7 @@ export function InspectorPanel({
           <>
             <InspectorAccordion label="Event Properties" defaultExpanded>
               {selectedEvent ? (
-                <EventInstanceEditor key={selectedEvent.id} event={selectedEvent} onUpdate={onUpdateEvent} />
+                <EventInstanceEditor key={selectedEvent.id} event={selectedEvent} projectItems={projectItems} onUpdate={onUpdateEvent} />
               ) : (
                 <Typography sx={{ fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>
                   Select an event to edit its properties.
@@ -268,7 +272,7 @@ export function InspectorPanel({
                       </Tooltip>
                     </Box>
                     <Typography sx={{ pl: 2.5, pt: 0.35, fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>
-                      {eventSubtext(event)}
+                      {eventSubtext(event, projectItems.items)}
                     </Typography>
                   </Box>
                 ))}
@@ -404,12 +408,16 @@ function eventIcon(type: MapEvent['type']) {
   return <CodeIcon sx={{ fontSize: 12, color: '#97C459' }} />
 }
 
-function eventSubtext(event: MapEvent) {
+function eventSubtext(event: MapEvent, items: ProjectItems['items']) {
   const interaction = event.properties.interaction as Record<string, unknown> | undefined
   if (interaction?.type === 'item') {
-    const itemType = String(interaction.itemType ?? 'item').replace(/_/g, ' ')
+    const itemType = String(interaction.itemType ?? 'item')
+    const kind = itemKind({ itemType, itemId: String(interaction.itemId ?? '') }, items)
+    const name = kind === 'equipment'
+      ? items.find(({ id }) => id === interaction.itemId)?.name ?? 'item'
+      : kind === 'custom' ? 'quest item' : kind.replace(/_/g, ' ')
     const amount = Number(interaction.amount ?? 1)
-    return `requires: ${itemType}${amount > 1 ? ` x${amount}` : ''}`
+    return `requires: ${name}${amount > 1 ? ` x${amount}` : ''}`
   }
   if (interaction?.type === 'trigger') return `fires: ${String(interaction.triggerId ?? 'trigger')}`
   if (event.type === 'npc') return 'npc interaction'

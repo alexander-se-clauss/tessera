@@ -4,7 +4,7 @@ import type { SpriteAction } from '../../model/spriteActions'
 import type { PlayerConfig } from '../../model/types'
 import { stubCanvas } from './canvasStub'
 import { inputWithCaption, required } from './elements'
-import { HERO_ID } from './fixtures'
+import { type EditorData, HERO_ID } from './fixtures'
 import { renderEditor } from './renderEditor'
 import { makeFrame, makeSprite, makeState, setHero } from './spriteDialog'
 
@@ -49,12 +49,13 @@ function textOf(element: Element) {
   return copy.textContent
 }
 
-export type PlayerDialogOptions = { blockedColors?: string[]; equipment?: Equipment; loadout?: Loadout; heroActions?: SpriteAction[]; villainActions?: SpriteAction[]; /** Of the first item. */ icon?: Equipment['items'][number]['icon'] }
+export type PlayerDialogOptions = { /** Changes the other data of the project. */ changeData?: (data: EditorData) => void; blockedColors?: string[]; equipment?: Equipment; loadout?: Loadout; heroActions?: SpriteAction[]; villainActions?: SpriteAction[]; /** Of the first item. */ icon?: Equipment['items'][number]['icon'] }
 
 /** Opens "Configure Player" of a project with two items. "Hero" has the actions "Swing" and "Stab", "Villain" has none. */
-export async function openPlayer({ blockedColors, equipment = EQUIPMENT, loadout = LOADOUT, heroActions = [SWING, STAB], villainActions = [], icon }: PlayerDialogOptions = {}) {
+export async function openPlayer({ changeData, blockedColors, equipment = EQUIPMENT, loadout = LOADOUT, heroActions = [SWING, STAB], villainActions = [], icon }: PlayerDialogOptions = {}) {
   const app = await renderEditor({
     data: (data) => {
+      changeData?.(data)
       Object.assign(data.projects[0], {
         playerConfig: { ...PLAYER, loadout },
         equipment: icon ? { ...equipment, items: equipment.items.map((item, index) => (index === 0 ? { ...item, icon } : item)) } : equipment,

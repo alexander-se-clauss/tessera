@@ -890,7 +890,7 @@ export class GameEngine {
   }
 
   private useItem({ item, itemId, consume }: ItemRequirement, amount = 1): boolean {
-    return tryUseInventoryItem(this.playerState, inventoryScopeId(this.map), item, amount, consume, itemId)
+    return tryUseInventoryItem(this.playerState, inventoryScopeId(this.map), item, amount, consume, itemId, this.equipment.items)
   }
 
   /** The object is gone until it is reset. */
@@ -902,7 +902,7 @@ export class GameEngine {
   }
 
   private collectObject(target: MapObject): void {
-    const reward = collectReward(target, this.playerState, inventoryScopeId(this.map))
+    const reward = collectReward(target, this.playerState, inventoryScopeId(this.map), this.equipment.items)
     if (!reward) return
 
     this.removeObject(target)
@@ -911,7 +911,7 @@ export class GameEngine {
 
   /** The object stays on the map, but has no loot any more. */
   private lootObject(target: MapObject): void {
-    const reward = collectReward(target, this.playerState, inventoryScopeId(this.map))
+    const reward = collectReward(target, this.playerState, inventoryScopeId(this.map), this.equipment.items)
     if (!reward) return
 
     target.properties = { ...target.properties, interaction: null }

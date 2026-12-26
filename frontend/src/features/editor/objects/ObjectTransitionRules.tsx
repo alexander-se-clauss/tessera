@@ -1,6 +1,7 @@
-import { Box, Checkbox, FormControl, FormControlLabel, InputLabel, MenuItem, Select, TextField, Typography } from '@mui/material'
+import { Box, Checkbox, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Typography } from '@mui/material'
 import type { ItemRequirement, ObjectStateDef, ObjectStateTransition, ObjectStateTransitionCondition, TransitionRule } from '../model/types'
-import { GAMEPLAY_ITEM_OPTIONS, itemHasId } from '../model/gameplayItems'
+import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
+import { GAMEPLAY_ITEM_OPTIONS, itemKind } from '../model/gameplayItems'
 import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
 
 const CONDITIONS: Array<{ value: ObjectStateTransitionCondition; label: string }> = [
@@ -21,11 +22,12 @@ type ObjectTransitionRulesProps = {
   rules: TransitionRules
   isPushable: boolean
   hasListener: boolean
+  projectItems: ProjectItems
   onChange: (rules: TransitionRules) => void
 }
 
 /** What starts each transition of a placed object, and which item the player needs. */
-export function ObjectTransitionRules({ stateDefs, transitions, rules, isPushable, hasListener, onChange }: ObjectTransitionRulesProps) {
+export function ObjectTransitionRules({ stateDefs, transitions, rules, isPushable, hasListener, projectItems, onChange }: ObjectTransitionRulesProps) {
   const nameOf = (stateId: string) => stateDefs.find((state) => state.id === stateId)?.name ?? 'Unknown state'
 
   function setRule(transitionId: string, rule: TransitionRule | null) {
@@ -59,7 +61,7 @@ export function ObjectTransitionRules({ stateDefs, transitions, rules, isPushabl
                   .map(({ value, label: text }) => <MenuItem key={value} value={value}>{text}</MenuItem>)}
               </Select>
             </FormControl>
-            {rule ? <RequirementFields value={rule.requirement} onChange={(requirement) => setRule(id, { condition: rule.condition, ...(requirement && { requirement }) })} /> : null}
+            {rule ? <RequirementFields value={rule.requirement} projectItems={projectItems} onChange={(requirement) => setRule(id, { condition: rule.condition, ...(requirement && { requirement }) })} /> : null}
           </Box>
         )
       })}
@@ -70,22 +72,23 @@ export function ObjectTransitionRules({ stateDefs, transitions, rules, isPushabl
   )
 }
 
-function RequirementFields({ value, onChange }: { value: ItemRequirement | undefined; onChange: (value: ItemRequirement | undefined) => void }) {
+function RequirementFields({ value, projectItems, onChange }: { value: ItemRequirement | undefined; projectItems: ProjectItems; onChange: (value: ItemRequirement | undefined) => void }) {
+  const saved = value && { itemType: value.item, itemId: value.itemId }
   return (
     <>
       <FormControl size="small" fullWidth sx={ctrlSx}>
         <InputLabel>Required item</InputLabel>
         <Select
           label="Required item"
-          value={value?.item ?? NO_ITEM}
+          value={saved ? itemKind(saved, projectItems.items) : NO_ITEM}
           onChange={({ target }) => onChange(target.value === NO_ITEM ? undefined : { item: target.value, consume: value?.consume ?? true })}
         >
           <MenuItem value={NO_ITEM}>None</MenuItem>
           {GAMEPLAY_ITEM_OPTIONS.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
         </Select>
       </FormControl>
-      {value && itemHasId(value.item) ? (
-        <TextField size="small" label="Item ID" sx={ctrlSx} value={value.itemId ?? ''} onChange={({ target }) => onChange({ ...value, itemId: target.value || undefined })} />
+      {value && saved ? (
+        <ItemIdField value={saved} projectItems={projectItems} sx={ctrlSx} onChange={({ itemType, itemId }) => onChange({ ...value, item: itemType, itemId })} />
       ) : null}
       {value ? (
         <FormControlLabel

@@ -135,6 +135,7 @@ export function EditorPage() {
           onRetryLoadMap={() => void session.retryLoadMap()}
           activeGroup={session.activeGroup}
           tilesets={environmentTilesets}
+          sprites={sprites}
           tilesetListState={session.tilesetListState}
           paletteActions={{
             onRetryLoadTilesets: () => void session.retryLoadTilesets(),

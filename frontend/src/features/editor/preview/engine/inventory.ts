@@ -1,6 +1,10 @@
+import { itemKind } from '../../model/gameplayItems'
 import { pickUpItem, removeItem } from './equipmentSlots'
 import { MAX_HALF_HEARTS, type PlayerState } from './PlayerState'
 import type { LoadedMap } from './types'
+
+/** The items that the project defines. */
+type ProjectItems = ReadonlyArray<{ id: string }>
 
 export function inventoryScopeId(map: Pick<LoadedMap, 'mapGroupId' | 'id'>): number {
   return map.mapGroupId ?? -map.id
@@ -12,8 +16,9 @@ export function addInventoryItem(
   itemType: string | undefined,
   amount: number,
   itemId: string | null = null,
+  projectItems: ProjectItems = [],
 ): void {
-  const normalizedType = normalizeItemType(itemType)
+  const normalizedType = itemKind({ itemType: normalizeItemType(itemType), itemId: itemId ?? undefined }, projectItems)
   const normalizedAmount = Math.max(1, amount || 1)
   if (normalizedType === 'rupee') {
     state.addRupees(normalizedAmount)
@@ -42,8 +47,9 @@ export function tryUseInventoryItem(
   amount: number,
   consume: boolean,
   itemId: string | null = null,
+  projectItems: ProjectItems = [],
 ): boolean {
-  const normalizedType = normalizeItemType(itemType)
+  const normalizedType = itemKind({ itemType: normalizeItemType(itemType), itemId: itemId ?? undefined }, projectItems)
   const normalizedAmount = Math.max(1, amount || 1)
   if (normalizedType === 'rupee') {
     if (state.inventory.rupees < normalizedAmount) return false
