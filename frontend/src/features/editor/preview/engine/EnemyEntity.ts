@@ -43,6 +43,8 @@ export type EnemyObstacles = { collision: CollisionMap; objects: ObjectCollision
 /** An enemy on the map that the player sees. It exists only in the preview and starts again with every visit. */
 export class EnemyEntity extends Actor {
   readonly id: string
+  /** Null also for an empty one. */
+  readonly triggerId: string | null
   readonly image: SpriteImage
   readonly kind: EnemyKind
   /** The place that the own movement is measured from. */
@@ -58,9 +60,10 @@ export class EnemyEntity extends Actor {
   /** Set at the defeat. Without frames, the enemy disappears at once. */
   private death: { frames: PlacedFrame[]; elapsed: number } | null = null
 
-  constructor({ id, x, y, facing }: PlacedEnemy, kind: EnemyKind, map: Pick<LoadedMap, 'width' | 'height' | 'tileWidth' | 'tileHeight'>, random: Random, heldImages: ActorImages['held'] = new Map()) {
+  constructor({ id, x, y, facing, triggerId }: PlacedEnemy, kind: EnemyKind, map: Pick<LoadedMap, 'width' | 'height' | 'tileWidth' | 'tileHeight'>, random: Random, heldImages: ActorImages['held'] = new Map()) {
     super({ sprite: kind.sprite, collisionBox: kind.collisionBox, tileW: map.tileWidth, tileH: map.tileHeight, heldImages })
     this.id = id
+    this.triggerId = triggerId || null
     this.kind = kind
     this.hitPoints = kind.hitPoints
     this.image = kind.image

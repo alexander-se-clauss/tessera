@@ -5,7 +5,7 @@ import { MAP_CELL_DISPLAY_SIZE } from '../model/mapConstants'
 import type { GameMap, PlacedEnemy } from '../model/types'
 import { stubCanvas } from './harness/canvasStub'
 import { inputWithCaption, required } from './harness/elements'
-import { type EditorData, HERO_ID, makeEnemyType, VILLAGE_ID } from './harness/fixtures'
+import { type EditorData, HERO_ID, makeEnemyType, makeObject, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 import { makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
 
@@ -168,4 +168,47 @@ it('TESS-412: shows the ranges around the selected enemy, only in its tab', asyn
   await editor.selectTab('Objects')
   await editor.wait(100)
   expect(radii()).toEqual([])
+})
+
+describe('TESS-415: sending a trigger', () => {
+  const TAKEN = 'Trigger ID already in use on this map'
+  const toggle = () => act(async () => { required(document.querySelector<HTMLInputElement>('input[aria-label="Sends trigger"]'), 'switch').click() })
+
+  it('is off at first, and is stored with the map until it is switched off', async () => {
+    const { editor, save, stored } = await openTab(withSlime)
+    await editor.selectTool('Select')
+    await editor.click([2, 0])
+    expect(document.querySelector<HTMLInputElement>('input[aria-label="Sends trigger"]')?.checked).toBe(false)
+    await toggle()
+    await editor.typeInto('Trigger ID', 'door')
+    await save()
+    expect(stored().enemies).toEqual([{ ...SLIME, triggerId: 'door' }])
+
+    await editor.clickTree('Forest')
+    await editor.wait(500)
+    await editor.clickTree('Village')
+    await editor.wait(500)
+    await editor.click([2, 0])
+    expect(editor.fieldValue('Trigger ID')).toBe('door')
+
+    await toggle()
+    await save()
+    expect(stored().enemies).toEqual([{ ...SLIME, triggerId: null }])
+  })
+
+  it('reports an ID that an object sends, but not the shared use by enemies', async () => {
+    const { editor } = await openTab((data) => {
+      withTypes(data)
+      const object = makeObject('lever', '100', 0, 2)
+      const lever = { ...object, properties: { ...object.properties, emitter: { triggerId: 'lever', condition: 'on_touched' as const } } }
+      const enemies = [{ ...SLIME, triggerId: 'door' }, { ...SLIME, id: 'other', x: 3, triggerId: 'door' }]
+      data.maps = data.maps.map((map) => (map.id === VILLAGE_ID ? { ...map, enemies, objects: [lever] } : map))
+    })
+    await editor.selectTool('Select')
+    await editor.click([2, 0])
+    expect(editor.hasText('Sent once all 2 enemies with this ID are defeated.')).toBe(true)
+    expect(editor.hasText(TAKEN)).toBe(false)
+    await editor.typeInto('Trigger ID', 'lever')
+    expect(editor.hasText(TAKEN)).toBe(true)
+  })
 })

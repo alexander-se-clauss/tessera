@@ -1,5 +1,7 @@
 import { makeFrame, makeState } from '../../../../__tests__/harness/spriteDialog'
+import type { Equipment } from '../../../../model/equipment'
 import type { SpriteDefinition } from '../../../../model/sprite'
+import type { SpriteAction } from '../../../../model/spriteActions'
 import type { EnemyMovement, PlacedEnemy } from '../../../../model/types'
 import type { EnemyKind } from '../../EnemyEntity'
 import { TILE } from './createEngine'
@@ -15,3 +17,14 @@ export const kind = (movement: EnemyMovement, changes: Partial<EnemyKind> = {}):
 })
 
 export const enemy = (enemyTypeId: string, x: number, y: number, facing: PlacedEnemy['facing'] = 'right'): PlacedEnemy => ({ id: `${enemyTypeId}-${x}-${y}`, enemyTypeId, x, y, facing })
+
+const SWING: SpriteAction = { id: 'swing', name: 'Swing', sequences: { right: { steps: [{ id: 'r1', duration: 100, body: null, held: null }] } } }
+const EQUIPMENT: Equipment = {
+  revision: 1, items: [{ id: 'sword', name: 'Sword', icon: null, actionSetId: 'slash' }],
+  actionSets: [{ id: 'slash', name: 'Slash', behavior: { type: 'directional_contact', contactTag: 'blade', damage: 1, contactAreas: { r1: { x: TILE, y: 0, width: 2 * TILE, height: TILE } } } }],
+}
+/** Engine options for a player with a sword that reaches the two cells to the right. The key is "j". */
+export const SWORD = {
+  equipment: EQUIPMENT, actions: [SWING],
+  player: { loadout: { actionBindings: [{ actionSetId: 'slash', spriteActionId: 'swing' }], ownedItemIds: ['sword'], startingSlots: ['sword', null] as [string, null] } },
+}

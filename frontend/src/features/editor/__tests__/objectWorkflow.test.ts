@@ -3,15 +3,16 @@ import { act } from 'react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { currentStateDef, resolveObjectTypes } from '../model/objectSolidity'
 import { createEngine } from '../preview/engine/__tests__/harness/createEngine'
-import { makeTileGroup, VILLAGE_ID } from './harness/fixtures'
+import { kind, SWORD } from '../preview/engine/__tests__/harness/enemies'
+import { type EditorData, makeEnemyType, makeTileGroup, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY } from './harness/renderEditor'
 import { setupTilesets } from './harness/tilesetDialog'
 
 const DUNGEON = 7
 
 /** "Outdoor" has the tiles "switch" and "door" in one object group. */
-async function setup() {
-  const app = await setupTilesets({ outdoor: { type: 'object' }, outdoorGroups: [makeTileGroup('objects', 'Objects', 'object', 2, 1, ['2,0', '3,0'])] })
+async function setup(changeData?: (data: EditorData) => void) {
+  const app = await setupTilesets({ changeData, outdoor: { type: 'object' }, outdoorGroups: [makeTileGroup('objects', 'Objects', 'object', 2, 1, ['2,0', '3,0'])] })
   const { api, dialog, editor } = app
 
   /** The switch next to the title of a section in the inspector. */
@@ -147,6 +148,54 @@ describe('TESS-261: from the tileset to the preview', { timeout: 30_000 }, () =>
     }
     expect([first(), second(), player.tileX]).toEqual(['Open', 'Closed', 3])
     expect(state.inventory.smallKeys[DUNGEON]).toBe(0)
+  })
+
+  it('TESS-415: a door opens after all enemies are defeated', async () => {
+    const { api, choose, defineStates, dialog, editor, place, toggleSection } = await setup((data) => { data.enemyTypes = [makeEnemyType('7', 'Slime')] })
+    await defineStates(1, async () => {
+      await dialog.typeInState(1, 'name', 'Closed')
+      await dialog.addState()
+      await dialog.typeInState(2, 'name', 'Open')
+      await dialog.toggleAbsent(2)
+      await dialog.addTransition()
+    })
+
+    await editor.selectTab('Enemies')
+    await editor.selectTool('Brush')
+    await editor.clickButton('Slime')
+    for (const [column, id] of [[1, 'trigger_1'], [2, 'trigger_2']] as const) {
+      await editor.click([column, 0])
+      await toggleSection('Sends trigger')
+      expect(editor.fieldValue('Trigger ID')).toBe(id)
+    }
+    await editor.typeInto('Trigger ID', 'room_cleared')
+    expect(editor.hasText('Sent when this enemy is defeated. If several enemies have the same ID, it is sent after the last one.')).toBe(true)
+    await editor.selectTool('Select')
+    await editor.click([1, 0])
+    await editor.typeInto('Trigger ID', 'room_cleared')
+    expect(editor.hasText('Sent once all 2 enemies with this ID are defeated.')).toBe(true)
+    expect(editor.hasText('Trigger ID already in use on this map')).toBe(false)
+
+    await editor.selectTool('Brush')
+    await place(1, [4, 0])
+    await choose('Closed → Open', 'On trigger')
+    await toggleSection('Listens to trigger')
+    await editor.wait(AUTOSAVE_DELAY + 500)
+
+    const map = structuredClone(api.storedMap(VILLAGE_ID))
+    expect(map.enemies.map(({ x, triggerId }) => [x, triggerId])).toEqual([[1, 'room_cleared'], [2, 'room_cleared']])
+    const door = map.objects.at(-1)!
+    expect(door.properties.listener).toEqual({ triggerId: 'room_cleared' })
+
+    const objectTypes = resolveObjectTypes(api.data.objectTypes, api.data.tilesets)
+    onTestFinished(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true) })
+    const game = createEngine({ map, objectTypes, ...SWORD, enemyKinds: new Map([['7', kind({ type: 'stand' })]]) })
+    const state = () => currentStateDef(game.find(door.id), objectTypes.find(({ id }) => id === door.objectTypeId))?.name
+    expect(state()).toBe('Closed')
+    game.player.direction = 'right'
+    game.tap('j')
+    game.advance(0.5)
+    expect(state()).toBe('Open')
   })
 
   it('TESS-276: the inspector opens the states of the tile', async () => {

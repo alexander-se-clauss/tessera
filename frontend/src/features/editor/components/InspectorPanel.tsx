@@ -197,7 +197,7 @@ export function InspectorPanel({
             </InspectorAccordion>
             {selectedObject ? (
               <InspectorAccordion label="Instance Settings" defaultExpanded>
-                <ObjectInstanceEditor object={selectedObject} objectType={selectedObjectType} tilesets={tilesets} hideHeader onUpdate={onUpdateObject} onEditTile={onEditObjectTile} mapObjects={activeMap?.objects ?? []} mapEvents={events.filter((event) => event.mapId === activeMap?.id)} />
+                <ObjectInstanceEditor object={selectedObject} objectType={selectedObjectType} tilesets={tilesets} hideHeader onUpdate={onUpdateObject} onEditTile={onEditObjectTile} mapObjects={activeMap?.objects ?? []} mapEvents={events.filter((event) => event.mapId === activeMap?.id)} mapEnemies={activeMap?.enemies ?? []} />
               </InspectorAccordion>
             ) : null}
           </>
@@ -209,6 +209,7 @@ export function InspectorPanel({
                 enemy={enemies.selectedEnemy}
                 enemyTypes={enemies.enemyTypes}
                 map={activeMap}
+                mapEvents={events.filter((event) => event.mapId === activeMap.id)}
                 obstacle={enemies.obstacles.get(enemies.selectedEnemy.id) ?? null}
                 onUpdate={enemies.onUpdate}
                 onEditType={enemies.onConfigure}

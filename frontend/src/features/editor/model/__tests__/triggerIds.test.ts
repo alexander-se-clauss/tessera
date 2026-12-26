@@ -1,11 +1,13 @@
 import { expect, it } from 'vitest'
 import { makeEvent, makeObject } from '../../__tests__/harness/fixtures'
-import { firedTriggerIds, unusedTriggerId } from '../triggerIds'
+import type { PlacedEnemy } from '../types'
+import { firedTriggerIds, isSentByEnemy, isSentByObject, unusedTriggerId } from '../triggerIds'
 
 const object = (properties: Record<string, unknown>) => {
   const base = makeObject('a', '100', 0, 0)
   return { ...base, properties: { ...base.properties, ...properties } }
 }
+const slime = (triggerId?: string | null): PlacedEnemy => ({ id: 'e', enemyTypeId: '7', x: 0, y: 0, facing: 'down', triggerId })
 const event = (properties: Record<string, unknown>) => makeEvent(1, 0, 0, { properties })
 
 it.each([
@@ -15,7 +17,7 @@ it.each([
   ['empty IDs', { emitter: { triggerId: '', condition: 'on_touched' }, interaction: { type: 'trigger', triggerId: '' } }, []],
   ['a listener', { listener: { triggerId: 'x' }, respondsToTriggerId: 'x' }, []],
 ])('reads %s of an object', (_name, properties, ids) => {
-  expect(firedTriggerIds([object(properties)], [])).toEqual(ids)
+  expect(firedTriggerIds([object(properties)], [], [])).toEqual(ids)
 })
 
 it.each([
@@ -26,12 +28,12 @@ it.each([
   ['no interaction', { firesTriggerId: 'x' }, []],
   ['an unknown interaction', { interaction: { type: 'warp', triggerId: 'x' } }, []],
 ])('reads %s of an event', (_name, properties, ids) => {
-  expect(firedTriggerIds([], [event(properties)])).toEqual(ids)
+  expect(firedTriggerIds([], [event(properties)], [])).toEqual(ids)
 })
 
 it('returns every ID once, objects first', () => {
   const trigger = (triggerId: string) => ({ interaction: { type: 'trigger', triggerId } })
-  expect(firedTriggerIds([object(trigger('b')), object(trigger('a'))], [event(trigger('a')), event(trigger('c'))])).toEqual(['b', 'a', 'c'])
+  expect(firedTriggerIds([object(trigger('b')), object(trigger('a'))], [event(trigger('a')), event(trigger('c'))], [slime('d'), slime('a'), slime('d'), slime(null), slime('')])).toEqual(['b', 'a', 'c', 'd'])
 })
 
 const emitter = (triggerId: string) => object({ emitter: { triggerId, condition: 'on_touched' } })
@@ -45,5 +47,17 @@ it.each([
   ['a listener of a deleted emitter', [object({ listener: { triggerId: 'trigger_1' } })], [], 'trigger_2'],
   ['a legacy listener', [object({ respondsToTriggerId: 'trigger_1' })], [], 'trigger_2'],
 ])('TESS-156: finds an unused ID with %s', (_name, objects, events, id) => {
-  expect(unusedTriggerId(objects, events)).toBe(id)
+  expect(unusedTriggerId(objects, events, [])).toBe(id)
+})
+
+it('TESS-415: does not suggest an ID that an enemy uses', () => {
+  expect(unusedTriggerId([], [], [slime('trigger_1'), slime('trigger_1'), slime()])).toBe('trigger_2')
+})
+
+it('TESS-415: finds who sends an ID', () => {
+  expect(isSentByObject('x', [emitter('x')])).toBe(true)
+  expect(isSentByObject('x', [emitter('x')], 'a')).toBe(false)
+  expect(isSentByObject('x', [object({ listener: { triggerId: 'x' } })])).toBe(false)
+  expect(isSentByEnemy('x', [slime(), slime('x')])).toBe(true)
+  expect(isSentByEnemy('x', [slime('y')])).toBe(false)
 })

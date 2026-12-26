@@ -2,7 +2,7 @@
 
 [Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
 
-An action can fire a trigger ID. Objects send theirs from the `emitter` when they are touched, used, pushed or change their state. The player touches an object by standing on it or by walking against a solid one. This counts once until the contact ends (`touchContacts.ts`). An object that is touched, used, pushed or triggered runs through its transitions with this condition, one step every 150 ms, until no new state follows (`StateRuns`). An object with "Collect" that starts a transition because of the action key, such as a chest, gives its loot once and stays on the map. Other collectibles disappear. The engine finds listeners on the current map and changes their state or makes them appear. A listener with a target state goes directly to it.
+An action can fire a trigger ID. Objects send theirs from the `emitter` when they are touched, used, pushed or change their state. Enemies send theirs when they are [defeated](enemies.md#triggers). The player touches an object by standing on it or by walking against a solid one. This counts once until the contact ends (`touchContacts.ts`). An object that is touched, used, pushed or triggered runs through its transitions with this condition, one step every 150 ms, until no new state follows (`StateRuns`). An object with "Collect" that starts a transition because of the action key, such as a chest, gives its loot once and stays on the map. Other collectibles disappear. The engine finds listeners on the current map and changes their state or makes them appear. A listener with a target state goes directly to it.
 
 ## Transition rules
 

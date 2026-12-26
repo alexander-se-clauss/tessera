@@ -290,7 +290,9 @@ public final class EditorDtos {
             @Min(value = 0, message = "Enemy y must be at least 0.")
             int y,
             @NotNull(message = "Enemy direction is required.")
-            Facing facing
+            Facing facing,
+            @Size(max = 120, message = "Trigger ID must be at most 120 characters.")
+            String triggerId
     ) {
     }
 

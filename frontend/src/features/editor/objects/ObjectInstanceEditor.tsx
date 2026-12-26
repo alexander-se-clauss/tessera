@@ -12,6 +12,7 @@ import type {
   ObjectInteraction,
   ObjectStateDef,
   ObjectType,
+  PlacedEnemy,
   PushDirections,
   Tileset,
 } from '../model/types'
@@ -28,6 +29,7 @@ type ObjectInstanceEditorProps = {
   tilesets: Tileset[]
   mapObjects?: MapObject[]
   mapEvents?: MapEvent[]
+  mapEnemies?: PlacedEnemy[]
   hideHeader?: boolean
   /** Opens the tile of the object in the tileset dialog. */
   onEditTile: (objectType: ObjectType) => void
@@ -37,7 +39,7 @@ type ObjectInstanceEditorProps = {
 type InteractionKind = 'none' | 'collect' | 'talk' | 'toggle_state' | 'trigger'
 type MovementKind = 'fixed' | MovementPattern
 
-export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects = [], mapEvents = [], hideHeader = false, onEditTile, onUpdate }: ObjectInstanceEditorProps) {
+export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects = [], mapEvents = [], mapEnemies = [], hideHeader = false, onEditTile, onUpdate }: ObjectInstanceEditorProps) {
   const initial = useMemo(
     () => object && objectType ? normalizeProperties(object, objectType) : null,
     [object, objectType],
@@ -144,6 +146,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         draft={draft}
         mapObjects={mapObjects}
         mapEvents={mapEvents}
+        mapEnemies={mapEnemies}
         isPushable={isPushable}
         stateDefs={hasStates ? stateDefs : []}
         hasTriggerTransitions={stateTransitions.some(({ id }) => transitionRules[id]?.condition === 'on_trigger')}

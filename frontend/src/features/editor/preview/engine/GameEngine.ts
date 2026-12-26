@@ -495,6 +495,8 @@ export class GameEngine {
     else {
       this.defeatedEnemies.add(this.map.id, target.id, target.kind.returns)
       this.player.blockers = this.livingEnemies
+      // Enemies with the same ID send it together, after the last defeat.
+      if (!this.livingEnemies.some(({ triggerId }) => triggerId === target.triggerId)) this.fireTrigger(target.triggerId)
     }
   }
 

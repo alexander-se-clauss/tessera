@@ -2,7 +2,7 @@ import { act, createElement, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, onTestFinished, vi } from 'vitest'
 import { makeObject, makeObjectType, makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
-import type { MapEvent, MapObject, ObjectInstanceProperties, ObjectTypeConfig, Tileset } from '../../model/types'
+import type { MapEvent, MapObject, ObjectInstanceProperties, ObjectTypeConfig, PlacedEnemy, Tileset } from '../../model/types'
 import { ObjectInstanceEditor } from '../ObjectInstanceEditor'
 
 type Options = {
@@ -13,6 +13,8 @@ type Options = {
   others?: MapObject[]
   /** Events on the map. */
   events?: MapEvent[]
+  /** Enemies on the map. */
+  enemies?: PlacedEnemy[]
   tilesets?: Tileset[]
 }
 
@@ -24,7 +26,7 @@ export function makeEmitter(id: string, triggerId: string): MapObject {
 }
 
 /** Shows the inspector for one object. Updates are applied to the object, as on the map. */
-export async function renderObjectInspector({ properties, config, others = [], events = [], tilesets = [makeTileset(PROPS_ID, 'Props', 3)] }: Options = {}) {
+export async function renderObjectInspector({ properties, config, others = [], events = [], enemies = [], tilesets = [makeTileset(PROPS_ID, 'Props', 3)] }: Options = {}) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const consoleError = vi.spyOn(console, 'error')
   // MUI warns about select values without an option, which are part of the pinned behavior.
@@ -44,6 +46,7 @@ export async function renderObjectInspector({ properties, config, others = [], e
       tilesets,
       mapObjects: [...others, current],
       mapEvents: events,
+      mapEnemies: enemies,
       hideHeader: true,
       onEditTile,
       onUpdate: (objectId, updates) => {
