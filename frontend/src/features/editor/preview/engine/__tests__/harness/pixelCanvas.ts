@@ -7,14 +7,16 @@ type Area = { x: number; y: number; width: number; height: number }
 export function pixelCanvas(width = 160, height = 144) {
   const pixels: string[] = Array(width * height).fill('')
   const fallbackTexts: string[] = []
-  const images: Array<Area & { image: unknown }> = []
+  const images: Array<Area & { image: unknown; alpha?: number }> = []
   const context = {
-    font: '', textAlign: 'left', textBaseline: 'top', fillStyle: '', strokeStyle: '', imageSmoothingEnabled: true,
+    font: '', textAlign: 'left', textBaseline: 'top', fillStyle: '', strokeStyle: '', imageSmoothingEnabled: true, globalAlpha: 1,
     measureText: (text: string) => ({ width: text.length * 4.2 }),
     fillText: (text: string) => { fallbackTexts.push(text) },
     drawImage: (image: unknown, ...numbers: number[]) => {
-      const [x, y, w, h] = numbers.slice(-4)
-      images.push({ image, x, y, width: w, height: h })
+      // Without a size, an image keeps its own.
+      const own = image as { width: number; height: number }
+      const [x, y, w, h] = numbers.length === 2 ? [...numbers, own.width, own.height] : numbers.slice(-4)
+      images.push({ image, x, y, width: w, height: h, ...(context.globalAlpha !== 1 && { alpha: context.globalAlpha }) })
     },
     fillRect: (x: number, y: number, w: number, h: number) => {
       if (![x, y, w, h].every(Number.isInteger)) throw new Error(`Not on whole pixels: ${x}, ${y}, ${w}, ${h}`)

@@ -1,3 +1,4 @@
+import type { HudIconImages } from './hudIcons'
 import type { ActorImages } from '../../model/actionDrawing'
 import type { Equipment } from '../../model/equipment'
 import type { MapPlace } from './mapOverview'
@@ -48,6 +49,8 @@ export type GameEngineAssets = {
   /** The items and action sets of the project. */
   equipment?: Pick<Equipment, 'items' | 'actionSets'>
   itemIcons?: ItemIcons
+  /** The icons of the HUD that the project replaces. */
+  hudIcons?: HudIconImages
   /** Images of other sprites that held art is cut from, by sprite ID. */
   heldImages?: ActorImages['held']
 }

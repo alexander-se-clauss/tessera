@@ -235,6 +235,7 @@ Unknown paths redirect to `/`. The active project is not part of the URL, so rel
 - Defaults are not stored and the backend does not know them.
 - `ConfigurePlayerMenuDialog` in `components/player-menu` edits a draft of them. Its sample is drawn by `drawHud`, the same function as in the game.
 - `hudIconImages` in `editor:preview` cuts the frames out of the sheets and fits them into the size of the drawn icons (`HUD_ICONS`), before anything is drawn. An icon whose sprite or frame is missing is left out, and `drawHudIcon` draws the built-in one.
+- `GameOverlay` prepares the icons before the engine starts, from the project of this start. The HUD and the page "Items" of the menu use the same ones.
 
 ### State
 

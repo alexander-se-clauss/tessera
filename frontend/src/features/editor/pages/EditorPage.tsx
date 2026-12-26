@@ -196,6 +196,7 @@ export function EditorPage() {
           sprite={preview.game.sprite}
           sprites={sprites.map(tilesetToSpriteDefinition)}
           equipment={activeProject?.equipment ?? emptyEquipment}
+          hudSettings={activeProject?.hudSettings ?? null}
           spriteImageSrc={preview.game.sprite.imageUrl}
           spawnPoint={preview.game.spawnPoint}
           playerConfig={preview.game.playerConfig}

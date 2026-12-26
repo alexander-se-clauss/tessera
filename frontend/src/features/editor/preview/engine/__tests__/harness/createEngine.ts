@@ -35,6 +35,7 @@ type EngineOptions = {
   actions?: SpriteAction[]
   heldImages?: GameEngineAssets['heldImages']
   mapGroups?: MapGroup[]
+  hudIcons?: GameEngineAssets['hudIcons']
 }
 
 /** A map of the group 1 at the given grid position. */
@@ -45,7 +46,7 @@ export function groupMap(id: number, gridCol: number, gridRow: number, overrides
 /** An engine that is not started: `advance` and `render` replace the animation frames. */
 export function createEngine({
   map = makeMap(1, 'Test'), maps = [], events = [], objectTypes = [], tilesets = [], images = {}, hitboxes = new Map(),
-  spawn = { x: 0, y: 0 }, player = {}, frame = { width: TILE, height: TILE }, api = {}, equipment, actions = [], heldImages, mapGroups = [],
+  spawn = { x: 0, y: 0 }, player = {}, frame = { width: TILE, height: TILE }, api = {}, equipment, actions = [], heldImages, mapGroups = [], hudIcons,
 }: EngineOptions = {}) {
   const drawnOn = recordDrawing()
   const request = vi.fn(async (url: string, init?: RequestInit) => {
@@ -65,7 +66,7 @@ export function createEngine({
   canvas.width = 160
   canvas.height = 144
   const engine = new GameEngine(
-    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, equipment, heldImages, mapGroups, maps }, { authToken: 'token', ...api },
+    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, equipment, heldImages, mapGroups, maps, hudIcons }, { authToken: 'token', ...api },
     sprite, image('player') as unknown as HTMLCanvasElement, spawn,
     { spriteId: 1, moveSpeed: 4, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE }, ...player },
   )
@@ -96,14 +97,14 @@ export function createEngine({
     /** The pixels of the HUD right now. */
     hud: () => {
       const canvas = pixelCanvas(160, 16)
-      drawHud(canvas.ctx, hudValues(engine['playerState'], engine['map'], mapGroups))
+      drawHud(canvas.ctx, hudValues(engine['playerState'], engine['map'], mapGroups), hudIcons)
       return canvas
     },
     /** The pixels of the open menu right now. */
     menuPixels: () => {
       const canvas = pixelCanvas()
       const state = engine['playerState']
-      drawPauseMenu(canvas.ctx, engine['menu'], hudValues(state, engine['map'], mapGroups), mapOverview(engine['map'], mapGroups, maps, state))
+      drawPauseMenu(canvas.ctx, engine['menu'], hudValues(state, engine['map'], mapGroups), mapOverview(engine['map'], mapGroups, maps, state), hudIcons)
       return canvas
     },
     /** Everything visible on the canvas below the HUD, in drawing order. */

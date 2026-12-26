@@ -1,7 +1,7 @@
 import { CONTROLS, SLOTS } from './controls'
 import { drawHeart, healthSummary } from './hearts'
 import type { HudValues } from './hud'
-import { BOSS_KEY_ART, RUPEE_ART, SMALL_KEY_ART } from './hudIcons'
+import { drawHudIcon, drawPaleHudIcon, type HudIconImages } from './hudIcons'
 import { type ItemEntry, type ItemMenu, ITEMS_PER_ROW } from './ItemMenu'
 import { drawBox, drawCursor, drawKeyCap, keyCapWidth, MENU_BODY } from './menuShapes'
 import { drawPixelArt, fill } from './pixelArt'
@@ -18,21 +18,22 @@ const SLOT = { width: 73, height: 20, step: 77 }
 const GRID = { x: MENU_BODY.x + 3, y: MENU_BODY.y + 37 }
 const NAME_Y = MENU_BODY.y + MENU_BODY.height - 7
 
-export function drawItemsPage(ctx: CanvasRenderingContext2D, menu: ItemMenu, values: HudValues): void {
-  drawStats(ctx, values)
+export function drawItemsPage(ctx: CanvasRenderingContext2D, menu: ItemMenu, values: HudValues, icons?: HudIconImages): void {
+  drawStats(ctx, values, icons)
   drawSlots(ctx, menu)
   drawItems(ctx, menu)
 }
 
 /** The exact numbers. The HUD shortens the ones that do not fit. */
-function drawStats(ctx: CanvasRenderingContext2D, { health, smallKeys, hasBossKey, rupees }: HudValues): void {
+function drawStats(ctx: CanvasRenderingContext2D, { health, smallKeys, hasBossKey, rupees }: HudValues, icons?: HudIconImages): void {
   const textY = STATS_Y + 1
-  drawHeart(ctx, health.currentHalfHearts, MENU_BODY.x, STATS_Y)
+  drawHeart(ctx, health.currentHalfHearts, MENU_BODY.x, STATS_Y, icons)
   drawText(ctx, healthSummary(health), MENU_BODY.x + 9, textY)
-  drawPixelArt(ctx, SMALL_KEY_ART, 76, STATS_Y)
+  drawHudIcon(ctx, 'smallKey', 76, STATS_Y, icons)
   drawText(ctx, String(smallKeys), 85, textY)
-  drawPixelArt(ctx, BOSS_KEY_ART, 117, STATS_Y, hasBossKey ? undefined : 'shade')
-  drawPixelArt(ctx, RUPEE_ART, 128, STATS_Y)
+  const drawBossKey = hasBossKey ? drawHudIcon : drawPaleHudIcon
+  drawBossKey(ctx, 'bossKey', 117, STATS_Y, icons)
+  drawHudIcon(ctx, 'rupee', 128, STATS_Y, icons)
   drawText(ctx, String(rupees), MENU_BODY.x + MENU_BODY.width, textY, 'ink', 'right')
 }
 

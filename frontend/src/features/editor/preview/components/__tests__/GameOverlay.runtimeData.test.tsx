@@ -50,7 +50,7 @@ async function openPreview(props: Partial<Props>, { hold, damaged }: { hold?: st
   const render = (changes: Partial<Props> = {}) => act(async () => root.render(
     <Provider store={store}>
       <GameOverlay
-        map={makeMap(1, 'Village')} events={[]} tilesets={[]} objectTypes={[]} mapGroups={[]} maps={[]} sprite={sprite} sprites={[]} equipment={emptyEquipment} spriteImageSrc="/assets/hero.png"
+        map={makeMap(1, 'Village')} events={[]} tilesets={[]} objectTypes={[]} mapGroups={[]} maps={[]} sprite={sprite} sprites={[]} equipment={emptyEquipment} hudSettings={null} spriteImageSrc="/assets/hero.png"
         spawnPoint={{ x: 0, y: 0 }} playerConfig={{ spriteId: 1, moveSpeed: 3, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 } }}
         paused={false} onClose={() => {}} {...props} {...changes}
       />
@@ -171,4 +171,25 @@ it('the icon of an item is cut out of the sheet of its sprite, and a deleted spr
   })
   const icons = [...engines[0][3].itemIcons!]
   expect(icons.map(([id, canvas]) => [id, images.sectionsOn(canvas)])).toEqual([['sword', '/assets/weapons.png 4,8 5x9']])
+})
+
+describe('the icons of the HUD', () => {
+  const icon = (spriteId: number, changes = {}) => ({ spriteId, frame: makeFrame(4, 8, { pixelW: 16, pixelH: 16, ...changes }) })
+  const sprites = [{ ...sprite, id: '7', imageUrl: '/assets/icons.png' }, { ...sprite, id: '8', imageUrl: '/assets/broken.png' }]
+
+  it('are ready when the game starts, except for the ones that cannot be shown', async () => {
+    const hudSettings = { icons: { rupee: icon(7), fullHeart: icon(7, { pixelX: 60 }), smallKey: icon(8), bossKey: icon(9) } }
+    const { images, release } = await openPreview({ sprites, hudSettings }, { hold: '/assets/icons.png', damaged: ['/assets/broken.png'] })
+    expect(engines).toEqual([])
+    await release('/assets/icons.png')
+    const { hudIcons } = engines[0][3]
+    expect(Object.entries(hudIcons!).map(([name, canvas]) => [name, images.sectionsOn(canvas), canvas.width, canvas.height]))
+      .toEqual([['rupee', '/assets/icons.png 4,8 16x16', 8, 8]])
+  })
+
+  it('come from the project of this start', async () => {
+    await openPreview({ sprites, hudSettings: { icons: { rupee: icon(7) } } })
+    await openPreview({ sprites, hudSettings: null })
+    expect(engines.map(([, , , assets]) => Object.keys(assets.hudIcons!))).toEqual([['rupee'], []])
+  })
 })

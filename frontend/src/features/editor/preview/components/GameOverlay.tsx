@@ -2,6 +2,7 @@ import { Box, Button, Tooltip, Typography } from '@mui/material'
 import { type MouseEvent, useEffect, useRef, useState } from 'react'
 import { withoutBlockedColors } from '../../model/colorRemoval'
 import type { Equipment } from '../../model/equipment'
+import type { HudSettings } from '../../model/hudSettings'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { GameMap, MapEvent, MapGroup, ObjectType, PlayerConfig, Tileset } from '../../model/types'
 import { useAppSelector } from '../../../../app/hooks'
@@ -13,6 +14,7 @@ import { buildTileHitboxMap } from '../collisionMetadata'
 import { GameEngine } from '../engine/GameEngine'
 import { ContactLegend } from './ContactLegend'
 import type { TileImageMap } from '../engine/types'
+import { hudIconImages, hudIconSpriteIds } from '../hudIconImages'
 import { heldSpriteIds, iconSpriteIds, itemIcons, loadSpriteImages } from '../spriteImages'
 import { ImageLoadError, loadImage } from '../loadImage'
 import { mapWithTileSize, tileImageSources } from '../runtimeTiles'
@@ -29,9 +31,10 @@ interface GameOverlayProps {
   /** All maps of the project, for the overview in the menu of the game. */
   maps: GameMap[]
   sprite: SpriteDefinition
-  /** All sprites of the project, for the images of items. */
+  /** All sprites of the project, for the images of items and the HUD. */
   sprites: SpriteDefinition[]
   equipment: Equipment
+  hudSettings: HudSettings | null
   spriteImageSrc: string
   spawnPoint: { x: number; y: number }
   playerConfig: PlayerConfig
@@ -44,7 +47,7 @@ function computeScale(): number {
 }
 
 export function GameOverlay(props: GameOverlayProps) {
-  const { map, events, tilesets, objectTypes, mapGroups, maps, sprite, sprites, equipment, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
+  const { map, events, tilesets, objectTypes, mapGroups, maps, sprite, sprites, equipment, hudSettings, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<GameEngine | null>(null)
@@ -86,7 +89,7 @@ export function GameOverlay(props: GameOverlayProps) {
       // Load sprite sheet and apply background color removal
       const spriteImg = await loadImage(spriteImageSrc, sprite.name)
       const processedSprite = withoutBlockedColors(spriteImg, sprite.blockedColors)
-      const spriteImages = await loadSpriteImages([...iconSpriteIds(equipment.items), ...heldSpriteIds(sprite, playerConfig.loadout)], sprites, loadImage)
+      const spriteImages = await loadSpriteImages([...iconSpriteIds(equipment.items), ...heldSpriteIds(sprite, playerConfig.loadout), ...hudIconSpriteIds(hudSettings)], sprites, loadImage)
 
       // Load each individual environment tile image by tileset+index.
       const tileImages: TileImageMap = new Map()
@@ -123,6 +126,7 @@ export function GameOverlay(props: GameOverlayProps) {
           tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: buildTileHitboxMap(tilesets),
           mapGroups, maps,
           equipment, itemIcons: itemIcons(equipment.items, spriteImages),
+          hudIcons: hudIconImages(hudSettings, spriteImages),
           heldImages: new Map([...spriteImages].map(([id, { image }]) => [id, image])),
         },
         { authToken, onMapChange: (nextMap) => setMapName(nextMap.name) },

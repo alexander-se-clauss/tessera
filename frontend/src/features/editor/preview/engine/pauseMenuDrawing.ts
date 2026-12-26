@@ -1,5 +1,6 @@
 import { CONTROLS } from './controls'
 import type { HudValues } from './hud'
+import type { HudIconImages } from './hudIcons'
 import { drawItemsPage } from './itemsPage'
 import type { MapOverview } from './mapOverview'
 import { drawMapPage } from './mapPage'
@@ -25,10 +26,10 @@ const HINTS: Record<MenuPage, Hint[]> = {
   map: [],
 }
 
-export function drawPauseMenu(ctx: CanvasRenderingContext2D, menu: PauseMenu, values: HudValues, overview: MapOverview): void {
+export function drawPauseMenu(ctx: CanvasRenderingContext2D, menu: PauseMenu, values: HudValues, overview: MapOverview, icons?: HudIconImages): void {
   drawBox(ctx, PANEL.x, PANEL.y, PANEL.width, PANEL.height, 'paper')
   drawTabs(ctx, menu.page)
-  if (menu.page === 'items') drawItemsPage(ctx, menu.items, values)
+  if (menu.page === 'items') drawItemsPage(ctx, menu.items, values, icons)
   if (menu.page === 'wearables') drawWearablesPage(ctx, menu.wearables)
   if (menu.page === 'map') drawMapPage(ctx, overview)
 

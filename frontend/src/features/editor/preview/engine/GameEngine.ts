@@ -21,6 +21,7 @@ import { directionDelta } from './directionDelta'
 import { applyLoadout, slotAction } from './equipmentSlots'
 import { hazardAt, hazardDamage, hurtPlayer } from './hazards'
 import { drawHud, hudValues } from './hud'
+import type { HudIconImages } from './hudIcons'
 import { InputHandler } from './InputHandler'
 import { interact } from './interactions'
 import { ItemMenu } from './ItemMenu'
@@ -86,6 +87,7 @@ export class GameEngine {
   private readonly dialogue: DialogueBox
   private readonly mapLoader: PreviewMapLoader
   private readonly mapGroups: MapGroup[]
+  private readonly hudIcons: HudIconImages
   private readonly maps: MapPlace[]
   private readonly onMapChange: GameEngineApi['onMapChange']
 
@@ -171,6 +173,7 @@ export class GameEngine {
     this.dialogue = new DialogueBox(this.ctx)
     this.mapGroups = assets.mapGroups ?? []
     this.maps = assets.maps ?? []
+    this.hudIcons = assets.hudIcons ?? {}
     this.player = new PlayerEntity(spawnPoint.x, spawnPoint.y, map.tileWidth, map.tileHeight, playerConfig, sprite, this.heldImages)
     this.entrance = { x: spawnPoint.x * map.tileWidth, y: spawnPoint.y * map.tileHeight }
   }
@@ -405,9 +408,9 @@ export class GameEngine {
     }
 
     const values = hudValues(this.playerState, this.map, this.mapGroups)
-    if (this.menu.isOpen) drawPauseMenu(ctx, this.menu, values, mapOverview(this.map, this.mapGroups, this.maps, this.playerState))
+    if (this.menu.isOpen) drawPauseMenu(ctx, this.menu, values, mapOverview(this.map, this.mapGroups, this.maps, this.playerState), this.hudIcons)
     this.dialogue.render()
-    drawHud(ctx, values)
+    drawHud(ctx, values, this.hudIcons)
 
     if (this.paused) {
       ctx.fillStyle = 'rgba(0,0,0,0.55)'
