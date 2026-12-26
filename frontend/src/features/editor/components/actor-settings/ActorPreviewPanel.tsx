@@ -1,31 +1,37 @@
 import GridOnRoundedIcon from '@mui/icons-material/GridOnRounded'
 import { Box, Typography } from '@mui/material'
+import type { ReactNode } from 'react'
 import { PreviewArea, PreviewButton } from '../../sprites/components/inspector/PreviewArea'
 import { CollisionBoxHandles } from './CollisionBoxHandles'
-import type { CollisionArea } from './playerConfigForm'
-import { playerPreviewArea } from './playerPreviewFrames'
+import type { CollisionArea } from './actorForm'
+import { previewArea } from './spriteOptions'
 import { SpriteFrameCanvas } from './SpriteFrameCanvas'
 import type { SpriteFrameSource } from './types'
 
 const AXIS = '1px dashed rgba(93,158,255,0.35)'
 
-type PlayerPreviewPanelProps = {
+type ActorPreviewPanelProps = {
   frame: SpriteFrameSource | null
+  /** All frames that are shown here one after the other. By default, only this one. */
+  allFrames?: SpriteFrameSource[]
   collisionBox: CollisionArea
   showGrid: boolean
   onToggleGrid: () => void
   onResizeBox: (box: CollisionArea) => void
+  /** More buttons in front of the one for the grid. */
+  controls?: ReactNode
 }
 
-/** The player with its collision box. Both are measured from the origin. */
-export function PlayerPreviewPanel({ frame, collisionBox, showGrid, onToggleGrid, onResizeBox }: PlayerPreviewPanelProps) {
-  const { width, height, scale } = playerPreviewArea(frame)
+/** A player or an enemy with its collision box. Both are measured from the origin. */
+export function ActorPreviewPanel({ frame, allFrames = frame ? [frame] : [], collisionBox, showGrid, onToggleGrid, onResizeBox, controls }: ActorPreviewPanelProps) {
+  const { width, height, scale } = previewArea(allFrames)
   return (
     <PreviewArea
       height={384}
       controls={(
         <>
           <Typography sx={{ fontSize: 12, lineHeight: '24px', color: 'text.secondary', mr: 0.5 }}>{frame ? `${frame.frameW}×${frame.frameH}` : '16×16'}</Typography>
+          {controls}
           <PreviewButton label={showGrid ? 'Hide grid' : 'Show grid'} onClick={onToggleGrid}>
             <GridOnRoundedIcon sx={{ fontSize: 16, ...(showGrid && { color: '#5d9eff' }) }} />
           </PreviewButton>

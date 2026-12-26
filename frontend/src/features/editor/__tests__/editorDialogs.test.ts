@@ -26,6 +26,7 @@ describe('menu entries', () => {
     ['Assets', 'Edit Sprite…', 'Edit sprite', 'Close'],
     ['Player', 'Configure player…', 'Configure Player', 'Cancel'],
     ['Player', 'Configure Player Menu…', 'Configure Player Menu', 'Cancel'],
+    ['Enemies', 'Configure Enemies…', 'Configure Enemies', 'Close'],
   ])('%s > %s opens "%s", which can be closed and opened again', async (menu, entry, title, closeButton) => {
     const { api, editor } = await renderEditor()
     for (let round = 0; round < 2; round += 1) {

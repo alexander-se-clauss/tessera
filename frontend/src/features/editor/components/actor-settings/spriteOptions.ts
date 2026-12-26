@@ -5,12 +5,14 @@ import type { SpriteFrameSource, SpriteOption } from './types'
 const PREVIEW_SIZE = 144
 
 /**
- * Area and scale of the large preview. Its top left corner is the position of the player, where the engine
- * draws the frame and measures the collision box from. The frame can be larger or smaller than the base frame.
+ * Area and scale of the large preview. Its top left corner is the position of the actor, where the engine
+ * draws the frame and measures the collision box from. A frame can be larger or smaller than the base frame.
+ * All frames of an animation have the same scale.
  */
-export function playerPreviewArea(frame: SpriteFrameSource | null) {
-  const width = Math.max(frame?.frameW ?? 16, frame?.srcW ?? 0)
-  const height = Math.max(frame?.frameH ?? 16, frame?.srcH ?? 0)
+export function previewArea(frames: SpriteFrameSource[]) {
+  const [first] = frames
+  const width = Math.max(first?.frameW ?? 16, ...frames.map(({ srcW }) => srcW))
+  const height = Math.max(first?.frameH ?? 16, ...frames.map(({ srcH }) => srcH))
   const fit = PREVIEW_SIZE / Math.max(width, height)
   const scale = fit >= 1 ? Math.floor(fit) : fit
   return { width: width * scale, height: height * scale, scale }

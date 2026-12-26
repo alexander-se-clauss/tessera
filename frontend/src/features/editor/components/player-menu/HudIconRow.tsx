@@ -2,7 +2,7 @@ import { Box, Button, Typography } from '@mui/material'
 import type { HudIconName } from '../../model/hudSettings'
 import { drawHudIcon, HUD_ICONS, type HudIconImages } from '../../preview/engine/hudIcons'
 import { PIXEL_COLORS } from '../../preview/engine/pixelArt'
-import { rowSx } from '../configure-player/rowStyles'
+import { rowSx } from '../actor-settings/rowStyles'
 import { dialogCancelButtonSx } from '../dialogButtonStyles'
 import { PixelCanvas } from './PixelCanvas'
 

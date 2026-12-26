@@ -4,10 +4,9 @@ import type { Item } from '../../model/equipment'
 import { InspectorGroup } from '../InspectorGroup'
 import { OptionsMenu } from '../OptionsMenu'
 import { addActionSet, changeActionSet, changeBehavior, changeItem, duplicateActionSet, EQUIPMENT_LIMITS, removeActionSet } from './itemDraft'
-import { bindAction, fieldId, type PlayerDraft } from './playerDraft'
-import { RequiredTextField, SettingRow, SettingSelect, WholeNumberField } from './SettingFields'
-import type { SpriteOption } from './types'
-import type { GroupState } from './useGroups'
+import { bindAction, fieldId, type PlayerDraft, type PlayerGroups } from './playerDraft'
+import { RequiredTextField, SettingRow, SettingSelect, WholeNumberField } from '../actor-settings/SettingFields'
+import type { SpriteOption } from '../actor-settings/types'
 
 type ActionSettingsProps = {
   item: Item
@@ -15,7 +14,7 @@ type ActionSettingsProps = {
   sprite: SpriteOption
   /** The animation has to be chosen again before saving. */
   isAnimationInvalid: boolean
-  groups: GroupState
+  groups: PlayerGroups
   onChange: (change: (draft: PlayerDraft) => PlayerDraft) => void
 }
 

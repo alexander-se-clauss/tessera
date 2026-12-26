@@ -2,7 +2,9 @@ import { emptyEquipment, emptyLoadout, type Equipment, type Loadout } from '../.
 import type { ActionBinding } from '../../model/itemActions'
 import type { SpriteAction } from '../../model/spriteActions'
 import type { PlayerConfig } from '../../model/types'
-import { collisionErrors, formToConfig, type PlayerConfigForm } from './playerConfigForm'
+import { collisionErrors } from '../actor-settings/actorForm'
+import type { GroupState } from '../actor-settings/useGroups'
+import { formToConfig, type PlayerConfigForm } from './playerConfigForm'
 
 /** Everything that the dialog edits. All sections change the same draft. */
 export type PlayerDraft = {
@@ -24,6 +26,8 @@ export type PlayerSection = 'character' | 'items' | 'equipment'
 
 /** The groups of the inspectors that can be closed. */
 export type InspectorGroupId = 'movement' | 'collision' | 'item' | 'action' | 'contact'
+
+export type PlayerGroups = GroupState<InspectorGroupId>
 
 /** A field that keeps the draft from being saved. */
 export type DraftProblem = {

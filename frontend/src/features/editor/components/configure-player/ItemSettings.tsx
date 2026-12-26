@@ -5,17 +5,17 @@ import { InspectorGroup } from '../InspectorGroup'
 import { OptionsMenu } from '../OptionsMenu'
 import { EQUIPMENT_LIMITS } from './itemDraft'
 import { ItemIcon } from './ItemIcon'
-import { RequiredTextField } from './SettingFields'
+import { RequiredTextField } from '../actor-settings/SettingFields'
 import { SpriteIconDialog } from './SpriteIconDialog'
-import type { SpriteOption } from './types'
-import type { GroupState } from './useGroups'
+import type { SpriteOption } from '../actor-settings/types'
+import type { PlayerGroups } from './playerDraft'
 
 type ItemSettingsProps = {
   item: Item
   sprites: SpriteOption[]
   /** The player has it at the start of the game. */
   isOwned: boolean
-  groups: GroupState
+  groups: PlayerGroups
   onChange: (changes: Partial<Omit<Item, 'id'>>) => void
   onRemove: () => void
 }

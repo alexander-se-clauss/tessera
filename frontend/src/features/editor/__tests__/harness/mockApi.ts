@@ -1,6 +1,6 @@
 import { emptyEquipment, type Equipment } from '../../model/equipment'
 import type { HudSettings } from '../../model/hudSettings'
-import type { AssignMapToGroupRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, Project, ProjectRequest, TileGroup, Tileset } from '../../model/types'
+import type { AssignMapToGroupRequest, EnemyType, EnemyTypeRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, Project, ProjectRequest, TileGroup, Tileset } from '../../model/types'
 import type { TilesetRequest } from '../../tilesets'
 import type { PixelSettings } from '../../model/tilePixels'
 import { makeComposedTileset, makeSourceImage, makeMap, makeTileset, type EditorData } from './fixtures'
@@ -266,6 +266,23 @@ export function createMockApi(data: EditorData) {
         const request = body as ObjectTypeRequest
         const now = nextTimestamp()
         return created(data.objectTypes, { spanX: 1, spanY: 1, ...request, id: String(nextId++), projectId: id, createdAt: now, updatedAt: now })
+      }
+      case 'GET projects/:id/enemy-types': return { status: 200, body: data.enemyTypes }
+      case 'POST projects/:id/enemy-types': {
+        const now = nextTimestamp()
+        return created(data.enemyTypes, { ...(body as EnemyTypeRequest), id: String(nextId++), projectId: id, createdAt: now, updatedAt: now })
+      }
+      case 'PUT enemy-types/:id':
+        return found(data.enemyTypes.find((type) => type.id === idText), (type) => update<EnemyType>(type, body as EnemyTypeRequest))
+      case 'DELETE enemy-types/:id': {
+        const type = data.enemyTypes.find((candidate) => candidate.id === idText)
+        if (!type) return { status: 404 }
+        const maps = data.maps.filter((map) => map.enemies.some(({ enemyTypeId }) => enemyTypeId === idText)).map(({ name }) => name)
+        if (maps.length > 0) {
+          return { status: 409, body: { message: `Enemy type "${type.name}" is still used on these maps: ${maps.join(', ')}. Remove these enemies first.` } }
+        }
+        data.enemyTypes = data.enemyTypes.filter((candidate) => candidate !== type)
+        return { status: 204 }
       }
       case 'GET maps/:id': return found(data.maps.find((map) => map.id === id))
       case 'PUT maps/:id': {

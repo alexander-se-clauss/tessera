@@ -29,6 +29,7 @@ type EditorMenuBarProps = {
   onEditExistingSprite: () => void
   onOpenPlayerConfig: () => void
   onOpenPlayerMenu: () => void
+  onOpenEnemies: () => void
 }
 
 const menuItemTriggerSx = {
@@ -116,12 +117,14 @@ export function EditorMenuBar(props: EditorMenuBarProps) {
     onEditExistingSprite,
     onOpenPlayerConfig,
     onOpenPlayerMenu,
+    onOpenEnemies,
   } = props
 
   const [projectAnchor, setProjectAnchor] = useState<null | HTMLElement>(null)
   const [mapsAnchor, setMapsAnchor] = useState<null | HTMLElement>(null)
   const [assetsAnchor, setAssetsAnchor] = useState<null | HTMLElement>(null)
   const [playerAnchor, setPlayerAnchor] = useState<null | HTMLElement>(null)
+  const [enemiesAnchor, setEnemiesAnchor] = useState<null | HTMLElement>(null)
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25, minWidth: 0 }}>
@@ -206,6 +209,17 @@ export function EditorMenuBar(props: EditorMenuBarProps) {
           {hasBrokenItems ? 'Configure player… (items need a repair)' : 'Configure player…'}
         </MenuItem>
         <MenuItem dense onClick={() => { setPlayerAnchor(null); onOpenPlayerMenu() }}>Configure Player Menu…</MenuItem>
+      </Menu>
+
+      <EditorMenuBarItem label="Enemies" open={Boolean(enemiesAnchor)} disabled={!hasActiveProject} onClick={(e) => setEnemiesAnchor(e.currentTarget)} />
+
+      <Menu
+        anchorEl={enemiesAnchor}
+        open={Boolean(enemiesAnchor)}
+        onClose={() => setEnemiesAnchor(null)}
+        slotProps={{ paper: { sx: menuPaperSx } }}
+      >
+        <MenuItem dense onClick={() => { setEnemiesAnchor(null); onOpenEnemies() }}>Configure Enemies…</MenuItem>
       </Menu>
     </Box>
   )

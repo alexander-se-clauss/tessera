@@ -1,18 +1,11 @@
 import type { Item } from '../../model/equipment'
 import type { ActionSet, Rect } from '../../model/itemActions'
+import { nextName } from '../../model/nextName'
 import type { Facing, Size } from '../../model/spriteActions'
 import { bindAction, type PlayerDraft, setOwned } from './playerDraft'
 
 /** The same limits as in `EquipmentValidation` of the backend. */
 export const EQUIPMENT_LIMITS = { name: 120, damage: 999, pixels: 512 }
-
-/** "Item 3", if "Item 1" and "Item 2" exist. */
-function nextName(prefix: string, taken: Array<{ name: string }>) {
-  const names = new Set(taken.map(({ name }) => name))
-  let number = 1
-  while (names.has(`${prefix} ${number}`)) number++
-  return `${prefix} ${number}`
-}
 
 /** Short enough to be typed into a pickup. Random, because older pickups can still name an item that was deleted. */
 function newItemId(items: Item[]): string {

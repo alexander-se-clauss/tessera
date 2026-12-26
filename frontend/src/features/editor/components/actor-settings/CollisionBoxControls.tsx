@@ -1,17 +1,18 @@
 import { TextField } from '@mui/material'
-import type { CollisionErrors, PlayerConfigForm } from './playerConfigForm'
+import type { CollisionErrors, CollisionField, CollisionForm } from './actorForm'
 import { settingFieldSx } from './panelStyles'
-import { fieldId } from './playerDraft'
 import { ShortLabel, SettingRow } from './SettingFields'
 
 type CollisionBoxControlsProps = {
-  form: PlayerConfigForm
+  form: CollisionForm
   errors: CollisionErrors
-  onChange: (changes: Partial<PlayerConfigForm>) => void
+  onChange: (changes: Partial<CollisionForm>) => void
+  /** The ID of a field, which gets the focus if it has to be corrected. */
+  fieldId: (field: CollisionField) => string
 }
 
-export function CollisionBoxControls({ form, errors, onChange }: CollisionBoxControlsProps) {
-  const renderField = (field: keyof CollisionErrors, label: string, shortLabel: string) => (
+export function CollisionBoxControls({ form, errors, onChange, fieldId }: CollisionBoxControlsProps) {
+  const renderField = (field: CollisionField, label: string, shortLabel: string) => (
     <TextField
       id={fieldId(field)} variant="standard" type="number" value={form[field]}
       error={errors[field] !== undefined} helperText={errors[field]}

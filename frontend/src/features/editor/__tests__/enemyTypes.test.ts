@@ -1,0 +1,194 @@
+// @vitest-environment happy-dom
+import { act } from 'react'
+import { describe, expect, it } from 'vitest'
+import type { EnemyTypeRequest } from '../model/types'
+import { makePng, stubCanvas } from './harness/canvasStub'
+import { inputWithCaption, required } from './harness/elements'
+import { type EditorData, HERO_ID, makeEnemyType } from './harness/fixtures'
+import { renderEditor } from './harness/renderEditor'
+import { createSpriteDialogDriver, makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
+
+const CREATE = 'POST /api/projects/1/enemy-types'
+const UPDATE = 'PUT /api/enemy-types/7'
+const DELETE = 'DELETE /api/enemy-types/7'
+const VILLAIN_ID = 31
+
+/** Opens the dialog of a project with the sprites "Hero" and "Villain". */
+async function openEnemies(changeData?: (data: EditorData) => void) {
+  const app = await renderEditor({
+    data: (data) => {
+      const states = [makeState('walk_down', [makeFrame(0, 0)])]
+      setHero(data, makeSprite(HERO_ID, 'Hero', states), makeSprite(VILLAIN_ID, 'Villain', states))
+      changeData?.(data)
+    },
+  })
+  stubCanvas({ sizes: { 'blob:Slime.png': { width: 64, height: 32 } } })
+  const { editor } = app
+  const open = async () => {
+    await editor.openMenu('Enemies', 'Configure Enemies…')
+    await editor.wait(500)
+  }
+  await open()
+
+  const dialog = () => required(document.querySelector('[role="dialog"]'), 'dialog')
+  const input = (label: string) => inputWithCaption(dialog(), label)
+  const enter = (label: string, value: string) => act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input(label), value)
+    input(label).dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  return {
+    ...app,
+    open,
+    enter,
+    enterSpeed: (value: string) => enter('Move speed (tiles / s)', value),
+    async click(name: string) {
+      await editor.clickButton(name)
+      await editor.wait(1000)
+    },
+    async chooseOption(...names: string[]) {
+      await editor.clickButton('Enemy options')
+      for (const name of names) await editor.clickMenuItem(name)
+      await editor.wait(1000)
+    },
+    rows: () => [...dialog().querySelectorAll('[role="group"][aria-label="Enemies"] button')].map(({ textContent }) => textContent),
+    settings: () => ({
+      name: input('Enemy name').value,
+      sprite: dialog().querySelector('[role="combobox"]')!.textContent,
+      speed: input('Move speed (tiles / s)').value,
+      box: ['Width (px)', 'Height (px)', 'Offset X (px)', 'Offset Y (px)'].map((label) => input(label).value),
+    }),
+    error: () => dialog().querySelector('[role="alert"]')?.textContent ?? null,
+  }
+}
+
+const withSlime = (data: EditorData) => { data.enemyTypes = [makeEnemyType('7', 'Slime')] }
+const withTwo = (data: EditorData) => { data.enemyTypes = [makeEnemyType('7', 'Slime'), makeEnemyType('8', 'Bat')] }
+
+describe('TESS-408: saving', () => {
+  it('creates an enemy and shows the same values when it is opened again', async () => {
+    const enemies = await openEnemies()
+    await enemies.click('New enemy')
+    await enemies.enter('Enemy name', 'Slime')
+    await enemies.editor.chooseInDialog('Villain')
+    await enemies.editor.wait(500)
+    await enemies.enterSpeed('1.5')
+    await enemies.enter('Width (px)', '8')
+    await enemies.enter('Offset Y (px)', '0')
+    await enemies.click('Save Changes')
+
+    expect(enemies.api.requests<EnemyTypeRequest>(CREATE)).toEqual([
+      { name: 'Slime', spriteId: VILLAIN_ID, config: { moveSpeed: 1.5, collisionBox: { width: 8, height: 10, offsetX: 2, offsetY: 0 } } },
+    ])
+    expect(enemies.rows()).toEqual(['Slime'])
+    const saved = enemies.settings()
+    await enemies.click('Close')
+    expect(enemies.editor.openDialogs()).toEqual([])
+    await enemies.open()
+    expect(enemies.settings()).toEqual(saved)
+    expect(saved).toEqual({ name: 'Slime', sprite: 'Villain', speed: '1.5', box: ['8', '10', '2', '0'] })
+  })
+
+  it('changes a new enemy after it was stored, instead of creating it twice', async () => {
+    const enemies = await openEnemies()
+    await enemies.click('New enemy')
+    await enemies.click('Save Changes')
+    await enemies.enterSpeed('4')
+    await enemies.click('Save Changes')
+    expect(enemies.api.requests(CREATE)).toHaveLength(1)
+    expect(enemies.api.data.enemyTypes).toMatchObject([{ name: 'Enemy 1', config: { moveSpeed: 4 } }])
+  })
+
+  it('keeps the draft and shows the cause if saving fails', async () => {
+    const enemies = await openEnemies(withSlime)
+    enemies.api.when(UPDATE, { status: 400, body: { message: 'The sprite belongs to another project.' } })
+    await enemies.enterSpeed('4')
+    await enemies.click('Save Changes')
+    expect(enemies.error()).toBe('Could not save the enemy. The sprite belongs to another project.')
+    expect(enemies.settings().speed).toBe('4')
+
+    enemies.api.when(UPDATE, {})
+    await enemies.click('Save Changes')
+    expect(enemies.error()).toBeNull()
+    expect(enemies.api.data.enemyTypes[0].config.moveSpeed).toBe(4)
+  })
+
+  it('does not save invalid values and moves the focus to the field', async () => {
+    const enemies = await openEnemies(withSlime)
+    await enemies.enter('Width (px)', '0')
+    await enemies.click('Save Changes')
+    expect(enemies.api.requests(UPDATE)).toEqual([])
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Width (px)')
+  })
+})
+
+describe('TESS-408: duplicating and deleting', () => {
+  it('stores a copy as another enemy', async () => {
+    const enemies = await openEnemies(withSlime)
+    await enemies.chooseOption('Duplicate enemy')
+    expect(enemies.rows()).toEqual(['Slime', 'Slime copy 1'])
+    await enemies.click('Save Changes')
+    expect(enemies.api.data.enemyTypes.map(({ name }) => name)).toEqual(['Slime', 'Slime copy 1'])
+  })
+
+  it('deletes only after the second click and shows the next enemy', async () => {
+    const enemies = await openEnemies(withTwo)
+    await enemies.chooseOption('Delete enemy')
+    expect(enemies.api.requests(DELETE)).toHaveLength(0)
+    await enemies.editor.clickMenuItem('Delete "Slime"? This cannot be undone.')
+    await enemies.editor.wait(1000)
+    expect(enemies.rows()).toEqual(['Bat'])
+    expect(enemies.settings().name).toBe('Bat')
+    expect(enemies.api.data.enemyTypes.map(({ name }) => name)).toEqual(['Bat'])
+  })
+
+  it('shows the maps that still use the enemy', async () => {
+    const enemies = await openEnemies((data) => {
+      withSlime(data)
+      data.maps[1].enemies = [{ id: 'e1', enemyTypeId: '7', x: 1, y: 1, facing: 'down' }]
+    })
+    await enemies.chooseOption('Delete enemy', 'Delete "Slime"? This cannot be undone.')
+    expect(enemies.error()).toBe('Could not delete the enemy. Enemy type "Slime" is still used on these maps: Forest. Remove these enemies first.')
+    expect(enemies.rows()).toEqual(['Slime'])
+  })
+})
+
+describe('TESS-408: unsaved changes', () => {
+  it.each([
+    ['closing', 'Cancel'],
+    ['selecting another enemy', 'Bat'],
+    ['creating one', 'New enemy'],
+  ])('asks before they are lost by %s', async (_name, button) => {
+    const enemies = await openEnemies(withTwo)
+    await enemies.enterSpeed('4')
+    await enemies.click(button)
+    expect(enemies.editor.openDialogs()).toEqual(['Configure Enemies', 'Discard changes?'])
+    await enemies.click('Keep editing')
+    expect(enemies.settings()).toMatchObject({ name: 'Slime', speed: '4' })
+
+    await enemies.click(button)
+    await enemies.click('Discard')
+    if (button === 'Cancel') expect(enemies.editor.openDialogs()).toEqual([])
+    else expect(enemies.settings()).toMatchObject({ name: button === 'Bat' ? 'Bat' : 'Enemy 1', speed: '2' })
+    expect(enemies.api.requests(UPDATE)).toEqual([])
+  })
+})
+
+it('TESS-408: leads to the sprite import and starts a new enemy with the imported sprite', async () => {
+  const enemies = await openEnemies((data) => {
+    data.projects[0].playerConfig = null
+    data.tilesets = data.tilesets.filter(({ assetType }) => assetType !== 'character')
+  })
+  expect(enemies.editor.hasText('An enemy needs a sprite')).toBe(true)
+  await enemies.click('Import sprite')
+  const sprite = createSpriteDialogDriver(enemies.editor)
+  await sprite.chooseFile(makePng('Slime.png'))
+  await sprite.clickSheet([16, 0])
+  await enemies.click('Save')
+  expect(enemies.editor.openDialogs()).toEqual(['Configure Enemies'])
+
+  await enemies.click('New enemy')
+  expect(enemies.settings().sprite).toBe('Slime')
+  await enemies.click('Save Changes')
+  const imported = enemies.api.data.tilesets.find(({ name }) => name === 'Slime')!
+  expect(enemies.api.data.enemyTypes).toMatchObject([{ name: 'Enemy 1', spriteId: imported.id }])
+})

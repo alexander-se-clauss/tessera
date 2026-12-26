@@ -5,7 +5,7 @@ import { customHudSettings, HUD_ICON_NAMES, type HudIconName, hudOptions, type H
 import type { Tileset } from '../../model/types'
 import { AppDialog } from '../AppDialog'
 import { sectionLabelSx } from '../assetDialogStyles'
-import { toSpriteOption } from '../configure-player/playerPreviewFrames'
+import { toSpriteOption } from '../actor-settings/spriteOptions'
 import { SpriteIconDialog } from '../configure-player/SpriteIconDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } from '../dialogButtonStyles'
 import { HudIconRow } from './HudIconRow'

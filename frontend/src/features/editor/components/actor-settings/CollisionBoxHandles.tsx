@@ -1,6 +1,6 @@
 import { Box } from '@mui/material'
 import { type MouseEvent as ReactMouseEvent, useEffect, useEffectEvent, useState } from 'react'
-import { type CollisionArea, type Handle, resizeCollisionBox } from './playerConfigForm'
+import { type CollisionArea, type Handle, resizeCollisionBox } from './actorForm'
 
 const EDGES = [-1, 0, 1] as const
 const HANDLES: Handle[] = EDGES.flatMap((y) => EDGES.map((x) => ({ x, y }))).filter(({ x, y }) => x !== 0 || y !== 0)

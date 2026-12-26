@@ -2,9 +2,9 @@ import CategoryIcon from '@mui/icons-material/CategoryOutlined'
 import { Box } from '@mui/material'
 import { useMemo } from 'react'
 import type { Item } from '../../model/equipment'
-import { resolveFrameSource } from './playerPreviewFrames'
-import { FittedSpriteFrame } from './SpriteFrameCanvas'
-import type { SpriteOption } from './types'
+import { resolveFrameSource } from '../actor-settings/spriteOptions'
+import { FittedSpriteFrame } from '../actor-settings/SpriteFrameCanvas'
+import type { SpriteOption } from '../actor-settings/types'
 
 /** The menu icon of an item, or a neutral symbol if it has none. */
 export function ItemIcon({ item, sprites, size = 28 }: { item: Item; sprites: SpriteOption[]; size?: number }) {

@@ -13,11 +13,10 @@ import { ContactAreaControls } from './ContactAreaControls'
 import { addItem, changeActionSet, changeItem, removeItem, setContactArea } from './itemDraft'
 import { ItemIcon } from './ItemIcon'
 import { ItemSettings } from './ItemSettings'
-import { hintSx, panelSx } from './panelStyles'
-import type { PlayerDraft } from './playerDraft'
-import { rowSx } from './rowStyles'
-import type { SpriteOption } from './types'
-import type { GroupState } from './useGroups'
+import { hintSx, panelSx } from '../actor-settings/panelStyles'
+import type { PlayerDraft, PlayerGroups } from './playerDraft'
+import { rowSx } from '../actor-settings/rowStyles'
+import type { SpriteOption } from '../actor-settings/types'
 import { useItemPreview } from './useItemPreview'
 
 type ItemsPanelProps = {
@@ -27,7 +26,7 @@ type ItemsPanelProps = {
   sprites: SpriteOption[]
   collisionBox: CollisionBox
   isAnimationInvalid: boolean
-  groups: GroupState
+  groups: PlayerGroups
   onSelectItem: (id: string) => void
   onChange: (change: (draft: PlayerDraft) => PlayerDraft) => void
   onEditSprite: () => void
