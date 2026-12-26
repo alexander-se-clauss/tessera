@@ -441,7 +441,8 @@ Controls: `W` `A` `S` `D` to move, `K` to interact, `J` and `L` for the items in
 | `TileRenderer`, `AnimatedTileTracker` | Draw tile layers and select animation frames |
 | `hud` | Hearts, keys and rupees. The HUD is drawn from values that are read again for every picture. Everything has a fixed place in it (`HUD_REGIONS`), so that no value covers another one. Small keys are shown in a dungeon also without a key |
 | `PauseMenu` | Which page of the menu is open, and which page gets a key. Each page has its own controls (`MenuPageControls`). It does not draw anything |
-| `pauseMenuDrawing`, `itemsPage`, `menuShapes` | Draw the frame of the menu with its titles and keys, the page with the items, and the shapes that the pages share |
+| `WearablesMenu` | Which tunic and boots the player wears, one of each. They are examples without an effect, kept until the preview closes |
+| `pauseMenuDrawing`, `itemsPage`, `wearablesPage`, `menuShapes` | Draw the frame of the menu with its titles and keys, the pages, and the shapes that the pages share |
 | `pixelArt`, `pixelText` | The colors, pictures and letters of the HUD and the menu, drawn at whole pixels. Names with characters that the bitmap font does not have use the font of the browser |
 | `DialogueBox` | Text of an object with "Talk": breaks it into lines and pages and draws them |
 | `mapCrossing` | When the player leaves the map, and where and whether the next map can be entered |
