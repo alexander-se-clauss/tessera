@@ -9,7 +9,7 @@ The editor defines the world and its rules. The preview lets creators try those 
 2. Paint [maps](features/maps.md). A map group arranges neighboring maps on a grid.
 3. Place [objects](features/objects.md). A tile defines the available states. Each placement can have its own rules for moving between them.
 4. Import a [sprite](features/sprites.md), configure the [player](features/player.md) and choose an entry point.
-5. Define [enemy types](features/enemies.md) with a sprite, a speed and a collision box.
+5. Define [enemy types](features/enemies.md): how they move, notice the player and attack. Place them on the maps.
 6. Define [items and actions](features/items.md), then configure the [HUD and menus](features/hud-and-menus.md).
 7. Play the project, check movement and interactions, then return to the editor to adjust the configuration.
 
@@ -19,7 +19,7 @@ A project owns the maps, assets and player setup. A tileset supplies reusable ar
 A sprite supplies frames for an actor. An item gives the player an action, and a binding selects how the actor performs it.
 The HUD shows information during play. The item menu changes equipment during a preview.
 
-The [practice room](practice-room/README.md) walks through a complete example.
+The [practice room](practice-room/README.md) walks through a complete example with items and enemies.
 See [architecture](architecture.md) for how saved project data reaches the preview.
 
 ## Features
@@ -35,10 +35,12 @@ See [architecture](architecture.md) for how saved project data reaches the previ
 - Player configurator: sprite selection, collision box, movement speed
 - Player menu configurator: own icons and display options for the HUD
 - Items with their own actions, contact areas and damage, and objects that react to them
+- Enemy types with movement, senses, hit points and attack sequences, placed on maps. Their defeat can send a trigger
 
 **In-browser game preview** (canvas, 160×144 viewport)
 - Camera tracking, tile renderer, animated tile support
 - Player entity with movement and collision
+- Enemies that patrol, follow, attack and can be defeated
 - Object collision map
 - HUD and menu renderer
 - Screen transitions between connected maps

@@ -1,6 +1,6 @@
 # Tessera
 
-A browser-based tile map editor for 2D games. Create projects, import tilesets, paint maps, place objects and events, configure a player, and preview the result in a built-in canvas game engine.
+A browser-based tile map editor for 2D games. Create projects, import tilesets, paint maps, place objects, enemies and events, configure a player, and preview the result in a built-in canvas game engine.
 
 ## Quick start
 
