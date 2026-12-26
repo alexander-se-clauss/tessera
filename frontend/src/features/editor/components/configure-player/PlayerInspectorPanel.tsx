@@ -1,56 +1,35 @@
 import { Box } from '@mui/material'
-import { SpriteSelectControl } from './SpriteSelectControl'
-import { MovementSpeedControl } from './MovementSpeedControl'
+import { InspectorGroup } from '../InspectorGroup'
 import { CollisionBoxControls } from './CollisionBoxControls'
+import { MovementSpeedControl } from './MovementSpeedControl'
+import { panelSx } from './panelStyles'
+import { collisionErrors, playerSpeed, type PlayerConfigForm, speedText } from './playerConfigForm'
+import { SpriteSelectControl } from './SpriteSelectControl'
 import type { SpriteOption } from './types'
-import { playerSpeed, type CollisionErrors, type PlayerConfigForm } from './playerConfigForm'
-
-function getSpeedLabel(speed: number) {
-  if (speed < 2.5) return 'Slow'
-  if (speed > 6) return 'Fast'
-  return 'Normal'
-}
+import type { GroupState } from './useGroups'
 
 type PlayerInspectorPanelProps = {
   sprites: SpriteOption[]
   form: PlayerConfigForm
-  errors: CollisionErrors
+  groups: GroupState
   onChange: (changes: Partial<PlayerConfigForm>) => void
 }
 
-export function PlayerInspectorPanel({ sprites, form, errors, onChange }: PlayerInspectorPanelProps) {
+export function PlayerInspectorPanel({ sprites, form, groups, onChange }: PlayerInspectorPanelProps) {
   const speed = playerSpeed(form.moveSpeed)
+  const errors = collisionErrors(form)
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 3,
-      }}
-    >
-      <SpriteSelectControl
-        sprites={sprites}
-        value={form.spriteId}
-        onChange={value => onChange({ spriteId: value })}
-      />
-
-      <MovementSpeedControl
-        value={speed}
-        onChange={value => onChange({ moveSpeed: String(value) })}
-        speedLabel={getSpeedLabel(speed)}
-      />
-
-      <CollisionBoxControls
-        width={form.collisionWidth}
-        height={form.collisionHeight}
-        offsetX={form.collisionOffsetX}
-        offsetY={form.collisionOffsetY}
-        errors={errors}
-        onWidthChange={value => onChange({ collisionWidth: value })}
-        onHeightChange={value => onChange({ collisionHeight: value })}
-        onOffsetXChange={value => onChange({ collisionOffsetX: value })}
-        onOffsetYChange={value => onChange({ collisionOffsetY: value })}
-      />
+    <Box sx={panelSx}>
+      <SpriteSelectControl sprites={sprites} value={form.spriteId} onChange={(spriteId) => onChange({ spriteId })} />
+      <InspectorGroup title="Movement" summary={speedText(speed)} {...groups('movement')}>
+        <MovementSpeedControl value={speed} onChange={(value) => onChange({ moveSpeed: String(value) })} />
+      </InspectorGroup>
+      <InspectorGroup
+        title="Collision box" summary={`${form.collisionWidth || '–'} × ${form.collisionHeight || '–'} px`}
+        problem={Object.keys(errors).length > 0 ? 'correction' : null} {...groups('collision')}
+      >
+        <CollisionBoxControls form={form} errors={errors} onChange={onChange} />
+      </InspectorGroup>
     </Box>
   )
 }

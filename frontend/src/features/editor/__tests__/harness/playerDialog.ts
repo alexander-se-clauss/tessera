@@ -80,9 +80,13 @@ export async function openPlayer({ equipment = EQUIPMENT, loadout = LOADOUT, her
     ?? (element.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ')
   const select = (label: string) => required([...dialog().querySelectorAll('[role="combobox"]')].find((element) => nameOf(element).startsWith(label)), `select "${label}"`)
   const field = (label: string) => required(
-    [...dialog().querySelectorAll('label')].find(({ textContent, htmlFor }) => textContent === label && htmlFor)?.control as HTMLInputElement | null | undefined, `field "${label}"`,
+    dialog().querySelector<HTMLInputElement>(`input[aria-label="${label}"]`), `field "${label}"`,
   )
   const areaElement = (label: string) => dialog().querySelector<HTMLElement>(`[aria-label^="${label}:"]`)
+
+  const groupHeader = (title: string) => required(
+    [...dialog().querySelectorAll<HTMLElement>('button[aria-expanded]')].find((button) => textOf(button)?.startsWith(title)), `group "${title}"`,
+  )
 
   return {
     ...app,
@@ -94,6 +98,24 @@ export async function openPlayer({ equipment = EQUIPMENT, loadout = LOADOUT, her
     show: (name: string) => act(async () => {
       required([...dialog().querySelectorAll('button')].find((button) => (button.getAttribute('aria-label') ?? textOf(button)) === name), `button "${name}"`).click()
     }),
+    /** Opens a menu of the inspector, e.g. "Item options". */
+    openOptions: (name: string) => act(async () => { required(dialog().querySelector<HTMLElement>(`button[aria-label="${name}"]`), name).click() }),
+    /** The entries of the open menu. */
+    options: () => [...document.querySelectorAll('[role="menuitem"]')].map(({ textContent }) => textContent),
+    /** Chooses an entry by the start of its text. */
+    async chooseOption(name: string) {
+      await act(async () => {
+        required([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(({ textContent }) => textContent?.startsWith(name)), `option "${name}"`).click()
+      })
+      await editor.wait(500)
+    },
+    /** Opens or closes a group of the inspector. */
+    toggleGroup: (title: string) => act(async () => { groupHeader(title).click() }),
+    /** What the header of a group tells. */
+    group: (title: string) => {
+      const header = groupHeader(title)
+      return { isOpen: header.getAttribute('aria-expanded') === 'true', text: textOf(header), mark: header.querySelector('title')?.textContent ?? null }
+    },
     pressKey: (key: string) => act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })) }),
     width: () => inputWithCaption(dialog(), 'Width (px)'),
     changeWidth: (value: string) => act(async () => {

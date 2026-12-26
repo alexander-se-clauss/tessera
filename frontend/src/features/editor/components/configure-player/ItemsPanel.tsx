@@ -1,30 +1,41 @@
 import AddIcon from '@mui/icons-material/Add'
-import WarningIcon from '@mui/icons-material/WarningAmberRounded'
-import { Box, Button, ButtonBase, Typography } from '@mui/material'
+import { Box, Button, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material'
 import type { Item } from '../../model/equipment'
+import type { ActionSet, Rect } from '../../model/itemActions'
 import { isBroken, itemProblem } from '../../model/itemLinks'
-import { sectionLabelSx } from '../../sprites/components/action/actionStyles'
+import type { CollisionBox } from '../../model/types'
+import { sectionLabelSx } from '../assetDialogStyles'
 import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
+import { ProblemMark } from '../ProblemMark'
+import { ActionPreviewPanel } from './ActionPreviewPanel'
 import { ActionSettings } from './ActionSettings'
-import { addItem, changeItem, removeItem } from './itemDraft'
+import { ContactAreaControls } from './ContactAreaControls'
+import { addItem, changeActionSet, changeItem, removeItem, setContactArea } from './itemDraft'
 import { ItemIcon } from './ItemIcon'
 import { ItemSettings } from './ItemSettings'
+import { hintSx, panelSx } from './panelStyles'
 import type { PlayerDraft } from './playerDraft'
 import { rowSx } from './rowStyles'
 import type { SpriteOption } from './types'
+import type { GroupState } from './useGroups'
+import { useItemPreview } from './useItemPreview'
 
 type ItemsPanelProps = {
   draft: PlayerDraft
   selectedItem: Item | null
   sprite: SpriteOption
   sprites: SpriteOption[]
+  collisionBox: CollisionBox
   isAnimationInvalid: boolean
+  groups: GroupState
   onSelectItem: (id: string) => void
   onChange: (change: (draft: PlayerDraft) => PlayerDraft) => void
+  onEditSprite: () => void
 }
 
-/** The items of the project with the settings of the selected one. */
-export function ItemsPanel({ draft, selectedItem, sprite, sprites, isAnimationInvalid, onSelectItem, onChange }: ItemsPanelProps) {
+/** The items of the project, with the preview and the settings of the selected one. */
+export function ItemsPanel({ selectedItem, onSelectItem, ...props }: ItemsPanelProps) {
+  const { draft, sprite, sprites, onChange } = props
   const { items } = draft.equipment
   const spriteIds = new Set(sprites.map(({ id }) => id))
   const create = () => {
@@ -34,44 +45,72 @@ export function ItemsPanel({ draft, selectedItem, sprite, sprites, isAnimationIn
   }
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <Typography sx={sectionLabelSx}>Items</Typography>
-        {items.length === 0 && (
-          <Typography sx={{ fontSize: 13, lineHeight: 1.5, color: 'text.secondary' }}>
-            This project has no items. The player can walk, talk and collect things without one.
-          </Typography>
-        )}
-        {items.length > 0 && (
-          <Box role="group" aria-label="Items" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, maxHeight: 232, overflowY: 'auto' }}>
+    <>
+      <Box sx={panelSx}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 24, flexShrink: 0 }}>
+          <Typography sx={sectionLabelSx}>Items</Typography>
+          <Tooltip title="New item">
+            <IconButton size="small" aria-label="New item" onClick={create} sx={{ width: 28, height: 28, color: '#8b949e' }}><AddIcon sx={{ fontSize: 18 }} /></IconButton>
+          </Tooltip>
+        </Box>
+        {items.length === 0 ? (
+          <Typography sx={hintSx}>This project has no items. The player can walk, talk and collect things without one.</Typography>
+        ) : (
+          <Box role="group" aria-label="Items" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, minHeight: 0, maxHeight: { xs: 232, md: 'none' }, overflowY: 'auto', scrollbarWidth: 'thin' }}>
             {items.map((item) => {
               const problem = itemProblem(item, draft, sprite.sprite.actions, spriteIds)
               return (
-                <ButtonBase key={item.id} aria-pressed={item === selectedItem} onClick={() => onSelectItem(item.id)} sx={{ ...rowSx(item === selectedItem), flexShrink: 0 }}>
-                  <ItemIcon item={item} sprites={sprites} />
+                <ButtonBase key={item.id} title={item.name} aria-pressed={item === selectedItem} onClick={() => onSelectItem(item.id)} sx={{ ...rowSx(item === selectedItem), flexShrink: 0 }}>
+                  <ItemIcon item={item} sprites={sprites} size={24} />
                   <Box component="span" sx={{ flex: 1, minWidth: 0, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</Box>
-                  {(isBroken(problem) || problem === 'missing_binding') && <WarningIcon titleAccess={problem === 'missing_binding' ? 'No animation' : 'Needs a repair'} sx={{ fontSize: 18, color: 'warning.main' }} />}
+                  {isBroken(problem) ? <ProblemMark problem="repair" /> : problem === 'missing_binding' && <ProblemMark problem="no_animation" />}
                 </ButtonBase>
               )
             })}
           </Box>
         )}
-        <Button startIcon={<AddIcon sx={{ fontSize: 16 }} />} onClick={create} sx={{ ...dialogSecondaryButtonSx, alignSelf: 'flex-start' }}>New item</Button>
       </Box>
+      <ItemWorkspace key={selectedItem?.id} {...props} item={selectedItem} onCreate={create} />
+    </>
+  )
+}
 
-      {selectedItem && (
-        <>
-          <ItemSettings
-            key={selectedItem.id}
-            item={selectedItem}
-            sprites={sprites}
-            isOwned={draft.loadout.ownedItemIds.includes(selectedItem.id)}
-            onChange={(changes) => onChange((current) => changeItem(current, selectedItem.id, changes))}
-            onRemove={() => onChange((current) => removeItem(current, selectedItem.id))}
-          />
-          <ActionSettings key={`${selectedItem.id}-action`} item={selectedItem} draft={draft} sprite={sprite} isAnimationInvalid={isAnimationInvalid} onChange={onChange} />
-        </>
-      )}
-    </Box>
+/** Preview and inspector. They share the shown direction and step, which start again for each item. */
+function ItemWorkspace({ item, draft, sprite, sprites, collisionBox, isAnimationInvalid, groups, onChange, onEditSprite, onCreate }: Omit<ItemsPanelProps, 'selectedItem' | 'onSelectItem'> & { item: Item | null; onCreate: () => void }) {
+  const preview = useItemPreview({ item, draft, sprite, sprites })
+  const { actionSet, step, mirroredSide } = preview
+  const changeSet = (change: (current: ActionSet) => ActionSet) => {
+    if (!actionSet) return
+    preview.holdStep()
+    onChange((current) => changeActionSet(current, actionSet.id, change))
+  }
+  /** An area belongs to the side with the steps, so it cannot be changed on the mirrored one. */
+  const changeArea = step && !mirroredSide ? (area: Rect | null) => changeSet((current) => setContactArea(current, step.id, area)) : undefined
+
+  return (
+    <>
+      <ActionPreviewPanel
+        preview={preview} sprite={sprite} collisionBox={collisionBox} emptyText="Without an item, the player only moves."
+        onEditSprite={onEditSprite} onChangeArea={changeArea} hidesLostAreas
+      />
+      <Box sx={panelSx}>
+        {item ? (
+          <>
+            <ItemSettings
+              item={item} sprites={sprites} isOwned={draft.loadout.ownedItemIds.includes(item.id)} groups={groups}
+              onChange={(changes) => onChange((current) => changeItem(current, item.id, changes))}
+              onRemove={() => onChange((current) => removeItem(current, item.id))}
+            />
+            <ActionSettings key={item.actionSetId} item={item} draft={draft} sprite={sprite} isAnimationInvalid={isAnimationInvalid} groups={groups} onChange={onChange} />
+            <ContactAreaControls preview={preview} groups={groups} onChangeSet={changeSet} onChangeArea={changeArea} />
+          </>
+        ) : (
+          <>
+            <Typography sx={hintSx}>An item has a name, an icon and an action, such as a sword that hits.</Typography>
+            <Button startIcon={<AddIcon sx={{ fontSize: 16 }} />} onClick={onCreate} sx={{ ...dialogSecondaryButtonSx, alignSelf: 'flex-start' }}>New item</Button>
+          </>
+        )}
+      </Box>
+    </>
   )
 }

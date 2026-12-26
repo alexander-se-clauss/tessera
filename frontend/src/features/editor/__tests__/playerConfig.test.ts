@@ -114,7 +114,7 @@ describe('showing the configuration', () => {
 
   it('has no buttons without a function', async () => {
     const player = await openPlayerDialog(CONFIG)
-    expect(player.icons()).toEqual(['CloseIcon', 'GridOnRoundedIcon', 'SaveRoundedIcon'])
+    expect(player.icons()).toEqual(['CloseIcon', 'GridOnRoundedIcon', 'ExpandMoreIcon', 'ExpandMoreIcon', 'SaveRoundedIcon'])
   })
 
   it('cannot be saved without a sprite', async () => {

@@ -22,10 +22,15 @@ export type PlayerSetup = {
 
 export type PlayerSection = 'character' | 'items' | 'equipment'
 
+/** The groups of the inspectors that can be closed. */
+export type InspectorGroupId = 'movement' | 'collision' | 'item' | 'action' | 'contact'
+
 /** A field that keeps the draft from being saved. */
 export type DraftProblem = {
   section: PlayerSection
   fieldId: string
+  /** The group that has to be open to show the field. */
+  group?: InspectorGroupId
   /** The item that has to be selected to show the field. */
   itemId?: string
 }
@@ -62,12 +67,12 @@ export function draftProblems({ form, equipment, loadout }: PlayerDraft, stored:
   const problems: DraftProblem[] = []
   if (!sprite) problems.push({ section: 'character', fieldId: fieldId('spriteId') })
   for (const field of Object.keys(collisionErrors(form)) as Array<keyof PlayerConfigForm>) {
-    problems.push({ section: 'character', fieldId: fieldId(field) })
+    problems.push({ section: 'character', group: 'collision', fieldId: fieldId(field) })
   }
   if (!sprite) return problems
   const broken = new Set(loadout.actionBindings.filter((binding) => isNewAndBroken(binding, stored, sprite.actions)).map(({ actionSetId }) => actionSetId))
   for (const { id, actionSetId } of equipment.items) {
-    if (actionSetId !== null && broken.has(actionSetId)) problems.push({ section: 'items', fieldId: fieldId('animation'), itemId: id })
+    if (actionSetId !== null && broken.has(actionSetId)) problems.push({ section: 'items', group: 'action', fieldId: fieldId('animation'), itemId: id })
   }
   return problems
 }

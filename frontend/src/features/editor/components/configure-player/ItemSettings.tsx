@@ -1,61 +1,58 @@
-import CopyIcon from '@mui/icons-material/ContentCopy'
-import { Box, Button, IconButton, TextField, Tooltip, Typography } from '@mui/material'
+import { Box, ButtonBase, Tooltip, Typography } from '@mui/material'
 import { useState } from 'react'
 import type { Item } from '../../model/equipment'
-import { sectionLabelSx } from '../../sprites/components/action/actionStyles'
-import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
-import { RequiredTextField } from './DraftFields'
+import { InspectorGroup } from '../InspectorGroup'
+import { OptionsMenu } from '../OptionsMenu'
 import { EQUIPMENT_LIMITS } from './itemDraft'
 import { ItemIcon } from './ItemIcon'
+import { RequiredTextField } from './SettingFields'
 import { SpriteIconDialog } from './SpriteIconDialog'
 import type { SpriteOption } from './types'
+import type { GroupState } from './useGroups'
 
 type ItemSettingsProps = {
   item: Item
   sprites: SpriteOption[]
   /** The player has it at the start of the game. */
   isOwned: boolean
+  groups: GroupState
   onChange: (changes: Partial<Omit<Item, 'id'>>) => void
   onRemove: () => void
 }
 
-/** Name, menu icon and ID of an item. */
-export function ItemSettings({ item, sprites, isOwned, onChange, onRemove }: ItemSettingsProps) {
+const copyText = (text: string) => navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('No clipboard'))
+
+/** Menu icon, name and ID of an item. */
+export function ItemSettings({ item, sprites, isOwned, groups, onChange, onRemove }: ItemSettingsProps) {
   const [isPickingIcon, setIsPickingIcon] = useState(false)
-  const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false)
-  const [isCopied, setIsCopied] = useState(false)
   const isIconLost = item.icon !== null && !sprites.some(({ id }) => id === item.icon?.spriteId)
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      <Typography sx={sectionLabelSx}>Item</Typography>
-      <RequiredTextField label="Item name" value={item.name} maxLength={EQUIPMENT_LIMITS.name} onChange={(name) => onChange({ name })} />
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        <Box sx={{ borderRadius: '10px', background: 'rgba(255,255,255,0.035)', p: 0.25 }}><ItemIcon item={item} sprites={sprites} size={32} /></Box>
-        <Button onClick={() => setIsPickingIcon(true)} sx={dialogSecondaryButtonSx}>Choose menu icon</Button>
+    <InspectorGroup
+      title="Item" summary={item.name} problem={isIconLost ? 'repair' : null} {...groups('item')}
+      actions={(
+        <OptionsMenu
+          label="Item options"
+          options={[
+            { label: 'Copy ID', doneLabel: 'Copied', hint: `${item.id} – enter this ID in a pickup to give the item. It never changes.`, onChoose: () => copyText(item.id) },
+            { label: 'Delete item', isDestructive: true, confirmation: isOwned ? 'Also delete from the starting equipment?' : undefined, onChoose: onRemove },
+          ]}
+        />
+      )}
+    >
+      {/* The icon takes the place of the label. */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: '68px minmax(0, 1fr)', gap: 1, alignItems: 'start' }}>
+        <Tooltip title="Choose menu icon">
+          <ButtonBase
+            aria-label="Choose menu icon" onClick={() => setIsPickingIcon(true)}
+            sx={{ width: 36, height: 36, borderRadius: '10px', background: 'rgba(255,255,255,0.055)', '&:hover': { background: 'rgba(255,255,255,0.09)' }, '&.Mui-focusVisible': { outline: '2px solid #5d9eff' } }}
+          >
+            <ItemIcon item={item} sprites={sprites} />
+          </ButtonBase>
+        </Tooltip>
+        <RequiredTextField label="Item name" value={item.name} maxLength={EQUIPMENT_LIMITS.name} onChange={(name) => onChange({ name })} />
       </Box>
       {isIconLost && <Typography role="status" sx={{ fontSize: 12, color: 'warning.main' }}>The sprite of the icon was deleted. The item still works.</Typography>}
-      <TextField
-        size="small"
-        label="Item ID"
-        value={item.id}
-        helperText="Enter this ID in a pickup to give the item. It never changes."
-        slotProps={{
-          input: {
-            readOnly: true,
-            endAdornment: (
-              <Tooltip title={isCopied ? 'Copied' : 'Copy ID'} onClose={() => setIsCopied(false)}>
-                <IconButton size="small" aria-label="Copy ID" onClick={() => void navigator.clipboard?.writeText(item.id).then(() => setIsCopied(true), () => undefined)}>
-                  <CopyIcon sx={{ fontSize: 16 }} />
-                </IconButton>
-              </Tooltip>
-            ),
-          },
-        }}
-      />
-      <Button color="error" onClick={() => (isOwned && !isConfirmingRemoval ? setIsConfirmingRemoval(true) : onRemove())} sx={{ alignSelf: 'flex-start' }}>
-        {isOwned && isConfirmingRemoval ? 'Also delete from the starting equipment?' : 'Delete item'}
-      </Button>
       {isPickingIcon && (
         <SpriteIconDialog
           title="Menu icon"
@@ -69,6 +66,6 @@ export function ItemSettings({ item, sprites, isOwned, onChange, onRemove }: Ite
           }}
         />
       )}
-    </Box>
+    </InspectorGroup>
   )
 }

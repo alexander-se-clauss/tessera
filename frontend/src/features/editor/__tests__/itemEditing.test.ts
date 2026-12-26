@@ -34,7 +34,8 @@ it('builds two items from nothing, with a shared and then a copied action', asyn
   await player.enter('Item name', 'Axe')
   await player.choose('Action of the item', 'Slash')
   expect(player.editor.hasText('Shared with Sword. Changes apply to all of them.')).toBe(true)
-  await player.show('Use a copy')
+  await player.openOptions('Action options')
+  await player.chooseOption('Use a copy')
   expect(player.editor.hasText('Shared with Sword. Changes apply to all of them.')).toBe(false)
   await player.enter('Damage', '5')
 
@@ -62,7 +63,9 @@ it('builds two items from nothing, with a shared and then a copied action', asyn
   await player.open()
   await player.show('Items & Actions')
   await player.show('Axe')
-  expect([player.field('Item ID').value, player.field('Damage').value]).toEqual([items[1].id, '5'])
+  expect(player.field('Damage').value).toBe('5')
+  await player.openOptions('Item options')
+  expect(player.options()[0]).toContain(items[1].id)
 })
 
 describe('contact areas', () => {
@@ -138,8 +141,9 @@ describe('invalid input', () => {
 describe('removing', () => {
   it('deletes an item with its slot, and saves the rest', async () => {
     const player = await openItems()
-    await player.show('Delete item')
-    await player.show('Also delete from the starting equipment?')
+    await player.openOptions('Item options')
+    await player.chooseOption('Delete item')
+    await player.chooseOption('Also delete from the starting equipment?')
     expect(player.pressed()).toContain('Wooden stick')
     await player.save()
     expect(player.saved().equipment.items.map(({ id }) => id)).toEqual(['stick'])
@@ -150,8 +154,9 @@ describe('removing', () => {
     const player = await openItems()
     await player.show('Wooden stick')
     await player.choose('Action of the item', 'Slash')
-    await player.show('Delete action')
-    await player.show('Delete for 2 items?')
+    await player.openOptions('Action options')
+    await player.chooseOption('Delete action')
+    await player.chooseOption('Delete for 2 items?')
     await player.save()
     expect(player.saved().equipment.items.map(({ actionSetId }) => actionSetId)).toEqual([null, null])
     expect(player.saved().equipment.actionSets.map(({ id }) => id)).toEqual(['poke'])
@@ -187,7 +192,8 @@ it('keeps the new item when saving fails', async () => {
 it('copies the item ID', async () => {
   const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
   const player = await openItems()
-  await player.show('Copy ID')
+  await player.openOptions('Item options')
+  await player.chooseOption('Copy ID')
   expect(writeText).toHaveBeenCalledWith('sword')
-  expect(player.field('Item ID').readOnly).toBe(true)
+  expect(player.options()[0]).toMatch(/^Copiedsword /)
 })

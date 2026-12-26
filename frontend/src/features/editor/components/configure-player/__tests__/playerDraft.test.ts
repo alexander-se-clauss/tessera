@@ -52,8 +52,8 @@ describe('problems before saving', () => {
     expect(draftProblems(draft(), stored, { actions: [] })).toEqual([])
     const changed = draft({ loadout: bindAction(loadout, 'slash', 'stab') })
     expect(draftProblems(changed, stored, { actions: [swing] })).toEqual([
-      { section: 'items', fieldId: fieldId('animation'), itemId: 'sword' },
-      { section: 'items', fieldId: fieldId('animation'), itemId: 'stick' },
+      { section: 'items', group: 'action', fieldId: fieldId('animation'), itemId: 'sword' },
+      { section: 'items', group: 'action', fieldId: fieldId('animation'), itemId: 'stick' },
     ])
   })
 

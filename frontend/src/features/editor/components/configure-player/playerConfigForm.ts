@@ -58,6 +58,8 @@ export function playerSpeed(value: string) {
   return Number.isNaN(speed) ? fallbackSpeed : Math.max(speedLimits.min, Math.min(speedLimits.max, speed))
 }
 
+export const speedText = (speed: number) => `${speed.toFixed(1)} tiles/s`
+
 export function formToConfig(form: PlayerConfigForm, spriteId: number) {
   return {
     spriteId,

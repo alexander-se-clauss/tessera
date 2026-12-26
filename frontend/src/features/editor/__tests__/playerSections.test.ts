@@ -100,11 +100,53 @@ describe('sections', () => {
   })
 })
 
+describe('groups of the inspector', () => {
+  it('opens the closed group with the invalid field when saving', async () => {
+    const player = await openPlayer()
+    expect(player.group('Collision box')).toMatchObject({ isOpen: true, mark: null })
+    await player.changeWidth('0')
+    await player.toggleGroup('Collision box')
+    expect(player.group('Collision box')).toEqual({ isOpen: false, text: 'Collision box0 × 6 px', mark: 'Needs a correction' })
+    await player.show('Starting Equipment')
+    await player.save()
+
+    expect(player.group('Collision box')).toMatchObject({ isOpen: true, mark: null })
+    expect(document.activeElement).toBe(player.width())
+  })
+
+  it('opens the closed action whose animation has to be chosen again', async () => {
+    const player = await openPlayer()
+    await player.show('Items & Actions')
+    await player.choose('Animation of Hero', 'Stab')
+    await player.toggleGroup('Action')
+    // The group stays closed for the other items, and in the other sections.
+    await player.show('Wooden stick')
+    expect(player.group('Action')).toEqual({ isOpen: false, text: 'ActionPoke', mark: 'No animation' })
+    await player.show('Character')
+    await player.choose('Player sprite', 'Villain')
+    await player.save()
+
+    expect(player.group('Action').isOpen).toBe(true)
+    expect(document.activeElement?.id).toBe('player-field-animation')
+  })
+
+  it('shows only the groups that apply', async () => {
+    const player = await openPlayer()
+    await player.show('Items & Actions')
+    const titles = () => [...player.dialog().querySelectorAll('button[aria-expanded="true"]')].map(({ textContent }) => textContent)
+    expect(titles()).toEqual(['Item', 'Action', 'Contact area of step 1'])
+    await player.show('Up')
+    expect(titles()).toEqual(['Item', 'Action'])
+    await player.choose('Action of the item', 'None')
+    expect(player.editor.hasButton('Action options')).toBe(false)
+  })
+})
+
 describe('items and actions', () => {
   it('shows the steps, the box of the movement and the area that hits', async () => {
     const player = await openPlayer()
     await player.show('Items & Actions')
-    expect(player.pressed()).toEqual(['Down', 'Step 1', 'Iron sword'])
+    expect(player.pressed()).toEqual(['Iron sword', 'Down', 'Step 1'])
     expect(player.valueOf('Animation of Hero')).toBe('Swing')
     expect(player.area('Movement box')).toBe('Movement box: 8×6 px at 4, 3')
     expect(player.area('Contact area')).toBeNull()
@@ -180,9 +222,9 @@ describe('starting equipment', () => {
   it('previews the item of the selected slot', async () => {
     const player = await openPlayer()
     await player.show('Starting Equipment')
-    expect(player.pressed()).toEqual(['Down', 'Step 1', 'Slot J: Iron sword'])
+    expect(player.pressed()).toEqual(['Slot J: Iron sword', 'Down', 'Step 1'])
     await player.show('Slot L: Empty')
-    expect(player.pressed()).toEqual(['Down', 'Slot L: Empty'])
+    expect(player.pressed()).toEqual(['Slot L: Empty', 'Down'])
     expect(player.editor.hasText('This slot is empty. Its button does nothing until an item is assigned.')).toBe(true)
   })
 

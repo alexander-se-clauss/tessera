@@ -195,7 +195,7 @@ function createEditorDriver(container: HTMLElement) {
       ? all('input[maxlength="120"]')[0]
       : labelElement
         ? document.getElementById(labelElement.htmlFor)
-        : withText(label).map((element) => element.parentElement?.querySelector('input')).find(Boolean)
+        : withText(label).map((element) => element.parentElement?.querySelector('input')).find(Boolean) ?? all(`input[aria-label="${label}"]`)[0]
     return required(input, `field "${label}"`) as HTMLInputElement
   }
 
