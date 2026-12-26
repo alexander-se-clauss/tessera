@@ -41,7 +41,7 @@ export function useSpriteImage(
 
   const showStoredImage = useCallback(() => {
     requestRef.current += 1
-    if (imageUrlRef.current) URL.revokeObjectURL(imageUrlRef.current)
+    if (imageUrlRef.current.startsWith('blob:')) URL.revokeObjectURL(imageUrlRef.current)
     setIsLoading(false)
     setFile(null)
     const url = editingSprite?.imageUrl ?? ''
@@ -64,30 +64,34 @@ export function useSpriteImage(
     return () => { requestRef.current += 1 }
   }, [open, showStoredImage])
 
-  const chooseFile = (chosen: File) => {
+  const chooseImage = (source: File | string) => {
     setError(null)
     requestRef.current += 1
     const request = requestRef.current
-    const objectUrl = URL.createObjectURL(chosen)
+    const chosen = typeof source === 'string' ? null : source
+    const url = typeof source === 'string' ? source : URL.createObjectURL(source)
     const image = new Image()
     setIsLoading(true)
     image.onload = () => {
-      if (request !== requestRef.current) { URL.revokeObjectURL(objectUrl); return }
-      if (imageUrlRef.current) { URL.revokeObjectURL(imageUrlRef.current) }
+      if (request !== requestRef.current) {
+        if (chosen) URL.revokeObjectURL(url)
+        return
+      }
+      if (imageUrlRef.current.startsWith('blob:')) { URL.revokeObjectURL(imageUrlRef.current) }
       setIsLoading(false)
       setFile(chosen)
       setImageSize({ width: image.naturalWidth, height: image.naturalHeight })
-      imageUrlRef.current = objectUrl
-      setImageUrl(objectUrl)
+      imageUrlRef.current = url
+      setImageUrl(url)
     }
     image.onerror = () => {
-      URL.revokeObjectURL(objectUrl)
+      if (chosen) URL.revokeObjectURL(url)
       if (request !== requestRef.current) return
       setIsLoading(false)
       setError('Failed to load image. Make sure it is a valid PNG.')
     }
-    image.src = objectUrl
+    image.src = url
   }
 
-  return { file, chooseFile, imageUrl, imageSize, isLoading }
+  return { file, chooseImage, imageUrl, imageSize, isLoading }
 }

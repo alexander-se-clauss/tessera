@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { act } from 'react'
+import { editorApi } from '../api/editorApi'
 import { describe, expect, it } from 'vitest'
 import type { TilesetRequest } from '../tilesets'
 import { HERO_ID } from './harness/fixtures'
@@ -231,4 +233,66 @@ describe('closing the dialog', () => {
     await dialog.openEdit('Villain')
     expect(dialog.frames()).toEqual(['48,0 16x16'])
   })
+})
+
+it('TESS-421: discards the sheet and custom name on cancellation', async () => {
+  const { api, editor, dialog } = await openImport()
+  await editor.typeInto('Sprite name', 'Oktorok')
+  await dialog.chooseFile(SHEET)
+  expect(editor.fieldValue('Sprite name')).toBe('Oktorok')
+  await editor.clickButton('Cancel')
+  await editor.wait(500)
+  await editor.clickButton('Discard')
+  await editor.wait(500)
+  await dialog.openImport()
+  expect(editor.fieldValue('Sprite name')).toBe('')
+  expect(editor.hasText('sheet.png')).toBe(false)
+  expect(api.requests(CREATE)).toEqual([])
+})
+
+it('TESS-421: reuses only the sheet and reloads independent enemy sprites', async () => {
+  const { api, editor, dialog, store } = await openImport({ sizes: { [SHEET_DATA_URL]: { width: 64, height: 32 } } })
+  await dialog.chooseFile(SHEET)
+  expect(editor.fieldValue('Sprite name')).toBe('sheet')
+  await dialog.clickSheet([0, 0])
+  await editor.typeInto('Sprite name', '   ')
+  expect(dialog.isEnabled('Save')).toBe(false)
+  await editor.typeInto('Sprite name', ' Oktorok ')
+  await save({ editor })
+
+  await dialog.openImport()
+  await editor.chooseInDialog('Oktorok')
+  await editor.wait(500)
+  expect(dialog.frames()).toEqual([])
+  await editor.typeInto('Sprite name', 'Moblin')
+  await dialog.clickSheet([32, 0])
+  await save({ editor })
+  expect(api.requests(CREATE)).toMatchObject([
+    { name: 'Oktorok', imageUrl: SHEET_DATA_URL },
+    { name: 'Moblin', imageUrl: SHEET_DATA_URL },
+  ])
+
+  await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
+  await editor.wait(1000)
+  await editor.openMenu('Enemies', 'Configure Enemies…')
+  await editor.wait(500)
+  await editor.clickButton('New enemy')
+  await editor.wait(500)
+  for (const name of ['Oktorok', 'Moblin']) {
+    await editor.chooseInDialog(name)
+    await editor.wait(500)
+    expect(document.querySelector('[role="dialog"] [role="combobox"]')?.textContent).toBe(name)
+  }
+  await editor.clickButton('Cancel')
+  await editor.wait(500)
+  await editor.clickButton('Discard')
+  await editor.wait(500)
+  await dialog.openEdit('Moblin')
+  expect(dialog.frames()).toEqual(['32,0 16x16'])
+  await dialog.clickSheet([48, 0])
+  await save({ editor })
+  const moblin = api.data.tilesets.find(sprite => sprite.name === 'Moblin')
+  expect(moblin?.metadata).toMatchObject({ states: [{ frames: [makeFrame(32, 0), makeFrame(48, 0)] }] })
+  await dialog.openEdit('Oktorok')
+  expect(dialog.frames()).toEqual(['0,0 16x16'])
 })

@@ -136,7 +136,7 @@ function spriteGrid({ baseFrameWidth, baseFrameHeight }: FrameSize, size: ImageS
 
 /** The same limits as `TilesetRequest` in the backend. */
 export function imageProblem(name: string, frameSize: FrameSize, size: ImageSize, characters: number) {
-  if (!name || name.length > 120) return 'Choose a PNG with a name of 1 to 120 characters.'
+  if (!name || name.length > 120) return 'Enter a sprite name of 1 to 120 characters.'
   if (characters > 10_000_000) return 'The image is too large. At most 7.5 MB are allowed.'
   const { columns, rows } = spriteGrid(frameSize, size)
   if (columns > 512 || rows > 512) return 'Choose a sheet with at most 512 columns and 512 rows.'

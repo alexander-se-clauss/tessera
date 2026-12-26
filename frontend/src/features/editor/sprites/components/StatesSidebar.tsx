@@ -1,4 +1,3 @@
-import { UploadImageButton } from '../../components/SourceImageInput'
 import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
@@ -9,8 +8,7 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { sectionLabelSx } from './action/actionStyles'
 
 type StatesSidebarProps = {
-  fileName?: string
-  onSelectFile: (file: File) => void
+  imageControls: React.ReactNode
   groups: StateGroup[]
   activeStateId: string
   actions: SpriteAction[]
@@ -69,8 +67,7 @@ function AnimationRow({ kind, name, active, warning, onSelect, onDelete }: Anima
 }
 
 export function StatesSidebar({
-  fileName,
-  onSelectFile,
+  imageControls,
   groups,
   activeStateId,
   actions,
@@ -109,7 +106,7 @@ export function StatesSidebar({
           <Typography sx={sectionLabelSx}>Image</Typography>
         </Box>
         <Box sx={{ px: 0.5 }}>
-          <UploadImageButton fileName={fileName} onSelectFile={onSelectFile} fullWidth />
+          {imageControls}
         </Box>
       </Box>
       {heading('state')}
