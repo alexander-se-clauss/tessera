@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
 import { makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
-import { makeFrame } from '../../../__tests__/harness/spriteDialog'
+import { makeFrame, makeState } from '../../../__tests__/harness/spriteDialog'
 import type { Equipment, Loadout } from '../../../model/equipment'
 import type { SpriteAction, SpriteActionStep } from '../../../model/spriteActions'
 import type { ObjectType } from '../../../model/types'
@@ -144,6 +144,30 @@ it('freezes with the menu, continues the captured action after a swap, and drops
   tap('j')
   advance(0.02)
   expect(item()).toBe('stick')
+})
+
+it('TESS-401: keeps looking in the direction in steps without a pose', () => {
+  const states = ['idle', 'walk_up', 'walk_down', 'walk_left', 'walk_right'].map((name, row) => makeState(name, [makeFrame(0, row * 16), makeFrame(16, row * 16)]))
+  const { engine, press, release, tap, advance, running, player } = setup({ states })
+  const drawImage = vi.spyOn(engine['ctx'], 'drawImage')
+  /** Row of the player frame on the sheet. */
+  const row = () => {
+    drawImage.mockClear()
+    engine['render']()
+    const [, , y] = drawImage.mock.calls.find(([image]) => (image as unknown as { name: string }).name === 'player') as unknown as number[]
+    return y / 16
+  }
+  press('a')
+  advance(0.1)
+  release('a')
+  advance(0.1)
+  tap('j')
+  advance(0.02)
+  const shown = [[running(), row()]]
+  advance(0.1)
+  shown.push([running(), row()])
+  expect(shown).toEqual([['r1', 3], ['r2', 3]])
+  expect(player.direction).toBe('left')
 })
 
 describe('an action that is interrupted (TESS-379)', () => {

@@ -3,7 +3,7 @@ import { makeMap } from '../../../../__tests__/harness/fixtures'
 import type { Equipment } from '../../../../model/equipment'
 import type { SpriteAction } from '../../../../model/spriteActions'
 import type { GameMap, MapEvent, MapGroup, ObjectStateTransition, ObjectType, PlayerConfig, Tileset, TransitionRule } from '../../../../model/types'
-import type { SpriteDefinition } from '../../../../sprites/types/sprite'
+import type { SpriteDefinition, SpriteState } from '../../../../sprites/types/sprite'
 import { GameEngine } from '../../GameEngine'
 import { drawHud, hudValues } from '../../hud'
 import { mapOverview } from '../../mapOverview'
@@ -33,6 +33,8 @@ type EngineOptions = {
   equipment?: Equipment
   /** Animations of the player sprite. */
   actions?: SpriteAction[]
+  /** States of the player sprite. Default: "idle" with one frame. */
+  states?: SpriteState[]
   heldImages?: GameEngineAssets['heldImages']
   mapGroups?: MapGroup[]
   hudIcons?: GameEngineAssets['hudIcons']
@@ -47,7 +49,7 @@ export function groupMap(id: number, gridCol: number, gridRow: number, overrides
 /** An engine that is not started: `advance` and `render` replace the animation frames. */
 export function createEngine({
   map = makeMap(1, 'Test'), maps = [], events = [], objectTypes = [], tilesets = [], images = {}, hitboxes = new Map(),
-  spawn = { x: 0, y: 0 }, player = {}, frame = { width: TILE, height: TILE }, api = {}, equipment, actions = [], heldImages, mapGroups = [], hudIcons, hudOptions,
+  spawn = { x: 0, y: 0 }, player = {}, frame = { width: TILE, height: TILE }, api = {}, equipment, actions = [], states, heldImages, mapGroups = [], hudIcons, hudOptions,
 }: EngineOptions = {}) {
   const drawnOn = recordDrawing()
   const request = vi.fn(async (url: string, init?: RequestInit) => {
@@ -61,7 +63,7 @@ export function createEngine({
   const sprite: SpriteDefinition = {
     id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], actions, baseFrameWidth: frame.width, baseFrameHeight: frame.height,
     columns: 1, rows: 1, createdAt: '', updatedAt: '',
-    states: [{ id: 'idle', name: 'idle', tag: 'idle', frames: [{ row: 0, col: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 100 }] }],
+    states: states ?? [{ id: 'idle', name: 'idle', tag: 'idle', frames: [{ row: 0, col: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 100 }] }],
   }
   const canvas = document.createElement('canvas')
   canvas.width = 160
