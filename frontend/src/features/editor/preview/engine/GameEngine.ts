@@ -258,7 +258,7 @@ export class GameEngine {
 
     if (this.activeSlide) {
       this.updateSlide(dt)
-      this.player.updateAnimation(dt, false)
+      this.player.updateAnimation(dt, false, true)
       this.updateCamera()
       return
     }

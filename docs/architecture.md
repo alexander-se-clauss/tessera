@@ -408,7 +408,7 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 1. **Dialogue open:** `K` shows the next page or closes it. Everything else stands still.
 2. **Menu open:** the menu gets all presses. Nothing moves, also no screen transition. Only a player who has not walked yet is animated.
 3. **Screen transition active:** advance it.
-4. **Pushed block sliding:** advance the slide.
+4. **Pushed block sliding:** advance the slide. The player shows the push animation, also when the key is released.
 5. **Neighboring map loading:** only animate the player.
 6. **An action runs** (`ActionRunner`): the player keeps the position and the direction, and all presses are dropped. The time of the action goes on, and collectibles, touched objects and hazards are checked.
 7. **Otherwise:** move the player, then check map borders, collectibles, touched objects, the interaction key, the slot buttons and hazards. A press of a slot button in any other case is dropped.
@@ -443,7 +443,7 @@ Controls: `W` `A` `S` `D` to move, `K` to interact, `J` and `L` for the items in
 | `hazards`, `collectibles` | Which hazard hurts the player or which object is collected in a tick, and the effect on health and inventory |
 | `touchContacts` | Which objects the player touches, and which of these contacts are new |
 | `mapObjects` | Type, presence and cells of placed objects, shared by the rules |
-| `PlayerEntity` | Position, movement, collision with the map, sprite animation (`editor:model/spriteAnimation.ts` finds the state) or the step of an action (`actionStep`). The idle animation plays only until the first movement. After that, a standing player keeps the last frame |
+| `PlayerEntity` | Position, movement, collision with the map, sprite animation (`editor:model/spriteAnimation.ts` finds the state) or the step of an action (`actionStep`). The idle animation plays only until the first movement. After that, a standing player keeps the last frame. While the player walks against a solid object, a cell of the collision layer or a tile with a hitbox, the `push` state of the direction plays. Without one, the walk animation plays. A player who stops pushing stands on the first walk frame of the direction. The border of the map does not count as an obstacle |
 | `PlayerState` | Health and inventory. Keys, dungeon maps and compasses belong to a map group, equipment and custom items to the player. `ownedItems` decides what the player has, also for requirements. `equipment` only says which of them are in the slots. Custom items are told apart by their ID |
 | `ActionRunner` | Runs one resolved action on the time of the simulation and reports every step that was active in a tick, also in a long frame. It knows neither keys nor the player, so another actor can use it |
 | `Strike`, `actionReach` | What a running action reaches, and each target only once |
