@@ -49,3 +49,9 @@ export const inspectorSx = {
   borderRadius: '16px',
   bgcolor: 'rgba(255,255,255,0.035)',
 }
+
+/** Selected region in the shared source image, in image coordinates. */
+export const selectedRegionSx = (zoom: number) => ({
+  bgcolor: 'rgba(93,158,255,0.42)',
+  boxShadow: `inset 0 0 0 ${2 / zoom}px #5d9eff`,
+})

@@ -75,7 +75,7 @@ export function StatesStep({
   onRemoveBlockedColor,
   onCurrentFrameIndexChange,
 }: StatesStepProps) {
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState<'state' | 'action' | null>(null)
   const groups = stateGroups(states)
   const activeState = states.find((state) => state.id === activeStateId) ?? null
   const group = groups.find(group => group.members.some(state => state.id === activeStateId))
@@ -98,8 +98,9 @@ export function StatesStep({
     >
       {adding ? (
         <PresetPicker
+          kind={adding}
           existingNames={states.map(state => state.name)}
-          onAdd={onAddStates} onAddAction={onAddAction} onClose={() => setAdding(false)}
+          onAdd={onAddStates} onAddAction={onAddAction} onClose={() => setAdding(null)}
         />
       ) : (
         <StatesSidebar
@@ -110,7 +111,7 @@ export function StatesStep({
           heldSpriteIds={heldSpriteIds}
           validationErrors={validationErrors}
           onSetActiveState={onSetActiveState}
-          onOpenPresetPicker={() => setAdding(true)}
+          onAdd={setAdding}
           onDeleteState={onDeleteState}
           onSelectAction={onSelectAction}
           onDeleteAction={onDeleteAction}
@@ -149,6 +150,7 @@ export function StatesStep({
         onAddFrame={onAddFrame}
         onRemoveFrame={onRemoveFrame}
         onAddBlockedColor={onAddBlockedColor}
+        onRemoveBlockedColor={onRemoveBlockedColor}
       />
       <StateDetail
         imageUrl={imageUrl}
@@ -157,7 +159,6 @@ export function StatesStep({
         activeState={activeState}
         currentFrameIndex={currentFrameIndex}
         blockedColors={blockedColors}
-        onRemoveBlockedColor={onRemoveBlockedColor}
         onRemoveFrame={onRemoveFrame}
         onUpdateFrame={onUpdateFrame}
         onCurrentFrameIndexChange={onCurrentFrameIndexChange}

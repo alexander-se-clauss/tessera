@@ -7,7 +7,6 @@ import { useLoadedImage } from '../hooks/useLoadedImage'
 import { StatePreview } from './state-detail/StatePreview'
 import { FrameTimeline } from './state-detail/FrameTimeline'
 import { FrameSettings } from './state-detail/FrameSettings'
-import { ColorRemoval } from './state-detail/ColorRemoval'
 
 /** Fits into the area of `StatePreview`, inside its border. */
 const PREVIEW_SIZE = { width: 240, height: 128 }
@@ -20,7 +19,6 @@ type StateDetailProps = {
   activeState: SpriteState | null
   currentFrameIndex: number
   blockedColors: string[]
-  onRemoveBlockedColor: (color: string) => void
   onRemoveFrame: (stateId: string, frameIndex: number) => void
   onUpdateFrame: (stateId: string, frameIndex: number, updates: Partial<SpriteFrame>) => void
   onCurrentFrameIndexChange?: (stateId: string, index: number) => void
@@ -34,7 +32,6 @@ export function StateDetail({
   activeState,
   currentFrameIndex,
   blockedColors,
-  onRemoveBlockedColor,
   onRemoveFrame,
   onUpdateFrame,
   onCurrentFrameIndexChange,
@@ -135,7 +132,6 @@ export function StateDetail({
         onRemove={() => onRemoveFrame(activeState.id, selectedFrameIndex)}
         onUpdate={updates => onUpdateFrame(activeState.id, selectedFrameIndex, updates)}
       />
-      <ColorRemoval blockedColors={blockedColors} onRemoveBlockedColor={onRemoveBlockedColor} />
     </Box>
   )
 }

@@ -217,10 +217,9 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
   }
 
   /** Rectangles above the image: the selected regions, and the one below the pointer. */
-  const overlays = (outline: string) => [...sheet().children].slice(1).flatMap((element) => {
-    if (!ownStyle(element, 'outline').includes(outline)) return []
+  const overlays = (region: 'selected' | 'hovered') => [...sheet().querySelectorAll(`[data-region="${region}"]`)].map((element) => {
     const [left, top, width, height] = ['left', 'top', 'width', 'height'].map((property) => parseFloat(ownStyle(element, property)))
-    return [`${left},${top} ${width}x${height}`]
+    return `${left},${top} ${width}x${height}`
   })
 
   // ── Layout ─────────────────────────────────────────────────────────────
@@ -390,10 +389,10 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     /** Cells that are highlighted because their tile was just added. */
     addedTiles: () => all('[data-added]').map((cell) => tileOn(cell.querySelector('canvas, img'))),
     /** Selected regions of the source image, e.g. "16,0 16x16". */
-    selectedRegions: () => overlays('#5d9eff'),
+    selectedRegions: () => overlays('selected'),
     /** Marked regions of the image that are in a group, e.g. "active 16,0". */
     usedRegions: () => [...sheet().querySelectorAll('[data-used]')].map((mark) => mark.getAttribute('data-used')),
-    hoveredRegion: () => overlays('rgba')[0] ?? null,
+    hoveredRegion: () => overlays('hovered')[0] ?? null,
     /** Position of the source image, e.g. "-8,-4 25%". */
     view() {
       const { left, top, zoom } = sheetPosition()

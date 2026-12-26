@@ -17,10 +17,10 @@ const savedActions = (request: TilesetRequest) => (request.metadata as { actions
 const lastActions = ({ api }: App) => savedActions(api.requests<TilesetRequest>(UPDATE).at(-1)!)!
 
 /** Adds an action with this name in the states step. */
-async function addAction({ editor, dialog }: Pick<App, 'editor' | 'dialog'>, name: string) {
-  await editor.clickButton('Add state')
-  await dialog.typeStateName(name)
-  await editor.clickButton('Add as action')
+async function addAction({ editor }: Pick<App, 'editor'>, name: string) {
+  await editor.clickButton('Add action')
+  await editor.typeInto('New action name', name)
+  await editor.clickButton('Create action')
   await editor.wait(500)
 }
 
@@ -77,6 +77,7 @@ describe('authoring an action', () => {
     await editor.chooseInDialog('Villain')
     await editor.wait(50)
     expect(editor.hasButton('Remove color')).toBe(false)
+    expect(editor.hasText('Color removal')).toBe(false)
     await editor.clickButton('Drag region')
     await dialog.drag([48, 0], [59, 5])
     await type('Step duration', '90')

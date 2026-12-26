@@ -13,7 +13,6 @@ import { addStep, changeStep, facingLabel, limitOffset, linkableSide, linkedSide
 import type { SpriteDefinition, SpriteFrame, SpriteState } from '../../types/sprite'
 import { DirectionPicker } from '../DirectionPicker'
 import { SingleFramePicker, SpriteFramePicker } from '../SingleFramePicker'
-import { ColorRemoval } from '../state-detail/ColorRemoval'
 import { ActionGuide } from './ActionGuide'
 import { ActionTimeline } from './ActionTimeline'
 import { StepSettings } from './StepSettings'
@@ -136,7 +135,7 @@ export function ActionEditor({
             </Box>
           </Box>
         ) : (
-          <Box sx={{ flex: 1, minHeight: 0 }}>
+          <Box sx={{ display: 'flex', flex: 1, minHeight: 0 }}>
             {layer === 'pose' || sheetId === null ? (
               <SingleFramePicker
                 key="own" frame={layer === 'pose' ? step?.body ?? null : step?.held?.spriteId === null ? step.held.frame : null}
@@ -144,7 +143,7 @@ export function ActionEditor({
                 onClear={() => change(layer === 'pose' ? NO_POSE : { held: null })}
                 imageUrl={imageUrl} imageNaturalWidth={imageNaturalWidth} imageNaturalHeight={imageNaturalHeight}
                 baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
-                selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode} blockedColors={blockedColors} onAddBlockedColor={onAddBlockedColor}
+                selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode} blockedColors={blockedColors} onAddBlockedColor={onAddBlockedColor} onRemoveBlockedColor={onRemoveBlockedColor}
               />
             ) : (
               <SpriteFramePicker
@@ -223,7 +222,6 @@ export function ActionEditor({
             </Button>
           </Tooltip>
         )}
-        <ColorRemoval blockedColors={blockedColors} onRemoveBlockedColor={onRemoveBlockedColor} />
       </Box>
     </>
   )

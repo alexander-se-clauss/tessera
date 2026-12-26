@@ -1,3 +1,4 @@
+import { AssetImage } from '../../../components/AssetImage'
 import { inspectorFieldSx, inspectorSx, previewPatternSx } from '../../../components/assetDialogStyles'
 import { dialogSecondaryButtonSx } from '../../../components/dialogButtonStyles'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
@@ -158,7 +159,6 @@ export function UploadStep({
         sx={{
           flex: 1,
           ...previewPatternSx,
-          borderRadius: '16px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -183,28 +183,9 @@ export function UploadStep({
               flexShrink: 0,
             }}
           >
-            <Box
-              component="img"
-              src={imageUrl}
-              alt=""
-              sx={{
-                display: 'block',
-                width: imageNaturalWidth,
-                height: imageNaturalHeight,
-                imageRendering: 'pixelated',
-              }}
-            />
-            <Box
-              sx={{
-                position: 'absolute',
-                inset: 0,
-                pointerEvents: 'none',
-                backgroundImage: `
-                  repeating-linear-gradient(to right, rgba(56,139,253,0.25) 0 1px, transparent 1px 100%),
-                  repeating-linear-gradient(to bottom, rgba(56,139,253,0.25) 0 1px, transparent 1px 100%)
-                `,
-                backgroundSize: `${baseFrameWidth}px ${baseFrameHeight}px`,
-              }}
+            <AssetImage
+              imageUrl={imageUrl} alt="" imageWidth={imageNaturalWidth} imageHeight={imageNaturalHeight}
+              gridW={baseFrameWidth} gridH={baseFrameHeight} zoom={previewScale} showGrid
             />
           </Box>
         )}

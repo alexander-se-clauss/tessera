@@ -66,11 +66,13 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
   // ── Sheet ──────────────────────────────────────────────────────────────
   const sheetImage = () => required(dialog().querySelector('img[alt="sprite sheet"]'), 'sprite sheet')
   const viewport = () => sheetImage().parentElement!.parentElement!
-  const overlays = () => [...viewport().lastElementChild!.children].map((element) => {
-    const [x, y, width, height] = ['left', 'top', 'width', 'height'].map((property) => parseFloat(ownStyle(element, property)))
-    // Only frames show their number.
-    return { element, x, y, width, height, isFrame: element.textContent !== '', clickable: ownStyle(element, 'pointer-events') !== 'none' }
-  })
+  const overlays = () => [...sheetImage().parentElement!.children]
+    .filter(element => element !== sheetImage() && !element.matches('[data-testid="frame-grid"]'))
+    .map((element) => {
+      const [x, y, width, height] = ['left', 'top', 'width', 'height'].map((property) => parseFloat(ownStyle(element, property)))
+      // Only frames show their number.
+      return { element, x, y, width, height, isFrame: element.textContent !== '', clickable: ownStyle(element, 'pointer-events') !== 'none' }
+    })
 
   function sheetPosition() {
     const container = sheetImage().parentElement!
@@ -141,7 +143,6 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
     error: () => dialog().querySelector('[role="alert"]')?.textContent ?? null,
 
     /** The whole paragraph that contains this text. */
-    textWith: (text: string) => required([...dialog().querySelectorAll('.MuiTypography-root')].findLast((element) => element.textContent?.includes(text)), `text with "${text}"`).textContent,
 
     /** The reason beside "Next" why it is disabled. */
     blocker: () => dialog().querySelector('[role="status"]')?.textContent ?? null,

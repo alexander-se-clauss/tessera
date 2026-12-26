@@ -1,5 +1,5 @@
 import { inspectorFieldSx } from '../../components/assetDialogStyles'
-import { dialogPrimaryButtonSx, dialogSecondaryButtonSx } from '../../components/dialogButtonStyles'
+import { dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
 import { useState } from 'react'
 import CloseIcon from '@mui/icons-material/Close'
 import { Box, Button, ButtonBase, IconButton, TextField, Tooltip, Typography } from '@mui/material'
@@ -11,26 +11,31 @@ const directional: SpriteStateTag[] = ['walk', 'run', 'push', 'carry', 'climb', 
 const single: SpriteStateTag[] = ['idle', 'jump', 'fall', 'die', 'sit', 'sleep']
 
 type Props = {
+  kind: 'state' | 'action'
   existingNames: string[]
   onAdd: (states: SpriteState[]) => void
   onAddAction: (name: string) => void
   onClose: () => void
 }
 
-export default function PresetPicker({ existingNames, onAdd, onAddAction, onClose }: Props) {
+export default function PresetPicker({ kind, existingNames, onAdd, onAddAction, onClose }: Props) {
   const [preset, setPreset] = useState<SpriteStateTag | null>(null)
   const [directions, setDirections] = useState<Facing[]>([])
   const [custom, setCustom] = useState('')
+  const action = kind === 'action'
+  const title = action ? 'Add action' : 'Add state'
   const name = custom.trim()
+  const submitLabel = action ? 'Create action' : 'Add'
   const available = (tag: string) => FACINGS.filter(side => !existingNames.includes(`${tag}_${side}`))
   const isDirectional = preset && directional.includes(preset)
   const names = preset
     ? isDirectional ? directions.map(side => `${preset}_${side}`) : [preset]
-    : name && !existingNames.includes(name) ? [name] : []
+    : name && (action || !existingNames.includes(name)) ? [name] : []
 
   function add() {
     if (!names.length) return
-    onAdd(names.map(name => ({ id: crypto.randomUUID(), name, tag: preset ?? 'custom', frames: [] })))
+    if (action) onAddAction(name)
+    else onAdd(names.map(name => ({ id: crypto.randomUUID(), name, tag: preset ?? 'custom', frames: [] })))
     onClose()
   }
 
@@ -53,7 +58,7 @@ export default function PresetPicker({ existingNames, onAdd, onAddAction, onClos
 
   return (
     <Box
-      role="region" aria-label="Add animation"
+      role="region" aria-label={title}
       onKeyDown={event => {
         if (event.key === 'Escape') {
           event.stopPropagation()
@@ -63,22 +68,20 @@ export default function PresetPicker({ existingNames, onAdd, onAddAction, onClos
       sx={{ p: 2, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1.5, '& > *': { flexShrink: 0 } }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography sx={{ fontWeight: 600, fontSize: 14 }}>Add animation</Typography>
+        <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{title}</Typography>
         <Tooltip title="Close (Esc)" describeChild>
           <IconButton aria-label="Close animation picker" size="small" onClick={onClose}><CloseIcon fontSize="small" /></IconButton>
         </Tooltip>
       </Box>
       <TextField
-        autoFocus variant="standard" sx={inspectorFieldSx} fullWidth size="small" placeholder="State name" label="Custom state or action"
+        autoFocus variant="standard" sx={inspectorFieldSx} fullWidth size="small" placeholder={action ? 'Action name' : 'State name'} label={action ? 'New action name' : 'Custom state name'}
         value={custom} onChange={event => { setCustom(event.target.value); setPreset(null); setDirections([]) }}
         onKeyDown={event => { if (event.key === 'Enter' && name) add() }}
       />
-      {name ? (
-        <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
-          {existingNames.includes(name) ? 'This state already exists. ' : ''}
-          Choose an action for timed poses with held art.
-        </Typography>
-      ) : (
+      {!action && name && existingNames.includes(name) && (
+        <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>This state already exists.</Typography>
+      )}
+      {!action && !name && (
         <>
           <Typography sx={sectionLabelSx}>Directional</Typography>
           {choices(directional)}
@@ -106,10 +109,9 @@ export default function PresetPicker({ existingNames, onAdd, onAddAction, onClos
         </>
       )}
       <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
-        {name && <Button sx={dialogSecondaryButtonSx} onClick={() => { onAddAction(name); onClose() }}>Add as action</Button>}
-        <Tooltip title={name && names.length ? 'Add (Enter)' : ''} describeChild>
+        <Tooltip title={name && names.length ? `${submitLabel} (Enter)` : ''} describeChild>
           <Button sx={dialogPrimaryButtonSx} disabled={!names.length} onClick={add}>
-            {preset && names.length ? `Add ${names.length} state${names.length > 1 ? 's' : ''}` : 'Add'}
+            {preset && names.length ? `Add ${names.length} state${names.length > 1 ? 's' : ''}` : submitLabel}
           </Button>
         </Tooltip>
       </Box>

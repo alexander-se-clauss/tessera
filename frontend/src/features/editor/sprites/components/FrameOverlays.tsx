@@ -1,4 +1,5 @@
 import { Box } from '@mui/material'
+import { selectedRegionSx } from '../../components/assetDialogStyles'
 import { useMemo } from 'react'
 import { getSpriteFrameSourceRect, TAG_COLORS, type SpriteFrame, type SpriteState } from '../types/sprite'
 import type { FrameRect } from '../utils/frameGeometry'
@@ -43,12 +44,12 @@ export function FrameOverlays({
                 top: rect.y,
                 width: rect.w,
                 height: rect.h,
-                background: `${color}${active ? '73' : '33'}`,
-                border: `1px solid ${color}${active ? 'cc' : '66'}`,
+                ...(active ? selectedRegionSx(zoom) : { border: `1px solid ${color}66` }),
+                zIndex: active ? 1 : 0,
                 pointerEvents: active ? 'auto' : 'none',
                 cursor: removable ? 'pointer' : 'inherit',
                 transition: 'background 120ms',
-                '&:hover': removable ? { background: `${color}99` } : {},
+                '&:hover': removable ? { bgcolor: 'rgba(93,158,255,0.55)' } : {},
               }}
             >
               {isNumbered && <Box
@@ -56,7 +57,7 @@ export function FrameOverlays({
                   position: 'absolute',
                   top: 1,
                   left: 1,
-                  background: color,
+                  background: active ? '#326aba' : color,
                   color: '#fff',
                   transform: `scale(${Math.min(0.6, 1 / zoom)})`,
                   transformOrigin: 'top left',
@@ -88,40 +89,13 @@ export function FrameOverlays({
             top: dragRect.y,
             width: dragRect.w,
             height: dragRect.h,
-            border: '2px solid #388bfd',
+            zIndex: 2,
+            border: '2px solid #5d9eff',
             background: 'rgba(56,139,253,0.15)',
             pointerEvents: 'none',
           }}
         />
       )}
     </>
-  )
-}
-
-type GridProps = {
-  baseFrameWidth: number
-  baseFrameHeight: number
-  zoom: number
-  panX: number
-  panY: number
-}
-
-export function FrameGrid({ baseFrameWidth, baseFrameHeight, zoom, panX, panY }: GridProps) {
-  return (
-    <Box
-      data-testid="frame-grid"
-      sx={{
-        position: 'absolute',
-        inset: 0,
-        zIndex: 1,
-        pointerEvents: 'none',
-        backgroundImage: `
-          repeating-linear-gradient(to right, rgba(93,158,255,0.3) 0 1px, transparent 1px 100%),
-          repeating-linear-gradient(to bottom, rgba(93,158,255,0.3) 0 1px, transparent 1px 100%)
-        `,
-        backgroundSize: `${baseFrameWidth * zoom}px ${baseFrameHeight * zoom}px`,
-        backgroundPosition: `${panX}px ${panY}px`,
-      }}
-    />
   )
 }

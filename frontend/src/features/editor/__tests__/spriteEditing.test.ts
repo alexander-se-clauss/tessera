@@ -135,12 +135,18 @@ describe('states', () => {
     })
   })
 
-  it('explains when the idle animation is used, and how a direction replaces it', async () => {
-    const { dialog } = await openEdit()
-    const help = dialog.textWith('idle_left')
-    expect(help).toContain('"idle"')
-    expect(help).toMatch(/player stands/)
-    expect(help).toMatch(/looks left/)
+  it('TESS-393: offers separate creation controls before the first action exists', async () => {
+    const { editor } = await openEdit([IDLE])
+    expect(editor.hasButton('Add state')).toBe(true)
+    await editor.clickButton('Add action')
+    expect(editor.isButtonDisabled('Create action')).toBe(true)
+    expect(editor.hasText('Directional')).toBe(false)
+    await editor.typeInto('New action name', 'Swing')
+    await editor.pressKeyIn('New action name', 'Enter')
+    expect(editor.hasButton('Action Swing')).toBe(true)
+    await editor.clickButton('Add state')
+    await editor.clickButton('Close animation picker')
+    expect(editor.hasButton('Add action')).toBe(true)
   })
 
   it('adds one state per direction and activates the first one', async () => {

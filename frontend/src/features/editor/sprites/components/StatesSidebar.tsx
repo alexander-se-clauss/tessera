@@ -15,7 +15,7 @@ type StatesSidebarProps = {
   heldSpriteIds: ReadonlySet<number>
   validationErrors: Map<string, string>
   onSetActiveState: (id: string) => void
-  onOpenPresetPicker: () => void
+  onAdd: (kind: 'state' | 'action') => void
   onDeleteState: (id: string) => void
   onSelectAction: (id: string) => void
   onDeleteAction: (id: string) => void
@@ -29,7 +29,7 @@ export function StatesSidebar({
   heldSpriteIds,
   validationErrors,
   onSetActiveState,
-  onOpenPresetPicker,
+  onAdd,
   onDeleteState,
   onSelectAction,
   onDeleteAction,
@@ -50,42 +50,28 @@ export function StatesSidebar({
     transition: 'background 100ms',
   })
 
-  return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        minHeight: 0,
-        bgcolor: 'transparent',
-        px: 1,
-        py: 1,
-      }}
-    >
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          px: 0.5,
-          py: 0.5,
-          mb: 1,
-        }}
-      >
-        <Typography sx={{ fontSize: 11, fontWeight: 650, color: 'rgba(220,230,245,0.52)', letterSpacing: '0.1em', textTransform: 'uppercase', lineHeight: 1.3 }}>
-          States
-        </Typography>
-        <Tooltip title="Add state">
-          <IconButton
-            size="small"
-            onClick={onOpenPresetPicker}
-            sx={{ color: '#8b949e', p: 0.5, '&:hover': { color: '#e6edf3', background: 'rgba(255,255,255,0.03)' } }}
-          >
-            <AddIcon sx={{ fontSize: 18 }} />
-          </IconButton>
-        </Tooltip>
-      </Box>
+  const heading = (kind: 'state' | 'action') => (
+    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 0.5, py: 0.5 }}>
+      <Typography sx={{ fontSize: 11, fontWeight: 650, color: 'rgba(220,230,245,0.52)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+        {kind === 'state' ? 'States' : 'Actions'}
+      </Typography>
+      <Tooltip title={`Add ${kind}`}>
+        <IconButton
+          aria-label={`Add ${kind}`} size="small" onClick={() => onAdd(kind)}
+          sx={{ color: 'text.secondary', p: 0.5, '&:hover': { color: '#e6edf3', background: 'rgba(255,255,255,0.055)' } }}
+        >
+          <AddIcon sx={{ fontSize: 18 }} />
+        </IconButton>
+      </Tooltip>
+    </Box>
+  )
 
-      <Box sx={{ flex: 1, overflowY: 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 0.5, pr: 0.5 }}>
+  const listSx = { overflowY: 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 0.5, px: 0.5 }
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, p: 1 }}>
+      {heading('state')}
+      <Box sx={listSx}>
         {groups.map(({ name, members }, index) => {
           const selected = members.find(state => state.id === activeStateId)
           const active = activeActionId === null && !!selected
@@ -125,11 +111,9 @@ export function StatesSidebar({
           )
         })}
 
-        {actions.length > 0 && (
-          <Typography sx={{ fontSize: 11, fontWeight: 650, color: 'rgba(220,230,245,0.52)', letterSpacing: '0.1em', textTransform: 'uppercase', lineHeight: 1.3, px: 0.5, pt: 1.5 }}>
-            Actions
-          </Typography>
-        )}
+      </Box>
+      <Box sx={{ mt: 2 }}>{heading('action')}</Box>
+      <Box sx={listSx}>
         {actions.map((action) => {
           const active = action.id === activeActionId
           const error = validationErrors.get(action.id)
@@ -160,10 +144,6 @@ export function StatesSidebar({
           )
         })}
       </Box>
-
-      <Typography component="div" sx={{ fontSize: 12, lineHeight: 1.45, color: 'rgba(220,230,245,0.45)', px: 0.5, pt: 1.5 }}>
-        "idle" plays while the player stands. A state named "idle_left" replaces it when the player looks left. Other directions work the same way.
-      </Typography>
     </Box>
   )
 }
