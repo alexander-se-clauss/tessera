@@ -48,7 +48,7 @@ it('deletes the enemies of an area, whatever the direction it was dragged in', (
 })
 
 describe('enemies that cannot stand at their place', () => {
-  const boxOf = (width: number, height: number) => [makeEnemyType('7', 'Slime', { config: { moveSpeed: 2, collisionBox: { width, height, offsetX: 2, offsetY: 6 }, movement: null, touchDamage: null, hitPoints: null, immuneTags: null, returns: null, senses: null } })]
+  const boxOf = (width: number, height: number) => [makeEnemyType('7', 'Slime', { config: { moveSpeed: 2, collisionBox: { width, height, offsetX: 2, offsetY: 6 }, movement: null, touchDamage: null, hitPoints: null, immuneTags: null, returns: null, senses: null, attacks: null } })]
   const solidTileset = (hitbox?: TileHitbox) => {
     const tileset = makeTileset(TERRAIN_ID, 'Terrain', 1)
     return { ...tileset, tiles: tileset.tiles.map((tile) => ({ ...tile, metadata: { ...tile.metadata, solid: true, ...(hitbox && { hitbox }) } })) }

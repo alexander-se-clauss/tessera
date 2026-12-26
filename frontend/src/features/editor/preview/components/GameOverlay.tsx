@@ -15,7 +15,7 @@ import { GameEngine } from '../engine/GameEngine'
 import { ContactLegend } from './ContactLegend'
 import type { TileImageMap } from '../engine/types'
 import { hudIconImages, hudIconSpriteIds } from '../hudIconImages'
-import { heldSpriteIds, iconSpriteIds, itemIcons, loadEnemyKinds, loadSpriteImages } from '../spriteImages'
+import { enemyHeldSpriteIds, heldSpriteIds, iconSpriteIds, itemIcons, loadEnemyKinds, loadSpriteImages } from '../spriteImages'
 import { ImageLoadError, loadImage } from '../loadImage'
 import { mapWithTileSize, tileImageSources } from '../runtimeTiles'
 
@@ -91,7 +91,10 @@ export function GameOverlay(props: GameOverlayProps) {
       // Load sprite sheet and apply background color removal
       const spriteImg = await loadImage(spriteImageSrc, sprite.name)
       const processedSprite = withoutBlockedColors(spriteImg, sprite.blockedColors)
-      const spriteImages = await loadSpriteImages([...iconSpriteIds(equipment.items), ...heldSpriteIds(sprite, playerConfig.loadout), ...hudIconSpriteIds(hudSettings)], sprites, loadImage)
+      const boundActionIds = (playerConfig.loadout?.actionBindings ?? []).map(({ spriteActionId }) => spriteActionId)
+      const spriteImages = await loadSpriteImages([
+        ...iconSpriteIds(equipment.items), ...heldSpriteIds(sprite, boundActionIds), ...enemyHeldSpriteIds(enemyTypes, sprites), ...hudIconSpriteIds(hudSettings),
+      ], sprites, loadImage)
 
       const enemyKinds = await loadEnemyKinds(enemyTypes, sprites, loadImage)
 

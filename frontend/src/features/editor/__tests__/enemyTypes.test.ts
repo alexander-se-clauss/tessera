@@ -77,7 +77,7 @@ describe('TESS-408: saving', () => {
     await enemies.click('Save Changes')
 
     expect(enemies.api.requests<EnemyTypeRequest>(CREATE)).toEqual([
-      { name: 'Slime', spriteId: VILLAIN_ID, config: { moveSpeed: 1.5, collisionBox: { width: 8, height: 10, offsetX: 2, offsetY: 0 }, movement: { type: 'wander', radius: 3 }, touchDamage: 1, hitPoints: 1, immuneTags: [], returns: 'on_room_exit', senses: null } },
+      { name: 'Slime', spriteId: VILLAIN_ID, config: { moveSpeed: 1.5, collisionBox: { width: 8, height: 10, offsetX: 2, offsetY: 0 }, movement: { type: 'wander', radius: 3 }, touchDamage: 1, hitPoints: 1, immuneTags: [], returns: 'on_room_exit', senses: null, attacks: [] } },
     ])
     expect(enemies.rows()).toEqual(['Slime'])
     const saved = enemies.settings()
@@ -199,6 +199,17 @@ describe('TESS-412: senses', () => {
     await enemies.click('Save Changes')
     expect(enemies.api.data.enemyTypes[0].config.senses).toEqual({ range: 8, giveUpRange: 10, needsClearView: false, reaction: 'follow', followSpeed: 4 })
   })
+})
+
+it('TESS-413: attacks are kept when something else is saved', async () => {
+  const attacks = [{ id: 'a', name: 'Bite', range: 1.5, cooldown: 800, sequence: [{ type: 'pause' as const, duration: 200 }, { type: 'action' as const, spriteActionId: 'bite', damage: 2, contactAreas: {} }] }]
+  const enemies = await openEnemies((data) => {
+    withSlime(data)
+    data.enemyTypes[0].config.attacks = attacks
+  })
+  await enemies.enter('Enemy name', 'Ooze')
+  await enemies.click('Save Changes')
+  expect(enemies.api.data.enemyTypes[0]).toMatchObject({ name: 'Ooze', config: { attacks } })
 })
 
 describe('TESS-408: duplicating and deleting', () => {

@@ -1,6 +1,7 @@
 import type { ContactReactions } from './contactReactions'
 import type { Equipment, Loadout } from './equipment'
 import type { HudSettings } from './hudSettings'
+import type { Rect } from './itemActions'
 import type { Facing } from './spriteActions'
 
 export * from './tileset'
@@ -155,6 +156,30 @@ export type EnemySenses = {
   followSpeed: number
 }
 
+/** Shows an animation of the sprite of the enemy and strikes in the steps that have a contact area. */
+export type AttackAction = {
+  type: 'action'
+  spriteActionId: string
+  /** Half hearts that the player loses. */
+  damage: number
+  /** The active areas by the ID of the step, with the same rules as those of an item. */
+  contactAreas: Record<string, Rect>
+}
+
+/** The enemy stands still. The duration is in milliseconds. */
+export type AttackPause = { type: 'pause'; duration: number }
+
+export type EnemyAttack = {
+  id: string
+  name: string
+  /** The largest free distance between the collision boxes at which the attack starts, in tiles. */
+  range: number
+  /** In milliseconds, from the end of the sequence. */
+  cooldown: number
+  /** Runs in this order. */
+  sequence: Array<AttackAction | AttackPause>
+}
+
 /** When a defeated enemy is back. The same moments as for the reset of objects. */
 export type EnemyReturn = 'never' | 'on_room_exit' | 'on_respawn'
 
@@ -172,6 +197,8 @@ export type EnemyConfig = {
   returns: EnemyReturn | null
   /** Null if the enemy does not notice the player. */
   senses: EnemySenses | null
+  /** The first one that is possible is used. Without senses, none is. */
+  attacks: EnemyAttack[] | null
 }
 
 /** Template for the enemies on the maps of a project. */

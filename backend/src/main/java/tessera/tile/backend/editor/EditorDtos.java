@@ -5,6 +5,7 @@ import tessera.tile.backend.editor.model.PatrolAxis;
 import tessera.tile.backend.editor.model.EnemyMovementType;
 import tessera.tile.backend.editor.model.EnemyReaction;
 import tessera.tile.backend.editor.model.EnemyReturn;
+import tessera.tile.backend.editor.model.EnemyAttackData;
 import tessera.tile.backend.editor.model.EnemyConfigData;
 import tessera.tile.backend.editor.model.EquipmentData;
 import tessera.tile.backend.editor.model.Facing;
@@ -518,7 +519,10 @@ public final class EditorDtos {
             EnemyReturn returns,
             /** Null if the enemy does not notice the player. */
             @Valid
-            EnemySensesRequest senses
+            EnemySensesRequest senses,
+            /** Checked by {@link EnemyAttackValidation}. */
+            @NotNull(message = "Attacks are required.")
+            List<EnemyAttackData> attacks
     ) {
     }
 

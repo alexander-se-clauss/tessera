@@ -2,7 +2,7 @@ import { completeEnemyConfig, NEW_ENEMY_CONFIG } from '../../model/enemies'
 import { nextName } from '../../model/nextName'
 import { MAX_HALF_HEARTS } from '../../preview/engine/PlayerState'
 import { MAX_HIT_POINTS } from '../../model/contactReactions'
-import type { EnemyConfig, EnemyMovement, EnemyReturn, EnemySenses, EnemyType, EnemyTypeRequest } from '../../model/types'
+import type { EnemyAttack, EnemyConfig, EnemyMovement, EnemyReturn, EnemySenses, EnemyType, EnemyTypeRequest } from '../../model/types'
 import { clampSpeed, collisionErrors, type CollisionField, type CollisionForm, formToCollisionBox, storedBoxToForm } from '../actor-settings/actorForm'
 
 /** The same limit as in `EnemyTypeRequest` of the backend. */
@@ -37,6 +37,8 @@ export type EnemyForm = CollisionForm & EnemySenses & {
   immuneTags: string[]
   returns: EnemyReturn
   noticesPlayer: boolean
+  /** Kept as they are. */
+  attacks: EnemyAttack[]
 }
 
 /** The enemy type that is being edited. */
@@ -113,10 +115,10 @@ function formToSenses({ noticesPlayer, range, giveUpRange, needsClearView, react
 
 /** Only for a form without problems. */
 export function formToRequest(form: EnemyForm): EnemyTypeRequest {
-  const { touchDamage, hitPoints, immuneTags, returns } = form
+  const { touchDamage, hitPoints, immuneTags, returns, attacks } = form
   return {
     name: form.name,
     spriteId: Number(form.spriteId),
-    config: { moveSpeed: clampSpeed(form.moveSpeed), collisionBox: formToCollisionBox(form), movement: formToMovement(form), touchDamage, hitPoints, immuneTags, returns, senses: formToSenses(form) },
+    config: { moveSpeed: clampSpeed(form.moveSpeed), collisionBox: formToCollisionBox(form), movement: formToMovement(form), touchDamage, hitPoints, immuneTags, returns, senses: formToSenses(form), attacks },
   }
 }

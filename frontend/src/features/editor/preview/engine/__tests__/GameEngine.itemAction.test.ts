@@ -32,7 +32,7 @@ function setup(options: Parameters<typeof createEngine>[0] = {}) {
     player: { loadout: LOADOUT }, ...options,
   })
   const { player, engine } = game
-  return { ...game, running: () => engine['actions'].step?.id ?? null, item: () => engine['actions'].itemId, at: () => [player.pixelX, player.pixelY] }
+  return { ...game, running: () => engine['actions'].step?.id ?? null, item: () => engine['actions'].action?.itemId ?? null, at: () => [player.pixelX, player.pixelY] }
 }
 
 describe.each([['j', 'sword'], ['l', 'stick']])('the button %s', (button, itemId) => {

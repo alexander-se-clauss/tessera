@@ -173,7 +173,7 @@ it('is hidden during a change of the map, and starts there without old results',
   game.engine.showContacts(true)
   game.tap('j')
   game.advance(0.24)
-  expect(game.engine['overlay']['area']).not.toBeNull()
+  expect(game.engine['overlay']['uses'].size).toBe(1)
   game.press('d')
   game.advance(0.04)
   await game.settle()
@@ -181,7 +181,7 @@ it('is hidden during a change of the map, and starts there without old results',
   game.engine['render']()
   expect(game.engine['activeTransition']).not.toBeNull()
   expect(draw).not.toHaveBeenCalled()
-  expect(game.engine['overlay']['area']).toBeNull()
+  expect(game.engine['overlay']['uses'].size).toBe(0)
 })
 
 it('does not change the game', () => {

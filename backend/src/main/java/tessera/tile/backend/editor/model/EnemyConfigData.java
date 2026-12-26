@@ -15,6 +15,8 @@ public record EnemyConfigData(
         List<String> immuneTags,
         EnemyReturn returns,
         /** Null if the enemy does not notice the player. */
-        EnemySensesData senses
+        EnemySensesData senses,
+        /** The first one that is possible is used. */
+        List<EnemyAttackData> attacks
 ) {
 }

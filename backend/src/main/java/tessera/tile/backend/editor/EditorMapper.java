@@ -20,6 +20,7 @@ import tessera.tile.backend.editor.EditorDtos.TilesetResponse;
 import tessera.tile.backend.editor.EditorDtos.TilesetTileResponse;
 import tessera.tile.backend.editor.model.AssetImportEntity;
 import tessera.tile.backend.editor.model.CollisionBoxData;
+import tessera.tile.backend.editor.model.EnemyAttackData;
 import tessera.tile.backend.editor.model.EnemyConfigData;
 import tessera.tile.backend.editor.model.EnemyMovementData;
 import tessera.tile.backend.editor.model.EnemySensesData;
@@ -205,7 +206,7 @@ final class EditorMapper {
         );
     }
 
-    static EnemyConfigData toEnemyConfigData(EnemyConfigRequest request) {
+    static EnemyConfigData toEnemyConfigData(EnemyConfigRequest request, List<EnemyAttackData> attacks) {
         return new EnemyConfigData(
                 request.moveSpeed(),
                 toCollisionBoxData(request.collisionBox()),
@@ -214,7 +215,8 @@ final class EditorMapper {
                 request.hitPoints(),
                 List.copyOf(request.immuneTags()),
                 request.returns(),
-                toEnemySensesData(request.senses())
+                toEnemySensesData(request.senses()),
+                attacks
         );
     }
 

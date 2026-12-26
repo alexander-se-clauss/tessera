@@ -41,7 +41,7 @@ ActionSet ── binding of the actor ──▶ SpriteAction ── facing ─�
 | `ActionSet` (`itemActions.ts`) | Project | The behavior with its settings. Several items can share a set |
 | `ActionBinding` | Actor | Which animation of its sprite an actor uses for an action set |
 
-`resolveItemAction` combines them for a facing. Rules:
+`resolveItemAction` combines them for a facing. The part without the action set is `resolveAction`, which the [attacks of enemies](enemies.md#attacks) share. Rules:
 
 - **IDs only.** Names, item identity and the old `attack` tag of sprite states have no meaning. A broken link gives a reason (`ItemActionProblem`) and is never replaced by something similar.
 - **Origin.** All positions are pixels relative to the upper left corner of the unmirrored base frame of the actor, and can be negative. `contactWorldRect` adds the position of the actor. Areas that only touch at an edge do not overlap (`rectsOverlap`).

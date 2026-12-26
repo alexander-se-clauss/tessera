@@ -47,29 +47,42 @@ export type ResolvedActionStep = ResolvedVisualStep & {
   contactArea: Rect | null
 }
 
-export type ResolvedItemAction = {
-  actionSetId: string
+/** An animation of an actor and its behavior for one facing. It does not know what started it. */
+export type ResolvedAction = {
   spriteActionId: string
   facing: Facing
   behavior: ActionBehavior
   steps: ResolvedActionStep[]
 }
 
-export type ItemActionProblem = 'missing_binding' | 'missing_sprite_action' | SpriteActionProblem
+export type ResolvedItemAction = ResolvedAction & { actionSetId: string }
+
+export type ActionProblem = 'missing_sprite_action' | SpriteActionProblem
+export type ItemActionProblem = 'missing_binding' | ActionProblem
+
+export type ActionResult =
+  | { ok: true; action: ResolvedAction }
+  | { ok: false; problem: ActionProblem }
 
 export type ItemActionResult =
   | { ok: true; action: ResolvedItemAction }
   | { ok: false; problem: ItemActionProblem }
 
-/**
- * Combines the animation of the actor with the behavior of the action set. Everything is found by ID. A broken link is
- * reported and never replaced by something with a similar name.
- */
+/** Resolves the action that the actor uses for the action set. */
 export function resolveItemAction(actionSet: ActionSet, actor: ActionActor, facing: Facing): ItemActionResult {
   const binding = actor.bindings.find((candidate) => candidate.actionSetId === actionSet.id)
   if (!binding) return { ok: false, problem: 'missing_binding' }
 
-  const spriteAction = actor.actions.find((candidate) => candidate.id === binding.spriteActionId)
+  const resolved = resolveAction(actionSet.behavior, binding.spriteActionId, actor, facing)
+  return resolved.ok ? { ok: true, action: { ...resolved.action, actionSetId: actionSet.id } } : resolved
+}
+
+/**
+ * Combines an animation of the actor with a behavior. Everything is found by ID. A broken link is reported and never
+ * replaced by something with a similar name.
+ */
+export function resolveAction(behavior: ActionBehavior, spriteActionId: string, actor: Pick<ActionActor, 'baseFrame' | 'actions'>, facing: Facing): ActionResult {
+  const spriteAction = actor.actions.find((candidate) => candidate.id === spriteActionId)
   if (!spriteAction) return { ok: false, problem: 'missing_sprite_action' }
 
   const sequence = resolveSpriteAction(spriteAction, facing, actor.baseFrame)
@@ -77,12 +90,9 @@ export function resolveItemAction(actionSet: ActionSet, actor: ActionActor, faci
 
   const steps = sequence.steps.map((step) => ({
     ...step,
-    contactArea: contactAreaOf(actionSet.behavior, step.id, sequence.isMirrored, actor.baseFrame),
+    contactArea: contactAreaOf(behavior, step.id, sequence.isMirrored, actor.baseFrame),
   }))
-  return {
-    ok: true,
-    action: { actionSetId: actionSet.id, spriteActionId: spriteAction.id, facing, behavior: actionSet.behavior, steps },
-  }
+  return { ok: true, action: { spriteActionId, facing, behavior, steps } }
 }
 
 function contactAreaOf(behavior: ActionBehavior, stepId: string, isMirrored: boolean, baseFrame: Size): Rect | null {

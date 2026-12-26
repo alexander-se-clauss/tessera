@@ -18,7 +18,7 @@ const LOADOUT: Loadout = { actionBindings: ['a1', 'a2', 'a3'].map((actionSetId) 
 
 function setup(options: Parameters<typeof createEngine>[0] = {}) {
   const game = createEngine({ equipment: EQUIPMENT, actions: [ACTION], player: { loadout: LOADOUT }, ...options })
-  const usedItem = () => EQUIPMENT.items.find(({ id }) => id === game.engine['actions'].itemId)?.name ?? null
+  const usedItem = () => EQUIPMENT.items.find(({ id }) => id === game.engine['actions'].action?.itemId)?.name ?? null
   return {
     ...game,
     usedItem,

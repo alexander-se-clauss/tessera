@@ -2,7 +2,7 @@
 
 [Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
 
-An enemy type belongs to the project. It has a name, a sprite, a movement with a speed, senses, settings for the fight, and a collision box. Create and change enemy types in **Enemies → Configure Enemies…**.
+An enemy type belongs to the project. It has a name, a sprite, a movement with a speed, senses, settings for the fight, attacks, and a collision box. Create and change enemy types in **Enemies → Configure Enemies…**.
 
 ## Configuring enemy types
 
@@ -69,6 +69,27 @@ Enemy types that were stored before these settings existed have no damage on tou
 - The player does not start, respawn or enter a map inside of an enemy. See [Respawning](player.md#respawning).
 
 What happens to the player is described in [Player setup and movement](player.md#damage).
+
+## Attacks
+
+An enemy type has an ordered list of attacks, which can be empty. **Gap:** The dialog cannot edit them yet, but it keeps them when it saves.
+
+| Value | Content |
+|---|---|
+| `range` | The largest free distance between the two collision boxes at which the attack starts, 0.1 to 20 tiles. Unlike the senses, it does not depend on the size of the boxes |
+| `cooldown` | 0 to 60000 ms from the end of the sequence |
+| `sequence` | Up to 50 entries, at least one of them an action |
+| Action | A sprite action, the damage in half hearts (0 to 40) and the contact areas by step ID, as for [items](items.md#item-actions) |
+| Pause | 1 to 10000 ms |
+
+- An enemy attacks only while it has noticed the player, and only if both are lined up horizontally or vertically. The first attack in the list that is in range and has cooled down starts.
+- The enemy stands still during the whole sequence. It turns to the player before each action, but not during it.
+- A strike reaches only the player, by the collision box, and at most once per action. Walls and solid objects cover the player. Objects and other enemies are not hit.
+- The player is hurt as by a touch and shifted in the direction of the strike. A strike that reaches an invincible player is used up.
+- Damage does not interrupt the sequence. The defeat of the enemy, a respawn and a change of the map end it. It waits while the dialogue or the menu is open, while the next map is loaded and while the preview is paused.
+- An attack does not start if one of its actions is missing, has the contact area of a deleted step, has no steps for the direction to the player, or holds art that cannot be shown. If the player is on a side without steps before a later action, the sequence ends.
+
+`EnemyAttackValidation` in the backend refuses new links to missing actions and steps. A link that the same attack already had stays valid, so that it does not block other changes. `attackProblem` in `model/enemyAttacks.ts` finds broken links.
 
 ## Placing enemies
 
