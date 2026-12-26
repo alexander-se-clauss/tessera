@@ -17,7 +17,7 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 | Tile images | Cut out of the composed image without blocked colors and deleted pixels, or loaded per tile for asset imports |
 | Tile hitboxes | Group settings and tile overrides of each tileset (`buildTileHitboxMap`) |
 | Player sprite | Sprite image after removing the blocked colors |
-| Player configuration | Speed, collision box |
+| Player configuration | Speed, collision box, push duration for all blocks of the project |
 | Token | For loading neighboring maps |
 
 If the sprite or the composed image of a tileset cannot be loaded, `GameOverlay` shows an error with "Try again" instead of the game. Single tile images that fail are not drawn.
@@ -67,7 +67,7 @@ See [item execution](../features/items.md), [player controls](../features/player
 | `Camera` | Follows the player within the map borders |
 | `CollisionMap` | Hitboxes from tiles and the collision layer |
 | `ObjectCollisionMap` | Cells blocked by solid objects, rebuilt when objects change. An object that becomes solid where the player stands does not block until the player has left it (`PlayerEntity.move`). The Collision tab uses the same rules from `editor:model/objectSolidity.ts` |
-| `planBlockSlide` | Decides where a pushed block slides to and how long it takes. The block moves only as many cells as the player can follow |
+| `planBlockSlide` | Decides where a pushed block slides to and how long it takes. The block moves only as many cells as the player can follow. The time per tile is `pushDuration` of the player configuration, or 0.15 s without it |
 | `TileRenderer`, `AnimatedTileTracker` | Draw tile layers and select animation frames |
 | HUD and menu modules | [Display and input responsibilities](../features/hud-and-menus.md#preview) |
 | `DialogueBox` | Text of an object with "Talk": breaks it into lines and pages and draws them |

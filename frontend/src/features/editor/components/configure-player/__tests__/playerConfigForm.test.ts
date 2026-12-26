@@ -6,13 +6,13 @@ it('opens with the first sprite when available and the new player defaults', () 
   const form = defaultPlayerForm(8)
   expect(form.spriteId).toBe(8)
   expect(formToConfig(form, 8)).toEqual({
-    spriteId: 8, moveSpeed: 3.5,
+    spriteId: 8, moveSpeed: 3.5, pushDuration: 0.15,
     collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 },
   })
 })
 
 it('loads a configuration and saves the resolved sprite', () => {
-  const config = { spriteId: 9, moveSpeed: 2.5, collisionBox: { width: 7, height: 8, offsetX: 4, offsetY: 3 } }
+  const config = { spriteId: 9, moveSpeed: 2.5, pushDuration: 0.4, collisionBox: { width: 7, height: 8, offsetX: 4, offsetY: 3 } }
   const form = configToForm(config)
   expect(form).toMatchObject({ spriteId: 9, collisionOffsetX: '4' })
   expect(formToConfig(form, 2)).toEqual({ ...config, spriteId: 2 })
@@ -46,6 +46,15 @@ it.each([
   expect(collisionErrors({ ...defaultPlayerForm(), ...fields })).toEqual(Object.fromEntries(
     Object.entries({ collisionWidth: size, collisionHeight: size, collisionOffsetX: offset, collisionOffsetY: offset }).filter(([, error]) => error),
   ))
+})
+
+it.each([null, undefined])('shows the default push duration for a project without one: %s', (pushDuration) => {
+  const config = { spriteId: 9, moveSpeed: 2.5, pushDuration, collisionBox: { width: 7, height: 8, offsetX: 4, offsetY: 3 } }
+  expect(formToConfig(configToForm(config), 9).pushDuration).toBe(0.15)
+})
+
+it.each([['', 0.15], ['0', 0.05], ['0.05', 0.05], ['2', 2], ['2.05', 2]])('keeps the push duration "%s" within the limits', (value, expected) => {
+  expect(formToConfig({ ...defaultPlayerForm(), pushDuration: value }, 1).pushDuration).toBe(expected)
 })
 
 describe('TESS-251: resizing the collision box', () => {

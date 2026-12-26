@@ -74,6 +74,10 @@ public final class EditorDtos {
             @DecimalMin(value = "0.1", message = "Move speed must be at least 0.1.")
             @DecimalMax(value = "20.0", message = "Move speed must be at most 20.")
             double moveSpeed,
+            /** Seconds per tile for all pushed blocks. Null means the default of the editor. */
+            @DecimalMin(value = "0.05", message = "Push duration must be at least 0.05.")
+            @DecimalMax(value = "2.0", message = "Push duration must be at most 2.")
+            Double pushDuration,
             @Valid
             @NotNull(message = "Collision box is required.")
             CollisionBoxRequest collisionBox,

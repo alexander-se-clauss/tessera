@@ -48,6 +48,8 @@ export type CollisionBox = {
 export type PlayerConfig = {
   spriteId: number
   moveSpeed: number
+  /** Seconds per tile for all pushed blocks. Projects from before this setting have none. */
+  pushDuration?: number | null
   collisionBox: CollisionBox
   /** The server keeps the stored one if it is not sent. */
   loadout?: Loadout | null

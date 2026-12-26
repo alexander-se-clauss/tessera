@@ -6,7 +6,7 @@ import { renderEditor } from './harness/renderEditor'
 
 const SAVE_ENTRY_POINT = 'PUT /api/projects/1/entry-point'
 const SAVE_PLAYER = 'PUT /api/projects/1/player-config'
-const PLAYER: PlayerConfig = { spriteId: HERO_ID, moveSpeed: 3, collisionBox: { offsetX: 2, offsetY: 6, width: 12, height: 10 } }
+const PLAYER: PlayerConfig = { spriteId: HERO_ID, moveSpeed: 3, pushDuration: 0.15, collisionBox: { offsetX: 2, offsetY: 6, width: 12, height: 10 } }
 
 const widerPlayer = (width: number): PlayerConfig => ({
   ...PLAYER, collisionBox: { ...PLAYER.collisionBox, width },

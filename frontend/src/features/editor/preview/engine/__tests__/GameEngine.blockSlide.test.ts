@@ -28,7 +28,7 @@ function block(id: string, x: number, y: number, pattern: MovementPattern | null
 }
 
 /** A running preview of a map with 6x3 tiles. The player is in the upper left corner. */
-function setup(objects: MapObject[], { walls = [], tiles = [] }: { walls?: Array<[number, number]>; tiles?: Array<[number, number]> } = {}) {
+function setup(objects: MapObject[], { walls = [], tiles = [], pushDuration }: { walls?: Array<[number, number]>; tiles?: Array<[number, number]>; pushDuration?: number } = {}) {
   const canvas = { getContext: () => ({}) } as unknown as HTMLCanvasElement
   const map = makeMap(1, 'Test', { width: 6, height: 3, objects }, {
     collision: walls.map(([x, y]) => ({ x, y, tilesetId: null, tileIndex: 0 })),
@@ -50,7 +50,7 @@ function setup(objects: MapObject[], { walls = [], tiles = [] }: { walls?: Array
   const engine = new GameEngine(
     canvas, withTestRules(map, objectTypes), [], { tilesets: [], objectTypes, tileImages: new Map(), tileHitboxes: new Map([['1:5', FULL_TILE]]) },
     { authToken: null }, sprite, document.createElement('canvas'), { x: 0, y: 0 },
-    { spriteId: 1, moveSpeed: 4, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE } },
+    { spriteId: 1, moveSpeed: 4, pushDuration, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE } },
   )
   stop = () => engine.stop()
 
@@ -71,6 +71,7 @@ function setup(objects: MapObject[], { walls = [], tiles = [] }: { walls?: Array
       const slide = engine['activeSlide']
       return slide && { id: slide.object.id, from: [slide.fromX, slide.fromY], to: [slide.toX, slide.toY], duration: slide.duration }
     },
+    playerPosition: () => engine['player'].collisionBox.x,
     isSolid: (x: number, y: number) => engine['objectCollision'].isSolid(x, y),
     advance: (seconds: number) => engine['update'](seconds),
   }
@@ -104,6 +105,18 @@ describe('push until blocked', () => {
     const { push, slide } = setup([block('a', 1, 1, 'push_infinite')])
     expect(push('a', 'right')).toBe(true)
     expect(slide()).toMatchObject({ to: [5, 1], duration: 4 * 0.15 })
+  })
+
+  it('takes the push duration of the project per tile, and brings the player along', () => {
+    const { push, slide, advance, position, playerPosition } = setup([block('a', 1, 1, 'push_infinite')], { pushDuration: 0.5 })
+    push('a', 'right')
+    expect(slide()).toMatchObject({ to: [5, 1], duration: 4 * 0.5 })
+    advance(1)
+    expect(slide()).not.toBeNull()
+    expect(playerPosition()).toBeCloseTo(2 * TILE)
+    advance(1)
+    expect(position('a')).toEqual([5, 1])
+    expect(playerPosition()).toBeCloseTo(4 * TILE)
   })
 
   it('can be pushed again after it arrived', () => {

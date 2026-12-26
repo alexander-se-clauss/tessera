@@ -39,7 +39,7 @@ export const LOADOUT: Loadout = {
   actionBindings: [{ actionSetId: 'slash', spriteActionId: 'swing' }], ownedItemIds: ['sword', 'stick'], startingSlots: ['sword', null],
 }
 export const PLAYER: PlayerConfig = {
-  spriteId: HERO_ID, moveSpeed: 5, collisionBox: { width: 8, height: 6, offsetX: 4, offsetY: 3 },
+  spriteId: HERO_ID, moveSpeed: 5, pushDuration: 0.15, collisionBox: { width: 8, height: 6, offsetX: 4, offsetY: 3 },
 }
 
 /** The text without the names of the symbols in it. */

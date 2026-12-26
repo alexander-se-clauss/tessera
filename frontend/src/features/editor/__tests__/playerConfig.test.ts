@@ -18,6 +18,7 @@ const FIELDS = ['Width (px)', 'Height (px)', 'Offset X (px)', 'Offset Y (px)']
 const CONFIG: PlayerConfig = {
   spriteId: VILLAIN_ID,
   moveSpeed: 5,
+  pushDuration: 0.4,
   collisionBox: { width: 8, height: 6, offsetX: 4, offsetY: 3 },
 }
 
@@ -63,6 +64,7 @@ async function openPlayerDialog(playerConfig: PlayerConfig | null, changeData?: 
     isInvalid: (label: string) => input(label).getAttribute('aria-invalid') === 'true',
     changeField: (label: string, value: string) => change(input(label), value),
     changeSpeed: (value: string) => change(speed(), value),
+    changePushDuration: (value: string) => change(dialog().querySelector<HTMLInputElement>('[aria-label="Push duration (s / tile)"]')!, value),
     selectedSprite: () => dialog().querySelector('[role="combobox"]')!.textContent,
     async selectSprite(name: string) {
       await act(async () => {
@@ -98,6 +100,7 @@ describe('showing the configuration', () => {
     expect(player.savedConfig()).toEqual({
       spriteId: HERO_ID,
       moveSpeed: 3.5,
+      pushDuration: 0.15,
       collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 },
     })
   })
@@ -181,6 +184,7 @@ describe('changing the configuration', () => {
     expect(player.api.requests(SAVE)).toEqual([{
       spriteId: HERO_ID,
       moveSpeed: 7.5,
+      pushDuration: 0.4,
       collisionBox: { width: 1, height: 2, offsetX: 3, offsetY: 4 },
     }])
   })
@@ -202,6 +206,15 @@ describe('changing the configuration', () => {
 
     expect(player.fields()).toEqual(['8', '6', '4', '3'])
     expect(player.api.requests(SAVE)).toEqual([])
+  })
+
+  it('stores the push duration', async () => {
+    const player = await openPlayerDialog(CONFIG)
+    expect(player.editor.hasText('0.40 s/tile')).toBe(true)
+    await player.changePushDuration('0.6')
+    expect(player.editor.hasText('0.60 s/tile')).toBe(true)
+    await player.save()
+    expect(player.savedConfig()).toEqual({ ...CONFIG, pushDuration: 0.6 })
   })
 
   it('describes the speed', async () => {
