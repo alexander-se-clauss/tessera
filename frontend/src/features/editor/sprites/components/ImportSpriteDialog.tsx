@@ -20,7 +20,6 @@ import { ItemLossDialog } from './ItemLossDialog'
 import { StepIndicator } from './StepIndicator'
 import type { SelectionMode } from '../hooks/useFrameSelection'
 import { useCreateTilesetMutation, useUpdateTilesetMutation } from '../../tilesets'
-import PresetPicker from './PresetPicker'
 import { UploadStep } from './steps/UploadStep'
 import { StatesStep } from './steps/StatesStep'
 import { ConfirmStep } from './steps/ConfirmStep'
@@ -63,14 +62,12 @@ export function ImportSpriteDialog({
   const { file, chooseFile, imageUrl, imageSize, isLoading } = useSpriteImage(open, editingSprite, editingDraft, setError)
   const { columns, rows } = spriteGrid(draft, imageSize)
   const [selectionMode, setSelectionMode] = useState<SelectionMode>('single')
-  const [pickerAnchorEl, setPickerAnchorEl] = useState<HTMLElement | null>(null)
   const [createTileset] = useCreateTilesetMutation()
   const [updateTileset] = useUpdateTilesetMutation()
 
   useEffect(() => {
     if (open && !editingSprite) return
     setSelectionMode('single')
-    setPickerAnchorEl(null)
     setError(null)
     setIsAskingToDiscard(false)
     setLosses([])
@@ -203,7 +200,9 @@ export function ImportSpriteDialog({
             imageNaturalWidth={imageSize.width} imageNaturalHeight={imageSize.height}
             states={states} activeStateId={activeStateId} actions={actions} activeActionId={activeActionId} heldSprites={heldSprites} selectionMode={selectionMode}
             validationErrors={validationErrors} currentFrameIndex={currentFrameIndexByState[activeStateId] ?? 0} onSetActiveState={(id) => dispatch({ type: 'selectState', id })}
-            onSetSelectionMode={setSelectionMode} onOpenPresetPicker={setPickerAnchorEl}
+            onSetSelectionMode={setSelectionMode}
+            onAddStates={(states) => dispatch({ type: 'addStates', states })}
+            onAddAction={(name) => dispatch({ type: 'addAction', action: makeAction(name) })}
             onSelectAction={(id) => dispatch({ type: 'selectAction', id })} onDeleteAction={(id) => dispatch({ type: 'deleteAction', id })}
             onChangeAction={(action) => dispatch({ type: 'updateAction', action })}
             onDeleteState={(id) => dispatch({ type: 'deleteState', id })} onAddFrame={(id, frame) => dispatch({ type: 'addFrame', id, frame })}
@@ -223,13 +222,6 @@ export function ImportSpriteDialog({
         )}
       </Box>
 
-      <PresetPicker
-        anchorEl={pickerAnchorEl}
-        existingNames={states.map(s => s.name)}
-        onAdd={(states) => dispatch({ type: 'addStates', states })}
-        onAddAction={(name) => dispatch({ type: 'addAction', action: makeAction(name) })}
-        onClose={() => setPickerAnchorEl(null)}
-      />
       <DiscardChangesDialog open={isAskingToDiscard} onKeep={() => setIsAskingToDiscard(false)} onDiscard={onClose} />
       <ItemLossDialog
         losses={losses}

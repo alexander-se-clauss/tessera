@@ -1,8 +1,11 @@
 import AddIcon from '@mui/icons-material/Add'
+import DeleteIcon from '@mui/icons-material/Delete'
 import PauseIcon from '@mui/icons-material/Pause'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
-import { Box, ButtonBase, Tooltip, Typography } from '@mui/material'
+import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material'
 import type { ResolvedVisualStep } from '../../../model/spriteActions'
+import { ACTION_LIMITS } from '../../model/actionDraft'
+import { StepperField } from '../state-detail/StepperField'
 import { fitScale } from '../../utils/frameGeometry'
 import { selectedFrameSx, timelineItemSx } from '../state-detail/timelineStyles'
 import { sectionLabelSx } from './actionStyles'
@@ -12,6 +15,12 @@ const THUMB_SIZE = { width: 44, height: 44 }
 
 type ActionTimelineProps = StepScene & {
   steps: ResolvedVisualStep[]
+  timing?: {
+    id: string
+    duration: number
+    onChange: (duration: number) => void
+    onRemove: () => void
+  }
   shownIndex: number
   isPlaying: boolean
   onTogglePlay: () => void
@@ -30,14 +39,28 @@ const itemSx = {
 }
 const captionSx = { fontSize: 12, lineHeight: 1.3, color: '#6a737d', textAlign: 'center' }
 
-export function ActionTimeline({ steps, shownIndex, isPlaying, onTogglePlay, onSelect, onAdd, ...scene }: ActionTimelineProps) {
+export function ActionTimeline({ steps, timing, shownIndex, isPlaying, onTogglePlay, onSelect, onAdd, ...scene }: ActionTimelineProps) {
   const { width, height } = scene.baseFrame
   const scale = fitScale({ width: width * 3, height: height * 3 }, THUMB_SIZE)
   const playLabel = isPlaying ? 'Pause action' : 'Play action'
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, flexShrink: 0 }}>
-      <Typography sx={sectionLabelSx}>Steps</Typography>
+      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', minHeight: 36 }}>
+        <Typography sx={{ ...sectionLabelSx, mr: 'auto' }}>Steps</Typography>
+        {timing && (
+          <>
+            <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Duration</Typography>
+            <Box sx={{ width: 88 }}>
+              <StepperField key={timing.id} label="Step duration" value={timing.duration} min={1} max={ACTION_LIMITS.duration} onChange={timing.onChange} />
+            </Box>
+            <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>ms</Typography>
+            <Tooltip title="Delete step">
+              <IconButton size="small" onClick={timing.onRemove} sx={{ color: 'text.secondary' }}><DeleteIcon fontSize="small" /></IconButton>
+            </Tooltip>
+          </>
+        )}
+      </Box>
       {/* The space around the frames is for the glow of the selected one. */}
       <Box sx={{ display: 'flex', gap: 1, overflowX: 'auto', px: 0.75, pt: 0.5, pb: 0.5, scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.12) transparent' }}>
         <Box sx={{ flexShrink: 0 }}>
@@ -68,7 +91,7 @@ export function ActionTimeline({ steps, shownIndex, isPlaying, onTogglePlay, onS
         })}
         {onAdd && (
           <Box sx={{ flexShrink: 0 }}>
-            <Tooltip title={steps.length > 0 ? 'Add a copy of the selected step' : 'Add a step'}>
+            <Tooltip title="Add a step without a pose or held art">
               <ButtonBase aria-label="Add step" onClick={onAdd} sx={itemSx}><AddIcon sx={{ fontSize: 18 }} /></ButtonBase>
             </Tooltip>
             <Typography sx={captionSx}>Add</Typography>

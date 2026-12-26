@@ -73,7 +73,7 @@ describe('authoring an action', () => {
     await addAction(app, 'Swing')
     await editor.clickButton('Up')
     await dialog.clickSheet([5, 20])
-    await editor.clickButton('Pick held art')
+    await editor.clickButton('Held art')
     await editor.chooseInDialog('Villain')
     await editor.wait(50)
     expect(editor.hasButton('Remove color')).toBe(false)
@@ -112,12 +112,14 @@ describe('authoring an action', () => {
     await app.editor.clickButton('Action Swing')
     await app.editor.clickButton('Right')
     await app.editor.wait(50)
-    await app.editor.clickButton('Show sheet coordinates')
+    expect(document.querySelector('[aria-label="Held art X"]')).toBeNull()
     expect([input('Pose on sheet X').value, input('Pose on sheet Y').value, input('Pose X').value]).toEqual(['16', '16', '0'])
     await type('Pose on sheet X', '18')
     await type('Pose on sheet Y', '15')
     await type('Pose X', '-4')
     await type('Pose Y', '-3')
+    await app.editor.clickButton('Held art')
+    expect(document.querySelector('[aria-label="Pose X"]')).toBeNull()
     await type('Held art on sheet X', '47')
     expect(guide(app)).toEqual([
       { image: HERO_IMAGE, source: [18, 15, 20, 16], target: [12, 13, 20, 16] },
@@ -156,6 +158,7 @@ describe('authoring an action', () => {
     await mouse(area, 'mousedown', ...at(14, 8))
     await mouse(window, 'mousemove', ...at(10, -3))
     await mouse(window, 'mouseup', ...at(10, -3))
+    await app.editor.clickButton('Held art')
     expect([input('Held art X').value, input('Held art Y').value]).toEqual(['8', '-5'])
   })
 
@@ -178,7 +181,7 @@ describe('authoring an action', () => {
     await editor.clickButton('Delete step')
     await save(app)
     const right = lastActions(app)[0].sequences.right as { steps: unknown[] }
-    expect(right.steps).toMatchObject([{ id: 'r1', duration: 80 }, { duration: 80, body: { pixelX: 16 } }])
+    expect(right.steps).toMatchObject([{ id: 'r1', duration: 80 }, { duration: 80, body: null, held: null }])
   })
 })
 
@@ -198,6 +201,7 @@ describe('mirroring a side', () => {
     ])
 
     await editor.clickButton('Edit right')
+    await editor.clickButton('Held art')
     await type('Held art X', '14')
     await editor.clickButton('Left')
     expect(guide(app)[1].target).toEqual([7, 22, 11, 5])

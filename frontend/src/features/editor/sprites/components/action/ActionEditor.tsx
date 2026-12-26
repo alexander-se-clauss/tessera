@@ -1,6 +1,5 @@
-import { DirectionPicker } from '../DirectionPicker'
 import LinkIcon from '@mui/icons-material/Link'
-import { Box, Button, ButtonBase, MenuItem, TextField, Tooltip, Typography } from '@mui/material'
+import { Box, Button, Tab, Tabs, MenuItem, TextField, Tooltip, Typography } from '@mui/material'
 import { useMemo, useState } from 'react'
 import { dialogSecondaryButtonSx } from '../../../components/dialogButtonStyles'
 import { heldArtProblem, imageSize } from '../../../model/actionDrawing'
@@ -11,13 +10,12 @@ import type { SelectionMode } from '../../hooks/useFrameSelection'
 import { useStepPlayer } from '../../hooks/useStepPlayer'
 import { addStep, changeStep, facingLabel, limitOffset, linkableSide, linkedSide, linkSide, NO_POSE, ownSteps, removeStep, unlinkSide } from '../../model/actionDraft'
 import type { SpriteDefinition, SpriteFrame, SpriteState } from '../../types/sprite'
+import { DirectionPicker } from '../DirectionPicker'
 import { SingleFramePicker, SpriteFramePicker } from '../SingleFramePicker'
 import { ColorRemoval } from '../state-detail/ColorRemoval'
 import { ActionGuide } from './ActionGuide'
-import { choiceSx } from './actionStyles'
 import { ActionTimeline } from './ActionTimeline'
 import { StepSettings } from './StepSettings'
-
 
 /** Value of the select for the image of the edited sprite. */
 const OWN_SHEET = 'own'
@@ -137,23 +135,6 @@ export function ActionEditor({
             </Box>
           </Box>
         ) : (
-          <>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, pt: 1.5, minHeight: 52 }}>
-              <ButtonBase aria-pressed={layer === 'pose'} onClick={() => setLayer('pose')} sx={choiceSx(layer === 'pose')}>Pick pose</ButtonBase>
-              <ButtonBase aria-pressed={layer === 'art'} onClick={() => setLayer('art')} sx={choiceSx(layer === 'art')}>Pick held art</ButtonBase>
-              {layer === 'art' && (
-                <TextField
-                  select size="small" value={sheetId ?? OWN_SHEET}
-                  onChange={({ target }) => setChosenSheet(target.value === OWN_SHEET ? null : Number(target.value))}
-                  slotProps={{ select: { 'aria-label': 'Sheet of the held art' } }}
-                  sx={{ minWidth: 180, '& .MuiInputBase-root': { height: 36, fontSize: 13 } }}
-                >
-                  <MenuItem value={OWN_SHEET}>This sprite</MenuItem>
-                  {heldSprites.map(({ id, name }) => <MenuItem key={id} value={Number(id)}>{name}</MenuItem>)}
-                  {sheetId !== null && !heldSprites.some(({ id }) => Number(id) === sheetId) && <MenuItem value={sheetId} disabled>Deleted sprite</MenuItem>}
-                </TextField>
-              )}
-            </Box>
             <Box sx={{ flex: 1, minHeight: 0 }}>
               {layer === 'pose' || sheetId === null ? (
                 <SingleFramePicker
@@ -172,11 +153,25 @@ export function ActionEditor({
                 />
               )}
             </Box>
-          </>
         )}
+        <Box sx={{ px: 2, py: 1 }}>
+          <ActionTimeline
+            {...scene} steps={steps} shownIndex={shownIndex} isPlaying={player.isPlaying}
+            timing={step && !player.isPlaying ? {
+              id: step.id,
+              duration: step.duration,
+              onChange: duration => change({ duration }),
+              onRemove: () => {
+                onChange(removeStep(action, facing, index))
+                selectStep(Math.max(0, index - 1))
+              },
+            } : undefined}
+            onTogglePlay={player.isPlaying ? player.stop : player.play} onSelect={selectStep} onAdd={link ? undefined : () => addAfter()}
+          />
+        </Box>
       </Box>
 
-      <Box sx={{ minWidth: 0, minHeight: 0, overflowY: 'auto', borderLeft: '1px solid rgba(255,255,255,0.06)', pl: 2, pr: 2.5, py: 1.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+      <Box sx={{ minWidth: 0, minHeight: 0, overflowY: 'auto', borderLeft: '1px solid rgba(255,255,255,0.06)', pl: 2, pr: 2.5, py: 1.5, display: 'flex', flexDirection: 'column', gap: 1, '& > *': { flexShrink: 0 } }}>
         <TextField
           label="Action name" size="small" value={action.name} error={!action.name.trim()}
           onChange={({ target }) => onChange({ ...action, name: target.value })}
@@ -185,21 +180,44 @@ export function ActionEditor({
           selected={facing} onSelect={showFacing}
           status={side => linkedSide(action, side) ? 'linked' : action.sequences[side] ? 'ready' : 'empty'}
         />
-        <ActionGuide
+        <ActionGuide height={152}
           {...scene} step={steps[shownIndex] ?? null}
           onMoveArt={step?.held && !player.isPlaying ? ({ x, y }) => { if (step.held) change({ held: { ...step.held, offsetX: limitOffset(x), offsetY: limitOffset(y) } }) } : undefined}
         />
-        <ActionTimeline
-          {...scene} steps={steps} shownIndex={shownIndex} isPlaying={player.isPlaying}
-          onTogglePlay={player.isPlaying ? player.stop : player.play} onSelect={selectStep} onAdd={link ? undefined : () => addAfter()}
-        />
-        {link && <Typography sx={{ fontSize: 12, color: 'rgba(220,230,245,0.52)' }}>{`Linked to ${link}`}</Typography>}
-        {step && (
-          <StepSettings key={step.id} step={step} baseFrame={baseFrame} poseSheet={sheetOf(null)} artSheet={step.held && sheetOf(step.held.spriteId)} artProblem={artProblem} onChange={change} onRemove={() => {
-            onChange(removeStep(action, facing, index))
-            selectStep(Math.max(0, index - 1))
-          }} />
+        {!link && (
+          <Box>
+            <Tabs
+              value={layer} onChange={(_, next) => setLayer(next)} variant="fullWidth" aria-label="Edit layer"
+              sx={{ minHeight: 36, mb: 1, '& .MuiTab-root': { minHeight: 36, py: 0.5, fontSize: 14, textTransform: 'none' } }}
+            >
+              <Tab value="pose" label="Pose" id="pose-tab" aria-controls="layer-settings" />
+              <Tab value="art" label="Held art" id="art-tab" aria-controls="layer-settings" />
+            </Tabs>
+            <Box role="tabpanel" id="layer-settings" aria-labelledby={layer + '-tab'}>
+              {layer === 'art' && (
+                <TextField
+                  select fullWidth label="Art sheet" size="small" value={sheetId ?? OWN_SHEET}
+                  onChange={({ target }) => setChosenSheet(target.value === OWN_SHEET ? null : Number(target.value))}
+                  slotProps={{ select: { 'aria-label': 'Sheet of the held art' } }}
+                  sx={{ mt: 1, mb: 1, '& .MuiInputBase-root': { height: 36, fontSize: 13 } }}
+                >
+                  <MenuItem value={OWN_SHEET}>This sprite</MenuItem>
+                  {heldSprites.map(({ id, name }) => <MenuItem key={id} value={Number(id)}>{name}</MenuItem>)}
+                  {sheetId !== null && !heldSprites.some(({ id }) => Number(id) === sheetId) && <MenuItem value={sheetId} disabled>Deleted sprite</MenuItem>}
+                </TextField>
+              )}
+              {!step && (
+                <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
+                  Pick {layer === 'pose' ? 'a pose' : 'held art'} on the sheet to start this direction.
+                </Typography>
+              )}
+              {step && (
+                <StepSettings layer={layer} key={step.id} step={step} baseFrame={baseFrame} poseSheet={sheetOf(null)} artSheet={step.held && sheetOf(step.held.spriteId)} artProblem={artProblem} onChange={change} />
+              )}
+            </Box>
+          </Box>
         )}
+        {link && <Typography sx={{ fontSize: 12, color: 'rgba(220,230,245,0.52)' }}>{`Linked to ${link}`}</Typography>}
         {linkable && (
           <Tooltip describeChild title={own.length > 0 ? `Replaces the steps of this direction by a live mirror of ${linkable}` : `Shows ${linkable} mirrored, also after later changes`}>
             <Button startIcon={<LinkIcon />} onClick={() => linkTo(linkable)} color={isConfirmingLink ? 'error' : 'primary'} sx={{ alignSelf: 'flex-start', textTransform: 'none', flexShrink: 0 }}>

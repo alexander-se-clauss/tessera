@@ -1,5 +1,6 @@
+import PresetPicker from '../PresetPicker'
 import { Box, IconButton, Tooltip } from '@mui/material'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { FACINGS } from '../../../model/spriteActions'
 import { DirectionPicker } from '../DirectionPicker'
@@ -30,7 +31,8 @@ type StatesStepProps = {
   currentFrameIndex: number
   onSetActiveState: (id: string) => void
   onSetSelectionMode: (mode: SelectionMode) => void
-  onOpenPresetPicker: (anchorEl: HTMLElement) => void
+  onAddStates: (states: SpriteState[]) => void
+  onAddAction: (name: string) => void
   onDeleteState: (id: string) => void
   onSelectAction: (id: string) => void
   onDeleteAction: (id: string) => void
@@ -60,7 +62,8 @@ export function StatesStep({
   currentFrameIndex,
   onSetActiveState,
   onSetSelectionMode,
-  onOpenPresetPicker,
+  onAddStates,
+  onAddAction,
   onDeleteState,
   onSelectAction,
   onDeleteAction,
@@ -72,6 +75,7 @@ export function StatesStep({
   onRemoveBlockedColor,
   onCurrentFrameIndexChange,
 }: StatesStepProps) {
+  const [adding, setAdding] = useState(false)
   const groups = stateGroups(states)
   const activeState = states.find((state) => state.id === activeStateId) ?? null
   const group = groups.find(group => group.members.some(state => state.id === activeStateId))
@@ -95,19 +99,26 @@ export function StatesStep({
         overflow: 'hidden',
       }}
     >
-      <StatesSidebar
-        groups={groups}
-        activeStateId={activeStateId}
-        actions={actions}
-        activeActionId={activeAction?.id ?? null}
-        heldSpriteIds={heldSpriteIds}
-        validationErrors={validationErrors}
-        onSetActiveState={onSetActiveState}
-        onOpenPresetPicker={onOpenPresetPicker}
-        onDeleteState={onDeleteState}
-        onSelectAction={onSelectAction}
-        onDeleteAction={onDeleteAction}
-      />
+      {adding ? (
+        <PresetPicker
+          existingNames={states.map(state => state.name)}
+          onAdd={onAddStates} onAddAction={onAddAction} onClose={() => setAdding(false)}
+        />
+      ) : (
+        <StatesSidebar
+          groups={groups}
+          activeStateId={activeStateId}
+          actions={actions}
+          activeActionId={activeAction?.id ?? null}
+          heldSpriteIds={heldSpriteIds}
+          validationErrors={validationErrors}
+          onSetActiveState={onSetActiveState}
+          onOpenPresetPicker={() => setAdding(true)}
+          onDeleteState={onDeleteState}
+          onSelectAction={onSelectAction}
+          onDeleteAction={onDeleteAction}
+        />
+      )}
       {activeAction ? (
         <ActionEditor
           key={activeAction.id}

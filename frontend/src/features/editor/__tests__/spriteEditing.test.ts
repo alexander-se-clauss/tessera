@@ -146,8 +146,8 @@ describe('states', () => {
   it('adds one state per direction and activates the first one', async () => {
     const { editor, dialog } = await openEdit()
     await editor.clickButton('Add state')
-    await editor.clickText('walk')
-    await editor.clickText('Select all four')
+    await editor.clickButton('walk')
+    await editor.clickButton('Select all available')
     await editor.clickButton('Add 3 states')
     await editor.wait(500)
 
@@ -164,7 +164,7 @@ describe('states', () => {
   it('adds a state without directions', async () => {
     const { editor, dialog } = await openEdit()
     await editor.clickButton('Add state')
-    await editor.clickText('jump')
+    await editor.clickButton('jump')
     await editor.clickButton('Add 1 state')
     await editor.wait(500)
 

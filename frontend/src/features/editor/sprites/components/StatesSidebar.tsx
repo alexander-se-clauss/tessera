@@ -15,7 +15,7 @@ type StatesSidebarProps = {
   heldSpriteIds: ReadonlySet<number>
   validationErrors: Map<string, string>
   onSetActiveState: (id: string) => void
-  onOpenPresetPicker: (anchorEl: HTMLElement) => void
+  onOpenPresetPicker: () => void
   onDeleteState: (id: string) => void
   onSelectAction: (id: string) => void
   onDeleteAction: (id: string) => void
@@ -79,7 +79,7 @@ export function StatesSidebar({
         <Tooltip title="Add state">
           <IconButton
             size="small"
-            onClick={(event) => onOpenPresetPicker(event.currentTarget)}
+            onClick={onOpenPresetPicker}
             sx={{ color: '#8b949e', p: 0.5, '&:hover': { color: '#e6edf3', background: 'rgba(255,255,255,0.03)' } }}
           >
             <AddIcon sx={{ fontSize: 18 }} />
