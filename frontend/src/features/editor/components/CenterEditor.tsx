@@ -4,6 +4,7 @@ import { editorTokens as tok } from '../../../app/theme'
 import type { DrawMode, EditorTab, EntryPoint, EventType, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model/types'
 import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
+import { EnemiesPalette, type EnemyEditing, EnemyLayer } from '../enemies'
 import { MapEditorArea } from './MapEditorArea'
 import { BackgroundPalette } from './palette/BackgroundPalette'
 import { ObjectsPalette } from './palette/ObjectsPalette'
@@ -39,6 +40,7 @@ type CenterEditorProps = {
   selectedArea: SelectedArea | null
   events: MapEvent[]
   objectTypes: ObjectType[]
+  enemies: EnemyEditing
   selectedEventTypeForPlacement: EventType | null
   spawnPoint: SpawnPoint | null
   temporaryEntryPoint: EntryPoint | null
@@ -56,6 +58,7 @@ type CenterEditorProps = {
 }
 
 export function CenterEditor(props: CenterEditorProps) {
+  const { activeMap, enemies } = props
   const tilesetOptions = tilesetsForTab(props.tilesets, props.activeTab)
 
   return (
@@ -88,6 +91,7 @@ export function CenterEditor(props: CenterEditorProps) {
         >
           <Tab value="background" label="Background" />
           <Tab value="objects" label="Objects" />
+          <Tab value="enemies" label="Enemies" />
           <Tab value="events" label="Events" />
           <Tab value="collision" label="Collision" />
         </Tabs>
@@ -138,6 +142,17 @@ export function CenterEditor(props: CenterEditorProps) {
             )}
           </PaletteOrHint>
         ) : null}
+        {props.activeTab === 'enemies' ? (
+          <EnemiesPalette
+            enemyTypes={enemies.enemyTypes}
+            listState={enemies.listState}
+            looks={enemies.looks}
+            chosenEnemyTypeId={enemies.chosenEnemyTypeId}
+            onChoose={enemies.onChoose}
+            onConfigure={() => enemies.onConfigure()}
+            onRetryLoad={enemies.onRetryLoad}
+          />
+        ) : null}
         {props.activeTab === 'events' ? (
           <EventsPalette
             selectedEventTypeForPlacement={props.selectedEventTypeForPlacement}
@@ -177,6 +192,16 @@ export function CenterEditor(props: CenterEditorProps) {
           onCellMouseUp={props.onCellMouseUp}
           onCellContextMenu={props.onCellContextMenu}
           onSelectMap={props.onSelectMap}
+          overlay={activeMap && enemies.listState !== 'loading' && (
+            <EnemyLayer
+              enemies={activeMap.enemies}
+              looks={enemies.looks}
+              tileWidth={activeMap.tileWidth}
+              activeTab={props.activeTab}
+              selectedEnemyId={enemies.selectedEnemy?.id ?? null}
+              obstacles={enemies.obstacles}
+            />
+          )}
         />
         {props.tools}
       </Box>

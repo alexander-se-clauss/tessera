@@ -13,6 +13,7 @@ type EditorState = {
   selectedCell: SelectedCell | null
   selectedEventId: number | null
   selectedObjectId: string | null
+  selectedEnemyId: string | null
   selectedEventTypeForPlacement: EventType | null
   temporaryEntryPoint: EntryPoint | null
   activeGroupId: number | null
@@ -28,6 +29,7 @@ const initialState: EditorState = {
   selectedCell: null,
   selectedEventId: null,
   selectedObjectId: null,
+  selectedEnemyId: null,
   selectedEventTypeForPlacement: null,
   temporaryEntryPoint: null,
   activeGroupId: null,
@@ -46,6 +48,7 @@ const editorSlice = createSlice({
       state.selectedCell = null
       state.selectedEventId = null
       state.selectedObjectId = null
+      state.selectedEnemyId = null
       state.activeGroupId = null
     },
     setActiveMapId(state, action: PayloadAction<number | null>) {
@@ -53,6 +56,7 @@ const editorSlice = createSlice({
       state.selectedCell = null
       state.selectedEventId = null
       state.selectedObjectId = null
+      state.selectedEnemyId = null
     },
     setActiveTilesetId(state, action: PayloadAction<number | null>) {
       state.activeTilesetId = action.payload
@@ -69,6 +73,7 @@ const editorSlice = createSlice({
       state.activeTab = action.payload
       state.selectedEventId = action.payload === 'events' ? state.selectedEventId : null
       state.selectedObjectId = action.payload === 'objects' ? state.selectedObjectId : null
+      state.selectedEnemyId = action.payload === 'enemies' ? state.selectedEnemyId : null
     },
     setSelectedTileIndex(state, action: PayloadAction<number | null>) {
       state.selectedTileIndex = action.payload
@@ -82,6 +87,9 @@ const editorSlice = createSlice({
     setSelectedObjectId(state, action: PayloadAction<string | null>) {
       state.selectedObjectId = action.payload
     },
+    setSelectedEnemyId(state, action: PayloadAction<string | null>) {
+      state.selectedEnemyId = action.payload
+    },
     setSelectedEventTypeForPlacement(state, action: PayloadAction<EventType | null>) {
       state.selectedEventTypeForPlacement = action.payload
     },
@@ -93,6 +101,7 @@ const editorSlice = createSlice({
       state.selectedCell = null
       state.selectedEventId = null
       state.selectedObjectId = null
+      state.selectedEnemyId = null
     },
     clearProjectSelection(state) {
       state.activeProjectId = null
@@ -103,6 +112,7 @@ const editorSlice = createSlice({
       state.selectedCell = null
       state.selectedEventId = null
       state.selectedObjectId = null
+      state.selectedEnemyId = null
       state.selectedEventTypeForPlacement = null
       state.temporaryEntryPoint = null
       state.activeGroupId = null
@@ -120,6 +130,7 @@ export const {
   setSelectedCell,
   setSelectedEventId,
   setSelectedObjectId,
+  setSelectedEnemyId,
   setSelectedEventTypeForPlacement,
   setTemporaryEntryPoint,
   setActiveGroupId,
@@ -137,6 +148,7 @@ export const selectSelectedTileIndex = (state: RootState) => state.editor.select
 export const selectSelectedCell = (state: RootState) => state.editor.selectedCell
 export const selectSelectedEventId = (state: RootState) => state.editor.selectedEventId
 export const selectSelectedObjectId = (state: RootState) => state.editor.selectedObjectId
+export const selectSelectedEnemyId = (state: RootState) => state.editor.selectedEnemyId
 export const selectSelectedEventTypeForPlacement = (state: RootState) => state.editor.selectedEventTypeForPlacement
 export const selectTemporaryEntryPoint = (state: RootState) => state.editor.temporaryEntryPoint
 export const selectActiveGroupId = (state: RootState) => state.editor.activeGroupId

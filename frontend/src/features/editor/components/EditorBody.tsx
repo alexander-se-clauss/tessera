@@ -1,6 +1,7 @@
 import { Box } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
+import type { EnemyEditing } from '../enemies'
 import type { DrawMode, EditorTab, EntryPoint, EventType, GameMap, MapEvent, MapGroup, MapObject, ObjectType, Project, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model'
 import { useCollapsedPanels } from '../hooks/useCollapsedPanels'
 import type { ListState } from '../hooks/useEditorSession'
@@ -49,6 +50,7 @@ type EditorBodyProps = {
   playBlockedReason: string | null
   playMessage: string | null
   objectTypes: ObjectType[]
+  enemies: EnemyEditing
   onSelectMap: (mapId: number) => void
   onSelectGroup: (groupId: number) => void
   onSelectTileset: (tilesetId: number | null) => void
@@ -224,6 +226,7 @@ export function EditorBody(props: EditorBodyProps) {
             selectedArea={selectedArea}
             events={events}
             objectTypes={props.objectTypes}
+            enemies={props.enemies}
             onSelectTileset={onSelectTileset}
             onSelectTab={onSelectTab}
             onSelectTile={onSelectTile}
@@ -251,6 +254,7 @@ export function EditorBody(props: EditorBodyProps) {
               selectedObject={selectedObject}
               events={events}
               objectTypes={props.objectTypes}
+              enemies={props.enemies}
               onUpdateEvent={props.onUpdateEvent}
               onDeleteEvent={props.onDeleteEvent}
               onUpdateObject={props.onUpdateObject}

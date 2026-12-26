@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { expect, onTestFinished, test, vi } from 'vitest'
 import { stubCanvas } from '../../__tests__/harness/canvasStub'
 import { makeMap, makeObjectType, makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
+import type { EnemyEditing } from '../../enemies'
 import { CenterEditor } from '../CenterEditor'
 import { InspectorPanel } from '../InspectorPanel'
 import { ObjectTypeThumbnail } from '../ObjectTypeThumbnail'
@@ -30,7 +31,12 @@ const background = [{ x: 0, y: 0, tilesetId: PROPS_ID, tileIndex: 9 }]
 const maps = [0, 1].map(gridCol => makeMap(gridCol + 1, 'Map' + gridCol,
   { gridCol, gridRow: 0, mapGroupId: 1 }, { background }))
 const noop = () => {}
+const enemies: EnemyEditing = {
+  enemyTypes: [], listState: 'ready', looks: new Map(), obstacles: new Map(), chosenEnemyTypeId: null, selectedEnemy: null,
+  onChoose: noop, onUpdate: noop, onConfigure: noop, onRetryLoad: noop,
+}
 const props = {
+  enemies,
   tools: null,
   maps, mapListState: 'ready' as const, onRetryLoadMaps: noop, onCreateMap: noop,
   tilesetListState: 'ready' as const, paletteActions: { onRetryLoadTilesets: noop, onCreateTileset: noop, onImportTiles: noop }, activeMap: maps[0], mapLoadState: null, onRetryLoadMap: vi.fn(), activeTileset: sheet, activeTilesetId: sheet.id, tilesets: [sheet],

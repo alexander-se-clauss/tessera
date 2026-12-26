@@ -255,7 +255,7 @@ function createEditorDriver(container: HTMLElement) {
     // Controls
     clickButton,
     selectTool: (name: 'Select' | 'Brush' | 'Eraser' | 'Rect') => clickButton(name),
-    selectTab: async (name: 'Background' | 'Objects' | 'Events' | 'Collision') => clickElement(required(withText(name, '[role="tab"]')[0], `tab "${name}"`)),
+    selectTab: async (name: 'Background' | 'Objects' | 'Enemies' | 'Events' | 'Collision') => clickElement(required(withText(name, '[role="tab"]')[0], `tab "${name}"`)),
     /** Selects the tile at this position of the palette. */
     selectTile: async (index: number) => clickElement(required(paletteTiles()[index], `palette tile ${index}`)),
     /** Chooses an entry of the tileset selector next to the tabs. */
@@ -273,7 +273,8 @@ function createEditorDriver(container: HTMLElement) {
       await clickElement(required(withText(name, '[role="menuitem"]').at(-1), `menu item "${name}"`))
     },
     async openMenu(menu: string, item: string) {
-      await clickButton(menu)
+      // The tab "Enemies" has the name of a menu.
+      await clickElement(required(withText(menu, 'button:not([role="tab"])')[0], `menu "${menu}"`))
       await clickElement(required(withText(item, '[role="menuitem"]').at(-1), `menu item "${item}"`))
     },
     async typeInto(label: string, value: string) {

@@ -43,6 +43,13 @@ export function missingWalkDirections(sprite: AnimatedSprite): Facing[] {
   return FACINGS.filter((facing) => stillWalkAnimation(sprite, facing) === null)
 }
 
+/** The first frame that an actor shows at the start of the game, before it walks. */
+export function standingFrame(sprite: AnimatedSprite, facing: Facing): PlacedFrame | null {
+  const { name, mirrorX } = resolveAnimation(sprite, facing, false)
+  const [frame] = animationFrames(sprite, name)
+  return frame ? placeFrame(frame, mirrorX) : null
+}
+
 /** The frames that an actor shows one after the other while it walks. */
 export function walkFrames(sprite: AnimatedSprite, facing: Facing): PlacedFrame[] {
   const { name, mirrorX } = resolveAnimation(sprite, facing, true)

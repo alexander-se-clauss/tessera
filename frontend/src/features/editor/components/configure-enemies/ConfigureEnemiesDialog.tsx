@@ -24,6 +24,8 @@ type ConfigureEnemiesDialogProps = {
   sprites: Tileset[]
   /** Whether the sprites are loaded, so that an empty list means that there are none. */
   areSpritesLoaded: boolean
+  /** Shown first. Without it, the first one of the list. */
+  enemyTypeId?: string
   /** New enemies start with it. */
   importedSpriteId?: number
   onImportSprite: () => void
@@ -33,14 +35,14 @@ type ConfigureEnemiesDialogProps = {
 }
 
 /** Creates and changes the enemy types of the project. One of them is edited at a time, until it is saved. */
-export function ConfigureEnemiesDialog({ open, projectId, sprites, areSpritesLoaded, importedSpriteId, onImportSprite, onEditSprite, onClose }: ConfigureEnemiesDialogProps) {
+export function ConfigureEnemiesDialog({ open, projectId, sprites, areSpritesLoaded, enemyTypeId, importedSpriteId, onImportSprite, onEditSprite, onClose }: ConfigureEnemiesDialogProps) {
   const query = useListEnemyTypesQuery(projectId, { skip: !open })
   const [createEnemyType] = useCreateEnemyTypeMutation()
   const [updateEnemyType] = useUpdateEnemyTypeMutation()
   const [deleteEnemyType] = useDeleteEnemyTypeMutation()
   const spriteOptions = useMemo(() => sprites.map(toSpriteOption), [sprites])
 
-  /** Null until the user selects or changes something. The first enemy type is shown until then. */
+  /** Null until the user selects or changes something. */
   const [edited, setEdited] = useState<EnemyDraft | null>(null)
   /** The list still has it until it is loaded again. */
   const [deletedId, setDeletedId] = useState<string | null>(null)
@@ -51,12 +53,15 @@ export function ConfigureEnemiesDialog({ open, projectId, sprites, areSpritesLoa
   const { groups, openGroup, openAll } = useGroups<EnemyGroupId>()
   /** A new object for each attempt, so that the same field gets the focus again. */
   const [focusRequest, setFocusRequest] = useState<{ fieldId: string } | null>(null)
+  /** Kept while the dialog closes, so that it does not switch to another enemy. */
+  const [initialId, setInitialId] = useState(enemyTypeId)
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) {
     setWasOpen(open)
     setInterrupted(null)
     if (open) {
       setEdited(null)
+      setInitialId(enemyTypeId)
       openAll()
     }
   }
@@ -66,7 +71,8 @@ export function ConfigureEnemiesDialog({ open, projectId, sprites, areSpritesLoa
   }, [focusRequest])
 
   const enemyTypes = (query.data ?? []).filter(({ id }) => id !== deletedId)
-  const draft = edited ?? (enemyTypes.length > 0 ? enemyToDraft(enemyTypes[0]) : null)
+  const initialType = enemyTypes.find(({ id }) => id === initialId) ?? enemyTypes[0]
+  const draft = edited ?? (initialType ? enemyToDraft(initialType) : null)
   const isUnsaved = draft !== null && hasUnsavedChanges(draft)
   const selectedSprite = spriteOptions.find(({ id }) => id === draft?.form.spriteId) ?? null
   const hasNoSprites = areSpritesLoaded && sprites.length === 0

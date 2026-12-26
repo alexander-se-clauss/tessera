@@ -3,12 +3,13 @@ import { act, createElement, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Provider } from 'react-redux'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { FOREST_ID, makeEditorData, PROPS_ID, TERRAIN_ID, VILLAGE_ID } from '../../__tests__/harness/fixtures'
+import { FOREST_ID, makeEditorData, makeEnemyType, PROPS_ID, TERRAIN_ID, VILLAGE_ID } from '../../__tests__/harness/fixtures'
 import { createTestStore, tilesOf } from '../../__tests__/harness/renderEditor'
 import { setActiveMapId, setActiveTilesetId, setSelectedObjectId, setSelectedTileIndex } from '../../model/editorSlice'
-import type { DrawMode, EditorTab, GameMap, LayerType } from '../../model/types'
+import type { DrawMode, EditorTab, GameMap, LayerType, PlacedEnemy } from '../../model/types'
 import { useMapPainter } from '../useMapPainter'
 
+const ENEMY_TYPES = [makeEnemyType('7', 'Slime'), makeEnemyType('8', 'Bat')]
 const VILLAGE_TILES = ['0,0:10/0', '1,0:10/0']
 
 /** The painter on the map "Village" with the tileset "Terrain", without the canvas and without requests. */
@@ -33,7 +34,7 @@ async function renderPainter({ tool = 'single', tab = 'background', tile = null,
     const [draft, setDraft] = useState<GameMap | null>(() => changeMap?.(maps[0]) ?? maps[0])
     const painter = useMapPainter({
       draftMap: draft, onUpdateDraftMap: setDraft, flushDraft, events, createEvent, deleteEvent,
-      serverObjectTypes: objectTypes, environmentTilesets, activeProjectId: 1,
+      serverObjectTypes: objectTypes, enemyTypes: ENEMY_TYPES, environmentTilesets, activeProjectId: 1,
     })
     // Hands the latest result to the test.
     current = { draft, painter }
@@ -299,5 +300,96 @@ describe('erasing one cell', () => {
 
     await app.run((painter) => painter.handleCellContextMenu(0, 0, 3, 1))
     expect(app.draft().objects.map((object) => object.id)).toEqual(['table-1'])
+  })
+})
+
+describe('TESS-409: enemies', () => {
+  const placed: PlacedEnemy[] = [
+    { id: 'a', enemyTypeId: '7', x: 1, y: 1, facing: 'left' },
+    { id: 'b', enemyTypeId: '8', x: 3, y: 1, facing: 'down' },
+  ]
+  const withEnemies = (map: GameMap) => ({ ...map, enemies: placed })
+  const positions = ({ enemies }: GameMap) => enemies.map(({ id, x, y }) => `${id}:${x},${y}`)
+
+  it('places the chosen type and selects the new enemy', async () => {
+    const app = await renderPainter({ tab: 'enemies' })
+    await app.run((painter) => painter.setChosenEnemyTypeId('8'))
+    await app.press(2, 1)
+    await app.release(2, 1)
+    const [enemy] = app.draft().enemies
+    expect(app.draft().enemies).toEqual([{ id: expect.any(String), enemyTypeId: '8', x: 2, y: 1, facing: 'down' }])
+    expect(app.editorState().selectedEnemyId).toBe(enemy.id)
+  })
+
+  it('selects with the brush while no type is chosen', async () => {
+    const app = await renderPainter({ tab: 'enemies', map: withEnemies })
+    const before = app.draft()
+    await app.press(1, 1)
+    await app.hover(2, 1)
+    await app.release(2, 1)
+    expect(app.draft()).toBe(before)
+  })
+
+  it('drags the selected enemy, past another one, until the button is released', async () => {
+    const app = await renderPainter({ tool: 'select', tab: 'enemies', map: withEnemies })
+    await app.press(1, 1)
+    expect(app.editorState().selectedEnemyId).toBe('a')
+    await app.hover(2, 1)
+    await app.hover(3, 1)
+    expect(positions(app.draft())).toEqual(['a:2,1', 'b:3,1'])
+    await app.hover(4, 1)
+    await app.release(4, 1)
+    await app.hover(4, 2)
+    expect(positions(app.draft())).toEqual(['a:4,1', 'b:3,1'])
+    expect(app.draft().enemies[0]).toEqual({ ...placed[0], x: 4 })
+  })
+
+  it('does not drag anything from an empty cell or on another tab', async () => {
+    const app = await renderPainter({ tool: 'select', tab: 'enemies', map: withEnemies })
+    const before = app.draft()
+    await app.press(1, 1)
+    await app.release(1, 1)
+    await app.press(0, 0)
+    expect(app.editorState().selectedEnemyId).toBeNull()
+    await app.hover(0, 1)
+    await app.release(0, 1)
+    await app.run((painter) => painter.handleSelectTab('objects'))
+    await app.press(1, 1)
+    await app.hover(2, 2)
+    await app.release(2, 2)
+    expect(app.draft()).toBe(before)
+  })
+
+  it('deletes with the eraser and with a right-click, and only enemies', async () => {
+    const app = await renderPainter({ tool: 'erase', tab: 'enemies', map: withEnemies })
+    const { layers, objects } = app.draft()
+    await app.press(0, 0)
+    await app.hover(2, 2)
+    await app.release(2, 2)
+    expect(positions(app.draft())).toEqual(['b:3,1'])
+    await app.run((painter) => painter.handleCellContextMenu(0, 0, 3, 1))
+    expect(app.draft().enemies).toEqual([])
+    expect(app.painter().contextMenu).toBeNull()
+    expect(app.draft()).toMatchObject({ layers, objects })
+  })
+
+  it('leaves enemies alone when objects are erased', async () => {
+    const app = await renderPainter({ tool: 'erase', tab: 'objects', map: withEnemies })
+    await app.press(0, 0)
+    await app.hover(4, 3)
+    await app.release(4, 3)
+    expect(app.draft().objects).toEqual([])
+    expect(app.draft().enemies).toEqual(placed)
+  })
+
+  it('forgets the selection and the chosen type on another tab', async () => {
+    const app = await renderPainter({ tab: 'enemies', map: withEnemies })
+    await app.press(1, 1)
+    await app.release(1, 1)
+    expect(app.editorState().selectedEnemyId).toBe('a')
+    await app.run((painter) => painter.setChosenEnemyTypeId('7'))
+    await app.run((painter) => painter.handleSelectTab('background'))
+    expect(app.editorState().selectedEnemyId).toBeNull()
+    expect(app.painter().chosenEnemyTypeId).toBeNull()
   })
 })

@@ -7,16 +7,18 @@ import {
   selectSelectedTileIndex,
   setActiveTab,
   setSelectedCell,
+  setSelectedEnemyId,
   setSelectedEventId,
   setSelectedEventTypeForPlacement,
   setSelectedObjectId,
   setSelectedTileIndex,
 } from '../model/editorSlice'
-import type { DrawMode, EditorTab, EventRequest, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, Tileset } from '../model/types'
+import type { DrawMode, EditorTab, EnemyType, EventRequest, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, Tileset } from '../model/types'
 import { cellArea, eraseObjectAt, eraseTiles, paintTileLine, paintTiles, SOLID_CELL } from '../model/mapEdits'
 import { brushTile, eraseAreaOnTab, isTileTab } from '../model/mapTools'
 import { findObjectAtCell, getLayerByType } from '../model/utils'
 import { useCanvasGestures } from './useCanvasGestures'
+import { useEnemyPlacement } from './useEnemyPlacement'
 import { useEventPlacement } from './useEventPlacement'
 import { useObjectPlacement } from './useObjectPlacement'
 import { useObjectTypes } from './useObjectTypes'
@@ -32,11 +34,12 @@ export type UseMapPainterParams = {
   createEvent: (mapId: number, event: EventRequest) => Promise<number | null>
   deleteEvent: (event: MapEvent) => void
   serverObjectTypes: ObjectType[]
+  enemyTypes: EnemyType[]
   environmentTilesets: Tileset[]
   activeProjectId: number | null
 }
 
-/** Routes the input of the map area to the tile tools and to the placement of objects, events and the spawn point. */
+/** Routes the input of the map area to the tile tools and to the placement of objects, enemies, events and the spawn point. */
 export function useMapPainter({
   draftMap,
   onUpdateDraftMap: setDraftMap,
@@ -45,6 +48,7 @@ export function useMapPainter({
   createEvent,
   deleteEvent,
   serverObjectTypes,
+  enemyTypes,
   environmentTilesets,
   activeProjectId,
 }: UseMapPainterParams) {
@@ -59,6 +63,7 @@ export function useMapPainter({
 
   const { objectTypes, ensureObjectType } = useObjectTypes({ serverObjectTypes, environmentTilesets, activeProjectId })
   const { selectedObjectTypeId, setSelectedObjectTypeId, selectObject, brushObject, updateObject } = useObjectPlacement({ draftMap, setDraftMap, objectTypes, ensureObjectType })
+  const { chosenEnemyTypeId, setChosenEnemyTypeId, selectEnemy, dragEnemy, brushEnemy, eraseEnemies, updateEnemy } = useEnemyPlacement({ draftMap, setDraftMap, enemyTypes })
   const { selectEvent, brushEvent, removeEvent, eraseEventAt, eraseEventsInArea } = useEventPlacement({ events, createEvent, deleteEvent })
   const { setSpawnPoint, clearSpawnPoint } = useSpawnPoint({ draftMap, setDraftMap, flushDraft })
 
@@ -71,6 +76,10 @@ export function useMapPainter({
   const handleEraseCell = (x: number, y: number) => {
     if (activeTab === 'events') {
       eraseEventAt({ x, y })
+      return
+    }
+    if (activeTab === 'enemies') {
+      eraseEnemies(cellArea(x, y))
       return
     }
 
@@ -96,6 +105,10 @@ export function useMapPainter({
       selectObject(cell)
       return
     }
+    if (activeTab === 'enemies') {
+      selectEnemy(cell)
+      return
+    }
     if (activeTab === 'events') {
       selectEvent(cell)
     } else {
@@ -105,10 +118,18 @@ export function useMapPainter({
     dispatch(setSelectedObjectId(null))
   }
 
+  const handleDragCell = (cell: SelectedCell) => {
+    if (activeTab === 'enemies') dragEnemy(cell)
+  }
+
   const handleBrushCell = (cell: SelectedCell, from: SelectedCell): boolean => {
     if (!draftMap) return false
     if (activeTab === 'objects') {
       brushObject(cell)
+      return false
+    }
+    if (activeTab === 'enemies') {
+      brushEnemy(cell)
       return false
     }
     if (activeTab === 'events') {
@@ -133,6 +154,10 @@ export function useMapPainter({
       eraseEventsInArea(area)
       return false
     }
+    if (activeTab === 'enemies') {
+      eraseEnemies(area)
+      return false
+    }
     setDraftMap((current) => (current ? eraseAreaOnTab(current, activeTab, objectTypes, area) : current))
     if (activeTab === 'objects') dispatch(setSelectedObjectId(null))
     return false
@@ -141,6 +166,7 @@ export function useMapPainter({
   const { selectedArea, isAreaDragging, resetArea, handleCellDown, handleCellHover, handleCellUp, handleMapLeave } = useCanvasGestures({
     drawMode,
     onSelectCell: handleSelectCell,
+    onDragCell: handleDragCell,
     onBrushCell: handleBrushCell,
     onAreaStart: (cell) => dispatch(setSelectedCell(isTileTab(activeTab) ? cell : null)),
     onAreaEnd: handleAreaEnd,
@@ -159,6 +185,10 @@ export function useMapPainter({
       setSelectedObjectTypeId(null)
       dispatch(setSelectedObjectId(null))
     }
+    if (tab !== 'enemies') {
+      setChosenEnemyTypeId(null)
+      dispatch(setSelectedEnemyId(null))
+    }
     if (tab !== 'events') {
       dispatch(setSelectedEventId(null))
       dispatch(setSelectedEventTypeForPlacement(null))
@@ -176,6 +206,10 @@ export function useMapPainter({
     if (activeTab === 'objects' && draftMap) {
       dispatch(setSelectedCell(null))
       setDraftMap(eraseObjectAtCell(draftMap, cellX, cellY))
+      return
+    }
+    if (activeTab === 'enemies') {
+      eraseEnemies(cellArea(cellX, cellY))
       return
     }
     setContextMenu({ mouseX, mouseY, cellX, cellY })
@@ -206,6 +240,9 @@ export function useMapPainter({
     handleSetTemporaryEntryPoint: setSpawnPoint,
     handleClearTemporaryEntryPoint: clearSpawnPoint,
     handleUpdateObject: updateObject,
+    chosenEnemyTypeId,
+    setChosenEnemyTypeId,
+    handleUpdateEnemy: updateEnemy,
     handleDeleteEvent: removeEvent,
   }
 }

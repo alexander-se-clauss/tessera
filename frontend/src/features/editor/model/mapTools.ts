@@ -1,3 +1,4 @@
+import { eraseEnemiesInArea } from './enemies'
 import { eraseObjectsInArea, eraseTiles, SOLID_CELL } from './mapEdits'
 import type { EditorTab, GameMap, LayerType, MapEvent, ObjectType, SelectedArea, TileCell } from './types'
 import { normalizeSelectedArea } from './utils'
@@ -18,6 +19,7 @@ export function brushTile(tab: TileTab, tilesetId: number | null, tileIndex: num
 /** Erases what the tab edits. Events are not part of the map, see `eventsInArea`. */
 export function eraseAreaOnTab(map: GameMap, tab: Exclude<EditorTab, 'events'>, objectTypes: ObjectType[], area: SelectedArea): GameMap {
   if (tab === 'objects') return eraseTiles(eraseObjectsInArea(map, objectTypes, area), 'object', area)
+  if (tab === 'enemies') return eraseEnemiesInArea(map, area)
   return eraseTiles(map, tab, area)
 }
 

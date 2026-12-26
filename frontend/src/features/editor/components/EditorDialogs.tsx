@@ -296,7 +296,7 @@ export function EditorDialogs({
         onClose={() => dialogs.close('sprite')}
         onImported={(importedSpriteId) => {
           if (playerDialog) dialogs.open('playerConfig', { ...playerDialog, importedSpriteId })
-          if (enemiesDialog) dialogs.open('enemies', { importedSpriteId })
+          if (enemiesDialog) dialogs.open('enemies', { ...enemiesDialog, importedSpriteId })
           dialogs.close('sprite')
         }}
       />
@@ -369,6 +369,7 @@ export function EditorDialogs({
           projectId={activeProjectId}
           sprites={sprites}
           areSpritesLoaded={areSpritesLoaded}
+          enemyTypeId={enemiesDialog?.enemyTypeId}
           importedSpriteId={enemiesDialog?.importedSpriteId}
           onImportSprite={() => dialogs.open('sprite', { editing: null })}
           onEditSprite={(sprite) => dialogs.open('sprite', { editing: sprite })}
