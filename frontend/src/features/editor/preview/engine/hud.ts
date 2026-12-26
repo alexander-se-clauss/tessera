@@ -1,8 +1,8 @@
 import type { MapGroup } from '../../model/types'
 import { drawHearts, HEART_SIZE, healthSummary, heartRows, heartsAreSummarized } from './hearts'
-import { BOSS_KEY_ART, RUPEE_ART, SMALL_KEY_ART } from './hudIcons'
+import { drawHudIcon, type HudIconImages } from './hudIcons'
 import { inventoryScopeId } from './inventory'
-import { drawPixelArt, fill } from './pixelArt'
+import { fill } from './pixelArt'
 import { drawText } from './pixelText'
 import type { Health, PlayerState } from './PlayerState'
 import type { LoadedMap } from './types'
@@ -11,7 +11,7 @@ import type { LoadedMap } from './types'
 export const HUD_REGIONS = {
   hearts: { x: 2, y: 1, width: 66, height: 14 },
   smallKeys: { x: 72, y: 4, width: 23, height: 8 },
-  bossKey: { x: 102, y: 4, width: 7, height: 8 },
+  bossKey: { x: 102, y: 4, width: 8, height: 8 },
   rupees: { x: 130, y: 4, width: 28, height: 8 },
 } as const
 
@@ -40,27 +40,28 @@ export function hudValues({ health, inventory }: PlayerState, map: LoadedMap, gr
   }
 }
 
-export function drawHud(ctx: CanvasRenderingContext2D, values: HudValues): void {
+/** The only way to draw the HUD, for the game and for the sample in the editor. */
+export function drawHud(ctx: CanvasRenderingContext2D, values: HudValues, icons?: HudIconImages): void {
   fill(ctx, 'paper', 0, 0, 160, 16)
-  drawHealth(ctx, values.health)
+  drawHealth(ctx, values.health, icons)
 
   // Without a key, the number only matters where the player looks for keys.
   if (values.smallKeys > 0 || values.isDungeon) {
     const { x, y } = HUD_REGIONS.smallKeys
-    drawPixelArt(ctx, SMALL_KEY_ART, x, y)
+    drawHudIcon(ctx, 'smallKey', x, y, icons)
     drawText(ctx, values.smallKeys > MAX_SHOWN_KEYS ? `${MAX_SHOWN_KEYS}+` : String(values.smallKeys), x + 9, y + DIGITS_Y)
   }
-  if (values.hasBossKey) drawPixelArt(ctx, BOSS_KEY_ART, HUD_REGIONS.bossKey.x, HUD_REGIONS.bossKey.y)
+  if (values.hasBossKey) drawHudIcon(ctx, 'bossKey', HUD_REGIONS.bossKey.x, HUD_REGIONS.bossKey.y, icons)
 
   const { x, y, width } = HUD_REGIONS.rupees
-  drawPixelArt(ctx, RUPEE_ART, x, y)
+  drawHudIcon(ctx, 'rupee', x, y, icons)
   drawText(ctx, String(values.rupees), x + width, y + DIGITS_Y, 'ink', 'right')
 }
 
-function drawHealth(ctx: CanvasRenderingContext2D, health: Health): void {
+function drawHealth(ctx: CanvasRenderingContext2D, health: Health, icons?: HudIconImages): void {
   const { x, y: top, height } = HUD_REGIONS.hearts
   // A single row is on the same height as the counters.
   const y = heartRows(health) > 1 ? top : top + Math.floor((height - HEART_SIZE) / 2)
-  drawHearts(ctx, health, { x, y, stepX: 8, stepY: HEART_SIZE })
+  drawHearts(ctx, health, { x, y, stepX: 8, stepY: HEART_SIZE }, icons)
   if (heartsAreSummarized(health)) drawText(ctx, healthSummary(health), x + 9, y + 1)
 }

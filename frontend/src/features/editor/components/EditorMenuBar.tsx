@@ -28,6 +28,7 @@ type EditorMenuBarProps = {
   onOpenImportSprite: () => void
   onEditExistingSprite: () => void
   onOpenPlayerConfig: () => void
+  onOpenPlayerMenu: () => void
 }
 
 const menuItemTriggerSx = {
@@ -114,6 +115,7 @@ export function EditorMenuBar(props: EditorMenuBarProps) {
     onOpenImportSprite,
     onEditExistingSprite,
     onOpenPlayerConfig,
+    onOpenPlayerMenu,
   } = props
 
   const [projectAnchor, setProjectAnchor] = useState<null | HTMLElement>(null)
@@ -203,6 +205,7 @@ export function EditorMenuBar(props: EditorMenuBarProps) {
         <MenuItem dense onClick={() => { setPlayerAnchor(null); onOpenPlayerConfig() }}>
           {hasBrokenItems ? 'Configure player… (items need a repair)' : 'Configure player…'}
         </MenuItem>
+        <MenuItem dense onClick={() => { setPlayerAnchor(null); onOpenPlayerMenu() }}>Configure Player Menu…</MenuItem>
       </Menu>
     </Box>
   )
