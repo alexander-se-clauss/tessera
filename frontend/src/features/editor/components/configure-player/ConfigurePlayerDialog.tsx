@@ -12,7 +12,7 @@ import { ProblemMark } from '../ProblemMark'
 import { ItemsPanel } from './ItemsPanel'
 import { MissingSprite } from './MissingSprite'
 import { MovementPreviewStrip } from './MovementPreviewStrip'
-import { formToConfig } from './playerConfigForm'
+import { collisionBoxToForm, formToConfig } from './playerConfigForm'
 import { panelSx, previewColumnSx } from './panelStyles'
 import { draftProblems, draftToSetup, type PlayerSection, type PlayerSetup, setOwned, setSlot } from './playerDraft'
 import { PlayerInspectorPanel } from './PlayerInspectorPanel'
@@ -175,6 +175,7 @@ export function ConfigurePlayerDialog({
                     collisionBox={config.collisionBox}
                     showGrid={showGrid}
                     onToggleGrid={() => setShowGrid((prev) => !prev)}
+                    onResizeBox={(box) => changeForm(collisionBoxToForm(box))}
                   />
                   <MovementPreviewStrip frames={selectedSprite?.movementFrames ?? []} />
                 </Box>

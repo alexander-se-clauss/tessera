@@ -1,7 +1,8 @@
 import GridOnRoundedIcon from '@mui/icons-material/GridOnRounded'
 import { Box, Typography } from '@mui/material'
-import type { CollisionBox } from '../../model/types'
 import { PreviewArea, PreviewButton } from '../../sprites/components/inspector/PreviewArea'
+import { CollisionBoxHandles } from './CollisionBoxHandles'
+import type { CollisionArea } from './playerConfigForm'
 import { playerPreviewArea } from './playerPreviewFrames'
 import { SpriteFrameCanvas } from './SpriteFrameCanvas'
 import type { SpriteFrameSource } from './types'
@@ -10,13 +11,14 @@ const AXIS = '1px dashed rgba(93,158,255,0.35)'
 
 type PlayerPreviewPanelProps = {
   frame: SpriteFrameSource | null
-  collisionBox: CollisionBox
+  collisionBox: CollisionArea
   showGrid: boolean
   onToggleGrid: () => void
+  onResizeBox: (box: CollisionArea) => void
 }
 
 /** The player with its collision box. Both are measured from the origin. */
-export function PlayerPreviewPanel({ frame, collisionBox, showGrid, onToggleGrid }: PlayerPreviewPanelProps) {
+export function PlayerPreviewPanel({ frame, collisionBox, showGrid, onToggleGrid, onResizeBox }: PlayerPreviewPanelProps) {
   const { width, height, scale } = playerPreviewArea(frame)
   return (
     <PreviewArea
@@ -47,10 +49,12 @@ export function PlayerPreviewPanel({ frame, collisionBox, showGrid, onToggleGrid
           data-testid="collision-box"
           sx={{ position: 'absolute', border: '2px solid #5d9eff', boxShadow: '0 0 0 1px rgba(10,14,20,0.9)', bgcolor: 'rgba(93,158,255,0.12)' }}
           style={{
-            left: (collisionBox.offsetX ?? 0) * scale, top: (collisionBox.offsetY ?? 0) * scale,
+            left: collisionBox.offsetX * scale, top: collisionBox.offsetY * scale,
             width: collisionBox.width * scale, height: collisionBox.height * scale,
           }}
-        />
+        >
+          <CollisionBoxHandles box={collisionBox} scale={scale} onChange={onResizeBox} />
+        </Box>
       </Box>
     </PreviewArea>
   )

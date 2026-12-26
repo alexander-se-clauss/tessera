@@ -233,6 +233,39 @@ describe('changing the configuration', () => {
     expect(player.api.requests(SAVE)).toHaveLength(1)
   })
 
+  it.each([['a frame of 16 px', 16, 9], ['a larger frame', 32, 4]])('TESS-251: resizes the collision box in the preview, with %s', async (_name, size, scale) => {
+    const player = await openPlayerDialog(CONFIG, (data) => {
+      const sprite = data.tilesets.find(({ id }) => id === VILLAIN_ID)!
+      sprite.metadata = { ...sprite.metadata, states: [makeState('idle', [makeFrame(0, 0, { pixelW: size, pixelH: size })])] }
+    })
+    const mouse = (target: EventTarget, type: string, clientX: number, clientY: number) => act(async () => {
+      target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY }))
+    })
+    const drag = async (handle: string, x: number, y: number) => {
+      await mouse(document.querySelector(`[data-testid="resize-${handle}"]`)!, 'mousedown', 100, 100)
+      await mouse(window, 'mousemove', 100 + x * scale, 100 + y * scale)
+      await mouse(window, 'mouseup', 100 + x * scale, 100 + y * scale)
+      // After the button was released, the mouse changes nothing.
+      await mouse(window, 'mousemove', 0, 0)
+    }
+    const shown = () => {
+      const { width, height, left, top } = document.querySelector<HTMLElement>('[data-testid="collision-box"]')!.style
+      return [width, height, left, top].map((value) => String(Number.parseFloat(value) / scale))
+    }
+    await drag('bottom-right', 2.4, 3)
+    expect(player.fields()).toEqual(['10', '9', '4', '3'])
+    await drag('top-left', -20, 1)
+    expect(player.fields()).toEqual(['14', '8', '0', '4'])
+    expect(shown()).toEqual(player.fields())
+
+    // An invalid field gets the value that the preview shows for it.
+    await player.changeField('Width (px)', '')
+    await drag('bottom', 0, 2)
+    expect(player.fields()).toEqual(shown())
+    await player.save()
+    expect(player.savedConfig()?.collisionBox).toEqual({ width: 12, height: 10, offsetX: 0, offsetY: 4 })
+  })
+
   it('saves the values it shows', async () => {
     const player = await openPlayerDialog(CONFIG)
     for (const [index, value] of ['1', '256', '0', '256'].entries()) await player.changeField(FIELDS[index], value)
