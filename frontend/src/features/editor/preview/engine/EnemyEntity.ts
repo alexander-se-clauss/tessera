@@ -7,7 +7,6 @@ import { Actor } from './Actor'
 import { areTouching, directionAway, distanceToBorder, gapInLine } from './boxes'
 import { hasClearView } from './clearView'
 import type { CollisionMap } from './CollisionMap'
-import { directionDelta } from './directionDelta'
 import { type Attacker, EnemyAttacks, type OnAttackStep } from './EnemyAttacks'
 import { EnemyBehavior, type Quarry } from './EnemyBehavior'
 import type { Random, Walker } from './enemyMovement'
@@ -90,6 +89,7 @@ export class EnemyEntity extends Actor {
     if (this.isDefeated || damage <= 0 || this.kind.immuneTags.includes(contactTag)) return 'none'
     this.hitPoints -= damage
     if (this.hitPoints > 0) return 'damaged'
+    this.endShift()
     this.cancelAttack()
     this.death = { frames: dieFrames(this.sprite, this.direction), elapsed: 0 }
     return 'defeated'
@@ -124,9 +124,11 @@ export class EnemyEntity extends Actor {
       this.death.elapsed += dt * 1000
       return
     }
+    const shifted = this.isShifted
+    if (shifted) this.updateShift(dt, this.mapSize, obstacles.collision, obstacles.objects)
     const attacker = this.attacker(player)
     const rest = this.attacks.update(dt, attacker, onAttackStep)
-    const isWalking = !this.attacks.isRunning && this.moveOrAttack(rest, obstacles, player, attacker)
+    const isWalking = !shifted && !this.attacks.isRunning && this.moveOrAttack(rest, obstacles, player, attacker)
     this.actionStep = this.attacks.step
     if (this.actionStep) return
     // A standing actor keeps its last frame, which can show another direction.
@@ -190,10 +192,6 @@ export class EnemyEntity extends Actor {
       },
       face: (direction) => { this.direction = direction },
     }
-  }
-
-  private tileSize(direction: Facing): number {
-    return directionDelta(direction).x === 0 ? this.tileH : this.tileW
   }
 
   private walker({ collision, objects }: EnemyObstacles): Walker {

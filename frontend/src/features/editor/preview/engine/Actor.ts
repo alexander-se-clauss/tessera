@@ -3,9 +3,10 @@ import type { SpriteDefinition, SpriteFrame } from '../../model/sprite'
 import type { Facing, ResolvedVisualStep } from '../../model/spriteActions'
 import { animationFrames, idlePose, placeFrame, type ResolvedAnimation, resolveAnimation, stillWalkAnimation } from '../../model/spriteAnimation'
 import type { CollisionBox, MapObject } from '../../model/types'
-import { areOverlapping } from './boxes'
+import { areOverlapping, distanceToBorder } from './boxes'
 import type { CollisionMap } from './CollisionMap'
 import { directionDelta } from './directionDelta'
+import { SHIFT } from './hurtReaction'
 import type { ObjectCollisionMap } from './ObjectCollisionMap'
 
 /** What stops an actor: a solid object, another actor, or a cell of the collision layer or a tile with a hitbox. */
@@ -34,6 +35,8 @@ export class Actor {
   protected readonly tileH: number
   protected hasWalked = false
 
+  /** The rest of the way in pixels. */
+  private shift: { direction: Facing; rest: number } | null = null
   private animState = 'idle'
   private animMirrorX = false
   private frameIndex = 0
@@ -120,6 +123,34 @@ export class Actor {
   isBlockedAt(x: number, y: number, collision: CollisionMap, objectCollision: ObjectCollisionMap, ignored?: readonly MapObject[]): boolean {
     if (this.collidesAt(x - this.boxOffsetX, y - this.boxOffsetY, collision)) return true
     return objectCollision.getCollidingObjectForBox(x, y, x + this.collisionW - 1, y + this.collisionH - 1, this.tileW, this.tileH, ignored) !== null
+  }
+
+  /** Whether the actor is being pushed back. */
+  get isShifted(): boolean {
+    return this.shift !== null
+  }
+
+  startShift(direction: Facing): void {
+    this.shift = { direction, rest: SHIFT.distance * this.tileSize(direction) }
+  }
+
+  endShift(): void {
+    this.shift = null
+  }
+
+  /** Keeps the facing. The shift ends at the first obstacle and at the border of the map. */
+  updateShift(dt: number, mapSize: { width: number; height: number }, collision: CollisionMap, objectCollision: ObjectCollisionMap): void {
+    if (!this.shift) return
+    const { direction, rest } = this.shift
+    const wanted = Math.min(rest, (SHIFT.distance / SHIFT.duration) * this.tileSize(direction) * dt)
+    const free = this.freeDistance(direction, Math.min(wanted, distanceToBorder(this.collisionBox, direction, mapSize)), collision, objectCollision)
+    const delta = directionDelta(direction)
+    this.setCollisionPosition(this.collisionX + delta.x * free, this.collisionY + delta.y * free)
+    this.shift = free < wanted || rest - free <= 1e-6 ? null : { direction, rest: rest - free }
+  }
+
+  protected tileSize(direction: Facing): number {
+    return directionDelta(direction).x === 0 ? this.tileH : this.tileW
   }
 
   /**

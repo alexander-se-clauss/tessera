@@ -411,6 +411,7 @@ export class GameEngine {
       this.handleGameOver()
       return
     }
+    if (damage > 0) this.cues.flashActor(this.player)
     if (!shift) return
     this.player.startShift(shift)
     this.cancelCrossing()
@@ -491,8 +492,10 @@ export class GameEngine {
     }
     this.strikeHadEffect = true
     this.showOutcome('hit', point)
-    if (result === 'damaged') this.cues.flash(target)
-    else {
+    if (result === 'damaged') {
+      this.cues.flashActor(target)
+      target.startShift(directionAway(target.collisionBox, this.player.collisionBox))
+    } else {
       this.defeatedEnemies.add(this.map.id, target.id, target.kind.returns)
       this.player.blockers = this.livingEnemies
       // Enemies with the same ID send it together, after the last defeat.
@@ -604,7 +607,7 @@ export class GameEngine {
     this.ctx.translate(0, HUD_H)
     this.renderBelowPlayer(this.map, this.camera)
     this.clipToPlayfield(() => this.drawActors([
-      ...this.enemies.filter((enemy) => !this.cues.isHidden(enemy)).map((enemy) => ({ actor: enemy, image: enemy.image, x: enemy.pixelX, y: enemy.pixelY })),
+      ...this.enemies.map((enemy) => ({ actor: enemy, image: enemy.image, x: enemy.pixelX, y: enemy.pixelY })),
       { actor: this.player, image: this.spriteImage, x: this.player.pixelX, y: this.player.pixelY },
     ], this.camera))
     this.renderAbovePlayer(this.map, this.camera)
@@ -639,7 +642,13 @@ export class GameEngine {
   private drawActors(actors: DrawnActor[], camera: Point): void {
     const lowerEdge = ({ actor, y }: DrawnActor) => y + actor.collisionOffsetY + actor.collisionHeight
     for (const { actor, image, x, y } of actors.sort((a, b) => lowerEdge(a) - lowerEdge(b))) {
+      const inverted = this.cues.isInverted(actor) && !(actor instanceof EnemyEntity && actor.isDefeated)
+      if (inverted) {
+        this.ctx.save()
+        this.ctx.filter = 'invert(100%)'
+      }
       actor.drawAt(this.ctx, image, Math.round(x - camera.x), Math.round(y - camera.y))
+      if (inverted) this.ctx.restore()
     }
   }
 

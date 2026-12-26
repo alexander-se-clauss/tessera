@@ -1,27 +1,23 @@
-import type { ActorImages, SpriteImage } from '../../model/actionDrawing'
+import type { ActorImages } from '../../model/actionDrawing'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { Facing } from '../../model/spriteActions'
 import { pushAnimation } from '../../model/spriteAnimation'
 import type { MapObject, PlayerConfig } from '../../model/types'
 import { Actor } from './Actor'
-import { distanceToBorder } from './boxes'
 import type { CollisionMap } from './CollisionMap'
-import { directionDelta } from './directionDelta'
-import { DEFAULT_INVINCIBLE_DURATION, isBlinkedOut, SHIFT } from './hurtReaction'
+import { DEFAULT_INVINCIBLE_DURATION } from './hurtReaction'
 import type { InputHandler } from './InputHandler'
 import type { ObjectCollisionMap } from './ObjectCollisionMap'
 
 export type Direction = Facing
 export type BorderCrossing = 'east' | 'west' | 'north' | 'south'
 
-/** The actor that the keyboard moves. Only the player can push, be shifted and be invincible. */
+/** The actor that the keyboard moves. Only the player can push and be invincible. */
 export class PlayerEntity extends Actor {
   invincibleTimer = 0
   readonly invincibleDuration: number
 
   private isShowingPush = false
-  /** The rest of the way in pixels. */
-  private shift: { direction: Direction; rest: number } | null = null
   private readonly moveSpeed: number
 
   constructor(
@@ -42,34 +38,6 @@ export class PlayerEntity extends Actor {
   /** For a tick in which the player can neither move nor turn. */
   hold(dt: number): void {
     this.invincibleTimer = Math.max(0, this.invincibleTimer - dt)
-  }
-
-  /** Whether the player is just moved away from an enemy and cannot act. */
-  get isShifted(): boolean {
-    return this.shift !== null
-  }
-
-  startShift(direction: Direction): void {
-    this.shift = { direction, rest: SHIFT.distance * this.tileSizeAlong(direction) }
-  }
-
-  endShift(): void {
-    this.shift = null
-  }
-
-  /** Keeps the facing. The shift ends at the first obstacle and at the border of the map. */
-  updateShift(dt: number, mapSize: { width: number; height: number }, collision: CollisionMap, objectCollision: ObjectCollisionMap): void {
-    if (!this.shift) return
-    const { direction, rest } = this.shift
-    const wanted = Math.min(rest, (SHIFT.distance / SHIFT.duration) * this.tileSizeAlong(direction) * dt)
-    const free = this.freeDistance(direction, Math.min(wanted, distanceToBorder(this.collisionBox, direction, mapSize)), collision, objectCollision)
-    const delta = directionDelta(direction)
-    this.setCollisionPosition(this.collisionX + delta.x * free, this.collisionY + delta.y * free)
-    this.shift = free < wanted || rest - free <= 1e-6 ? null : { direction, rest: rest - free }
-  }
-
-  private tileSizeAlong(direction: Direction): number {
-    return directionDelta(direction).x === 0 ? this.tileH : this.tileW
   }
 
   update(
@@ -125,9 +93,5 @@ export class PlayerEntity extends Actor {
     } else {
       super.updateAnimation(dt, moving)
     }
-  }
-
-  override drawAt(ctx: CanvasRenderingContext2D, spriteImage: SpriteImage, screenX: number, screenY: number): void {
-    if (!isBlinkedOut(this.invincibleTimer, this.invincibleDuration)) super.drawAt(ctx, spriteImage, screenX, screenY)
   }
 }

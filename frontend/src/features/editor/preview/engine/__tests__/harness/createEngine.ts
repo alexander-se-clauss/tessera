@@ -13,7 +13,7 @@ import { pixelCanvas } from './pixelCanvas'
 
 export const TILE = 16
 
-type Drawn = { name: string; x: number; y: number }
+type Drawn = { inverted?: boolean; name: string; x: number; y: number }
 type NamedImage = { name: string; width: number; height: number }
 
 type EngineOptions = {
@@ -151,11 +151,11 @@ function recordDrawing() {
     const items: Drawn[] = []
     contents.set(this, items)
     let offset = { x: 0, y: 0 }
-    const saved: Array<typeof offset> = []
+    const saved: Array<{ offset: typeof offset; filter: string }> = []
     const context = {
-      fillStyle: '',
-      save: () => { saved.push(offset) },
-      restore: () => { offset = saved.pop() ?? offset },
+      fillStyle: '', filter: 'none',
+      save: () => { saved.push({ offset, filter: context.filter }) },
+      restore: () => { const state = saved.pop()!; offset = state.offset; context.filter = state.filter },
       translate: (x: number, y: number) => { offset = { x: offset.x + x, y: offset.y + y } },
       scale: () => {},
       clearRect: () => { items.length = 0 },
@@ -166,7 +166,7 @@ function recordDrawing() {
       measureText: (text: string) => ({ width: text.length * 4 }),
       drawImage: (image: NamedImage, ...numbers: number[]) => {
         const [x, y] = numbers.slice(4)
-        items.push({ name: image.name, x: x + offset.x, y: y + offset.y })
+        items.push({ ...(context.filter === 'invert(100%)' && { inverted: true }), name: image.name, x: x + offset.x, y: y + offset.y })
       },
     }
     return context as unknown as RenderingContext
