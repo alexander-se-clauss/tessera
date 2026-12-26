@@ -15,15 +15,21 @@ export const GAMEPLAY_ITEM_OPTIONS: Array<{ value: GameplayItemType; label: stri
   { value: 'small_key', label: 'Small key', hasAmount: true },
   { value: 'boss_key', label: 'Boss key', hasAmount: false },
   { value: 'heart_container', label: 'Heart container', hasAmount: true },
-  { value: 'equipment', label: 'Equipment', hasAmount: false },
+  { value: 'equipment', label: 'Item', hasAmount: false },
   { value: 'map', label: 'Dungeon map', hasAmount: false },
   { value: 'compass', label: 'Compass', hasAmount: false },
-  { value: 'custom', label: 'Custom', hasAmount: false },
+  { value: 'custom', label: 'Quest item (counted)', hasAmount: false },
 ]
 
-/** Items of the player are told apart by an ID. */
-export function itemHasId(itemType: string | undefined | null): boolean {
-  return itemType === 'equipment' || itemType === 'custom'
+/** An item as it is saved in loot and requirements. Only items of the project and quest items have an ID. */
+export type ItemRef = { itemType: string; itemId?: string }
+
+/**
+ * Older maps can have an item of the project as "custom". The editor and the game treat it as this item,
+ * so that it gets into the inventory. Every other "custom" item is only counted.
+ */
+export function itemKind({ itemType, itemId }: ItemRef, projectItems: ReadonlyArray<{ id: string }>): string {
+  return itemType === 'custom' && projectItems.some(({ id }) => id === itemId) ? 'equipment' : itemType
 }
 
 export function itemHasAmount(itemType: string | undefined | null): boolean {

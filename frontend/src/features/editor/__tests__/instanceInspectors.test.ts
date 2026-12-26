@@ -1,17 +1,22 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { describe, expect, it } from 'vitest'
+import { emptyEquipment, type Item } from '../model/equipment'
 import type { MapEvent } from '../model/types'
 import { makeEvent, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor } from './harness/renderEditor'
 
+const ITEMS: Item[] = [['sword', 'Iron sword'], ['bow', 'Bow']].map(([id, name]) => ({ id, name, icon: null, actionSetId: null }))
 const CRATE = [3, 1] as const
 const TABLE = [0, 3] as const
 const EMPTY = [2, 0] as const
 const UPDATE_EVENT = 'PUT /api/events/500'
 
-async function setup(tab: 'Objects' | 'Events', events: MapEvent[] = []) {
-  const app = await renderEditor({ data: (data) => { data.events = events } })
+async function setup(tab: 'Objects' | 'Events', events: MapEvent[] = [], items: Item[] = []) {
+  const app = await renderEditor({ data: (data) => {
+    data.events = events
+    data.projects[0].equipment = { ...emptyEquipment, items }
+  } })
   const { editor } = app
   await editor.selectTab(tab)
   await editor.selectTool('Select')
@@ -22,6 +27,7 @@ async function setup(tab: 'Objects' | 'Events', events: MapEvent[] = []) {
   }
   return {
     ...app,
+    isDisabled: (label: string) => select(label).getAttribute('aria-disabled') === 'true',
     chosen: (label: string) => select(label).textContent,
     async choose(label: string, option: string) {
       await act(async () => { select(label).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })) })
@@ -73,8 +79,8 @@ describe('event settings', () => {
     return api.requests<{ properties: Record<string, unknown> }>(UPDATE_EVENT).at(-1)?.properties
   }
 
-  async function openEvent(properties: Record<string, unknown>) {
-    const app = await setup('Events', [makeEvent(500, 2, 2, { properties })])
+  async function openEvent(properties: Record<string, unknown>, items = ITEMS) {
+    const app = await setup('Events', [makeEvent(500, 2, 2, { properties })], items)
     await app.editor.click([2, 2])
     return { ...app, saved: savedProperties(app) }
   }
@@ -91,12 +97,39 @@ describe('event settings', () => {
     const { choose, editor, hasField, saved, toggleConsume } = await openEvent({ interaction: { type: 'item', itemType: 'rupee', amount: 5 } })
     expect(editor.fieldValue('Amount')).toBe('5')
     await editor.typeInto('Amount', '-3')
-    await choose('Required item', 'Equipment')
+    await choose('Required item', 'Item')
     expect(hasField('Amount')).toBe(false)
-    await editor.typeInto('Item ID', 'sword')
+    await choose('Item', 'Iron sword')
     await toggleConsume()
     await editor.typeInto('Fire trigger ID', 'gate')
     expect(await saved()).toEqual({ interaction: { type: 'item', itemType: 'equipment', amount: 1, itemId: 'sword', consume: false, triggerId: 'gate' } })
+  })
+
+  it('TESS-422: keep and mark an unknown item until another one is chosen', async () => {
+    const required = (itemType: string, itemId: string) => ({ interaction: { type: 'item', itemType, itemId } })
+    const unknown = await openEvent(required('equipment', 'gone'))
+    expect([unknown.chosen('Item'), unknown.editor.hasText('This item does not exist in the project.')]).toEqual(['Missing: gone', true])
+    await unknown.choose('Item', 'Bow')
+    expect(await unknown.saved()).toEqual(required('equipment', 'bow'))
+  })
+
+  it('TESS-422: show a project item that was saved as "Custom"', async () => {
+    const { chosen, editor } = await openEvent({ interaction: { type: 'item', itemType: 'custom', itemId: 'sword' } })
+    expect([chosen('Required item'), chosen('Item')]).toEqual(['Item', 'Iron sword'])
+    expect(editor.hasText('requires: Iron sword')).toBe(true)
+  })
+
+  it('TESS-422: cannot need a project item without items', async () => {
+    const { editor, isDisabled } = await openEvent({ interaction: { type: 'item', itemType: 'equipment' } }, [])
+    expect([isDisabled('Item'), editor.hasText('Create items in Player → Configure player….')]).toEqual([true, true])
+  })
+
+  it('TESS-422: have a free ID and a hint for a quest item', async () => {
+    const { choose, editor, saved } = await openEvent({ interaction: { type: 'item', itemType: 'equipment', itemId: 'sword' } })
+    await choose('Required item', 'Quest item (counted)')
+    expect([editor.fieldValue('Item ID'), editor.hasText('Quest items are not shown in the inventory.')]).toEqual(['', true])
+    await editor.typeInto('Item ID', 'gem')
+    expect(await saved()).toEqual({ interaction: { type: 'item', itemType: 'custom', itemId: 'gem' } })
   })
 
   it('lose the interaction with "None", but keep the other properties', async () => {

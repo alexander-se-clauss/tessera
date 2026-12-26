@@ -85,6 +85,10 @@ To extend this:
 - Contact areas of deleted steps stay stored. `deletedContactSteps` in `editor:model/equipment.ts` finds them for repair.
 - `itemLinks.ts` in `editor:model` checks the links between items and the player sprite. `itemLosses` compares the sprite before and after a change, and `ImportSpriteDialog` asks before it saves a loss. `itemProblem` finds broken links on load: a missing animation, missing held art or contact areas without a step. They are marked in the menu and in `ConfigurePlayerDialog`. All repairs there are explicit. A missing menu icon is not a broken link, because the item still works.
 - The item ID of a pickup does not have to exist in the equipment. Older pickups keep working for the inventory checks.
+- Loot and requirements save the kind of an item and, for two kinds, an ID:
+  - "Item" (`equipment`) is an item of the project. The player owns it once, sees it in the menu and can put it into a slot.
+  - "Quest item (counted)" (`custom`) has an ID that the creator makes up. It is only counted for requirements and not shown in the menu.
+  - A saved `custom` with the ID of a project item is treated as this item by the inspectors and the game (`itemKind` in `editor:model/gameplayItems.ts`). The saved data stays as it is.
 - Deleting the player sprite removes the whole player configuration including the loadout. The items and action sets stay.
 
 ## Running an action

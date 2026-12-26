@@ -1,8 +1,9 @@
 import { Box } from '@mui/material'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
 import type { EnemyEditing } from '../enemies'
 import type { DrawMode, EditorTab, EntryPoint, EventType, GameMap, MapEvent, MapGroup, MapObject, ObjectType, Project, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model'
+import { toSpriteOption } from './actor-settings/spriteOptions'
 import { useCollapsedPanels } from '../hooks/useCollapsedPanels'
 import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
@@ -31,6 +32,8 @@ type EditorBodyProps = {
   onRetryLoadMap: () => void
   activeGroup: MapGroup | null
   tilesets: Tileset[]
+  /** For the icons of the items. */
+  sprites: Tileset[]
   tilesetListState: ListState
   paletteActions: PaletteActions
   activeTileset: Tileset | null
@@ -123,6 +126,8 @@ export function EditorBody(props: EditorBodyProps) {
     activeGroupId,
   } = props
   const panels = useCollapsedPanels()
+  const items = activeProject?.equipment?.items
+  const projectItems = useMemo(() => ({ items: items ?? [], sprites: props.sprites.map(toSpriteOption) }), [items, props.sprites])
   const [showGrid, setShowGrid] = useState(true)
   const [selectedGroupCell, setSelectedGroupCell] = useState<{ col: number; row: number } | null>(null)
 
@@ -255,6 +260,7 @@ export function EditorBody(props: EditorBodyProps) {
               events={events}
               objectTypes={props.objectTypes}
               enemies={props.enemies}
+              projectItems={projectItems}
               onUpdateEvent={props.onUpdateEvent}
               onDeleteEvent={props.onDeleteEvent}
               onUpdateObject={props.onUpdateObject}

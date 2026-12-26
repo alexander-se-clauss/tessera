@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { PlayerState } from '../PlayerState'
 import { addInventoryItem, inventoryScopeId, tryUseInventoryItem } from '../inventory'
 
@@ -121,4 +121,24 @@ it.each(['heart', 'mystery', ''])('rejects the requirement "%s", also after a pi
   expect(use(itemType, 1, true)).toBe(false)
   add(itemType, 1)
   expect(use(itemType, 1, false)).toBe(false)
+})
+
+describe('TESS-422: a project item that was saved as "custom"', () => {
+  const items = [{ id: 'sword' }]
+
+  it.each([['custom', 'custom'], ['custom', 'equipment'], ['equipment', 'custom']])('collected as "%s", it is owned and meets the requirement "%s" once', (loot, required) => {
+    const state = new PlayerState()
+    const use = (consume: boolean) => tryUseInventoryItem(state, 7, required, 1, consume, 'sword', items)
+    expect(use(true)).toBe(false)
+    addInventoryItem(state, 7, loot, 1, 'sword', items)
+    expect([[...state.inventory.ownedItems], state.inventory.customItems.size]).toEqual([['sword'], 0])
+    expect([use(false), use(true), use(true)]).toEqual([true, true, false])
+    expect(state.inventory.equipment).toEqual([null, null])
+  })
+
+  it('does not change custom items that the project does not define', () => {
+    const state = new PlayerState()
+    for (let count = 0; count < 2; count += 1) addInventoryItem(state, 7, 'custom', 1, 'gem', items)
+    expect([state.inventory.ownedItems.size, state.inventory.customItems.get('gem')]).toEqual([0, 2])
+  })
 })

@@ -17,7 +17,8 @@ import type {
   Tileset,
 } from '../model/types'
 import { ObjectTypeThumbnail } from '../components/ObjectTypeThumbnail'
-import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemHasId } from '../model/gameplayItems'
+import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
+import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
 import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
 import { ObjectStateSummary } from './ObjectStateSummary'
 import { ObjectTransitionRules } from './ObjectTransitionRules'
@@ -30,6 +31,7 @@ type ObjectInstanceEditorProps = {
   mapObjects?: MapObject[]
   mapEvents?: MapEvent[]
   mapEnemies?: PlacedEnemy[]
+  projectItems: ProjectItems
   hideHeader?: boolean
   /** Opens the tile of the object in the tileset dialog. */
   onEditTile: (objectType: ObjectType) => void
@@ -39,7 +41,7 @@ type ObjectInstanceEditorProps = {
 type InteractionKind = 'none' | 'collect' | 'talk' | 'toggle_state' | 'trigger'
 type MovementKind = 'fixed' | MovementPattern
 
-export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects = [], mapEvents = [], mapEnemies = [], hideHeader = false, onEditTile, onUpdate }: ObjectInstanceEditorProps) {
+export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects = [], mapEvents = [], mapEnemies = [], projectItems, hideHeader = false, onEditTile, onUpdate }: ObjectInstanceEditorProps) {
   const initial = useMemo(
     () => object && objectType ? normalizeProperties(object, objectType) : null,
     [object, objectType],
@@ -58,6 +60,8 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
   const solidValue = draft.solidOverride ?? objectType.config.defaultSolid
   const movementKind: MovementKind = draft.movement?.pattern ?? 'fixed'
   const interactionKind: InteractionKind = draft.interaction?.type ?? 'none'
+  const { lootType, itemId } = (draft.interaction ?? {}) as Record<string, unknown>
+  const loot = { itemType: String(lootType ?? 'rupee'), itemId: itemId ? String(itemId) : undefined }
 
   const isStateful = Boolean(objectType.config.isStateful)
   const stateDefs: ObjectStateDef[] = objectType.config.stateDefs ?? []
@@ -137,6 +141,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
           rules={transitionRules}
           isPushable={isPushable}
           hasListener={Boolean(draft.listener)}
+          projectItems={projectItems}
           onChange={(rules) => updateProperties({ ...draft, transitionRules: rules })}
         />
       ) : null}
@@ -263,13 +268,13 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
               <FormControl size="small" sx={{ ...ctrlSx, flex: 1 }}>
                 <InputLabel>Loot</InputLabel>
-                <Select label="Loot" value={draft.interaction.lootType ?? 'rupee'} onChange={(event) => updateInteraction({ lootType: event.target.value })}>
+                <Select label="Loot" value={itemKind(loot, projectItems.items)} onChange={(event) => updateInteraction({ lootType: event.target.value, itemId: undefined })}>
                   {GAMEPLAY_ITEM_OPTIONS.map((option) => (
                     <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
                   ))}
                 </Select>
               </FormControl>
-              {itemHasAmount(draft.interaction.lootType ?? 'rupee') ? (
+              {itemHasAmount(loot.itemType) ? (
                 <TextField
                   size="small"
                   type="number"
@@ -280,9 +285,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
                 />
               ) : null}
             </Box>
-            {itemHasId(draft.interaction.lootType) ? (
-              <TextField size="small" label="Item ID" sx={ctrlSx} value={String((draft.interaction as Record<string, unknown>).itemId ?? '')} onChange={(event) => updateInteraction({ itemId: event.target.value } as Partial<NonNullable<ObjectInstanceProperties['interaction']>>)} />
-            ) : null}
+            <ItemIdField value={loot} projectItems={projectItems} sx={ctrlSx} onChange={({ itemType, itemId }) => updateInteraction({ lootType: itemType, itemId })} />
           </>
         ) : null}
         {draft.interaction?.type === 'talk' ? (

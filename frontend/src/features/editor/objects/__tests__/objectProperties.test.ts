@@ -8,6 +8,7 @@ import { renderObjectInspector } from './objectInspectorHarness'
 
 const CLOSED: ObjectStateDef = { id: 'closed', name: 'Closed', sprite: { tileIndex: 1 }, collision: 'solid' }
 const OPEN: ObjectStateDef = { id: 'open', name: 'Open', sprite: { tileIndex: 2 }, collision: 'passable' }
+const ITEMS = [['sword', 'Iron sword'], ['bow', 'Bow']].map(([id, name]) => ({ id, name, icon: null, actionSetId: null }))
 const STATEFUL = { isStateful: true, stateDefs: [CLOSED, OPEN] }
 
 /** What the preview shows for the properties after saving and loading them. */
@@ -191,15 +192,15 @@ describe('TESS-295: what starts the transitions', () => {
   })
 
   it('can need an item, which is used up or not', async () => {
-    const inspector = await renderObjectInspector({ config, properties: { transitionRules: { t1: { condition: 'on_touched' } } } })
+    const inspector = await renderObjectInspector({ config, items: ITEMS, properties: { transitionRules: { t1: { condition: 'on_touched' } } } })
     const requirement = () => inspector.updated().transitionRules?.t1.requirement
     expect(inspector.hasLabel('Use up')).toBe(false)
     await inspector.choose(NAME, 'Required item', 'Small key')
     expect(requirement()).toEqual({ item: 'small_key', consume: true })
     await inspector.toggle(NAME)
     expect(requirement()).toEqual({ item: 'small_key', consume: false })
-    await inspector.choose(NAME, 'Required item', 'Equipment')
-    await inspector.type(NAME, 'Item ID', 'sword')
+    await inspector.choose(NAME, 'Required item', 'Item')
+    await inspector.choose(NAME, 'Item', 'Iron sword')
     expect(requirement()).toEqual({ item: 'equipment', itemId: 'sword', consume: false })
     await inspector.choose(NAME, OPENS, 'On interact')
     expect(inspector.updated().transitionRules?.t1).toEqual({ condition: 'on_interact', requirement: { item: 'equipment', itemId: 'sword', consume: false } })
@@ -259,4 +260,68 @@ it('offers the reset of an object that reacts to items', async () => {
   const inspector = await renderObjectInspector({ config: { contactReactions } })
   await inspector.choose('Reset', 'Reset behavior', 'On respawn')
   expect(inspector.updated().resetBehavior).toBe('on_respawn')
+})
+
+const TRANSITION = { id: 't1', fromStateId: 'closed', toStateId: 'open' }
+const MISSING = 'This item does not exist in the project.'
+const CREATE = 'Create items in Player → Configure player….'
+const QUEST_HINT = 'Quest items are not shown in the inventory.'
+
+describe.each([
+  {
+    place: 'loot', section: 'Interaction', kind: 'Loot',
+    propertiesOf: (itemType: string, itemId?: string): Partial<ObjectInstanceProperties> => ({ interaction: { type: 'collect', lootType: itemType, itemId } as never }),
+    saved: ({ interaction }: ObjectInstanceProperties) => {
+      const { lootType, itemId } = interaction as { lootType?: string; itemId?: string }
+      return [lootType, itemId]
+    },
+  },
+  {
+    place: 'the required item of a transition', section: 'Transitions', kind: 'Required item',
+    propertiesOf: (item: string, itemId?: string): Partial<ObjectInstanceProperties> => ({ transitionRules: { t1: { condition: 'on_interact', requirement: { item, itemId, consume: true } } } }),
+    saved: ({ transitionRules }: ObjectInstanceProperties) => [transitionRules?.t1.requirement?.item, transitionRules?.t1.requirement?.itemId],
+  },
+])('TESS-422: $place', ({ section, kind, propertiesOf, saved }) => {
+  const open = (itemType: string, itemId?: string, items = ITEMS) => renderObjectInspector({
+    config: { ...STATEFUL, stateTransitions: [TRANSITION] }, items, properties: propertiesOf(itemType, itemId),
+  })
+
+  it('offers the items of the project by name and saves the ID', async () => {
+    const inspector = await open('small_key')
+    await inspector.choose(section, kind, 'Item')
+    expect(inspector.hasLabel('Item ID')).toBe(false)
+    expect(await inspector.options(section, 'Item')).toEqual(['(Choose an item)', 'Iron sword', 'Bow'])
+    await inspector.choose(section, 'Item', 'Bow')
+    expect(saved(inspector.updated())).toEqual(['equipment', 'bow'])
+  })
+
+  it('keeps and marks an unknown ID until another item is chosen', async () => {
+    const inspector = await open('equipment', 'gone')
+    expect([inspector.value(section, 'Item'), inspector.hasText(MISSING), inspector.onUpdate.mock.calls]).toEqual(['gone', true, []])
+    expect(await inspector.options(section, 'Item')).toContain('Missing: gone')
+    await inspector.choose(section, 'Item', 'Bow')
+    expect([inspector.value(section, 'Item'), inspector.hasText(MISSING)]).toEqual(['bow', false])
+  })
+
+  it('cannot be chosen without items, and tells where to create them', async () => {
+    const inspector = await open('equipment', undefined, [])
+    expect([inspector.isDisabled(section, 'Item'), inspector.hasText(CREATE)]).toEqual([true, true])
+    const missing = await open('equipment', 'gone', [])
+    expect([missing.isDisabled(section, 'Item'), missing.value(section, 'Item'), missing.hasText(`${MISSING} ${CREATE}`)]).toEqual([true, 'gone', true])
+  })
+
+  it('has a free ID and a hint for a quest item', async () => {
+    const inspector = await open('custom', 'gem')
+    expect([inspector.value(section, 'Item ID'), inspector.hasText(QUEST_HINT)]).toEqual(['gem', true])
+    await inspector.type(section, 'Item ID', 'rope')
+    expect(saved(inspector.updated())).toEqual(['custom', 'rope'])
+  })
+
+  it('shows a project item that was saved as "Custom", and can become a quest item', async () => {
+    const inspector = await open('custom', 'sword')
+    expect([inspector.value(section, kind), inspector.value(section, 'Item'), inspector.onUpdate.mock.calls]).toEqual(['equipment', 'sword', []])
+    await inspector.choose(section, kind, 'Quest item (counted)')
+    expect(saved(inspector.updated())).toEqual(['custom', undefined])
+    expect(inspector.value(section, 'Item ID')).toBe('')
+  })
 })

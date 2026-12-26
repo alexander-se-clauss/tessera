@@ -1,20 +1,23 @@
 import { Box, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Switch, TextField, Typography } from '@mui/material'
 import type { MapEvent } from '../model/types'
-import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount } from '../model/gameplayItems'
+import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
+import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
 
 type EventInteractionKind = 'none' | 'item' | 'trigger'
 
 type EventInstanceEditorProps = {
   event: MapEvent
+  projectItems: ProjectItems
   onUpdate: (event: MapEvent, properties: Record<string, unknown>) => void
 }
 
 /** Edits the properties of one event. */
-export function EventInstanceEditor({ event, onUpdate }: EventInstanceEditorProps) {
+export function EventInstanceEditor({ event, projectItems, onUpdate }: EventInstanceEditorProps) {
   const draft = normalizeProperties(event.properties)
   const interaction = draft.interaction
   const interactionKind: EventInteractionKind = interaction?.type ?? 'none'
   const itemType = String(interaction?.itemType ?? 'small_key')
+  const required = { itemType, itemId: interaction?.itemId ? String(interaction.itemId) : undefined }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
@@ -36,7 +39,7 @@ export function EventInstanceEditor({ event, onUpdate }: EventInstanceEditorProp
         <>
           <FormControl size="small" fullWidth>
             <InputLabel>Required item</InputLabel>
-            <Select label="Required item" value={itemType} onChange={(event) => updateInteraction({ itemType: event.target.value })}>
+            <Select label="Required item" value={itemKind(required, projectItems.items)} onChange={(event) => updateInteraction({ itemType: event.target.value, itemId: undefined })}>
               {GAMEPLAY_ITEM_OPTIONS.map((option) => (
                 <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
               ))}
@@ -51,9 +54,7 @@ export function EventInstanceEditor({ event, onUpdate }: EventInstanceEditorProp
               onChange={(event) => updateInteraction({ amount: Math.max(1, Number(event.target.value) || 1) })}
             />
           ) : null}
-          {itemType === 'equipment' || itemType === 'custom' ? (
-            <TextField size="small" label="Item ID" value={String(interaction?.itemId ?? '')} onChange={(event) => updateInteraction({ itemId: event.target.value })} />
-          ) : null}
+          <ItemIdField value={required} projectItems={projectItems} onChange={updateInteraction} />
           <FormControlLabel
             control={<Switch size="small" checked={interaction?.consume !== false} onChange={(event) => updateInteraction({ consume: event.target.checked })} />}
             label="Consume item"
