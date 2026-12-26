@@ -1,18 +1,22 @@
-import { inspectorSx } from '../../components/assetDialogStyles'
-import { Box, Typography } from '@mui/material'
+import DeleteIcon from '@mui/icons-material/Delete'
+import { Box, IconButton, Tooltip, Typography } from '@mui/material'
 import { useEffect, useMemo, useRef } from 'react'
 import type { SpriteFrame, SpriteState } from '../types/sprite'
 import { useAnimationPlayer } from '../hooks/useAnimationPlayer'
+import { settingLabelSx } from './action/actionStyles'
 import { useLoadedImage } from '../hooks/useLoadedImage'
 import { StatePreview } from './state-detail/StatePreview'
 import { FrameTimeline } from './state-detail/FrameTimeline'
 import { FrameSettings } from './state-detail/FrameSettings'
+import { animationInspectorSx, inspectorHeaderSx, PREVIEW_HEIGHT } from './inspector/inspectorStyles'
 
-/** Fits into the area of `StatePreview`, inside its border. */
-const PREVIEW_SIZE = { width: 240, height: 128 }
+const PREVIEW_SIZE = { width: 240, height: PREVIEW_HEIGHT }
 
 type StateDetailProps = {
+  /** The directions of the state. */
   children?: React.ReactNode
+  /** Deletes the shown direction. */
+  onDeleteDirection?: () => void
   imageUrl: string
   baseFrameWidth: number
   baseFrameHeight: number
@@ -26,6 +30,7 @@ type StateDetailProps = {
 
 export function StateDetail({
   children,
+  onDeleteDirection,
   imageUrl,
   baseFrameWidth,
   baseFrameHeight,
@@ -100,24 +105,27 @@ export function StateDetail({
   }
 
   return (
-    <Box component="aside" aria-label="State inspector" sx={{ ...inspectorSx, minWidth: 0, '& > *': { flexShrink: 0 } }}>
-      <Box
-        sx={{
-          minHeight: 24,
-          display: 'flex',
-          alignItems: 'center',
-          mb: 0.5,
-        }}
-      >
-        <Typography sx={{ fontSize: 13, fontWeight: 600, lineHeight: 1.3, color: '#c9d1d9', letterSpacing: '0.01em' }}>
+    <Box component="aside" aria-label="State inspector" sx={animationInspectorSx}>
+      <Box sx={inspectorHeaderSx}>
+        <Typography noWrap title={activeState.name} sx={{ fontSize: 14, fontWeight: 600, lineHeight: 1.3, color: '#c9d1d9', letterSpacing: '0.01em' }}>
           {activeState.name ?? '—'}
         </Typography>
+        {onDeleteDirection && (
+          <Tooltip title={`Delete state ${activeState.name}`}>
+            <IconButton size="small" onClick={onDeleteDirection} sx={{ color: 'text.secondary', '&:hover': { color: 'error.light' } }}>
+              <DeleteIcon sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>
+        )}
       </Box>
 
-      {children}
+      {/* Keeps the place of the directions, so that the preview does not move. */}
+      {children ?? <Box sx={{ ...settingLabelSx, display: 'flex', alignItems: 'center', height: 32 }}>No directions</Box>}
       <StatePreview previewCanvasRef={previewCanvasRef} {...playback} />
       <FrameTimeline
-        {...playback}
+        playing={playing}
+        onToggle={playback.onToggle}
+        onRemove={selectedFrame ? () => onRemoveFrame(activeState.id, selectedFrameIndex) : undefined}
         frames={activeState.frames}
         currentFrameIndex={selectedFrameIndex}
         baseFrameWidth={baseFrameWidth}
@@ -126,12 +134,13 @@ export function StateDetail({
         blockedColors={blockedColors}
         onSetCurrentFrameIndex={handleSetCurrentFrameIndex}
       />
-      <FrameSettings
-        key={`${activeState.id}-${selectedFrameIndex}`}
-        selectedFrame={selectedFrame}
-        onRemove={() => onRemoveFrame(activeState.id, selectedFrameIndex)}
-        onUpdate={updates => onUpdateFrame(activeState.id, selectedFrameIndex, updates)}
-      />
+      {selectedFrame && (
+        <FrameSettings
+          key={`${activeState.id}-${selectedFrameIndex}`}
+          frame={selectedFrame}
+          onUpdate={updates => onUpdateFrame(activeState.id, selectedFrameIndex, updates)}
+        />
+      )}
     </Box>
   )
 }

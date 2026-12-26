@@ -1,4 +1,4 @@
-import { inspectorFieldSx, inspectorSx } from '../../../components/assetDialogStyles'
+import { inspectorFieldSx } from '../../../components/assetDialogStyles'
 import LinkIcon from '@mui/icons-material/Link'
 import { Box, Button, Tab, Tabs, MenuItem, TextField, Tooltip, Typography } from '@mui/material'
 import { useMemo, useState } from 'react'
@@ -11,7 +11,8 @@ import type { SelectionMode } from '../../hooks/useFrameSelection'
 import { useStepPlayer } from '../../hooks/useStepPlayer'
 import { ACTION_LIMITS, addStep, changeStep, facingLabel, limitOffset, linkableSide, linkedSide, linkSide, NO_POSE, ownSteps, removeStep, unlinkSide } from '../../model/actionDraft'
 import type { SpriteDefinition, SpriteFrame, SpriteState } from '../../types/sprite'
-import { StepperField } from '../state-detail/StepperField'
+import { DurationRow } from '../inspector/DurationRow'
+import { animationInspectorSx, inspectorHeaderSx } from '../inspector/inspectorStyles'
 import { DirectionPicker } from '../DirectionPicker'
 import { SingleFramePicker, SpriteFramePicker } from '../SingleFramePicker'
 import { settingGridSx, settingLabelSx } from './actionStyles'
@@ -165,32 +166,20 @@ export function ActionEditor({
         )}
       </Box>
 
-      <Box component="aside" aria-label="Action inspector" sx={{ ...inspectorSx, minWidth: 0, gap: 1, '& > *': { flexShrink: 0 } }}>
-        <Box role="group" aria-label="Action settings" sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Box sx={settingGridSx()}>
-            <Typography component="label" htmlFor="sprite-action-name" sx={settingLabelSx}>Action name</Typography>
-            <TextField
-              id="sprite-action-name" variant="standard" size="small" sx={inspectorFieldSx}
-              value={action.name} error={!action.name.trim()}
-              onChange={({ target }) => onChange({ ...action, name: target.value })}
-            />
-          </Box>
-          {step && !player.isPlaying && (
-            <Box sx={settingGridSx('24px')}>
-              <Typography sx={settingLabelSx}>Duration</Typography>
-              <StepperField
-                key={step.id} label="Step duration" value={step.duration} min={1} max={ACTION_LIMITS.duration}
-                onChange={duration => change({ duration })}
-              />
-              <Typography sx={settingLabelSx}>ms</Typography>
-            </Box>
-          )}
+      <Box component="aside" aria-label="Action inspector" sx={animationInspectorSx}>
+        <Box sx={inspectorHeaderSx}>
+          <Typography component="label" htmlFor="sprite-action-name" sx={{ ...settingLabelSx, flexShrink: 0 }}>Action name</Typography>
+          <TextField
+            id="sprite-action-name" variant="standard" size="small" fullWidth sx={inspectorFieldSx}
+            value={action.name} error={!action.name.trim()}
+            onChange={({ target }) => onChange({ ...action, name: target.value })}
+          />
         </Box>
         <DirectionPicker
           selected={facing} onSelect={showFacing}
           status={side => linkedSide(action, side) ? 'linked' : action.sequences[side] ? 'ready' : 'empty'}
         />
-        <ActionGuide compact height={88}
+        <ActionGuide
           {...scene} step={steps[shownIndex] ?? null}
           onMoveArt={step?.held && !player.isPlaying ? ({ x, y }) => { if (step.held) change({ held: { ...step.held, offsetX: limitOffset(x), offsetY: limitOffset(y) } }) } : undefined}
         />
@@ -202,6 +191,7 @@ export function ActionEditor({
           } : undefined}
           onTogglePlay={player.isPlaying ? player.stop : player.play} onSelect={selectStep} onAdd={link ? undefined : addAfter}
         />
+        {step && <DurationRow key={step.id} label="Step duration" value={step.duration} max={ACTION_LIMITS.duration} onChange={duration => change({ duration })} />}
         {!link && (
           <Box>
             <Tabs
@@ -213,7 +203,7 @@ export function ActionEditor({
             </Tabs>
             <Box role="tabpanel" id="layer-settings" aria-labelledby={layer + '-tab'}>
               {layer === 'art' && (
-                <Box sx={{ ...settingGridSx('', 68), mb: 1 }}>
+                <Box sx={{ ...settingGridSx(), mb: 1 }}>
                   <Typography sx={settingLabelSx}>Sheet</Typography>
                   <TextField
                     select fullWidth variant="standard" size="small" value={sheetId ?? OWN_SHEET}

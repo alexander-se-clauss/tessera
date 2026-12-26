@@ -4,10 +4,10 @@ export const sectionLabelSx = {
 
 export const settingLabelSx = { fontSize: 13, color: 'rgba(220,230,245,0.68)' }
 
-/** Align labels and values across the timeline and both layer tabs. */
-export const settingGridSx = (trailing: 'auto' | '24px' | '' = '', labelWidth = 80) => ({
+/** Align labels and values across the inspectors. */
+export const settingGridSx = (trailing: 'auto' | '24px' | '' = '') => ({
   display: 'grid',
-  gridTemplateColumns: `${labelWidth}px minmax(0, 1fr) ${trailing}`,
+  gridTemplateColumns: `68px minmax(0, 1fr) ${trailing}`,
   gap: 1,
   alignItems: 'center',
 })

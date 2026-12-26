@@ -55,7 +55,7 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
   const stateRows = () => [...dialog().querySelectorAll('button[aria-label^="State "][aria-pressed]')]
   const stateRow = (name: string) => required(stateRows().find(row => row.getAttribute('aria-label') === 'State ' + name), `state "${name}"`)
   const deleteButton = (name: string) => stateRow(name).parentElement!.querySelector('button[aria-label^="Delete state "]')
-  const activeStateName = () => required(commonParent(caption('State preview'), caption('Animation')).querySelector('p'), 'name of the active state')
+  const activeStateName = () => required(commonParent(caption('Preview'), caption('Animation')).querySelector('p'), 'name of the active state')
 
   // ── Frame settings ─────────────────────────────────────────────────────
   type Setting = 'Duration' | 'Offset X' | 'Offset Y'

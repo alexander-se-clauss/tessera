@@ -201,9 +201,6 @@ describe('authoring an action', () => {
 
     const inspector = required(document.querySelector('aside[aria-label="Action inspector"]'), 'action inspector')
     expect(inspector.querySelector('button[aria-label="Add step"]')).not.toBeNull()
-    const settings = required(inspector.querySelector('[role="group"][aria-label="Action settings"]'), 'action settings')
-    expect(settings.querySelector('label')?.textContent).toBe('Action name')
-    expect(settings.contains(input('Step duration'))).toBe(true)
     await editor.clickButton('Add step')
     expect(pressed('Step 2')).toBe(true)
     await editor.clickButton('Step 3')
@@ -211,6 +208,39 @@ describe('authoring an action', () => {
     await save(app)
     const right = lastActions(app)[0].sequences.right as { steps: unknown[] }
     expect(right.steps).toMatchObject([{ id: 'r1', duration: 80 }, { duration: 80, body: null, held: null }])
+  })
+})
+
+describe('TESS-395: the inspectors of states and actions', () => {
+  /** The shared rows in their order. */
+  const rows = (inspector: string, duration: string) => {
+    const aside = required(document.querySelector(`aside[aria-label="${inspector}"]`), inspector)
+    const elements = [...aside.querySelectorAll('p, [role="group"], input, [role="tablist"]')]
+    const names = new Set(elements.map((element) => element.getAttribute('aria-label') ?? element.textContent))
+    return [...names].filter((name) => ['Direction', 'Preview', 'Animation', duration, 'Edit layer'].includes(name))
+  }
+
+  it('have the same rows in the same order', async () => {
+    const { editor } = await openWithActions([SWING])
+    await editor.clickButton('State walk_down')
+    expect(rows('State inspector', 'Duration')).toEqual(['Direction', 'Preview', 'Animation', 'Duration'])
+    await editor.clickButton('Action Swing')
+    await editor.clickButton('Right')
+    expect(rows('Action inspector', 'Step duration')).toEqual(['Direction', 'Preview', 'Animation', 'Step duration', 'Edit layer'])
+  })
+
+  it('change the duration of the selected step, whichever layer is shown', async () => {
+    const app = await openWithActions([SWING])
+    const { editor } = app
+    await editor.clickButton('Action Swing')
+    await editor.clickButton('Right')
+    await type('Step duration', '95')
+    await editor.clickButton('Step 2')
+    await editor.clickButton('Held art')
+    expect(input('Step duration').value).toBe('120')
+    await type('Step duration', '240')
+    await save(app)
+    expect(lastActions(app)[0].sequences.right).toMatchObject({ steps: [{ id: 'r1', duration: 95 }, { id: 'r2', duration: 240 }] })
   })
 })
 

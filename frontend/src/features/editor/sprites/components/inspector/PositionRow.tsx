@@ -16,7 +16,7 @@ export function PositionRow({ caption, hint, label, x, y, min, max, onChange }: 
   onChange: (position: Position) => void
 }) {
   return (
-    <Box sx={{ ...settingGridSx('24px', 68), gridColumn: '1 / -1' }}>
+    <Box sx={{ ...settingGridSx('24px'), gridColumn: '1 / -1' }}>
       <Tooltip title={hint ?? ''} placement="left"><Typography sx={settingLabelSx}>{caption}</Typography></Tooltip>
       <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1.25, alignItems: 'end' }}>
         <StepperField label={`${label} X`} value={x} min={min} max={max.x} onChange={(value) => onChange({ x: value })} />
