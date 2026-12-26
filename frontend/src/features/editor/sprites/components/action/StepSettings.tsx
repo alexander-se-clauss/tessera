@@ -4,10 +4,11 @@ import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material'
 import { getSpriteFrameSourceRect, moveFrameOnSheet, type SpriteFrame } from '../../../model/sprite'
 import type { Size, SpriteActionStep } from '../../../model/spriteActions'
 import { ACTION_LIMITS, NO_POSE } from '../../model/actionDraft'
-import { StepperField } from '../state-detail/StepperField'
-import { choiceSx, sectionLabelSx, settingLabelSx } from './actionStyles'
+import { PositionRow } from '../state-detail/PositionRow'
+import { choiceSx, settingGridSx, settingLabelSx } from './actionStyles'
 
 type StepSettingsProps = {
+  layer: 'pose' | 'art'
   step: SpriteActionStep
   baseFrame: Size
   /** Sizes of the images that the pose and the held art are cut from. Null while they are unknown. */
@@ -16,7 +17,6 @@ type StepSettingsProps = {
   /** Why the held art is not shown. */
   artProblem: string | null
   onChange: (changes: Partial<SpriteActionStep>) => void
-  onRemove: () => void
 }
 
 function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
@@ -39,31 +39,6 @@ function FlipButton({ label, isFlipped, onChange }: { label: string; isFlipped: 
   )
 }
 
-type Position = { x?: number; y?: number }
-
-/** One row with X and Y in pixels. */
-function PositionRow({ caption, hint, label, x, y, min, max, onChange }: {
-  caption: string
-  hint: string
-  label: string
-  x: number
-  y: number
-  min: number
-  max: { x: number; y: number }
-  onChange: (position: Position) => void
-}) {
-  return (
-    <>
-      <Tooltip title={hint} placement="left"><Typography sx={settingLabelSx}>{caption}</Typography></Tooltip>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1.25 }}>
-        <StepperField label={`${label} X`} value={x} min={min} max={max.x} onChange={(value) => onChange({ x: value })} />
-        <StepperField label={`${label} Y`} value={y} min={min} max={max.y} onChange={(value) => onChange({ y: value })} />
-      </Box>
-      <Typography sx={settingLabelSx}>px</Typography>
-    </>
-  )
-}
-
 const LIMIT = { x: ACTION_LIMITS.offset, y: ACTION_LIMITS.offset }
 
 /** Where the frame is cut from the image. */
@@ -79,65 +54,60 @@ function SheetRow({ label, frame, baseFrame, sheet, onChange }: { label: string;
   )
 }
 
-export function StepSettings({ step, baseFrame, poseSheet, artSheet, artProblem, onChange, onRemove }: StepSettingsProps) {
+export function StepSettings({ layer, step, baseFrame, poseSheet, artSheet, artProblem, onChange }: StepSettingsProps) {
   const { body, flipBody = false, bodyOffsetX = 0, bodyOffsetY = 0, held } = step
   const changeArt = (changes: Partial<NonNullable<typeof held>>) => { if (held) onChange({ held: { ...held, ...changes } }) }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography sx={sectionLabelSx}>Step settings</Typography>
-        <RemoveButton label="Delete step" onClick={onRemove} />
-      </Box>
-      <Box sx={{ display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr) auto', columnGap: 1.25, rowGap: 1, alignItems: 'center', minHeight: 36 }}>
-        <Typography sx={settingLabelSx}>Duration</Typography>
-        <StepperField label="Step duration" value={step.duration} min={1} max={ACTION_LIMITS.duration} onChange={(duration) => onChange({ duration })} />
-        <Typography sx={settingLabelSx}>ms</Typography>
-
-        <Typography sx={settingLabelSx}>Pose</Typography>
-        <Typography sx={{ fontSize: 13 }}>{body ? 'Own frame' : 'Idle pose'}</Typography>
-        {body ? (
-          <Box sx={{ display: 'flex', alignItems: 'center' }}>
-            <FlipButton label="Flip pose" isFlipped={flipBody} onChange={(value) => onChange({ flipBody: value })} />
-            <RemoveButton label="Remove pose" onClick={() => onChange(NO_POSE)} />
-          </Box>
-        ) : <Box />}
-        {body && (
+      <Box sx={{ ...settingGridSx('auto', 68), minHeight: 36 }}>
+        {layer === 'pose' ? (
           <>
-            <SheetRow label="Pose" frame={body} baseFrame={baseFrame} sheet={poseSheet} onChange={(frame) => onChange({ body: frame })} />
-            <PositionRow
-              caption="Offset" hint="Moves the pose from its usual place" label="Pose" x={bodyOffsetX} y={bodyOffsetY} min={-ACTION_LIMITS.offset} max={LIMIT}
-              onChange={({ x = bodyOffsetX, y = bodyOffsetY }) => onChange({ bodyOffsetX: x, bodyOffsetY: y })}
-            />
+            <Typography sx={settingLabelSx}>Pose</Typography>
+            <Typography sx={{ fontSize: 13 }}>{body ? 'Own frame' : 'Idle pose'}</Typography>
+            {body ? (
+              <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                <FlipButton label="Flip pose" isFlipped={flipBody} onChange={(value) => onChange({ flipBody: value })} />
+                <RemoveButton label="Remove pose" onClick={() => onChange(NO_POSE)} />
+              </Box>
+            ) : <Box />}
+            {body && (
+              <>
+                <SheetRow label="Pose" frame={body} baseFrame={baseFrame} sheet={poseSheet} onChange={(frame) => onChange({ body: frame })} />
+                <PositionRow
+                  caption="Offset" hint="Moves the pose from its usual place" label="Pose" x={bodyOffsetX} y={bodyOffsetY} min={-ACTION_LIMITS.offset} max={LIMIT}
+                  onChange={({ x = bodyOffsetX, y = bodyOffsetY }) => onChange({ bodyOffsetX: x, bodyOffsetY: y })}
+                />
+              </>
+            )}
           </>
-        )}
-
-        <Typography sx={settingLabelSx}>Held art</Typography>
-        <Typography sx={{ fontSize: 13, color: artProblem ? '#ff9080' : undefined }}>{artProblem ?? (held ? 'Shown' : 'None')}</Typography>
-        {held ? (
-          <Box sx={{ display: 'flex', alignItems: 'center' }}>
-            <FlipButton label="Flip held art" isFlipped={held.flip ?? false} onChange={(flip) => changeArt({ flip })} />
-            <RemoveButton label="Remove held art" onClick={() => onChange({ held: null })} />
-          </Box>
-        ) : <Box />}
-
-        {held && (
+        ) : (
           <>
-            <SheetRow label="Held art" frame={held.frame} baseFrame={baseFrame} sheet={artSheet} onChange={(frame) => changeArt({ frame })} />
-            <PositionRow
-              caption="Offset" hint="Where the art is, from the upper left corner of the character" label="Held art" x={held.offsetX} y={held.offsetY} min={-ACTION_LIMITS.offset} max={LIMIT}
-              onChange={({ x = held.offsetX, y = held.offsetY }) => changeArt({ offsetX: x, offsetY: y })}
-            />
-
-            <Typography sx={settingLabelSx}>Order</Typography>
-            <Box sx={{ display: 'flex', gap: 0.5, gridColumn: '2 / -1' }}>
-              {([['front', 'In front'], ['back', 'Behind']] as const).map(([order, label]) => (
-                <ButtonBase key={order} aria-pressed={held.order === order} onClick={() => changeArt({ order })} sx={choiceSx(held.order === order)}>{label}</ButtonBase>
-              ))}
-            </Box>
+            {held ? (
+              <>
+                <Typography sx={settingLabelSx}>Order</Typography>
+                <Box sx={{ display: 'flex', gap: 0.5 }}>
+                  {([['front', 'In front'], ['back', 'Behind']] as const).map(([order, label]) => (
+                    <ButtonBase key={order} aria-pressed={held.order === order} onClick={() => changeArt({ order })} sx={choiceSx(held.order === order)}>{label}</ButtonBase>
+                  ))}
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                  <FlipButton label="Flip held art" isFlipped={held.flip ?? false} onChange={(flip) => changeArt({ flip })} />
+                  <RemoveButton label="Remove held art" onClick={() => onChange({ held: null })} />
+                </Box>
+                <SheetRow label="Held art" frame={held.frame} baseFrame={baseFrame} sheet={artSheet} onChange={(frame) => changeArt({ frame })} />
+                <PositionRow
+                  caption="Offset" hint="Where the art is, from the upper left corner of the character" label="Held art" x={held.offsetX} y={held.offsetY} min={-ACTION_LIMITS.offset} max={LIMIT}
+                  onChange={({ x = held.offsetX, y = held.offsetY }) => changeArt({ offsetX: x, offsetY: y })}
+                />
+              </>
+            ) : (
+              <Typography sx={{ ...settingLabelSx, gridColumn: '1 / -1' }}>Pick held art on the sheet.</Typography>
+            )}
           </>
         )}
       </Box>
+      {artProblem && <Typography color="error" sx={{ fontSize: 13 }}>{artProblem}</Typography>}
     </Box>
   )
 }

@@ -6,7 +6,6 @@ import { stubCanvas } from '../../../__tests__/harness/canvasStub'
 import { makeFrame, makeState } from '../../../__tests__/harness/spriteDialog'
 import { FramePicker } from '../FramePicker'
 import { StateDetail } from '../StateDetail'
-import { ConfirmStep } from '../steps/ConfirmStep'
 
 const IDLE = makeState('idle', [makeFrame(0, 0)])
 const FRAME_SIZE = { baseFrameWidth: 16, baseFrameHeight: 16 }
@@ -36,20 +35,10 @@ it('StateDetail draws only the current image', async () => {
   const { drawn } = await replaceImage((imageUrl) => (
     <StateDetail
       {...FRAME_SIZE} imageUrl={imageUrl} activeState={IDLE} currentFrameIndex={0} blockedColors={[]}
-      onRemoveBlockedColor={vi.fn()} onRemoveFrame={vi.fn()} onUpdateFrame={vi.fn()}
+      onRemoveFrame={vi.fn()} onUpdateFrame={vi.fn()}
     />
   ))
   expect(drawn()).toEqual(['new.png 0,0 16x16', 'new.png 0,0 16x16'])
-})
-
-it('ConfirmStep draws only the current image', async () => {
-  const { drawn } = await replaceImage((imageUrl) => (
-    <ConfirmStep actions={[]} heldSprites={[]}
-      {...FRAME_SIZE} imageUrl={imageUrl} spriteName="Hero" columns={4} rows={4} states={[IDLE]}
-      blockedColors={[]} frameIndexSnapshot={{}}
-    />
-  ))
-  expect(drawn()).toEqual(['new.png 0,0 16x16'])
 })
 
 it('FramePicker reads colors only from the current image', async () => {

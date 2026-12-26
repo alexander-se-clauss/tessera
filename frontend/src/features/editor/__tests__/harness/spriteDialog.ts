@@ -52,26 +52,26 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
   )
 
   // ── States ─────────────────────────────────────────────────────────────
-  /** Each state shows its number of frames, e.g. "2f". */
-  const stateRows = () => [...dialog().querySelectorAll('p')].filter((element) => /^\d+f$/.test(element.textContent ?? '')).map((element) => element.parentElement!)
-  const stateRow = (name: string) => required(stateRows().find((row) => row.querySelector('p')?.textContent === name), `state "${name}"`)
-
+  const stateRows = () => [...dialog().querySelectorAll('button[aria-label^="State "][aria-pressed]')]
+  const stateRow = (name: string) => required(stateRows().find(row => row.getAttribute('aria-label') === 'State ' + name), `state "${name}"`)
+  const deleteButton = (name: string) => stateRow(name).parentElement!.querySelector('button[aria-label^="Delete state "]')
   const activeStateName = () => required(commonParent(caption('State preview'), caption('Animation')).querySelector('p'), 'name of the active state')
 
   // ── Frame settings ─────────────────────────────────────────────────────
   type Setting = 'Duration' | 'Offset X' | 'Offset Y'
-  const settingIndex = (name: Setting) => ['Duration', 'Offset X', 'Offset Y'].indexOf(name)
-  const setting = (name: Setting) => required(dialog().querySelectorAll<HTMLInputElement>('input[type="number"]')[settingIndex(name)], name)
+  const setting = (name: Setting) => required(dialog().querySelector<HTMLInputElement>(`input[aria-label="${name}"]`), name)
   const timeline = () => [...dialog().querySelectorAll('button[aria-label]')].filter((button) => /^Frame \d+$/.test(button.getAttribute('aria-label')!))
 
   // ── Sheet ──────────────────────────────────────────────────────────────
   const sheetImage = () => required(dialog().querySelector('img[alt="sprite sheet"]'), 'sprite sheet')
   const viewport = () => sheetImage().parentElement!.parentElement!
-  const overlays = () => [...viewport().lastElementChild!.children].map((element) => {
-    const [x, y, width, height] = ['left', 'top', 'width', 'height'].map((property) => parseFloat(ownStyle(element, property)))
-    // Only frames show their number.
-    return { element, x, y, width, height, isFrame: element.textContent !== '', clickable: ownStyle(element, 'pointer-events') !== 'none' }
-  })
+  const overlays = () => [...sheetImage().parentElement!.children]
+    .filter(element => element !== sheetImage() && !element.matches('[data-testid="frame-grid"]'))
+    .map((element) => {
+      const [x, y, width, height] = ['left', 'top', 'width', 'height'].map((property) => parseFloat(ownStyle(element, property)))
+      // Only frames show their number.
+      return { element, x, y, width, height, isFrame: element.textContent !== '', clickable: ownStyle(element, 'pointer-events') !== 'none' }
+    })
 
   function sheetPosition() {
     const container = sheetImage().parentElement!
@@ -120,14 +120,10 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
       await editor.wait(500)
     },
     async chooseFile(file: File) {
-      const input = required(dialog().querySelector<HTMLInputElement>('input[type="file"]'), 'file field')
+      const input = required(dialog().querySelector<HTMLInputElement>('section[aria-label="Image"] input[type="file"]'), 'file field')
       Object.defineProperty(input, 'files', { configurable: true, value: [file] })
       await dispatch(input, new Event('change', { bubbles: true }))
       await editor.wait(50)
-    },
-    fieldValue(label: string) {
-      const element = required([...dialog().querySelectorAll('label')].find((candidate) => candidate.textContent === label), label)
-      return (document.getElementById(element.htmlFor) as HTMLInputElement).value
     },
     isEnabled: (button: string) => !(required(
       [...document.querySelectorAll('button')].findLast((candidate) => candidate.textContent === button),
@@ -141,21 +137,17 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
     },
     error: () => dialog().querySelector('[role="alert"]')?.textContent ?? null,
 
-    /** The whole paragraph that contains this text. */
-    textWith: (text: string) => required([...dialog().querySelectorAll('.MuiTypography-root')].findLast((element) => element.textContent?.includes(text)), `text with "${text}"`).textContent,
-
-    /** The reason beside "Next" why it is disabled. */
+    /** Why Save is disabled. */
     blocker: () => dialog().querySelector('[role="status"]')?.textContent ?? null,
 
     // States
-    stateMessage: (name: string) => stateRow(name).querySelector('span.MuiTypography-root')?.textContent ?? null,
-    /** Name and number of frames of each state, e.g. "idle 2f". */
-    states: () => stateRows().map((row) => [...row.querySelectorAll('p')].map((text) => text.textContent).join(' ')),
+    stateMessage: (name: string) => stateRow(name).getAttribute('aria-description'),
+    states: () => stateRows().map(row => row.textContent),
     activeState: () => activeStateName().textContent,
     buttonsBesideActiveState: () => [...activeStateName().parentElement!.querySelectorAll('button')].map((button) => button.getAttribute('aria-label') ?? button.textContent),
     selectState: async (name: string) => { await mouse(stateRow(name), 'click') },
-    canDeleteState: (name: string) => stateRow(name).querySelector('button') !== null,
-    deleteState: async (name: string) => { await mouse(required(stateRow(name).querySelector('button'), `delete button of "${name}"`), 'click') },
+    canDeleteState: (name: string) => deleteButton(name) !== null,
+    deleteState: async (name: string) => { await mouse(required(deleteButton(name), `delete button of "${name}"`), 'click') },
     rightClickState: async (name: string) => { await mouse(stateRow(name), 'contextmenu', { button: 2 }) },
     async typeStateName(name: string) {
       const input = required(document.querySelector<HTMLInputElement>('input[placeholder="State name"]'), 'state name')
@@ -171,13 +163,9 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
     },
     /** Clears the focus of a setting. */
     leaveSetting: (name: Setting) => dispatch(setting(name), new FocusEvent('focusout', { bubbles: true })),
-    leaveField: (label: string) => {
-      const element = required([...dialog().querySelectorAll('label')].find((candidate) => candidate.textContent === label), label)
-      return dispatch(document.getElementById(element.htmlFor)!, new FocusEvent('focusout', { bubbles: true }))
-    },
     stepSetting: async (name: Setting, direction: 'Up' | 'Down') => {
-      const buttons = dialog().querySelectorAll(`button:has([data-testid="KeyboardArrow${direction}Icon"])`)
-      await mouse(required(buttons[settingIndex(name)], `${direction} button of ${name}`), 'click')
+      const label = `${direction === 'Up' ? 'Increase' : 'Decrease'} ${name}`
+      await mouse(required(dialog().querySelector(`button[aria-label="${label}"]`), label), 'click')
     },
     selectFrame: async (number: number) => { await mouse(required(timeline()[number - 1], `frame ${number}`), 'click') },
     /** Number of the frame that is highlighted in the timeline. */
@@ -229,9 +217,7 @@ export async function openEdit(states: SpriteState[] = [IDLE, WALK], options?: I
   return { ...app, canvas, dialog }
 }
 
-/** Continues from the states step and saves. */
 export async function save({ editor }: { editor: EditorDriver }) {
-  await editor.clickButton('Next')
   await editor.clickButton('Save')
   await editor.wait(1000)
 }

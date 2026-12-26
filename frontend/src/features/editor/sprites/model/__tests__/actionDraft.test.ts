@@ -72,11 +72,12 @@ describe('TESS-392: a pose with an offset', () => {
 })
 
 describe('steps', () => {
-  it('starts with an empty step and continues with copies', () => {
+  it('TESS-393: keeps timing but starts each step without pose or held art', () => {
     const first = addStep(makeAction('Swing'), 'up', 0)
     expect(ownSteps(first, 'up')).toMatchObject([{ duration: 100, body: null, held: null }])
     const second = addStep(action({ up: { steps: [POSE, IDLE] } }), 'up', 0)
     expect(ownSteps(second, 'up').map(({ duration }) => duration)).toEqual([80, 80, 120])
+    expect(ownSteps(second, 'up')[1]).toEqual({ id: expect.any(String), duration: 80, body: null, held: null })
     expect(ownSteps(second, 'up')[1].id).not.toBe('pose')
   })
 

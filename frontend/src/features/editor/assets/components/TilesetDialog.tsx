@@ -1,13 +1,13 @@
+import { inspectorSx } from '../../components/assetDialogStyles'
 import CloseIcon from '@mui/icons-material/Close'
-import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material'
+import { Box, Button, IconButton, Tooltip } from '@mui/material'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useGetTilesetQuery } from '../../tilesets'
 import { AppDialog } from '../../components/AppDialog'
 import type { Tileset } from '../../model/types'
-import { miniActionSx } from '../../components/miniActionSx'
 import { regionsSize } from './groupEdits'
 import type { SourceRegion } from './sourceRegionTiles'
-import { EmptySurface } from './tileset-editor/EmptySurface'
+import { EmptySurface } from '../../components/EmptySurface'
 import { GroupForm } from './tileset-editor/GroupForm'
 import { GroupList } from './tileset-editor/GroupList'
 import { LayoutPanel } from './tileset-editor/LayoutPanel'
@@ -15,9 +15,8 @@ import { PickerHint } from './tileset-editor/PickerHint'
 import { SourceImageList } from './tileset-editor/SourceImageList'
 import { SourceRegionPanel } from './tileset-editor/SourceRegionPanel'
 import { TileInspector } from './tileset-editor/TileInspector'
-import { sectionLabelSx } from './tileset-editor/tilesetEditorStyles'
 import { TilesetHeader } from './tileset-editor/TilesetHeader'
-import { UploadImageButton } from './tileset-editor/UploadImageButton'
+import { SourceImageInput } from '../../components/SourceImageInput'
 import { useAssignRegions } from './useAssignRegions'
 import { usedRegions } from './usedRegions'
 import { useSourceImage } from './useSourceImage'
@@ -198,13 +197,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
         {isSourceOpen && (
           <Box sx={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 2, p: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexShrink: 0 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
-                <Typography noWrap sx={source.image ? { fontSize: 13, color: '#d6dee8' } : sectionLabelSx}>
-                  {source.image?.fileName ?? 'Source image'}
-                </Typography>
-                {source.image && <Button onClick={source.clear} sx={{ ...miniActionSx, flexShrink: 0 }}>Change image</Button>}
-                <UploadImageButton onSelectFile={source.upload} />
-              </Box>
+              <SourceImageInput fileName={source.image?.fileName} onSelectFile={source.upload} onClear={source.image ? source.clear : undefined} />
               <Tooltip title="Close source image">
                 <IconButton
                   size="small"
@@ -298,19 +291,6 @@ const groupLayoutSx = {
   p: 2,
   borderRadius: '16px',
   bgcolor: 'rgba(93,158,255,0.05)',
-}
-
-/** Settings of the selected group or tile. The tone separates them from the content. */
-const inspectorSx = {
-  height: '100%',
-  boxSizing: 'border-box',
-  overflowY: 'auto',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 1.5,
-  p: 2,
-  borderRadius: '16px',
-  bgcolor: 'rgba(255,255,255,0.035)',
 }
 
 /** The source image needs the width, so the groups are above their layout. */

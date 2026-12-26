@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SpriteFrame } from '../sprites/types/sprite'
 import { HERO_ID } from './harness/fixtures'
-import { commonParent } from './harness/elements'
+import { commonParent, ownStyle, required } from './harness/elements'
 import { pixelColor, stubCanvas } from './harness/canvasStub'
 import { renderEditor } from './harness/renderEditor'
 import { createSpriteDialogDriver, HERO_IMAGE, makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
@@ -161,7 +161,8 @@ describe('"Remove color"', () => {
     // `clickText` also checks that the color is listed only once.
     await editor.clickText(pixelColor(5, 3))
     await editor.clickText(pixelColor(40, 20))
-    expect(editor.hasText('No colors removed.')).toBe(true)
+    const canvas = required(document.querySelector('[role="region"][aria-label="Source image"]'), 'source canvas')
+    expect(canvas.textContent).toContain('No colors removed.')
   })
 })
 
@@ -232,6 +233,15 @@ describe('moving and zooming', () => {
     await editor.clickButton('Zoom in')
     await dialog.drag([5, 3], [18, 21])
     expect(dialog.frames()).toEqual(['5,3 13x18'])
+  })
+
+  it('TESS-393: keeps the grid over complete image cells at every zoom', async () => {
+    const { editor } = await openPicker([], [], { width: 51, height: 33 })
+    const grid = required(document.querySelector('[data-testid="frame-grid"]'), 'sprite grid')
+    expect([ownStyle(grid, 'width'), ownStyle(grid, 'height')]).toEqual(['48px', '32px'])
+    await editor.clickButton('Zoom in')
+    expect(ownStyle(grid, 'background-size')).toBe('16px 16px')
+    expect(grid.parentElement?.querySelector('img[alt="sprite sheet"]')).toBeTruthy()
   })
 
   it('shows the grid only while frames snap to it', async () => {

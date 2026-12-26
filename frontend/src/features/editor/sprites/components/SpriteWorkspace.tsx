@@ -1,14 +1,21 @@
-import { Box } from '@mui/material'
-import { useMemo } from 'react'
-import type { SpriteAction } from '../../../model/spriteActions'
-import type { SpriteDefinition, SpriteFrame, SpriteState } from '../../types/sprite'
-import type { SelectionMode } from '../../hooks/useFrameSelection'
-import { StatesSidebar } from '../StatesSidebar'
-import { FramePicker } from '../FramePicker'
-import { StateDetail } from '../StateDetail'
-import { ActionEditor } from '../action/ActionEditor'
+import PresetPicker from './PresetPicker'
+import { Box, IconButton, Tooltip } from '@mui/material'
+import { useMemo, useState } from 'react'
+import DeleteIcon from '@mui/icons-material/Delete'
+import { FACINGS } from '../../model/spriteActions'
+import { DirectionPicker } from './DirectionPicker'
+import type { SpriteAction } from '../../model/spriteActions'
+import type { SpriteDefinition, SpriteFrame, SpriteState } from '../types/sprite'
+import type { SelectionMode } from '../hooks/useFrameSelection'
+import { stateGroups } from '../model/stateGroups'
+import { StatesSidebar } from './StatesSidebar'
+import { FramePicker } from './FramePicker'
+import { StateDetail } from './StateDetail'
+import { ActionEditor } from './action/ActionEditor'
 
-type StatesStepProps = {
+type SpriteWorkspaceProps = {
+  fileName?: string
+  onSelectFile: (file: File) => void
   imageUrl: string
   baseFrameWidth: number
   baseFrameHeight: number
@@ -26,7 +33,8 @@ type StatesStepProps = {
   currentFrameIndex: number
   onSetActiveState: (id: string) => void
   onSetSelectionMode: (mode: SelectionMode) => void
-  onOpenPresetPicker: (anchorEl: HTMLElement) => void
+  onAddStates: (states: SpriteState[]) => void
+  onAddAction: (name: string) => void
   onDeleteState: (id: string) => void
   onSelectAction: (id: string) => void
   onDeleteAction: (id: string) => void
@@ -39,7 +47,9 @@ type StatesStepProps = {
   onCurrentFrameIndexChange: (stateId: string, index: number) => void
 }
 
-export function StatesStep({
+export function SpriteWorkspace({
+  fileName,
+  onSelectFile,
   imageUrl,
   baseFrameWidth,
   baseFrameHeight,
@@ -56,7 +66,8 @@ export function StatesStep({
   currentFrameIndex,
   onSetActiveState,
   onSetSelectionMode,
-  onOpenPresetPicker,
+  onAddStates,
+  onAddAction,
   onDeleteState,
   onSelectAction,
   onDeleteAction,
@@ -67,8 +78,12 @@ export function StatesStep({
   onAddBlockedColor,
   onRemoveBlockedColor,
   onCurrentFrameIndexChange,
-}: StatesStepProps) {
+}: SpriteWorkspaceProps) {
+  const [adding, setAdding] = useState<'state' | 'action' | null>(null)
+  const groups = stateGroups(states)
   const activeState = states.find((state) => state.id === activeStateId) ?? null
+  const group = groups.find(group => group.members.some(state => state.id === activeStateId))
+  const facing = FACINGS.find(side => group?.directions[side]?.id === activeStateId)
   const activeAction = actions.find((action) => action.id === activeActionId)
   const heldSpriteIds = useMemo(() => new Set(heldSprites.map(({ id }) => Number(id))), [heldSprites])
 
@@ -76,30 +91,37 @@ export function StatesStep({
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: {
-          xs: '1fr',
-          lg: '260px minmax(0, 1fr) 300px',
-        },
-        gap: 0,
+        gridTemplateColumns: 'clamp(280px, 22vw, 320px) minmax(0, 1fr) 344px',
+        gridTemplateRows: 'minmax(0, 1fr)',
+        gap: 2,
         flex: 1,
         minHeight: 0,
         alignItems: 'stretch',
         overflow: 'hidden',
       }}
     >
-      <StatesSidebar
-        states={states}
-        activeStateId={activeStateId}
-        actions={actions}
-        activeActionId={activeAction?.id ?? null}
-        heldSpriteIds={heldSpriteIds}
-        validationErrors={validationErrors}
-        onSetActiveState={onSetActiveState}
-        onOpenPresetPicker={onOpenPresetPicker}
-        onDeleteState={onDeleteState}
-        onSelectAction={onSelectAction}
-        onDeleteAction={onDeleteAction}
-      />
+      {adding ? (
+        <PresetPicker
+          kind={adding}
+          existingNames={states.map(state => state.name)}
+          onAdd={onAddStates} onAddAction={onAddAction} onClose={() => setAdding(null)}
+        />
+      ) : (
+        <StatesSidebar
+          fileName={fileName} onSelectFile={onSelectFile}
+          groups={groups}
+          activeStateId={activeStateId}
+          actions={actions}
+          activeActionId={activeAction?.id ?? null}
+          heldSpriteIds={heldSpriteIds}
+          validationErrors={validationErrors}
+          onSetActiveState={onSetActiveState}
+          onAdd={setAdding}
+          onDeleteState={onDeleteState}
+          onSelectAction={onSelectAction}
+          onDeleteAction={onDeleteAction}
+        />
+      )}
       {activeAction ? (
         <ActionEditor
           key={activeAction.id}
@@ -133,6 +155,7 @@ export function StatesStep({
         onAddFrame={onAddFrame}
         onRemoveFrame={onRemoveFrame}
         onAddBlockedColor={onAddBlockedColor}
+        onRemoveBlockedColor={onRemoveBlockedColor}
       />
       <StateDetail
         imageUrl={imageUrl}
@@ -141,11 +164,35 @@ export function StatesStep({
         activeState={activeState}
         currentFrameIndex={currentFrameIndex}
         blockedColors={blockedColors}
-        onRemoveBlockedColor={onRemoveBlockedColor}
         onRemoveFrame={onRemoveFrame}
         onUpdateFrame={onUpdateFrame}
         onCurrentFrameIndexChange={onCurrentFrameIndexChange}
-      />
+      >
+        {group && facing && activeState && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box sx={{ flex: 1 }}>
+              <DirectionPicker
+                selected={facing}
+                status={side => {
+                  const member = group.directions[side]
+                  return !member ? 'missing' : validationErrors.has(member.id) ? 'invalid' : 'ready'
+                }}
+                onSelect={side => {
+                  const member = group.directions[side]
+                  if (member) onSetActiveState(member.id)
+                }}
+              />
+            </Box>
+            {group.members.length > 1 && !(states[0] === activeState && activeState.tag === 'idle') && (
+              <Tooltip title={`Delete state ${activeState.name}`}>
+                <IconButton size="small" onClick={() => onDeleteState(activeStateId)}>
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
+          </Box>
+        )}
+      </StateDetail>
       </>)}
     </Box>
   )

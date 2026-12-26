@@ -1,3 +1,4 @@
+import { inspectorSx } from '../../components/assetDialogStyles'
 import { Box, Typography } from '@mui/material'
 import { useEffect, useMemo, useRef } from 'react'
 import type { SpriteFrame, SpriteState } from '../types/sprite'
@@ -6,32 +7,31 @@ import { useLoadedImage } from '../hooks/useLoadedImage'
 import { StatePreview } from './state-detail/StatePreview'
 import { FrameTimeline } from './state-detail/FrameTimeline'
 import { FrameSettings } from './state-detail/FrameSettings'
-import { ColorRemoval } from './state-detail/ColorRemoval'
 
 /** Fits into the area of `StatePreview`, inside its border. */
 const PREVIEW_SIZE = { width: 240, height: 128 }
 
 type StateDetailProps = {
+  children?: React.ReactNode
   imageUrl: string
   baseFrameWidth: number
   baseFrameHeight: number
   activeState: SpriteState | null
   currentFrameIndex: number
   blockedColors: string[]
-  onRemoveBlockedColor: (color: string) => void
   onRemoveFrame: (stateId: string, frameIndex: number) => void
   onUpdateFrame: (stateId: string, frameIndex: number, updates: Partial<SpriteFrame>) => void
   onCurrentFrameIndexChange?: (stateId: string, index: number) => void
 }
 
 export function StateDetail({
+  children,
   imageUrl,
   baseFrameWidth,
   baseFrameHeight,
   activeState,
   currentFrameIndex,
   blockedColors,
-  onRemoveBlockedColor,
   onRemoveFrame,
   onUpdateFrame,
   onCurrentFrameIndexChange,
@@ -83,16 +83,7 @@ export function StateDetail({
     }
   }, [activeState, currentIndex, setCurrentIndex])
 
-  if (!activeState) {
-    return (
-      <Box
-        sx={{
-          minHeight: 0,
-          borderLeft: '1px solid rgba(255,255,255,0.06)',
-        }}
-      />
-    )
-  }
+  if (!activeState) return <Box />
 
   const selectedFrame = activeState.frames[selectedFrameIndex] ?? null
 
@@ -109,24 +100,7 @@ export function StateDetail({
   }
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        width: '100%',
-        height: '100%',
-        minWidth: 0,
-        minHeight: 0,
-        overflowX: 'hidden',
-        overflowY: 'auto',
-        flexShrink: 0,
-        borderLeft: '1px solid rgba(255,255,255,0.06)',
-        pl: 2,
-        pr: 2.5,
-        py: 1.75,
-        gap: 1.75,
-      }}
-    >
+    <Box component="aside" aria-label="State inspector" sx={{ ...inspectorSx, minWidth: 0, '& > *': { flexShrink: 0 } }}>
       <Box
         sx={{
           minHeight: 24,
@@ -140,6 +114,7 @@ export function StateDetail({
         </Typography>
       </Box>
 
+      {children}
       <StatePreview previewCanvasRef={previewCanvasRef} {...playback} />
       <FrameTimeline
         {...playback}
@@ -157,7 +132,6 @@ export function StateDetail({
         onRemove={() => onRemoveFrame(activeState.id, selectedFrameIndex)}
         onUpdate={updates => onUpdateFrame(activeState.id, selectedFrameIndex, updates)}
       />
-      <ColorRemoval blockedColors={blockedColors} onRemoveBlockedColor={onRemoveBlockedColor} />
     </Box>
   )
 }

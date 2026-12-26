@@ -60,11 +60,11 @@ export const limitOffset = (offset: number) => Math.max(-ACTION_LIMITS.offset, M
 /** A step without its own pose shows the idle pose, at its usual place. */
 export const NO_POSE: Partial<SpriteActionStep> = { body: null, flipBody: false, bodyOffsetX: undefined, bodyOffsetY: undefined }
 
-/** Adds a step after the one at `index`, as a copy of it. The first step has no pose and no art. */
+/** Adds a step after the one at `index`, keeping only its timing. */
 export function addStep(action: SpriteAction, facing: Facing, index: number, changes: Partial<SpriteActionStep> = {}): SpriteAction {
   const steps = ownSteps(action, facing)
-  const template = steps[index] ?? { duration: DEFAULT_DURATION, body: null, held: null }
-  const step = { ...template, ...changes, id: crypto.randomUUID() }
+  const duration = steps[index]?.duration ?? DEFAULT_DURATION
+  const step = { duration, body: null, held: null, ...changes, id: crypto.randomUUID() }
   return withSteps(action, facing, steps.toSpliced(index + 1, 0, step))
 }
 

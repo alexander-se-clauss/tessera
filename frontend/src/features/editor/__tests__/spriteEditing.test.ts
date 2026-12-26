@@ -12,12 +12,9 @@ const SHEET_DATA_URL = `data:image/png;base64,${btoa('content of sheet.png')}`
 describe('editing a sprite', () => {
   it('loads the sprite and saves it unchanged', async () => {
     const { api, editor, dialog } = await openEdit(undefined, undefined, { blockedColors: ['#ff00ff'] })
-    expect(dialog.states()).toEqual(['idle 3f', 'walk_down 1f'])
+    expect(dialog.states()).toEqual(['idle', 'walk_down'])
     expect(dialog.activeState()).toBe('idle')
     expect(editor.hasText('#ff00ff')).toBe(true)
-    await editor.clickButton('Back')
-    expect(['Sprite name', 'Frame width', 'Frame height'].map(dialog.fieldValue)).toEqual(['Hero', '16', '16'])
-    await editor.clickButton('Next')
     await save({ editor })
 
     expect(api.requests(UPDATE)).toEqual([{
@@ -37,27 +34,22 @@ describe('editing a sprite', () => {
 
   it('starts with an empty idle state when the sprite has no states', async () => {
     const { dialog } = await openEdit([])
-    expect(dialog.states()).toEqual(['idle 0f'])
+    expect(dialog.states()).toEqual(['idle'])
   })
 
   it('replaces the image', async () => {
     const { api, editor, dialog } = await openEdit(undefined, { sizes: { 'blob:sheet.png': { width: 128, height: 64 } } })
-    await editor.clickButton('Back')
     await dialog.chooseFile(SHEET)
-    expect(editor.hasText('Sheet: 128×64px')).toBe(true)
-    await editor.clickButton('Next')
     await save({ editor })
 
-    expect(api.requests(UPDATE)[0]).toMatchObject({ imageUrl: SHEET_DATA_URL, columns: 8, rows: 4 })
+    expect(api.requests(UPDATE)[0]).toMatchObject({ name: 'Hero', imageUrl: SHEET_DATA_URL, columns: 8, rows: 4 })
   })
 
   it('keeps the previous image when the chosen one is damaged', async () => {
     const { api, editor, dialog } = await openEdit(undefined, { damaged: ['blob:damaged.png'] })
-    await editor.clickButton('Back')
     await dialog.chooseFile(makePng('damaged.png'))
     expect(dialog.error()).toBe('Failed to load image. Make sure it is a valid PNG.')
-    expect(editor.hasText('Choose PNG')).toBe(true)
-    await editor.clickButton('Next')
+    expect(document.querySelector('section[aria-label="Image"]')?.textContent).toContain('Hero')
     expect(document.querySelector('img[alt="sprite sheet"]')?.getAttribute('src')).toBe(HERO_IMAGE)
     await save({ editor })
 
@@ -74,81 +66,88 @@ describe('editing a sprite', () => {
     await dialog.drag([0, 0], [width, height])
     expect(dialog.frames()).toEqual([`0,0 ${width}x${height}`])
 
-    await editor.clickButton('Back')
-    expect(editor.hasText(`Sheet: ${width}×${height}px`)).toBe(true)
-  })
-
-  it('keeps the real size after the frame size was changed and saved', async () => {
-    const { api, editor, dialog } = await openEdit([IDLE], { sizes: { [HERO_IMAGE]: { width: 100, height: 40 } } }, { columns: 6, rows: 2 })
-    await editor.clickButton('Back')
-    await editor.typeInto('Frame width', '30')
-    await editor.typeInto('Frame height', '30')
-    await editor.clickButton('Next')
-    await save({ editor })
-    expect(api.requests(UPDATE)[0]).toMatchObject({ tileWidth: 30, tileHeight: 30, columns: 3, rows: 1 })
-
-    await dialog.openEdit('Hero')
-    await editor.clickButton('Back')
-    expect(editor.hasText('Sheet: 100×40px')).toBe(true)
   })
 
   it('does not apply the size of the stored image to a chosen one', async () => {
-    const { canvas, editor, dialog } = await openEdit(undefined, { sizes: { 'blob:sheet.png': { width: 128, height: 64 } }, held: [HERO_IMAGE] })
-    await editor.clickButton('Back')
+    const { api, canvas, editor, dialog } = await openEdit(undefined, { sizes: { 'blob:sheet.png': { width: 128, height: 64 } }, held: [HERO_IMAGE] })
     await dialog.chooseFile(SHEET)
     canvas.release(HERO_IMAGE)
-    await editor.wait(50)
-    expect(editor.hasText('Sheet: 128×64px')).toBe(true)
+    await save({ editor })
+    expect(api.requests(UPDATE)[0]).toMatchObject({ columns: 8, rows: 4 })
   })
 
-  it('cannot continue when a smaller image does not contain all frames', async () => {
+  it('cannot save when a smaller image does not contain all frames', async () => {
     const { editor, dialog } = await openEdit(undefined, { sizes: { 'blob:sheet.png': { width: 24, height: 16 } } })
-    await editor.clickButton('Back')
     await dialog.chooseFile(SHEET)
-    await editor.clickButton('Next')
-    expect(dialog.isEnabled('Next')).toBe(false)
+    expect(dialog.isEnabled('Save')).toBe(false)
     // The second frame is still partly visible.
-    expect(editor.hasText('Frame 3 is outside the image')).toBe(true)
-    expect(editor.hasText('Frame 1 is outside the image')).toBe(true)
+    expect(dialog.stateMessage('idle')).toBe('Frame 3 is outside the image')
+    expect(dialog.stateMessage('walk_down')).toBe('Frame 1 is outside the image')
 
     await dialog.selectFrame(3)
     await editor.clickButton('Delete frame')
     await dialog.deleteState('walk_down')
-    expect(dialog.isEnabled('Next')).toBe(true)
+    expect(dialog.isEnabled('Save')).toBe(true)
   })
 })
 
 describe('states', () => {
-  it('explains when the idle animation is used, and how a direction replaces it', async () => {
-    const { dialog } = await openEdit()
-    const help = dialog.textWith('idle_left')
-    expect(help).toContain('"idle"')
-    expect(help).toMatch(/player stands/)
-    expect(help).toMatch(/looks left/)
+  it('TESS-393: saves edits and deletion only for the chosen sword direction', async () => {
+    const left = makeState('sword_left', [makeFrame(16, 0), makeFrame(16, 16)], 'custom')
+    const right = makeState('sword_right', [makeFrame(32, 0), makeFrame(32, 16)], 'custom')
+    const { api, editor, dialog } = await openEdit([IDLE, left, right])
+    await dialog.selectState('sword')
+    await editor.clickButton('Right')
+    await dialog.changeSetting('Duration', '325')
+    await editor.clickButton('Left')
+    expect(dialog.setting('Duration')).toBe(String(left.frames[0].duration))
+    await editor.clickButton('Delete state sword_left')
+    await save({ editor })
+    expect(api.requests<TilesetRequest>(UPDATE)[0].metadata).toMatchObject({
+      states: [IDLE, { ...right, frames: [{ ...right.frames[0], duration: 325 }, right.frames[1]] }],
+    })
+  })
+
+  it('TESS-393: offers separate creation controls before the first action exists', async () => {
+    const { editor } = await openEdit([IDLE])
+    expect(editor.hasButton('Add state')).toBe(true)
+    await editor.clickButton('Add action')
+    expect(editor.isButtonDisabled('Create action')).toBe(true)
+    expect(editor.hasText('Directional')).toBe(false)
+    await editor.typeInto('New action name', 'Swing')
+    await editor.pressKeyIn('New action name', 'Enter')
+    expect(editor.hasButton('Action Swing')).toBe(true)
+    await editor.clickButton('Add state')
+    await editor.clickButton('Close animation picker')
+    expect(editor.hasButton('Add action')).toBe(true)
   })
 
   it('adds one state per direction and activates the first one', async () => {
     const { editor, dialog } = await openEdit()
     await editor.clickButton('Add state')
-    await editor.clickText('walk')
-    await editor.clickText('Select all four')
+    await editor.clickButton('walk')
+    await editor.clickButton('Select all available')
     await editor.clickButton('Add 3 states')
     await editor.wait(500)
 
     // walk_down exists already.
-    expect(dialog.states()).toEqual(['idle 3f', 'walk_down 1f', 'walk_up 0f', 'walk_left 0f', 'walk_right 0f'])
+    expect(dialog.states()).toEqual(['idle', 'walk'])
     expect(dialog.activeState()).toBe('walk_up')
-    expect(dialog.isEnabled('Next')).toBe(false)
+    for (const side of ['Down', 'Left', 'Right', 'Up']) {
+      await editor.clickButton(side)
+      expect(dialog.activeState()).toBe('walk_' + side.toLowerCase())
+    }
+    expect(dialog.isEnabled('Save')).toBe(false)
   })
 
   it('adds a state without directions', async () => {
     const { editor, dialog } = await openEdit()
     await editor.clickButton('Add state')
-    await editor.clickText('jump')
+    await editor.clickButton('jump')
     await editor.clickButton('Add 1 state')
     await editor.wait(500)
 
-    expect(dialog.states()).toEqual(['idle 3f', 'walk_down 1f', 'jump 0f'])
+    expect(dialog.states()).toEqual(['idle', 'walk_down', 'jump'])
   })
 
   it('adds a state with a custom name and saves its tag', async () => {
@@ -176,20 +175,19 @@ describe('states', () => {
   })
 
   it('says that a state has no frames, whether it is active or not', async () => {
-    const { editor, dialog } = await openEdit([IDLE, makeState('walk_up', [])])
+    const { dialog } = await openEdit([IDLE, makeState('walk_up', [])])
     for (const active of ['idle', 'walk_up']) {
       await dialog.selectState(active)
       expect(dialog.stateMessage('walk_up')).toBe('No frames')
       expect(dialog.stateMessage('idle')).toBeNull()
       expect(dialog.blocker()).toBe('walk_up: No frames')
-      expect(dialog.isEnabled('Next')).toBe(false)
+      expect(dialog.isEnabled('Save')).toBe(false)
     }
 
     await dialog.clickSheet([0, 0])
     expect(dialog.stateMessage('walk_up')).toBeNull()
     expect(dialog.blocker()).toBeNull()
-    await editor.clickButton('Next')
-    expect(dialog.blocker()).toBeNull()
+    expect(dialog.isEnabled('Save')).toBe(true)
   })
 
   it('shows no button beside the name of the active state', async () => {
@@ -205,7 +203,7 @@ describe('states', () => {
     expect(dialog.activeState()).toBe('jump')
 
     await dialog.deleteState('jump')
-    expect(dialog.states()).toEqual(['idle 3f'])
+    expect(dialog.states()).toEqual(['idle'])
     expect(dialog.activeState()).toBe('idle')
   })
 
@@ -219,7 +217,7 @@ describe('states', () => {
     const { dialog } = await openEdit()
     await dialog.rightClickState('idle')
     await dialog.rightClickState('walk_down')
-    expect(dialog.states()).toEqual(['idle 3f', 'walk_down 1f'])
+    expect(dialog.states()).toEqual(['idle', 'walk_down'])
     expect(dialog.activeState()).toBe('idle')
   })
 })
@@ -253,7 +251,8 @@ describe('frames', () => {
 
     await editor.clickButton('Delete frame')
     await editor.clickButton('Delete frame')
-    expect(dialog.states()[0]).toBe('idle 0f')
+    expect(dialog.states()[0]).toBe('idle')
+    expect(dialog.frames()).toEqual([])
     expect(editor.hasButton('Delete frame')).toBe(false)
   })
 

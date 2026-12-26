@@ -4,27 +4,26 @@ import { getSpriteFrameSourceRect, type SpriteFrame, type SpriteState } from '..
 import { actionContent, actionError } from './actionDraft'
 import { makeInitialStates, type SpriteDraft } from '../utils/spriteDefinition'
 
-type Fields = { spriteName: string; baseFrameWidth: number; baseFrameHeight: number }
-type Draft = SpriteDraft & Fields & {
+type FrameSize = { baseFrameWidth: number; baseFrameHeight: number }
+type Draft = SpriteDraft & {
   activeStateId: string
   /** The action that is edited instead of the active state. */
   activeActionId: string | null
   currentFrameIndexByState: Record<string, number>
-  frameIndexSnapshot: Record<string, number>
 }
 
 export function initialDraft(): Draft {
   const states = makeInitialStates()
   return {
-    spriteName: '', baseFrameWidth: 16, baseFrameHeight: 16, blockedColors: [], actions: [],
-    states, activeStateId: states[0].id, activeActionId: null, currentFrameIndexByState: {}, frameIndexSnapshot: {},
+    baseFrameWidth: 16, baseFrameHeight: 16, blockedColors: [], actions: [],
+    states, activeStateId: states[0].id, activeActionId: null, currentFrameIndexByState: {},
   }
 }
 
 /** What the user can change, for comparing two drafts. New states get random IDs, so IDs do not count. */
-export function draftContent({ spriteName, baseFrameWidth, baseFrameHeight, blockedColors, states, actions }: SpriteDraft & Fields) {
+export function draftContent({ baseFrameWidth, baseFrameHeight, blockedColors, states, actions }: SpriteDraft) {
   return JSON.stringify([
-    spriteName, baseFrameWidth, baseFrameHeight, blockedColors,
+    baseFrameWidth, baseFrameHeight, blockedColors,
     states.map(({ name, tag, frames }) => [name, tag, frames]),
     actions.map(actionContent),
   ])
@@ -32,8 +31,7 @@ export function draftContent({ spriteName, baseFrameWidth, baseFrameHeight, bloc
 
 type Action =
   | { type: 'reset'; draft: Draft }
-  | { type: 'load'; name: string; draft: SpriteDraft }
-  | { type: 'change'; fields: Partial<Fields> }
+  | { type: 'load'; draft: SpriteDraft }
   | { type: 'addStates'; states: SpriteState[] }
   | { type: 'selectState' | 'deleteState'; id: string }
   | { type: 'selectFrame' | 'removeFrame'; id: string; index: number }
@@ -41,7 +39,6 @@ type Action =
   | { type: 'selectAction' | 'deleteAction'; id: string }
   | { type: 'addFrame'; id: string; frame: SpriteFrame }
   | { type: 'updateFrame'; id: string; index: number; updates: Partial<SpriteFrame> }
-  | { type: 'snapshot' }
   | { type: 'addColor' | 'removeColor'; color: string }
 
 export function spriteDraftReducer(draft: Draft, action: Action): Draft {
@@ -54,10 +51,9 @@ export function spriteDraftReducer(draft: Draft, action: Action): Draft {
     case 'reset': return action.draft
     case 'load':
       return {
-        ...action.draft, spriteName: action.name, activeStateId: action.draft.states[0]?.id ?? '', activeActionId: null,
-        currentFrameIndexByState: {}, frameIndexSnapshot: {},
+        ...action.draft, activeStateId: action.draft.states[0]?.id ?? '', activeActionId: null,
+        currentFrameIndexByState: {},
       }
-    case 'change': return { ...draft, ...action.fields }
     case 'addStates':
       return { ...draft, states: [...states, ...action.states], activeStateId: action.states[0]?.id ?? activeStateId, activeActionId: null }
     case 'selectState': return { ...draft, activeStateId: action.id, activeActionId: null }
@@ -82,7 +78,6 @@ export function spriteDraftReducer(draft: Draft, action: Action): Draft {
     case 'selectFrame':
       return indices[action.id] === action.index ? draft
         : { ...draft, currentFrameIndexByState: { ...indices, [action.id]: action.index } }
-    case 'snapshot': return { ...draft, frameIndexSnapshot: { ...indices } }
     case 'addFrame': {
       const { id, frame } = action
       const index = states.find(s => s.id === id)?.frames.length ?? 0
@@ -116,7 +111,7 @@ export function spriteDraftReducer(draft: Draft, action: Action): Draft {
 
 type ImageSize = { width: number; height: number }
 
-export function spriteGrid({ baseFrameWidth, baseFrameHeight }: Fields, size: ImageSize) {
+function spriteGrid({ baseFrameWidth, baseFrameHeight }: FrameSize, size: ImageSize) {
   return {
     columns: Math.max(1, Math.floor(size.width / baseFrameWidth)),
     rows: Math.max(1, Math.floor(size.height / baseFrameHeight)),
@@ -124,42 +119,24 @@ export function spriteGrid({ baseFrameWidth, baseFrameHeight }: Fields, size: Im
 }
 
 /** The same limits as `TilesetRequest` in the backend. */
-const limits = { name: 120, frameSize: 256, gridSize: 512, imageCharacters: 10_000_000 }
-
-export type UploadProblems = Partial<Record<keyof Fields | 'image', string>>
-
-/** Values the server would reject, with a message for the field. */
-export function uploadProblems(fields: Fields, imageSize: ImageSize, imageCharacters: number): UploadProblems {
-  const { columns, rows } = spriteGrid(fields, imageSize)
-  const problems: UploadProblems = {}
-  if (fields.spriteName.length > limits.name) {
-    problems.spriteName = `At most ${limits.name} characters, now ${fields.spriteName.length}.`
-  }
-  if (fields.baseFrameWidth > limits.frameSize) problems.baseFrameWidth = `At most ${limits.frameSize} px.`
-  else if (columns > limits.gridSize) problems.baseFrameWidth = `At most ${limits.gridSize} columns, now ${columns}. Use wider frames.`
-  if (fields.baseFrameHeight > limits.frameSize) problems.baseFrameHeight = `At most ${limits.frameSize} px.`
-  else if (rows > limits.gridSize) problems.baseFrameHeight = `At most ${limits.gridSize} rows, now ${rows}. Use higher frames.`
-  if (imageCharacters > limits.imageCharacters) problems.image = 'The image is too large. At most 7.5 MB are allowed.'
-  return problems
-}
-
-/** Why the upload step is not complete, or null if it is. */
-export function uploadBlocker({ spriteName }: Fields, hasImage: boolean, problems: UploadProblems) {
-  if (Object.keys(problems).length > 0) return 'Correct the marked values.'
-  if (!spriteName.trim()) return 'Enter a sprite name.'
-  return hasImage ? null : 'Choose a PNG.'
+export function imageProblem(name: string, frameSize: FrameSize, size: ImageSize, characters: number) {
+  if (!name || name.length > 120) return 'Choose a PNG with a name of 1 to 120 characters.'
+  if (characters > 10_000_000) return 'The image is too large. At most 7.5 MB are allowed.'
+  const { columns, rows } = spriteGrid(frameSize, size)
+  if (columns > 512 || rows > 512) return 'Choose a sheet with at most 512 columns and 512 rows.'
+  return null
 }
 
 /** Numbers of the frames that show nothing, because no part of them lies on the image. */
-function framesOutside(frames: SpriteFrame[], { baseFrameWidth, baseFrameHeight }: Omit<Fields, 'spriteName'>, size: ImageSize) {
+function framesOutside(frames: SpriteFrame[], { baseFrameWidth, baseFrameHeight }: FrameSize, size: ImageSize) {
   return frames.flatMap((frame, index) => {
     const { x, y, width, height } = getSpriteFrameSourceRect(frame, baseFrameWidth, baseFrameHeight)
     return x >= size.width || y >= size.height || x + width <= 0 || y + height <= 0 ? [index + 1] : []
   })
 }
 
-/** Problems of each state and action by its ID, and the first reason why the states step is not complete. */
-export function validateStates(states: SpriteState[], actions: SpriteAction[], frameSize: Omit<Fields, 'spriteName'>, imageSize: ImageSize) {
+/** Problems of each state and action by its ID, and the first reason why saving is blocked. */
+export function validateStates(states: SpriteState[], actions: SpriteAction[], frameSize: FrameSize, imageSize: ImageSize) {
   const validationErrors = new Map<string, string>()
   const names = new Set<string>()
   for (const state of states) {
@@ -188,11 +165,11 @@ export function validateStates(states: SpriteState[], actions: SpriteAction[], f
   return { validationErrors, blocker }
 }
 
-export function spriteRequest(draft: Draft, imageUrl: string, size: ImageSize): TilesetRequest {
-  const { spriteName, baseFrameWidth, baseFrameHeight, states, actions, blockedColors } = draft
+export function spriteRequest(draft: Draft, name: string, imageUrl: string, size: ImageSize): TilesetRequest {
+  const { baseFrameWidth, baseFrameHeight, states, actions, blockedColors } = draft
   const { columns, rows } = spriteGrid(draft, size)
   return {
-    name: spriteName,
+    name,
     imageUrl,
     assetType: 'character',
     tileWidth: baseFrameWidth,

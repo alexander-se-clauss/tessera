@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import type { SpriteState } from '../../types/sprite'
-import { initialDraft, spriteDraftReducer as reduce, spriteRequest, uploadBlocker, uploadProblems, validateStates } from '../spriteDraft'
+import { initialDraft, spriteDraftReducer as reduce, spriteRequest, imageProblem, validateStates } from '../spriteDraft'
 
 const frame = { col: 0, row: 1, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 80 }
 const idle = { id: 'a', name: 'idle', tag: 'idle' as const, frames: [frame] }
@@ -8,14 +8,12 @@ const walk = { ...idle, id: 'b', name: 'walk' }
 const frameSize = { baseFrameWidth: 10, baseFrameHeight: 20 }
 const validate = (states: SpriteState[], imageSize = { width: 100, height: 100 }) => validateStates(states, [], frameSize, imageSize)
 const metadata = { states: [idle], baseFrameWidth: 10, baseFrameHeight: 20, blockedColors: ['#abcdef'] }
-const loaded = reduce(initialDraft(), { type: 'load', draft: { ...metadata, actions: [] }, name: 'Hero' })
+const loaded = reduce(initialDraft(), { type: 'load', draft: { ...metadata, actions: [] } })
 
-it('loads editing fields, updates dimensions and resets to a fresh idle state', () => {
-  expect(loaded).toMatchObject({ ...metadata, activeStateId: 'a', spriteName: 'Hero' })
-  const changed = reduce(loaded, { type: 'change', fields: { baseFrameWidth: 32, spriteName: 'New' } })
-  expect(changed).toMatchObject({ baseFrameWidth: 32, spriteName: 'New', baseFrameHeight: 20 })
-  const reset = reduce(changed, { type: 'reset', draft: initialDraft() })
-  expect(reset).toMatchObject({ spriteName: '', states: [{ name: 'idle', frames: [] }], blockedColors: [] })
+it('preserves stored dimensions and resets to a fresh 16×16 idle state', () => {
+  expect(loaded).toMatchObject({ ...metadata, activeStateId: 'a' })
+  const reset = reduce(loaded, { type: 'reset', draft: initialDraft() })
+  expect(reset).toMatchObject({ baseFrameWidth: 16, baseFrameHeight: 16, states: [{ name: 'idle', frames: [] }], blockedColors: [] })
   expect(reset.activeStateId).toBe(reset.states[0].id)
 })
 
@@ -31,15 +29,13 @@ it('selects added states and drops deleted selections', () => {
   })
 })
 
-it('tracks appended and removed frames independently of the confirmation snapshot', () => {
+it('tracks appended and removed frames', () => {
   const added = reduce(loaded, { type: 'addFrame', id: 'a', frame })
   expect(added.currentFrameIndexByState.a).toBe(1)
   const updated = reduce(added, { type: 'updateFrame', id: 'a', index: 1, updates: { duration: 120 } })
-  const snapshot = reduce(updated, { type: 'snapshot' })
-  const removed = reduce(snapshot, { type: 'removeFrame', id: 'a', index: 0 })
+  const removed = reduce(updated, { type: 'removeFrame', id: 'a', index: 0 })
   expect(removed.states[0].frames).toEqual([{ ...frame, duration: 120 }])
   expect(removed.currentFrameIndexByState.a).toBe(0)
-  expect(removed.frameIndexSnapshot.a).toBe(1)
 })
 
 it.each([
@@ -63,32 +59,14 @@ it('deduplicates and removes blocked colors', () => {
   expect(reduce(added, { type: 'removeColor', color })).toEqual(loaded)
 })
 
-it('names what is missing in the upload step', () => {
-  expect(uploadBlocker(loaded, true, {})).toBeNull()
-  expect(uploadBlocker(loaded, false, {})).toBe('Choose a PNG.')
-  expect(uploadBlocker({ ...loaded, spriteName: ' ' }, false, {})).toBe('Enter a sprite name.')
-  expect(uploadBlocker(loaded, true, { image: 'Too large' })).toBe('Correct the marked values.')
-})
-
-describe('uploadProblems', () => {
-  const fields = { spriteName: 'Hero', baseFrameWidth: 10, baseFrameHeight: 10 }
-  const size = { width: 5120, height: 5120 }
-
-  it('allows every value at its limit', () => {
-    expect(uploadProblems({ ...fields, spriteName: 'x'.repeat(120) }, size, 10_000_000)).toEqual({})
-    expect(uploadProblems({ ...fields, baseFrameWidth: 256, baseFrameHeight: 256 }, size, 0)).toEqual({})
-  })
-
-  it.each([
-    ['name', { spriteName: 'x'.repeat(121) }, size, 0, { spriteName: 'At most 120 characters, now 121.' }],
-    ['frame width', { baseFrameWidth: 257 }, size, 0, { baseFrameWidth: 'At most 256 px.' }],
-    ['frame height', { baseFrameHeight: 257 }, size, 0, { baseFrameHeight: 'At most 256 px.' }],
-    ['columns', {}, { width: 5130, height: 5120 }, 0, { baseFrameWidth: 'At most 512 columns, now 513. Use wider frames.' }],
-    ['rows', {}, { width: 5120, height: 5130 }, 0, { baseFrameHeight: 'At most 512 rows, now 513. Use higher frames.' }],
-    ['image', {}, size, 10_000_001, { image: 'The image is too large. At most 7.5 MB are allowed.' }],
-  ])('names the problem beyond the limit: %s', (_name, change, imageSize, characters, problems) => {
-    expect(uploadProblems({ ...fields, ...change }, imageSize, characters)).toEqual(problems)
-  })
+it('checks image size, grid and filename limits before save', () => {
+  const size = { width: 8192, height: 8192 }
+  const draft = initialDraft()
+  expect(imageProblem('x'.repeat(120), draft, size, 10_000_000)).toBeNull()
+  expect(imageProblem('x'.repeat(121), draft, size, 0)).toContain('120 characters')
+  expect(imageProblem('Hero', draft, size, 10_000_001)).toContain('7.5 MB')
+  expect(imageProblem('Hero', draft, { ...size, width: 8208 }, 0)).toContain('512 columns')
+  expect(imageProblem('Hero', draft, { ...size, height: 8208 }, 0)).toContain('512 rows')
 })
 
 it('requires populated unique states including idle, and names the first problem', () => {
@@ -105,7 +83,7 @@ it('requires populated unique states including idle, and names the first problem
 })
 
 it('builds a character request with whole columns and at least one row', () => {
-  expect(spriteRequest(loaded, 'image', { width: 29, height: 5 })).toEqual({
+  expect(spriteRequest(loaded, 'Hero', 'image', { width: 29, height: 5 })).toEqual({
     name: 'Hero', imageUrl: 'image', assetType: 'character', tileWidth: 10, tileHeight: 20,
     margin: 0, spacing: 0, columns: 2, rows: 1, metadata: { ...metadata, kind: 'sprite' },
   })
@@ -134,6 +112,6 @@ it('names all frames outside the image', () => {
 
 it('keeps the actions of a sprite', () => {
   const actions = [{ id: 'swing', name: 'Swing', sequences: { right: { steps: [{ id: 's1', duration: 90, body: null, held: null }] }, left: { mirrorOf: 'right' as const } } }]
-  const draft = reduce(initialDraft(), { type: 'load', draft: { ...metadata, actions }, name: 'Hero' })
-  expect(spriteRequest(draft, 'image', { width: 29, height: 5 }).metadata).toEqual({ ...metadata, actions, kind: 'sprite' })
+  const draft = reduce(initialDraft(), { type: 'load', draft: { ...metadata, actions } })
+  expect(spriteRequest(draft, 'Hero', 'image', { width: 29, height: 5 }).metadata).toEqual({ ...metadata, actions, kind: 'sprite' })
 })

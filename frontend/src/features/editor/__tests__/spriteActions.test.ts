@@ -16,11 +16,11 @@ type App = Awaited<ReturnType<typeof openEdit>>
 const savedActions = (request: TilesetRequest) => (request.metadata as { actions?: SpriteAction[] }).actions
 const lastActions = ({ api }: App) => savedActions(api.requests<TilesetRequest>(UPDATE).at(-1)!)!
 
-/** Adds an action with this name in the states step. */
-async function addAction({ editor, dialog }: Pick<App, 'editor' | 'dialog'>, name: string) {
-  await editor.clickButton('Add state')
-  await dialog.typeStateName(name)
-  await editor.clickButton('Add as action')
+/** Adds an action with this name. */
+async function addAction({ editor }: Pick<App, 'editor'>, name: string) {
+  await editor.clickButton('Add action')
+  await editor.typeInto('New action name', name)
+  await editor.clickButton('Create action')
   await editor.wait(500)
 }
 
@@ -51,10 +51,8 @@ const openWithActions = (actions: SpriteAction[], states = [IDLE, WALK]) => open
 describe('authoring an action', () => {
   it('creates an action during the import, also with the name "Attack"', async () => {
     const app = await openImport()
-    const { api, editor, dialog } = app
+    const { api, dialog } = app
     await dialog.chooseFile(makePng('sheet.png'))
-    await editor.typeInto('Sprite name', 'Knight')
-    await editor.clickButton('Next')
     await dialog.clickSheet([5, 5])
     await addAction(app, 'Attack')
     await dialog.clickSheet([20, 5])
@@ -67,16 +65,42 @@ describe('authoring an action', () => {
     ])
   })
 
+  it('TESS-393: appends picks on a filled layer and pairs picks on an empty layer', async () => {
+    const app = await openEdit()
+    const { editor, dialog } = app
+    await addAction(app, 'Swing')
+    await dialog.clickSheet([5, 5])
+    await type('Step duration', '85')
+    await dialog.clickSheet([20, 5])
+    expect(pressed('Step 2')).toBe(true)
+    await editor.clickButton('Held art')
+    await dialog.clickSheet([36, 5])
+    await dialog.clickSheet([52, 5])
+    expect(pressed('Step 3')).toBe(true)
+    await editor.clickButton('Step 1')
+    await editor.clickButton('Pose')
+    await dialog.clickSheet([5, 20])
+    expect(pressed('Step 4')).toBe(true)
+    await save(app)
+    expect(lastActions(app)[0].sequences.down).toMatchObject({ steps: [
+      { duration: 85, body: { pixelX: 0, pixelY: 0 }, held: null },
+      { duration: 85, body: { pixelX: 16 }, held: { frame: { pixelX: 32 } } },
+      { duration: 85, body: null, held: { frame: { pixelX: 48 } } },
+      { duration: 85, body: { pixelY: 16 }, held: null },
+    ] })
+  })
+
   it('picks a pose and held art of another sprite, and edits both', async () => {
     const app = await openEdit()
     const { editor, dialog } = app
     await addAction(app, 'Swing')
     await editor.clickButton('Up')
     await dialog.clickSheet([5, 20])
-    await editor.clickButton('Pick held art')
+    await editor.clickButton('Held art')
     await editor.chooseInDialog('Villain')
     await editor.wait(50)
     expect(editor.hasButton('Remove color')).toBe(false)
+    expect(editor.hasText('Color removal')).toBe(false)
     await editor.clickButton('Drag region')
     await dialog.drag([48, 0], [59, 5])
     await type('Step duration', '90')
@@ -112,11 +136,14 @@ describe('authoring an action', () => {
     await app.editor.clickButton('Action Swing')
     await app.editor.clickButton('Right')
     await app.editor.wait(50)
+    expect(document.querySelector('[aria-label="Held art X"]')).toBeNull()
     expect([input('Pose on sheet X').value, input('Pose on sheet Y').value, input('Pose X').value]).toEqual(['16', '16', '0'])
     await type('Pose on sheet X', '18')
     await type('Pose on sheet Y', '15')
     await type('Pose X', '-4')
     await type('Pose Y', '-3')
+    await app.editor.clickButton('Held art')
+    expect(document.querySelector('[aria-label="Pose X"]')).toBeNull()
     await type('Held art on sheet X', '47')
     expect(guide(app)).toEqual([
       { image: HERO_IMAGE, source: [18, 15, 20, 16], target: [12, 13, 20, 16] },
@@ -155,6 +182,7 @@ describe('authoring an action', () => {
     await mouse(area, 'mousedown', ...at(14, 8))
     await mouse(window, 'mousemove', ...at(10, -3))
     await mouse(window, 'mouseup', ...at(10, -3))
+    await app.editor.clickButton('Held art')
     expect([input('Held art X').value, input('Held art Y').value]).toEqual(['8', '-5'])
   })
 
@@ -171,13 +199,18 @@ describe('authoring an action', () => {
     expect(pressed('Step 1')).toBe(true)
     await editor.clickButton('Pause action')
 
+    const inspector = required(document.querySelector('aside[aria-label="Action inspector"]'), 'action inspector')
+    expect(inspector.querySelector('button[aria-label="Add step"]')).not.toBeNull()
+    const settings = required(inspector.querySelector('[role="group"][aria-label="Action settings"]'), 'action settings')
+    expect(settings.querySelector('label')?.textContent).toBe('Action name')
+    expect(settings.contains(input('Step duration'))).toBe(true)
     await editor.clickButton('Add step')
     expect(pressed('Step 2')).toBe(true)
     await editor.clickButton('Step 3')
     await editor.clickButton('Delete step')
     await save(app)
     const right = lastActions(app)[0].sequences.right as { steps: unknown[] }
-    expect(right.steps).toMatchObject([{ id: 'r1', duration: 80 }, { duration: 80, body: { pixelX: 16 } }])
+    expect(right.steps).toMatchObject([{ id: 'r1', duration: 80 }, { duration: 80, body: null, held: null }])
   })
 })
 
@@ -197,6 +230,7 @@ describe('mirroring a side', () => {
     ])
 
     await editor.clickButton('Edit right')
+    await editor.clickButton('Held art')
     await type('Held art X', '14')
     await editor.clickButton('Left')
     expect(guide(app)[1].target).toEqual([7, 22, 11, 5])
@@ -237,7 +271,12 @@ it('reports held art of a deleted sprite and keeps it', async () => {
   const lost = structuredClone(SWING)
   if ('steps' in lost.sequences.right!) lost.sequences.right.steps[0].held!.spriteId = 999
   const app = await openWithActions([lost])
-  expect(app.editor.hasText('Held art of a deleted sprite')).toBe(true)
+  const row = required(document.querySelector('button[aria-label="Action Swing"]'), 'Swing')
+  expect(row.textContent).toBe('Swing')
+  await act(async () => { row.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
+  await app.editor.wait(500)
+  expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('Held art of a deleted sprite')
+  await act(async () => { row.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })) })
   await app.editor.clickButton('Action Swing')
   await app.editor.clickButton('Right')
   await app.editor.wait(50)

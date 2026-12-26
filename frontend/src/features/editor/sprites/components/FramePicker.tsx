@@ -1,10 +1,11 @@
-import { Box } from '@mui/material'
+import { EmptySurface } from '../../components/EmptySurface'
+import { AssetCanvas } from '../../components/AssetCanvas'
+import { ColorRemoval } from './ColorRemoval'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useColorPicker } from '../hooks/useColorPicker'
 import { framesMatch } from '../utils/frameGeometry'
 import { FramePickerToolbar } from './FramePickerToolbar'
-import { sheetStyle } from './framePickerStyles'
-import { FrameGrid, FrameOverlays } from './FrameOverlays'
+import { FrameOverlays } from './FrameOverlays'
 import type { SpriteFrame, SpriteState } from '../types/sprite'
 import type { SelectionMode } from '../hooks/useFrameSelection'
 import { useFrameSelection } from '../hooks/useFrameSelection'
@@ -26,10 +27,16 @@ type FramePickerProps = {
   onAddFrame: (stateId: string, frame: SpriteFrame) => void
   onRemoveFrame: (stateId: string, frameIndex: number) => void
   /** Without it, colors of the image cannot be removed. */
+  onRemoveBlockedColor?: (color: string) => void
   onAddBlockedColor?: (color: string) => void
 }
 
-export function FramePicker({
+export function FramePicker(props: FramePickerProps) {
+  if (!props.imageUrl) return <EmptySurface message="Upload a PNG to start. Each frame is 16 × 16 pixels." />
+  return <SheetPicker {...props} />
+}
+
+function SheetPicker({
   imageUrl,
   baseFrameWidth,
   baseFrameHeight,
@@ -44,24 +51,14 @@ export function FramePicker({
   onAddFrame,
   onRemoveFrame,
   onAddBlockedColor,
+  onRemoveBlockedColor,
 }: FramePickerProps) {
   const selectionMode = chosenMode === 'eyedropper' && !onAddBlockedColor ? 'single' : chosenMode
   const pickColor = useColorPicker(imageUrl, blockedColors, (color) => onAddBlockedColor?.(color))
   const activeState = states.find((state) => state.id === activeStateId) ?? null
   const [isSnapping, setIsSnapping] = useState(true)
-  const {
-    viewportRef: sheetContainerRef,
-    zoom,
-    panX,
-    panY,
-    panning,
-    fitToView,
-    updateZoom,
-    clientToContentPoint,
-    startPan,
-    movePan,
-    stopPan,
-  } = useCanvasViewport({ contentWidth: imageNaturalWidth, contentHeight: imageNaturalHeight })
+  const viewport = useCanvasViewport({ contentWidth: imageNaturalWidth, contentHeight: imageNaturalHeight })
+  const { zoom, panning, clientToContentPoint, startPan, movePan, stopPan } = viewport
 
   const toggleFrame = (frame: SpriteFrame) => {
     if (!activeState) return
@@ -139,73 +136,21 @@ export function FramePicker({
   }, [isDragging])
 
   return (
-    <Box
-      sx={{
-        minWidth: 0,
-        height: '100%',
-        minHeight: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: 1.5,
-        px: 1.5,
-        pt: 1.5,
-      }}
+    <AssetCanvas
+      viewport={viewport} imageUrl={imageUrl} alt="sprite sheet" imageWidth={imageNaturalWidth} imageHeight={imageNaturalHeight}
+      gridW={baseFrameWidth} gridH={baseFrameHeight} gridId="frame-grid" isSnapping={isSnapping} onChangeSnapping={setIsSnapping}
+      panMode={selectionMode === 'pan'} onPan={() => onSetSelectionMode('pan')}
+      cursor={panning ? 'grabbing' : selectionMode === 'pan' ? 'grab' : selectionMode === 'eyedropper' ? 'copy' : 'crosshair'}
+      onViewportDown={handleMouseDown}
+      tools={<FramePickerToolbar selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode} canRemoveColor={!!onAddBlockedColor} />}
+      footer={onRemoveBlockedColor && <ColorRemoval blockedColors={blockedColors} onRemoveBlockedColor={onRemoveBlockedColor} />}
     >
-      <FramePickerToolbar
-        selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode} canRemoveColor={onAddBlockedColor !== undefined}
-        isSnapping={isSnapping} onChangeSnapping={setIsSnapping}
-        zoom={zoom} updateZoom={updateZoom} fitToView={fitToView}
+      <FrameOverlays
+        zoom={zoom} states={states} activeStateId={activeStateId} onRemoveFrame={onRemoveFrame}
+        baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
+        dragRect={dragRect} isNumbered={isNumbered}
+        removable={selectionMode !== 'pan' && selectionMode !== 'eyedropper'}
       />
-
-      <Box
-        ref={sheetContainerRef}
-        sx={sheetStyle(panning, selectionMode)}
-        onMouseDown={handleMouseDown}
-        onContextMenu={(event) => event.preventDefault()}
-      >
-        {isSnapping && (
-          <FrameGrid baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
-            zoom={zoom} panX={panX} panY={panY} />
-        )}
-        <Box
-          sx={{
-            position: 'absolute',
-            left: panX,
-            top: panY,
-            transform: `scale(${zoom})`,
-            transformOrigin: '0 0',
-            userSelect: 'none',
-            zIndex: 0,
-          }}
-        >
-          <img
-            src={imageUrl}
-            alt="sprite sheet"
-            draggable={false}
-            style={{ display: 'block', imageRendering: 'pixelated' }}
-          />
-        </Box>
-        <Box
-          sx={{
-            position: 'absolute',
-            left: panX,
-            top: panY,
-            transform: `scale(${zoom})`,
-            transformOrigin: '0 0',
-            userSelect: 'none',
-            zIndex: 2,
-          }}
-        >
-          <FrameOverlays
-            states={states} activeStateId={activeStateId} onRemoveFrame={onRemoveFrame}
-            baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
-            dragRect={dragRect} isNumbered={isNumbered}
-            removable={selectionMode !== 'pan' && selectionMode !== 'eyedropper'}
-          />
-        </Box>
-      </Box>
-
-    </Box>
+    </AssetCanvas>
   )
 }
