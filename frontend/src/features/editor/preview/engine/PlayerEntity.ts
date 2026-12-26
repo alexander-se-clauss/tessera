@@ -1,7 +1,7 @@
 import { type ActorImages, drawActionStep, drawPlacedFrame, type SpriteImage } from '../../model/actionDrawing'
 import type { SpriteDefinition, SpriteFrame } from '../../model/sprite'
 import type { Facing, ResolvedVisualStep } from '../../model/spriteActions'
-import { animationFrames, idlePose, placeFrame, resolveAnimation } from '../../model/spriteAnimation'
+import { animationFrames, idlePose, placeFrame, pushAnimation, type ResolvedAnimation, resolveAnimation, stillWalkAnimation } from '../../model/spriteAnimation'
 import type { MapObject, PlayerConfig } from '../../model/types'
 import type { CollisionMap } from './CollisionMap'
 import { directionDelta } from './directionDelta'
@@ -9,6 +9,8 @@ import type { InputHandler } from './InputHandler'
 import type { ObjectCollisionMap } from './ObjectCollisionMap'
 
 export type Direction = Facing
+/** What stops the player: a solid object, or a cell of the collision layer or a tile with a hitbox. */
+type Obstacle = MapObject | 'terrain'
 export type BorderCrossing = 'east' | 'west' | 'north' | 'south'
 
 export class PlayerEntity {
@@ -26,6 +28,7 @@ export class PlayerEntity {
   private frameIndex = 0
   private frameTimer = 0
   private hasWalked = false
+  private isShowingPush = false
 
   private readonly tileW: number
   private readonly tileH: number
@@ -152,24 +155,55 @@ export class PlayerEntity {
       this.direction = down ? 'down' : 'up'
     }
 
+    let isPushing = false
     if (moving) {
       // The speed is in tiles per second, and tiles are not always square.
       const tileSize = left || right ? this.tileW : this.tileH
-      const blockedObject = this.move(this.moveSpeed * tileSize * dt, collision, objectCollision)
-      if (blockedObject) onBlockedObject?.(blockedObject, this.direction)
+      const obstacle = this.move(this.moveSpeed * tileSize * dt, collision, objectCollision)
+      // The player can stop up to 1 px before an obstacle. Without the look ahead, a shorter step would end the push.
+      isPushing = (obstacle ?? this.obstacleAhead(1, collision, objectCollision, this.overlappingObjects(objectCollision))) !== null
+      if (obstacle && obstacle !== 'terrain') onBlockedObject?.(obstacle, this.direction)
     }
 
-    this.updateAnimation(dt, moving)
+    this.updateAnimation(dt, moving, isPushing)
   }
 
   /**
    * Moves up to the distance in the current direction and stops before the first obstacle.
-   * Steps of at most 1 px make sure that nothing is skipped. Returns the object in the way, if there is one.
+   * Steps of at most 1 px make sure that nothing is skipped. Returns what is in the way, if there is something.
    * An object can become solid where the player stands. It does not block until the player has left it.
    */
-  private move(distance: number, collision: CollisionMap, objectCollision?: ObjectCollisionMap): MapObject | null {
+  private move(distance: number, collision: CollisionMap, objectCollision?: ObjectCollisionMap): Obstacle | null {
     const delta = directionDelta(this.direction)
-    const leaving = objectCollision?.getCollidingObjectsForBox(
+    const leaving = this.overlappingObjects(objectCollision)
+    for (let rest = distance; rest > 0; rest -= 1) {
+      const step = Math.min(rest, 1)
+      const obstacle = this.obstacleAhead(step, collision, objectCollision, leaving)
+      if (obstacle) return obstacle
+      this.pixelX += delta.x * step
+      this.pixelY += delta.y * step
+    }
+    return null
+  }
+
+  private obstacleAhead(step: number, collision: CollisionMap, objectCollision?: ObjectCollisionMap, leaving?: readonly MapObject[]): Obstacle | null {
+    const delta = directionDelta(this.direction)
+    const nextX = this.pixelX + delta.x * step
+    const nextY = this.pixelY + delta.y * step
+    if (this.collidesAt(nextX, nextY, collision)) return 'terrain'
+    return objectCollision?.getCollidingObjectForBox(
+      nextX + this.boxOffsetX,
+      nextY + this.boxOffsetY,
+      nextX + this.boxOffsetX + this.collisionW - 1,
+      nextY + this.boxOffsetY + this.collisionH - 1,
+      this.tileW,
+      this.tileH,
+      leaving,
+    ) ?? null
+  }
+
+  private overlappingObjects(objectCollision?: ObjectCollisionMap): MapObject[] | undefined {
+    return objectCollision?.getCollidingObjectsForBox(
       this.collisionX,
       this.collisionY,
       this.collisionX + this.collisionW - 1,
@@ -177,38 +211,32 @@ export class PlayerEntity {
       this.tileW,
       this.tileH,
     )
-    for (let rest = distance; rest > 0; rest -= 1) {
-      const step = Math.min(rest, 1)
-      const nextX = this.pixelX + delta.x * step
-      const nextY = this.pixelY + delta.y * step
-      if (this.collidesAt(nextX, nextY, collision)) return null
-
-      const blockedObject = objectCollision?.getCollidingObjectForBox(
-        nextX + this.boxOffsetX,
-        nextY + this.boxOffsetY,
-        nextX + this.boxOffsetX + this.collisionW - 1,
-        nextY + this.boxOffsetY + this.collisionH - 1,
-        this.tileW,
-        this.tileH,
-        leaving,
-      )
-      if (blockedObject) return blockedObject
-
-      this.pixelX = nextX
-      this.pixelY = nextY
-    }
-    return null
   }
 
   /**
    * Until the first movement, the player shows an idle animation. After that, a standing player keeps the frame that was
-   * shown last, so the pose and the direction do not change.
+   * shown last, so the pose and the direction do not change. Only a push frame is replaced.
+   * Without a push animation for the direction, pushing looks like walking or standing.
    */
-  updateAnimation(dt: number, moving: boolean): void {
-    if (moving) this.hasWalked = true
-    else if (this.hasWalked) return
-
-    const nextState = resolveAnimation(this.sprite, this.direction, moving)
+  updateAnimation(dt: number, moving: boolean, pushing = false): void {
+    const push = pushing ? pushAnimation(this.sprite, this.direction) : null
+    let nextState: ResolvedAnimation
+    if (push) {
+      nextState = push
+    } else if (moving) {
+      nextState = resolveAnimation(this.sprite, this.direction, true)
+    } else if (this.isShowingPush) {
+      const still = stillWalkAnimation(this.sprite, this.direction)
+      nextState = still ?? resolveAnimation(this.sprite, this.direction, false)
+      // Without a walk animation, the idle animation plays as before the first movement.
+      this.hasWalked = still !== null
+    } else if (this.hasWalked) {
+      return
+    } else {
+      nextState = resolveAnimation(this.sprite, this.direction, false)
+    }
+    if (push || moving) this.hasWalked = true
+    this.isShowingPush = push !== null
 
     if (nextState.name !== this.animState || nextState.mirrorX !== this.animMirrorX) {
       this.animState = nextState.name

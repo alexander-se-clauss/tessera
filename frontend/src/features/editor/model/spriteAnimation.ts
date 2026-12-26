@@ -27,6 +27,17 @@ export function resolveAnimation(sprite: AnimatedSprite, facing: Facing, moving:
   return { name: 'idle', mirrorX: false }
 }
 
+/** Which state shows an actor that pushes against something solid, or null without frames for the direction. */
+export function pushAnimation(sprite: AnimatedSprite, facing: Facing): ResolvedAnimation | null {
+  return withFrames(sprite, resolveDirectionalState(sprite, 'push', facing))
+}
+
+/** The first walk frame of the direction, or null if there is none. */
+export function stillWalkAnimation(sprite: AnimatedSprite, facing: Facing): ResolvedAnimation | null {
+  const walk = withFrames(sprite, resolveDirectionalState(sprite, 'walk', facing))
+  return walk && { ...walk, isStill: true }
+}
+
 /** The frames of the state, or of the next best one. */
 export function animationFrames(sprite: AnimatedSprite, stateName: string): SpriteFrame[] {
   const state =
@@ -58,6 +69,10 @@ export function idlePose(sprite: AnimatedSprite, facing: Facing): PlacedFrame | 
 /** Where a frame of a state is drawn. A flipped frame that is mirrored looks like the original. */
 export function placeFrame(frame: SpriteFrame, mirrorX: boolean): PlacedFrame {
   return { frame, x: 0, y: 0, mirrorX: mirrorX !== (frame.flip ?? false) }
+}
+
+function withFrames(sprite: AnimatedSprite, animation: ResolvedAnimation | null): ResolvedAnimation | null {
+  return animation && findState(sprite, animation.name)?.frames.length ? animation : null
 }
 
 function resolveDirectionalState(sprite: AnimatedSprite, baseName: string, facing: Facing): ResolvedAnimation | null {
