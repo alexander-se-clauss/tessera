@@ -58,11 +58,11 @@ it('stops the player and the menu until it is closed', () => {
   press('s')
   tap('Backspace')
   advance(0.5)
-  expect([player.pixelY, engine['menuOpen']]).toEqual([0, false])
+  expect([player.pixelY, engine['menu'].isOpen]).toEqual([0, false])
   act()
   advance(0.5)
   expect(player.pixelY).toBeGreaterThan(0)
-  expect(engine['menuOpen']).toBe(false)
+  expect(engine['menu'].isOpen).toBe(false)
 })
 
 it('is gone after the preview was closed', () => {

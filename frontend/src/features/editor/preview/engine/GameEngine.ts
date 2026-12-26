@@ -26,7 +26,8 @@ import { interact } from './interactions'
 import { ItemMenu } from './ItemMenu'
 import { canEnter, crossingDirection, entryPosition } from './mapCrossing'
 import { isPresent, objectSpan } from './mapObjects'
-import { MenuRenderer } from './MenuRenderer'
+import { drawPauseMenu } from './pauseMenuDrawing'
+import { PauseMenu } from './PauseMenu'
 import { ObjectCollisionMap } from './ObjectCollisionMap'
 import { type ResetMoment, resetObjects } from './objectReset'
 import { ObjectTriggers } from './objectTriggers'
@@ -79,8 +80,7 @@ export class GameEngine {
   private readonly playerState: PlayerState
   private readonly player: PlayerEntity
   private readonly renderer: TileRenderer
-  private readonly menuRenderer: MenuRenderer
-  private readonly itemMenu: ItemMenu
+  private readonly menu: PauseMenu
   private readonly equipment: NonNullable<GameEngineAssets['equipment']>
   private readonly dialogue: DialogueBox
   private readonly mapLoader: PreviewMapLoader
@@ -95,7 +95,6 @@ export class GameEngine {
   private lastTimestamp = 0
   private running = false
   private paused = false
-  private menuOpen = false
   private activeTransition: ScreenTransition | null = null
   private pendingTransition = false
   /** Changes when a crossing is cancelled, so that its answers are ignored. */
@@ -165,9 +164,8 @@ export class GameEngine {
     this.playerState = new PlayerState()
     this.equipment = assets.equipment ?? { items: [], actionSets: [] }
     applyLoadout(this.playerState.inventory, this.equipment, playerConfig.loadout)
-    this.itemMenu = new ItemMenu(this.playerState, this.equipment.items, assets.itemIcons)
+    this.menu = new PauseMenu(new ItemMenu(this.playerState, this.equipment.items, assets.itemIcons))
     this.renderer = new TileRenderer()
-    this.menuRenderer = new MenuRenderer(this.ctx, this.playerState, inventoryScopeId(this.map), this.itemMenu)
     this.dialogue = new DialogueBox(this.ctx)
     this.mapGroups = assets.mapGroups ?? []
     this.player = new PlayerEntity(spawnPoint.x, spawnPoint.y, map.tileWidth, map.tileHeight, playerConfig, sprite, this.heldImages)
@@ -228,23 +226,18 @@ export class GameEngine {
       return
     }
 
-    const menuWasOpen = this.menuOpen
-    if (this.input.isMenuPressed()) {
-      this.menuOpen = !this.menuOpen
+    // The menu gets all presses, also the ones in the moment when it opens or closes. None of them reaches the game.
+    if (this.menu.isOpen || this.input.isMenuPressed()) this.menu.press(this.input.takePressed())
+    if (this.menu.isOpen) {
+      if (!this.activeTransition) this.player.updateAnimation(dt, false)
+      return
     }
-    if (menuWasOpen && this.menuOpen && !this.activeTransition) this.updateItemMenu()
-    if (menuWasOpen || this.menuOpen) this.input.discardPressed()
     // Taken in every frame, so that a press while the player cannot act is not executed later.
     const slotPress = this.input.takeSlotPress()
 
     if (this.activeTransition) {
       this.animatedTileTracker.update(dt * 1000)
       this.updateTransition(dt)
-      return
-    }
-
-    if (this.menuOpen) {
-      this.player.updateAnimation(dt, false)
       return
     }
 
@@ -290,12 +283,6 @@ export class GameEngine {
 
   private get reachWorld(): ReachWorld {
     return { map: this.map, objectTypes: this.objectTypeMap, collision: this.collision }
-  }
-
-  private updateItemMenu(): void {
-    const { step, slots } = this.input.takeMenuPresses()
-    if (step !== 0) this.itemMenu.move(step)
-    for (const slot of slots) this.itemMenu.assign(slot)
   }
 
   /** Both buttons go through here. The slot is read again for every press. */
@@ -394,7 +381,6 @@ export class GameEngine {
     this.events = this.mapLoader.eventsFor(this.map.id)
     this.collision = new CollisionMap(this.map, this.tileHitboxes)
     this.rebuildObjectCollisionMap()
-    this.menuRenderer.setActiveMapGroupId(inventoryScopeId(this.map))
     this.entrance = { x: transition.playerEntryX, y: transition.playerEntryY }
     this.player.setCollisionPosition(this.entrance.x, this.entrance.y)
     this.updateCamera()
@@ -413,13 +399,12 @@ export class GameEngine {
       this.renderTransition(this.activeTransition)
     } else {
       this.renderMap()
-      if (this.menuOpen) {
-        this.menuRenderer.render()
-      }
     }
 
+    const values = hudValues(this.playerState, this.map, this.mapGroups)
+    if (this.menu.isOpen) drawPauseMenu(ctx, this.menu, values)
     this.dialogue.render()
-    drawHud(ctx, hudValues(this.playerState, this.map, this.mapGroups))
+    drawHud(ctx, values)
 
     if (this.paused) {
       ctx.fillStyle = 'rgba(0,0,0,0.55)'
@@ -431,7 +416,7 @@ export class GameEngine {
       ctx.fillText('PAUSED', VIEWPORT_W / 2, VIEWPORT_H / 2)
     }
     // Last, so that it stays readable while the game is paused.
-    if (this.overlay.isVisible && !this.activeTransition && !this.menuOpen && !this.dialogue.isOpen) this.renderOverlay()
+    if (this.overlay.isVisible && !this.activeTransition && !this.menu.isOpen && !this.dialogue.isOpen) this.renderOverlay()
   }
 
   private renderOverlay(): void {

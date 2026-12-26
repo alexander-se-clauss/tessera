@@ -10,6 +10,10 @@ export const CONTROLS = {
   useSlot: ['j', 'l'],
   /** Only while the menu is open: put the selected item into the slot. */
   assignSlot: ['1', '2'],
+  /** Only while the menu is open. The keys of `move` work there, too. */
+  menuMove: { up: 'arrowup', left: 'arrowleft', down: 'arrowdown', right: 'arrowright' },
+  menuPage: { previous: 'q', next: 'e' },
+  confirm: 'enter',
 } as const
 
 export const SLOTS: readonly SlotIndex[] = [0, 1]

@@ -221,3 +221,14 @@ describe('showing contacts', () => {
     expect(document.activeElement?.tagName).toBe('CANVAS')
   })
 })
+
+it('has the focus while it is open, so that Enter does not press the Play button behind it', async () => {
+  const play = document.createElement('button')
+  document.body.append(play)
+  onTestFinished(() => play.remove())
+  play.focus()
+  const { unmount } = await openPreview()
+  expect(document.activeElement).toBeInstanceOf(HTMLCanvasElement)
+  await unmount()
+  expect(document.activeElement).toBe(play)
+})

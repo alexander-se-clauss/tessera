@@ -53,3 +53,16 @@ it('stops the player', () => {
   advance(0.1)
   expect(player.pixelX).toBe(x)
 })
+
+it('leaves Enter to a focused button, and takes it everywhere else', () => {
+  const { input } = setup()
+  const button = document.createElement('button')
+  const canvas = document.createElement('canvas')
+  document.body.append(button, canvas)
+  onTestFinished(() => { button.remove(); canvas.remove() })
+  const enterOn = (target: HTMLElement) => {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    return input.takePressed()
+  }
+  expect([enterOn(button), enterOn(canvas)]).toEqual([[], ['enter']])
+})
