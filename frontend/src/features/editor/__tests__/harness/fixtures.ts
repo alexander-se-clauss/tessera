@@ -196,7 +196,7 @@ export function makeEditorData(): EditorData {
       name: 'Adventure',
       description: null,
       entryPoint: { mapId: VILLAGE_ID, x: 1, y: 1 },
-      playerConfig: { spriteId: HERO_ID, moveSpeed: 3, collisionBox: { offsetX: 2, offsetY: 6, width: 12, height: 10 } },
+      playerConfig: { spriteId: HERO_ID, moveSpeed: 3, pushDuration: 0.15, collisionBox: { offsetX: 2, offsetY: 6, width: 12, height: 10 } },
       equipment: emptyEquipment,
       hudSettings: null,
       overworldGroupId: null,

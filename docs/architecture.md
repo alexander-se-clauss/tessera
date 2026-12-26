@@ -390,7 +390,7 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 | Tile images | Cut out of the composed image without blocked colors and deleted pixels, or loaded per tile for asset imports |
 | Tile hitboxes | Group settings and tile overrides of each tileset (`buildTileHitboxMap`) |
 | Player sprite | Sprite image after removing the blocked colors |
-| Player configuration | Speed, collision box |
+| Player configuration | Speed, collision box, push duration for all blocks of the project |
 | Token | For loading neighboring maps |
 
 If the sprite or the composed image of a tileset cannot be loaded, `GameOverlay` shows an error with "Try again" instead of the game. Single tile images that fail are not drawn.
@@ -456,7 +456,7 @@ Controls: `W` `A` `S` `D` to move, `K` to interact, `J` and `L` for the items in
 | `Camera` | Follows the player within the map borders |
 | `CollisionMap` | Hitboxes from tiles and the collision layer |
 | `ObjectCollisionMap` | Cells blocked by solid objects, rebuilt when objects change. An object that becomes solid where the player stands does not block until the player has left it (`PlayerEntity.move`). The Collision tab uses the same rules from `editor:model/objectSolidity.ts` |
-| `planBlockSlide` | Decides where a pushed block slides to and how long it takes. The block moves only as many cells as the player can follow |
+| `planBlockSlide` | Decides where a pushed block slides to and how long it takes. The block moves only as many cells as the player can follow. The time per tile is `pushDuration` of the player configuration, or 0.15 s without it |
 | `TileRenderer`, `AnimatedTileTracker` | Draw tile layers and select animation frames |
 | `hud` | From left to right, as in the Zelda games for the Game Boy: the two item slots in brackets, the keys above the rupees, and the hearts, which start in the upper row. Health is always shown as hearts, 10 per row and at most 20, which is also the highest maximum of the player (`MAX_HALF_HEARTS`). The slots show the items that `J` and `L` use, but no demo items. `drawItemIcon` draws their icons, also on the page "Items". The HUD is drawn from values that are read again for every picture. Everything has a fixed place in it (`HUD_REGIONS`), so that no value covers another one. Small keys are shown in a dungeon also without a key |
 | `PauseMenu` | Which page of the menu is open, and which page gets a key. Each page has its own controls (`MenuPageControls`). It does not draw anything |
