@@ -4,7 +4,7 @@ import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material'
 import { getSpriteFrameSourceRect, moveFrameOnSheet, type SpriteFrame } from '../../../model/sprite'
 import type { Size, SpriteActionStep } from '../../../model/spriteActions'
 import { ACTION_LIMITS, NO_POSE } from '../../model/actionDraft'
-import { StepperField } from '../state-detail/StepperField'
+import { PositionRow } from '../state-detail/PositionRow'
 import { choiceSx, settingGridSx, settingLabelSx } from './actionStyles'
 
 type StepSettingsProps = {
@@ -39,31 +39,6 @@ function FlipButton({ label, isFlipped, onChange }: { label: string; isFlipped: 
   )
 }
 
-type Position = { x?: number; y?: number }
-
-/** One row with X and Y in pixels. */
-function PositionRow({ caption, hint, label, x, y, min, max, onChange }: {
-  caption: string
-  hint: string
-  label: string
-  x: number
-  y: number
-  min: number
-  max: { x: number; y: number }
-  onChange: (position: Position) => void
-}) {
-  return (
-    <>
-      <Tooltip title={hint} placement="left"><Typography sx={settingLabelSx}>{caption}</Typography></Tooltip>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1 }}>
-        <StepperField label={`${label} X`} value={x} min={min} max={max.x} onChange={(value) => onChange({ x: value })} />
-        <StepperField label={`${label} Y`} value={y} min={min} max={max.y} onChange={(value) => onChange({ y: value })} />
-      </Box>
-      <Typography sx={settingLabelSx}>px</Typography>
-    </>
-  )
-}
-
 const LIMIT = { x: ACTION_LIMITS.offset, y: ACTION_LIMITS.offset }
 
 /** Where the frame is cut from the image. */
@@ -85,7 +60,7 @@ export function StepSettings({ layer, step, baseFrame, poseSheet, artSheet, artP
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-      <Box sx={{ ...settingGridSx('auto'), minHeight: 36 }}>
+      <Box sx={{ ...settingGridSx('auto', 68), minHeight: 36 }}>
         {layer === 'pose' ? (
           <>
             <Typography sx={settingLabelSx}>Pose</Typography>

@@ -4,23 +4,16 @@ import PauseIcon from '@mui/icons-material/Pause'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material'
 import type { ResolvedVisualStep } from '../../../model/spriteActions'
-import { ACTION_LIMITS } from '../../model/actionDraft'
-import { StepperField } from '../state-detail/StepperField'
 import { fitScale } from '../../utils/frameGeometry'
 import { selectedFrameSx, timelineItemSx } from '../state-detail/timelineStyles'
-import { sectionLabelSx, settingGridSx, settingLabelSx } from './actionStyles'
+import { sectionLabelSx } from './actionStyles'
 import { StepCanvas, type StepScene } from './StepCanvas'
 
 const THUMB_SIZE = { width: 44, height: 44 }
 
 type ActionTimelineProps = StepScene & {
   steps: ResolvedVisualStep[]
-  timing?: {
-    id: string
-    duration: number
-    onChange: (duration: number) => void
-    onRemove: () => void
-  }
+  onRemove?: () => void
   shownIndex: number
   isPlaying: boolean
   onTogglePlay: () => void
@@ -39,7 +32,7 @@ const itemSx = {
 }
 const captionSx = { '@media (max-height: 800px)': { display: 'none' }, fontSize: 12, lineHeight: 1.3, color: '#6a737d', textAlign: 'center' }
 
-export function ActionTimeline({ steps, timing, shownIndex, isPlaying, onTogglePlay, onSelect, onAdd, ...scene }: ActionTimelineProps) {
+export function ActionTimeline({ steps, onRemove, shownIndex, isPlaying, onTogglePlay, onSelect, onAdd, ...scene }: ActionTimelineProps) {
   const { width, height } = scene.baseFrame
   const scale = fitScale({ width: width * 3, height: height * 3 }, THUMB_SIZE)
   const playLabel = isPlaying ? 'Pause action' : 'Play action'
@@ -48,9 +41,9 @@ export function ActionTimeline({ steps, timing, shownIndex, isPlaying, onToggleP
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, flexShrink: 0 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 24 }}>
         <Typography sx={sectionLabelSx}>Steps</Typography>
-        {timing && (
+        {onRemove && (
           <Tooltip title="Delete step">
-            <IconButton size="small" onClick={timing.onRemove} sx={{ p: 0.5, color: 'text.secondary' }}>
+            <IconButton size="small" onClick={onRemove} sx={{ p: 0.5, color: 'text.secondary' }}>
               <DeleteIcon sx={{ fontSize: 16 }} />
             </IconButton>
           </Tooltip>
@@ -93,13 +86,6 @@ export function ActionTimeline({ steps, timing, shownIndex, isPlaying, onToggleP
           </Box>
         )}
       </Box>
-      {timing && (
-        <Box sx={settingGridSx('24px')}>
-          <Typography sx={settingLabelSx}>Duration</Typography>
-          <StepperField key={timing.id} label="Step duration" value={timing.duration} min={1} max={ACTION_LIMITS.duration} onChange={timing.onChange} />
-          <Typography sx={settingLabelSx}>ms</Typography>
-        </Box>
-      )}
     </Box>
   )
 }

@@ -9,8 +9,9 @@ import { idlePose } from '../../../model/spriteAnimation'
 import { useActorImages } from '../../hooks/useActorImages'
 import type { SelectionMode } from '../../hooks/useFrameSelection'
 import { useStepPlayer } from '../../hooks/useStepPlayer'
-import { addStep, changeStep, facingLabel, limitOffset, linkableSide, linkedSide, linkSide, NO_POSE, ownSteps, removeStep, unlinkSide } from '../../model/actionDraft'
+import { ACTION_LIMITS, addStep, changeStep, facingLabel, limitOffset, linkableSide, linkedSide, linkSide, NO_POSE, ownSteps, removeStep, unlinkSide } from '../../model/actionDraft'
 import type { SpriteDefinition, SpriteFrame, SpriteState } from '../../types/sprite'
+import { StepperField } from '../state-detail/StepperField'
 import { DirectionPicker } from '../DirectionPicker'
 import { SingleFramePicker, SpriteFramePicker } from '../SingleFramePicker'
 import { settingGridSx, settingLabelSx } from './actionStyles'
@@ -158,13 +159,25 @@ export function ActionEditor({
       </Box>
 
       <Box component="aside" aria-label="Action inspector" sx={{ ...inspectorSx, minWidth: 0, gap: 1, '& > *': { flexShrink: 0 } }}>
-        <Box sx={settingGridSx()}>
-          <Typography component="label" htmlFor="sprite-action-name" sx={settingLabelSx}>Action name</Typography>
-          <TextField
-            id="sprite-action-name" variant="standard" size="small" sx={inspectorFieldSx}
-            value={action.name} error={!action.name.trim()}
-            onChange={({ target }) => onChange({ ...action, name: target.value })}
-          />
+        <Box role="group" aria-label="Action settings" sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Box sx={settingGridSx()}>
+            <Typography component="label" htmlFor="sprite-action-name" sx={settingLabelSx}>Action name</Typography>
+            <TextField
+              id="sprite-action-name" variant="standard" size="small" sx={inspectorFieldSx}
+              value={action.name} error={!action.name.trim()}
+              onChange={({ target }) => onChange({ ...action, name: target.value })}
+            />
+          </Box>
+          {step && !player.isPlaying && (
+            <Box sx={settingGridSx('24px')}>
+              <Typography sx={settingLabelSx}>Duration</Typography>
+              <StepperField
+                key={step.id} label="Step duration" value={step.duration} min={1} max={ACTION_LIMITS.duration}
+                onChange={duration => change({ duration })}
+              />
+              <Typography sx={settingLabelSx}>ms</Typography>
+            </Box>
+          )}
         </Box>
         <DirectionPicker
           selected={facing} onSelect={showFacing}
@@ -176,14 +189,9 @@ export function ActionEditor({
         />
         <ActionTimeline
           {...scene} steps={steps} shownIndex={shownIndex} isPlaying={player.isPlaying}
-          timing={step && !player.isPlaying ? {
-            id: step.id,
-            duration: step.duration,
-            onChange: duration => change({ duration }),
-            onRemove: () => {
-              onChange(removeStep(action, facing, index))
-              selectStep(Math.max(0, index - 1))
-            },
+          onRemove={step && !player.isPlaying ? () => {
+            onChange(removeStep(action, facing, index))
+            selectStep(Math.max(0, index - 1))
           } : undefined}
           onTogglePlay={player.isPlaying ? player.stop : player.play} onSelect={selectStep} onAdd={link ? undefined : () => addAfter()}
         />
@@ -198,7 +206,7 @@ export function ActionEditor({
             </Tabs>
             <Box role="tabpanel" id="layer-settings" aria-labelledby={layer + '-tab'}>
               {layer === 'art' && (
-                <Box sx={{ ...settingGridSx(), mb: 1 }}>
+                <Box sx={{ ...settingGridSx('', 68), mb: 1 }}>
                   <Typography sx={settingLabelSx}>Sheet</Typography>
                   <TextField
                     select fullWidth variant="standard" size="small" value={sheetId ?? OWN_SHEET}

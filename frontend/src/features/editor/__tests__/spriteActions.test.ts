@@ -178,8 +178,9 @@ describe('authoring an action', () => {
 
     const inspector = required(document.querySelector('aside[aria-label="Action inspector"]'), 'action inspector')
     expect(inspector.querySelector('button[aria-label="Add step"]')).not.toBeNull()
-    expect(inspector.querySelector('label[for="sprite-action-name"]')?.textContent).toBe('Action name')
-    expect(inspector.contains(input('Step duration'))).toBe(true)
+    const settings = required(inspector.querySelector('[role="group"][aria-label="Action settings"]'), 'action settings')
+    expect(settings.querySelector('label')?.textContent).toBe('Action name')
+    expect(settings.contains(input('Step duration'))).toBe(true)
     await editor.clickButton('Add step')
     expect(pressed('Step 2')).toBe(true)
     await editor.clickButton('Step 3')
