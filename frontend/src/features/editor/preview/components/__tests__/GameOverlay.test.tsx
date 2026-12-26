@@ -201,7 +201,7 @@ describe('showing contacts', () => {
     const { click } = await openPreview()
     expect([button().getAttribute('aria-pressed'), legend()]).toEqual(['false', []])
     await click('Show contacts')
-    expect([button().getAttribute('aria-pressed'), legend().length]).toEqual(['true', 7])
+    expect([button().getAttribute('aria-pressed'), legend().length]).toEqual(['true', 8])
     await click('Show contacts')
     expect([button().getAttribute('aria-pressed'), legend()]).toEqual(['false', []])
     expect(engines[0].calls).toEqual(['start', 'show contacts', 'hide contacts'])

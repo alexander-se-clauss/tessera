@@ -211,6 +211,8 @@ export function EditorDialogs({
     dialogs.open('tileset', { editing: null })
   }
 
+  const contactTags = activeProject?.equipment?.actionSets.map(({ behavior }) => behavior.contactTag)
+
   return (
     <>
       <CreateMapDialog
@@ -276,7 +278,7 @@ export function EditorDialogs({
         availableTilesets={tilesets}
         initialTilesetId={editingTileset?.id ?? activeTilesetId}
         initialTileIndex={dialogs.data.tileset?.tileIndex}
-        contactTags={activeProject?.equipment?.actionSets.map(({ behavior }) => behavior.contactTag)}
+        contactTags={contactTags}
         onClose={() => dialogs.close('tileset')}
       />
 
@@ -371,7 +373,8 @@ export function EditorDialogs({
           areSpritesLoaded={areSpritesLoaded}
           enemyTypeId={enemiesDialog?.enemyTypeId}
           importedSpriteId={enemiesDialog?.importedSpriteId}
-          onImportSprite={() => dialogs.open('sprite', { editing: null })}
+          contactTags={contactTags}
+        onImportSprite={() => dialogs.open('sprite', { editing: null })}
           onEditSprite={(sprite) => dialogs.open('sprite', { editing: sprite })}
           onClose={() => dialogs.close('enemies')}
         />

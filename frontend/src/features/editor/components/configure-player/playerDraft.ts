@@ -25,7 +25,7 @@ export type PlayerSetup = {
 export type PlayerSection = 'character' | 'items' | 'equipment'
 
 /** The groups of the inspectors that can be closed. */
-export type InspectorGroupId = 'movement' | 'collision' | 'item' | 'action' | 'contact'
+export type InspectorGroupId = 'movement' | 'damage' | 'collision' | 'item' | 'action' | 'contact'
 
 export type PlayerGroups = GroupState<InspectorGroupId>
 

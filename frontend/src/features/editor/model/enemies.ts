@@ -1,21 +1,29 @@
 import { cellKey, indexTiles, solidObjectCells } from './mapCells'
 import { cellSolidity } from './solidity'
-import type { CollisionBox, EnemyConfig, EnemyMovement, EnemyType, GameMap, ObjectType, PlacedEnemy, SelectedArea, SelectedCell, Tileset } from './types'
+import type { CollisionBox, EnemyConfig, EnemyType, EnemyTypeRequest, GameMap, ObjectType, PlacedEnemy, SelectedArea, SelectedCell, Tileset } from './types'
 import { normalizeSelectedArea } from './utils'
 
 /** The settings of a new enemy type. */
-export const NEW_ENEMY_CONFIG = {
+export const NEW_ENEMY_CONFIG: EnemyTypeRequest['config'] = {
   moveSpeed: 2,
   collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 },
   movement: { type: 'wander', radius: 3 },
-} satisfies EnemyConfig
+  touchDamage: 1,
+  hitPoints: 1,
+  immuneTags: [],
+  returns: 'on_room_exit',
+}
 
-/** Fills in what an enemy type does not have because it was stored earlier. Such an enemy stands, as before. */
-export function completeEnemyConfig(config?: EnemyConfig) {
+/** Fills in what an enemy type does not have because it was stored earlier. Such an enemy stands and does not hurt, as before. */
+export function completeEnemyConfig(config?: EnemyConfig): EnemyTypeRequest['config'] {
   return {
     moveSpeed: config?.moveSpeed ?? NEW_ENEMY_CONFIG.moveSpeed,
     collisionBox: config?.collisionBox ?? NEW_ENEMY_CONFIG.collisionBox,
-    movement: config?.movement ?? { type: 'stand' } satisfies EnemyMovement,
+    movement: config?.movement ?? { type: 'stand' },
+    touchDamage: config?.touchDamage ?? 0,
+    hitPoints: config?.hitPoints ?? NEW_ENEMY_CONFIG.hitPoints,
+    immuneTags: config?.immuneTags ?? NEW_ENEMY_CONFIG.immuneTags,
+    returns: config?.returns ?? NEW_ENEMY_CONFIG.returns,
   }
 }
 

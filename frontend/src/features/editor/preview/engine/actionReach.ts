@@ -16,10 +16,15 @@ export type ReachSource = {
   facing: Facing
 }
 
-export type ReachWorld = {
+/** Something that moves by pixels, for example an enemy. */
+export type ReachableActor = { readonly collisionBox: Rect }
+
+export type ReachWorld<Target extends ReachableActor = ReachableActor> = {
   map: Pick<LoadedMap, 'width' | 'height' | 'tileWidth' | 'tileHeight' | 'objects'>
   objectTypes: ObjectTypes
   collision: CollisionMap
+  /** They can be reached, but cover nothing. */
+  actors?: readonly Target[]
 }
 
 type ReachedObject = {
@@ -30,9 +35,11 @@ type ReachedObject = {
   isSolid: boolean
 }
 
-export type Reach = {
+export type Reach<Target extends ReachableActor = ReachableActor> = {
   /** The nearest object is the first one. */
   objects: ReachedObject[]
+  /** The nearest actor is the first one. */
+  actors: Array<{ target: Target; point: Point }>
   /** Where the area meets solid terrain first, or null. */
   terrain: Point | null
   /** The parts of the area that are free, and those that are behind something solid. */
@@ -51,9 +58,9 @@ type Touch = { along: number; low: number; high: number }
  * ends is still reached: the solid object itself, or a switch in the cell of a wall.
  * Collision decides only what covers. All present objects count as reached, whatever they do in response.
  */
-export function resolveReach(source: ReachSource, area: Rect, world: ReachWorld): Reach {
+export function resolveReach<Target extends ReachableActor>(source: ReachSource, area: Rect, world: ReachWorld<Target>): Reach<Target> {
   const { map } = world
-  const result: Reach = { objects: [], terrain: null, open: [], covered: [] }
+  const result: Reach<Target> = { objects: [], actors: [], terrain: null, open: [], covered: [] }
   const visible = intersection(area, { x: 0, y: 0, width: map.width * map.tileWidth, height: map.height * map.tileHeight })
   if (!visible) return result
 
@@ -61,6 +68,7 @@ export function resolveReach(source: ReachSource, area: Rect, world: ReachWorld)
   const reach = view.toSpan(visible)
   const crossesReach = ({ span }: { span: Span }) => span.near < reach.far && span.low < reach.high && span.high > reach.low
   const objects = presentObjects(source, world).map((object) => ({ ...object, span: view.toSpan(object.rect) })).filter(crossesReach)
+  const actors = (world.actors ?? []).map((actor) => ({ actor, span: view.toSpan(actor.collisionBox) })).filter(crossesReach)
   const obstacles: Obstacle[] = [
     ...solidTiles(view.toRect({ ...reach, near: Math.min(reach.near, 0) }), world).map((rect) => ({ rect, object: null })),
     ...objects.filter(({ isSolid }) => isSolid),
@@ -68,8 +76,8 @@ export function resolveReach(source: ReachSource, area: Rect, world: ReachWorld)
     .map(({ rect, object }) => ({ object, span: view.toSpan(rect) }))
     .filter((obstacle) => crossesReach(obstacle) && obstacle.span.far > 0)
 
-  const touches = new Map<MapObject | null, Touch>()
-  const touch = (object: MapObject | null, span: Span, low: number, high: number) => {
+  const touches = new Map<MapObject | Target | null, Touch>()
+  const touch = (object: MapObject | Target | null, span: Span, low: number, high: number) => {
     const along = Math.max(span.near, reach.near)
     const known = touches.get(object)
     if (!known || along < known.along) touches.set(object, { along, low, high })
@@ -78,7 +86,7 @@ export function resolveReach(source: ReachSource, area: Rect, world: ReachWorld)
   const open: Span[] = []
   const covered: Span[] = []
 
-  const cuts = [...obstacles, ...objects].flatMap(({ span }) => [span.low, span.high]).filter((cut) => cut > reach.low && cut < reach.high)
+  const cuts = [...obstacles, ...objects, ...actors].flatMap(({ span }) => [span.low, span.high]).filter((cut) => cut > reach.low && cut < reach.high)
   const edges = [...new Set([reach.low, ...cuts, reach.high])].sort((a, b) => a - b)
   for (let index = 0; index + 1 < edges.length; index += 1) {
     const [low, high] = [edges[index], edges[index + 1]]
@@ -88,6 +96,7 @@ export function resolveReach(source: ReachSource, area: Rect, world: ReachWorld)
     const isTouched = ({ span }: { span: Span }) => span.far > reach.near && Math.max(span.near, 0) <= end
 
     for (const { object, span } of objects.filter(isInStrip).filter(isTouched)) touch(object, span, low, high)
+    for (const { actor, span } of actors.filter(isInStrip).filter(isTouched)) touch(actor, span, low, high)
     for (const { span } of inStrip.filter(({ object }) => !object).filter(isTouched)) touch(null, span, low, high)
     const border = Math.min(Math.max(end, reach.near), reach.far)
     addStrip(open, { near: reach.near, far: border, low, high })
@@ -95,15 +104,19 @@ export function resolveReach(source: ReachSource, area: Rect, world: ReachWorld)
   }
 
   const center = view.center
-  const reached = objects.flatMap(({ object, isSolid }) => {
-    const found = touches.get(object)
-    return found ? [{ target: object, isSolid, along: Math.max(found.along, 0), across: (found.low + found.high) / 2, point: view.toPoint(found) }] : []
-  })
-  // Sorting keeps the order on the map for objects at the same place.
-  reached.sort((a, b) => a.along - b.along || Math.abs(a.across - center) - Math.abs(b.across - center))
+  const placeOf = (target: MapObject | Target) => {
+    const found = touches.get(target)
+    return found ? [{ along: Math.max(found.along, 0), across: (found.low + found.high) / 2, point: view.toPoint(found) }] : []
+  }
+  type Place = { along: number; across: number }
+  // Sorting keeps the order on the map for targets at the same place.
+  const byDistance = (a: Place, b: Place) => a.along - b.along || Math.abs(a.across - center) - Math.abs(b.across - center)
+  const reached = objects.flatMap(({ object, isSolid }) => placeOf(object).map((place) => ({ ...place, target: object, isSolid }))).sort(byDistance)
+  const reachedActors = actors.flatMap(({ actor }) => placeOf(actor).map((place) => ({ ...place, target: actor }))).sort(byDistance)
   const terrain = touches.get(null)
   return {
     objects: reached.map(({ target, isSolid, point }) => ({ target, isSolid, point })),
+    actors: reachedActors.map(({ target, point }) => ({ target, point })),
     terrain: terrain ? view.toPoint(terrain) : null,
     open: open.map(view.toRect),
     covered: covered.map(view.toRect),

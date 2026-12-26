@@ -1,27 +1,17 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
-import { makeFrame, makeState } from '../../../__tests__/harness/spriteDialog'
 import type { Equipment } from '../../../model/equipment'
-import type { SpriteDefinition } from '../../../model/sprite'
 import type { EnemyMovement, GameMap, MapObject, PlacedEnemy, TileCell } from '../../../model/types'
-import type { EnemyKind } from '../EnemyEntity'
 import { createEngine, groupMap, TILE } from './harness/createEngine'
+import { enemy, kind } from './harness/enemies'
 
-const sprite: SpriteDefinition = {
-  id: '5', projectId: '1', name: 'Slime', imageUrl: '', blockedColors: [], actions: [], baseFrameWidth: TILE, baseFrameHeight: TILE,
-  columns: 1, rows: 1, createdAt: '', updatedAt: '', states: [makeState('walk_down', [makeFrame(0, 0)])],
-}
-const kind = (movement: EnemyMovement, changes: Partial<EnemyKind> = {}): EnemyKind => ({
-  sprite, image: { name: 'slime' } as unknown as HTMLCanvasElement, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE }, moveSpeed: 2, movement, ...changes,
-})
 const PATROL: EnemyMovement = { type: 'patrol', axis: 'horizontal', distance: 3 }
 const KINDS = new Map([
   ['guard', kind({ type: 'stand' })],
   ['patrol', kind(PATROL)],
   ['wander', kind({ type: 'wander', radius: 3 })],
 ])
-const enemy = (enemyTypeId: string, x: number, y: number, facing: PlacedEnemy['facing'] = 'right'): PlacedEnemy => ({ id: `${enemyTypeId}-${x}-${y}`, enemyTypeId, x, y, facing })
 const solid = (...cells: Array<[number, number]>): TileCell[] => cells.map(([x, y]) => ({ x, y, tilesetId: null, tileIndex: 0 }))
 /** An actor can stop less than one pixel inside of an obstacle, as the player does. */
 const PIXEL = 1 / TILE

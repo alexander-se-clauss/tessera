@@ -1,4 +1,6 @@
 import type { ObjectType } from '../../model/types'
+import type { Rect } from '../../model/itemActions'
+import { areOverlapping } from './boxes'
 import { CollisionMap } from './CollisionMap'
 import type { InputHandler } from './InputHandler'
 import type { Box } from './mapObjects'
@@ -29,16 +31,19 @@ export function entryPosition(direction: ScreenTransitionDirection, playerBox: B
   }
 }
 
-/** Whether the player fits on the map at the position, without touching a solid tile or object. */
+/** Whether the player fits on the map at the position, without overlapping a solid tile, an object or another actor. */
 export function canEnter(
   player: Pick<PlayerEntity, 'collisionWidth' | 'collisionHeight' | 'isBlockedAt'>,
   { x, y }: Position,
   map: LoadedMap,
   tileHitboxes: TileHitboxMap,
   objectTypes: Map<string, ObjectType>,
+  others: ReadonlyArray<{ collisionBox: Rect }> = [],
 ): boolean {
   if (x < 0 || x + player.collisionWidth > map.width * map.tileWidth) return false
   if (y < 0 || y + player.collisionHeight > map.height * map.tileHeight) return false
+  const box = { x, y, width: player.collisionWidth, height: player.collisionHeight }
+  if (others.some(({ collisionBox }) => areOverlapping(box, collisionBox))) return false
   return !player.isBlockedAt(x, y, new CollisionMap(map, tileHitboxes), new ObjectCollisionMap(map.objects ?? [], objectTypes))
 }
 

@@ -8,7 +8,7 @@ const TYPES = new Map([
   ['plant', makeObjectType('plant', 'plant', 0)],
   ['spikes', { ...makeObjectType('spikes', 'spikes', 0, 2), category: 'hazard' as const }],
 ])
-const PLAYER = { tileX: 3, tileY: 2, invincibleTimer: 0, INVINCIBLE_DURATION: 0.8 }
+const PLAYER = { tileX: 3, tileY: 2, invincibleTimer: 0, invincibleDuration: 0.8 }
 
 function object(type: string, x: number, properties: Record<string, unknown> = {}): MapObject {
   const base = makeObject(type, type, x, 2)

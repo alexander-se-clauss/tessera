@@ -10,12 +10,18 @@ import type { GroupState } from '../actor-settings/useGroups'
 import { sectionLabelSx } from '../assetDialogStyles'
 import { InspectorGroup } from '../InspectorGroup'
 import { OptionsMenu } from '../OptionsMenu'
-import { type EnemyForm, type EnemyGroupId, fieldId, MAX_NAME_LENGTH, type PatrolAxis, wayLimits } from './enemyDraft'
+import type { EnemyReturn } from '../../model/types'
+import { type EnemyForm, type EnemyGroupId, fieldId, hitPointLimits, MAX_NAME_LENGTH, type PatrolAxis, touchDamageLimits, wayLimits } from './enemyDraft'
+import { ImmuneTagsField } from './ImmuneTagsField'
 
 const MOVEMENTS: Record<EnemyForm['movement'], string> = { stand: 'Stand', wander: 'Wander', patrol: 'Patrol' }
+/** The same words as for the reset of objects. */
+const RETURNS: Record<EnemyReturn, string> = { never: 'Never', on_room_exit: 'On leaving the map', on_respawn: 'On respawn' }
 
 type EnemyInspectorPanelProps = {
   sprites: SpriteOption[]
+  /** The tags of the items of the project. */
+  contactTags: string[]
   form: EnemyForm
   groups: GroupState<EnemyGroupId>
   onChange: (changes: Partial<EnemyForm>) => void
@@ -24,7 +30,7 @@ type EnemyInspectorPanelProps = {
 }
 
 /** The settings of one enemy type. */
-export function EnemyInspectorPanel({ sprites, form, groups, onChange, onDuplicate, onDelete }: EnemyInspectorPanelProps) {
+export function EnemyInspectorPanel({ sprites, contactTags, form, groups, onChange, onDuplicate, onDelete }: EnemyInspectorPanelProps) {
   const speed = clampSpeed(form.moveSpeed)
   const errors = collisionErrors(form)
   return (
@@ -66,6 +72,22 @@ export function EnemyInspectorPanel({ sprites, form, groups, onChange, onDuplica
           </SettingRow>
         )}
         {form.movement !== 'stand' && <MovementSpeedControl value={speed} onChange={(value) => onChange({ moveSpeed: String(value) })} />}
+      </InspectorGroup>
+      <InspectorGroup title="Fight" summary={`${form.hitPoints} ${form.hitPoints === 1 ? 'hit point' : 'hit points'}`} {...groups('fight')}>
+        <SettingRow label="Touch">
+          <WholeNumberField label="Damage on touch (half hearts)" shortLabel="Half hearts" value={form.touchDamage} {...touchDamageLimits} onChange={(touchDamage) => onChange({ touchDamage })} />
+        </SettingRow>
+        <SettingRow label="Hit points">
+          <WholeNumberField label="Hit points" value={form.hitPoints} {...hitPointLimits} onChange={(hitPoints) => onChange({ hitPoints })} />
+        </SettingRow>
+        <SettingRow label="Immune to">
+          <ImmuneTagsField value={form.immuneTags} projectTags={contactTags} onChange={(immuneTags) => onChange({ immuneTags })} />
+        </SettingRow>
+        <SettingRow label="Returns">
+          <SettingSelect label="Returns" value={form.returns} onChange={(returns) => onChange({ returns: returns as EnemyReturn })}>
+            {Object.entries(RETURNS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+          </SettingSelect>
+        </SettingRow>
       </InspectorGroup>
       <InspectorGroup
         title="Collision box" summary={`${form.collisionWidth || '–'} × ${form.collisionHeight || '–'} px`}

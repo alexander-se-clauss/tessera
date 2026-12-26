@@ -28,14 +28,18 @@ type ConfigureEnemiesDialogProps = {
   enemyTypeId?: string
   /** New enemies start with it. */
   importedSpriteId?: number
+  /** The tags of the items of the project. */
+  contactTags?: string[]
   onImportSprite: () => void
   /** Opens the sprite above this dialog. */
   onEditSprite: (sprite: Tileset) => void
   onClose: () => void
 }
 
+const NO_TAGS: string[] = []
+
 /** Creates and changes the enemy types of the project. One of them is edited at a time, until it is saved. */
-export function ConfigureEnemiesDialog({ open, projectId, sprites, areSpritesLoaded, enemyTypeId, importedSpriteId, onImportSprite, onEditSprite, onClose }: ConfigureEnemiesDialogProps) {
+export function ConfigureEnemiesDialog({ open, projectId, sprites, areSpritesLoaded, enemyTypeId, importedSpriteId, contactTags = NO_TAGS, onImportSprite, onEditSprite, onClose }: ConfigureEnemiesDialogProps) {
   const query = useListEnemyTypesQuery(projectId, { skip: !open })
   const [createEnemyType] = useCreateEnemyTypeMutation()
   const [updateEnemyType] = useUpdateEnemyTypeMutation()
@@ -195,6 +199,7 @@ export function ConfigureEnemiesDialog({ open, projectId, sprites, areSpritesLoa
                 <EnemyInspectorPanel
                   key={`inspector-${draft.key}`}
                   sprites={spriteOptions}
+                  contactTags={contactTags}
                   form={draft.form}
                   groups={groups}
                   onChange={change}

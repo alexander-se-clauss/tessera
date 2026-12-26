@@ -1,11 +1,12 @@
 import type { CSSProperties } from 'react'
 import { OVERLAY_COLORS } from '../engine/CombatOverlay'
 
-const { player, object, area, reachable, covered, hit, blocked } = OVERLAY_COLORS
+const { player, object, enemy, area, reachable, covered, hit, blocked } = OVERLAY_COLORS
 
 const ENTRIES: Array<{ label: string; style: CSSProperties; symbol?: string }> = [
   { label: 'Player', style: { border: `1px solid ${player}` } },
   { label: 'Object', style: { border: `1px solid ${object}` } },
+  { label: 'Enemy', style: { border: `1px solid ${enemy}` } },
   { label: 'Contact area', style: { border: `1px dashed ${area}` } },
   { label: 'Reachable', style: { background: reachable } },
   { label: 'Covered', style: { background: covered } },

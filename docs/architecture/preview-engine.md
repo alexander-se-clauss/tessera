@@ -17,8 +17,8 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 | Tile images | Cut out of the composed image without blocked colors and deleted pixels, or loaded per tile for asset imports |
 | Tile hitboxes | Group settings and tile overrides of each tileset (`buildTileHitboxMap`) |
 | Player sprite | Sprite image after removing the blocked colors |
-| Player configuration | Speed, collision box, push duration for all blocks of the project |
-| Enemy types | Sprite image like the one of the player, speed, collision box and movement of all types of the project, because neighboring maps are loaded later |
+| Player configuration | Speed, collision box, invincible time, push duration for all blocks of the project |
+| Enemy types | Sprite image like the one of the player, speed, collision box, movement and settings for the fight of all types of the project, because neighboring maps are loaded later |
 | Token | For loading neighboring maps |
 
 If the sprite of the player or an enemy or the composed image of a tileset cannot be loaded, `GameOverlay` shows an error with "Try again" instead of the game. Single tile images that fail are not drawn.
@@ -39,9 +39,10 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 4. **Pushed block sliding:** move the block and the player behind it by the same distance, also when the key is released. The player shows the push animation, or walks without one. The way is divided into steps of at most 20 ms. Enemies go on. In each step, collectibles, touched objects and hazards are checked. A player who respawns, or who meets something that became solid since the start, no longer follows. The block goes on to its target alone, unless it is reset.
 5. **Neighboring map loading:** only animate the player and the enemies.
 6. **An action runs** (`ActionRunner`): the player keeps the position and the direction, and all presses are dropped. The time of the action goes on, and collectibles, touched objects and hazards are checked.
-7. **Otherwise:** move the player, then check map borders, collectibles, touched objects, the interaction key, the slot buttons and hazards. A press of a slot button in any other case is dropped.
+7. **An enemy shifts the player:** move the player on, and drop all presses. Collectibles, touched objects and hazards are checked. This comes before a running action, which the damage has ended.
+8. **Otherwise:** move the player, then check map borders, collectibles, touched objects, the interaction key, the slot buttons and hazards. A press of a slot button in any other case is dropped.
 
-In cases 4, 6 and 7, the enemies move after the player.
+In cases 4, 6, 7 and 8, the enemies move after the player. A touch is checked before and after that, because both can walk against each other. A shift also goes on in case 4.
 
 `render` draws the background, objects, player with enemies and foreground, followed by the menu, the dialogue, the HUD and the pause overlay. During a screen transition, it draws both maps in the same way. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers.
 
@@ -54,18 +55,20 @@ See [item execution](../features/items.md), [player controls](../features/player
 | `GameEngine` | Loop and order of the steps in a tick, owner of the current map and its objects, sends triggers to the current map, loads the next map and changes to it |
 | `interactions` | What the action key does with the object or event in front of the player |
 | `ObjectTriggers`, `StateRuns` | How objects react to triggers and to being touched, used or pushed: state changes, resets and the triggers that they send |
+| `hurtReaction` | Invincible time, blinking and shift after damage. `GameEngine.hurt` is the only way to hurt the player, with the box of the attacker for a shift |
 | `hazards`, `collectibles` | Which hazard hurts the player or which object is collected in a tick, and the effect on health and inventory |
 | `touchContacts` | Which objects the player touches, and which of these contacts are new |
 | `mapObjects` | Type, presence and cells of placed objects, shared by the rules |
-| `Actor` | Something with a sprite that walks on the map: position, movement up to an obstacle, collision with the map, walk and idle animation (`editor:model/spriteAnimation.ts` finds the state) or the step of an action (`actionStep`). It knows neither keys nor the player configuration. The idle animation plays only until the first movement. After that, a standing actor keeps the last frame |
+| `Actor` | Something with a sprite that walks on the map: position, movement up to an obstacle, collision with the map, walk and idle animation (`editor:model/spriteAnimation.ts` finds the state) or the step of an action (`actionStep`). Its `blockers` are other actors that it cannot walk through, compared by pixels (`boxes`). It knows neither keys nor the player configuration. The idle animation plays only until the first movement. After that, a standing actor keeps the last frame |
 | `PlayerEntity` | The `Actor` that the keyboard moves, with invincibility and pushing. While the player walks against a solid object, a cell of the collision layer or a tile with a hitbox, the `push` state of the direction plays. Without one, the walk animation plays. A player who stops pushing stands on the first walk frame of the direction. The border of the map does not count as an obstacle |
-| `EnemyEntity` | An enemy on the current map, an `Actor` that the border of the map blocks. The engine creates it from the placed enemy with every visit and every respawn. Enemies and the player are drawn by the lower edge of their collision boxes |
+| `EnemyEntity` | An enemy on the current map, an `Actor` that the border of the map blocks, with its hit points and the end after the defeat. The engine creates it from the placed enemy with every visit and every respawn. Enemies and the player are drawn by the lower edge of their collision boxes |
 | `enemyMovement` | What an enemy without another goal does: stand, wander or patrol. It asks a `Walker` for room and steps and gets the random numbers from the engine |
+| `DefeatedEnemies` | Which placed enemies stay away, and until when. The map itself does not change |
 | `PlayerState` | Health and inventory. Keys, dungeon maps and compasses belong to a map group, equipment and custom items to the player. `ownedItems` decides what the player has, also for requirements. `equipment` only says which of them are in the slots. Custom items are told apart by their ID |
 | `ActionRunner` | Runs one resolved action on the time of the simulation and reports every step that was active in a tick, also in a long frame. It knows neither keys nor the player, so another actor can use it |
-| `Strike`, `actionReach` | What a running action reaches, and each target only once |
+| `Strike`, `actionReach` | What a running action reaches, and each target only once. Objects stand on cells and can cover, actors have a box in pixels and never cover |
 | `ContactResponses` | What an object does when it is reached, found by contact tag. Keeps the hit points of the placed objects, which start with those of the tile and exist only while the preview runs. A reset restores them. An object in its defeat state takes no damage |
-| `ContactCues` | Short pictures for a hit with an effect and for something solid that does not react, and the blinking of a damaged object. Without influence on the game |
+| `ContactCues` | Short pictures for a hit with an effect and for something solid that does not react, and the blinking of a damaged object or enemy. Without influence on the game |
 | `CombatOverlay` | Optional view for creators ("Show contacts" in the preview): boxes, the authored area of the last use with its reachable and covered parts, and its outcome. Only reads `Strike` and the outcomes, and is not saved |
 | `equipmentSlots`, `ItemMenu` | Owned items and the two slots: start, pickup, assignment, use, and what the button of a slot does right now. `ItemMenu` has the selection in the menu, without drawing. In a project without items, it shows demo items (`demoItems`) with slots of their own until the player picks up a real one. They never get into the inventory |
 | `InputHandler`, `controls` | Keyboard state, and all keys |
@@ -82,4 +85,4 @@ See [item execution](../features/items.md), [player controls](../features/player
 
 ## Changing maps
 
-When the player walks over a border, the engine asks `/api/map-groups/{id}/neighbors` for the next map. It loads that map and its events with `fetch`, not RTK Query, so it sees the last saved state. Loaded maps are cached with their runtime changes until the preview closes. The border blocks the player without a group, a grid position or a neighbor, and when the entry position on the next map is outside of it or solid. If the player dies while the next map is loading, the crossing is cancelled.
+When the player walks over a border, the engine asks `/api/map-groups/{id}/neighbors` for the next map. It loads that map and its events with `fetch`, not RTK Query, so it sees the last saved state. Loaded maps are cached with their runtime changes until the preview closes. The border blocks the player without a group, a grid position or a neighbor, and when the entry position on the next map is outside of it, solid or inside of an enemy. If the player dies or is shifted by an enemy while the next map is loading, the crossing is cancelled.

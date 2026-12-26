@@ -15,7 +15,7 @@ export function SettingRow({ label, columns = '1fr', children }: { label: string
 }
 
 /** The short name of a value in front of it, such as "X". */
-export const ShortLabel = ({ children }: { children: string }) => <Box component="span" sx={{ fontSize: 12, color: 'text.secondary', pr: 1 }}>{children}</Box>
+export const ShortLabel = ({ children }: { children: string }) => <Box component="span" sx={{ fontSize: 12, color: 'text.secondary', pr: 1, whiteSpace: 'nowrap' }}>{children}</Box>
 
 type SettingSelectProps = {
   /** Name for screen readers. */

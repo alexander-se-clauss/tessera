@@ -204,7 +204,15 @@ final class EditorMapper {
     }
 
     static EnemyConfigData toEnemyConfigData(EnemyConfigRequest request) {
-        return new EnemyConfigData(request.moveSpeed(), toCollisionBoxData(request.collisionBox()), toEnemyMovementData(request.movement()));
+        return new EnemyConfigData(
+                request.moveSpeed(),
+                toCollisionBoxData(request.collisionBox()),
+                toEnemyMovementData(request.movement()),
+                request.touchDamage(),
+                request.hitPoints(),
+                List.copyOf(request.immuneTags()),
+                request.returns()
+        );
     }
 
     private static EnemyMovementData toEnemyMovementData(EnemyMovementRequest request) {
@@ -274,6 +282,7 @@ final class EditorMapper {
                 request.spriteId(),
                 request.moveSpeed(),
                 request.pushDuration(),
+                request.invincibleDuration(),
                 toCollisionBoxData(request.collisionBox()),
                 loadout
         );
