@@ -25,6 +25,7 @@ export function useActorImages(imageUrl: string, blockedColors: string[], action
   // Editing an action does not change the images, so they must not load again.
   const keys = sources.map(({ key }) => key).join('\n')
   useEffect(() => {
+    if (!imageUrl) return
     const cancel = keys.split('\n').map((key) => {
       const [url, colors] = JSON.parse(key) as [string, string[]]
       return loadImage(url, (image) => {
@@ -33,7 +34,7 @@ export function useActorImages(imageUrl: string, blockedColors: string[], action
       })
     })
     return () => { for (const stop of cancel) stop() }
-  }, [keys])
+  }, [imageUrl, keys])
 
   return useMemo(() => {
     const [own, ...others] = sources

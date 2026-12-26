@@ -11,32 +11,23 @@ const SHEET = makePng('sheet.png')
 const SHEET_DATA_URL = `data:image/png;base64,${btoa('content of sheet.png')}`
 
 describe('importing a sprite', () => {
-  it('goes through all steps and creates the sprite', async () => {
+  it('imports directly from the workspace with the PNG name and a fixed grid', async () => {
     const { api, editor, dialog } = await openImport()
-    expect(dialog.fieldValue('Project')).toBe('Adventure')
-    expect(dialog.isEnabled('Next')).toBe(false)
-    expect(dialog.blocker()).toBe('Enter a sprite name.')
-    await editor.typeInto('Sprite name', 'Knight')
-    expect(dialog.isEnabled('Next')).toBe(false)
-    expect(dialog.blocker()).toBe('Choose a PNG.')
-    await dialog.chooseFile(SHEET)
-    expect(dialog.blocker()).toBeNull()
-    expect(editor.hasText('sheet.png')).toBe(true)
-    expect(editor.hasText('Sheet: 64×32px')).toBe(true)
-    expect(editor.hasText('Cells: 4×2 = 8')).toBe(true)
-    await editor.clickButton('Next')
-
+    expect(dialog.isEnabled('Save')).toBe(false)
+    expect(editor.hasText('Next')).toBe(false)
     expect(dialog.states()).toEqual(['idle'])
-    expect(dialog.isEnabled('Next')).toBe(false)
+    await dialog.chooseFile(SHEET)
+    expect(editor.hasText('sheet.png')).toBe(true)
+    expect(dialog.states()).toEqual(['idle'])
+    expect(dialog.blocker()).toBe('idle: No frames')
+    expect(dialog.isEnabled('Save')).toBe(false)
     await dialog.clickSheet([16, 0])
-    await editor.clickButton('Next')
-
-    expect(['Cell size', 'Grid', 'States', 'Total frames'].map(editor.property)).toEqual(['16 × 16 px', '4 × 2', '1', '1'])
+    expect(dialog.isEnabled('Save')).toBe(true)
     await editor.clickButton('Save')
     await editor.wait(1000)
 
     expect(api.requests(CREATE)).toEqual([{
-      name: 'Knight',
+      name: 'sheet',
       imageUrl: SHEET_DATA_URL,
       assetType: 'character',
       tileWidth: 16,
@@ -56,50 +47,30 @@ describe('importing a sprite', () => {
     expect(editor.openDialogs()).toEqual([])
   })
 
-  it('counts only complete cells for the chosen frame size', async () => {
+  it('counts only complete cells for the fixed frame size', async () => {
     const { api, editor, dialog } = await openImport({ sizes: { 'blob:sheet.png': { width: 100, height: 40 } } })
-    await editor.typeInto('Sprite name', 'Knight')
     await dialog.chooseFile(SHEET)
-    await editor.typeInto('Frame width', '32')
-    await editor.typeInto('Frame height', '24')
-    expect(editor.hasText('Cells: 3×1 = 3')).toBe(true)
-    await editor.clickButton('Next')
     await dialog.clickSheet([0, 0])
-    expect(dialog.frames()).toEqual(['0,0 32x24'])
+    expect(dialog.frames()).toEqual(['0,0 16x16'])
     await save({ editor })
 
-    expect(api.requests(CREATE)[0]).toMatchObject({ tileWidth: 32, tileHeight: 24, columns: 3, rows: 1 })
+    expect(api.requests(CREATE)[0]).toMatchObject({ tileWidth: 16, tileHeight: 16, columns: 6, rows: 2 })
   })
 
-  it('needs a name that is not blank', async () => {
-    const { editor, dialog } = await openImport()
+  it('keeps frames when replacing a sheet and uses the latest filename', async () => {
+    const { api, editor, dialog } = await openImport()
     await dialog.chooseFile(SHEET)
-    await editor.typeInto('Sprite name', '  ')
-    expect(dialog.isEnabled('Next')).toBe(false)
-  })
-
-  it('keeps everything when going back', async () => {
-    const { editor, dialog } = await openImport()
-    await editor.typeInto('Sprite name', 'Knight')
-    await dialog.chooseFile(SHEET)
-    await editor.clickButton('Next')
     await dialog.clickSheet([16, 0])
-    await editor.clickButton('Next')
-    await editor.clickButton('Back')
-    await editor.clickButton('Back')
-    expect(dialog.fieldValue('Sprite name')).toBe('Knight')
-    expect(editor.hasText('sheet.png')).toBe(true)
-    await editor.clickButton('Next')
-
+    await dialog.chooseFile(makePng('Knight.v2.PNG'))
     expect(dialog.frames()).toEqual(['16,0 16x16'])
+    await save({ editor })
+    expect(api.requests(CREATE)[0]).toMatchObject({ name: 'Knight.v2' })
   })
 
   it('stays open when saving fails and can be saved again', async () => {
     const { api, editor, dialog } = await openImport()
     api.when(CREATE, { status: 500 })
-    await editor.typeInto('Sprite name', 'Knight')
     await dialog.chooseFile(SHEET)
-    await editor.clickButton('Next')
     await dialog.clickSheet([0, 0])
     await save({ editor })
     expect(dialog.error()).toBe('Failed to save sprite. Check your connection and try again.')
@@ -114,75 +85,51 @@ describe('importing a sprite', () => {
   it('shows why the server rejected the sprite', async () => {
     const { api, editor, dialog } = await openImport()
     api.when(CREATE, { status: 400, body: { message: 'Tileset name is not allowed.' } })
-    await editor.typeInto('Sprite name', 'Knight')
     await dialog.chooseFile(SHEET)
-    await editor.clickButton('Next')
     await dialog.clickSheet([0, 0])
     await save({ editor })
     expect(dialog.error()).toBe('Failed to save sprite. Tileset name is not allowed.')
   })
 
-  it('reports the limit of each field', async () => {
-    const { editor, dialog } = await openImport()
-    await editor.typeInto('Sprite name', 'Knight')
-    await dialog.chooseFile(SHEET)
-    for (const [label, allowed, rejected, message] of [
-      ['Sprite name', 'x'.repeat(120), 'x'.repeat(121), 'At most 120 characters, now 121.'],
-      ['Frame width', '256', '257', 'At most 256 px.'],
-      ['Frame height', '256', '257', 'At most 256 px.'],
-    ]) {
-      await editor.typeInto(label, rejected)
-      expect(editor.hasText(message)).toBe(true)
-      expect(dialog.isEnabled('Next')).toBe(false)
-
-      await editor.typeInto(label, allowed)
-      expect(editor.hasText(message)).toBe(false)
-      expect(dialog.isEnabled('Next')).toBe(true)
-    }
+  it('requires a nonblank filename', async () => {
+    const { dialog } = await openImport()
+    await dialog.chooseFile(makePng('  .png'))
+    expect(dialog.error()).toContain('1 to 120 characters')
+    expect(dialog.isEnabled('Save')).toBe(false)
   })
 
   it('rejects a file that is too large', async () => {
-    const { editor, dialog } = await openImport()
-    await editor.typeInto('Sprite name', 'Knight')
+    const { dialog } = await openImport()
     const file = makePng('sheet.png')
     Object.defineProperty(file, 'size', { value: 7_499_983 })
     await dialog.chooseFile(file)
-    expect(dialog.isEnabled('Next')).toBe(false)
+    expect(dialog.isEnabled('Save')).toBe(false)
     expect(dialog.error()).toBe('The image is too large. At most 7.5 MB are allowed.')
   })
 
   it('is empty again after it was closed', async () => {
     const { editor, dialog } = await openImport()
-    await editor.typeInto('Sprite name', 'Knight')
-    await editor.typeInto('Frame width', '32')
     await dialog.chooseFile(SHEET)
-    await editor.clickButton('Next')
     await dialog.clickSheet([0, 0])
     await editor.clickButton('Cancel')
     await editor.clickButton('Discard')
     await editor.wait(500)
     await dialog.openImport()
 
-    expect(['Sprite name', 'Frame width', 'Frame height'].map(dialog.fieldValue)).toEqual(['', '16', '16'])
-    expect(editor.hasText('Choose PNG')).toBe(true)
-    await editor.typeInto('Sprite name', 'Knight')
+    expect(editor.hasText('Upload new image')).toBe(true)
     await dialog.chooseFile(SHEET)
-    await editor.clickButton('Next')
     expect(dialog.states()).toEqual(['idle'])
   })
 
   it('rejects a damaged image until a valid one is chosen', async () => {
     const { api, editor, dialog } = await openImport({ damaged: ['blob:damaged.png'] })
-    await editor.typeInto('Sprite name', 'Knight')
     await dialog.chooseFile(makePng('damaged.png'))
     expect(dialog.error()).toBe('Failed to load image. Make sure it is a valid PNG.')
-    expect(editor.hasText('Choose PNG')).toBe(true)
-    expect(dialog.isEnabled('Next')).toBe(false)
+    expect(editor.hasText('Upload new image')).toBe(true)
+    expect(dialog.isEnabled('Save')).toBe(false)
 
     await dialog.chooseFile(SHEET)
     expect(dialog.error()).toBeNull()
-    expect(editor.hasText('Sheet: 64×32px')).toBe(true)
-    await editor.clickButton('Next')
     await dialog.clickSheet([0, 0])
     await save({ editor })
     expect(api.requests<TilesetRequest>(CREATE)[0].imageUrl).toBe(SHEET_DATA_URL)
@@ -194,13 +141,11 @@ describe('importing a sprite', () => {
     await dialog.chooseFile(makePng('damaged.png'))
     expect(dialog.error()).toBe('Failed to load image. Make sure it is a valid PNG.')
     expect(editor.hasText('sheet.png')).toBe(true)
-    expect(editor.hasText('Sheet: 64×32px')).toBe(true)
   })
 
-  it('cannot continue while an image is loading, and uses only the latest file', async () => {
+  it('cannot save while an image is loading, and uses only the latest file', async () => {
     const { canvas, editor, dialog } = await openImport({ sizes: { 'blob:slow.png': { width: 32, height: 32 } } })
     canvas.hold('blob:slow.png')
-    await editor.typeInto('Sprite name', 'Knight')
     await dialog.chooseFile(makePng('slow.png'))
     expect(dialog.isEnabled('Loading…')).toBe(false)
 
@@ -208,24 +153,9 @@ describe('importing a sprite', () => {
     canvas.release('blob:slow.png')
     await editor.wait(50)
     expect(editor.hasText('sheet.png')).toBe(true)
-    expect(editor.hasText('Sheet: 64×32px')).toBe(true)
-    expect(dialog.isEnabled('Next')).toBe(true)
+    expect(dialog.blocker()).toBe('idle: No frames')
   })
 
-  // The rules are tested in `useNumberField.test.ts`.
-  it('can clear and retype the frame size, which is at least 1', async () => {
-    const { editor, dialog } = await openImport()
-    for (const label of ['Frame width', 'Frame height']) {
-      await editor.typeInto(label, '')
-      expect(dialog.fieldValue(label)).toBe('')
-      await editor.typeInto(label, '32')
-      await dialog.leaveField(label)
-      expect(dialog.fieldValue(label)).toBe('32')
-      await editor.typeInto(label, '0')
-      await dialog.leaveField(label)
-      expect(dialog.fieldValue(label)).toBe('1')
-    }
-  })
 })
 
 describe('closing the dialog', () => {
@@ -289,10 +219,9 @@ describe('closing the dialog', () => {
     const app = await openEdit()
     const { api, editor, dialog } = app
     api.when(UPDATE, { delay: 3000 })
-    await editor.clickButton('Next')
     await editor.clickButton('Save')
     await editor.wait(50)
-    expect(['Cancel', 'Back'].map(dialog.isEnabled)).toEqual([false, false])
+    expect(dialog.isEnabled('Cancel')).toBe(false)
     for (const way of ['a click beside it', 'Escape', 'the close button'] as const) await close(way, app)
     expect(editor.openDialogs()).toHaveLength(1)
     expect(editor.hasText('Discard changes?')).toBe(false)

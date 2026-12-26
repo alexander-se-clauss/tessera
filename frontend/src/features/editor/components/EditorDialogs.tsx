@@ -275,7 +275,6 @@ export function EditorDialogs({
       <ImportSpriteDialog
         open={dialogs.isOpen('sprite')}
         projectId={activeProject?.id ?? 0}
-        projectName={activeProject?.name ?? ''}
         editingSprite={editingSprite}
         sprites={sprites}
         itemLinks={editingSprite && editingSprite.id === playerConfig?.spriteId ? storedPlayer(playerConfig, activeProject?.equipment) : null}

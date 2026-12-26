@@ -1,19 +1,19 @@
-import PresetPicker from '../PresetPicker'
+import PresetPicker from './PresetPicker'
 import { Box, IconButton, Tooltip } from '@mui/material'
 import { useMemo, useState } from 'react'
 import DeleteIcon from '@mui/icons-material/Delete'
-import { FACINGS } from '../../../model/spriteActions'
-import { DirectionPicker } from '../DirectionPicker'
-import type { SpriteAction } from '../../../model/spriteActions'
-import type { SpriteDefinition, SpriteFrame, SpriteState } from '../../types/sprite'
-import type { SelectionMode } from '../../hooks/useFrameSelection'
-import { stateGroups } from '../../model/stateGroups'
-import { StatesSidebar } from '../StatesSidebar'
-import { FramePicker } from '../FramePicker'
-import { StateDetail } from '../StateDetail'
-import { ActionEditor } from '../action/ActionEditor'
+import { FACINGS } from '../../model/spriteActions'
+import { DirectionPicker } from './DirectionPicker'
+import type { SpriteAction } from '../../model/spriteActions'
+import type { SpriteDefinition, SpriteFrame, SpriteState } from '../types/sprite'
+import type { SelectionMode } from '../hooks/useFrameSelection'
+import { stateGroups } from '../model/stateGroups'
+import { StatesSidebar } from './StatesSidebar'
+import { FramePicker } from './FramePicker'
+import { StateDetail } from './StateDetail'
+import { ActionEditor } from './action/ActionEditor'
 
-type StatesStepProps = {
+type SpriteWorkspaceProps = {
   imageUrl: string
   baseFrameWidth: number
   baseFrameHeight: number
@@ -45,7 +45,7 @@ type StatesStepProps = {
   onCurrentFrameIndexChange: (stateId: string, index: number) => void
 }
 
-export function StatesStep({
+export function SpriteWorkspace({
   imageUrl,
   baseFrameWidth,
   baseFrameHeight,
@@ -74,7 +74,7 @@ export function StatesStep({
   onAddBlockedColor,
   onRemoveBlockedColor,
   onCurrentFrameIndexChange,
-}: StatesStepProps) {
+}: SpriteWorkspaceProps) {
   const [adding, setAdding] = useState<'state' | 'action' | null>(null)
   const groups = stateGroups(states)
   const activeState = states.find((state) => state.id === activeStateId) ?? null

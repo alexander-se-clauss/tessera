@@ -125,10 +125,6 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
       await dispatch(input, new Event('change', { bubbles: true }))
       await editor.wait(50)
     },
-    fieldValue(label: string) {
-      const element = required([...dialog().querySelectorAll('label')].find((candidate) => candidate.textContent === label), label)
-      return (document.getElementById(element.htmlFor) as HTMLInputElement).value
-    },
     isEnabled: (button: string) => !(required(
       [...document.querySelectorAll('button')].findLast((candidate) => candidate.textContent === button),
       `button "${button}"`,
@@ -141,9 +137,7 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
     },
     error: () => dialog().querySelector('[role="alert"]')?.textContent ?? null,
 
-    /** The whole paragraph that contains this text. */
-
-    /** The reason beside "Next" why it is disabled. */
+    /** Why Save is disabled. */
     blocker: () => dialog().querySelector('[role="status"]')?.textContent ?? null,
 
     // States
@@ -169,10 +163,6 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
     },
     /** Clears the focus of a setting. */
     leaveSetting: (name: Setting) => dispatch(setting(name), new FocusEvent('focusout', { bubbles: true })),
-    leaveField: (label: string) => {
-      const element = required([...dialog().querySelectorAll('label')].find((candidate) => candidate.textContent === label), label)
-      return dispatch(document.getElementById(element.htmlFor)!, new FocusEvent('focusout', { bubbles: true }))
-    },
     stepSetting: async (name: Setting, direction: 'Up' | 'Down') => {
       const label = `${direction === 'Up' ? 'Increase' : 'Decrease'} ${name}`
       await mouse(required(dialog().querySelector(`button[aria-label="${label}"]`), label), 'click')
@@ -227,9 +217,7 @@ export async function openEdit(states: SpriteState[] = [IDLE, WALK], options?: I
   return { ...app, canvas, dialog }
 }
 
-/** Continues from the states step and saves. */
 export async function save({ editor }: { editor: EditorDriver }) {
-  await editor.clickButton('Next')
   await editor.clickButton('Save')
   await editor.wait(1000)
 }

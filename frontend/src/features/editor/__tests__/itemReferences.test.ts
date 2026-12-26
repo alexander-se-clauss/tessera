@@ -12,7 +12,7 @@ const SAVE_SPRITE = `PUT /api/tilesets/${HERO_ID}`
 const REPAIR = 'Configure player… (items need a repair)'
 type Setup = { playerConfig: PlayerConfig; equipment: Equipment }
 
-/** Opens a sprite in the states step, with the action "Swing". The item "Iron sword" uses the one of the player sprite. */
+/** Opens a sprite, with the action "Swing". The item "Iron sword" uses the one of the player sprite. */
 async function editSprite(options?: Parameters<typeof openPlayer>[0], name = 'Hero') {
   const player = await openPlayer(options)
   const { editor, api } = player
@@ -25,7 +25,6 @@ async function editSprite(options?: Parameters<typeof openPlayer>[0], name = 'He
     ...player,
     sprite,
     saveSprite: async () => {
-      await editor.clickButton('Next')
       await editor.clickButton('Save')
       await editor.wait(1000)
     },

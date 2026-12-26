@@ -64,12 +64,8 @@ export function useSpriteImage(
     return () => { requestRef.current += 1 }
   }, [open, showStoredImage])
 
-  const chooseFile = (chosen: File | null) => {
+  const chooseFile = (chosen: File) => {
     setError(null)
-    if (!chosen) {
-      showStoredImage()
-      return
-    }
     requestRef.current += 1
     const request = requestRef.current
     const objectUrl = URL.createObjectURL(chosen)

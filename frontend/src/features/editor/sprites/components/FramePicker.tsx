@@ -1,3 +1,4 @@
+import { EmptySurface } from '../../components/EmptySurface'
 import { AssetCanvas } from '../../components/AssetCanvas'
 import { ColorRemoval } from './ColorRemoval'
 import { useEffect, useEffectEvent, useState } from 'react'
@@ -30,7 +31,12 @@ type FramePickerProps = {
   onAddBlockedColor?: (color: string) => void
 }
 
-export function FramePicker({
+export function FramePicker(props: FramePickerProps) {
+  if (!props.imageUrl) return <EmptySurface message="Upload a PNG to start. Each frame is 16 × 16 pixels." />
+  return <SheetPicker {...props} />
+}
+
+function SheetPicker({
   imageUrl,
   baseFrameWidth,
   baseFrameHeight,

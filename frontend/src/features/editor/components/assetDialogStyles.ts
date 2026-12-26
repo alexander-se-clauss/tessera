@@ -55,3 +55,11 @@ export const selectedRegionSx = (zoom: number) => ({
   bgcolor: 'rgba(93,158,255,0.42)',
   boxShadow: `inset 0 0 0 ${2 / zoom}px #5d9eff`,
 })
+
+export const sectionLabelSx = {
+  fontSize: 11,
+  fontWeight: 650,
+  letterSpacing: '0.1em',
+  textTransform: 'uppercase',
+  color: 'rgba(220,230,245,0.42)',
+}

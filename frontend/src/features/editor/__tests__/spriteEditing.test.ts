@@ -15,9 +15,6 @@ describe('editing a sprite', () => {
     expect(dialog.states()).toEqual(['idle', 'walk_down'])
     expect(dialog.activeState()).toBe('idle')
     expect(editor.hasText('#ff00ff')).toBe(true)
-    await editor.clickButton('Back')
-    expect(['Sprite name', 'Frame width', 'Frame height'].map(dialog.fieldValue)).toEqual(['Hero', '16', '16'])
-    await editor.clickButton('Next')
     await save({ editor })
 
     expect(api.requests(UPDATE)).toEqual([{
@@ -42,22 +39,17 @@ describe('editing a sprite', () => {
 
   it('replaces the image', async () => {
     const { api, editor, dialog } = await openEdit(undefined, { sizes: { 'blob:sheet.png': { width: 128, height: 64 } } })
-    await editor.clickButton('Back')
     await dialog.chooseFile(SHEET)
-    expect(editor.hasText('Sheet: 128×64px')).toBe(true)
-    await editor.clickButton('Next')
     await save({ editor })
 
-    expect(api.requests(UPDATE)[0]).toMatchObject({ imageUrl: SHEET_DATA_URL, columns: 8, rows: 4 })
+    expect(api.requests(UPDATE)[0]).toMatchObject({ name: 'Hero', imageUrl: SHEET_DATA_URL, columns: 8, rows: 4 })
   })
 
   it('keeps the previous image when the chosen one is damaged', async () => {
     const { api, editor, dialog } = await openEdit(undefined, { damaged: ['blob:damaged.png'] })
-    await editor.clickButton('Back')
     await dialog.chooseFile(makePng('damaged.png'))
     expect(dialog.error()).toBe('Failed to load image. Make sure it is a valid PNG.')
-    expect(editor.hasText('Choose PNG')).toBe(true)
-    await editor.clickButton('Next')
+    expect(editor.hasText('Upload new image')).toBe(true)
     expect(document.querySelector('img[alt="sprite sheet"]')?.getAttribute('src')).toBe(HERO_IMAGE)
     await save({ editor })
 
@@ -74,39 +66,20 @@ describe('editing a sprite', () => {
     await dialog.drag([0, 0], [width, height])
     expect(dialog.frames()).toEqual([`0,0 ${width}x${height}`])
 
-    await editor.clickButton('Back')
-    expect(editor.hasText(`Sheet: ${width}×${height}px`)).toBe(true)
-  })
-
-  it('keeps the real size after the frame size was changed and saved', async () => {
-    const { api, editor, dialog } = await openEdit([IDLE], { sizes: { [HERO_IMAGE]: { width: 100, height: 40 } } }, { columns: 6, rows: 2 })
-    await editor.clickButton('Back')
-    await editor.typeInto('Frame width', '30')
-    await editor.typeInto('Frame height', '30')
-    await editor.clickButton('Next')
-    await save({ editor })
-    expect(api.requests(UPDATE)[0]).toMatchObject({ tileWidth: 30, tileHeight: 30, columns: 3, rows: 1 })
-
-    await dialog.openEdit('Hero')
-    await editor.clickButton('Back')
-    expect(editor.hasText('Sheet: 100×40px')).toBe(true)
   })
 
   it('does not apply the size of the stored image to a chosen one', async () => {
-    const { canvas, editor, dialog } = await openEdit(undefined, { sizes: { 'blob:sheet.png': { width: 128, height: 64 } }, held: [HERO_IMAGE] })
-    await editor.clickButton('Back')
+    const { api, canvas, editor, dialog } = await openEdit(undefined, { sizes: { 'blob:sheet.png': { width: 128, height: 64 } }, held: [HERO_IMAGE] })
     await dialog.chooseFile(SHEET)
     canvas.release(HERO_IMAGE)
-    await editor.wait(50)
-    expect(editor.hasText('Sheet: 128×64px')).toBe(true)
+    await save({ editor })
+    expect(api.requests(UPDATE)[0]).toMatchObject({ columns: 8, rows: 4 })
   })
 
-  it('cannot continue when a smaller image does not contain all frames', async () => {
+  it('cannot save when a smaller image does not contain all frames', async () => {
     const { editor, dialog } = await openEdit(undefined, { sizes: { 'blob:sheet.png': { width: 24, height: 16 } } })
-    await editor.clickButton('Back')
     await dialog.chooseFile(SHEET)
-    await editor.clickButton('Next')
-    expect(dialog.isEnabled('Next')).toBe(false)
+    expect(dialog.isEnabled('Save')).toBe(false)
     // The second frame is still partly visible.
     expect(dialog.stateMessage('idle')).toBe('Frame 3 is outside the image')
     expect(dialog.stateMessage('walk_down')).toBe('Frame 1 is outside the image')
@@ -114,7 +87,7 @@ describe('editing a sprite', () => {
     await dialog.selectFrame(3)
     await editor.clickButton('Delete frame')
     await dialog.deleteState('walk_down')
-    expect(dialog.isEnabled('Next')).toBe(true)
+    expect(dialog.isEnabled('Save')).toBe(true)
   })
 })
 
@@ -164,7 +137,7 @@ describe('states', () => {
       await editor.clickButton(side)
       expect(dialog.activeState()).toBe('walk_' + side.toLowerCase())
     }
-    expect(dialog.isEnabled('Next')).toBe(false)
+    expect(dialog.isEnabled('Save')).toBe(false)
   })
 
   it('adds a state without directions', async () => {
@@ -202,20 +175,19 @@ describe('states', () => {
   })
 
   it('says that a state has no frames, whether it is active or not', async () => {
-    const { editor, dialog } = await openEdit([IDLE, makeState('walk_up', [])])
+    const { dialog } = await openEdit([IDLE, makeState('walk_up', [])])
     for (const active of ['idle', 'walk_up']) {
       await dialog.selectState(active)
       expect(dialog.stateMessage('walk_up')).toBe('No frames')
       expect(dialog.stateMessage('idle')).toBeNull()
       expect(dialog.blocker()).toBe('walk_up: No frames')
-      expect(dialog.isEnabled('Next')).toBe(false)
+      expect(dialog.isEnabled('Save')).toBe(false)
     }
 
     await dialog.clickSheet([0, 0])
     expect(dialog.stateMessage('walk_up')).toBeNull()
     expect(dialog.blocker()).toBeNull()
-    await editor.clickButton('Next')
-    expect(dialog.blocker()).toBeNull()
+    expect(dialog.isEnabled('Save')).toBe(true)
   })
 
   it('shows no button beside the name of the active state', async () => {

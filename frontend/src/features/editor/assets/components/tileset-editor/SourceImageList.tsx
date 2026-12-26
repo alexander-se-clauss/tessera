@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useListSourceImagesQuery } from '../../../tilesets'
 import type { SourceImage } from '../../../model/types'
 import { miniActionSx } from '../../../components/miniActionSx'
-import { EmptySurface } from './EmptySurface'
+import { EmptySurface } from '../../../components/EmptySurface'
 import { previewPatternSx } from './tilesetEditorStyles'
 
 type SourceImageListProps = {

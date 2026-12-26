@@ -16,7 +16,7 @@ type App = Awaited<ReturnType<typeof openEdit>>
 const savedActions = (request: TilesetRequest) => (request.metadata as { actions?: SpriteAction[] }).actions
 const lastActions = ({ api }: App) => savedActions(api.requests<TilesetRequest>(UPDATE).at(-1)!)!
 
-/** Adds an action with this name in the states step. */
+/** Adds an action with this name. */
 async function addAction({ editor }: Pick<App, 'editor'>, name: string) {
   await editor.clickButton('Add action')
   await editor.typeInto('New action name', name)
@@ -51,10 +51,8 @@ const openWithActions = (actions: SpriteAction[], states = [IDLE, WALK]) => open
 describe('authoring an action', () => {
   it('creates an action during the import, also with the name "Attack"', async () => {
     const app = await openImport()
-    const { api, editor, dialog } = app
+    const { api, dialog } = app
     await dialog.chooseFile(makePng('sheet.png'))
-    await editor.typeInto('Sprite name', 'Knight')
-    await editor.clickButton('Next')
     await dialog.clickSheet([5, 5])
     await addAction(app, 'Attack')
     await dialog.clickSheet([20, 5])

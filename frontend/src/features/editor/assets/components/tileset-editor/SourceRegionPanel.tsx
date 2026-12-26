@@ -7,7 +7,7 @@ import { regionsAt, type SourceRegion } from '../sourceRegionTiles'
 import type { UsedRegion } from '../usedRegions'
 import { useCanvasViewport } from '../../../hooks/useCanvasViewport'
 import { placeOnImage } from '../uploadedTile'
-import { EmptySurface } from './EmptySurface'
+import { EmptySurface } from '../../../components/EmptySurface'
 import { SelectionBar } from './SelectionBar'
 import { UsedRegions } from './UsedRegions'
 

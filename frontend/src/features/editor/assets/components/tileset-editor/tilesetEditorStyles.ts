@@ -2,13 +2,7 @@ import { inspectorFieldSx } from '../../../components/assetDialogStyles'
 
 export { inspectorFieldSx, previewPatternSx } from '../../../components/assetDialogStyles'
 
-export const sectionLabelSx = {
-  fontSize: 11,
-  fontWeight: 650,
-  letterSpacing: '0.1em',
-  textTransform: 'uppercase',
-  color: 'rgba(220,230,245,0.42)',
-}
+export { sectionLabelSx } from '../../../components/assetDialogStyles'
 
 /** Explains the next step where something is still empty. */
 export const hintSx = {
