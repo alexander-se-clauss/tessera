@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { MenuRenderer } from '../MenuRenderer'
 import { ItemMenu } from '../ItemMenu'
+import { PIXEL_COLORS } from '../pixelArt'
 import { PlayerState } from '../PlayerState'
 import { isInside, overlaps, panelLayout } from './harness/panelLayout'
 
@@ -50,4 +51,13 @@ it('shows the page with the selected item, its name and the buttons', () => {
   menu.move(-1)
   expect(cells()).toBe(2)
   expect(shown().filter((text) => text === 'Item 9')).toHaveLength(2)
+})
+
+it('has space for two rows of hearts between the title and the numbers', () => {
+  const state = new PlayerState()
+  state.health = { currentHalfHearts: 32, maxHalfHearts: 32 }
+  const { rects, texts, frames: [panel] } = panelLayout(MenuRenderer, state)
+  const hearts = rects.filter(({ color }) => color === PIXEL_COLORS.red)
+  expect(Math.max(...hearts.map(({ top }) => top)) - Math.min(...hearts.map(({ top }) => top))).toBeGreaterThan(8)
+  for (const heart of hearts) expect(isInside(heart, panel) && !texts.some((text) => overlaps(text, heart))).toBe(true)
 })

@@ -1,5 +1,18 @@
-import { drawHearts, heartsAreSummarized } from './hearts'
+import { drawHearts, HEART_SIZE, healthSummary, heartRows, heartsAreSummarized } from './hearts'
+import { drawPixelArt, fill, type PixelArt } from './pixelArt'
+import { drawText } from './pixelText'
 import type { PlayerState } from './PlayerState'
+
+/** Fixed places in the 160×16 px of the HUD. They never overlap, whatever the values are. */
+export const HUD_REGIONS = {
+  hearts: { x: 2, y: 1, width: 66, height: 14 },
+  smallKeys: { x: 70, y: 4, width: 25, height: 8 },
+  bossKey: { x: 100, y: 4, width: 9, height: 8 },
+  rupees: { x: 130, y: 4, width: 28, height: 8 },
+} as const
+
+const KEY_ART: PixelArt = ['.oo..', 'o..o.', '.oooo']
+const RUPEE_ART: PixelArt = ['..o..', '.ogo.', '..o..']
 
 export class HudRenderer {
   private readonly ctx: CanvasRenderingContext2D
@@ -17,8 +30,7 @@ export class HudRenderer {
   }
 
   render(): void {
-    this.ctx.fillStyle = '#0d1117'
-    this.ctx.fillRect(0, 0, 160, 16)
+    fill(this.ctx, 'paper', 0, 0, 160, 16)
     this.renderHearts()
     this.renderKeys()
     this.renderRupees()
@@ -26,37 +38,25 @@ export class HudRenderer {
 
   private renderHearts(): void {
     const { health } = this.playerState
-    drawHearts(this.ctx, health, { x: 2, y: 4, size: 5, stepX: 6, stepY: 7 })
-    if (!heartsAreSummarized(health)) return
-    this.ctx.fillStyle = '#d6dee8'
-    this.ctx.font = '8px monospace'
-    this.ctx.textAlign = 'left'
-    this.ctx.textBaseline = 'top'
-    this.ctx.fillText(`${health.currentHalfHearts / 2}/${health.maxHalfHearts / 2}`, 10, 4)
+    const { x, y: top, height } = HUD_REGIONS.hearts
+    // A single row is on the same height as the counters.
+    const y = heartRows(health) > 1 ? top : top + Math.floor((height - HEART_SIZE) / 2)
+    drawHearts(this.ctx, health, { x, y, stepX: 8, stepY: HEART_SIZE })
+    if (heartsAreSummarized(health)) drawText(this.ctx, healthSummary(health), x + 9, y + 1)
   }
 
   private renderKeys(): void {
     if (this.activeMapGroupId == null) return
     const count = this.playerState.inventory.smallKeys[this.activeMapGroupId] ?? 0
     if (count <= 0) return
-    this.ctx.fillStyle = '#d8c06a'
-    this.ctx.fillRect(110, 6, 5, 1)
-    this.ctx.fillRect(112, 4, 1, 5)
-    this.ctx.font = '8px monospace'
-    this.ctx.textAlign = 'left'
-    this.ctx.textBaseline = 'top'
-    this.ctx.fillText(String(count), 118, 4)
+    const { x, y } = HUD_REGIONS.smallKeys
+    drawPixelArt(this.ctx, KEY_ART, x, y + 2)
+    drawText(this.ctx, count > 99 ? '99+' : String(count), x + 9, y + 1)
   }
 
   private renderRupees(): void {
-    this.ctx.fillStyle = '#58d7d7'
-    this.ctx.fillRect(129, 6, 1, 1)
-    this.ctx.fillRect(128, 7, 3, 1)
-    this.ctx.fillRect(129, 8, 1, 1)
-    this.ctx.font = '8px monospace'
-    this.ctx.textAlign = 'right'
-    this.ctx.textBaseline = 'top'
-    this.ctx.fillStyle = '#d6dee8'
-    this.ctx.fillText(String(this.playerState.inventory.rupees), 158, 4)
+    const { x, y, width } = HUD_REGIONS.rupees
+    drawPixelArt(this.ctx, RUPEE_ART, x, y + 2)
+    drawText(this.ctx, String(this.playerState.inventory.rupees), x + width, y + 1, 'ink', 'right')
   }
 }

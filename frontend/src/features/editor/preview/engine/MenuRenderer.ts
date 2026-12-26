@@ -41,7 +41,7 @@ export class MenuRenderer {
     this.text('PLAYER', LEFT, 22, 'rgba(255,255,255,0.5)', 'left', 8)
     const { health } = this.playerState
     this.text(`${health.currentHalfHearts / 2} / ${health.maxHalfHearts / 2} hearts`, RIGHT, 22, 'rgba(214,222,232,0.82)', 'right')
-    drawHearts(ctx, health, { x: LEFT, y: 32, size: 6, stepX: 8, stepY: 8 })
+    drawHearts(ctx, health, { x: LEFT, y: 31, stepX: 8, stepY: 8 })
 
     this.renderStats()
     this.renderSlots()
