@@ -46,11 +46,15 @@ final class EquipmentValidation {
             if (item.actionSetId() != null && !setIds.contains(item.actionSetId())) {
                 throw new IllegalArgumentException("Item '%s' uses an action set that does not exist.".formatted(item.name()));
             }
-            if (item.icon() != null && (item.icon().spriteId() == null || item.icon().frame() == null)) {
-                throw new IllegalArgumentException("The icon of item '%s' needs a sprite and a frame.".formatted(item.name()));
-            }
+            if (item.icon() != null) requireIcon(item.icon(), "The icon of item '%s'".formatted(item.name()));
         }
         return new EquipmentData(equipment.revision(), items, actionSets);
+    }
+
+    static void requireIcon(Icon icon, String name) {
+        if (icon.spriteId() == null || icon.frame() == null) {
+            throw new IllegalArgumentException("%s needs a sprite and a frame.".formatted(name));
+        }
     }
 
     static Set<Long> iconSpriteIds(EquipmentData equipment) {

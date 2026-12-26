@@ -1,5 +1,6 @@
 import type { ContactReactions } from './contactReactions'
 import type { Equipment, Loadout } from './equipment'
+import type { HudSettings } from './hudSettings'
 
 export * from './tileset'
 
@@ -92,6 +93,8 @@ export type Project = {
   entryPoint: EntryPoint | null
   playerConfig: PlayerConfig | null
   equipment: Equipment
+  /** Null for the built-in HUD. */
+  hudSettings: HudSettings | null
   overworldGroupId: number | null
   createdAt: string
   updatedAt: string

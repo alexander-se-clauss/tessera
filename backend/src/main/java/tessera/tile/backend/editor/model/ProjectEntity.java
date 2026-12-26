@@ -50,6 +50,11 @@ public class ProjectEntity extends TimestampedEntity {
     @ColumnTransformer(write = "?::jsonb")
     private EquipmentData equipment;
 
+    @Convert(converter = HudSettingsJsonConverter.class)
+    @Column(name = "hud_settings", columnDefinition = "jsonb")
+    @ColumnTransformer(write = "?::jsonb")
+    private HudSettingsData hudSettings;
+
     @Formula("(select min(g.id) from map_groups g where g.project_id = id and g.is_overworld)")
     private Long overworldGroupId;
 
@@ -73,6 +78,10 @@ public class ProjectEntity extends TimestampedEntity {
     /** Never null. */
     public EquipmentData getEquipment() { return equipment == null ? EquipmentData.EMPTY : equipment; }
     public void setEquipment(EquipmentData equipment) { this.equipment = equipment; }
+
+    /** Null if the project uses the built-in HUD. */
+    public HudSettingsData getHudSettings() { return hudSettings; }
+    public void setHudSettings(HudSettingsData hudSettings) { this.hudSettings = hudSettings; }
 
     public Long getOverworldGroupId() { return overworldGroupId; }
 }

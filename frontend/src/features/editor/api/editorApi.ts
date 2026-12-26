@@ -16,7 +16,13 @@ import type {
   ProjectRequest,
 } from '../model/types'
 import type { Equipment } from '../model/equipment'
+import type { HudSettings } from '../model/hudSettings'
 import { createApiBaseQuery } from '../../../app/api/apiBaseQuery'
+
+function replaceProject(projects: Project[], saved: Project) {
+  const index = projects.findIndex((project) => project.id === saved.id)
+  if (index >= 0) projects[index] = saved
+}
 
 /** The only API of the editor, with one cache. `tilesets/tilesetApi.ts` adds the endpoints for tilesets. */
 export const editorApi = createApi({
@@ -83,13 +89,30 @@ export const editorApi = createApi({
         body,
       }),
       // The preview can start and the dialog can open again before the list is reloaded. Both need the new revision.
-      async onQueryStarted({ projectId }, { dispatch, queryFulfilled }) {
+      async onQueryStarted(_body, { dispatch, queryFulfilled }) {
         try {
           const { data: saved } = await queryFulfilled
-          dispatch(editorApi.util.updateQueryData('listProjects', undefined, (draft) => {
-            const index = draft.findIndex((project) => project.id === projectId)
-            if (index >= 0) draft[index] = saved
-          }))
+          dispatch(editorApi.util.updateQueryData('listProjects', undefined, (draft) => replaceProject(draft, saved)))
+        } catch {
+          // The dialog reports the error.
+        }
+      },
+      invalidatesTags: (_result, _error, { projectId }) => [
+        { type: 'Project', id: projectId },
+        { type: 'Project', id: 'LIST' },
+      ],
+    }),
+    /** Null restores the built-in HUD. */
+    updateHudSettings: builder.mutation<Project, { projectId: number; hudSettings: HudSettings | null }>({
+      query: ({ projectId, hudSettings }) => ({
+        url: `/projects/${projectId}/hud-settings`,
+        ...(hudSettings ? { method: 'PUT', body: hudSettings } : { method: 'DELETE' }),
+      }),
+      // As for the player setup, the next dialog and preview must not see the old settings.
+      async onQueryStarted(_body, { dispatch, queryFulfilled }) {
+        try {
+          const { data: saved } = await queryFulfilled
+          dispatch(editorApi.util.updateQueryData('listProjects', undefined, (draft) => replaceProject(draft, saved)))
         } catch {
           // The dialog reports the error.
         }
@@ -320,6 +343,7 @@ export const {
   useUpdateEntryPointMutation,
   useUpdatePlayerConfigMutation,
   useUpdatePlayerSetupMutation,
+  useUpdateHudSettingsMutation,
   useDeleteProjectMutation,
   useListMapsQuery,
   useCreateMapMutation,

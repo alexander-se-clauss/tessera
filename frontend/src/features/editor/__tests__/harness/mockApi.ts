@@ -1,4 +1,5 @@
 import { emptyEquipment, type Equipment } from '../../model/equipment'
+import type { HudSettings } from '../../model/hudSettings'
 import type { AssignMapToGroupRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, Project, ProjectRequest, TileGroup, Tileset } from '../../model/types'
 import type { TilesetRequest } from '../../tilesets'
 import type { PixelSettings } from '../../model/tilePixels'
@@ -195,6 +196,7 @@ export function createMockApi(data: EditorData) {
           entryPoint: null,
           playerConfig: null,
           equipment: emptyEquipment,
+          hudSettings: null,
           overworldGroupId: null,
           createdAt: now,
           updatedAt: now,
@@ -203,6 +205,9 @@ export function createMockApi(data: EditorData) {
       case 'PUT projects/:id/entry-point':
       case 'DELETE projects/:id/entry-point':
         return found(data.projects.find((project) => project.id === id), (project) => update(project, { entryPoint: (body as EntryPoint | undefined) ?? null }))
+      case 'PUT projects/:id/hud-settings':
+      case 'DELETE projects/:id/hud-settings':
+        return found(data.projects.find((project) => project.id === id), (project) => update(project, { hudSettings: (body as HudSettings | undefined) ?? null }))
       case 'PUT projects/:id/player-config':
         return found(data.projects.find((project) => project.id === id), (project) => (
           update(project, { playerConfig: withStoredLoadout(body as PlayerConfig, project) })

@@ -25,7 +25,9 @@ import tessera.tile.backend.editor.EditorDtos.ProjectResponse;
 import tessera.tile.backend.editor.model.AssetType;
 import tessera.tile.backend.editor.model.EntryPointData;
 import tessera.tile.backend.editor.model.EquipmentData;
+import tessera.tile.backend.editor.model.EquipmentData.Icon;
 import tessera.tile.backend.editor.model.GameMapEntity;
+import tessera.tile.backend.editor.model.HudSettingsData;
 import tessera.tile.backend.editor.model.LoadoutData;
 import tessera.tile.backend.editor.model.LoadoutData.Binding;
 import tessera.tile.backend.editor.model.MapGroupEntity;
@@ -125,6 +127,22 @@ public class ProjectService {
         project.setEquipment(new EquipmentData(stored.revision() + 1, equipment.items(), equipment.actionSets()));
         project.setPlayerConfig(validateAndMapPlayerConfig(project, request.playerConfig()));
         return EditorMapper.toProjectResponse(projectRepository.save(project));
+    }
+
+    /** Changes only the HUD, see {@link #updateEntryPoint}. Null resets it to the built-in one. */
+    @Transactional
+    public ProjectResponse updateHudSettings(Long projectId, String username, HudSettingsData settings) {
+        ProjectEntity project = editorAccessService.requireOwnedProject(projectId, username);
+        if (settings != null) {
+            settings.allIcons().forEach(icon -> EquipmentValidation.requireIcon(icon, "A HUD icon"));
+            spriteReferences.requireValid(project, spriteIds(settings), spriteIds(project.getHudSettings()));
+        }
+        project.setHudSettings(settings);
+        return EditorMapper.toProjectResponse(projectRepository.save(project));
+    }
+
+    private static Set<Long> spriteIds(HudSettingsData settings) {
+        return settings == null ? Set.of() : settings.allIcons().map(Icon::spriteId).collect(Collectors.toSet());
     }
 
     @Transactional
