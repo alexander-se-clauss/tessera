@@ -40,6 +40,7 @@ See [docs/architecture.md](docs/architecture.md) for how the parts work together
 - Object types with custom sprites and collision data
 - Map events placed on tiles (triggers, transitions)
 - Player configurator: sprite selection, collision box, movement speed, mirror movements
+- Player menu configurator: own icons and display options for the HUD
 - Items with their own actions, contact areas and damage, and objects that react to them
 
 **In-browser game preview** (canvas, 160×144 viewport)
@@ -65,7 +66,9 @@ A new project has no items. You define them in the editor:
 | J, L | Use the item in this slot |
 | K | Interact |
 | Backspace | Open and close the menu |
-| A, D in the menu | Select an item |
+| Q, E in the menu | Change the page: items, wearables, map |
+| W, A, S, D or arrow keys in the menu | Select an item or a wearable |
+| Enter in the menu | Wear the selected tunic or boots |
 | 1, 2 in the menu | Put the selected item into slot J or L |
 
 The [practice room](docs/practice-room/README.md) is a complete example with a sword and a hammer. You can build it step by step from an empty project.

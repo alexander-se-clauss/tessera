@@ -1,3 +1,4 @@
+import { act } from 'react'
 import { vi } from 'vitest'
 import type { HudSettings } from '../../model/hudSettings'
 import { HUD_REGIONS } from '../../preview/engine/hud'
@@ -44,6 +45,9 @@ export async function openPlayerMenu({ settings = null, hasSprites = true }: { s
   await open()
   const dialog = () => required(document.querySelector('[role="dialog"]'), 'dialog')
 
+  const labels = () => [...dialog().querySelectorAll('label')]
+  const switchOf = (label: string) => required(labels().find(({ textContent }) => textContent === label)?.querySelector('input'), `switch "${label}"`)
+
   return {
     ...app,
     open,
@@ -63,6 +67,8 @@ export async function openPlayerMenu({ settings = null, hasSprites = true }: { s
       await editor.clickButton('Use icon')
       await editor.wait(500)
     },
+    toggle: (label: string) => act(async () => { switchOf(label).click() }),
+    switches: () => Object.fromEntries(labels().map((label) => [label.textContent, label.querySelector('input')!.checked])),
     save: async () => {
       await editor.clickButton('Save Changes')
       await editor.wait(500)

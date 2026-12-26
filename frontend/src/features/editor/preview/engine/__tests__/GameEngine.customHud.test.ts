@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { makeGroup } from '../../../__tests__/harness/fixtures'
-import { HUD_ICON_NAMES } from '../../../model/hudSettings'
+import { DEFAULT_HUD_OPTIONS, HUD_ICON_NAMES, type HudOptions } from '../../../model/hudSettings'
 import { drawHud, HUD_REGIONS, type HudValues } from '../hud'
 import { HUD_ICONS, type HudIconImages } from '../hudIcons'
 import { createEngine, groupMap } from './harness/createEngine'
@@ -13,8 +13,8 @@ const custom = (...names: Array<keyof HudIconImages>): HudIconImages => (
 const FULL: HudValues = { health: { currentHalfHearts: 5, maxHalfHearts: 8 }, rupees: 9999, smallKeys: 100, hasBossKey: true, isDungeon: true }
 
 /** What the running game draws in the area of the HUD. */
-function renderGame(hudIcons: HudIconImages | undefined, values: HudValues) {
-  const { engine, state } = createEngine({ map: groupMap(1, 0, 0), mapGroups: [makeGroup(1, 'Cave', 'dungeon')], hudIcons, spawn: { x: 2, y: 3 } })
+function renderGame(hudIcons: HudIconImages | undefined, values: HudValues, hudOptions?: HudOptions) {
+  const { engine, state } = createEngine({ map: groupMap(1, 0, 0), mapGroups: [makeGroup(1, 'Cave', 'dungeon')], hudIcons, hudOptions, spawn: { x: 2, y: 3 } })
   state.health = { ...values.health }
   Object.assign(state.inventory, { rupees: values.rupees, smallKeys: { 1: values.smallKeys }, bossKeys: { 1: values.hasBossKey } })
   const canvas = pixelCanvas()
@@ -52,4 +52,38 @@ it('keeps custom icons in their places and away from the numbers', () => {
     expect(isInside, JSON.stringify(icon)).toBe(true)
     for (const text of texts) expect(icon.x + icon.width <= text.x || icon.x >= text.x + text.width).toBe(true)
   }
+})
+
+describe('the options', () => {
+  const draw = (options: Partial<HudOptions>, values: Partial<HudValues> = {}) => {
+    const canvas = pixelCanvas(160, 16)
+    drawHud(canvas.ctx, { ...FULL, ...values }, undefined, { ...DEFAULT_HUD_OPTIONS, ...options })
+    return canvas
+  }
+  /** The parts in which something is drawn. */
+  const parts = (canvas: ReturnType<typeof draw>) => Object.entries(HUD_REGIONS).filter(([, area]) => canvas.count('paper', area) < area.width * area.height).map(([name]) => name)
+
+  it.each(Array.from({ length: 8 }, (_, bits) => [Boolean(bits & 1), Boolean(bits & 2), Boolean(bits & 4)]))('show health %s, rupees %s, keys %s', (showHealth, showRupees, showKeys) => {
+    const options = { ...DEFAULT_HUD_OPTIONS, showHealth, showRupees, showKeys }
+    const sample = draw(options)
+    expect(parts(sample)).toEqual([...(showHealth ? ['hearts'] : []), ...(showKeys ? ['smallKeys', 'bossKey'] : []), ...(showRupees ? ['rupees'] : [])])
+    expect(renderGame(undefined, FULL, options).pixels.join()).toBe(sample.pixels.join())
+  })
+
+  it.each([
+    ['a dungeon', {}, true, true], ['another place', {}, false, false], ['another place, with the option', { alwaysShowSmallKeys: true }, false, true],
+    ['a dungeon, without keys', { alwaysShowSmallKeys: true, showKeys: false }, true, false],
+  ])('show zero small keys in %s', (_name, options, isDungeon, expected) => {
+    expect(parts(draw(options, { smallKeys: 0, isDungeon })).includes('smallKeys')).toBe(expected)
+  })
+
+  it.each([
+    [0, 0, '0000', '00'], [42, 7, '0042', '07'], [999, 99, '0999', '99'], [9999, 100, '9999', '99+'],
+  ])('fill %s rupees and %s keys with zeros, but cut nothing', (rupees, smallKeys, rupeeText, keyText) => {
+    const padded = draw({ padCounters: true }, { rupees, smallKeys })
+    expect(padded.findText(rupeeText, HUD_REGIONS.rupees)).not.toBeNull()
+    expect(padded.findText(keyText, HUD_REGIONS.smallKeys)).not.toBeNull()
+    const natural = draw({}, { rupees, smallKeys })
+    expect(natural.findText(String(rupees), HUD_REGIONS.rupees)).not.toBeNull()
+  })
 })

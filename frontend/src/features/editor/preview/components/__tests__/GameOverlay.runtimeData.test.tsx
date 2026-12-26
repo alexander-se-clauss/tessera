@@ -8,6 +8,7 @@ import { createTestStore } from '../../../__tests__/harness/renderEditor'
 import type { GameEngine } from '../../engine/GameEngine'
 import { makeFrame } from '../../../__tests__/harness/spriteDialog'
 import { emptyEquipment } from '../../../model/equipment'
+import { DEFAULT_HUD_OPTIONS } from '../../../model/hudSettings'
 import { GameOverlay } from '../GameOverlay'
 
 type Props = ComponentProps<typeof GameOverlay>
@@ -191,5 +192,10 @@ describe('the icons of the HUD', () => {
     await openPreview({ sprites, hudSettings: { icons: { rupee: icon(7) } } })
     await openPreview({ sprites, hudSettings: null })
     expect(engines.map(([, , , assets]) => Object.keys(assets.hudIcons!))).toEqual([['rupee'], []])
+  })
+
+  it('have the options of the project, with the defaults for the missing ones', async () => {
+    await openPreview({ hudSettings: { showKeys: false } })
+    expect(engines[0][3].hudOptions).toEqual({ ...DEFAULT_HUD_OPTIONS, showKeys: false })
   })
 })
