@@ -36,11 +36,23 @@ export function animationFrames(sprite: AnimatedSprite, stateName: string): Spri
   return state?.frames ?? []
 }
 
-/** The first frame of a standing actor. Used for the steps of an action that have no pose. */
+/**
+ * The first frame of a standing actor that looks in a direction. Used for the steps of an action that have no pose.
+ * The plain idle state usually faces the front. For the other directions, the first walk frame is therefore better.
+ */
 export function idlePose(sprite: AnimatedSprite, facing: Facing): PlacedFrame | null {
-  const { name, mirrorX } = resolveAnimation(sprite, facing, false)
-  const frame = animationFrames(sprite, name)[0]
-  return frame ? placeFrame(frame, mirrorX) : null
+  const plainIdle = { name: 'idle', mirrorX: false }
+  const walk = resolveDirectionalState(sprite, 'walk', facing)
+  const candidates = [
+    resolveDirectionalState(sprite, 'idle', facing),
+    ...(facing === 'down' ? [plainIdle, walk] : [walk, plainIdle]),
+  ]
+  for (const candidate of candidates) {
+    const frame = candidate && findState(sprite, candidate.name)?.frames[0]
+    if (frame) return placeFrame(frame, candidate.mirrorX)
+  }
+  const frame = animationFrames(sprite, plainIdle.name)[0]
+  return frame ? placeFrame(frame, false) : null
 }
 
 /** Where a frame of a state is drawn. A flipped frame that is mirrored looks like the original. */
