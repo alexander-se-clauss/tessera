@@ -1,6 +1,8 @@
 package tessera.tile.backend.editor;
 
 import tessera.tile.backend.editor.model.EntryPointData;
+import tessera.tile.backend.editor.model.PatrolAxis;
+import tessera.tile.backend.editor.model.EnemyMovementType;
 import tessera.tile.backend.editor.model.EnemyConfigData;
 import tessera.tile.backend.editor.model.EquipmentData;
 import tessera.tile.backend.editor.model.Facing;
@@ -490,8 +492,34 @@ public final class EditorDtos {
             Double moveSpeed,
             @Valid
             @NotNull(message = "Collision box is required.")
-            CollisionBoxRequest collisionBox
+            CollisionBoxRequest collisionBox,
+            @Valid
+            @NotNull(message = "Movement is required.")
+            EnemyMovementRequest movement
     ) {
+    }
+
+    /** Values that do not belong to the type are ignored. */
+    public record EnemyMovementRequest(
+            @NotNull(message = "Movement type is required.")
+            EnemyMovementType type,
+            @Min(value = 1, message = "Wander radius must be at least 1.")
+            @Max(value = 20, message = "Wander radius must be at most 20.")
+            Integer radius,
+            PatrolAxis axis,
+            @Min(value = 1, message = "Patrol distance must be at least 1.")
+            @Max(value = 20, message = "Patrol distance must be at most 20.")
+            Integer distance
+    ) {
+        @AssertTrue(message = "Wandering needs a radius, and patrolling needs an axis and a distance.")
+        public boolean isComplete() {
+            return switch (type) {
+                case WANDER -> radius != null;
+                case PATROL -> axis != null && distance != null;
+                case STAND -> true;
+                case null -> true;
+            };
+        }
     }
 
     public record EnemyTypeRequest(

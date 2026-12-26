@@ -1,16 +1,26 @@
-import { completeEnemyConfig } from '../../model/enemies'
+import { completeEnemyConfig, NEW_ENEMY_CONFIG } from '../../model/enemies'
 import { nextName } from '../../model/nextName'
-import type { EnemyConfig, EnemyType, EnemyTypeRequest } from '../../model/types'
+import type { EnemyConfig, EnemyMovement, EnemyType, EnemyTypeRequest } from '../../model/types'
 import { clampSpeed, collisionErrors, type CollisionField, type CollisionForm, formToCollisionBox, storedBoxToForm } from '../actor-settings/actorForm'
 
 /** The same limit as in `EnemyTypeRequest` of the backend. */
 export const MAX_NAME_LENGTH = 120
+
+export type PatrolAxis = Extract<EnemyMovement, { type: 'patrol' }>['axis']
+
+/** In tiles. The same limits as `EnemyMovementRequest` in the backend. */
+export const wayLimits = { min: 1, max: 20 }
 
 /** The settings of an enemy type as the fields show them. */
 export type EnemyForm = CollisionForm & {
   name: string
   spriteId: number | ''
   moveSpeed: string
+  movement: EnemyMovement['type']
+  /** The values of all types, so that they are still there after changing the type back. */
+  wanderRadius: number
+  patrolAxis: PatrolAxis
+  patrolDistance: number
 }
 
 /** The enemy type that is being edited. */
@@ -28,9 +38,16 @@ export type EnemyDraft = {
 export type EnemyGroupId = 'movement' | 'collision'
 
 /** The settings as the fields show them. */
-function configToForm(config?: EnemyConfig) {
-  const { moveSpeed, collisionBox } = completeEnemyConfig(config)
-  return { moveSpeed: String(moveSpeed), ...storedBoxToForm(collisionBox) }
+function configToForm(config: EnemyConfig) {
+  const { moveSpeed, collisionBox, movement } = completeEnemyConfig(config)
+  return {
+    moveSpeed: String(moveSpeed),
+    ...storedBoxToForm(collisionBox),
+    movement: movement.type,
+    wanderRadius: movement.type === 'wander' ? movement.radius : 3,
+    patrolAxis: movement.type === 'patrol' ? movement.axis : 'horizontal' as const,
+    patrolDistance: movement.type === 'patrol' ? movement.distance : 3,
+  }
 }
 
 export function enemyToDraft({ id, name, spriteId, config }: EnemyType): EnemyDraft {
@@ -41,7 +58,7 @@ export function enemyToDraft({ id, name, spriteId, config }: EnemyType): EnemyDr
 const unstoredDraft = (form: EnemyForm): EnemyDraft => ({ key: crypto.randomUUID(), id: null, stored: null, form })
 
 export function newEnemy(taken: Array<{ name: string }>, spriteId: number | ''): EnemyDraft {
-  return unstoredDraft({ name: nextName('Enemy', taken), spriteId, ...configToForm() })
+  return unstoredDraft({ name: nextName('Enemy', taken), spriteId, ...configToForm(NEW_ENEMY_CONFIG) })
 }
 
 /** A copy with the settings that are shown, and a name that is still free. */
@@ -63,11 +80,19 @@ export function firstProblem(form: EnemyForm, spriteIds: ReadonlySet<number>): {
   return field ? { fieldId: fieldId(field), group: 'collision' } : null
 }
 
+function formToMovement({ movement, wanderRadius, patrolAxis, patrolDistance }: EnemyForm): EnemyMovement {
+  switch (movement) {
+    case 'stand': return { type: movement }
+    case 'wander': return { type: movement, radius: wanderRadius }
+    case 'patrol': return { type: movement, axis: patrolAxis, distance: patrolDistance }
+  }
+}
+
 /** Only for a form without problems. */
 export function formToRequest(form: EnemyForm): EnemyTypeRequest {
   return {
     name: form.name,
     spriteId: Number(form.spriteId),
-    config: { moveSpeed: clampSpeed(form.moveSpeed), collisionBox: formToCollisionBox(form) },
+    config: { moveSpeed: clampSpeed(form.moveSpeed), collisionBox: formToCollisionBox(form), movement: formToMovement(form) },
   }
 }

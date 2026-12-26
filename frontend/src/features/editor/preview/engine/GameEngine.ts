@@ -20,6 +20,9 @@ import { DialogueBox } from './DialogueBox'
 import { directionDelta } from './directionDelta'
 import { applyLoadout, slotAction } from './equipmentSlots'
 import { hazardAt, hazardDamage, hurtPlayer } from './hazards'
+import type { Actor } from './Actor'
+import { EnemyEntity } from './EnemyEntity'
+import type { Random } from './enemyMovement'
 import type { HudOptions } from '../../model/hudSettings'
 import { drawHud, hudValues } from './hud'
 import type { HudIconImages } from './hudIcons'
@@ -71,6 +74,9 @@ interface ActiveSlide {
   duration: number
 }
 
+/** An actor at a position in the pixels of the map, which can differ from its own one during a screen transition. */
+type DrawnActor = { actor: Actor; image: HTMLCanvasElement | HTMLImageElement; x: number; y: number }
+
 interface SpawnAnimation {
   object: MapObject
   progress: number
@@ -101,7 +107,13 @@ export class GameEngine {
   private readonly maps: MapPlace[]
   private readonly onMapChange: GameEngineApi['onMapChange']
 
+  private readonly enemyKinds: NonNullable<GameEngineAssets['enemyKinds']>
+  private readonly random: Random
+
   private map: LoadedMap
+  private enemies: EnemyEntity[]
+  /** The enemies of the next map during a screen transition. */
+  private nextEnemies: EnemyEntity[] = []
   private events: MapEvent[]
   private collision: CollisionMap
   private objectCollision: ObjectCollisionMap
@@ -170,6 +182,10 @@ export class GameEngine {
       actions: sprite.actions,
       bindings: playerConfig.loadout?.actionBindings ?? [],
     }
+
+    this.enemyKinds = assets.enemyKinds ?? new Map()
+    this.random = assets.random ?? Math.random
+    this.enemies = this.createEnemies(this.map)
 
     this.camera = new Camera(VIEWPORT_W, GAME_VIEWPORT_H)
     this.collision = new CollisionMap(this.map, this.tileHitboxes)
@@ -241,13 +257,17 @@ export class GameEngine {
       if (this.input.isActionJustPressed()) this.dialogue.next()
       this.input.discardPressed()
       this.player.updateAnimation(dt, false)
+      this.updateEnemies(dt, false)
       return
     }
 
     // The menu gets all presses, also the ones in the moment when it opens or closes. None of them reaches the game.
     if (this.menu.isOpen || this.input.isMenuPressed()) this.menu.press(this.input.takePressed())
     if (this.menu.isOpen) {
-      if (!this.activeTransition) this.player.updateAnimation(dt, false)
+      if (!this.activeTransition) {
+        this.player.updateAnimation(dt, false)
+        this.updateEnemies(dt, false)
+      }
       return
     }
     // Taken in every frame, so that a press while the player cannot act is not executed later.
@@ -265,10 +285,14 @@ export class GameEngine {
     this.overlay.update(dt)
     this.triggers.update(dt)
 
+    // At a border without a neighbor, every tick starts a crossing that ends at once. That must not stop the enemies.
+    const isLoadingMap = this.pendingTransition
+
     if (this.activeSlide) {
       const { hasPlayer } = this.activeSlide
       this.updateSlide(dt)
       this.player.updateAnimation(dt, hasPlayer, hasPlayer)
+      this.updateEnemies(dt, !isLoadingMap)
       this.updateCamera()
       return
     }
@@ -296,8 +320,36 @@ export class GameEngine {
     } else {
       this.player.updateAnimation(dt, true)
     }
+    this.updateEnemies(dt, !isLoadingMap)
 
     this.updateCamera()
+  }
+
+  private createEnemies(map: LoadedMap): EnemyEntity[] {
+    return (map.enemies ?? []).flatMap((enemy) => {
+      const kind = this.enemyKinds.get(enemy.enemyTypeId)
+      return kind ? [new EnemyEntity(enemy, kind, map, this.random)] : []
+    })
+  }
+
+  private updateEnemies(dt: number, canMove: boolean): void {
+    if (this.enemies.length === 0) return
+    if (!canMove) {
+      for (const enemy of this.enemies) enemy.updateAnimation(dt, false)
+      return
+    }
+    const obstacles = { collision: this.collision, objects: this.activeSlide ? this.collisionWithSlide(this.activeSlide) : this.objectCollision }
+    for (const enemy of this.enemies) enemy.update(dt, obstacles)
+  }
+
+  /** The whole way of the block is solid for enemies, so that both do not meet in the same cell. */
+  private collisionWithSlide({ object, fromX, fromY, toX, toY }: ActiveSlide): ObjectCollisionMap {
+    const cells = Math.max(Math.abs(toX - fromX), Math.abs(toY - fromY))
+    const way = Array.from({ length: cells }, (_, index) => {
+      const part = (index + 1) / cells
+      return { ...object, x: fromX + (toX - fromX) * part, y: fromY + (toY - fromY) * part }
+    })
+    return new ObjectCollisionMap([...(this.map.objects ?? []), ...way], this.objectTypeMap, new Set(this.spawnAnimations.map((animation) => animation.object.id)))
   }
 
   private get reachWorld(): ReachWorld {
@@ -397,6 +449,8 @@ export class GameEngine {
       this.resetObjects(this.mapLoader.loadedMaps().filter((map) => inventoryScopeId(map) === leftScope), 'on_group_exit')
     }
     this.map = transition.toMap
+    this.enemies = this.nextEnemies
+    this.nextEnemies = []
     this.events = this.mapLoader.eventsFor(this.map.id)
     this.collision = new CollisionMap(this.map, this.tileHitboxes)
     this.rebuildObjectCollisionMap()
@@ -449,7 +503,10 @@ export class GameEngine {
     this.ctx.save()
     this.ctx.translate(0, HUD_H)
     this.renderBelowPlayer(this.map, this.camera)
-    this.clipToPlayfield(() => this.player.draw(this.ctx, this.spriteImage, this.camera.x, this.camera.y))
+    this.clipToPlayfield(() => this.drawActors([
+      ...this.enemies.map((enemy) => ({ actor: enemy, image: enemy.image, x: enemy.pixelX, y: enemy.pixelY })),
+      { actor: this.player, image: this.spriteImage, x: this.player.pixelX, y: this.player.pixelY },
+    ], this.camera))
     this.renderAbovePlayer(this.map, this.camera)
     if (!this.cues.isEmpty) this.clipToPlayfield(() => this.cues.draw(this.ctx, this.camera))
     this.ctx.restore()
@@ -468,14 +525,22 @@ export class GameEngine {
     this.renderBelowPlayer(transition.fromMap, fromView)
     this.renderBelowPlayer(transition.toMap, toView)
     const box = transitionPlayerPosition(transition)
-    const playerX = box.x - this.player.collisionOffsetX
-    const playerY = box.y - this.player.collisionOffsetY
-    this.clipToPlayfield(() => {
-      this.player.drawAt(this.ctx, this.spriteImage, Math.round(playerX - camera.x), Math.round(playerY - camera.y))
-    })
+    this.clipToPlayfield(() => this.drawActors([
+      ...this.enemies.map((enemy) => ({ actor: enemy, image: enemy.image, x: enemy.pixelX, y: enemy.pixelY })),
+      ...this.nextEnemies.map((enemy) => ({ actor: enemy, image: enemy.image, x: enemy.pixelX + origin.x, y: enemy.pixelY + origin.y })),
+      { actor: this.player, image: this.spriteImage, x: box.x - this.player.collisionOffsetX, y: box.y - this.player.collisionOffsetY },
+    ], camera))
     this.renderAbovePlayer(transition.fromMap, fromView)
     this.renderAbovePlayer(transition.toMap, toView)
     this.ctx.restore()
+  }
+
+  /** Who stands further down is in front. At the same height, the last one of the list is. */
+  private drawActors(actors: DrawnActor[], camera: Point): void {
+    const lowerEdge = ({ actor, y }: DrawnActor) => y + actor.collisionOffsetY + actor.collisionHeight
+    for (const { actor, image, x, y } of actors.sort((a, b) => lowerEdge(a) - lowerEdge(b))) {
+      actor.drawAt(this.ctx, image, Math.round(x - camera.x), Math.round(y - camera.y))
+    }
   }
 
   /** Held art can be larger than the player. It must not reach the HUD. Call it with the playfield as origin. */
@@ -639,7 +704,7 @@ export class GameEngine {
     const slide = planBlockSlide(blockedObj, objectSpan(objectType), direction, {
       map: this.map,
       collision: this.collision,
-      objectCollisionWithout: () => others,
+      objectCollisionWithout: () => ({ isSolid: (x, y) => others.isSolid(x, y) || this.enemies.some((enemy) => enemy.covers(x, y)) }),
       canPlayerFollow: (cells) => {
         const distance = gap + cells * cellSize
         return this.player.freeDistance(direction, distance, this.collision, others) === distance
@@ -766,6 +831,7 @@ export class GameEngine {
     this.playerState.heal(this.playerState.health.maxHalfHearts)
     this.player.invincibleTimer = 0
     this.resetObjects(this.mapLoader.loadedMaps(), 'on_respawn')
+    this.enemies = this.createEnemies(this.map)
     this.cancelCrossing()
     if (this.activeSlide) this.activeSlide.hasPlayer = false
     // After the reset, because it can close a door.
@@ -828,6 +894,7 @@ export class GameEngine {
     this.cues.clear()
     this.overlay.clear()
     if (this.activeSlide) this.activeSlide.hasPlayer = false
+    this.nextEnemies = this.createEnemies(neighborMap)
     this.activeTransition = startTransition({ direction, fromMap: this.map, toMap: neighborMap, entry, player: this.player, camera: this.camera })
   }
 

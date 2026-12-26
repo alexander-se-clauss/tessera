@@ -7,30 +7,50 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import tessera.tile.backend.editor.EditorDtos.CollisionBoxRequest;
 import tessera.tile.backend.editor.EditorDtos.EnemyConfigRequest;
+import tessera.tile.backend.editor.EditorDtos.EnemyMovementRequest;
 import tessera.tile.backend.editor.EditorDtos.EnemyTypeRequest;
 import tessera.tile.backend.editor.EditorDtos.PlacedEnemyRequest;
+import tessera.tile.backend.editor.model.EnemyMovementType;
+import tessera.tile.backend.editor.model.PatrolAxis;
 
 class EnemyRequestTest {
     private static final CollisionBoxRequest BOX = new CollisionBoxRequest(12, 10, 2, 6);
+    private static final EnemyMovementRequest STAND = new EnemyMovementRequest(EnemyMovementType.STAND, null, null, null);
 
     @Test
     void acceptsTheLimits() {
         for (double speed : new double[] {0.1, 20}) {
-            assertThat(invalidFields(new EnemyTypeRequest("Slime", 1L, new EnemyConfigRequest(speed, BOX)))).isEmpty();
+            assertThat(invalidFields(new EnemyTypeRequest("Slime", 1L, new EnemyConfigRequest(speed, BOX, STAND)))).isEmpty();
         }
     }
 
     @Test
     void rejectsMissingAndInvalidValues() {
         assertThat(invalidFields(new EnemyTypeRequest(" ", null, null))).containsExactlyInAnyOrder("name", "spriteId", "config");
-        assertThat(invalidFields(new EnemyTypeRequest("x".repeat(121), 1L, new EnemyConfigRequest(null, null))))
-                .containsExactlyInAnyOrder("name", "config.moveSpeed", "config.collisionBox");
+        assertThat(invalidFields(new EnemyTypeRequest("x".repeat(121), 1L, new EnemyConfigRequest(null, null, null))))
+                .containsExactlyInAnyOrder("name", "config.moveSpeed", "config.collisionBox", "config.movement");
         for (double speed : new double[] {0, 20.1}) {
-            assertThat(invalidFields(new EnemyTypeRequest("Slime", 1L, new EnemyConfigRequest(speed, new CollisionBoxRequest(0, 10, 0, 0)))))
+            assertThat(invalidFields(new EnemyTypeRequest("Slime", 1L, new EnemyConfigRequest(speed, new CollisionBoxRequest(0, 10, 0, 0), STAND))))
                     .containsExactlyInAnyOrder("config.moveSpeed", "config.collisionBox.width");
         }
         assertThat(invalidFields(new PlacedEnemyRequest(null, null, -1, -1, null)))
                 .containsExactlyInAnyOrder("enemyTypeId", "x", "y", "facing");
+    }
+
+    @Test
+    void movementNeedsTheValuesOfItsType() {
+        for (int tiles : new int[] {1, 20}) {
+            assertThat(invalidFields(new EnemyMovementRequest(EnemyMovementType.WANDER, tiles, null, null))).isEmpty();
+            assertThat(invalidFields(new EnemyMovementRequest(EnemyMovementType.PATROL, null, PatrolAxis.HORIZONTAL, tiles))).isEmpty();
+        }
+        assertThat(invalidFields(new EnemyMovementRequest(null, null, null, null))).containsExactly("type");
+        assertThat(invalidFields(new EnemyMovementRequest(EnemyMovementType.WANDER, null, null, 3))).containsExactly("complete");
+        assertThat(invalidFields(new EnemyMovementRequest(EnemyMovementType.PATROL, 3, null, 3))).containsExactly("complete");
+        assertThat(invalidFields(new EnemyMovementRequest(EnemyMovementType.PATROL, 3, PatrolAxis.VERTICAL, null))).containsExactly("complete");
+        for (int tiles : new int[] {0, 21}) {
+            assertThat(invalidFields(new EnemyMovementRequest(EnemyMovementType.WANDER, tiles, null, null))).containsExactly("radius");
+            assertThat(invalidFields(new EnemyMovementRequest(EnemyMovementType.PATROL, null, PatrolAxis.VERTICAL, tiles))).containsExactly("distance");
+        }
     }
 
     private static List<String> invalidFields(Object request) {

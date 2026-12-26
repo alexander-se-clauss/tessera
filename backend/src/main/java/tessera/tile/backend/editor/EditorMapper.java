@@ -2,6 +2,7 @@ package tessera.tile.backend.editor;
 
 import tessera.tile.backend.editor.EditorDtos.CollisionBoxRequest;
 import tessera.tile.backend.editor.EditorDtos.EnemyConfigRequest;
+import tessera.tile.backend.editor.EditorDtos.EnemyMovementRequest;
 import tessera.tile.backend.editor.EditorDtos.EnemyTypeResponse;
 import tessera.tile.backend.editor.EditorDtos.EventResponse;
 import tessera.tile.backend.editor.EditorDtos.ExtractedTileResponse;
@@ -19,6 +20,7 @@ import tessera.tile.backend.editor.EditorDtos.TilesetTileResponse;
 import tessera.tile.backend.editor.model.AssetImportEntity;
 import tessera.tile.backend.editor.model.CollisionBoxData;
 import tessera.tile.backend.editor.model.EnemyConfigData;
+import tessera.tile.backend.editor.model.EnemyMovementData;
 import tessera.tile.backend.editor.model.EnemyTypeEntity;
 import tessera.tile.backend.editor.model.ExtractedTileEntity;
 import tessera.tile.backend.editor.model.GameMapEntity;
@@ -202,7 +204,15 @@ final class EditorMapper {
     }
 
     static EnemyConfigData toEnemyConfigData(EnemyConfigRequest request) {
-        return new EnemyConfigData(request.moveSpeed(), toCollisionBoxData(request.collisionBox()));
+        return new EnemyConfigData(request.moveSpeed(), toCollisionBoxData(request.collisionBox()), toEnemyMovementData(request.movement()));
+    }
+
+    private static EnemyMovementData toEnemyMovementData(EnemyMovementRequest request) {
+        return switch (request.type()) {
+            case STAND -> new EnemyMovementData(request.type(), null, null, null);
+            case WANDER -> new EnemyMovementData(request.type(), request.radius(), null, null);
+            case PATROL -> new EnemyMovementData(request.type(), null, request.axis(), request.distance());
+        };
     }
 
     static ExtractedTileResponse toExtractedTileResponse(ExtractedTileEntity tile) {

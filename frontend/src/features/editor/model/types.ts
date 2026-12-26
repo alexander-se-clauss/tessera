@@ -135,11 +135,18 @@ export type PlacedEnemy = {
   facing: Facing
 }
 
+/** What an enemy does on its own. Lengths are in tiles, from its start. */
+export type EnemyMovement =
+  | { type: 'stand' }
+  | { type: 'wander'; radius: number }
+  | { type: 'patrol'; axis: 'horizontal' | 'vertical'; distance: number }
+
 /** Enemy types that were stored before a setting existed do not have it. */
 export type EnemyConfig = {
   /** In tiles per second. */
   moveSpeed: number | null
   collisionBox: CollisionBox | null
+  movement: EnemyMovement | null
 }
 
 /** Template for the enemies on the maps of a project. */
@@ -156,7 +163,7 @@ export type EnemyType = {
 export type EnemyTypeRequest = {
   name: string
   spriteId: number
-  config: { moveSpeed: number; collisionBox: CollisionBox }
+  config: { moveSpeed: number; collisionBox: CollisionBox; movement: EnemyMovement }
 }
 
 export type IconTile = {

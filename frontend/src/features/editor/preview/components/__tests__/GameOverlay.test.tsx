@@ -66,6 +66,7 @@ async function openPreview({ damaged = [], hold, tileMap }: { damaged?: string[]
         mapGroups={[]}
         maps={[]}
         sprites={[]}
+        enemyTypes={[]}
         equipment={emptyEquipment} hudSettings={null}
         sprite={sprite}
         spriteImageSrc={SPRITE_URL}

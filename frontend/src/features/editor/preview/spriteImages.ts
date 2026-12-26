@@ -1,6 +1,9 @@
 import { withoutBlockedColors } from '../model/colorRemoval'
+import { completeEnemyConfig } from '../model/enemies'
 import type { Item, Loadout } from '../model/equipment'
 import { getSpriteFrameSourceRect, type SpriteDefinition } from '../model/sprite'
+import type { EnemyType } from '../model/types'
+import type { EnemyKind } from './engine/EnemyEntity'
 import type { ItemIcons } from './engine/types'
 
 export type SpriteImages = ReadonlyMap<number, { sprite: SpriteDefinition; image: HTMLCanvasElement }>
@@ -13,6 +16,18 @@ export async function loadSpriteImages(ids: Iterable<number>, sprites: SpriteDef
     return image ? [[Number(sprite.id), { sprite, image: withoutBlockedColors(image, sprite.blockedColors) }] as const] : []
   }))
   return new Map(loaded.flat())
+}
+
+/** Loads each sheet once. Unlike for icons, a damaged image is an error, as for the sprite of the player. */
+export async function loadEnemyKinds(enemyTypes: EnemyType[], sprites: SpriteDefinition[], load: (src: string, name: string) => Promise<HTMLImageElement>): Promise<ReadonlyMap<string, EnemyKind>> {
+  const used = new Set(enemyTypes.map(({ spriteId }) => spriteId))
+  const loaded = new Map(await Promise.all(sprites.filter(({ id }) => used.has(Number(id))).map(async (sprite) => (
+    [Number(sprite.id), { sprite, image: withoutBlockedColors(await load(sprite.imageUrl, sprite.name), sprite.blockedColors) }] as const
+  ))))
+  return new Map(enemyTypes.flatMap(({ id, spriteId, config }) => {
+    const source = loaded.get(spriteId)
+    return source ? [[id, { ...source, ...completeEnemyConfig(config) }] as const] : []
+  }))
 }
 
 export const iconSpriteIds = (items: Item[]) => items.flatMap(({ icon }) => (icon ? [icon.spriteId] : []))
