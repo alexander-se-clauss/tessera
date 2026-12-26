@@ -1,4 +1,4 @@
-import type { GameMap, ItemRequirement, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
+import type { GameMap, ItemRequirement, MapGroup, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
 import { currentStateDef } from '../../model/objectSolidity'
 import { heldArtProblem } from '../../model/actionDrawing'
 import { type ActionActor, resolveItemAction, type ResolvedActionStep, type ResolvedItemAction } from '../../model/itemActions'
@@ -20,7 +20,7 @@ import { DialogueBox } from './DialogueBox'
 import { directionDelta } from './directionDelta'
 import { applyLoadout, slotAction } from './equipmentSlots'
 import { hazardAt, hazardDamage, hurtPlayer } from './hazards'
-import { HudRenderer } from './HudRenderer'
+import { drawHud, hudValues } from './hud'
 import { InputHandler } from './InputHandler'
 import { interact } from './interactions'
 import { ItemMenu } from './ItemMenu'
@@ -79,12 +79,12 @@ export class GameEngine {
   private readonly playerState: PlayerState
   private readonly player: PlayerEntity
   private readonly renderer: TileRenderer
-  private readonly hudRenderer: HudRenderer
   private readonly menuRenderer: MenuRenderer
   private readonly itemMenu: ItemMenu
   private readonly equipment: NonNullable<GameEngineAssets['equipment']>
   private readonly dialogue: DialogueBox
   private readonly mapLoader: PreviewMapLoader
+  private readonly mapGroups: MapGroup[]
   private readonly onMapChange: GameEngineApi['onMapChange']
 
   private map: LoadedMap
@@ -167,9 +167,9 @@ export class GameEngine {
     applyLoadout(this.playerState.inventory, this.equipment, playerConfig.loadout)
     this.itemMenu = new ItemMenu(this.playerState, this.equipment.items, assets.itemIcons)
     this.renderer = new TileRenderer()
-    this.hudRenderer = new HudRenderer(this.ctx, this.playerState, inventoryScopeId(this.map))
     this.menuRenderer = new MenuRenderer(this.ctx, this.playerState, inventoryScopeId(this.map), this.itemMenu)
     this.dialogue = new DialogueBox(this.ctx)
+    this.mapGroups = assets.mapGroups ?? []
     this.player = new PlayerEntity(spawnPoint.x, spawnPoint.y, map.tileWidth, map.tileHeight, playerConfig, sprite, this.heldImages)
     this.entrance = { x: spawnPoint.x * map.tileWidth, y: spawnPoint.y * map.tileHeight }
   }
@@ -394,7 +394,6 @@ export class GameEngine {
     this.events = this.mapLoader.eventsFor(this.map.id)
     this.collision = new CollisionMap(this.map, this.tileHitboxes)
     this.rebuildObjectCollisionMap()
-    this.hudRenderer.setActiveMapGroupId(inventoryScopeId(this.map))
     this.menuRenderer.setActiveMapGroupId(inventoryScopeId(this.map))
     this.entrance = { x: transition.playerEntryX, y: transition.playerEntryY }
     this.player.setCollisionPosition(this.entrance.x, this.entrance.y)
@@ -420,7 +419,7 @@ export class GameEngine {
     }
 
     this.dialogue.render()
-    this.hudRenderer.render()
+    drawHud(ctx, hudValues(this.playerState, this.map, this.mapGroups))
 
     if (this.paused) {
       ctx.fillStyle = 'rgba(0,0,0,0.55)'
