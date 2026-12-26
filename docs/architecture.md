@@ -367,7 +367,7 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 | Data | Source |
 |---|---|
 | Map | Current `draftMap`, including unsaved changes |
-| Events, object types, tilesets, map groups | RTK Query |
+| Events, object types, tilesets, map groups, places of all maps | RTK Query |
 | Tile images | Cut out of the composed image without blocked colors and deleted pixels, or loaded per tile for asset imports |
 | Tile hitboxes | Group settings and tile overrides of each tileset (`buildTileHitboxMap`) |
 | Player sprite | Sprite image after removing the blocked colors |
@@ -442,7 +442,8 @@ Controls: `W` `A` `S` `D` to move, `K` to interact, `J` and `L` for the items in
 | `hud` | Hearts, keys and rupees. The HUD is drawn from values that are read again for every picture. Everything has a fixed place in it (`HUD_REGIONS`), so that no value covers another one. Small keys are shown in a dungeon also without a key |
 | `PauseMenu` | Which page of the menu is open, and which page gets a key. Each page has its own controls (`MenuPageControls`). It does not draw anything |
 | `WearablesMenu` | Which tunic and boots the player wears, one of each. They are examples without an effect, kept until the preview closes |
-| `pauseMenuDrawing`, `itemsPage`, `wearablesPage`, `menuShapes` | Draw the frame of the menu with its titles and keys, the pages, and the shapes that the pages share |
+| `mapOverview` | What the page "Map" shows for the current map: the layout of its dungeon or world, or the overworld for an area and a map without a group. Without the needed data it returns a reason instead of a guess |
+| `pauseMenuDrawing`, `itemsPage`, `wearablesPage`, `mapPage`, `menuShapes` | Draw the frame of the menu with its titles and keys, the pages, and the shapes that the pages share |
 | `pixelArt`, `pixelText` | The colors, pictures and letters of the HUD and the menu, drawn at whole pixels. Names with characters that the bitmap font does not have use the font of the browser |
 | `DialogueBox` | Text of an object with "Talk": breaks it into lines and pages and draws them |
 | `mapCrossing` | When the player leaves the map, and where and whether the next map can be entered |

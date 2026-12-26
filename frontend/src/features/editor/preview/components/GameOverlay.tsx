@@ -25,6 +25,8 @@ interface GameOverlayProps {
   tilesets: Tileset[]
   objectTypes: ObjectType[]
   mapGroups: MapGroup[]
+  /** All maps of the project, for the overview in the menu of the game. */
+  maps: GameMap[]
   sprite: SpriteDefinition
   /** All sprites of the project, for the images of items. */
   sprites: SpriteDefinition[]
@@ -53,7 +55,7 @@ function loadImage(src: string, name: string): Promise<HTMLImageElement> {
 }
 
 export function GameOverlay(props: GameOverlayProps) {
-  const { map, events, tilesets, objectTypes, mapGroups, sprite, sprites, equipment, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
+  const { map, events, tilesets, objectTypes, mapGroups, maps, sprite, sprites, equipment, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<GameEngine | null>(null)
@@ -130,7 +132,7 @@ export function GameOverlay(props: GameOverlayProps) {
         events,
         {
           tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: buildTileHitboxMap(tilesets),
-          mapGroups,
+          mapGroups, maps,
           equipment, itemIcons: itemIcons(equipment.items, spriteImages),
           heldImages: new Map([...spriteImages].map(([id, { image }]) => [id, image])),
         },

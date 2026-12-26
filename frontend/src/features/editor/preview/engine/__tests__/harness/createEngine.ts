@@ -6,6 +6,8 @@ import type { GameMap, MapEvent, MapGroup, ObjectStateTransition, ObjectType, Pl
 import type { SpriteDefinition } from '../../../../sprites/types/sprite'
 import { GameEngine } from '../../GameEngine'
 import { drawHud, hudValues } from '../../hud'
+import { mapOverview } from '../../mapOverview'
+import { drawPauseMenu } from '../../pauseMenuDrawing'
 import type { GameEngineApi, GameEngineAssets, TileHitboxMap, TileImageMap } from '../../types'
 import { pixelCanvas } from './pixelCanvas'
 
@@ -63,7 +65,7 @@ export function createEngine({
   canvas.width = 160
   canvas.height = 144
   const engine = new GameEngine(
-    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, equipment, heldImages, mapGroups }, { authToken: 'token', ...api },
+    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, equipment, heldImages, mapGroups, maps }, { authToken: 'token', ...api },
     sprite, image('player') as unknown as HTMLCanvasElement, spawn,
     { spriteId: 1, moveSpeed: 4, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE }, ...player },
   )
@@ -95,6 +97,13 @@ export function createEngine({
     hud: () => {
       const canvas = pixelCanvas(160, 16)
       drawHud(canvas.ctx, hudValues(engine['playerState'], engine['map'], mapGroups))
+      return canvas
+    },
+    /** The pixels of the open menu right now. */
+    menuPixels: () => {
+      const canvas = pixelCanvas()
+      const state = engine['playerState']
+      drawPauseMenu(canvas.ctx, engine['menu'], hudValues(state, engine['map'], mapGroups), mapOverview(engine['map'], mapGroups, maps, state))
       return canvas
     },
     /** Everything visible on the canvas below the HUD, in drawing order. */
