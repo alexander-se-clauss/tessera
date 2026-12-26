@@ -3,7 +3,7 @@ import { type MouseEvent, useEffect, useRef, useState } from 'react'
 import { withoutBlockedColors } from '../../model/colorRemoval'
 import type { Equipment } from '../../model/equipment'
 import type { SpriteDefinition } from '../../model/sprite'
-import type { GameMap, MapEvent, ObjectType, PlayerConfig, Tileset } from '../../model/types'
+import type { GameMap, MapEvent, MapGroup, ObjectType, PlayerConfig, Tileset } from '../../model/types'
 import { useAppSelector } from '../../../../app/hooks'
 import { selectAuthToken } from '../../../auth/model/authSlice'
 import { dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
@@ -24,6 +24,7 @@ interface GameOverlayProps {
   events: MapEvent[]
   tilesets: Tileset[]
   objectTypes: ObjectType[]
+  mapGroups: MapGroup[]
   sprite: SpriteDefinition
   /** All sprites of the project, for the images of items. */
   sprites: SpriteDefinition[]
@@ -52,7 +53,7 @@ function loadImage(src: string, name: string): Promise<HTMLImageElement> {
 }
 
 export function GameOverlay(props: GameOverlayProps) {
-  const { map, events, tilesets, objectTypes, sprite, sprites, equipment, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
+  const { map, events, tilesets, objectTypes, mapGroups, sprite, sprites, equipment, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<GameEngine | null>(null)
@@ -128,6 +129,7 @@ export function GameOverlay(props: GameOverlayProps) {
         events,
         {
           tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: buildTileHitboxMap(tilesets),
+          mapGroups,
           equipment, itemIcons: itemIcons(equipment.items, spriteImages),
           heldImages: new Map([...spriteImages].map(([id, { image }]) => [id, image])),
         },

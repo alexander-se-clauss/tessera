@@ -24,7 +24,7 @@ export function pixelCanvas(width = 160, height = 144) {
     },
   }
   const ctx = context as unknown as CanvasRenderingContext2D
-  const at = (x: number, y: number) => pixels[y * width + x]
+  const at = (x: number, y: number) => (x >= 0 && x < width && y >= 0 && y < height ? pixels[y * width + x] : '')
   const count = (color: PixelColor, area: Area = { x: 0, y: 0, width, height }) => {
     let found = 0
     for (let y = area.y; y < area.y + area.height; y += 1) {
@@ -40,8 +40,8 @@ export function pixelCanvas(width = 160, height = 144) {
     images,
     /** Texts that the bitmap font cannot show. */
     fallbackTexts,
-    /** Where this text can be read in the pixels, in one color that its surroundings do not have. */
-    findText: (text: string): Area | null => findText(text, at, width, height),
+    /** Where in the area this text can be read in the pixels, in one color that its surroundings do not have. */
+    findText: (text: string, area: Area = { x: 0, y: 0, width, height }): Area | null => findText(text, at, area),
     /** Every pixel of the color, as a box around them. */
     bounds: (isPart: (color: string, x: number, y: number) => boolean) => {
       let box: { left: number; top: number; right: number; bottom: number } | null = null
@@ -59,21 +59,21 @@ export function pixelCanvas(width = 160, height = 144) {
   }
 }
 
-function findText(text: string, at: (x: number, y: number) => string, width: number, height: number): Area | null {
+function findText(text: string, at: (x: number, y: number) => string, area: Area): Area | null {
   const points: Array<[number, number]> = []
   drawText({
     fillRect: (x: number, y: number, w: number) => { for (let col = 0; col < w; col += 1) points.push([x + col, y]) },
   } as unknown as CanvasRenderingContext2D, text, 0, 0)
   const isPart = new Set(points.map(([x, y]) => `${x},${y}`))
   const textWidth = Math.max(...points.map(([x]) => x)) + 1
-  for (let y = 0; y <= height - 5; y += 1) {
-    for (let x = 0; x <= width - textWidth; x += 1) {
+  for (let y = area.y; y <= area.y + area.height - 5; y += 1) {
+    for (let x = area.x; x <= area.x + area.width - textWidth; x += 1) {
       const color = at(x + points[0][0], y + points[0][1])
       if (!points.every(([px, py]) => at(x + px, y + py) === color)) continue
-      // One column around the text, too. Otherwise, "9" would be found in "99".
+      // Two columns around the text, too. Otherwise, "9" would be found in "99".
       let isAlone = true
       for (let row = 0; row < 5 && isAlone; row += 1) {
-        for (let col = -1; col <= textWidth; col += 1) {
+        for (let col = -2; col <= textWidth + 1; col += 1) {
           if (!isPart.has(`${col},${row}`) && at(x + col, y + row) === color) { isAlone = false; break }
         }
       }

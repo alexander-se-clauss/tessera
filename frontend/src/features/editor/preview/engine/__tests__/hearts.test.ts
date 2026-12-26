@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HUD_REGIONS, HudRenderer } from '../HudRenderer'
+import { drawHud, HUD_REGIONS, type HudValues } from '../hud'
 import { PIXEL_COLORS } from '../pixelArt'
 import { PlayerState } from '../PlayerState'
 import { pixelCanvas } from './harness/pixelCanvas'
@@ -11,9 +11,11 @@ function setup(currentHearts: number, maxHearts: number) {
   const state = new PlayerState()
   state.health = { currentHalfHearts: currentHearts * 2, maxHalfHearts: maxHearts * 2 }
   const canvas = pixelCanvas()
-  const hud = new HudRenderer(canvas.ctx, state, 1)
-  hud.render()
-  return { ...canvas, state, hud }
+  const render = (values: Partial<HudValues> = {}) => (
+    drawHud(canvas.ctx, { health: state.health, rupees: 0, smallKeys: 0, hasBossKey: false, isDungeon: false, ...values })
+  )
+  render()
+  return { ...canvas, state, render }
 }
 
 /** What each of the 16 places in the HUD shows, read from a pixel in both halves of the heart. */
@@ -42,13 +44,13 @@ describe('the hearts in the HUD', () => {
   it('follow damage and healing with the next picture', () => {
     const game = setup(3, 3)
     game.state.takeDamage(1)
-    game.hud.render()
+    game.render()
     expect(shownHearts(game)).toEqual(['rr', 'rr', 'r-'])
     game.state.takeDamage(1)
-    game.hud.render()
+    game.render()
     expect(shownHearts(game)).toEqual(['rr', 'rr', '--'])
     game.state.heal(1)
-    game.hud.render()
+    game.render()
     expect(shownHearts(game)).toEqual(['rr', 'rr', 'r-'])
   })
 
@@ -70,11 +72,9 @@ describe('the hearts in the HUD', () => {
   })
 })
 
-it.each([[0, 3], [16, 16], [16.5, 17], [9999.5, 9999.5]])('keeps %s of %s hearts, the keys and the rupees in their places', (current, max) => {
-  const { state, hud, bounds, findText } = setup(current, max)
-  state.inventory.rupees = 9999
-  state.inventory.smallKeys[1] = 1000
-  hud.render()
+it.each([[0, 3], [16, 16], [16.5, 17], [9999.5, 9999.5]])('keeps %s of %s hearts, both keys and the rupees in their places', (current, max) => {
+  const { render, bounds, findText } = setup(current, max)
+  render({ rupees: 9999, smallKeys: 1000, hasBossKey: true })
   const regions = Object.values(HUD_REGIONS)
   const outside = bounds((color, x, y) => color !== '' && color !== PIXEL_COLORS.paper
     && !regions.some((region) => x >= region.x && x < region.x + region.width && y >= region.y && y < region.y + region.height))

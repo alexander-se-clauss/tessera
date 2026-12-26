@@ -63,6 +63,7 @@ async function openPreview({ damaged = [], hold, tileMap }: { damaged?: string[]
         events={[]}
         tilesets={[makeComposedTileset(10, 'Terrain', ['0,0'], [], tileMap && { tileMap }), makeTileset(11, 'Old tiles', 2)]}
         objectTypes={[]}
+        mapGroups={[]}
         sprites={[]}
         equipment={emptyEquipment}
         sprite={sprite}

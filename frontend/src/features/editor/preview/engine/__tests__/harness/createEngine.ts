@@ -2,10 +2,10 @@ import { onTestFinished, vi } from 'vitest'
 import { makeMap } from '../../../../__tests__/harness/fixtures'
 import type { Equipment } from '../../../../model/equipment'
 import type { SpriteAction } from '../../../../model/spriteActions'
-import type { GameMap, MapEvent, ObjectStateTransition, ObjectType, PlayerConfig, Tileset, TransitionRule } from '../../../../model/types'
+import type { GameMap, MapEvent, MapGroup, ObjectStateTransition, ObjectType, PlayerConfig, Tileset, TransitionRule } from '../../../../model/types'
 import type { SpriteDefinition } from '../../../../sprites/types/sprite'
 import { GameEngine } from '../../GameEngine'
-import { HudRenderer } from '../../HudRenderer'
+import { drawHud, hudValues } from '../../hud'
 import type { GameEngineApi, GameEngineAssets, TileHitboxMap, TileImageMap } from '../../types'
 import { pixelCanvas } from './pixelCanvas'
 
@@ -32,6 +32,7 @@ type EngineOptions = {
   /** Animations of the player sprite. */
   actions?: SpriteAction[]
   heldImages?: GameEngineAssets['heldImages']
+  mapGroups?: MapGroup[]
 }
 
 /** A map of the group 1 at the given grid position. */
@@ -42,7 +43,7 @@ export function groupMap(id: number, gridCol: number, gridRow: number, overrides
 /** An engine that is not started: `advance` and `render` replace the animation frames. */
 export function createEngine({
   map = makeMap(1, 'Test'), maps = [], events = [], objectTypes = [], tilesets = [], images = {}, hitboxes = new Map(),
-  spawn = { x: 0, y: 0 }, player = {}, frame = { width: TILE, height: TILE }, api = {}, equipment, actions = [], heldImages,
+  spawn = { x: 0, y: 0 }, player = {}, frame = { width: TILE, height: TILE }, api = {}, equipment, actions = [], heldImages, mapGroups = [],
 }: EngineOptions = {}) {
   const drawnOn = recordDrawing()
   const request = vi.fn(async (url: string, init?: RequestInit) => {
@@ -62,7 +63,7 @@ export function createEngine({
   canvas.width = 160
   canvas.height = 144
   const engine = new GameEngine(
-    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, equipment, heldImages }, { authToken: 'token', ...api },
+    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, equipment, heldImages, mapGroups }, { authToken: 'token', ...api },
     sprite, image('player') as unknown as HTMLCanvasElement, spawn,
     { spriteId: 1, moveSpeed: 4, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE }, ...player },
   )
@@ -93,7 +94,7 @@ export function createEngine({
     /** The pixels of the HUD right now. */
     hud: () => {
       const canvas = pixelCanvas(160, 16)
-      new HudRenderer(canvas.ctx, engine['playerState'], engine['hudRenderer']['activeMapGroupId']).render()
+      drawHud(canvas.ctx, hudValues(engine['playerState'], engine['map'], mapGroups))
       return canvas
     },
     /** Everything visible on the canvas below the HUD, in drawing order. */
