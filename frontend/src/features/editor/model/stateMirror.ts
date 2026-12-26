@@ -19,8 +19,8 @@ export function shownFrames(states: SpriteState[], state: SpriteState): SpriteFr
   return (mirrorSource(states, state)?.frames ?? []).map(flipped)
 }
 
-function flippedX({ flip, ...frame }: SpriteFrame): SpriteFrame {
-  return flip ? frame : { ...frame, flip: true }
+function flippedX({ flip, flipX = flip, ...frame }: SpriteFrame): SpriteFrame {
+  return flipX ? frame : { ...frame, flipX: true }
 }
 
 function flippedY({ flipY, ...frame }: SpriteFrame): SpriteFrame {

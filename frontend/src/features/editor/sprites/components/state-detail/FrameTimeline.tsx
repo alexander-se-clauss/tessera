@@ -17,10 +17,11 @@ type Props = {
   playing: boolean
   onToggle: () => void
   onSetCurrentFrameIndex: (index: number) => void
+  onAdd?: () => void
   onRemove?: () => void
 }
 
-export function FrameTimeline({ frames, currentFrameIndex, baseFrameWidth, baseFrameHeight, imageEl, blockedColors, playing, onToggle, onSetCurrentFrameIndex, onRemove }: Props) {
+export function FrameTimeline({ frames, currentFrameIndex, baseFrameWidth, baseFrameHeight, imageEl, blockedColors, playing, onToggle, onSetCurrentFrameIndex, onAdd, onRemove }: Props) {
   const drawThumb = (canvas: HTMLCanvasElement | null, frame: SpriteFrame) => {
     if (!canvas || !imageEl) return
     const source = getSpriteFrameSourceRect(frame, baseFrameWidth, baseFrameHeight)
@@ -31,6 +32,7 @@ export function FrameTimeline({ frames, currentFrameIndex, baseFrameWidth, baseF
     <Timeline
       subject="animation" itemName="frame" selectedIndex={currentFrameIndex}
       isPlaying={playing} onTogglePlay={onToggle} onSelect={onSetCurrentFrameIndex} onRemove={onRemove}
+      onAdd={onAdd} addHint="Append a copy of the selected frame"
       items={frames.map((frame, index) => ({
         key: index,
         content: <canvas ref={(canvas) => drawThumb(canvas, frame)} style={{ display: 'block', imageRendering: 'pixelated' }} />,

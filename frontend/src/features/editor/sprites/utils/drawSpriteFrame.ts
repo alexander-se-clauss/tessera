@@ -7,7 +7,7 @@ export function drawSpriteFrame(
   { x, y, width, height }: { x: number; y: number; width: number; height: number },
   blockedColors: string[] = [],
   displayScale?: number,
-  { flip = false, flipY = false }: Pick<SpriteFrame, 'flip' | 'flipY'> = {},
+  { flip: legacyFlip, flipX: flip = legacyFlip ?? false, flipY = false }: Pick<SpriteFrame, 'flip' | 'flipX' | 'flipY'> = {},
 ) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return

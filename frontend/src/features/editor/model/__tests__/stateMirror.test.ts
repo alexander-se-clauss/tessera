@@ -11,7 +11,7 @@ const RIGHT = state('walk_right', [], 'walk_left')
 const IDLE = state('idle', [frame(5)])
 
 it('shows the frames of the other side flipped, and own frames as they are', () => {
-  expect(shownFrames([LEFT, RIGHT], RIGHT)).toEqual([frame(0, { flip: true }), frame(1)])
+  expect(shownFrames([LEFT, RIGHT], RIGHT)).toEqual([frame(0, { flipX: true }), frame(1)])
   expect(shownFrames([LEFT, RIGHT], LEFT)).toBe(LEFT.frames)
 })
 

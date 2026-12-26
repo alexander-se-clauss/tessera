@@ -4,6 +4,8 @@
 
 Import a character sheet with **Assets → Import Sprite…**. Upload a PNG or choose a saved sheet by the name of a sprite that uses it. A new upload suggests the filename without the extension. Enter a sprite name and pick frames. Each import starts with its own idle state and no actions. **Edit Sprite…** changes only the selected sprite, even when others use the same image.
 
+In a state, select a frame and press **+** at the end of the timeline to append a copy with the same timing and sheet region. Enable **Flip this frame horizontally** on the copy to alternate the same artwork with its reflection. A linked left or right direction reverses each frame again, so the two horizontal flips cancel.
+
 Define actions as timed steps for each facing. The actor binds the animation to an [item action](items.md).
 
 - **Mirroring.** Each direction can link to the opposite one (`mirrorOf`): left and right are flipped horizontally, up and down vertically. The editor offers the link while the opposite direction has its own artwork, which means frames of a state, or a step with a pose or held art of an action. A direction that is linked cannot be mirrored itself. States and actions have separate links. `resolveSpriteAction` reflects the body pose, the held frame and their offsets about the centerline of the base frame, and `resolveItemAction` the contact area. Timing and draw order stay. This happens once, and only here: drawing code follows `mirrorX` and `mirrorY` of the result. Mirrored states have no effect on actions.

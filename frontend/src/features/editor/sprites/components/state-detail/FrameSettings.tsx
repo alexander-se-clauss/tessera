@@ -1,3 +1,4 @@
+import { Checkbox, FormControlLabel } from '@mui/material'
 import type { SpriteFrame } from '../../types/sprite'
 import { DurationRow } from '../inspector/DurationRow'
 import { PositionRow } from '../inspector/PositionRow'
@@ -15,6 +16,12 @@ export function FrameSettings({ frame, onUpdate }: Props) {
         caption="Offset" label="Offset" x={frame.offsetX} y={frame.offsetY}
         min={-15} max={{ x: 15, y: 15 }}
         onChange={({ x, y }) => onUpdate(x === undefined ? { offsetY: y } : { offsetX: x })}
+      />
+      <FormControlLabel
+        sx={{ m: 0, color: 'text.secondary', '& .MuiTypography-root': { fontSize: 13 } }}
+        control={<Checkbox size="small" checked={frame.flipX ?? frame.flip ?? false}
+          onChange={(_, flipX) => onUpdate({ flipX })} />}
+        label="Flip this frame horizontally"
       />
     </>
   )

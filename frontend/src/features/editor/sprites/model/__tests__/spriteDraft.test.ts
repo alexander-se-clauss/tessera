@@ -40,7 +40,7 @@ it('links a state, unlinks it into flipped copies, and names broken links', () =
   expect(validate(linked.states).blocker).toBeNull()
 
   const unlinked = reduce(linked, { type: 'unlinkState', id: 'r' })
-  expect(unlinked.states).toEqual([idle, left, { ...right, frames: [{ ...frame, flip: true }] }])
+  expect(unlinked.states).toEqual([idle, left, { ...right, frames: [{ ...frame, flipX: true }] }])
 
   expect(validate(reduce(linked, { type: 'deleteState', id: 'l' }).states).blocker).toBe('walk_right: Mirrors a deleted direction')
   const empty = validate(reduce(linked, { type: 'removeFrame', id: 'l', index: 0 }).states)

@@ -40,14 +40,14 @@ export function resolveFrameSource(sprite: SpriteDefinition, frame: SpriteFrame 
     srcH: rect.height,
     frameW: sprite.baseFrameWidth,
     frameH: sprite.baseFrameHeight,
-    mirrorX: frame?.flip ?? false,
+    mirrorX: frame?.flipX ?? frame?.flip ?? false,
     mirrorY: frame?.flipY ?? false,
   }
 }
 
 /** The same for a frame that was resolved for a direction. Its reflection already includes the flips of the frame. */
 export function placedFrameSource(sprite: SpriteDefinition, { frame, mirrorX, mirrorY }: PlacedFrame): SpriteFrameSource {
-  return resolveFrameSource(sprite, { ...frame, flip: mirrorX, flipY: mirrorY })
+  return resolveFrameSource(sprite, { ...frame, flipX: mirrorX, flipY: mirrorY })
 }
 
 /** A mirrored state only repeats another one. */

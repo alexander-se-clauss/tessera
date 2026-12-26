@@ -10,6 +10,31 @@ const SHEET = makePng('sheet.png')
 const SHEET_DATA_URL = `data:image/png;base64,${btoa('content of sheet.png')}`
 
 describe('editing a sprite', () => {
+  it('TESS-423: appends the same region and flips only the selected copy', async () => {
+    const frame = makeFrame(16, 0, { duration: 150 })
+    const { api, editor, dialog, canvas } = await openEdit([makeState('idle', [frame])])
+    await editor.clickButton('Add frame')
+    const toggle = () => editor.clickText('Flip this frame horizontally')
+    const orientations = () => dialog.timelineCanvases().map(item => canvas.drawnOn(item)[0].isMirrored ?? false)
+    await toggle()
+    expect(orientations()).toEqual([false, true])
+    await save({ editor })
+    expect(api.requests(UPDATE)).toEqual([expect.objectContaining({
+      imageUrl: HERO_IMAGE,
+      metadata: expect.objectContaining({ states: [makeState('idle', [frame, { ...frame, flipX: true }])] }),
+    })])
+    await dialog.openEdit('Hero')
+    expect(orientations()).toEqual([false, true])
+    await dialog.selectFrame(2)
+    await toggle()
+    expect(orientations()).toEqual([false, false])
+    await save({ editor })
+    expect(api.requests<TilesetRequest>(UPDATE).at(-1)?.metadata?.states).toEqual([
+      makeState('idle', [frame, { ...frame, flipX: false }]),
+    ])
+    expect(api.requests('POST /api/tilesets')).toHaveLength(0)
+  })
+
   it('loads the sprite and saves it unchanged', async () => {
     const { api, editor, dialog } = await openEdit(undefined, undefined, { blockedColors: ['#ff00ff'] })
     expect(dialog.states()).toEqual(['idle', 'walk_down'])
@@ -194,7 +219,7 @@ describe('states', () => {
     await dialog.changeSetting('Duration', '90')
     await save({ editor })
     expect(saved()).toEqual([IDLE, { ...left, frames: [...left.frames, makeFrame(48, 16)] }, {
-      ...right, frames: [makeFrame(16, 0, { flip: true, duration: 90 }), makeFrame(32, 0, { flip: true }), makeFrame(48, 16, { flip: true })],
+      ...right, frames: [makeFrame(16, 0, { flipX: true, duration: 90 }), makeFrame(32, 0, { flipX: true }), makeFrame(48, 16, { flipX: true })],
     }])
   })
 
@@ -228,7 +253,7 @@ describe('states', () => {
     expect(editor.hasButton(mirror.side)).toBe(true)
     await save({ editor })
     expect(api.requests<TilesetRequest>(UPDATE).at(-1)!.metadata?.states).toEqual([
-      IDLE, source, { ...target, frames: [makeFrame(16, 0, { duration: 70, ...(isVertical ? { flipY: true } : { flip: true }) })] },
+      IDLE, source, { ...target, frames: [makeFrame(16, 0, { duration: 70, ...(isVertical ? { flipY: true } : { flipX: true }) })] },
     ])
   })
 
