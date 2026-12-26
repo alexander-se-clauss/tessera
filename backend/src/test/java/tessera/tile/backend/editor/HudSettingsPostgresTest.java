@@ -174,7 +174,7 @@ class HudSettingsPostgresTest {
     }
 
     private PlayerConfigRequest player(double moveSpeed) {
-        return new PlayerConfigRequest(heroId, moveSpeed, new CollisionBoxRequest(8, 6, 1, 2), null, null);
+        return new PlayerConfigRequest(heroId, moveSpeed, new CollisionBoxRequest(8, 6, 1, 2), null);
     }
 
     private long sprite(long project, String username, AssetType type) {

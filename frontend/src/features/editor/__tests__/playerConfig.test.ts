@@ -14,14 +14,11 @@ const SAVE = 'PUT /api/projects/1/player-config'
 const NEEDS_SPRITE = 'The player needs a sprite'
 const VILLAIN_ID = 31
 const FIELDS = ['Width (px)', 'Height (px)', 'Offset X (px)', 'Offset Y (px)']
-const MIRROR_LEFT = 'Mirror left sprites for right movement'
-const MIRROR_RIGHT = 'Mirror right sprites for left movement'
 
 const CONFIG: PlayerConfig = {
   spriteId: VILLAIN_ID,
   moveSpeed: 5,
   collisionBox: { width: 8, height: 6, offsetX: 4, offsetY: 3 },
-  mirrorMovements: { leftToRight: true, rightToLeft: false },
 }
 
 /** Opens the dialog of a project with the sprites "Hero" and "Villain". */
@@ -52,7 +49,6 @@ async function openPlayerDialog(playerConfig: PlayerConfig | null, changeData?: 
   const dialog = () => document.querySelector('[role="dialog"]')!
   const input = (label: string) => inputWithCaption(dialog(), label)
   const speed = () => dialog().querySelector<HTMLInputElement>('input[type="range"]')!
-  const toggle = (label: string) => [...dialog().querySelectorAll('label')].find((element) => element.textContent === label)!.querySelector('input')!
   const change = (element: HTMLInputElement, value: string) => act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(element, value)
     element.dispatchEvent(new Event('input', { bubbles: true }))
@@ -67,8 +63,6 @@ async function openPlayerDialog(playerConfig: PlayerConfig | null, changeData?: 
     isInvalid: (label: string) => input(label).getAttribute('aria-invalid') === 'true',
     changeField: (label: string, value: string) => change(input(label), value),
     changeSpeed: (value: string) => change(speed(), value),
-    isOn: (label: string) => toggle(label).checked,
-    toggle: (label: string) => act(async () => { toggle(label).click() }),
     selectedSprite: () => dialog().querySelector('[role="combobox"]')!.textContent,
     async selectSprite(name: string) {
       await act(async () => {
@@ -105,7 +99,6 @@ describe('showing the configuration', () => {
       spriteId: HERO_ID,
       moveSpeed: 3.5,
       collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 },
-      mirrorMovements: { leftToRight: false, rightToLeft: false },
     })
   })
 
@@ -113,7 +106,6 @@ describe('showing the configuration', () => {
     const player = await openPlayerDialog(CONFIG)
     expect(player.selectedSprite()).toBe('Villain')
     expect(player.fields()).toEqual(['8', '6', '4', '3'])
-    expect([player.isOn(MIRROR_LEFT), player.isOn(MIRROR_RIGHT)]).toEqual([true, false])
     await player.save()
 
     expect(player.savedConfig()).toEqual(CONFIG)
@@ -123,11 +115,6 @@ describe('showing the configuration', () => {
   it('has no buttons without a function', async () => {
     const player = await openPlayerDialog(CONFIG)
     expect(player.icons()).toEqual(['CloseIcon', 'GridOnRoundedIcon', 'SaveRoundedIcon'])
-  })
-
-  it('treats missing mirror settings as off', async () => {
-    const player = await openPlayerDialog({ ...CONFIG, mirrorMovements: undefined })
-    expect([player.isOn(MIRROR_LEFT), player.isOn(MIRROR_RIGHT)]).toEqual([false, false])
   })
 
   it('cannot be saved without a sprite', async () => {
@@ -189,15 +176,12 @@ describe('changing the configuration', () => {
     await player.selectSprite('Hero')
     await player.changeSpeed('7.5')
     for (const [index, label] of FIELDS.entries()) await player.changeField(label, String(index + 1))
-    await player.toggle(MIRROR_LEFT)
-    await player.toggle(MIRROR_RIGHT)
     await player.save()
 
     expect(player.api.requests(SAVE)).toEqual([{
       spriteId: HERO_ID,
       moveSpeed: 7.5,
       collisionBox: { width: 1, height: 2, offsetX: 3, offsetY: 4 },
-      mirrorMovements: { leftToRight: false, rightToLeft: true },
     }])
   })
 

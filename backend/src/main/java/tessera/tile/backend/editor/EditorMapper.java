@@ -21,7 +21,6 @@ import tessera.tile.backend.editor.model.IconTileData;
 import tessera.tile.backend.editor.model.MapEventEntity;
 import tessera.tile.backend.editor.model.MapGroupEntity;
 import tessera.tile.backend.editor.model.MapLayerData;
-import tessera.tile.backend.editor.model.MirrorMovementsData;
 import tessera.tile.backend.editor.model.ObjectTypeEntity;
 import tessera.tile.backend.editor.model.LoadoutData;
 import tessera.tile.backend.editor.model.PlayerConfigData;
@@ -247,11 +246,6 @@ final class EditorMapper {
                         request.collisionBox().height(),
                         request.collisionBox().offsetX(),
                         request.collisionBox().offsetY()),
-                request.mirrorMovements() == null
-                        ? new MirrorMovementsData(false, false)
-                        : new MirrorMovementsData(
-                                request.mirrorMovements().leftToRight(),
-                                request.mirrorMovements().rightToLeft()),
                 loadout
         );
     }

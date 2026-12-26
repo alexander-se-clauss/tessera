@@ -18,13 +18,18 @@ export interface SpriteFrame {
   pixelW?: number
   pixelH?: number
   duration: number
+  /** Shows the frame mirrored, within the same area. Only for the frames of states. */
+  flip?: boolean
 }
 
 export interface SpriteState {
   id: string
   name: string
   tag: SpriteStateTag
+  /** Empty while the state mirrors another one. */
   frames: SpriteFrame[]
+  /** ID of the state of the opposite side whose frames are shown mirrored. */
+  mirrorOf?: string
 }
 
 export interface SpriteDefinition {

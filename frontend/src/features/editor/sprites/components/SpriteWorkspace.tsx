@@ -6,11 +6,14 @@ import { DirectionPicker } from './DirectionPicker'
 import type { SpriteAction } from '../../model/spriteActions'
 import type { SpriteDefinition, SpriteFrame, SpriteState } from '../types/sprite'
 import type { SelectionMode } from '../hooks/useFrameSelection'
-import { stateGroups } from '../model/stateGroups'
+import { mirrorSource, shownFrames } from '../../model/stateMirror'
+import { facingLabel, oppositeSide } from '../model/actionDraft'
+import { linkableState, stateGroups } from '../model/stateGroups'
 import { StatesSidebar } from './StatesSidebar'
 import { FramePicker } from './FramePicker'
 import { StateDetail } from './StateDetail'
 import { ActionEditor } from './action/ActionEditor'
+import { LinkedHint, MirrorButton, MirroredSide } from './inspector/MirrorLink'
 
 type SpriteWorkspaceProps = {
   fileName?: string
@@ -35,6 +38,8 @@ type SpriteWorkspaceProps = {
   onAddStates: (states: SpriteState[]) => void
   onAddAction: (name: string) => void
   onDeleteState: (id: string) => void
+  onLinkState: (id: string, sourceId: string) => void
+  onUnlinkState: (id: string) => void
   onSelectAction: (id: string) => void
   onDeleteAction: (id: string) => void
   onChangeAction: (action: SpriteAction) => void
@@ -68,6 +73,8 @@ export function SpriteWorkspace({
   onAddStates,
   onAddAction,
   onDeleteState,
+  onLinkState,
+  onUnlinkState,
   onSelectAction,
   onDeleteAction,
   onChangeAction,
@@ -83,6 +90,14 @@ export function SpriteWorkspace({
   const activeState = states.find((state) => state.id === activeStateId) ?? null
   const group = groups.find(group => group.members.some(state => state.id === activeStateId))
   const facing = FACINGS.find(side => group?.directions[side]?.id === activeStateId)
+  const frames = useMemo(() => (activeState ? shownFrames(states, activeState) : []), [activeState, states])
+  const linkedState = states.find(({ id }) => id === activeState?.mirrorOf)
+  const linkable = group && facing ? linkableState(group, facing) : null
+  /** The name of the side. A state from before the links can have a name without the usual ending. */
+  const sideName = (state: SpriteState) => {
+    const side = facing && oppositeSide(facing)
+    return side && group?.directions[side]?.id === state.id ? side : state.name
+  }
   const canDeleteDirection = !!group && group.members.length > 1 && !(states[0] === activeState && activeState?.tag === 'idle')
   const activeAction = actions.find((action) => action.id === activeActionId)
   const heldSpriteIds = useMemo(() => new Set(heldSprites.map(({ id }) => Number(id))), [heldSprites])
@@ -141,7 +156,15 @@ export function SpriteWorkspace({
           onChange={onChangeAction}
         />
       ) : (<>
-      <FramePicker
+      {activeState && activeState.mirrorOf !== undefined ? (
+        <Box sx={{ minWidth: 0, display: 'flex' }}>
+          <MirroredSide
+            side={facing ? facingLabel(facing) : activeState.name} source={linkedState ? sideName(linkedState) : null}
+            onEditSource={() => { if (linkedState) onSetActiveState(linkedState.id) }}
+            onUnlink={() => onUnlinkState(activeState.id)}
+          />
+        </Box>
+      ) : <FramePicker
         imageUrl={imageUrl}
         baseFrameWidth={baseFrameWidth}
         baseFrameHeight={baseFrameHeight}
@@ -156,8 +179,15 @@ export function SpriteWorkspace({
         onRemoveFrame={onRemoveFrame}
         onAddBlockedColor={onAddBlockedColor}
         onRemoveBlockedColor={onRemoveBlockedColor}
-      />
+      />}
       <StateDetail
+        frames={frames}
+        mirrorControls={activeState && linkable ? (
+          <MirrorButton
+            key={activeState.id} source={sideName(linkable)} ownCount={activeState.frames.length} itemName="frame"
+            onLink={() => onLinkState(activeState.id, linkable.id)}
+          />
+        ) : linkedState && <LinkedHint source={sideName(linkedState)} />}
         onDeleteDirection={canDeleteDirection ? () => onDeleteState(activeStateId) : undefined}
         imageUrl={imageUrl}
         baseFrameWidth={baseFrameWidth}
@@ -174,7 +204,7 @@ export function SpriteWorkspace({
             selected={facing}
             status={side => {
               const member = group.directions[side]
-              return !member ? 'missing' : validationErrors.has(member.id) ? 'invalid' : 'ready'
+              return !member ? 'missing' : validationErrors.has(member.id) ? 'invalid' : mirrorSource(states, member) ? 'linked' : 'ready'
             }}
             onSelect={side => {
               const member = group.directions[side]

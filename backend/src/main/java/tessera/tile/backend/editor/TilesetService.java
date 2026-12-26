@@ -321,6 +321,7 @@ public class TilesetService {
         tileset.setMargin(request.margin() == null ? 0 : request.margin());
         tileset.setSpacing(request.spacing() == null ? 0 : request.spacing());
         Map<String, Object> metadata = request.metadata() == null ? Map.of() : request.metadata();
+        SpriteStateValidation.validate(metadata);
         validateSpriteActions(tileset, metadata);
         tileset.setMetadata(metadata);
     }

@@ -1,6 +1,6 @@
 import type { SpriteDefinition, SpriteFrame, SpriteState } from './sprite'
 import type { Facing, PlacedFrame } from './spriteActions'
-import type { MirrorMovements } from './types'
+import { mirrorSource } from './stateMirror'
 
 export type ResolvedAnimation = {
   name: string
@@ -12,9 +12,9 @@ export type ResolvedAnimation = {
 type AnimatedSprite = Pick<SpriteDefinition, 'states'>
 
 /** Which state shows an actor that stands or walks. */
-export function resolveAnimation(sprite: AnimatedSprite, facing: Facing, moving: boolean, mirror?: MirrorMovements): ResolvedAnimation {
-  const walkState = resolveDirectionalState(sprite, 'walk', facing, mirror)
-  const idleState = resolveDirectionalState(sprite, 'idle', facing, mirror)
+export function resolveAnimation(sprite: AnimatedSprite, facing: Facing, moving: boolean): ResolvedAnimation {
+  const walkState = resolveDirectionalState(sprite, 'walk', facing)
+  const idleState = resolveDirectionalState(sprite, 'idle', facing)
 
   if (moving) {
     return walkState ?? { name: 'idle', mirrorX: false }
@@ -37,27 +37,24 @@ export function animationFrames(sprite: AnimatedSprite, stateName: string): Spri
 }
 
 /** The first frame of a standing actor. Used for the steps of an action that have no pose. */
-export function idlePose(sprite: AnimatedSprite, facing: Facing, mirror?: MirrorMovements): PlacedFrame | null {
-  const { name, mirrorX } = resolveAnimation(sprite, facing, false, mirror)
+export function idlePose(sprite: AnimatedSprite, facing: Facing): PlacedFrame | null {
+  const { name, mirrorX } = resolveAnimation(sprite, facing, false)
   const frame = animationFrames(sprite, name)[0]
-  return frame ? { frame, x: 0, y: 0, mirrorX } : null
+  return frame ? placeFrame(frame, mirrorX) : null
 }
 
-function resolveDirectionalState(sprite: AnimatedSprite, baseName: string, facing: Facing, mirror?: MirrorMovements): ResolvedAnimation | null {
+/** Where a frame of a state is drawn. A flipped frame that is mirrored looks like the original. */
+export function placeFrame(frame: SpriteFrame, mirrorX: boolean): PlacedFrame {
+  return { frame, x: 0, y: 0, mirrorX: mirrorX !== (frame.flip ?? false) }
+}
+
+function resolveDirectionalState(sprite: AnimatedSprite, baseName: string, facing: Facing): ResolvedAnimation | null {
   const state = findDirectionalState(sprite, baseName, facing)
-  if (state) return { name: state.name, mirrorX: false }
-
-  if (facing === 'right' && mirror?.leftToRight) {
-    const mirroredState = findDirectionalState(sprite, baseName, 'left')
-    if (mirroredState) return { name: mirroredState.name, mirrorX: true }
-  }
-
-  if (facing === 'left' && mirror?.rightToLeft) {
-    const mirroredState = findDirectionalState(sprite, baseName, 'right')
-    if (mirroredState) return { name: mirroredState.name, mirrorX: true }
-  }
-
-  return null
+  if (!state) return null
+  if (state.mirrorOf === undefined) return { name: state.name, mirrorX: false }
+  // A broken link counts as a missing direction.
+  const source = mirrorSource(sprite.states, state)
+  return source && { name: source.name, mirrorX: true }
 }
 
 function findState(sprite: AnimatedSprite, name: string): SpriteState | undefined {

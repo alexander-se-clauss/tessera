@@ -21,6 +21,10 @@ type StateDetailProps = {
   baseFrameWidth: number
   baseFrameHeight: number
   activeState: SpriteState | null
+  /** What the state shows. A mirrored one has no frames of its own. */
+  frames: SpriteFrame[]
+  /** The controls to mirror the other side. */
+  mirrorControls?: React.ReactNode
   currentFrameIndex: number
   blockedColors: string[]
   onRemoveFrame: (stateId: string, frameIndex: number) => void
@@ -35,6 +39,8 @@ export function StateDetail({
   baseFrameWidth,
   baseFrameHeight,
   activeState,
+  frames,
+  mirrorControls,
   currentFrameIndex,
   blockedColors,
   onRemoveFrame,
@@ -49,15 +55,13 @@ export function StateDetail({
   const previewCanvasRef = useRef<HTMLCanvasElement>(null)
 
   const { playing, setPlaying, currentIndex, setCurrentIndex } = useAnimationPlayer(
-    activeState?.frames ?? [],
+    frames,
     imageEl,
     previewCanvasRef,
     options,
   )
-  const canPlayAnimation = (activeState?.frames.length ?? 0) >= 2
-  const selectedFrameIndex = activeState?.frames.length
-    ? Math.min(currentFrameIndex, activeState.frames.length - 1)
-    : 0
+  const canPlayAnimation = frames.length >= 2
+  const selectedFrameIndex = Math.max(0, Math.min(currentFrameIndex, frames.length - 1))
 
   useEffect(() => {
     if (!playing && currentIndex !== selectedFrameIndex) {
@@ -76,20 +80,12 @@ export function StateDetail({
   }, [canPlayAnimation, setPlaying])
 
   useEffect(() => {
-    if (!activeState) {
-      return
-    }
-    if (activeState.frames.length === 0) {
-      setCurrentIndex(0)
-      return
-    }
-    if (currentIndex >= activeState.frames.length) {
-      setCurrentIndex(activeState.frames.length - 1)
-    }
-  }, [activeState, currentIndex, setCurrentIndex])
+    if (currentIndex >= frames.length) setCurrentIndex(Math.max(0, frames.length - 1))
+  }, [currentIndex, frames.length, setCurrentIndex])
 
   if (!activeState) return <Box />
 
+  /** Only own frames can be changed. */
   const selectedFrame = activeState.frames[selectedFrameIndex] ?? null
 
   const playback = {
@@ -126,7 +122,7 @@ export function StateDetail({
         playing={playing}
         onToggle={playback.onToggle}
         onRemove={selectedFrame ? () => onRemoveFrame(activeState.id, selectedFrameIndex) : undefined}
-        frames={activeState.frames}
+        frames={frames}
         currentFrameIndex={selectedFrameIndex}
         baseFrameWidth={baseFrameWidth}
         baseFrameHeight={baseFrameHeight}
@@ -141,6 +137,7 @@ export function StateDetail({
           onUpdate={updates => onUpdateFrame(activeState.id, selectedFrameIndex, updates)}
         />
       )}
+      {mirrorControls}
     </Box>
   )
 }

@@ -37,24 +37,30 @@ export function resolveFrameSource(sprite: SpriteDefinition, frame: SpriteFrame 
     srcH: rect.height,
     frameW: sprite.baseFrameWidth,
     frameH: sprite.baseFrameHeight,
+    mirrorX: frame?.flip ?? false,
   }
 }
 
+/** A mirrored state only repeats another one. */
+const ownStates = ({ states }: SpriteDefinition) => states.filter(({ mirrorOf }) => mirrorOf === undefined)
+
 function pickPreviewFrame(sprite: SpriteDefinition) {
+  const states = ownStates(sprite)
   const preferredState =
-    sprite.states.find((state) => state.tag === 'idle') ??
-    sprite.states.find((state) => state.tag === 'walk') ??
-    sprite.states[0]
+    states.find((state) => state.tag === 'idle') ??
+    states.find((state) => state.tag === 'walk') ??
+    states[0]
 
   return resolveFrameSource(sprite, preferredState?.frames[0])
 }
 
 function pickMovementFrames(sprite: SpriteDefinition) {
+  const states = ownStates(sprite)
   const walkState =
-    sprite.states.find((state) => state.name === 'walk_down') ??
-    sprite.states.find((state) => state.tag === 'walk') ??
-    sprite.states.find((state) => state.tag === 'idle') ??
-    sprite.states[0]
+    states.find((state) => state.name === 'walk_down') ??
+    states.find((state) => state.tag === 'walk') ??
+    states.find((state) => state.tag === 'idle') ??
+    states[0]
 
   const frames = walkState?.frames ?? []
   if (frames.length === 0) {

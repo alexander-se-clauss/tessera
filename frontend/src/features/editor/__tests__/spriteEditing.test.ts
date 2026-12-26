@@ -163,6 +163,53 @@ describe('states', () => {
     expect(dialog.isEnabled('Save')).toBe(false)
   })
 
+  it('TESS-396: mirrors a direction, saves the link and unlinks it after reopening', async () => {
+    const left = makeState('walk_left', [makeFrame(16, 0), makeFrame(32, 0)])
+    const right = makeState('walk_right', [makeFrame(48, 0)])
+    const { api, canvas, editor, dialog } = await openEdit([IDLE, left, right])
+    const saved = () => api.requests<TilesetRequest>(UPDATE).at(-1)!.metadata?.states
+    const thumbnails = () => dialog.timelineCanvases().map((item) => canvas.drawnOn(item)[0]).map(({ source, isMirrored }) => [source[0], isMirrored ?? false])
+    await dialog.selectState('walk')
+    expect(editor.hasButton('Mirror right')).toBe(true)
+    await editor.clickButton('Right')
+    await editor.clickButton('Mirror left')
+    expect(thumbnails()).toEqual([[48, false]])
+    await editor.clickButton('Replace 1 frame?')
+    expect(editor.hasText('Right mirrors left')).toBe(true)
+    expect(thumbnails()).toEqual([[16, true], [32, true]])
+    expect(dialog.blocker()).toBeNull()
+    // The other side has frames of its own, but none that it could mirror.
+    await editor.clickButton('Edit left')
+    expect(editor.hasButton('Mirror right')).toBe(false)
+    await save({ editor })
+    expect(saved()).toEqual([IDLE, left, { ...right, frames: [], mirrorOf: left.id }])
+
+    await dialog.openEdit('Hero')
+    await dialog.selectState('walk')
+    await dialog.clickSheet([48, 16])
+    await editor.clickButton('Right')
+    expect(thumbnails()).toEqual([[16, true], [32, true], [48, true]])
+    await editor.clickButton('Unlink')
+    expect(thumbnails()).toEqual([[16, true], [32, true], [48, true]])
+    await dialog.changeSetting('Duration', '90')
+    await save({ editor })
+    expect(saved()).toEqual([IDLE, { ...left, frames: [...left.frames, makeFrame(48, 16)] }, {
+      ...right, frames: [makeFrame(16, 0, { flip: true, duration: 90 }), makeFrame(32, 0, { flip: true }), makeFrame(48, 16, { flip: true })],
+    }])
+  })
+
+  it('TESS-396: reports a mirrored direction whose source is deleted', async () => {
+    const left = makeState('walk_left', [makeFrame(16, 0)])
+    const { editor, dialog } = await openEdit([IDLE, left, { ...makeState('walk_right', []), mirrorOf: left.id }])
+    await dialog.selectState('walk')
+    await editor.clickButton('Delete state walk_left')
+    expect(dialog.blocker()).toBe('walk_right: Mirrors a deleted direction')
+    await dialog.selectState('walk_right')
+    expect(editor.hasText('Right mirrors a deleted direction')).toBe(true)
+    await editor.clickButton('Unlink')
+    expect(dialog.blocker()).toBe('walk_right: No frames')
+  })
+
   it('adds a state without directions', async () => {
     const { editor, dialog } = await openEdit()
     await editor.clickButton('Add state')

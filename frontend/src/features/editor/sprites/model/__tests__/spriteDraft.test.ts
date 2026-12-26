@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { SpriteState } from '../../types/sprite'
-import { initialDraft, spriteDraftReducer as reduce, spriteRequest, imageProblem, validateStates } from '../spriteDraft'
+import { draftContent, initialDraft, spriteDraftReducer as reduce, spriteRequest, imageProblem, validateStates } from '../spriteDraft'
 
 const frame = { col: 0, row: 1, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 80 }
 const idle = { id: 'a', name: 'idle', tag: 'idle' as const, frames: [frame] }
@@ -27,6 +27,25 @@ it('selects added states and drops deleted selections', () => {
   expect(reduce(indexed, { type: 'deleteState', id: 'a' })).toMatchObject({
     activeStateId: 'b', states: [walk], currentFrameIndexByState: {},
   })
+})
+
+it('links a state, unlinks it into flipped copies, and names broken links', () => {
+  const left = { ...walk, id: 'l', name: 'walk_left' }
+  const right = { ...walk, id: 'r', name: 'walk_right', frames: [frame, frame] }
+  const draft = { ...loaded, states: [idle, left, right], currentFrameIndexByState: { r: 1 } }
+  const linked = reduce(draft, { type: 'linkState', id: 'r', sourceId: 'l' })
+  expect(linked.states).toEqual([idle, left, { ...right, frames: [], mirrorOf: 'l' }])
+  expect(linked.currentFrameIndexByState.r).toBe(0)
+  expect(draftContent(linked)).not.toBe(draftContent(draft))
+  expect(validate(linked.states).blocker).toBeNull()
+
+  const unlinked = reduce(linked, { type: 'unlinkState', id: 'r' })
+  expect(unlinked.states).toEqual([idle, left, { ...right, frames: [{ ...frame, flip: true }] }])
+
+  expect(validate(reduce(linked, { type: 'deleteState', id: 'l' }).states).blocker).toBe('walk_right: Mirrors a deleted direction')
+  const empty = validate(reduce(linked, { type: 'removeFrame', id: 'l', index: 0 }).states)
+  expect(empty.validationErrors.get('l')).toBe('No frames')
+  expect(empty.validationErrors.get('r')).toBe('Mirrors walk_left, which has no frames')
 })
 
 it('tracks appended and removed frames', () => {

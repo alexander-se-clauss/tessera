@@ -69,17 +69,17 @@ class ProjectServiceTest {
         var denied = new AccessDeniedException("Denied");
         when(access.requireOwnedProject(1L, "other")).thenThrow(denied);
         assertThatThrownBy(() -> service.getProject(1L, "other")).isSameAs(denied);
-        assertThatThrownBy(() -> service.updateProject(1L, "other", request(entry, player(null), 9L)))
+        assertThatThrownBy(() -> service.updateProject(1L, "other", request(entry, player(), 9L)))
                 .isSameAs(denied);
         assertThatThrownBy(() -> service.updateEntryPoint(1L, "other", entry)).isSameAs(denied);
-        assertThatThrownBy(() -> service.updatePlayerConfig(1L, "other", player(null))).isSameAs(denied);
+        assertThatThrownBy(() -> service.updatePlayerConfig(1L, "other", player())).isSameAs(denied);
         assertThatThrownBy(() -> service.deleteProject(1L, "other")).isSameAs(denied);
         verifyNoInteractions(projects, maps, sprites);
     }
 
     @Test
     void createUsesCurrentOwnerAndIgnoresOptionalGameSettings() {
-        var result = service.createProject("alex", request(entry, player(null), 9L));
+        var result = service.createProject("alex", request(entry, player(), 9L));
         assertThat(result).isEqualTo(new ProjectResponse(null, 2L, "Game", "Info", null, null, EquipmentData.EMPTY, null, null, null, null));
         verify(projects).save(argThat(p -> p.getOwner() == owner));
         verifyNoInteractions(maps, sprites);
@@ -106,7 +106,7 @@ class ProjectServiceTest {
         project.setDescription("Details");
         configureProject();
         assertThat(service.getProject(1L, "alex")).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", "Details", new EntryPointData(7L, 3, 2), config(true, false), EquipmentData.EMPTY, null, 9L, created, updated));
+                1L, 2L, "World", "Details", new EntryPointData(7L, 3, 2), config(), EquipmentData.EMPTY, null, 9L, created, updated));
     }
 
     @Test
@@ -119,21 +119,14 @@ class ProjectServiceTest {
     }
 
     @Test
-    void putAcceptsLastCellAndDefaultsMissingMirrorFlagsToFalse() {
+    void putAcceptsLastCell() {
         map(project);
         sprite(project, AssetType.CHARACTER);
         setField(project, "overworldGroupId", 9L);
-        var result = service.updateProject(1L, "alex", request(entry, player(null), 9L));
+        var result = service.updateProject(1L, "alex", request(entry, player(), 9L));
         assertThat(result).isEqualTo(new ProjectResponse(
-                1L, 2L, "Game", "Info", new EntryPointData(7L, 3, 2), config(false, false), EquipmentData.EMPTY, null, 9L, null, null));
+                1L, 2L, "Game", "Info", new EntryPointData(7L, 3, 2), config(), EquipmentData.EMPTY, null, 9L, null, null));
         verify(projects).save(project);
-    }
-
-    @Test
-    void putPreservesExplicitMirrorDirections() {
-        sprite(project, AssetType.CHARACTER);
-        var result = service.updateProject(1L, "alex", request(null, player(new MirrorMovementsRequest(false, true)), null));
-        assertThat(result.playerConfig()).isEqualTo(config(false, true));
     }
 
     @Test
@@ -141,17 +134,17 @@ class ProjectServiceTest {
         configureProject();
         map(project);
         assertThat(service.updateEntryPoint(1L, "alex", new EntryPointRequest(7L, 0, 1))).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", null, new EntryPointData(7L, 0, 1), config(true, false), EquipmentData.EMPTY, null, 9L, null, null));
+                1L, 2L, "World", null, new EntryPointData(7L, 0, 1), config(), EquipmentData.EMPTY, null, 9L, null, null));
         assertThat(service.updateEntryPoint(1L, "alex", null)).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", null, null, config(true, false), EquipmentData.EMPTY, null, 9L, null, null));
+                1L, 2L, "World", null, null, config(), EquipmentData.EMPTY, null, 9L, null, null));
     }
 
     @Test
     void playerConfigChangesNothingElse() {
         configureProject();
         sprite(project, AssetType.CHARACTER);
-        assertThat(service.updatePlayerConfig(1L, "alex", player(null))).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", null, new EntryPointData(7L, 3, 2), config(false, false), EquipmentData.EMPTY, null, 9L, null, null));
+        assertThat(service.updatePlayerConfig(1L, "alex", player())).isEqualTo(new ProjectResponse(
+                1L, 2L, "World", null, new EntryPointData(7L, 3, 2), config(), EquipmentData.EMPTY, null, 9L, null, null));
     }
 
     @Test
@@ -160,7 +153,7 @@ class ProjectServiceTest {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> service.updateEntryPoint(1L, "alex", new EntryPointRequest(7L, 4, 0)))
                 .withMessageContaining("out of bounds");
-        assertThatIllegalArgumentException().isThrownBy(() -> service.updatePlayerConfig(1L, "alex", player(null)))
+        assertThatIllegalArgumentException().isThrownBy(() -> service.updatePlayerConfig(1L, "alex", player()))
                 .withMessageContaining("Sprite 8 does not belong");
         verifyNoInteractions(projects);
     }
@@ -182,7 +175,7 @@ class ProjectServiceTest {
 
     @Test
     void rejectsMissingForeignAndEnvironmentSprites() {
-        var update = request(null, player(null), null);
+        var update = request(null, player(), null);
         var message = "Sprite 8 does not belong to this project or is not a character sprite.";
         reject(update, message);
         sprite(otherProject(), AssetType.CHARACTER);
@@ -267,17 +260,17 @@ class ProjectServiceTest {
         return new ProjectRequest(" Game ", " Info ", point, player, groupId);
     }
 
-    private PlayerConfigRequest player(MirrorMovementsRequest mirror) {
-        return new PlayerConfigRequest(8L, 2.5, new CollisionBoxRequest(8, 6, 1, 2), mirror, null);
+    private PlayerConfigRequest player() {
+        return new PlayerConfigRequest(8L, 2.5, new CollisionBoxRequest(8, 6, 1, 2), null);
     }
 
-    private PlayerConfigData config(boolean left, boolean right) {
-        return new PlayerConfigData(8L, 2.5, new CollisionBoxData(8, 6, 1, 2), new MirrorMovementsData(left, right), null);
+    private PlayerConfigData config() {
+        return new PlayerConfigData(8L, 2.5, new CollisionBoxData(8, 6, 1, 2), null);
     }
 
     private void configureProject() {
         project.setEntryPoint(new EntryPointData(7L, 3, 2));
-        project.setPlayerConfig(config(true, false));
+        project.setPlayerConfig(config());
         setField(project, "overworldGroupId", 9L);
     }
 

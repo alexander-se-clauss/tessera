@@ -22,7 +22,7 @@ export function SpriteFrameCanvas({ frame, scale }: SpriteFrameCanvasProps) {
     return loadImage(frame.imageUrl, (image) => {
       drawSpriteFrame(canvas, image, {
         x: frame.srcX, y: frame.srcY, width: frame.srcW, height: frame.srcH,
-      }, frame.blockedColors)
+      }, frame.blockedColors, undefined, frame.mirrorX)
     })
   }, [frame])
 

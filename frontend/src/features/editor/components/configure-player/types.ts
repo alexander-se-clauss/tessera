@@ -10,6 +10,7 @@ export type SpriteFrameSource = {
   srcH: number
   frameW: number
   frameH: number
+  mirrorX?: boolean
 }
 
 export type SpriteOption = {

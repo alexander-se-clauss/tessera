@@ -5,7 +5,6 @@ import { type ActorImages, drawActionStep, heldArtProblem } from '../actionDrawi
 import type { SpriteFrame } from '../sprite'
 import { type Facing, resolveSpriteAction, type SpriteAction, type SpriteActionStep } from '../spriteActions'
 import { idlePose } from '../spriteAnimation'
-import type { MirrorMovements } from '../types'
 
 type Pixels = { width: number; height: number; rows: string[] }
 
@@ -60,12 +59,13 @@ const action = (right: SpriteActionStep, left: SpriteAction['sequences']['left']
 })
 
 /** Draws the first step for a facing in the middle of a canvas of 9×2 px. */
-function draw(spriteAction: SpriteAction, facing: Facing, { mirror, origin = { x: 3, y: 0 } }: { mirror?: MirrorMovements; origin?: { x: number; y: number } } = {}) {
+function draw(spriteAction: SpriteAction, facing: Facing, { isIdleMirrored = false, origin = { x: 3, y: 0 } }: { isIdleMirrored?: boolean; origin?: { x: number; y: number } } = {}) {
   const resolved = resolveSpriteAction(spriteAction, facing, BASE)
   if (!resolved.ok) throw new Error(resolved.problem)
   const canvas = createCanvas(9, 2)
-  const sprite = { states: [makeState('idle_right', [IDLE_RIGHT])] }
-  drawActionStep(canvas.ctx, resolved.steps[0], { images, idle: idlePose(sprite, facing, mirror), baseFrame: BASE, origin })
+  const idleRight = makeState('idle_right', [IDLE_RIGHT])
+  const sprite = { states: isIdleMirrored ? [idleRight, { ...makeState('idle_left', []), mirrorOf: idleRight.id }] : [idleRight] }
+  drawActionStep(canvas.ctx, resolved.steps[0], { images, idle: idlePose(sprite, facing), baseFrame: BASE, origin })
   expect(canvas.isUnchanged()).toBe(true)
   return canvas.shown()
 }
@@ -89,18 +89,18 @@ describe('drawActionStep', () => {
     expect(draw(action(step(), left), 'left')).toEqual(['.xyzBC...', '...123...'])
   })
 
-  // The sprite has only "idle_right". The setting for walking decides about the idle pose, never about the action.
-  it.each<[string, Facing, MirrorMovements | undefined, string[]]>([
-    ['right', 'right', undefined, ['...abc...', '...dexyz.']],
-    ['right with mirrored walking', 'right', { leftToRight: true, rightToLeft: true }, ['...abc...', '...dexyz.']],
-    ['left', 'left', undefined, ['...abc...', '.zyxef...']],
-    ['left with mirrored walking', 'left', { leftToRight: true, rightToLeft: true }, ['...cba...', '.zyxed...']],
-  ])('uses the idle pose of the facing for a step without a pose: %s', (_case, facing, mirror, expected) => {
-    expect(draw(action(step({ body: null })), facing, { mirror })).toEqual(expected)
+  // The sprite has "idle_right". A mirrored idle state decides about the idle pose, never about the action.
+  it.each<[string, Facing, boolean, string[]]>([
+    ['right', 'right', false, ['...abc...', '...dexyz.']],
+    ['right with a mirrored left side', 'right', true, ['...abc...', '...dexyz.']],
+    ['left', 'left', false, ['...abc...', '.zyxef...']],
+    ['left that mirrors right', 'left', true, ['...cba...', '.zyxed...']],
+  ])('uses the idle pose of the facing for a step without a pose: %s', (_case, facing, isIdleMirrored, expected) => {
+    expect(draw(action(step({ body: null })), facing, { isIdleMirrored })).toEqual(expected)
   })
 
-  it('does not mirror a pose of the action again when walking is mirrored', () => {
-    expect(draw(action(step()), 'left', { mirror: { leftToRight: true, rightToLeft: true } })).toEqual(draw(action(step()), 'left'))
+  it('does not mirror a pose of the action again when the idle state is mirrored', () => {
+    expect(draw(action(step()), 'left', { isIdleMirrored: true })).toEqual(draw(action(step()), 'left'))
   })
 
   it('stays on whole pixels', () => {
