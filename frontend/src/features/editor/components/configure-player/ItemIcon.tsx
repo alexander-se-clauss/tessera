@@ -7,7 +7,7 @@ import { FittedSpriteFrame } from '../actor-settings/SpriteFrameCanvas'
 import type { SpriteOption } from '../actor-settings/types'
 
 /** The menu icon of an item, or a neutral symbol if it has none. */
-export function ItemIcon({ item, sprites, size = 28 }: { item: Item; sprites: SpriteOption[]; size?: number }) {
+export function ItemIcon({ item, sprites, size = 28 }: { item: Pick<Item, 'icon'>; sprites: SpriteOption[]; size?: number }) {
   const { icon } = item
   const sprite = sprites.find(({ id }) => id === icon?.spriteId)?.sprite
   const frame = useMemo(() => (sprite && icon ? resolveFrameSource(sprite, icon.frame) : null), [icon, sprite])
