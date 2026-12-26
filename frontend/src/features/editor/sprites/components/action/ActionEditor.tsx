@@ -115,7 +115,7 @@ export function ActionEditor({
     return image ? imageSize(image) : null
   }
 
-  const linkTo = (side: 'left' | 'right') => {
+  const linkTo = (side: Facing) => {
     player.stop()
     setSelectedIndex(0)
     onChange(linkSide(action, facing, side))

@@ -1,7 +1,7 @@
 import { onTestFinished, vi } from 'vitest'
 
 type Size = { width: number; height: number }
-type DrawCall = { image: string; source: number[]; target: number[]; isMirrored?: true }
+type DrawCall = { image: string; source: number[]; target: number[]; isMirrored?: true; isUpsideDown?: true }
 
 type CanvasStubOptions = {
   /** Image sizes by URL. Other images have 64x64 px. */
@@ -92,20 +92,26 @@ export function stubCanvas({ sizes = {}, damaged = [], held: initiallyHeld = [] 
         calls.length = 0
         transparentPixels.delete(this)
       }
-      let transform = { x: 0, y: 0, isMirrored: false }
+      let transform = { x: 0, y: 0, isMirrored: false, isUpsideDown: false }
       const saved: Array<typeof transform> = []
       /** Where the image appears on the canvas. */
       const place = (target: number[]) => {
-        if (transform.x === 0 && transform.y === 0 && !transform.isMirrored) return { target }
+        if (transform.x === 0 && transform.y === 0 && !transform.isMirrored && !transform.isUpsideDown) return { target }
         const [x, y, width, height] = target
         const left = transform.isMirrored ? transform.x - x - width : transform.x + x
-        return { target: [left, transform.y + y, width, height], ...(transform.isMirrored && { isMirrored: true as const }) }
+        const top = transform.isUpsideDown ? transform.y - y - height : transform.y + y
+        return {
+          target: [left, top, width, height],
+          ...(transform.isMirrored && { isMirrored: true as const }), ...(transform.isUpsideDown && { isUpsideDown: true as const }),
+        }
       }
       return {
         save: () => { saved.push(transform) },
         restore: () => { transform = saved.pop() ?? transform },
         translate: (x: number, y: number) => { transform = { ...transform, x: transform.x + x, y: transform.y + y } },
-        scale: (x: number) => { transform = { ...transform, isMirrored: transform.isMirrored !== x < 0 } },
+        scale: (x: number, y: number) => {
+          transform = { ...transform, isMirrored: transform.isMirrored !== x < 0, isUpsideDown: transform.isUpsideDown !== y < 0 }
+        },
         clearRect: clear,
         fillRect: clear,
         drawImage: (image: ImageStub | HTMLImageElement | HTMLCanvasElement, ...numbers: number[]) => {

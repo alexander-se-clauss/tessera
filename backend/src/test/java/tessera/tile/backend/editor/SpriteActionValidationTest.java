@@ -58,10 +58,17 @@ class SpriteActionValidationTest {
         assertThat(SpriteActionValidation.heldSpriteIds(SpriteActionData.fromMetadata(metadata(action(right))))).containsExactly(7L);
     }
 
+    @ParameterizedTest
+    @CsvSource({"left,right", "right,left", "up,down", "down,up"})
+    void acceptsALinkToTheOppositeSide(String facing, String source) {
+        String sequences = "'%s':{'mirrorOf':'%s'},'%s':{'steps':[%s]}".formatted(facing, source, source, step("s", "null"));
+        assertThatCode(() -> validate(action(sequences))).doesNotThrowAnyException();
+    }
+
     @Test
     void acceptsFlippedAndMovedFrames() {
-        String step = "{'id':'l','duration':80,'body':%s,'flipBody':true,'bodyOffsetX':-512,'bodyOffsetY':512,'held':%s}".formatted(
-                FRAME, held(7L, -5, "back").replace("'order'", "'flip':true,'order'"));
+        String step = "{'id':'l','duration':80,'body':%s,'flipBody':true,'flipBodyY':true,'bodyOffsetX':-512,'bodyOffsetY':512,'held':%s}".formatted(
+                FRAME, held(7L, -5, "back").replace("'order'", "'flip':true,'flipY':true,'order'"));
         assertThatCode(() -> validate(action("'left':{'steps':[" + step + "]}"))).doesNotThrowAnyException();
     }
 
@@ -71,7 +78,9 @@ class SpriteActionValidationTest {
         "'left':{'mirrorOf':'right'},'right':{'mirrorOf':'left'}|cannot mirror",
         "'left':{'mirrorOf':'left'}|cannot mirror 'left'",
         "'left':{'mirrorOf':'right'},'right':{'steps':[]}|cannot mirror 'right'",
-        "'up':{'mirrorOf':'right'},'right':{'steps':[]}|cannot mirror",
+        "'up':{'mirrorOf':'right'},'right':{'steps':[{'id':'r','duration':80}]}|cannot mirror 'right' for 'up'",
+        "'up':{'mirrorOf':'down'}|cannot mirror 'down'",
+        "'up':{'mirrorOf':'down'},'down':{'mirrorOf':'up'}|cannot mirror",
         "'left':{}|either steps or a mirrored side",
         "'left':{'steps':[],'mirrorOf':'right'}|either steps or a mirrored side",
         "'north':{'steps':[]}|unknown direction 'north'",

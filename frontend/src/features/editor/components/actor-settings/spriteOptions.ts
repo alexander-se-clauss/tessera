@@ -1,4 +1,5 @@
 import { getSpriteFrameSourceRect, tilesetToSpriteDefinition, type SpriteDefinition, type SpriteFrame } from '../../model/sprite'
+import type { PlacedFrame } from '../../model/spriteActions'
 import type { Tileset } from '../../model/types'
 import type { SpriteFrameSource, SpriteOption } from './types'
 
@@ -40,7 +41,13 @@ export function resolveFrameSource(sprite: SpriteDefinition, frame: SpriteFrame 
     frameW: sprite.baseFrameWidth,
     frameH: sprite.baseFrameHeight,
     mirrorX: frame?.flip ?? false,
+    mirrorY: frame?.flipY ?? false,
   }
+}
+
+/** The same for a frame that was resolved for a direction. Its reflection already includes the flips of the frame. */
+export function placedFrameSource(sprite: SpriteDefinition, { frame, mirrorX, mirrorY }: PlacedFrame): SpriteFrameSource {
+  return resolveFrameSource(sprite, { ...frame, flip: mirrorX, flipY: mirrorY })
 }
 
 /** A mirrored state only repeats another one. */

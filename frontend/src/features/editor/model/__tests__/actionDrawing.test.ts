@@ -13,20 +13,20 @@ const image = (...rows: string[]) => ({ width: rows[0].length, height: rows.leng
 /** A canvas of letters that supports what the drawing code uses. A dot is transparent. */
 function createCanvas(width: number, height: number) {
   const pixels = Array.from({ length: height }, () => Array<string>(width).fill('.'))
-  let transform = { x: 0, y: 0, scaleX: 1 }
+  let transform = { x: 0, y: 0, scaleX: 1, scaleY: 1 }
   const saved: Array<typeof transform> = []
   const context = {
     imageSmoothingEnabled: true,
     save: () => { saved.push(transform) },
     restore: () => { transform = saved.pop()! },
-    translate: (x: number, y: number) => { transform = { ...transform, x: transform.x + x * transform.scaleX, y: transform.y + y } },
-    scale: (x: number) => { transform = { ...transform, scaleX: transform.scaleX * x } },
+    translate: (x: number, y: number) => { transform = { ...transform, x: transform.x + x * transform.scaleX, y: transform.y + y * transform.scaleY } },
+    scale: (x: number, y: number) => { transform = { ...transform, scaleX: transform.scaleX * x, scaleY: transform.scaleY * y } },
     drawImage: (source: Pixels, sx: number, sy: number, w: number, h: number, dx: number, dy: number) => {
       for (let row = 0; row < h; row += 1) {
         for (let col = 0; col < w; col += 1) {
           const pixel = source.rows[sy + row]?.[sx + col] ?? '.'
           const x = transform.x + (dx + col) * transform.scaleX + (transform.scaleX < 0 ? -1 : 0)
-          const y = transform.y + dy + row
+          const y = transform.y + (dy + row) * transform.scaleY + (transform.scaleY < 0 ? -1 : 0)
           if (pixel !== '.' && pixels[y]?.[x] !== undefined) pixels[y][x] = pixel
         }
       }
@@ -35,7 +35,7 @@ function createCanvas(width: number, height: number) {
   return {
     ctx: context as unknown as CanvasRenderingContext2D,
     shown: () => pixels.map((row) => row.join('')),
-    isUnchanged: () => saved.length === 0 && transform.x === 0 && transform.y === 0 && transform.scaleX === 1,
+    isUnchanged: () => saved.length === 0 && transform.x === 0 && transform.y === 0 && transform.scaleX === 1 && transform.scaleY === 1,
   }
 }
 
@@ -82,6 +82,13 @@ describe('drawActionStep', () => {
   it('mirrors the body, the art and its offset about the centerline', () => {
     expect(draw(action(step()), 'left')).toEqual(['...CBA...', '.zyx21...'])
     expect(draw(action(step({ held: { ...BLADE, order: 'back' } })), 'left')).toEqual(['...CBA...', '.zy321...'])
+  })
+
+  it.each([['up', 'down'], ['down', 'up']] as const)('TESS-417: turns the body, the art and its offset upside down: %s', (facing, source) => {
+    const vertical = (held: SpriteActionStep['held']): SpriteAction => ({ id: 'swing', name: 'Swing', sequences: { [source]: { steps: [step({ held })] }, [facing]: { mirrorOf: source } } })
+    expect(draw(vertical(BLADE), source)).toEqual(['...ABC...', '...12xyz.'])
+    expect(draw(vertical(BLADE), facing)).toEqual(['...12xyz.', '...ABC...'])
+    expect(draw(vertical({ ...BLADE, order: 'back' }), facing)).toEqual(['...123yz.', '...ABC...'])
   })
 
   it('shows the own art of both sides without a link', () => {

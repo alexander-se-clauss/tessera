@@ -79,6 +79,16 @@ describe('resolveItemAction', () => {
     expect(mirrored.held).toMatchObject({ x: heldX, y: -2, mirrorX: true })
   })
 
+  it.each([['up', 'down'], ['down', 'up']] as const)('TESS-417: mirrors an area beside the center, art and pose from top to bottom: %s', (facing, source) => {
+    const own = step('right-2', { duration: 120, body: pixels(0, 0, 16, 20), held: heldRight })
+    const actor = withSequences({ [source]: { steps: [own] }, [facing]: { mirrorOf: source } })
+    const [mirrored] = resolve(facing, actor).steps
+    expect(mirrored).toMatchObject({ id: 'right-2', duration: 120, contactArea: { x: 14, y: 16 - 3 - 6, width: 11, height: 6 } })
+    expect(mirrored.held).toMatchObject({ x: 13, y: 16 + 2 - 11, mirrorX: false, mirrorY: true, order: 'back' })
+    expect(mirrored.body).toMatchObject({ x: 0, y: -4, mirrorX: false, mirrorY: true })
+    expect(resolve(source, actor).steps[0].contactArea).toEqual(AREAS['right-2'])
+  })
+
   it('keeps timing, step IDs, art and draw order of a mirrored sequence', () => {
     const left = resolve('left').steps
     const right = resolve('right').steps

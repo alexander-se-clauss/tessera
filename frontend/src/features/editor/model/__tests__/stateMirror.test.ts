@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { SpriteFrame, SpriteState } from '../sprite'
-import { idlePose, resolveAnimation } from '../spriteAnimation'
+import { idlePose, resolveAnimation, walkFrames } from '../spriteAnimation'
 import { mirrorSource, shownFrames } from '../stateMirror'
 
 const frame = (col: number, changes: Partial<SpriteFrame> = {}): SpriteFrame => ({ col, row: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 100, ...changes })
@@ -36,4 +36,15 @@ it('draws a flipped frame mirrored, and a flipped frame of a mirrored side as it
 it('finds the source by its ID, whatever its name is', () => {
   const states = [IDLE, state('Hero Walk Left', [frame(3)]), state('walk_right', [], 'Hero Walk Left')]
   expect(resolveAnimation({ states }, 'right', true)).toEqual({ name: 'Hero Walk Left', mirrorX: true })
+})
+
+it.each([['up', 'down'], ['down', 'up']] as const)('TESS-417: shows "%s" as "%s" upside down', (facing, source) => {
+  const own = state(`walk_${source}`, [frame(0), frame(1, { flip: true }), frame(2, { flipY: true })])
+  const linked = state(`walk_${facing}`, [], own.id)
+  const states = [own, linked]
+  expect(shownFrames(states, linked)).toEqual([frame(0, { flipY: true }), frame(1, { flip: true, flipY: true }), frame(2)])
+  // The copies of an unlinked side look the same in the game.
+  const look = (list: SpriteState[]) => walkFrames({ states: list }, facing).map(({ frame: { col }, mirrorX, mirrorY = false }) => [col, mirrorX, mirrorY])
+  expect(look(states)).toEqual([[0, false, true], [1, true, true], [2, false, false]])
+  expect(look([own, state(linked.name, shownFrames(states, linked))])).toEqual(look(states))
 })

@@ -30,7 +30,7 @@ class EnemyAttackValidationTest {
     }
 
     private static List<SpriteActionData> sprite(String actionId, String stepId) {
-        var step = new Step(stepId, 100, null, false, 0, 0, null);
+        var step = new Step(stepId, 100, null, false, false, 0, 0, null);
         return List.of(new SpriteActionData(actionId, "Bite", Map.of("right", new Sequence(List.of(step), null), "left", new Sequence(null, "right"))));
     }
 

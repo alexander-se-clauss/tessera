@@ -18,7 +18,7 @@ import tessera.tile.backend.editor.model.SpriteActionData.Step;
 /** Rules for the {@code actions} in the metadata of a sprite. */
 final class SpriteActionValidation {
 
-    private static final Map<String, String> OPPOSITE = Map.of("left", "right", "right", "left");
+    private static final Map<String, String> OPPOSITE = Map.of("left", "right", "right", "left", "up", "down", "down", "up");
     private static final Set<String> FACINGS = Set.of("up", "down", "left", "right");
     private static final int MAX_STEP_DURATION = 10_000;
     private static final int MAX_OFFSET = 512;

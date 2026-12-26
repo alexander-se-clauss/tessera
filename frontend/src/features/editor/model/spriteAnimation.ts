@@ -1,13 +1,14 @@
 import type { SpriteDefinition, SpriteFrame, SpriteState } from './sprite'
 import { FACINGS, type Facing, type PlacedFrame } from './spriteActions'
-import { mirrorSource } from './stateMirror'
+import { mirrorSource, stateMirrorAxis } from './stateMirror'
 
-export type ResolvedAnimation = {
+export type ResolvedAnimation = Reflection & {
   name: string
-  mirrorX: boolean
   /** The walk animation replaces a missing idle animation, so only its first frame is shown. */
   isStill?: boolean
 }
+
+type Reflection = Pick<PlacedFrame, 'mirrorX' | 'mirrorY'>
 
 type AnimatedSprite = Pick<SpriteDefinition, 'states'>
 
@@ -45,23 +46,23 @@ export function missingWalkDirections(sprite: AnimatedSprite): Facing[] {
 
 /** The first frame that an actor shows at the start of the game, before it walks. */
 export function standingFrame(sprite: AnimatedSprite, facing: Facing): PlacedFrame | null {
-  const { name, mirrorX } = resolveAnimation(sprite, facing, false)
-  const [frame] = animationFrames(sprite, name)
-  return frame ? placeFrame(frame, mirrorX) : null
+  const animation = resolveAnimation(sprite, facing, false)
+  const [frame] = animationFrames(sprite, animation.name)
+  return frame ? placeFrame(frame, animation) : null
 }
 
 /** The frames that an actor shows one after the other while it walks. */
 export function walkFrames(sprite: AnimatedSprite, facing: Facing): PlacedFrame[] {
-  const { name, mirrorX } = resolveAnimation(sprite, facing, true)
-  return animationFrames(sprite, name).map((frame) => placeFrame(frame, mirrorX))
+  const animation = resolveAnimation(sprite, facing, true)
+  return animationFrames(sprite, animation.name).map((frame) => placeFrame(frame, animation))
 }
 
 /** The frames of the state with the tag "die" for a defeated actor, or none. A state of the direction has priority. */
 export function dieFrames(sprite: AnimatedSprite, facing: Facing): PlacedFrame[] {
   const tagged = sprite.states.filter(({ tag }) => tag === 'die')
   const directional = resolveDirectionalState({ states: tagged }, 'die', facing)
-  const { name, mirrorX } = directional ?? { name: tagged.find(({ frames }) => frames.length > 0)?.name ?? '', mirrorX: false }
-  return (findState({ states: tagged }, name)?.frames ?? []).map((frame) => placeFrame(frame, mirrorX))
+  const animation = directional ?? { name: tagged.find(({ frames }) => frames.length > 0)?.name ?? '', mirrorX: false }
+  return (findState({ states: tagged }, animation.name)?.frames ?? []).map((frame) => placeFrame(frame, animation))
 }
 
 /** The frames of the state, or of the next best one. */
@@ -86,15 +87,16 @@ export function idlePose(sprite: AnimatedSprite, facing: Facing): PlacedFrame | 
   ]
   for (const candidate of candidates) {
     const frame = candidate && findState(sprite, candidate.name)?.frames[0]
-    if (frame) return placeFrame(frame, candidate.mirrorX)
+    if (frame) return placeFrame(frame, candidate)
   }
   const frame = animationFrames(sprite, plainIdle.name)[0]
-  return frame ? placeFrame(frame, false) : null
+  return frame ? placeFrame(frame, plainIdle) : null
 }
 
 /** Where a frame of a state is drawn. A flipped frame that is mirrored looks like the original. */
-export function placeFrame(frame: SpriteFrame, mirrorX: boolean): PlacedFrame {
-  return { frame, x: 0, y: 0, mirrorX: mirrorX !== (frame.flip ?? false) }
+export function placeFrame(frame: SpriteFrame, { mirrorX, mirrorY = false }: Reflection): PlacedFrame {
+  const isUpsideDown = mirrorY !== (frame.flipY ?? false)
+  return { frame, x: 0, y: 0, mirrorX: mirrorX !== (frame.flip ?? false), ...(isUpsideDown && { mirrorY: true }) }
 }
 
 function withFrames(sprite: AnimatedSprite, animation: ResolvedAnimation | null): ResolvedAnimation | null {
@@ -107,7 +109,8 @@ function resolveDirectionalState(sprite: AnimatedSprite, baseName: string, facin
   if (state.mirrorOf === undefined) return { name: state.name, mirrorX: false }
   // A broken link counts as a missing direction.
   const source = mirrorSource(sprite.states, state)
-  return source && { name: source.name, mirrorX: true }
+  if (!source) return null
+  return stateMirrorAxis(state) === 'x' ? { name: source.name, mirrorX: true } : { name: source.name, mirrorX: false, mirrorY: true }
 }
 
 function findState(sprite: AnimatedSprite, name: string): SpriteState | undefined {

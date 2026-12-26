@@ -44,7 +44,7 @@ function drawFrame(
 
   const src = getSpriteFrameSourceRect(frame, options.baseFrameWidth, options.baseFrameHeight)
   const { displayScale = 1, previewSize } = options
-  drawSpriteFrame(canvas, imageEl, src, options.blockedColors, previewSize ? fitScale(src, previewSize, displayScale) : displayScale, frame.flip)
+  drawSpriteFrame(canvas, imageEl, src, options.blockedColors, previewSize ? fitScale(src, previewSize, displayScale) : displayScale, frame)
 }
 
 export function useAnimationPlayer(

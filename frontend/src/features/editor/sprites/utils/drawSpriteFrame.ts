@@ -1,3 +1,4 @@
+import type { SpriteFrame } from '../../model/sprite'
 import { applyColorRemoval } from '../../model/colorRemoval'
 
 export function drawSpriteFrame(
@@ -6,7 +7,7 @@ export function drawSpriteFrame(
   { x, y, width, height }: { x: number; y: number; width: number; height: number },
   blockedColors: string[] = [],
   displayScale?: number,
-  isFlipped = false,
+  { flip = false, flipY = false }: Pick<SpriteFrame, 'flip' | 'flipY'> = {},
 ) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
@@ -19,12 +20,12 @@ export function drawSpriteFrame(
   }
   ctx.clearRect(0, 0, width, height)
   ctx.imageSmoothingEnabled = false
-  if (isFlipped) {
+  if (flip || flipY) {
     ctx.save()
-    ctx.translate(width, 0)
-    ctx.scale(-1, 1)
+    ctx.translate(flip ? width : 0, flipY ? height : 0)
+    ctx.scale(flip ? -1 : 1, flipY ? -1 : 1)
   }
   ctx.drawImage(image, x, y, width, height, 0, 0, width, height)
-  if (isFlipped) ctx.restore()
+  if (flip || flipY) ctx.restore()
   applyColorRemoval(ctx, width, height, blockedColors)
 }

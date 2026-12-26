@@ -24,7 +24,7 @@ export function FrameTimeline({ frames, currentFrameIndex, baseFrameWidth, baseF
   const drawThumb = (canvas: HTMLCanvasElement | null, frame: SpriteFrame) => {
     if (!canvas || !imageEl) return
     const source = getSpriteFrameSourceRect(frame, baseFrameWidth, baseFrameHeight)
-    drawSpriteFrame(canvas, imageEl, source, blockedColors, fitScale(source, THUMB_SIZE), frame.flip)
+    drawSpriteFrame(canvas, imageEl, source, blockedColors, fitScale(source, THUMB_SIZE), frame)
   }
 
   return (
