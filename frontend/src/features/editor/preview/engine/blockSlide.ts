@@ -11,6 +11,8 @@ export type SlideObstacles = {
   collision: Pick<CollisionMap, 'getHitbox'>
   /** The solid objects without the given one, so that a block does not block itself. */
   objectCollisionWithout: (objectId: string) => Pick<ObjectCollisionMap, 'isSolid'>
+  /** Whether the pushing player can follow the block for this number of cells. */
+  canPlayerFollow: (cells: number) => boolean
 }
 
 /** Size of the block in cells. Its position is the upper left cell. */
@@ -18,13 +20,13 @@ export type BlockSpan = { x: number; y: number }
 
 export type BlockSlide = { toX: number; toY: number; duration: number }
 
-/** Where a pushed block slides to and for how many seconds, or null if it does not move. */
+/** Where a pushed block slides to with the player behind it, and for how many seconds, or null if it does not move. */
 export function planBlockSlide(block: MapObject, span: BlockSpan, direction: Direction, obstacles: SlideObstacles): BlockSlide | null {
   const pattern = block.properties.movement?.pattern
   if (pattern !== 'push_once' && pattern !== 'push_infinite') return null
   if (block.properties.pushDirections?.[direction] === false) return null
 
-  const { map, collision } = obstacles
+  const { map, collision, canPlayerFollow } = obstacles
   const objectCollision = obstacles.objectCollisionWithout(block.id)
   const isCellBlocked = (x: number, y: number) =>
     x < 0 || x >= map.width || y < 0 || y >= map.height || Boolean(collision.getHitbox(x, y)) || objectCollision.isSolid(x, y)
@@ -40,15 +42,16 @@ export function planBlockSlide(block: MapObject, span: BlockSpan, direction: Dir
   const delta = directionDelta(direction)
   let toX = block.x + delta.x
   let toY = block.y + delta.y
-  if (isBlockedAt(toX, toY)) return null
+  let distance = 1
+  if (isBlockedAt(toX, toY) || !canPlayerFollow(distance)) return null
 
   if (pattern === 'push_infinite') {
-    while (!isBlockedAt(toX + delta.x, toY + delta.y)) {
+    while (!isBlockedAt(toX + delta.x, toY + delta.y) && canPlayerFollow(distance + 1)) {
       toX += delta.x
       toY += delta.y
+      distance += 1
     }
   }
 
-  const distance = Math.max(Math.abs(toX - block.x), Math.abs(toY - block.y), 1)
   return { toX, toY, duration: distance * SECONDS_PER_TILE }
 }

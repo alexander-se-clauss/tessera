@@ -58,7 +58,14 @@ function setup(objects: MapObject[], { walls = [], tiles = [] }: { walls?: Array
   return {
     find,
     position: (id: string) => [find(id).x, find(id).y],
-    push: (id: string, direction: Direction) => engine['tryPushBlock'](find(id), direction),
+    /** Pushes with the player directly behind the upper left cell of the block. */
+    push: (id: string, direction: Direction) => {
+      const object = find(id)
+      const span = direction === 'left' && object.objectTypeId === 'wide' ? 2 : 1
+      const [x, y] = { right: [-1, 0], left: [span, 0], down: [0, -1], up: [0, 1] }[direction]
+      engine['player'].setCollisionPosition((object.x + x) * TILE, (object.y + y) * TILE)
+      return engine['tryPushBlock'](object, direction)
+    },
     /** Destination and duration in seconds of the slide that is running. */
     slide: () => {
       const slide = engine['activeSlide']

@@ -27,7 +27,7 @@ import { InputHandler } from './InputHandler'
 import { interact } from './interactions'
 import { ItemMenu } from './ItemMenu'
 import { canEnter, crossingDirection, entryPosition } from './mapCrossing'
-import { isPresent, objectSpan } from './mapObjects'
+import { isPresent, objectSpan, type TileSize } from './mapObjects'
 import { mapOverview, type MapPlace } from './mapOverview'
 import { drawPauseMenu } from './pauseMenuDrawing'
 import { PauseMenu } from './PauseMenu'
@@ -55,8 +55,14 @@ const VIEWPORT_H = 144
 const HUD_H = 16
 const GAME_VIEWPORT_H = VIEWPORT_H - HUD_H
 
+/** The checks on the way of a pushing player. At full speed, a block moves about a quarter of a cell in this time. */
+const SLIDE_STEP_SECONDS = 0.02
+
 interface ActiveSlide {
   object: MapObject
+  direction: Direction
+  /** The player moves with the block, until something interrupts it. */
+  hasPlayer: boolean
   fromX: number
   fromY: number
   toX: number
@@ -257,8 +263,9 @@ export class GameEngine {
     this.triggers.update(dt)
 
     if (this.activeSlide) {
+      const { hasPlayer } = this.activeSlide
       this.updateSlide(dt)
-      this.player.updateAnimation(dt, false, true)
+      this.player.updateAnimation(dt, hasPlayer, hasPlayer)
       this.updateCamera()
       return
     }
@@ -506,9 +513,7 @@ export class GameEngine {
 
       const slide = this.activeSlide?.object.id === object.id ? this.activeSlide : null
       const spawn = this.spawnAnimations.find((animation) => animation.object.id === object.id)
-      const easedSlide = slide ? easeInOut(slide.progress) : 0
-      const renderTileX = slide ? slide.fromX + (slide.toX - slide.fromX) * easedSlide : object.x
-      const renderTileY = slide ? slide.fromY + (slide.toY - slide.fromY) * easedSlide : object.y
+      const slid = slide ? slideOffset(slide, map) : { x: 0, y: 0 }
       const spawnOffsetY = spawn ? spawnDropOffset(spawn.progress, map.tileHeight) : 0
 
       const baseTileIndex = this.objectBaseTileIndex(object, objectType)
@@ -522,8 +527,8 @@ export class GameEngine {
 
       const spanX = objectType.config.visual.spanX ?? objectType.spanX ?? 1
       const spanY = objectType.config.visual.spanY ?? objectType.spanY ?? 1
-      const screenX = renderTileX * map.tileWidth - camera.x
-      const screenY = renderTileY * map.tileHeight - camera.y + spawnOffsetY
+      const screenX = object.x * map.tileWidth + slid.x - camera.x
+      const screenY = object.y * map.tileHeight + slid.y - camera.y + spawnOffsetY
       const width = map.tileWidth * spanX
       const height = map.tileHeight * spanY
 
@@ -547,9 +552,52 @@ export class GameEngine {
     const slide = this.activeSlide
     if (!slide) return
 
-    slide.progress = Math.min(1, slide.progress + dt / slide.duration)
-    if (slide.progress < 1) return
+    const start = slide.progress
+    const steps = Math.ceil(dt / SLIDE_STEP_SECONDS)
+    // The slide ends early when its block is reset because the player respawns.
+    for (let step = 1; step <= steps && this.activeSlide === slide; step += 1) {
+      slide.progress = Math.min(1, start + (dt / slide.duration) * (step / steps))
+      this.player.hold(dt / steps)
+      if (slide.hasPlayer) slide.hasPlayer = this.movePlayerWithBlock(slide)
+      if (slide.progress === 1) this.finishSlide(slide)
+      this.checkCollectibleContact()
+      this.checkTouchedObjects(slide.hasPlayer ? slide.object : null)
+      this.checkHazardContact()
+    }
+  }
 
+  /** Returns false if something became solid in the way since the start. The player then stays in front of it. */
+  private movePlayerWithBlock(slide: ActiveSlide): boolean {
+    const target = this.positionBehind(slide, slideOffset(slide, this.map))
+    const { collisionX, collisionY } = this.player
+    const distance = Math.abs(target.x - collisionX) + Math.abs(target.y - collisionY)
+    const free = this.player.freeDistance(slide.direction, distance, this.collision, this.buildObjectCollisionMap(new Set([slide.object.id])))
+    if (free === distance) {
+      this.player.setCollisionPosition(target.x, target.y)
+      return true
+    }
+    const delta = directionDelta(slide.direction)
+    this.player.setCollisionPosition(collisionX + delta.x * free, collisionY + delta.y * free)
+    return false
+  }
+
+  /** Where the collision box of the player touches the block. The position across the push does not change. */
+  private positionBehind({ object, direction }: Pick<ActiveSlide, 'object' | 'direction'>, offset: Point = { x: 0, y: 0 }): Point {
+    const { tileWidth, tileHeight } = this.map
+    const objectType = this.objectTypeMap.get(String(object.objectTypeId))
+    const span = objectType ? objectSpan(objectType) : { x: 1, y: 1 }
+    const left = object.x * tileWidth + offset.x
+    const top = object.y * tileHeight + offset.y
+    const { collisionX, collisionY, collisionWidth, collisionHeight } = this.player
+    switch (direction) {
+      case 'right': return { x: left - collisionWidth, y: collisionY }
+      case 'left': return { x: left + span.x * tileWidth, y: collisionY }
+      case 'down': return { x: collisionX, y: top - collisionHeight }
+      case 'up': return { x: collisionX, y: top + span.y * tileHeight }
+    }
+  }
+
+  private finishSlide(slide: ActiveSlide): void {
     slide.object.x = slide.toX
     slide.object.y = slide.toY
     if (slide.object.properties.movement?.pattern === 'push_once') {
@@ -579,15 +627,28 @@ export class GameEngine {
     const objectType = this.objectTypeMap.get(String(blockedObj.objectTypeId))
     if (!objectType) return false
 
+    const start = this.positionBehind({ object: blockedObj, direction })
+    const delta = directionDelta(direction)
+    // Between -1 and 1 px, because the player does not stop exactly at the block.
+    const gap = (start.x - this.player.collisionX) * delta.x + (start.y - this.player.collisionY) * delta.y
+    const cellSize = delta.x === 0 ? this.map.tileHeight : this.map.tileWidth
+    const others = this.buildObjectCollisionMap(new Set([blockedObj.id]))
     const slide = planBlockSlide(blockedObj, objectSpan(objectType), direction, {
       map: this.map,
       collision: this.collision,
-      objectCollisionWithout: (objectId) => this.buildObjectCollisionMap(objectId ? new Set([objectId]) : undefined),
+      objectCollisionWithout: () => others,
+      canPlayerFollow: (cells) => {
+        const distance = gap + cells * cellSize
+        return this.player.freeDistance(direction, distance, this.collision, others) === distance
+      },
     })
     if (!slide) return false
 
+    this.player.setCollisionPosition(start.x, start.y)
     this.activeSlide = {
       object: blockedObj,
+      direction,
+      hasPlayer: true,
       fromX: blockedObj.x,
       fromY: blockedObj.y,
       toX: slide.toX,
@@ -703,6 +764,7 @@ export class GameEngine {
     this.player.invincibleTimer = 0
     this.resetObjects(this.mapLoader.loadedMaps(), 'on_respawn')
     this.cancelCrossing()
+    if (this.activeSlide) this.activeSlide.hasPlayer = false
     // After the reset, because it can close a door.
     this.placeAtRespawn()
   }
@@ -762,6 +824,7 @@ export class GameEngine {
     this.cancelAction()
     this.cues.clear()
     this.overlay.clear()
+    if (this.activeSlide) this.activeSlide.hasPlayer = false
     this.activeTransition = startTransition({ direction, fromMap: this.map, toMap: neighborMap, entry, player: this.player, camera: this.camera })
   }
 
@@ -773,6 +836,15 @@ export class GameEngine {
     } catch {
       return null
     }
+  }
+}
+
+/** How far a sliding block is from its start. In whole pixels, so that rounding opens no gap to the player. */
+function slideOffset(slide: ActiveSlide, { tileWidth, tileHeight }: TileSize): Point {
+  const eased = easeInOut(slide.progress)
+  return {
+    x: Math.round((slide.toX - slide.fromX) * tileWidth * eased),
+    y: Math.round((slide.toY - slide.fromY) * tileHeight * eased),
   }
 }
 

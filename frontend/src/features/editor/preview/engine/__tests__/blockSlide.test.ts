@@ -12,11 +12,12 @@ function block(x: number, y: number, pattern?: MovementPattern) {
 }
 
 /** A map with 5x3 cells. The obstacles are cells like "3,1". */
-function obstacles({ hitboxes = [] as string[], objects = [] as string[] } = {}) {
+function obstacles({ hitboxes = [] as string[], objects = [] as string[], playerCells = Infinity } = {}) {
   return {
     map: { width: 5, height: 3 },
     collision: { getHitbox: (x: number, y: number) => (hitboxes.includes(`${x},${y}`) ? HITBOX : null) },
     objectCollisionWithout: vi.fn(() => ({ isSolid: (x: number, y: number) => objects.includes(`${x},${y}`) })),
+    canPlayerFollow: (cells: number) => cells <= playerCells,
   }
 }
 
@@ -44,6 +45,13 @@ describe('planBlockSlide', () => {
     expect(planBlockSlide(block(2, 1, pattern), SINGLE, 'right', obstacles({ objects: ['3,1'] }))).toBeNull()
     expect(planBlockSlide(block(4, 1, pattern), SINGLE, 'right', obstacles())).toBeNull()
     expect(planBlockSlide(block(2, 0, pattern), SINGLE, 'up', obstacles())).toBeNull()
+  })
+
+  it('TESS-399: moves only as far as the player can follow', () => {
+    const plan = (pattern: MovementPattern, playerCells: number) => planBlockSlide(block(0, 1, pattern), SINGLE, 'right', obstacles({ playerCells }))
+    expect(plan('push_infinite', 2)).toEqual({ toX: 2, toY: 1, duration: 2 * 0.15 })
+    expect(plan('push_once', 2)).toMatchObject({ toX: 1 })
+    expect([plan('push_infinite', 0), plan('push_once', 0)]).toEqual([null, null])
   })
 
   it('leaves out the block itself and does not change it', () => {

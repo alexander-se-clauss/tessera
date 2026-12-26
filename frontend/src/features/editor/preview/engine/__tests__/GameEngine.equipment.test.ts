@@ -97,7 +97,7 @@ it('uses no demo item, although it is in a slot of the menu', () => {
 
 it('forgets a press while a block slides', () => {
   const { engine, tap, advance, usedItem } = setup()
-  engine['activeSlide'] = { object: makeObject('a', 'b', 5, 5), fromX: 5, fromY: 5, toX: 5, toY: 5, progress: 0, duration: 0.1 }
+  engine['activeSlide'] = { object: makeObject('a', 'b', 5, 5), direction: 'right', hasPlayer: false, fromX: 5, fromY: 5, toX: 5, toY: 5, progress: 0, duration: 0.1 }
   tap('j')
   advance(0.12)
   expect(usedItem()).toBeNull()
