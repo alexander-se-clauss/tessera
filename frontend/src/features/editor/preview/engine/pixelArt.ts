@@ -22,14 +22,14 @@ const LETTERS: Record<string, PixelColor> = {
 
 export type PixelArt = readonly string[]
 
-/** Draws at whole pixels, so nothing gets blurred. */
-export function drawPixelArt(ctx: CanvasRenderingContext2D, art: PixelArt, x: number, y: number): void {
+/** Draws at whole pixels, so nothing gets blurred. With `silhouette`, the whole picture has this color. */
+export function drawPixelArt(ctx: CanvasRenderingContext2D, art: PixelArt, x: number, y: number, silhouette?: PixelColor): void {
   art.forEach((row, rowIndex) => {
     for (let start = 0; start < row.length;) {
       let end = start + 1
       while (end < row.length && row[end] === row[start]) end += 1
       const color = LETTERS[row[start]]
-      if (color) fill(ctx, color, x + start, y + rowIndex, end - start, 1)
+      if (color) fill(ctx, silhouette ?? color, x + start, y + rowIndex, end - start, 1)
       start = end
     }
   })

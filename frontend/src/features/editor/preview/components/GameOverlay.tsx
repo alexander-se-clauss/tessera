@@ -89,6 +89,7 @@ export function GameOverlay(props: GameOverlayProps) {
   useEffect(() => {
     let cancelled = false
     let engine: GameEngine | null = null
+    const focusedBefore = document.activeElement
 
     const run = async () => {
       // Load sprite sheet and apply background color removal
@@ -143,6 +144,8 @@ export function GameOverlay(props: GameOverlayProps) {
       // The button can be used while the images load.
       if (showsContactsRef.current) engine.showContacts(true)
       engine.start()
+      // Otherwise, Enter in the menu of the game would press the button that started the preview.
+      canvasRef.current.focus()
       // The preview can be paused while the images load.
       if (pausedRef.current) engine.pause()
     }
@@ -158,6 +161,7 @@ export function GameOverlay(props: GameOverlayProps) {
       cancelled = true
       engine?.stop()
       engineRef.current = null
+      if (focusedBefore instanceof HTMLElement) focusedBefore.focus()
     }
     // Props are captured at mount time or on a retry — engine is not rebuilt on prop changes
     // eslint-disable-next-line react-hooks/exhaustive-deps

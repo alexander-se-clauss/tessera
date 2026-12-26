@@ -387,8 +387,8 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 `update` handles the first matching case:
 
 1. **Dialogue open:** `K` shows the next page or closes it. Everything else stands still.
-2. **Screen transition active:** advance it.
-3. **Menu open:** nothing moves. Only a player who has not walked yet is animated.
+2. **Menu open:** the menu gets all presses. Nothing moves, also no screen transition. Only a player who has not walked yet is animated.
+3. **Screen transition active:** advance it.
 4. **Pushed block sliding:** advance the slide.
 5. **Neighboring map loading:** only animate the player.
 6. **An action runs** (`ActionRunner`): the player keeps the position and the direction, and all presses are dropped. The time of the action goes on, and collectibles, touched objects and hazards are checked.
@@ -412,7 +412,7 @@ An ended action has no more hits, and the player can move and use an item in the
 
 A reached object changes its state directly (`ObjectTriggers.switchState`), like a listener with a target state, and stops transitions that are still running. Its `emitter` sends the trigger for "On state change" once. A defeated object without a state is removed like a collected one, without a trigger. Being hit is not a touch: it neither collects an object nor starts its interaction.
 
-Controls: `W` `A` `S` `D` to move, `K` to interact, `J` and `L` for the items in slot 1 and 2, `Backspace` for the menu, `Escape` to close. In the menu, `A` and `D` select an item, and `1` and `2` put it into a slot. All keys of the engine are in `controls.ts`. `F10` starts and pauses the preview (`usePreviewLauncher`). While a dialog is open, it does not start. If something is missing before it can start, `usePreviewLauncher` also decides the message, which is the same for Play and `F10`. Without a player or its sprite, Play opens the player dialog. If the project has no sprite, that dialog leads to the sprite import and selects the new sprite. The preview then starts after saving (`startsPreview` of the dialog `playerConfig`).
+Controls: `W` `A` `S` `D` to move, `K` to interact, `J` and `L` for the items in slot 1 and 2, `Backspace` for the menu, `Escape` to close. In the menu, `Q` and `E` change the page, `W` `A` `S` `D` or the arrows select, `Enter` confirms, and `1` and `2` put the selected item into a slot. `PauseMenu` handles the presses one after the other, and drops the ones before it opens and after it closes, so they never reach the game. While the preview is open, its canvas has the focus. Otherwise `Enter` would press the Play button behind it. All keys of the engine are in `controls.ts`. `F10` starts and pauses the preview (`usePreviewLauncher`). While a dialog is open, it does not start. If something is missing before it can start, `usePreviewLauncher` also decides the message, which is the same for Play and `F10`. Without a player or its sprite, Play opens the player dialog. If the project has no sprite, that dialog leads to the sprite import and selects the new sprite. The preview then starts after saving (`startsPreview` of the dialog `playerConfig`).
 
 ### Classes
 
@@ -439,7 +439,9 @@ Controls: `W` `A` `S` `D` to move, `K` to interact, `J` and `L` for the items in
 | `ObjectCollisionMap` | Cells blocked by solid objects, rebuilt when objects change. An object that becomes solid where the player stands does not block until the player has left it (`PlayerEntity.move`). The Collision tab uses the same rules from `editor:model/objectSolidity.ts` |
 | `planBlockSlide` | Decides where a pushed block slides to and how long it takes |
 | `TileRenderer`, `AnimatedTileTracker` | Draw tile layers and select animation frames |
-| `hud`, `MenuRenderer` | HUD and pause menu. The HUD is drawn from values that are read again for every picture. Everything has a fixed place in it (`HUD_REGIONS`), so that no value covers another one. Small keys are shown in a dungeon also without a key |
+| `hud` | Hearts, keys and rupees. The HUD is drawn from values that are read again for every picture. Everything has a fixed place in it (`HUD_REGIONS`), so that no value covers another one. Small keys are shown in a dungeon also without a key |
+| `PauseMenu` | Which page of the menu is open, and which page gets a key. Each page has its own controls (`MenuPageControls`). It does not draw anything |
+| `pauseMenuDrawing`, `itemsPage`, `menuShapes` | Draw the frame of the menu with its titles and keys, the page with the items, and the shapes that the pages share |
 | `pixelArt`, `pixelText` | The colors, pictures and letters of the HUD and the menu, drawn at whole pixels. Names with characters that the bitmap font does not have use the font of the browser |
 | `DialogueBox` | Text of an object with "Talk": breaks it into lines and pages and draws them |
 | `mapCrossing` | When the player leaves the map, and where and whether the next map can be entered |

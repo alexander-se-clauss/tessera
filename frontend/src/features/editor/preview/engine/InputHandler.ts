@@ -17,6 +17,8 @@ export class InputHandler {
       }
       if (!e.repeat) {
         const key = e.key.toLowerCase()
+        // Enter on a button of the preview, such as "Show contacts", belongs to this button.
+        if (key === CONTROLS.confirm && e.target instanceof HTMLElement && e.target.closest('button')) return
         this.held.add(key)
         this.justPressed.add(key)
       }
@@ -39,7 +41,7 @@ export class InputHandler {
   }
 
   isMenuPressed(): boolean {
-    return this.justPressed.delete(CONTROLS.menu)
+    return this.justPressed.has(CONTROLS.menu)
   }
 
   isActionJustPressed(): boolean {
@@ -52,14 +54,11 @@ export class InputHandler {
     return pressed[0] ?? null
   }
 
-  /** What was pressed for the item menu since the last call. */
-  takeMenuPresses(): { step: -1 | 0 | 1; slots: SlotIndex[] } {
-    const left = this.justPressed.delete(CONTROLS.move.left)
-    const right = this.justPressed.delete(CONTROLS.move.right)
-    return {
-      step: left === right ? 0 : left ? -1 : 1,
-      slots: SLOTS.filter((slot) => this.justPressed.delete(CONTROLS.assignSlot[slot])),
-    }
+  /** All keys that were pressed since the last call, in this order. Nobody else gets them afterwards. */
+  takePressed(): string[] {
+    const keys = [...this.justPressed]
+    this.justPressed.clear()
+    return keys
   }
 
   /** Forgets presses that nobody has asked for yet. Held keys stay held. */

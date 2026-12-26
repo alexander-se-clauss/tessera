@@ -1,11 +1,10 @@
-import type { ItemMenu } from '../../ItemMenu'
 import type { PlayerState } from '../../PlayerState'
 
 export type Box = { left: number; top: number; right: number; bottom: number }
-type Renderer = new (ctx: CanvasRenderingContext2D, state: PlayerState, mapGroupId: number | null, itemMenu?: ItemMenu) => { render: () => void }
+type Renderer = new (ctx: CanvasRenderingContext2D, state: PlayerState, mapGroupId: number | null) => { render: () => void }
 
 /** Renders a panel and returns the area of every text, frame, rectangle and line. A monospace character is 0.6 of the font size wide. */
-export function panelLayout(Panel: Renderer, state: PlayerState, itemMenu?: ItemMenu) {
+export function panelLayout(Panel: Renderer, state: PlayerState) {
   const texts: Array<Box & { text: string }> = []
   const rects: Array<Box & { color: string }> = []
   const frames: Box[] = []
@@ -29,7 +28,7 @@ export function panelLayout(Panel: Renderer, state: PlayerState, itemMenu?: Item
     lineTo: () => {},
     stroke: () => {},
   }
-  new Panel(ctx as unknown as CanvasRenderingContext2D, state, 1, itemMenu).render()
+  new Panel(ctx as unknown as CanvasRenderingContext2D, state, 1).render()
   return { texts, rects, frames, lines }
 }
 

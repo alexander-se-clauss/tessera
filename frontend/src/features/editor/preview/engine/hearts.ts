@@ -49,17 +49,20 @@ export function heartRows(health: Health): number {
   return heartsAreSummarized(health) ? 1 : Math.ceil(health.maxHalfHearts / 2 / HEARTS_PER_ROW)
 }
 
-/** One heart that shows a part of the health. */
-export function heartFill(halfHearts: number): HeartFill {
+function heartFill(halfHearts: number): HeartFill {
   return halfHearts >= 2 ? 'full' : halfHearts >= 1 ? 'half' : 'empty'
 }
 
 export function drawHearts(ctx: CanvasRenderingContext2D, health: Health, { x, y, stepX, stepY }: HeartLayout): void {
   const count = heartsAreSummarized(health) ? 1 : Math.ceil(health.maxHalfHearts / 2)
   for (let i = 0; i < count; i += 1) {
-    const art = HEART_ART[heartFill(health.currentHalfHearts - i * 2)]
-    drawPixelArt(ctx, art, x + (i % HEARTS_PER_ROW) * stepX, y + Math.floor(i / HEARTS_PER_ROW) * stepY)
+    drawHeart(ctx, health.currentHalfHearts - i * 2, x + (i % HEARTS_PER_ROW) * stepX, y + Math.floor(i / HEARTS_PER_ROW) * stepY)
   }
+}
+
+/** One heart that is full, half full or empty. More than two halves are a full heart. */
+export function drawHeart(ctx: CanvasRenderingContext2D, halfHearts: number, x: number, y: number): void {
+  drawPixelArt(ctx, HEART_ART[heartFill(halfHearts)], x, y)
 }
 
 /** For example "16.5/17". Without decimals and with "K" if it would get too long. */

@@ -1,5 +1,6 @@
 import type { Item } from '../../model/equipment'
 import type { SlotIndex } from './controls'
+import type { MenuDirection, MenuPageControls } from './PauseMenu'
 import { assignItem } from './equipmentSlots'
 import type { PlayerState } from './PlayerState'
 import type { ItemIcons } from './types'
@@ -7,7 +8,7 @@ import type { ItemIcons } from './types'
 export type ItemEntry = { id: string; name: string; icon: HTMLCanvasElement | null }
 
 /** The owned items in the menu, with the selected one. It does not draw anything. */
-export class ItemMenu {
+export class ItemMenu implements MenuPageControls {
   private readonly state: PlayerState
   private readonly items: Item[]
   private readonly icons: ItemIcons
@@ -33,7 +34,13 @@ export class ItemMenu {
     return { id, name: this.items.find((item) => item.id === id)?.name ?? id, icon: this.icons.get(id) ?? null }
   }
 
-  move(step: -1 | 1): void {
+  get slots(): Array<ItemEntry | null> {
+    return this.state.inventory.equipment.map((id) => (id === null ? null : this.entry(id)))
+  }
+
+  move(direction: MenuDirection): void {
+    if (direction !== 'left' && direction !== 'right') return
+    const step = direction === 'left' ? -1 : 1
     const { entries } = this
     if (entries.length > 0) this.selectedId = entries[(this.selectedIndex + step + entries.length) % entries.length].id
   }
