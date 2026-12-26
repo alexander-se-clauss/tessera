@@ -54,7 +54,7 @@ See [item execution](../features/items.md), [player controls](../features/player
 |---|---|
 | `GameEngine` | Loop and order of the steps in a tick, owner of the current map and its objects, sends triggers to the current map, loads the next map and changes to it |
 | `interactions` | What the action key does with the object or event in front of the player |
-| `ObjectTriggers`, `StateRuns` | How objects react to triggers and to being touched, used or pushed: state changes, resets and the triggers that they send |
+| `ObjectTriggers`, `StateRuns` | How objects react to triggers and to being touched, used or pushed: state changes, spawning, resets and the triggers that they send. Keeps which triggers a listener has received while it waits for others |
 | `hurtReaction` | Default invincible time and shared shift settings after damage. `GameEngine.hurt` is the only way to hurt the player, with a direction for a shift |
 | `hazards`, `collectibles` | Which hazard hurts the player or which object is collected in a tick, and the effect on health and inventory |
 | `touchContacts` | Which objects the player touches, and which of these contacts are new |

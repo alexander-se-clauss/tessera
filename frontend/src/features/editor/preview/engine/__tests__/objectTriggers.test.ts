@@ -77,6 +77,72 @@ describe('receive', () => {
   })
 })
 
+describe('TESS-419: a listener for several triggers', () => {
+  const waits = (first: string, ...others: string[]) => ({ triggerId: first, furtherTriggerIds: others })
+
+  it('reacts once to the last missing one, and then needs all of them again', () => {
+    const { log, receive } = setup([object('a', 'plain', { listener: waits('a', 'b', 'c') })])
+    for (const id of ['b', 'a', 'b', 'other']) receive(id)
+    expect(log).toEqual([])
+    receive('c')
+    expect(log.splice(0)).toHaveLength(1)
+    for (const id of ['c', 'b']) receive(id)
+    expect(log).toEqual([])
+    receive('a')
+    expect(log).toHaveLength(1)
+  })
+
+  it('collects them apart from other listeners', () => {
+    const [both, late] = [object('a', 'door', { listener: { ...waits('a', 'b'), targetStateId: 'open' } }), object('b', 'door', { listener: { ...waits('b', 'c'), targetStateId: 'open' } })]
+    const { receive } = setup([both, late])
+    const states = () => [both, late].map(({ properties }) => properties.currentState ?? 'closed')
+    receive('a')
+    receive('b')
+    expect(states()).toEqual(['open', 'closed'])
+    receive('c')
+    expect(states()).toEqual(['open', 'open'])
+  })
+
+  it('forgets them after a reset, but not when only a transition is stopped', () => {
+    const door = object('a', 'door', { listener: { ...waits('a', 'b'), targetStateId: 'open' } })
+    const { receive, triggers } = setup([door])
+    receive('a')
+    triggers.reset(door)
+    receive('b')
+    expect(door.properties.currentState ?? null).toBeNull()
+    triggers.cancel(door)
+    receive('a')
+    expect(door.properties.currentState).toBe('open')
+  })
+
+  it('uses up the set without the required item, like a single trigger', () => {
+    const door = object('a', 'door', { listener: waits('a', 'b'), ...rules('on_trigger', true) })
+    const { log, receive } = setup([door])
+    for (const id of ['a', 'b', 'b']) receive(id)
+    expect(log).toEqual([])
+  })
+
+  it('ends when objects trigger each other', () => {
+    const link = (sends: string) => ({ listener: { ...waits('ping', 'pong'), targetStateId: 'open' }, ...emitter(sends) })
+    const { log, receive } = setup([object('a', 'door', link('ping')), object('b', 'door', link('pong'))])
+    receive('ping')
+    receive('pong')
+    expect(log.filter((entry) => entry.startsWith('send'))).toHaveLength(2)
+  })
+})
+
+describe('TESS-419: an object that spawns', () => {
+  it('appears once and keeps its state, its collision and its loot', () => {
+    const chest = object('a', 'door', { listener: { triggerId: 'go', spawns: true }, visible: false, ...rules('on_trigger'), ...emitter('done') })
+    const { log, receive } = setup([chest])
+    const before = structuredClone(chest.properties)
+    receive('go')
+    receive('go')
+    expect(log).toEqual(['appear a'])
+    expect(chest.properties).toEqual({ ...before, visible: true })
+  })
+})
+
 describe('touch and push', () => {
   it('change the state first, and send nothing without the required item', () => {
     for (const [hasKey, expected] of [[true, ['half', 'send go']], [false, []]] as const) {

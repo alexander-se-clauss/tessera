@@ -15,6 +15,7 @@ import { Camera } from './Camera'
 import { collectReward, findCollectible } from './collectibles'
 import { CollisionMap } from './CollisionMap'
 import { CombatOverlay } from './CombatOverlay'
+import { isComplete } from './completion'
 import type { SlotIndex } from './controls'
 import { DialogueBox } from './DialogueBox'
 import { directionDelta } from './directionDelta'
@@ -498,9 +499,14 @@ export class GameEngine {
     } else {
       this.defeatedEnemies.add(this.map.id, target.id, target.kind.returns)
       this.player.blockers = this.livingEnemies
-      // Enemies with the same ID send it together, after the last defeat.
-      if (!this.livingEnemies.some(({ triggerId }) => triggerId === target.triggerId)) this.fireTrigger(target.triggerId)
+      if (target.triggerId && this.isGroupDefeated(target.triggerId)) this.fireTrigger(target.triggerId)
     }
+  }
+
+  /** Placed enemies with the same ID are a group that sends it together. Who comes back must be defeated again. */
+  private isGroupDefeated(triggerId: string): boolean {
+    const group = (this.map.enemies ?? []).filter((enemy) => enemy.triggerId === triggerId && this.enemyKinds.has(enemy.enemyTypeId))
+    return isComplete(group, ({ id }) => this.defeatedEnemies.has(this.map.id, id))
   }
 
   private showOutcome(kind: 'hit' | 'blocked', point: Point): void {
@@ -954,7 +960,7 @@ export class GameEngine {
     for (const map of maps) {
       for (const object of resetObjects(map, this.mapLoader.initialObjects(map.id), this.objectTypeMap, moment)) {
         this.mapLoader.unmarkCollected(map.id, object.id)
-        this.triggers.cancel(object)
+        this.triggers.reset(object)
         this.responses.reset(object)
         if (this.activeSlide?.object === object) this.activeSlide = null
         const spawning = this.spawnAnimations.findIndex((animation) => animation.object === object)

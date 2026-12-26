@@ -1,7 +1,19 @@
-import type { MapEvent, MapObject, PlacedEnemy } from './types'
+import type { MapEvent, MapObject, PlacedEnemy, TriggerListener } from './types'
 
 /** The longest trigger ID of an enemy that the server accepts. */
 export const MAX_ENEMY_TRIGGER_ID = 120
+
+/** The trigger IDs that a listener waits for, each one once. */
+export function listenedTriggerIds(listener: TriggerListener | null | undefined): string[] {
+  return [...new Set([listener?.triggerId, ...listener?.furtherTriggerIds ?? []])].filter((id): id is string => Boolean(id))
+}
+
+/** A listener for one ID has no list, like before there could be several. */
+export function withTriggerIds(listener: TriggerListener, [first = '', ...others]: string[]): TriggerListener {
+  const next: TriggerListener = { ...listener, triggerId: first, furtherTriggerIds: others }
+  if (others.length === 0) delete next.furtherTriggerIds
+  return next
+}
 
 /** Trigger IDs that these objects, events and enemies can fire in the preview, each one once. */
 export function firedTriggerIds(objects: MapObject[], events: MapEvent[], enemies: PlacedEnemy[]): string[] {
@@ -35,7 +47,7 @@ export function unusedTriggerId(objects: MapObject[], events: MapEvent[], enemie
   const used = new Set([
     ...firedTriggerIds(objects, events, enemies),
     // A listener can still wait for a deleted emitter. A new one must not take over its objects.
-    ...objects.flatMap(({ properties }) => [properties.listener?.triggerId, readText(properties, 'respondsToTriggerId')]),
+    ...objects.flatMap(({ properties }) => [...listenedTriggerIds(properties.listener), readText(properties, 'respondsToTriggerId')]),
   ])
   let number = objects.filter(({ properties }) => properties.emitter).length + 1
   while (used.has(`trigger_${number}`)) number += 1

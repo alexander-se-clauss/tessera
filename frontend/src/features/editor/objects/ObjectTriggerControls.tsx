@@ -1,6 +1,6 @@
-import { Box, FormControl, InputLabel, MenuItem, Select, Switch, Typography } from '@mui/material'
-import type { MapEvent, MapObject, ObjectInstanceProperties, ObjectStateDef, PlacedEnemy, TriggerCondition } from '../model/types'
-import { firedTriggerIds, isSentByEnemy, isSentByObject, unusedTriggerId } from '../model/triggerIds'
+import { Box, Checkbox, FormControl, InputLabel, MenuItem, Select, Switch, Typography } from '@mui/material'
+import type { MapEvent, MapObject, ObjectInstanceProperties, ObjectStateDef, PlacedEnemy, TriggerCondition, TriggerListener } from '../model/types'
+import { firedTriggerIds, isSentByEnemy, isSentByObject, listenedTriggerIds, unusedTriggerId, withTriggerIds } from '../model/triggerIds'
 import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
 import { SendsTriggerSection } from './SendsTriggerSection'
 
@@ -10,6 +10,8 @@ const CONDITION_LABELS: Record<TriggerCondition, string> = {
   on_interact: 'On interact',
   on_state_change: 'On state change',
 }
+
+const hintSx = { fontSize: 12, color: '#8f9baa' }
 
 type ObjectTriggerControlsProps = {
   objectId: string
@@ -28,10 +30,6 @@ type ObjectTriggerControlsProps = {
 
 /** The sections "Sends trigger" and "Listens to trigger" of the object inspector. */
 export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, mapEnemies, isPushable, stateDefs, hasTriggerTransitions, onChange }: ObjectTriggerControlsProps) {
-  const listenerEnabled = Boolean(draft.listener)
-  const availableTriggerIds = firedTriggerIds(mapObjects.filter((object) => object.id !== objectId), mapEvents, mapEnemies)
-  const listenerTriggerBroken = listenerEnabled && Boolean(draft.listener?.triggerId) &&
-    !availableTriggerIds.includes(draft.listener!.triggerId)
   const hasStates = stateDefs.length > 0
   // An object with states always sends when its state changes. A condition saved before is shown until it is changed.
   const offeredConditions: TriggerCondition[] = hasStates
@@ -72,82 +70,109 @@ export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, 
             </Select>
           </FormControl>
         ) : (
-          <Typography sx={{ fontSize: 12, color: '#8f9baa' }}>Sent each time the state changes.</Typography>
+          <Typography sx={hintSx}>Sent each time the state changes.</Typography>
         )}
       </SendsTriggerSection>
 
-      {/* Listens to trigger — only objects with states */}
-      {hasStates ? (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 28 }}>
-            <Typography sx={sectionLabelSx}>Listens to trigger</Typography>
-            <Switch
-              size="small"
-              checked={listenerEnabled}
-              onChange={(event) => {
-                if (event.target.checked) {
-                  onChange({ ...draft, listener: { triggerId: availableTriggerIds[0] ?? '', targetStateId: undefined } })
-                } else {
-                  const rest = { ...draft }
-                  delete rest.listener
-                  onChange(rest as ObjectInstanceProperties)
-                }
-              }}
-            />
-          </Box>
-          {listenerEnabled && draft.listener ? (
-            <>
-              <FormControl
-                size="small"
-                fullWidth
-                sx={{
-                  ...ctrlSx,
-                  ...(listenerTriggerBroken ? { '& .MuiOutlinedInput-notchedOutline': { borderColor: '#f44336 !important' } } : {}),
-                }}
-              >
-                <InputLabel>Trigger ID</InputLabel>
-                <Select
-                  label="Trigger ID"
-                  value={draft.listener.triggerId}
-                  disabled={availableTriggerIds.length === 0 && !listenerTriggerBroken}
-                  onChange={(event) => onChange({ ...draft, listener: { ...draft.listener!, triggerId: event.target.value } })}
-                >
-                  {availableTriggerIds.length === 0 && !listenerTriggerBroken ? (
-                    <MenuItem value="" disabled>No triggers defined on this map</MenuItem>
-                  ) : null}
-                  {listenerTriggerBroken ? (
-                    <MenuItem value={draft.listener.triggerId} sx={{ color: '#f44336' }}>{draft.listener.triggerId}</MenuItem>
-                  ) : null}
-                  {availableTriggerIds.map(id => (
-                    <MenuItem key={id} value={id}>{id}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              {listenerTriggerBroken ? (
-                <Typography sx={{ fontSize: 11, color: '#f44336', mt: -0.75 }}>Trigger no longer exists</Typography>
-              ) : null}
-              <FormControl size="small" fullWidth sx={ctrlSx}>
-                <InputLabel shrink>Target state</InputLabel>
-                <Select
-                  label="Target state"
-                  notched
-                  displayEmpty
-                  value={draft.listener.targetStateId ?? ''}
-                  onChange={(event) => onChange({ ...draft, listener: { ...draft.listener!, targetStateId: event.target.value || undefined } })}
-                >
-                  <MenuItem value="">Follow the transitions</MenuItem>
-                  {stateDefs.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
-                </Select>
-              </FormControl>
-              {!draft.listener.targetStateId && !hasTriggerTransitions ? (
-                <Typography sx={{ fontSize: 12, color: '#8f9baa' }}>
-                  No transition starts "On trigger". Set one above, or choose a state here.
-                </Typography>
-              ) : null}
-            </>
-          ) : null}
-        </Box>
-      ) : null}
+      <ListenerSection
+        listener={draft.listener}
+        availableTriggerIds={firedTriggerIds(mapObjects.filter((object) => object.id !== objectId), mapEvents, mapEnemies)}
+        stateDefs={stateDefs}
+        hasTriggerTransitions={hasTriggerTransitions}
+        onChange={(listener) => {
+          const next = { ...draft, listener }
+          if (!listener) delete next.listener
+          onChange(next)
+        }}
+      />
     </>
+  )
+}
+
+/** Values of the reaction that are no state ID. */
+const NO_TARGET = ''
+const SPAWN = '$spawn'
+
+type ListenerSectionProps = Pick<ObjectTriggerControlsProps, 'stateDefs' | 'hasTriggerTransitions'> & {
+  listener: TriggerListener | undefined
+  availableTriggerIds: string[]
+  onChange: (listener: TriggerListener | undefined) => void
+}
+
+function ListenerSection({ listener, availableTriggerIds, stateDefs, hasTriggerTransitions, onChange }: ListenerSectionProps) {
+  const hasStates = stateDefs.length > 0
+  const triggerIds = listenedTriggerIds(listener)
+  const missingIds = triggerIds.filter((id) => !availableTriggerIds.includes(id))
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 28 }}>
+        <Typography sx={sectionLabelSx}>Listens to trigger</Typography>
+        <Switch
+          size="small"
+          checked={Boolean(listener)}
+          onChange={({ target }) => onChange(target.checked ? { triggerId: availableTriggerIds[0] ?? '', ...(!hasStates && { spawns: true }) } : undefined)}
+          slotProps={{ input: { 'aria-label': 'Listens to trigger' } }}
+        />
+      </Box>
+      {listener ? (
+        <>
+          <FormControl
+            size="small"
+            fullWidth
+            sx={{ ...ctrlSx, ...(missingIds.length > 0 ? { '& .MuiOutlinedInput-notchedOutline': { borderColor: '#f44336 !important' } } : {}) }}
+          >
+            <InputLabel>Trigger IDs</InputLabel>
+            <Select
+              label="Trigger IDs"
+              multiple
+              value={triggerIds}
+              renderValue={(ids) => ids.join(', ')}
+              disabled={availableTriggerIds.length === 0 && missingIds.length === 0}
+              // At least one ID stays. The switch above removes the listener.
+              onChange={({ target }) => { if (Array.isArray(target.value) && target.value.length > 0) onChange(withTriggerIds(listener, target.value)) }}
+            >
+              {[...missingIds, ...availableTriggerIds].map((id) => (
+                <MenuItem key={id} value={id} sx={{ gap: 0.5, ...(missingIds.includes(id) && { color: '#f44336' }) }}>
+                  <Checkbox size="small" checked={triggerIds.includes(id)} sx={{ p: 0.5 }} />
+                  {id}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+          {missingIds.length > 0 ? (
+            <Typography sx={{ fontSize: 11, color: '#f44336', mt: -0.75 }}>
+              {triggerIds.length > 1 ? `No longer exists: ${missingIds.join(', ')}` : 'Trigger no longer exists'}
+            </Typography>
+          ) : null}
+          {availableTriggerIds.length === 0 && missingIds.length === 0 ? <Typography sx={hintSx}>No triggers defined on this map.</Typography> : null}
+          {triggerIds.length > 1 ? <Typography sx={hintSx}>Waits for all of them, in any order.</Typography> : null}
+          <FormControl size="small" fullWidth sx={ctrlSx}>
+            <InputLabel shrink>Reaction</InputLabel>
+            <Select
+              label="Reaction"
+              notched
+              displayEmpty
+              value={listener.spawns ? SPAWN : listener.targetStateId ?? NO_TARGET}
+              onChange={({ target }) => onChange({
+                ...listener,
+                spawns: target.value === SPAWN || undefined,
+                targetStateId: target.value === SPAWN || target.value === NO_TARGET ? undefined : target.value,
+              })}
+            >
+              {hasStates ? <MenuItem value={NO_TARGET}>Follow the transitions</MenuItem> : null}
+              {/* Before objects could spawn, this was the effect without states. It is shown until it is changed. */}
+              {!hasStates && !listener.spawns ? <MenuItem value={listener.targetStateId ?? NO_TARGET}>Become passable</MenuItem> : null}
+              {stateDefs.map(({ id, name }) => <MenuItem key={id} value={id}>{`Change to ${name}`}</MenuItem>)}
+              <MenuItem value={SPAWN}>Spawn</MenuItem>
+            </Select>
+          </FormControl>
+          {listener.spawns ? <Typography sx={hintSx}>The object is not in the game before that.</Typography> : null}
+          {hasStates && !listener.spawns && !listener.targetStateId && !hasTriggerTransitions ? (
+            <Typography sx={hintSx}>No transition starts "On trigger". Set one above, or choose another reaction.</Typography>
+          ) : null}
+        </>
+      ) : null}
+    </Box>
   )
 }

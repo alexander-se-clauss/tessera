@@ -12,7 +12,7 @@ export class PreviewMapLoader {
   private readonly collectedObjectIdsByMap = new Map<number, Set<string>>()
 
   constructor(map: LoadedMap, events: MapEvent[], authToken: string | null) {
-    this.initialMap = withInitialStates(cloneLoadedMap(map))
+    this.initialMap = prepareObjects(cloneLoadedMap(map))
     this.authToken = authToken
     this.addToCache(this.initialMap)
     this.eventCache.set(this.initialMap.id, cloneEvents(events))
@@ -83,7 +83,7 @@ export class PreviewMapLoader {
       const loadedMeanwhile = this.mapCache.get(mapId)
       if (loadedMeanwhile) return loadedMeanwhile
       this.eventCache.set(map.id, cloneEvents(events ?? []))
-      this.addToCache(withInitialStates(map))
+      this.addToCache(prepareObjects(map))
     }
     return map
   }
@@ -107,10 +107,14 @@ export class PreviewMapLoader {
   }
 }
 
-/** Older objects have only a current state. It is remembered as the initial one, because it changes in the preview. */
-function withInitialStates(map: LoadedMap): LoadedMap {
+/**
+ * Older objects have only a current state. It is remembered as the initial one, because it changes in the preview.
+ * Objects that spawn are not there at first, also after a reset.
+ */
+function prepareObjects(map: LoadedMap): LoadedMap {
   for (const { properties } of map.objects ?? []) {
     if (properties?.currentState) properties.initialStateId ??= properties.currentState
+    if (properties?.listener?.spawns) properties.visible = false
   }
   return map
 }

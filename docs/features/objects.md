@@ -2,7 +2,20 @@
 
 [Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
 
-An action can fire a trigger ID. Objects send theirs from the `emitter` when they are touched, used, pushed or change their state. Enemies send theirs when they are [defeated](enemies.md#triggers). The player touches an object by standing on it or by walking against a solid one. This counts once until the contact ends (`touchContacts.ts`). An object that is touched, used, pushed or triggered runs through its transitions with this condition, one step every 150 ms, until no new state follows (`StateRuns`). An object with "Collect" that starts a transition because of the action key, such as a chest, gives its loot once and stays on the map. Other collectibles disappear. The engine finds listeners on the current map and changes their state or makes them appear. A listener with a target state goes directly to it.
+An action can fire a trigger ID. Objects send theirs from the `emitter` when they are touched, used, pushed or change their state. Enemies send theirs when they are [defeated](enemies.md#triggers). The player touches an object by standing on it or by walking against a solid one. This counts once until the contact ends (`touchContacts.ts`). An object that is touched, used, pushed or triggered runs through its transitions with this condition, one step every 150 ms, until no new state follows (`StateRuns`). An object with "Collect" that starts a transition because of the action key, such as a chest, gives its loot once and stays on the map. Other collectibles disappear. The engine finds the listeners on the current map.
+
+## Listeners
+
+A placed object listens to one or more trigger IDs of its map (`listener` in its properties: `triggerId` and `furtherTriggerIds`, read with `listenedTriggerIds`). It reacts when it has received all of them, in any order.
+
+- Each object collects its triggers on its own. Repeated and other IDs do not count.
+- A complete set is used up at once, also if the object cannot change at this moment. The next reaction needs all triggers again.
+- A [reset](#reset-behavior) of the object also clears the triggers that it has received so far.
+- Then one reaction follows: the object goes directly to a target state (`targetStateId`), follows its transitions "On trigger", or spawns (`spawns`).
+
+An object that spawns is shown as usual in the editor. In the game, it is not there until then: it is not drawn, not solid and cannot be used. It appears at its place with its state, collision, interaction and loot. Later triggers do nothing, unless a reset has removed it again. An object without states can only spawn. An older listener of such an object makes it visible and passable, until its reaction is changed.
+
+`isComplete` in `editor:preview/engine/completion.ts` is the only rule for "all are there". It also decides when a [group of enemies](enemies.md#triggers) sends its trigger. The callers decide who is a member and when this starts again.
 
 ## Transition rules
 
