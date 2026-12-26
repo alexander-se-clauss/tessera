@@ -1,24 +1,26 @@
 import { Box, MenuItem, Typography } from '@mui/material'
-import { fieldId } from './playerDraft'
 import { SettingRow, SettingSelect } from './SettingFields'
 import { FittedSpriteFrame } from './SpriteFrameCanvas'
 import type { SpriteOption } from './types'
 
 type SpriteSelectControlProps = {
+  /** Name for screen readers. */
+  label: string
+  id: string
   sprites: SpriteOption[]
   value: number | ''
   onChange: (value: number | '') => void
 }
 
-export function SpriteSelectControl({ sprites, value, onChange }: SpriteSelectControlProps) {
+export function SpriteSelectControl({ label, id, sprites, value, onChange }: SpriteSelectControlProps) {
   const selectedSprite = sprites.find((sprite) => sprite.id === value) ?? null
   const isMissing = value !== '' && !selectedSprite
   return (
     <Box sx={{ flexShrink: 0 }}>
       <SettingRow label="Sprite">
         <SettingSelect
-          label="Player sprite" id={fieldId('spriteId')} value={selectedSprite ? value : ''} error={isMissing}
-          onChange={(id) => onChange(id ? Number(id) : '')}
+          label={label} id={id} value={selectedSprite ? value : ''} error={isMissing}
+          onChange={(spriteId) => onChange(spriteId ? Number(spriteId) : '')}
           renderValue={() => (selectedSprite ? <SpriteName sprite={selectedSprite} /> : sprites.length > 0 ? 'Choose a sprite' : 'No sprites imported yet')}
         >
           {sprites.length === 0 && <MenuItem value="" disabled>No sprites imported yet</MenuItem>}

@@ -1,9 +1,10 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { emptyEquipment, emptyLoadout, type Equipment, type Loadout } from '../../model/equipment'
 import type { PlayerConfig } from '../../model/types'
-import { configToForm, defaultPlayerForm, fallbackSpeed, type PlayerConfigForm } from './playerConfigForm'
+import { fallbackSpeed } from '../actor-settings/actorForm'
+import { configToForm, defaultPlayerForm, type PlayerConfigForm } from './playerConfigForm'
 import { type PlayerDraft, storedPlayer, type StoredPlayer } from './playerDraft'
-import type { SpriteOption } from './types'
+import type { SpriteOption } from '../actor-settings/types'
 
 type UsePlayerDraftOptions = {
   open: boolean

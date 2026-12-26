@@ -1,5 +1,5 @@
 import { emptyEquipment } from '../../model/equipment'
-import type { GameMap, LayerType, MapEvent, MapGroup, MapGroupType, MapObject, ObjectStateTransition, ObjectType, Project, SourceImage, TileCell, TileGroup, Tileset, TransitionRule } from '../../model/types'
+import type { EnemyType, GameMap, LayerType, MapEvent, MapGroup, MapGroupType, MapObject, ObjectStateTransition, ObjectType, Project, SourceImage, TileCell, TileGroup, Tileset, TransitionRule } from '../../model/types'
 
 export const PROJECT_ID = 1
 export const VILLAGE_ID = 1
@@ -18,6 +18,7 @@ export type EditorData = {
   mapGroups: MapGroup[]
   tilesets: Tileset[]
   objectTypes: ObjectType[]
+  enemyTypes: EnemyType[]
   events: MapEvent[]
   /** Stored source images. Without a size in `SOURCE_IMAGE_SIZES`, an uploaded image has 64x32 px. */
   sourceImages: SourceImage[]
@@ -153,6 +154,14 @@ export function makeObjectType(id: string, name: string, tileIndex: number, span
   }
 }
 
+export function makeEnemyType(id: string, name: string, overrides: Partial<EnemyType> = {}): EnemyType {
+  return {
+    id, projectId: PROJECT_ID, spriteId: HERO_ID, name,
+    config: { moveSpeed: 2, collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 } },
+    ...timestamps, ...overrides,
+  }
+}
+
 export function makeObject(id: string, objectTypeId: string, x: number, y: number): MapObject {
   return {
     id,
@@ -222,6 +231,7 @@ export function makeEditorData(): EditorData {
       makeTileset(HERO_ID, 'Hero', 1, { assetType: 'character', type: undefined, metadata: { states: [] } }),
     ],
     objectTypes: [makeObjectType('100', 'Crate', 0), makeObjectType('101', 'Table', 1, 2)],
+    enemyTypes: [],
     sourceImages: [],
     events: [makeEvent(500, 2, 2)],
   }

@@ -1,6 +1,6 @@
 import { Box, Slider, Typography } from '@mui/material'
 import { pushDurationLimits, pushDurationText } from './playerConfigForm'
-import { SettingRow } from './SettingFields'
+import { SettingRow } from '../actor-settings/SettingFields'
 
 /** The setting is in the player configuration, but it is the same for every block of the project. */
 export function PushDurationControl({ value, onChange }: { value: number; onChange: (value: number) => void }) {

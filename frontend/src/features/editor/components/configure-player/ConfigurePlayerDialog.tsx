@@ -10,16 +10,17 @@ import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../dialogButtonStyles'
 import { ProblemMark } from '../ProblemMark'
 import { ItemsPanel } from './ItemsPanel'
-import { MissingSprite } from './MissingSprite'
+import { MissingSprite } from '../actor-settings/MissingSprite'
 import { MovementPreviewStrip } from './MovementPreviewStrip'
-import { collisionBoxToForm, formToConfig } from './playerConfigForm'
-import { panelSx, previewColumnSx } from './panelStyles'
-import { draftProblems, draftToSetup, type PlayerSection, type PlayerSetup, setOwned, setSlot } from './playerDraft'
+import { collisionBoxToForm } from '../actor-settings/actorForm'
+import { formToConfig } from './playerConfigForm'
+import { panelSx, previewColumnSx } from '../actor-settings/panelStyles'
+import { draftProblems, draftToSetup, type InspectorGroupId, type PlayerSection, type PlayerSetup, setOwned, setSlot } from './playerDraft'
 import { PlayerInspectorPanel } from './PlayerInspectorPanel'
-import { toSpriteOption } from './playerPreviewFrames'
-import { PlayerPreviewPanel } from './PlayerPreviewPanel'
+import { toSpriteOption } from '../actor-settings/spriteOptions'
+import { ActorPreviewPanel } from '../actor-settings/ActorPreviewPanel'
 import { StartingEquipmentPanel } from './StartingEquipmentPanel'
-import { useGroups } from './useGroups'
+import { useGroups } from '../actor-settings/useGroups'
 import { usePlayerDraft } from './usePlayerDraft'
 
 const SECTIONS: ReadonlyArray<{ id: PlayerSection; label: string }> = [
@@ -72,7 +73,7 @@ export function ConfigurePlayerDialog({
   const { items } = draft.equipment
   const [showGrid, setShowGrid] = useState(true)
   const [view, setView] = useState(initialView)
-  const { groups, openGroup, openAll } = useGroups()
+  const { groups, openGroup, openAll } = useGroups<InspectorGroupId>()
   /** A new object for each attempt, so that the same field gets the focus again. */
   const [focusRequest, setFocusRequest] = useState<{ fieldId: string } | null>(null)
 
@@ -138,7 +139,7 @@ export function ConfigurePlayerDialog({
         </>
       }
     >
-      {hasNoSprites ? <MissingSprite hasLostSprite={currentConfig !== null} onImport={onImportSprite} /> : (
+      {hasNoSprites ? <MissingSprite title="The player needs a sprite" hasLostSprite={currentConfig !== null} onImport={onImportSprite} /> : (
         <>
           <Tabs
             aria-label="Sections"
@@ -170,7 +171,7 @@ export function ConfigurePlayerDialog({
             {view.section === 'character' ? (
               <>
                 <Box sx={{ ...previewColumnSx, gap: 1.5 }}>
-                  <PlayerPreviewPanel
+                  <ActorPreviewPanel
                     frame={selectedSprite?.previewFrame ?? null}
                     collisionBox={config.collisionBox}
                     showGrid={showGrid}

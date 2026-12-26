@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material'
 import { sectionLabelSx } from '../assetDialogStyles'
-import { FittedSpriteFrame } from './SpriteFrameCanvas'
-import type { SpriteFrameSource } from './types'
+import { FittedSpriteFrame } from '../actor-settings/SpriteFrameCanvas'
+import type { SpriteFrameSource } from '../actor-settings/types'
 
 /** The frames that the player shows while walking. */
 export function MovementPreviewStrip({ frames }: { frames: SpriteFrameSource[] }) {

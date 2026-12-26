@@ -5,7 +5,7 @@ import { SpriteFramePicker } from '../../sprites/components/SingleFramePicker'
 import type { SelectionMode } from '../../sprites/hooks/useFrameSelection'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../dialogButtonStyles'
-import type { SpriteOption } from './types'
+import type { SpriteOption } from '../actor-settings/types'
 
 type SpriteIconDialogProps = {
   title: string

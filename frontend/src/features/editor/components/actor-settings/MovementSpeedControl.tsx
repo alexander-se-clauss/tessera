@@ -1,5 +1,5 @@
 import { Box, Slider, Typography } from '@mui/material'
-import { speedLimits, speedText } from './playerConfigForm'
+import { speedLimits, speedText } from './actorForm'
 import { SettingRow } from './SettingFields'
 
 function describeSpeed(speed: number) {

@@ -15,7 +15,7 @@ import { makeAction } from '../model/actionDraft'
 import { readSpriteDraft } from '../utils/spriteDefinition'
 import { draftContent, initialDraft, spriteDraftReducer, imageProblem, spriteRequest, validateStates } from '../model/spriteDraft'
 import { dataUrlLength, fileToDataUrl, useSpriteImage } from '../hooks/useSpriteImage'
-import { DiscardChangesDialog } from './DiscardChangesDialog'
+import { DiscardChangesDialog } from '../../components/dialogs/DiscardChangesDialog'
 import { ItemLossDialog } from './ItemLossDialog'
 import type { SelectionMode } from '../hooks/useFrameSelection'
 import { useCreateTilesetMutation, useUpdateTilesetMutation } from '../../tilesets'
@@ -162,7 +162,7 @@ export function ImportSpriteDialog({
         />
       </Box>
 
-      <DiscardChangesDialog open={isAskingToDiscard} onKeep={() => setIsAskingToDiscard(false)} onDiscard={onClose} />
+      <DiscardChangesDialog subject="sprite" open={isAskingToDiscard} onKeep={() => setIsAskingToDiscard(false)} onDiscard={onClose} />
       <ItemLossDialog
         losses={losses}
         onKeep={() => setLosses([])}

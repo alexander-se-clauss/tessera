@@ -104,6 +104,7 @@ export function EditorPage() {
           onEditExistingSprite={() => dialogs.open('assetChooser', { assetType: 'character' })}
           onOpenPlayerConfig={() => dialogs.open('playerConfig', { startsPreview: false })}
           onOpenPlayerMenu={() => dialogs.open('playerMenu')}
+          onOpenEnemies={() => dialogs.open('enemies', {})}
         />
         <EditorBody
           activeProject={activeProject}

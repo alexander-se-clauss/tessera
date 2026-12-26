@@ -8,16 +8,16 @@ import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
 import { InspectorGroup } from '../InspectorGroup'
 import { defaultContactArea, EQUIPMENT_LIMITS, setContactArea } from './itemDraft'
 import { LostContactAreas } from './LostContactAreas'
-import { hintSx } from './panelStyles'
-import { SettingRow, WholeNumberField } from './SettingFields'
-import type { GroupState } from './useGroups'
+import { hintSx } from '../actor-settings/panelStyles'
+import { SettingRow, WholeNumberField } from '../actor-settings/SettingFields'
 import type { ItemPreviewState } from './useItemPreview'
+import type { PlayerGroups } from './playerDraft'
 
 const { pixels } = EQUIPMENT_LIMITS
 
 type ContactAreaControlsProps = {
   preview: ItemPreviewState
-  groups: GroupState
+  groups: PlayerGroups
   onChangeSet: (change: (actionSet: ActionSet) => ActionSet) => void
   /** Null removes the area. Missing on a side that only mirrors the other one. */
   onChangeArea?: (area: Rect | null) => void

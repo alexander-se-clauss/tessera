@@ -1,14 +1,16 @@
 import { Button, Typography } from '@mui/material'
-import { AppDialog } from '../../components/AppDialog'
-import { dialogCancelButtonSx } from '../../components/dialogButtonStyles'
+import { AppDialog } from '../AppDialog'
+import { dialogCancelButtonSx } from '../dialogButtonStyles'
 
 type DiscardChangesDialogProps = {
   open: boolean
+  /** What was changed, such as "sprite". */
+  subject: string
   onKeep: () => void
   onDiscard: () => void
 }
 
-export function DiscardChangesDialog({ open, onKeep, onDiscard }: DiscardChangesDialogProps) {
+export function DiscardChangesDialog({ open, subject, onKeep, onDiscard }: DiscardChangesDialogProps) {
   return (
     <AppDialog
       open={open}
@@ -23,7 +25,7 @@ export function DiscardChangesDialog({ open, onKeep, onDiscard }: DiscardChanges
       }
     >
       <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
-        Your changes to this sprite are not saved. This cannot be undone.
+        Your changes to this {subject} are not saved. This cannot be undone.
       </Typography>
     </AppDialog>
   )

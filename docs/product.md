@@ -9,8 +9,9 @@ The editor defines the world and its rules. The preview lets creators try those 
 2. Paint [maps](features/maps.md). A map group arranges neighboring maps on a grid.
 3. Place [objects](features/objects.md). A tile defines the available states. Each placement can have its own rules for moving between them.
 4. Import a [sprite](features/sprites.md), configure the [player](features/player.md) and choose an entry point.
-5. Define [items and actions](features/items.md), then configure the [HUD and menus](features/hud-and-menus.md).
-6. Play the project, check movement and interactions, then return to the editor to adjust the configuration.
+5. Define [enemy types](features/enemies.md) with a sprite, a speed and a collision box.
+6. Define [items and actions](features/items.md), then configure the [HUD and menus](features/hud-and-menus.md).
+7. Play the project, check movement and interactions, then return to the editor to adjust the configuration.
 
 ## Shared concepts
 

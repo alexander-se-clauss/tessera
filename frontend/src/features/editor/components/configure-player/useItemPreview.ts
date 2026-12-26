@@ -9,7 +9,7 @@ import { useActorImages } from '../../sprites/hooks/useActorImages'
 import { useStepPlayer } from '../../sprites/hooks/useStepPlayer'
 import { linkedSide } from '../../sprites/model/actionDraft'
 import type { PlayerDraft } from './playerDraft'
-import type { SpriteOption } from './types'
+import type { SpriteOption } from '../actor-settings/types'
 
 type Options = {
   /** Null if there is nothing to use. */

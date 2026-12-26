@@ -31,6 +31,7 @@ import type { HudSettings } from '../model/hudSettings'
 import type { EditorTab, EntryPoint, GameMap, MapGroup, MapGroupType, PlayerConfig, Project, Tileset } from '../model/types'
 import { ImportSpriteDialog } from '../sprites/components/ImportSpriteDialog'
 import { AppDialog } from './AppDialog'
+import { ConfigureEnemiesDialog } from './configure-enemies/ConfigureEnemiesDialog'
 import { ConfigurePlayerDialog } from './configure-player/ConfigurePlayerDialog'
 import { type PlayerSetup, storedPlayer } from './configure-player/playerDraft'
 import { tilesetsForTab } from './palette/tiles'
@@ -118,6 +119,7 @@ export function EditorDialogs({
   const createMapGroupId = dialogs.data.createMap?.groupId ?? null
   const editingTileset = dialogs.data.tileset?.editing ?? null
   const playerDialog = dialogs.data.playerConfig
+  const enemiesDialog = dialogs.data.enemies
   const editingSprite = dialogs.data.sprite?.editing ?? null
 
   const handleCreateProject = async (name: string, description: string) => {
@@ -294,6 +296,7 @@ export function EditorDialogs({
         onClose={() => dialogs.close('sprite')}
         onImported={(importedSpriteId) => {
           if (playerDialog) dialogs.open('playerConfig', { ...playerDialog, importedSpriteId })
+          if (enemiesDialog) dialogs.open('enemies', { importedSpriteId })
           dialogs.close('sprite')
         }}
       />
@@ -358,6 +361,20 @@ export function EditorDialogs({
         onClose={() => dialogs.close('playerMenu')}
         onSave={(settings) => void handleSaveHud(settings)}
       />
+
+      {activeProjectId !== null && (
+        <ConfigureEnemiesDialog
+          key={activeProjectId}
+          open={dialogs.isOpen('enemies')}
+          projectId={activeProjectId}
+          sprites={sprites}
+          areSpritesLoaded={areSpritesLoaded}
+          importedSpriteId={enemiesDialog?.importedSpriteId}
+          onImportSprite={() => dialogs.open('sprite', { editing: null })}
+          onEditSprite={(sprite) => dialogs.open('sprite', { editing: sprite })}
+          onClose={() => dialogs.close('enemies')}
+        />
+      )}
     </>
   )
 }

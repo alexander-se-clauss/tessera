@@ -1,5 +1,5 @@
 import type { SpriteDefinition, SpriteFrame, SpriteState } from './sprite'
-import type { Facing, PlacedFrame } from './spriteActions'
+import { FACINGS, type Facing, type PlacedFrame } from './spriteActions'
 import { mirrorSource } from './stateMirror'
 
 export type ResolvedAnimation = {
@@ -36,6 +36,17 @@ export function pushAnimation(sprite: AnimatedSprite, facing: Facing): ResolvedA
 export function stillWalkAnimation(sprite: AnimatedSprite, facing: Facing): ResolvedAnimation | null {
   const walk = withFrames(sprite, resolveDirectionalState(sprite, 'walk', facing))
   return walk && { ...walk, isStill: true }
+}
+
+/** The directions without an own or mirrored walk animation. An actor that walks there shows another animation or nothing. */
+export function missingWalkDirections(sprite: AnimatedSprite): Facing[] {
+  return FACINGS.filter((facing) => stillWalkAnimation(sprite, facing) === null)
+}
+
+/** The frames that an actor shows one after the other while it walks. */
+export function walkFrames(sprite: AnimatedSprite, facing: Facing): PlacedFrame[] {
+  const { name, mirrorX } = resolveAnimation(sprite, facing, true)
+  return animationFrames(sprite, name).map((frame) => placeFrame(frame, mirrorX))
 }
 
 /** The frames of the state, or of the next best one. */

@@ -1,27 +1,28 @@
 import { Box } from '@mui/material'
 import { InspectorGroup } from '../InspectorGroup'
-import { CollisionBoxControls } from './CollisionBoxControls'
-import { MovementSpeedControl } from './MovementSpeedControl'
-import { panelSx } from './panelStyles'
-import { collisionErrors, playerSpeed, type PlayerConfigForm, pushDuration, speedText } from './playerConfigForm'
+import { CollisionBoxControls } from '../actor-settings/CollisionBoxControls'
+import { MovementSpeedControl } from '../actor-settings/MovementSpeedControl'
+import { panelSx } from '../actor-settings/panelStyles'
+import { clampSpeed, collisionErrors, speedText } from '../actor-settings/actorForm'
+import { type PlayerConfigForm, pushDuration } from './playerConfigForm'
 import { PushDurationControl } from './PushDurationControl'
-import { SpriteSelectControl } from './SpriteSelectControl'
-import type { SpriteOption } from './types'
-import type { GroupState } from './useGroups'
+import { SpriteSelectControl } from '../actor-settings/SpriteSelectControl'
+import type { SpriteOption } from '../actor-settings/types'
+import { fieldId, type PlayerGroups } from './playerDraft'
 
 type PlayerInspectorPanelProps = {
   sprites: SpriteOption[]
   form: PlayerConfigForm
-  groups: GroupState
+  groups: PlayerGroups
   onChange: (changes: Partial<PlayerConfigForm>) => void
 }
 
 export function PlayerInspectorPanel({ sprites, form, groups, onChange }: PlayerInspectorPanelProps) {
-  const speed = playerSpeed(form.moveSpeed)
+  const speed = clampSpeed(form.moveSpeed)
   const errors = collisionErrors(form)
   return (
     <Box sx={panelSx}>
-      <SpriteSelectControl sprites={sprites} value={form.spriteId} onChange={(spriteId) => onChange({ spriteId })} />
+      <SpriteSelectControl label="Player sprite" id={fieldId('spriteId')} sprites={sprites} value={form.spriteId} onChange={(spriteId) => onChange({ spriteId })} />
       <InspectorGroup title="Movement" summary={speedText(speed)} {...groups('movement')}>
         <MovementSpeedControl value={speed} onChange={(value) => onChange({ moveSpeed: String(value) })} />
         <PushDurationControl value={pushDuration(form.pushDuration)} onChange={(value) => onChange({ pushDuration: String(value) })} />
@@ -30,7 +31,7 @@ export function PlayerInspectorPanel({ sprites, form, groups, onChange }: Player
         title="Collision box" summary={`${form.collisionWidth || '–'} × ${form.collisionHeight || '–'} px`}
         problem={Object.keys(errors).length > 0 ? 'correction' : null} {...groups('collision')}
       >
-        <CollisionBoxControls form={form} errors={errors} onChange={onChange} />
+        <CollisionBoxControls form={form} errors={errors} onChange={onChange} fieldId={fieldId} />
       </InspectorGroup>
     </Box>
   )
