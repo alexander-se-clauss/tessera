@@ -2,14 +2,20 @@
 
 [Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
 
-Choose a sprite, movement speed and collision box in **Configure player…**. Set the entry point on a map. See [items and controls](items.md#items-and-controls) for equipment and key assignments.
+Choose a sprite, movement speed, invincible time and collision box in **Configure player…**. Set the entry point on a map. See [items and controls](items.md#items-and-controls) for equipment and key assignments.
 
 ## Starting play
 
 `PauseMenu` handles the presses one after the other, and drops the ones before it opens and after it closes, so they never reach the game. While the preview is open, its canvas has the focus. Otherwise `Enter` would press the Play button behind it. All keys of the engine are in `controls.ts`. `F10` starts and pauses the preview (`usePreviewLauncher`). While a dialog is open, it does not start. If something is missing before it can start, `usePreviewLauncher` also decides the message, which is the same for Play and `F10`. Without a player or its sprite, Play opens the player dialog. If the project has no sprite, that dialog leads to the sprite import and selects the new sprite. The preview then starts after saving (`startsPreview` of the dialog `playerConfig`).
 
+## Damage
+
+Hazards and [enemies](enemies.md#fight) take half hearts. The reaction is the same for all damage: a running action ends, and the player cannot be hurt for the **Invincible** time of the player dialog (0.2 to 5 s, 0.8 s without a value) and blinks 2 times, spread over this time. A blink takes at most 0.15 s.
+
+An enemy also shifts the player away from it by half a tile in 0.1 s. The player keeps the facing and cannot act meanwhile. The shift stops at terrain, solid objects, enemies and the border of the map. It lets go of a pushed block and cancels a map change that has not started yet. Hazards do not shift the player.
+
 ## Respawning
 
-The player respawns at the spawn point of the current map. Without one, it is the position where the player entered the map, or the entry point on the first map (`entrance`). If a hazard or a solid object is there, `respawn.ts` finds the nearest safe cell.
+The player respawns at the spawn point of the current map. Without one, it is the position where the player entered the map, or the entry point on the first map (`entrance`). If a hazard or a solid object is there, `respawn.ts` finds the nearest safe cell. An enemy at the position, also at a spawn point or at the start of the game, has the same effect. A position beside an enemy that hurts is not safe either.
 
 See [solid tiles](tilesets.md#solid-tiles) and [map transitions](../architecture/preview-engine.md#changing-maps).

@@ -241,9 +241,9 @@ describe('an action step', () => {
 
 it('blinks while the player is invincible', () => {
   const { player, shown } = createPlayer([state('idle', 'idle')])
-  const seen = [0.35, 0.25, 0.15, 0.05, 0].map((left) => {
+  const seen = [0.8, 0.7, 0.5, 0.3, 0.1, 0].map((left) => {
     player.invincibleTimer = left
     return shown() !== null
   })
-  expect(seen).toEqual([true, false, true, false, true])
+  expect(seen).toEqual([false, false, true, false, true, true])
 })

@@ -17,11 +17,11 @@ it('reports each target once per strike, for any actor', () => {
   const source = { id: 'enemy', box: { x: 0, y: 0, width: 16, height: 16 }, origin: { x: 0, y: 0 } }
   const play = () => {
     const strike = new Strike()
-    return ACTION.steps.map((current) => strike.activate(current, ACTION, source, world).map(({ target }) => target.id))
+    return ACTION.steps.map((current) => strike.activate(current, ACTION, source, world).objects.map(({ target }) => target.id))
   }
   expect(play()).toEqual([[], ['near'], ['far']])
   expect(play()).toEqual([[], ['near'], ['far']])
-  expect(new Strike().activate(ACTION.steps[1], ACTION, source, world)).toEqual([{
+  expect(new Strike().activate(ACTION.steps[1], ACTION, source, world).objects).toEqual([{
     sourceId: 'enemy', target: map.objects![1], facing: 'right', contactTag: 'blade', damage: 3, point: { x: 16, y: 6 }, isSolid: false,
   }])
 })

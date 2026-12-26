@@ -21,8 +21,8 @@ export function hazardDamage(objects: MapObject[], objectTypes: ObjectTypes, pla
 }
 
 /** Applies the damage and makes the player invincible for a short time. Returns whether the player died. */
-export function hurtPlayer(player: { invincibleTimer: number; readonly INVINCIBLE_DURATION: number }, state: PlayerState, damage: number): boolean {
+export function hurtPlayer(player: { invincibleTimer: number; readonly invincibleDuration: number }, state: PlayerState, damage: number): boolean {
   state.takeDamage(damage)
-  player.invincibleTimer = player.INVINCIBLE_DURATION
+  player.invincibleTimer = player.invincibleDuration
   return state.isDead()
 }

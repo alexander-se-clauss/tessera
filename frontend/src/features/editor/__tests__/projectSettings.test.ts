@@ -9,7 +9,7 @@ const SAVE_PLAYER = 'PUT /api/projects/1/player-config'
 const PLAYER: PlayerConfig = { spriteId: HERO_ID, moveSpeed: 3, pushDuration: 0.15, collisionBox: { offsetX: 2, offsetY: 6, width: 12, height: 10 } }
 
 const widerPlayer = (width: number): PlayerConfig => ({
-  ...PLAYER, collisionBox: { ...PLAYER.collisionBox, width },
+  ...PLAYER, invincibleDuration: 0.8, collisionBox: { ...PLAYER.collisionBox, width },
 })
 
 /** Opens the editor with a changed project. The default one has no description and no overworld group. */

@@ -1,13 +1,13 @@
 import type { GameMap, ItemRequirement, MapGroup, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
 import { currentStateDef } from '../../model/objectSolidity'
 import { heldArtProblem } from '../../model/actionDrawing'
-import { type ActionActor, resolveItemAction, type ResolvedActionStep, type ResolvedItemAction } from '../../model/itemActions'
+import { type ActionActor, type Rect, resolveItemAction, type ResolvedActionStep, type ResolvedItemAction } from '../../model/itemActions'
 import type { SpriteDefinition } from '../../model/sprite'
 import { ActionRunner } from './ActionRunner'
 import type { Point, ReachWorld } from './actionReach'
 import { ContactCues } from './ContactCues'
 import { ContactResponses } from './ContactResponses'
-import { type ActionContact, Strike } from './Strike'
+import { type ActionContact, type ActorContact, Strike } from './Strike'
 import { AnimatedTileTracker } from './AnimatedTileTracker'
 import { PreviewMapLoader } from './PreviewMapLoader'
 import { planBlockSlide } from './blockSlide'
@@ -21,6 +21,8 @@ import { directionDelta } from './directionDelta'
 import { applyLoadout, slotAction } from './equipmentSlots'
 import { hazardAt, hazardDamage, hurtPlayer } from './hazards'
 import type { Actor } from './Actor'
+import { areOverlapping, areTouching, directionAway } from './boxes'
+import { DefeatedEnemies } from './DefeatedEnemies'
 import { EnemyEntity } from './EnemyEntity'
 import type { Random } from './enemyMovement'
 import type { HudOptions } from '../../model/hudSettings'
@@ -111,9 +113,11 @@ export class GameEngine {
   private readonly random: Random
 
   private map: LoadedMap
-  private enemies: EnemyEntity[]
+  /** Also a defeated one, until it has disappeared. Change it with `setEnemies`. */
+  private enemies: EnemyEntity[] = []
   /** The enemies of the next map during a screen transition. */
   private nextEnemies: EnemyEntity[] = []
+  private readonly defeatedEnemies = new DefeatedEnemies()
   private events: MapEvent[]
   private collision: CollisionMap
   private objectCollision: ObjectCollisionMap
@@ -133,7 +137,7 @@ export class GameEngine {
   private entrance: { x: number; y: number }
   private readonly actions = new ActionRunner()
   /** What the running action has reached so far. */
-  private strike = new Strike()
+  private strike = new Strike<EnemyEntity>()
   private strikeHadEffect = false
   private strikeHitTerrain = false
   private readonly responses: ContactResponses
@@ -185,7 +189,6 @@ export class GameEngine {
 
     this.enemyKinds = assets.enemyKinds ?? new Map()
     this.random = assets.random ?? Math.random
-    this.enemies = this.createEnemies(this.map)
 
     this.camera = new Camera(VIEWPORT_W, GAME_VIEWPORT_H)
     this.collision = new CollisionMap(this.map, this.tileHitboxes)
@@ -204,6 +207,8 @@ export class GameEngine {
     this.hudOptions = assets.hudOptions
     this.player = new PlayerEntity(spawnPoint.x, spawnPoint.y, map.tileWidth, map.tileHeight, playerConfig, sprite, this.heldImages)
     this.entrance = { x: spawnPoint.x * map.tileWidth, y: spawnPoint.y * map.tileHeight }
+    this.setEnemies(this.createEnemies(this.map))
+    this.placeAwayFromEnemies(this.entrance)
   }
 
   start(): void {
@@ -291,13 +296,22 @@ export class GameEngine {
     if (this.activeSlide) {
       const { hasPlayer } = this.activeSlide
       this.updateSlide(dt)
+      this.updateShift(dt)
       this.player.updateAnimation(dt, hasPlayer, hasPlayer)
       this.updateEnemies(dt, !isLoadingMap)
       this.updateCamera()
       return
     }
 
-    if (this.actions.isRunning) {
+    if (this.player.isShifted) {
+      this.input.discardPressed()
+      this.player.hold(dt)
+      this.updateShift(dt)
+      this.player.updateAnimation(dt, false)
+      this.checkCollectibleContact()
+      this.checkTouchedObjects(null)
+      this.checkHazardContact()
+    } else if (this.actions.isRunning) {
       this.updateAction(dt)
     } else if (!this.pendingTransition) {
       const blockedBy: MapObject[] = []
@@ -328,8 +342,19 @@ export class GameEngine {
   private createEnemies(map: LoadedMap): EnemyEntity[] {
     return (map.enemies ?? []).flatMap((enemy) => {
       const kind = this.enemyKinds.get(enemy.enemyTypeId)
-      return kind ? [new EnemyEntity(enemy, kind, map, this.random)] : []
+      return kind && !this.defeatedEnemies.has(map.id, enemy.id) ? [new EnemyEntity(enemy, kind, map, this.random)] : []
     })
+  }
+
+  /** The player and the enemies block each other. The enemies do not block one another. */
+  private setEnemies(enemies: EnemyEntity[]): void {
+    this.enemies = enemies
+    this.player.blockers = this.livingEnemies
+    for (const enemy of enemies) enemy.blockers = [this.player]
+  }
+
+  private get livingEnemies(): EnemyEntity[] {
+    return this.enemies.filter(({ isDefeated }) => !isDefeated)
   }
 
   private updateEnemies(dt: number, canMove: boolean): void {
@@ -338,11 +363,46 @@ export class GameEngine {
       for (const enemy of this.enemies) enemy.updateAnimation(dt, false)
       return
     }
-    const obstacles = { collision: this.collision, objects: this.activeSlide ? this.collisionWithSlide(this.activeSlide) : this.objectCollision }
+    // The player has moved. The enemies could already be gone again after their own movement.
+    this.checkEnemyTouch()
+    const obstacles = { collision: this.collision, objects: this.currentObjectCollision }
     for (const enemy of this.enemies) enemy.update(dt, obstacles)
+    if (this.enemies.some(({ isGone }) => isGone)) this.setEnemies(this.enemies.filter(({ isGone }) => !isGone))
+    this.checkEnemyTouch()
+    for (const enemy of this.enemies) enemy.endContact()
   }
 
-  /** The whole way of the block is solid for enemies, so that both do not meet in the same cell. */
+  private checkEnemyTouch(): void {
+    if (this.player.invincibleTimer > 0) return
+    const enemy = this.enemies.find((candidate) => candidate.kind.touchDamage > 0 && candidate.isTouching(this.player))
+    if (enemy) this.hurt(enemy.kind.touchDamage, enemy.collisionBox)
+  }
+
+  /** The solid objects, with the way of a block that slides. */
+  private get currentObjectCollision(): ObjectCollisionMap {
+    return this.activeSlide ? this.collisionWithSlide(this.activeSlide) : this.objectCollision
+  }
+
+  private updateShift(dt: number): void {
+    if (!this.player.isShifted) return
+    const size = { width: this.map.width * this.map.tileWidth, height: this.map.height * this.map.tileHeight }
+    this.player.updateShift(dt, size, this.collision, this.currentObjectCollision)
+  }
+
+  /** The reaction to all damage. An attacker also shifts the player away from it. */
+  private hurt(damage: number, attacker?: Rect): void {
+    this.cancelAction()
+    if (hurtPlayer(this.player, this.playerState, damage)) {
+      this.handleGameOver()
+      return
+    }
+    if (!attacker) return
+    this.player.startShift(directionAway(this.player.collisionBox, attacker))
+    this.cancelCrossing()
+    if (this.activeSlide) this.activeSlide.hasPlayer = false
+  }
+
+  /** The whole way of the block is solid, so that nobody meets it in the same cell. */
   private collisionWithSlide({ object, fromX, fromY, toX, toY }: ActiveSlide): ObjectCollisionMap {
     const cells = Math.max(Math.abs(toX - fromX), Math.abs(toY - fromY))
     const way = Array.from({ length: cells }, (_, index) => {
@@ -352,8 +412,8 @@ export class GameEngine {
     return new ObjectCollisionMap([...(this.map.objects ?? []), ...way], this.objectTypeMap, new Set(this.spawnAnimations.map((animation) => animation.object.id)))
   }
 
-  private get reachWorld(): ReachWorld {
-    return { map: this.map, objectTypes: this.objectTypeMap, collision: this.collision }
+  private get reachWorld(): ReachWorld<EnemyEntity> {
+    return { map: this.map, objectTypes: this.objectTypeMap, collision: this.collision, actors: this.livingEnemies }
   }
 
   /** Both buttons go through here. The slot is read again for every press. */
@@ -366,7 +426,7 @@ export class GameEngine {
     const images = { sprite: this.spriteImage, held: this.heldImages }
     if (resolved.action.steps.some(({ held }) => held && heldArtProblem(held, images, this.actor.baseFrame))) return
     this.actions.start(used.item.id, resolved.action)
-    this.strike = new Strike()
+    this.strike = new Strike<EnemyEntity>()
     this.strikeHadEffect = false
     this.strikeHitTerrain = false
     this.overlay.clear()
@@ -391,9 +451,10 @@ export class GameEngine {
     switch (action.behavior.type) {
       case 'directional_contact': {
         const source = { id: null, box: this.player.collisionBox, origin: { x: this.player.pixelX, y: this.player.pixelY } }
-        const contacts = this.strike.activate(step, action, source, this.reachWorld)
+        const { objects, actors } = this.strike.activate(step, action, source, this.reachWorld)
         this.overlay.addReach(this.strike.area, this.strike.reach)
-        for (const contact of contacts) this.respondToContact(contact)
+        for (const contact of objects) this.respondToContact(contact)
+        for (const contact of actors) this.hitEnemy(contact)
         this.showBlockingTerrain()
       }
     }
@@ -406,6 +467,22 @@ export class GameEngine {
       this.strikeHadEffect = true
       this.showOutcome('hit', contact.point)
     } else if (contact.isSolid) this.showOutcome('blocked', contact.point)
+  }
+
+  private hitEnemy(contact: ActorContact<EnemyEntity>): void {
+    const { target, point } = contact
+    const result = target.takeHit(contact)
+    if (result === 'none') {
+      this.showOutcome('blocked', point)
+      return
+    }
+    this.strikeHadEffect = true
+    this.showOutcome('hit', point)
+    if (result === 'damaged') this.cues.flash(target)
+    else {
+      this.defeatedEnemies.add(this.map.id, target.id, target.kind.returns)
+      this.player.blockers = this.livingEnemies
+    }
   }
 
   private showOutcome(kind: 'hit' | 'blocked', point: Point): void {
@@ -448,8 +525,9 @@ export class GameEngine {
     if (inventoryScopeId(transition.toMap) !== leftScope) {
       this.resetObjects(this.mapLoader.loadedMaps().filter((map) => inventoryScopeId(map) === leftScope), 'on_group_exit')
     }
+    this.defeatedEnemies.leaveMap(this.map.id)
     this.map = transition.toMap
-    this.enemies = this.nextEnemies
+    this.setEnemies(this.nextEnemies)
     this.nextEnemies = []
     this.events = this.mapLoader.eventsFor(this.map.id)
     this.collision = new CollisionMap(this.map, this.tileHitboxes)
@@ -504,7 +582,7 @@ export class GameEngine {
     this.ctx.translate(0, HUD_H)
     this.renderBelowPlayer(this.map, this.camera)
     this.clipToPlayfield(() => this.drawActors([
-      ...this.enemies.map((enemy) => ({ actor: enemy, image: enemy.image, x: enemy.pixelX, y: enemy.pixelY })),
+      ...this.enemies.filter((enemy) => !this.cues.isHidden(enemy)).map((enemy) => ({ actor: enemy, image: enemy.image, x: enemy.pixelX, y: enemy.pixelY })),
       { actor: this.player, image: this.spriteImage, x: this.player.pixelX, y: this.player.pixelY },
     ], this.camera))
     this.renderAbovePlayer(this.map, this.camera)
@@ -704,7 +782,7 @@ export class GameEngine {
     const slide = planBlockSlide(blockedObj, objectSpan(objectType), direction, {
       map: this.map,
       collision: this.collision,
-      objectCollisionWithout: () => ({ isSolid: (x, y) => others.isSolid(x, y) || this.enemies.some((enemy) => enemy.covers(x, y)) }),
+      objectCollisionWithout: () => ({ isSolid: (x, y) => others.isSolid(x, y) || this.livingEnemies.some((enemy) => enemy.covers(x, y)) }),
       canPlayerFollow: (cells) => {
         const distance = gap + cells * cellSize
         return this.player.freeDistance(direction, distance, this.collision, others) === distance
@@ -730,9 +808,7 @@ export class GameEngine {
 
   private checkHazardContact(): void {
     const damage = hazardDamage(this.map.objects ?? [], this.objectTypeMap, this.player)
-    if (damage === null) return
-    this.cancelAction()
-    if (hurtPlayer(this.player, this.playerState, damage)) this.handleGameOver()
+    if (damage !== null) this.hurt(damage)
   }
 
   private checkCollectibleContact(): void {
@@ -830,8 +906,10 @@ export class GameEngine {
     this.overlay.clear()
     this.playerState.heal(this.playerState.health.maxHalfHearts)
     this.player.invincibleTimer = 0
+    this.player.endShift()
     this.resetObjects(this.mapLoader.loadedMaps(), 'on_respawn')
-    this.enemies = this.createEnemies(this.map)
+    this.defeatedEnemies.respawn()
+    this.setEnemies(this.createEnemies(this.map))
     this.cancelCrossing()
     if (this.activeSlide) this.activeSlide.hasPlayer = false
     // After the reset, because it can close a door.
@@ -862,15 +940,34 @@ export class GameEngine {
   private placeAtRespawn(): void {
     const { spawnPoint, tileWidth, tileHeight } = this.map
     if (spawnPoint) {
-      this.player.placeOnTile(spawnPoint.x, spawnPoint.y, tileWidth, tileHeight)
+      const position = { x: spawnPoint.x * tileWidth, y: spawnPoint.y * tileHeight }
+      this.player.setCollisionPosition(position.x, position.y)
+      this.placeAwayFromEnemies(position)
       return
     }
     // A hazard at the entrance would kill the player again and again.
-    const { x, y } = safePosition(this.entrance, this.map, (position) => (
+    this.placeSafely(this.entrance)
+  }
+
+  /** The preferred position is only changed if an enemy is there. */
+  private placeAwayFromEnemies(preferred: Point): void {
+    if (this.isEnemyAt(preferred)) this.placeSafely(preferred)
+  }
+
+  private placeSafely(preferred: Point): void {
+    const { tileWidth, tileHeight } = this.map
+    const { x, y } = safePosition(preferred, this.map, (position) => (
       canEnter(this.player, position, this.map, this.tileHitboxes, this.objectTypeMap)
       && !hazardAt(this.map.objects ?? [], this.objectTypeMap, Math.floor(position.x / tileWidth), Math.floor(position.y / tileHeight))
+      && !this.isEnemyAt(position)
     ))
     this.player.setCollisionPosition(x, y)
+  }
+
+  /** Whether the player would be inside of an enemy at the position, or be hurt by it at once. */
+  private isEnemyAt(position: Point): boolean {
+    const box = { ...this.player.collisionBox, ...position }
+    return this.livingEnemies.some(({ collisionBox, kind }) => (kind.touchDamage > 0 ? areTouching : areOverlapping)(box, collisionBox))
   }
 
   private async handleCrossing(direction: ScreenTransitionDirection): Promise<void> {
@@ -886,7 +983,8 @@ export class GameEngine {
     if (crossingId !== this.crossingId) return
 
     const entry = neighborMap && entryPosition(direction, this.player.collisionBox, neighborMap)
-    if (!entry || !canEnter(this.player, entry, neighborMap, this.tileHitboxes, this.objectTypeMap)) {
+    const nextEnemies = neighborMap ? this.createEnemies(neighborMap) : []
+    if (!entry || !canEnter(this.player, entry, neighborMap, this.tileHitboxes, this.objectTypeMap, nextEnemies)) {
       this.pendingTransition = false
       return
     }
@@ -894,7 +992,7 @@ export class GameEngine {
     this.cues.clear()
     this.overlay.clear()
     if (this.activeSlide) this.activeSlide.hasPlayer = false
-    this.nextEnemies = this.createEnemies(neighborMap)
+    this.nextEnemies = nextEnemies
     this.activeTransition = startTransition({ direction, fromMap: this.map, toMap: neighborMap, entry, player: this.player, camera: this.camera })
   }
 

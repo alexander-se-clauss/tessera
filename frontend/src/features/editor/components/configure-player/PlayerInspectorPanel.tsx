@@ -4,7 +4,8 @@ import { CollisionBoxControls } from '../actor-settings/CollisionBoxControls'
 import { MovementSpeedControl } from '../actor-settings/MovementSpeedControl'
 import { panelSx } from '../actor-settings/panelStyles'
 import { clampSpeed, collisionErrors, speedText } from '../actor-settings/actorForm'
-import { type PlayerConfigForm, pushDuration } from './playerConfigForm'
+import { InvincibleTimeControl } from './InvincibleTimeControl'
+import { invincibleDuration, invincibleDurationText, type PlayerConfigForm, pushDuration } from './playerConfigForm'
 import { PushDurationControl } from './PushDurationControl'
 import { SpriteSelectControl } from '../actor-settings/SpriteSelectControl'
 import type { SpriteOption } from '../actor-settings/types'
@@ -19,6 +20,7 @@ type PlayerInspectorPanelProps = {
 
 export function PlayerInspectorPanel({ sprites, form, groups, onChange }: PlayerInspectorPanelProps) {
   const speed = clampSpeed(form.moveSpeed)
+  const invincible = invincibleDuration(form.invincibleDuration)
   const errors = collisionErrors(form)
   return (
     <Box sx={panelSx}>
@@ -26,6 +28,9 @@ export function PlayerInspectorPanel({ sprites, form, groups, onChange }: Player
       <InspectorGroup title="Movement" summary={speedText(speed)} {...groups('movement')}>
         <MovementSpeedControl value={speed} onChange={(value) => onChange({ moveSpeed: String(value) })} />
         <PushDurationControl value={pushDuration(form.pushDuration)} onChange={(value) => onChange({ pushDuration: String(value) })} />
+      </InspectorGroup>
+      <InspectorGroup title="Damage" summary={invincibleDurationText(invincible)} {...groups('damage')}>
+        <InvincibleTimeControl value={invincible} onChange={(value) => onChange({ invincibleDuration: String(value) })} />
       </InspectorGroup>
       <InspectorGroup
         title="Collision box" summary={`${form.collisionWidth || '–'} × ${form.collisionHeight || '–'} px`}

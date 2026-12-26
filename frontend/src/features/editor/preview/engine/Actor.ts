@@ -3,12 +3,13 @@ import type { SpriteDefinition, SpriteFrame } from '../../model/sprite'
 import type { Facing, ResolvedVisualStep } from '../../model/spriteActions'
 import { animationFrames, idlePose, placeFrame, type ResolvedAnimation, resolveAnimation } from '../../model/spriteAnimation'
 import type { CollisionBox, MapObject } from '../../model/types'
+import { areOverlapping } from './boxes'
 import type { CollisionMap } from './CollisionMap'
 import { directionDelta } from './directionDelta'
 import type { ObjectCollisionMap } from './ObjectCollisionMap'
 
-/** What stops an actor: a solid object, or a cell of the collision layer or a tile with a hitbox. */
-type Obstacle = MapObject | 'terrain'
+/** What stops an actor: a solid object, another actor, or a cell of the collision layer or a tile with a hitbox. */
+export type Obstacle = MapObject | Actor | 'terrain'
 
 type ActorOptions = {
   sprite: SpriteDefinition
@@ -25,6 +26,8 @@ export class Actor {
   direction: Facing = 'down'
   /** The step of a running action. It replaces the walk or idle animation. */
   actionStep: ResolvedVisualStep | null = null
+  /** The actors that this one cannot walk through. One that it already overlaps does not block until both are apart. */
+  blockers: readonly Actor[] = []
 
   protected readonly sprite: SpriteDefinition
   protected readonly tileW: number
@@ -126,10 +129,13 @@ export class Actor {
   freeDistance(direction: Facing, distance: number, collision: CollisionMap, objectCollision: ObjectCollisionMap): number {
     const delta = directionDelta(direction)
     const leaving = this.overlappingObjects(objectCollision)
+    const blockers = this.blockers.filter((blocker) => !areOverlapping(this.collisionBox, blocker.collisionBox))
     let free = 0
     while (free < distance) {
       const next = Math.min(free + 1, distance)
       if (this.isBlockedAt(this.collisionX + delta.x * next, this.collisionY + delta.y * next, collision, objectCollision, leaving)) break
+      const box = { ...this.collisionBox, x: this.collisionX + delta.x * next, y: this.collisionY + delta.y * next }
+      if (blockers.some((blocker) => areOverlapping(box, blocker.collisionBox))) break
       free = next
     }
     return free
@@ -158,7 +164,7 @@ export class Actor {
     const nextX = this.pixelX + delta.x * step
     const nextY = this.pixelY + delta.y * step
     if (this.collidesAt(nextX, nextY, collision)) return 'terrain'
-    return objectCollision?.getCollidingObjectForBox(
+    const object = objectCollision?.getCollidingObjectForBox(
       nextX + this.boxOffsetX,
       nextY + this.boxOffsetY,
       nextX + this.boxOffsetX + this.collisionW - 1,
@@ -166,7 +172,10 @@ export class Actor {
       this.tileW,
       this.tileH,
       leaving,
-    ) ?? null
+    )
+    if (object) return object
+    const box = { ...this.collisionBox, x: nextX + this.boxOffsetX, y: nextY + this.boxOffsetY }
+    return this.blockers.find((blocker) => areOverlapping(box, blocker.collisionBox) && !areOverlapping(this.collisionBox, blocker.collisionBox)) ?? null
   }
 
   protected overlappingObjects(objectCollision?: ObjectCollisionMap): MapObject[] | undefined {

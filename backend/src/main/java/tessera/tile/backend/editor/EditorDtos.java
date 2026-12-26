@@ -3,6 +3,7 @@ package tessera.tile.backend.editor;
 import tessera.tile.backend.editor.model.EntryPointData;
 import tessera.tile.backend.editor.model.PatrolAxis;
 import tessera.tile.backend.editor.model.EnemyMovementType;
+import tessera.tile.backend.editor.model.EnemyReturn;
 import tessera.tile.backend.editor.model.EnemyConfigData;
 import tessera.tile.backend.editor.model.EquipmentData;
 import tessera.tile.backend.editor.model.Facing;
@@ -83,6 +84,10 @@ public final class EditorDtos {
             @DecimalMin(value = "0.05", message = "Push duration must be at least 0.05.")
             @DecimalMax(value = "2.0", message = "Push duration must be at most 2.")
             Double pushDuration,
+            /** Seconds without further damage after a damage. Null means the default of the editor. */
+            @DecimalMin(value = "0.2", message = "Invincible duration must be at least 0.2.")
+            @DecimalMax(value = "5.0", message = "Invincible duration must be at most 5.")
+            Double invincibleDuration,
             @Valid
             @NotNull(message = "Collision box is required.")
             CollisionBoxRequest collisionBox,
@@ -495,7 +500,21 @@ public final class EditorDtos {
             CollisionBoxRequest collisionBox,
             @Valid
             @NotNull(message = "Movement is required.")
-            EnemyMovementRequest movement
+            EnemyMovementRequest movement,
+            /** In half hearts. */
+            @NotNull(message = "Damage on touch is required.")
+            @Min(value = 0, message = "Damage on touch must be at least 0.")
+            @Max(value = 40, message = "Damage on touch must be at most 40.")
+            Integer touchDamage,
+            @NotNull(message = "Hit points are required.")
+            @Min(value = 1, message = "Hit points must be at least 1.")
+            @Max(value = 999, message = "Hit points must be at most 999.")
+            Integer hitPoints,
+            @NotNull(message = "Immune tags are required.")
+            @Size(max = 50, message = "An enemy can be immune to at most 50 tags.")
+            List<@NotBlank(message = "A contact tag must not be empty.") @Size(max = 120, message = "A contact tag must be at most 120 characters.") String> immuneTags,
+            @NotNull(message = "The return is required.")
+            EnemyReturn returns
     ) {
     }
 

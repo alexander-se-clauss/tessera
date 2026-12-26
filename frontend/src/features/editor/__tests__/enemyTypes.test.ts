@@ -77,7 +77,7 @@ describe('TESS-408: saving', () => {
     await enemies.click('Save Changes')
 
     expect(enemies.api.requests<EnemyTypeRequest>(CREATE)).toEqual([
-      { name: 'Slime', spriteId: VILLAIN_ID, config: { moveSpeed: 1.5, collisionBox: { width: 8, height: 10, offsetX: 2, offsetY: 0 }, movement: { type: 'wander', radius: 3 } } },
+      { name: 'Slime', spriteId: VILLAIN_ID, config: { moveSpeed: 1.5, collisionBox: { width: 8, height: 10, offsetX: 2, offsetY: 0 }, movement: { type: 'wander', radius: 3 }, touchDamage: 1, hitPoints: 1, immuneTags: [], returns: 'on_room_exit' } },
     ])
     expect(enemies.rows()).toEqual(['Slime'])
     const saved = enemies.settings()
@@ -142,6 +142,41 @@ describe('TESS-410: movement', () => {
     await enemies.enter('Patrol distance (tiles)', '4')
     await enemies.click('Save Changes')
     expect(enemies.api.data.enemyTypes[0].config).toMatchObject({ moveSpeed: 2, movement: { type: 'patrol', axis: 'vertical', distance: 4 } })
+  })
+})
+
+describe('TESS-411: fight', () => {
+  it('stores damage, hit points, immunity and return, and suggests the tags of the project', async () => {
+    const enemies = await openEnemies((data) => {
+      withSlime(data)
+      data.projects[0].equipment = {
+        revision: 1, items: [],
+        actionSets: ['blade', 'fire', 'blade'].map((contactTag, index) => ({ id: `a${index}`, name: contactTag, behavior: { type: 'directional_contact', contactTag, damage: 1, contactAreas: {} } })),
+      }
+    })
+    const field = (label: string) => required(document.querySelector<HTMLElement>(`[role="dialog"] [aria-label="${label}"]`), label)
+    const options = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+    const openList = (label: string) => act(async () => {
+      field(label).focus()
+      field(label).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
+      if (field(label).tagName === 'INPUT') field(label).click()
+    })
+    const choose = (option: string) => act(async () => required(options().find(({ textContent }) => textContent === option), option).click())
+
+    await enemies.enter('Damage on touch (half hearts)', '3')
+    await enemies.enter('Hit points', '12')
+    await openList('Immune to contact tags')
+    expect(options().map(({ textContent }) => textContent)).toEqual(['blade', 'fire'])
+    await choose('fire')
+    // Typed, and never confirmed with Enter.
+    await enemies.enter('Immune to contact tags', ' ice ')
+    await act(async () => field('Immune to contact tags').blur())
+    await openList('Returns')
+    expect(options().map(({ textContent }) => textContent)).toEqual(['Never', 'On leaving the map', 'On respawn'])
+    await choose('On respawn')
+    await enemies.editor.wait(500)
+    await enemies.click('Save Changes')
+    expect(enemies.api.data.enemyTypes[0].config).toMatchObject({ touchDamage: 3, hitPoints: 12, immuneTags: ['fire', 'ice'], returns: 'on_respawn' })
   })
 })
 

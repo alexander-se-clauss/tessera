@@ -51,6 +51,8 @@ export type PlayerConfig = {
   moveSpeed: number
   /** Seconds per tile for all pushed blocks. Projects from before this setting have none. */
   pushDuration?: number | null
+  /** Seconds after every damage. Projects from before this setting have none. */
+  invincibleDuration?: number | null
   collisionBox: CollisionBox
   /** The server keeps the stored one if it is not sent. */
   loadout?: Loadout | null
@@ -141,12 +143,21 @@ export type EnemyMovement =
   | { type: 'wander'; radius: number }
   | { type: 'patrol'; axis: 'horizontal' | 'vertical'; distance: number }
 
+/** When a defeated enemy is back. The same moments as for the reset of objects. */
+export type EnemyReturn = 'never' | 'on_room_exit' | 'on_respawn'
+
 /** Enemy types that were stored before a setting existed do not have it. */
 export type EnemyConfig = {
   /** In tiles per second. */
   moveSpeed: number | null
   collisionBox: CollisionBox | null
   movement: EnemyMovement | null
+  /** Half hearts that the player loses. 0 if the enemy only blocks. */
+  touchDamage: number | null
+  hitPoints: number | null
+  /** Contact tags that do not hurt the enemy. All others take the damage of the item from the hit points. */
+  immuneTags: string[] | null
+  returns: EnemyReturn | null
 }
 
 /** Template for the enemies on the maps of a project. */
@@ -163,7 +174,7 @@ export type EnemyType = {
 export type EnemyTypeRequest = {
   name: string
   spriteId: number
-  config: { moveSpeed: number; collisionBox: CollisionBox; movement: EnemyMovement }
+  config: { [Setting in keyof EnemyConfig]: NonNullable<EnemyConfig[Setting]> }
 }
 
 export type IconTile = {

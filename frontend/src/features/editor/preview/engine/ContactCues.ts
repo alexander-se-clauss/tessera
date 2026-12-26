@@ -1,4 +1,3 @@
-import type { MapObject } from '../../model/types'
 import type { Point } from './actionReach'
 
 type Cue = { kind: 'hit' | 'blocked'; point: Point; age: number }
@@ -17,7 +16,7 @@ const SHAPES: Record<Cue['kind'], { color: string; frames: Array<Array<[x: numbe
 /** Short pictures that show what an action has reached. They change neither the time nor the rules of the game. */
 export class ContactCues {
   private cues: Cue[] = []
-  private readonly flashes = new Map<MapObject, number>()
+  private readonly flashes = new Map<object, number>()
 
   get isEmpty(): boolean {
     return this.cues.length === 0
@@ -27,23 +26,23 @@ export class ContactCues {
     this.cues.push({ kind, point, age: 0 })
   }
 
-  /** Lets a damaged object blink. */
-  flash(object: MapObject): void {
-    this.flashes.set(object, FLASH_DURATION)
+  /** Lets a damaged object or enemy blink. */
+  flash(target: object): void {
+    this.flashes.set(target, FLASH_DURATION)
   }
 
-  /** Whether the object is just not drawn, because it blinks. */
-  isHidden(object: MapObject): boolean {
-    const left = this.flashes.get(object)
+  /** Whether the target is just not drawn, because it blinks. */
+  isHidden(target: object): boolean {
+    const left = this.flashes.get(target)
     return left !== undefined && Math.ceil(left / FLASH_INTERVAL) % 2 === 0
   }
 
   update(dt: number): void {
     for (const cue of this.cues) cue.age += dt
     this.cues = this.cues.filter(({ age }) => age < CUE_DURATION)
-    for (const [object, left] of this.flashes) {
-      if (left > dt) this.flashes.set(object, left - dt)
-      else this.flashes.delete(object)
+    for (const [target, left] of this.flashes) {
+      if (left > dt) this.flashes.set(target, left - dt)
+      else this.flashes.delete(target)
     }
   }
 

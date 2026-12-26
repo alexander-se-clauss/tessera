@@ -5,6 +5,7 @@ import { type Point, presentObjects, type Reach, type ReachWorld } from './actio
 export const OVERLAY_COLORS = {
   player: '#5d9eff',
   object: '#c9d1d9',
+  enemy: '#d2a8ff',
   area: '#ffb454',
   reachable: 'rgba(255,180,84,0.4)',
   covered: 'rgba(255,80,80,0.4)',
@@ -73,6 +74,7 @@ export class CombatOverlay {
     for (const { rect, isSolid, reacts } of presentObjects({ id: null }, world)) {
       if (isSolid || reacts) outline(ctx, at(rect), OVERLAY_COLORS.object)
     }
+    for (const { collisionBox } of world.actors ?? []) outline(ctx, at(collisionBox), OVERLAY_COLORS.enemy)
     outline(ctx, at(playerBox), OVERLAY_COLORS.player)
     if (this.area) outline(ctx, at(this.area), OVERLAY_COLORS.area, true)
     for (const { kind, point } of this.outcomes) drawOutcome(ctx, kind, Math.round(point.x - camera.x), Math.round(point.y - camera.y))

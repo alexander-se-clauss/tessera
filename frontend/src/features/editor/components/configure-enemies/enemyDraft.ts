@@ -1,6 +1,8 @@
 import { completeEnemyConfig, NEW_ENEMY_CONFIG } from '../../model/enemies'
 import { nextName } from '../../model/nextName'
-import type { EnemyConfig, EnemyMovement, EnemyType, EnemyTypeRequest } from '../../model/types'
+import { MAX_HALF_HEARTS } from '../../preview/engine/PlayerState'
+import { MAX_HIT_POINTS } from '../../model/contactReactions'
+import type { EnemyConfig, EnemyMovement, EnemyReturn, EnemyType, EnemyTypeRequest } from '../../model/types'
 import { clampSpeed, collisionErrors, type CollisionField, type CollisionForm, formToCollisionBox, storedBoxToForm } from '../actor-settings/actorForm'
 
 /** The same limit as in `EnemyTypeRequest` of the backend. */
@@ -10,6 +12,11 @@ export type PatrolAxis = Extract<EnemyMovement, { type: 'patrol' }>['axis']
 
 /** In tiles. The same limits as `EnemyMovementRequest` in the backend. */
 export const wayLimits = { min: 1, max: 20 }
+
+/** The same limits as `EnemyConfigRequest` in the backend. */
+export const touchDamageLimits = { min: 0, max: MAX_HALF_HEARTS }
+export const hitPointLimits = { min: 1, max: MAX_HIT_POINTS }
+export const MAX_IMMUNE_TAGS = 50
 
 /** The settings of an enemy type as the fields show them. */
 export type EnemyForm = CollisionForm & {
@@ -21,6 +28,10 @@ export type EnemyForm = CollisionForm & {
   wanderRadius: number
   patrolAxis: PatrolAxis
   patrolDistance: number
+  touchDamage: number
+  hitPoints: number
+  immuneTags: string[]
+  returns: EnemyReturn
 }
 
 /** The enemy type that is being edited. */
@@ -35,11 +46,11 @@ export type EnemyDraft = {
 }
 
 /** The groups of the inspector that can be closed. */
-export type EnemyGroupId = 'movement' | 'collision'
+export type EnemyGroupId = 'movement' | 'fight' | 'collision'
 
 /** The settings as the fields show them. */
 function configToForm(config: EnemyConfig) {
-  const { moveSpeed, collisionBox, movement } = completeEnemyConfig(config)
+  const { moveSpeed, collisionBox, movement, ...fight } = completeEnemyConfig(config)
   return {
     moveSpeed: String(moveSpeed),
     ...storedBoxToForm(collisionBox),
@@ -47,6 +58,7 @@ function configToForm(config: EnemyConfig) {
     wanderRadius: movement.type === 'wander' ? movement.radius : 3,
     patrolAxis: movement.type === 'patrol' ? movement.axis : 'horizontal' as const,
     patrolDistance: movement.type === 'patrol' ? movement.distance : 3,
+    ...fight,
   }
 }
 
@@ -68,7 +80,7 @@ export function duplicateEnemy({ form }: EnemyDraft, taken: Array<{ name: string
 
 /** Whether something would be lost if the draft was dropped. */
 export function hasUnsavedChanges({ stored, form }: EnemyDraft): boolean {
-  return stored === null || (Object.keys(form) as Array<keyof EnemyForm>).some((field) => form[field] !== stored[field])
+  return stored === null || (Object.keys(form) as Array<keyof EnemyForm>).some((field) => JSON.stringify(form[field]) !== JSON.stringify(stored[field]))
 }
 
 export const fieldId = (name: CollisionField | 'spriteId') => `enemy-field-${name}`
@@ -90,9 +102,10 @@ function formToMovement({ movement, wanderRadius, patrolAxis, patrolDistance }: 
 
 /** Only for a form without problems. */
 export function formToRequest(form: EnemyForm): EnemyTypeRequest {
+  const { touchDamage, hitPoints, immuneTags, returns } = form
   return {
     name: form.name,
     spriteId: Number(form.spriteId),
-    config: { moveSpeed: clampSpeed(form.moveSpeed), collisionBox: formToCollisionBox(form), movement: formToMovement(form) },
+    config: { moveSpeed: clampSpeed(form.moveSpeed), collisionBox: formToCollisionBox(form), movement: formToMovement(form), touchDamage, hitPoints, immuneTags, returns },
   }
 }

@@ -56,6 +56,14 @@ export function walkFrames(sprite: AnimatedSprite, facing: Facing): PlacedFrame[
   return animationFrames(sprite, name).map((frame) => placeFrame(frame, mirrorX))
 }
 
+/** The frames of the state with the tag "die" for a defeated actor, or none. A state of the direction has priority. */
+export function dieFrames(sprite: AnimatedSprite, facing: Facing): PlacedFrame[] {
+  const tagged = sprite.states.filter(({ tag }) => tag === 'die')
+  const directional = resolveDirectionalState({ states: tagged }, 'die', facing)
+  const { name, mirrorX } = directional ?? { name: tagged.find(({ frames }) => frames.length > 0)?.name ?? '', mirrorX: false }
+  return (findState({ states: tagged }, name)?.frames ?? []).map((frame) => placeFrame(frame, mirrorX))
+}
+
 /** The frames of the state, or of the next best one. */
 export function animationFrames(sprite: AnimatedSprite, stateName: string): SpriteFrame[] {
   const state =

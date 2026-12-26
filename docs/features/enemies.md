@@ -2,7 +2,7 @@
 
 [Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
 
-An enemy type belongs to the project. It has a name, a sprite, a movement with a speed, and a collision box. Create and change enemy types in **Enemies → Configure Enemies…**.
+An enemy type belongs to the project. It has a name, a sprite, a movement with a speed, settings for the fight, and a collision box. Create and change enemy types in **Enemies → Configure Enemies…**.
 
 ## Configuring enemy types
 
@@ -28,9 +28,28 @@ All lengths are measured from the place of the enemy on the map, in tiles.
 - Terrain, solid objects and the border of the map block enemies. An enemy never changes the map.
 - A pushed block does not slide into a cell that an enemy covers, and enemies stay out of the way of a sliding block.
 - Enemies stand still while a dialogue or the menu is open, and while the next map is loaded or shown. They go on during an action of the player and while a block slides.
-- They start again at their place when the player enters the map or respawns.
+- They start again at their place when the player enters the map or respawns, with all hit points.
 
 `enemyMovement.ts` in the preview engine holds these rules without drawing or collisions. `EnemyEntity` is the enemy in the game, see [Preview engine](../architecture/preview-engine.md).
+
+## Fight
+
+| Setting | Effect |
+|---|---|
+| Damage on touch | Half hearts that the player loses, 0 to 40. With 0, the enemy only blocks |
+| Hit points | 1 to 999, for each placed enemy. An item takes its damage from them |
+| Immune to | Contact tags of items without effect. All other tags hurt |
+| Returns | When a defeated enemy is back: never, on leaving the map or on respawn. The words are those of the [reset behavior of objects](objects.md) |
+
+Enemy types that were stored before these settings existed have no damage on touch, one hit point and return on leaving the map.
+
+- The player and the enemies block each other with their collision boxes. Enemies do not block one another. Two that overlap do not block until they are apart.
+- It is a touch when one walks against the other, or when both stand side by side without a visible gap. Two corners that meet do not touch.
+- An item reaches an enemy by its collision box, once per use, and can reach several. Walls and solid objects cover enemies, but enemies cover nothing. An item without effect shows the cue for "blocked".
+- A defeated enemy no longer moves, blocks or hurts. It plays the sprite state with the tag `die` once, if there is one, and disappears.
+- The player does not start, respawn or enter a map inside of an enemy. See [Respawning](player.md#respawning).
+
+What happens to the player is described in [Player setup and movement](player.md#damage).
 
 ## Placing enemies
 

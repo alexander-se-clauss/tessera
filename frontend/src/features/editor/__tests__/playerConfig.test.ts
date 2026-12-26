@@ -19,6 +19,7 @@ const CONFIG: PlayerConfig = {
   spriteId: VILLAIN_ID,
   moveSpeed: 5,
   pushDuration: 0.4,
+  invincibleDuration: 1.5,
   collisionBox: { width: 8, height: 6, offsetX: 4, offsetY: 3 },
 }
 
@@ -65,6 +66,7 @@ async function openPlayerDialog(playerConfig: PlayerConfig | null, changeData?: 
     changeField: (label: string, value: string) => change(input(label), value),
     changeSpeed: (value: string) => change(speed(), value),
     changePushDuration: (value: string) => change(dialog().querySelector<HTMLInputElement>('[aria-label="Push duration (s / tile)"]')!, value),
+    changeInvincibleTime: (value: string) => change(dialog().querySelector<HTMLInputElement>('[aria-label="Invincible time (s)"]')!, value),
     selectedSprite: () => dialog().querySelector('[role="combobox"]')!.textContent,
     async selectSprite(name: string) {
       await act(async () => {
@@ -101,6 +103,7 @@ describe('showing the configuration', () => {
       spriteId: HERO_ID,
       moveSpeed: 3.5,
       pushDuration: 0.15,
+      invincibleDuration: 0.8,
       collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 },
     })
   })
@@ -117,7 +120,7 @@ describe('showing the configuration', () => {
 
   it('has no buttons without a function', async () => {
     const player = await openPlayerDialog(CONFIG)
-    expect(player.icons()).toEqual(['CloseIcon', 'GridOnRoundedIcon', 'ExpandMoreIcon', 'ExpandMoreIcon', 'SaveRoundedIcon'])
+    expect(player.icons()).toEqual(['CloseIcon', 'GridOnRoundedIcon', 'ExpandMoreIcon', 'ExpandMoreIcon', 'ExpandMoreIcon', 'SaveRoundedIcon'])
   })
 
   it('cannot be saved without a sprite', async () => {
@@ -185,6 +188,7 @@ describe('changing the configuration', () => {
       spriteId: HERO_ID,
       moveSpeed: 7.5,
       pushDuration: 0.4,
+      invincibleDuration: 1.5,
       collisionBox: { width: 1, height: 2, offsetX: 3, offsetY: 4 },
     }])
   })
@@ -215,6 +219,15 @@ describe('changing the configuration', () => {
     expect(player.editor.hasText('0.60 s/tile')).toBe(true)
     await player.save()
     expect(player.savedConfig()).toEqual({ ...CONFIG, pushDuration: 0.6 })
+  })
+
+  it('TESS-411: stores the invincible time', async () => {
+    const player = await openPlayerDialog(CONFIG)
+    expect(player.editor.hasText('1.5 s')).toBe(true)
+    await player.changeInvincibleTime('2.5')
+    expect(player.editor.hasText('2.5 s')).toBe(true)
+    await player.save()
+    expect(player.savedConfig()).toEqual({ ...CONFIG, invincibleDuration: 2.5 })
   })
 
   it('describes the speed', async () => {

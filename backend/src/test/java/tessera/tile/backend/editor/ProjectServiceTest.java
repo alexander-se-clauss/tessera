@@ -261,11 +261,11 @@ class ProjectServiceTest {
     }
 
     private PlayerConfigRequest player() {
-        return new PlayerConfigRequest(8L, 2.5, 0.4, new CollisionBoxRequest(8, 6, 1, 2), null);
+        return new PlayerConfigRequest(8L, 2.5, 0.4, 1.5, new CollisionBoxRequest(8, 6, 1, 2), null);
     }
 
     private PlayerConfigData config() {
-        return new PlayerConfigData(8L, 2.5, 0.4, new CollisionBoxData(8, 6, 1, 2), null);
+        return new PlayerConfigData(8L, 2.5, 0.4, 1.5, new CollisionBoxData(8, 6, 1, 2), null);
     }
 
     private void configureProject() {
