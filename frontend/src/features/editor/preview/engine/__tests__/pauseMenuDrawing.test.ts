@@ -63,13 +63,30 @@ describe('the items', () => {
     expect(bounds((color, x, y) => color !== PIXEL_COLORS.ink && y >= 16 && (x === 0 || x === 159 || y === 16 || y === 143))).toBeNull()
   })
 
-  it('show the row with the selected item and its name', () => {
-    const items = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [`i${index}`, `Item ${index}`]))
+  it('show the page of the grid with the selected item, and its name', () => {
+    const items = Object.fromEntries(Array.from({ length: 17 }, (_, index) => [`i${index}`, `Item ${index}`]))
     const { ctx, menu, findText } = draw({ items })
-    expect(findText('ITEM 0')).not.toBeNull()
+    expect([findText('ITEM 0'), findText('1/2')]).not.toContain(null)
     menu.press(['a'])
     drawPauseMenu(ctx, menu, VALUES)
-    expect([findText('ITEM 0'), findText('ITEM 9')]).toEqual([null, expect.anything()])
+    expect([findText('ITEM 16'), findText('2/2')]).not.toContain(null)
+  })
+
+  it('mark the items that are in a slot', () => {
+    const marks = (slots: [string | null, string | null]) => draw({ items: { a: 'Bow', b: 'Rope' } }, slots).count('ink', { x: 8, y: 70, width: 36, height: 18 })
+    expect(marks(['a', null])).toBeGreaterThan(marks([null, null]))
+    expect(marks(['a', 'b'])).toBeGreaterThan(marks(['a', null]))
+  })
+
+  it('say that there are none, or that they are only a demo', () => {
+    const page = (definedItems: number) => {
+      const items = Array.from({ length: definedItems }, (_, index) => ({ id: `${index}`, name: 'Bow', icon: null, actionSetId: null }))
+      const canvas = pixelCanvas()
+      const menu = new PauseMenu(new ItemMenu(new PlayerState(), items))
+      drawPauseMenu(canvas.ctx, menu, VALUES)
+      return ['NO ITEMS YET', 'DEMO', 'BOW', 'J', 'L'].filter((text) => canvas.findText(text))
+    }
+    expect([page(1), page(0)]).toEqual([['NO ITEMS YET', 'J', 'L'], ['DEMO', 'BOW']])
   })
 
   it('draw icons in a cell of 16×16 px, and scale down larger ones without distortion', () => {
