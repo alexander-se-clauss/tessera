@@ -77,7 +77,7 @@ describe('TESS-408: saving', () => {
     await enemies.click('Save Changes')
 
     expect(enemies.api.requests<EnemyTypeRequest>(CREATE)).toEqual([
-      { name: 'Slime', spriteId: VILLAIN_ID, config: { moveSpeed: 1.5, collisionBox: { width: 8, height: 10, offsetX: 2, offsetY: 0 } } },
+      { name: 'Slime', spriteId: VILLAIN_ID, config: { moveSpeed: 1.5, collisionBox: { width: 8, height: 10, offsetX: 2, offsetY: 0 }, movement: { type: 'wander', radius: 3 } } },
     ])
     expect(enemies.rows()).toEqual(['Slime'])
     const saved = enemies.settings()
@@ -118,6 +118,30 @@ describe('TESS-408: saving', () => {
     await enemies.click('Save Changes')
     expect(enemies.api.requests(UPDATE)).toEqual([])
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Width (px)')
+  })
+})
+
+describe('TESS-410: movement', () => {
+  it('shows the values of the chosen movement and stores them', async () => {
+    const enemies = await openEnemies(withSlime)
+    const field = (label: string) => document.querySelector<HTMLElement>(`[role="dialog"] [aria-label="${label}"]`)
+    const choose = async (label: string, option: string) => {
+      await act(async () => { required(document.querySelector(`[role="dialog"] [role="combobox"][aria-label="${label}"]`), label).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })) })
+      const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+      await act(async () => required(options.find(({ textContent }) => textContent === option), option).click())
+      await enemies.editor.wait(500)
+    }
+    const shown = () => ['Wander radius (tiles)', 'Patrol direction', 'Patrol distance (tiles)', 'Move speed (tiles / s)'].filter((label) => field(label) !== null)
+    expect(shown()).toEqual(['Wander radius (tiles)', 'Move speed (tiles / s)'])
+
+    await choose('Movement', 'Stand')
+    expect(shown()).toEqual([])
+    await choose('Movement', 'Patrol')
+    expect(shown()).toEqual(['Patrol direction', 'Patrol distance (tiles)', 'Move speed (tiles / s)'])
+    await choose('Patrol direction', 'Vertical')
+    await enemies.enter('Patrol distance (tiles)', '4')
+    await enemies.click('Save Changes')
+    expect(enemies.api.data.enemyTypes[0].config).toMatchObject({ moveSpeed: 2, movement: { type: 'patrol', axis: 'vertical', distance: 4 } })
   })
 })
 

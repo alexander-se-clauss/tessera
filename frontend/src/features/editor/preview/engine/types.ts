@@ -2,6 +2,8 @@ import type { HudOptions } from '../../model/hudSettings'
 import type { HudIconImages } from './hudIcons'
 import type { ActorImages } from '../../model/actionDrawing'
 import type { Equipment } from '../../model/equipment'
+import type { EnemyKind } from './EnemyEntity'
+import type { Random } from './enemyMovement'
 import type { MapPlace } from './mapOverview'
 import type { GameMap, GroupNeighbors, MapGroup, ObjectType, TileHitbox, Tileset } from '../../model/types'
 
@@ -53,6 +55,10 @@ export type GameEngineAssets = {
   /** The icons of the HUD that the project replaces. */
   hudIcons?: HudIconImages
   hudOptions?: HudOptions
+  /** The enemy types of the project by ID. Placed enemies of another type are left out. */
+  enemyKinds?: ReadonlyMap<string, EnemyKind>
+  /** Decides where enemies wander. Default: `Math.random`. */
+  random?: Random
   /** Images of other sprites that held art is cut from, by sprite ID. */
   heldImages?: ActorImages['held']
 }

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Provider } from 'react-redux'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { pixelColor, stubCanvas } from '../../../__tests__/harness/canvasStub'
-import { makeComposedTileset, makeMap, makeObjectType, makeTileGroup, makeTileset } from '../../../__tests__/harness/fixtures'
+import { makeComposedTileset, makeEnemyType, makeMap, makeObjectType, makeTileGroup, makeTileset } from '../../../__tests__/harness/fixtures'
 import { createTestStore } from '../../../__tests__/harness/renderEditor'
 import type { GameEngine } from '../../engine/GameEngine'
 import { makeFrame } from '../../../__tests__/harness/spriteDialog'
@@ -51,7 +51,7 @@ async function openPreview(props: Partial<Props>, { hold, damaged }: { hold?: st
   const render = (changes: Partial<Props> = {}) => act(async () => root.render(
     <Provider store={store}>
       <GameOverlay
-        map={makeMap(1, 'Village')} events={[]} tilesets={[]} objectTypes={[]} mapGroups={[]} maps={[]} sprite={sprite} sprites={[]} equipment={emptyEquipment} hudSettings={null} spriteImageSrc="/assets/hero.png"
+        map={makeMap(1, 'Village')} events={[]} tilesets={[]} objectTypes={[]} mapGroups={[]} maps={[]} sprite={sprite} sprites={[]} enemyTypes={[]} equipment={emptyEquipment} hudSettings={null} spriteImageSrc="/assets/hero.png"
         spawnPoint={{ x: 0, y: 0 }} playerConfig={{ spriteId: 1, moveSpeed: 3, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 } }}
         paused={false} onClose={() => {}} {...props} {...changes}
       />
@@ -172,6 +172,25 @@ it('the icon of an item is cut out of the sheet of its sprite, and a deleted spr
   })
   const icons = [...engines[0][3].itemIcons!]
   expect(icons.map(([id, canvas]) => [id, images.sectionsOn(canvas)])).toEqual([['sword', '/assets/weapons.png 4,8 5x9']])
+})
+
+describe('TESS-410: enemies', () => {
+  const slime = { ...sprite, id: '5', name: 'Slime', imageUrl: '/assets/slime.png' }
+  const enemyTypes = [makeEnemyType('7', 'Slime', { spriteId: 5 }), makeEnemyType('8', 'Guard', { spriteId: 5, config: { moveSpeed: null, collisionBox: null, movement: null } }), makeEnemyType('9', 'Lost', { spriteId: 99 })]
+
+  it('get the sprite and complete settings, and each sheet is loaded once', async () => {
+    const { requested } = await openPreview({ sprites: [slime], enemyTypes })
+    const kinds = engines[0][3].enemyKinds!
+    expect([...kinds.keys()]).toEqual(['7', '8'])
+    expect(kinds.get('7')).toMatchObject({ sprite: slime, moveSpeed: 2, movement: { type: 'wander', radius: 3 } })
+    expect(kinds.get('8')).toMatchObject({ moveSpeed: 2, collisionBox: { width: 12, height: 10 }, movement: { type: 'stand' } })
+    expect(requested.filter((path) => path === '/assets/slime.png')).toHaveLength(1)
+  })
+
+  it('keep the preview from starting if their image is damaged', async () => {
+    await openPreview({ sprites: [slime], enemyTypes }, { damaged: ['/assets/slime.png'] })
+    expect(engines).toEqual([])
+  })
 })
 
 describe('the icons of the HUD', () => {

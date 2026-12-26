@@ -35,7 +35,8 @@ import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetRequest;
 class EnemyTypesPostgresTest {
     @Container
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
-    private static final EnemyConfigRequest CONFIG = new EnemyConfigRequest(2.5, new CollisionBoxRequest(12, 10, 2, 6));
+    private static final EnemyConfigRequest CONFIG = new EnemyConfigRequest(2.5, new CollisionBoxRequest(12, 10, 2, 6),
+            new EnemyMovementRequest(EnemyMovementType.WANDER, 3, PatrolAxis.VERTICAL, 5));
 
     @Autowired private EnemyTypeService types;
     @Autowired private TilesetService tilesets;
@@ -68,16 +69,19 @@ class EnemyTypesPostgresTest {
     @Test
     void createsChangesAndDeletesATypeOfAnEnemy() {
         assertThat(List.of(slime.name(), slime.projectId(), slime.spriteId())).isEqualTo(List.of("Slime", projectId, spriteId));
-        assertThat(slime.config()).isEqualTo(new EnemyConfigData(2.5, new CollisionBoxData(12, 10, 2, 6)));
+        assertThat(slime.config()).isEqualTo(new EnemyConfigData(2.5, new CollisionBoxData(12, 10, 2, 6),
+                new EnemyMovementData(EnemyMovementType.WANDER, 3, null, null)));
         assertThat(types.getEnemyType(slime.id(), "alex").config()).isEqualTo(slime.config());
 
         long otherSprite = createTileset(projectId, AssetType.CHARACTER);
         types.updateEnemyType(slime.id(), "alex", new EnemyTypeRequest(
-                "Bat", otherSprite, new EnemyConfigRequest(4.0, new CollisionBoxRequest(8, 8, 0, 0))));
+                "Bat", otherSprite, new EnemyConfigRequest(4.0, new CollisionBoxRequest(8, 8, 0, 0),
+                new EnemyMovementRequest(EnemyMovementType.PATROL, null, PatrolAxis.VERTICAL, 5))));
         assertThat(types.listEnemyTypes(projectId, "alex")).singleElement().satisfies(bat -> {
             assertThat(bat.id()).isEqualTo(slime.id());
             assertThat(List.of(bat.name(), bat.spriteId())).isEqualTo(List.of("Bat", otherSprite));
-            assertThat(bat.config()).isEqualTo(new EnemyConfigData(4.0, new CollisionBoxData(8, 8, 0, 0)));
+            assertThat(bat.config()).isEqualTo(new EnemyConfigData(4.0, new CollisionBoxData(8, 8, 0, 0),
+                    new EnemyMovementData(EnemyMovementType.PATROL, null, PatrolAxis.VERTICAL, 5)));
         });
         assertThat(types.listEnemyTypes(otherProjectId, "alex")).isEmpty();
 
@@ -88,7 +92,7 @@ class EnemyTypesPostgresTest {
     @Test
     void readsConfigurationsWithoutLaterSettings() {
         jdbc.update("UPDATE enemy_type SET config = '{}'");
-        assertThat(types.getEnemyType(slime.id(), "alex").config()).isEqualTo(new EnemyConfigData(null, null));
+        assertThat(types.getEnemyType(slime.id(), "alex").config()).isEqualTo(new EnemyConfigData(null, null, null));
     }
 
     @Test

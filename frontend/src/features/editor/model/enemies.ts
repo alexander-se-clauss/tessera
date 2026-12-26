@@ -1,13 +1,22 @@
 import { cellKey, indexTiles, solidObjectCells } from './mapCells'
 import { cellSolidity } from './solidity'
-import type { CollisionBox, EnemyConfig, EnemyType, GameMap, ObjectType, PlacedEnemy, SelectedArea, SelectedCell, Tileset } from './types'
+import type { CollisionBox, EnemyConfig, EnemyMovement, EnemyType, GameMap, ObjectType, PlacedEnemy, SelectedArea, SelectedCell, Tileset } from './types'
 import { normalizeSelectedArea } from './utils'
 
-/** For enemy types that were stored without these settings. */
-const DEFAULT_ENEMY_CONFIG = { moveSpeed: 2, collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 } }
+/** The settings of a new enemy type. */
+export const NEW_ENEMY_CONFIG = {
+  moveSpeed: 2,
+  collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 },
+  movement: { type: 'wander', radius: 3 },
+} satisfies EnemyConfig
 
-export function completeEnemyConfig({ moveSpeed, collisionBox }: EnemyConfig = { moveSpeed: null, collisionBox: null }) {
-  return { moveSpeed: moveSpeed ?? DEFAULT_ENEMY_CONFIG.moveSpeed, collisionBox: collisionBox ?? DEFAULT_ENEMY_CONFIG.collisionBox }
+/** Fills in what an enemy type does not have because it was stored earlier. Such an enemy stands, as before. */
+export function completeEnemyConfig(config?: EnemyConfig) {
+  return {
+    moveSpeed: config?.moveSpeed ?? NEW_ENEMY_CONFIG.moveSpeed,
+    collisionBox: config?.collisionBox ?? NEW_ENEMY_CONFIG.collisionBox,
+    movement: config?.movement ?? { type: 'stand' } satisfies EnemyMovement,
+  }
 }
 
 // ── Changes of the map. All return the same map if nothing changes, so that it is not saved. ──

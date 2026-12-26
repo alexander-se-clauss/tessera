@@ -18,9 +18,10 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 | Tile hitboxes | Group settings and tile overrides of each tileset (`buildTileHitboxMap`) |
 | Player sprite | Sprite image after removing the blocked colors |
 | Player configuration | Speed, collision box, push duration for all blocks of the project |
+| Enemy types | Sprite image like the one of the player, speed, collision box and movement of all types of the project, because neighboring maps are loaded later |
 | Token | For loading neighboring maps |
 
-If the sprite or the composed image of a tileset cannot be loaded, `GameOverlay` shows an error with "Try again" instead of the game. Single tile images that fail are not drawn.
+If the sprite of the player or an enemy or the composed image of a tileset cannot be loaded, `GameOverlay` shows an error with "Try again" instead of the game. Single tile images that fail are not drawn.
 
 These values are read once. Later editor changes do not affect a running preview. The engine works on a copy of the map, so gameplay never changes editor data.
 
@@ -35,12 +36,14 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 1. **Dialogue open:** `K` shows the next page or closes it. Everything else stands still.
 2. **Menu open:** the menu gets all presses. Nothing moves, also no screen transition. Only a player who has not walked yet is animated.
 3. **Screen transition active:** advance it.
-4. **Pushed block sliding:** move the block and the player behind it by the same distance, also when the key is released. The player shows the push animation, or walks without one. The way is divided into steps of at most 20 ms. In each step, collectibles, touched objects and hazards are checked. A player who respawns, or who meets something that became solid since the start, no longer follows. The block goes on to its target alone, unless it is reset.
-5. **Neighboring map loading:** only animate the player.
+4. **Pushed block sliding:** move the block and the player behind it by the same distance, also when the key is released. The player shows the push animation, or walks without one. The way is divided into steps of at most 20 ms. Enemies go on. In each step, collectibles, touched objects and hazards are checked. A player who respawns, or who meets something that became solid since the start, no longer follows. The block goes on to its target alone, unless it is reset.
+5. **Neighboring map loading:** only animate the player and the enemies.
 6. **An action runs** (`ActionRunner`): the player keeps the position and the direction, and all presses are dropped. The time of the action goes on, and collectibles, touched objects and hazards are checked.
 7. **Otherwise:** move the player, then check map borders, collectibles, touched objects, the interaction key, the slot buttons and hazards. A press of a slot button in any other case is dropped.
 
-`render` draws the background, objects, player and foreground, followed by the menu, the dialogue, the HUD and the pause overlay. During a screen transition, it draws both maps in the same way. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers.
+In cases 4, 6 and 7, the enemies move after the player.
+
+`render` draws the background, objects, player with enemies and foreground, followed by the menu, the dialogue, the HUD and the pause overlay. During a screen transition, it draws both maps in the same way. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers.
 
 See [item execution](../features/items.md), [player controls](../features/player.md) and [object triggers](../features/objects.md).
 
@@ -56,6 +59,8 @@ See [item execution](../features/items.md), [player controls](../features/player
 | `mapObjects` | Type, presence and cells of placed objects, shared by the rules |
 | `Actor` | Something with a sprite that walks on the map: position, movement up to an obstacle, collision with the map, walk and idle animation (`editor:model/spriteAnimation.ts` finds the state) or the step of an action (`actionStep`). It knows neither keys nor the player configuration. The idle animation plays only until the first movement. After that, a standing actor keeps the last frame |
 | `PlayerEntity` | The `Actor` that the keyboard moves, with invincibility and pushing. While the player walks against a solid object, a cell of the collision layer or a tile with a hitbox, the `push` state of the direction plays. Without one, the walk animation plays. A player who stops pushing stands on the first walk frame of the direction. The border of the map does not count as an obstacle |
+| `EnemyEntity` | An enemy on the current map, an `Actor` that the border of the map blocks. The engine creates it from the placed enemy with every visit and every respawn. Enemies and the player are drawn by the lower edge of their collision boxes |
+| `enemyMovement` | What an enemy without another goal does: stand, wander or patrol. It asks a `Walker` for room and steps and gets the random numbers from the engine |
 | `PlayerState` | Health and inventory. Keys, dungeon maps and compasses belong to a map group, equipment and custom items to the player. `ownedItems` decides what the player has, also for requirements. `equipment` only says which of them are in the slots. Custom items are told apart by their ID |
 | `ActionRunner` | Runs one resolved action on the time of the simulation and reports every step that was active in a tick, also in a long frame. It knows neither keys nor the player, so another actor can use it |
 | `Strike`, `actionReach` | What a running action reaches, and each target only once |

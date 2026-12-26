@@ -4,7 +4,7 @@ import { withoutBlockedColors } from '../../model/colorRemoval'
 import type { Equipment } from '../../model/equipment'
 import { hudOptions, type HudSettings } from '../../model/hudSettings'
 import type { SpriteDefinition } from '../../model/sprite'
-import type { GameMap, MapEvent, MapGroup, ObjectType, PlayerConfig, Tileset } from '../../model/types'
+import type { EnemyType, GameMap, MapEvent, MapGroup, ObjectType, PlayerConfig, Tileset } from '../../model/types'
 import { useAppSelector } from '../../../../app/hooks'
 import { selectAuthToken } from '../../../auth/model/authSlice'
 import { dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
@@ -15,7 +15,7 @@ import { GameEngine } from '../engine/GameEngine'
 import { ContactLegend } from './ContactLegend'
 import type { TileImageMap } from '../engine/types'
 import { hudIconImages, hudIconSpriteIds } from '../hudIconImages'
-import { heldSpriteIds, iconSpriteIds, itemIcons, loadSpriteImages } from '../spriteImages'
+import { heldSpriteIds, iconSpriteIds, itemIcons, loadEnemyKinds, loadSpriteImages } from '../spriteImages'
 import { ImageLoadError, loadImage } from '../loadImage'
 import { mapWithTileSize, tileImageSources } from '../runtimeTiles'
 
@@ -33,6 +33,8 @@ interface GameOverlayProps {
   sprite: SpriteDefinition
   /** All sprites of the project, for the images of items and the HUD. */
   sprites: SpriteDefinition[]
+  /** All of the project, because the player can get to other maps. */
+  enemyTypes: EnemyType[]
   equipment: Equipment
   hudSettings: HudSettings | null
   spriteImageSrc: string
@@ -47,7 +49,7 @@ function computeScale(): number {
 }
 
 export function GameOverlay(props: GameOverlayProps) {
-  const { map, events, tilesets, objectTypes, mapGroups, maps, sprite, sprites, equipment, hudSettings, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
+  const { map, events, tilesets, objectTypes, mapGroups, maps, sprite, sprites, enemyTypes, equipment, hudSettings, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<GameEngine | null>(null)
@@ -91,6 +93,8 @@ export function GameOverlay(props: GameOverlayProps) {
       const processedSprite = withoutBlockedColors(spriteImg, sprite.blockedColors)
       const spriteImages = await loadSpriteImages([...iconSpriteIds(equipment.items), ...heldSpriteIds(sprite, playerConfig.loadout), ...hudIconSpriteIds(hudSettings)], sprites, loadImage)
 
+      const enemyKinds = await loadEnemyKinds(enemyTypes, sprites, loadImage)
+
       // Load each individual environment tile image by tileset+index.
       const tileImages: TileImageMap = new Map()
       await Promise.all(
@@ -127,6 +131,7 @@ export function GameOverlay(props: GameOverlayProps) {
           mapGroups, maps,
           equipment, itemIcons: itemIcons(equipment.items, spriteImages),
           hudIcons: hudIconImages(hudSettings, spriteImages), hudOptions: hudOptions(hudSettings),
+          enemyKinds,
           heldImages: new Map([...spriteImages].map(([id, { image }]) => [id, image])),
         },
         { authToken, onMapChange: (nextMap) => setMapName(nextMap.name) },

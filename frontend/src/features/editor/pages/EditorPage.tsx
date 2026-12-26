@@ -226,6 +226,7 @@ export function EditorPage() {
           maps={session.maps}
           sprite={preview.game.sprite}
           sprites={sprites.map(tilesetToSpriteDefinition)}
+          enemyTypes={enemyTypes}
           equipment={activeProject?.equipment ?? emptyEquipment}
           hudSettings={activeProject?.hudSettings ?? null}
           spriteImageSrc={preview.game.sprite.imageUrl}

@@ -39,6 +39,8 @@ type EngineOptions = {
   mapGroups?: MapGroup[]
   hudIcons?: GameEngineAssets['hudIcons']
   hudOptions?: GameEngineAssets['hudOptions']
+  enemyKinds?: GameEngineAssets['enemyKinds']
+  random?: GameEngineAssets['random']
 }
 
 /** A map of the group 1 at the given grid position. */
@@ -49,7 +51,7 @@ export function groupMap(id: number, gridCol: number, gridRow: number, overrides
 /** An engine that is not started: `advance` and `render` replace the animation frames. */
 export function createEngine({
   map = makeMap(1, 'Test'), maps = [], events = [], objectTypes = [], tilesets = [], images = {}, hitboxes = new Map(),
-  spawn = { x: 0, y: 0 }, player = {}, frame = { width: TILE, height: TILE }, api = {}, equipment, actions = [], states, heldImages, mapGroups = [], hudIcons, hudOptions,
+  spawn = { x: 0, y: 0 }, player = {}, frame = { width: TILE, height: TILE }, api = {}, equipment, actions = [], states, heldImages, mapGroups = [], hudIcons, hudOptions, enemyKinds, random,
 }: EngineOptions = {}) {
   const drawnOn = recordDrawing()
   const request = vi.fn(async (url: string, init?: RequestInit) => {
@@ -69,7 +71,7 @@ export function createEngine({
   canvas.width = 160
   canvas.height = 144
   const engine = new GameEngine(
-    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, equipment, heldImages, mapGroups, maps, hudIcons, hudOptions }, { authToken: 'token', ...api },
+    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, equipment, heldImages, mapGroups, maps, hudIcons, hudOptions, enemyKinds, random }, { authToken: 'token', ...api },
     sprite, image('player') as unknown as HTMLCanvasElement, spawn,
     { spriteId: 1, moveSpeed: 4, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE }, ...player },
   )

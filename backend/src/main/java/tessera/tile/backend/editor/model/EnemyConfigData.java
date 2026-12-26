@@ -4,6 +4,7 @@ package tessera.tile.backend.editor.model;
 public record EnemyConfigData(
         /** In tiles per second. */
         Double moveSpeed,
-        CollisionBoxData collisionBox
+        CollisionBoxData collisionBox,
+        EnemyMovementData movement
 ) {
 }
