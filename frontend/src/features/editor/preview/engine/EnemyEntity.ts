@@ -2,12 +2,14 @@ import { drawPlacedFrame, type SpriteImage } from '../../model/actionDrawing'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { Facing, PlacedFrame } from '../../model/spriteActions'
 import { dieFrames } from '../../model/spriteAnimation'
-import type { CollisionBox, EnemyMovement, EnemyReturn, PlacedEnemy } from '../../model/types'
+import type { CollisionBox, EnemyMovement, EnemyReturn, EnemySenses, PlacedEnemy } from '../../model/types'
 import { Actor } from './Actor'
-import { areTouching, distanceToBorder } from './boxes'
+import { areTouching, directionAway, distanceToBorder } from './boxes'
+import { hasClearView } from './clearView'
 import type { CollisionMap } from './CollisionMap'
 import { directionDelta } from './directionDelta'
-import { createMovement, type OwnMovement, type Random, type Walker } from './enemyMovement'
+import { EnemyBehavior, type Quarry } from './EnemyBehavior'
+import type { Random, Walker } from './enemyMovement'
 import type { ObjectCollisionMap } from './ObjectCollisionMap'
 import type { ActionContact } from './Strike'
 import type { LoadedMap } from './types'
@@ -26,6 +28,8 @@ export type EnemyKind = {
   /** Contact tags that do not hurt the enemy. */
   immuneTags: string[]
   returns: EnemyReturn
+  /** Null if the enemy does not notice the player. */
+  senses: EnemySenses | null
 }
 
 /** "none": the hit has no effect. */
@@ -39,9 +43,12 @@ export class EnemyEntity extends Actor {
   readonly id: string
   readonly image: SpriteImage
   readonly kind: EnemyKind
-  private readonly start: { x: number; y: number }
+  /** The place that the own movement is measured from. */
+  private start: { x: number; y: number }
   private readonly mapSize: { width: number; height: number }
-  private readonly ownMovement: OwnMovement
+  private readonly behavior: EnemyBehavior
+  /** The direction of the frame that is shown. */
+  private shownDirection: Facing
   private hitPoints: number
   /** The actor that stopped the enemy in the last update. The enemy can already be on its way back. */
   private walkedAgainst: Actor | null = null
@@ -57,7 +64,8 @@ export class EnemyEntity extends Actor {
     this.direction = facing
     this.start = { x: x * map.tileWidth, y: y * map.tileHeight }
     this.mapSize = { width: map.width * map.tileWidth, height: map.height * map.tileHeight }
-    this.ownMovement = createMovement(kind.movement, facing, random)
+    this.behavior = new EnemyBehavior({ movement: kind.movement, senses: kind.senses, moveSpeed: kind.moveSpeed, facing, random })
+    this.shownDirection = facing
     this.placeOnTile(x, y, map.tileWidth, map.tileHeight)
   }
 
@@ -89,13 +97,23 @@ export class EnemyEntity extends Actor {
     this.walkedAgainst = null
   }
 
-  update(dt: number, obstacles: EnemyObstacles): void {
+  /** The range that counts at the moment, in tiles around the center of the collision box. Null without senses. */
+  get currentRange(): number | null {
+    const { senses } = this.kind
+    return senses && (this.behavior.hasNoticedPlayer ? senses.giveUpRange : senses.range)
+  }
+
+  update(dt: number, obstacles: EnemyObstacles, player: Actor): void {
     this.endContact()
     if (this.death) {
       this.death.elapsed += dt * 1000
       return
     }
-    this.updateAnimation(dt, this.ownMovement.update(dt, this.kind.moveSpeed, this.walker(obstacles)))
+    const isWalking = this.behavior.update(dt, this.walker(obstacles), this.quarry(player, obstacles))
+    // A standing actor keeps its last frame, which can show another direction.
+    if (!isWalking && this.hasWalked && this.direction !== this.shownDirection) this.showStanding(dt)
+    else this.updateAnimation(dt, isWalking)
+    this.shownDirection = this.direction
   }
 
   /** Whether the collision box covers a part of the cell. */
@@ -123,6 +141,20 @@ export class EnemyEntity extends Actor {
     return null
   }
 
+  private quarry(player: Actor, obstacles: EnemyObstacles): Quarry {
+    const centerOf = ({ x, y, width, height }: Actor['collisionBox']) => ({ x: x + width / 2, y: y + height / 2 })
+    return {
+      way: () => {
+        const from = centerOf(this.collisionBox)
+        const to = centerOf(player.collisionBox)
+        return { x: (to.x - from.x) / this.tileW, y: (to.y - from.y) / this.tileH }
+      },
+      isTouching: () => areTouching(this.collisionBox, player.collisionBox),
+      side: () => directionAway(player.collisionBox, this.collisionBox),
+      isInClearView: () => hasClearView(centerOf(this.collisionBox), centerOf(player.collisionBox), obstacles, { tileWidth: this.tileW, tileHeight: this.tileH }),
+    }
+  }
+
   private walker({ collision, objects }: EnemyObstacles): Walker {
     const tileSize = (direction: Facing) => (directionDelta(direction).x === 0 ? this.tileH : this.tileW)
     const room = (direction: Facing, tiles: number) => {
@@ -132,6 +164,8 @@ export class EnemyEntity extends Actor {
     return {
       offset: () => ({ x: (this.collisionX - this.start.x) / this.tileW, y: (this.collisionY - this.start.y) / this.tileH }),
       room,
+      face: (direction) => { this.direction = direction },
+      settle: () => { this.start = { x: this.collisionX, y: this.collisionY } },
       walk: (direction, tiles) => {
         this.direction = direction
         const size = tileSize(direction)

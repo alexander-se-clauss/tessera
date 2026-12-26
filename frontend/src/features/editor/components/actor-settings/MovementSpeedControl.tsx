@@ -8,13 +8,13 @@ function describeSpeed(speed: number) {
   return 'Normal'
 }
 
-export function MovementSpeedControl({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+export function MovementSpeedControl({ name = 'Move speed (tiles / s)', value, onChange }: { name?: string; value: number; onChange: (value: number) => void }) {
   return (
     <SettingRow label="Speed" columns="minmax(0, 1fr) 72px">
       <Box sx={{ px: 1 }}>
         <Box sx={{ height: 36, display: 'flex', alignItems: 'center' }}>
           <Slider
-            aria-label="Move speed (tiles / s)" size="small"
+            aria-label={name} size="small"
             min={speedLimits.min} max={speedLimits.max} step={0.1}
             value={value} onChange={(_event, nextValue) => onChange(Number(nextValue))}
             sx={{ color: '#5d9eff' }}

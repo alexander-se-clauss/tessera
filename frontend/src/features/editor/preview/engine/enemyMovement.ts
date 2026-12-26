@@ -10,6 +10,10 @@ export interface Walker {
   room(direction: Facing, tiles: number): number
   /** Turns into the direction and goes up to `tiles`, until something is in the way. Returns how far it went. */
   walk(direction: Facing, tiles: number): number
+  /** Turns without walking. */
+  face(direction: Facing): void
+  /** Makes the current place the start. */
+  settle(): void
 }
 
 /** Moves an enemy that has no other goal. */
@@ -30,7 +34,7 @@ const EPSILON = 1e-6
 
 export function createMovement(movement: EnemyMovement, facing: Facing, random: Random): OwnMovement {
   switch (movement.type) {
-    case 'stand': return { update: () => false }
+    case 'stand': return { update: (_dt, _speed, walker) => { walker.face(facing); return false } }
     case 'wander': return new Wander(movement.radius, random)
     case 'patrol': return new Patrol(movement.axis, movement.distance, facing)
   }

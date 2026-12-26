@@ -17,6 +17,8 @@ function makeWalker(limits: Limits = {}) {
   const walker: Walker = {
     offset: () => ({ ...at }),
     room,
+    face: (direction) => { if (facings.at(-1) !== direction) facings.push(direction) },
+    settle: () => {},
     walk: (direction, tiles) => {
       const walked = room(direction, tiles)
       const delta = directionDelta(direction)
@@ -53,7 +55,7 @@ function run(movement: EnemyMovement, { facing = 'down' as Facing, limits = {} a
 it('stands', () => {
   const { path, facings } = run({ type: 'stand' })
   expect(path.every(({ x, y, isWalking }) => x === 0 && y === 0 && !isWalking)).toBe(true)
-  expect(facings).toEqual([])
+  expect(facings).toEqual(['down'])
 })
 
 describe('patrol', () => {

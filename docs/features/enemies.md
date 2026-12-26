@@ -2,7 +2,7 @@
 
 [Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
 
-An enemy type belongs to the project. It has a name, a sprite, a movement with a speed, settings for the fight, and a collision box. Create and change enemy types in **Enemies → Configure Enemies…**.
+An enemy type belongs to the project. It has a name, a sprite, a movement with a speed, senses, settings for the fight, and a collision box. Create and change enemy types in **Enemies → Configure Enemies…**.
 
 ## Configuring enemy types
 
@@ -30,7 +30,26 @@ All lengths are measured from the place of the enemy on the map, in tiles.
 - Enemies stand still while a dialogue or the menu is open, and while the next map is loaded or shown. They go on during an action of the player and while a block slides.
 - They start again at their place when the player enters the map or respawns, with all hit points.
 
-`enemyMovement.ts` in the preview engine holds these rules without drawing or collisions. `EnemyEntity` is the enemy in the game, see [Preview engine](../architecture/preview-engine.md).
+`enemyMovement.ts` in the preview engine holds the rules of the table without drawing or collisions. `EnemyEntity` is the enemy in the game, see [Preview engine](../architecture/preview-engine.md).
+
+## Senses
+
+With **Notices the player**, an enemy reacts to a player in its range. It is off for new enemy types. All ranges are between the centers of the collision boxes, in tiles.
+
+| Setting | Effect |
+|---|---|
+| Range | The enemy notices the player at this distance or closer, 1 to 20 |
+| Gives up at | It loses the player beyond this distance. Not smaller than the range, so that it does not switch back and forth |
+| Needs a clear view | Solid terrain and solid objects between the two centers hide the player. After noticing, the view must be lost for 1 s before the enemy gives up |
+| Reaction | Turn to the player, or follow |
+| Speed | While following and on the way back |
+
+- A follower goes in four directions, first along the longer distance and along the other one if that is blocked. It changes the direction only for an advantage of half a tile. It does not look for a way around obstacles.
+- It stops beside the player and faces them. It never pushes the player.
+- After giving up, it walks back to its start and begins its own movement again. After 1 s without progress, the current place becomes the start.
+- An enemy that only turned continues its own movement where it is.
+
+The map shows both ranges around the selected enemy, the second one dashed. "Show contacts" in the preview shows the range that counts at the moment.
 
 ## Fight
 

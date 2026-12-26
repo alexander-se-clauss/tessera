@@ -4,12 +4,13 @@ import { completeEnemyConfig } from '../model/enemies'
 import { tilesetToSpriteDefinition } from '../model/sprite'
 import { FACINGS, type Facing } from '../model/spriteActions'
 import { standingFrame } from '../model/spriteAnimation'
-import type { CollisionBox, EnemyType, Tileset } from '../model/types'
+import type { CollisionBox, EnemySenses, EnemyType, Tileset } from '../model/types'
 
 /** What the editor needs to draw the enemies of a type. */
 export type EnemyLook = {
   name: string
   collisionBox: CollisionBox
+  senses: EnemySenses | null
   /** Null if the sprite is missing or has no frames. */
   frames: Record<Facing, SpriteFrameSource | null>
 }
@@ -23,6 +24,7 @@ export function enemyLooks(enemyTypes: EnemyType[], sprites: Tileset[]): Readonl
       const placed = sprite && standingFrame(sprite, facing)
       return [facing, placed ? resolveFrameSource(sprite, { ...placed.frame, flip: placed.mirrorX }) : null]
     })) as EnemyLook['frames']
-    return [id, { name, collisionBox: completeEnemyConfig(config).collisionBox, frames }]
+    const { collisionBox, senses } = completeEnemyConfig(config)
+    return [id, { name, collisionBox, senses, frames }]
   }))
 }

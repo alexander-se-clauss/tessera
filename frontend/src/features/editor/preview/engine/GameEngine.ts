@@ -366,7 +366,7 @@ export class GameEngine {
     // The player has moved. The enemies could already be gone again after their own movement.
     this.checkEnemyTouch()
     const obstacles = { collision: this.collision, objects: this.currentObjectCollision }
-    for (const enemy of this.enemies) enemy.update(dt, obstacles)
+    for (const enemy of this.enemies) enemy.update(dt, obstacles, this.player)
     if (this.enemies.some(({ isGone }) => isGone)) this.setEnemies(this.enemies.filter(({ isGone }) => !isGone))
     this.checkEnemyTouch()
     for (const enemy of this.enemies) enemy.endContact()
@@ -573,8 +573,15 @@ export class GameEngine {
   private renderOverlay(): void {
     this.ctx.save()
     this.ctx.translate(0, HUD_H)
-    this.clipToPlayfield(() => this.overlay.draw(this.ctx, this.camera, this.player.collisionBox, this.reachWorld))
+    this.clipToPlayfield(() => this.overlay.draw(this.ctx, this.camera, this.player.collisionBox, this.reachWorld, this.enemyRanges()))
     this.ctx.restore()
+  }
+
+  private enemyRanges(): Rect[] {
+    const { tileWidth, tileHeight } = this.map
+    return this.livingEnemies.flatMap(({ collisionBox: { x, y, width, height }, currentRange }) => (currentRange === null ? [] : [{
+      x: x + width / 2 - currentRange * tileWidth, y: y + height / 2 - currentRange * tileHeight, width: 2 * currentRange * tileWidth, height: 2 * currentRange * tileHeight,
+    }]))
   }
 
   private renderMap(): void {

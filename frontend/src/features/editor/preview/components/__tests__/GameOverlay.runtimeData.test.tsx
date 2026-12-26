@@ -176,7 +176,7 @@ it('the icon of an item is cut out of the sheet of its sprite, and a deleted spr
 
 describe('TESS-410: enemies', () => {
   const slime = { ...sprite, id: '5', name: 'Slime', imageUrl: '/assets/slime.png' }
-  const enemyTypes = [makeEnemyType('7', 'Slime', { spriteId: 5 }), makeEnemyType('8', 'Guard', { spriteId: 5, config: { moveSpeed: null, collisionBox: null, movement: null, touchDamage: null, hitPoints: null, immuneTags: null, returns: null } }), makeEnemyType('9', 'Lost', { spriteId: 99 })]
+  const enemyTypes = [makeEnemyType('7', 'Slime', { spriteId: 5 }), makeEnemyType('8', 'Guard', { spriteId: 5, config: { moveSpeed: null, collisionBox: null, movement: null, touchDamage: null, hitPoints: null, immuneTags: null, returns: null, senses: null } }), makeEnemyType('9', 'Lost', { spriteId: 99 })]
 
   it('get the sprite and complete settings, and each sheet is loaded once', async () => {
     const { requested } = await openPreview({ sprites: [slime], enemyTypes })

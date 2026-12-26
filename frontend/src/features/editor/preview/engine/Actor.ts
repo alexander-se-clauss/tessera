@@ -1,7 +1,7 @@
 import { type ActorImages, drawActionStep, drawPlacedFrame, type SpriteImage } from '../../model/actionDrawing'
 import type { SpriteDefinition, SpriteFrame } from '../../model/sprite'
 import type { Facing, ResolvedVisualStep } from '../../model/spriteActions'
-import { animationFrames, idlePose, placeFrame, type ResolvedAnimation, resolveAnimation } from '../../model/spriteAnimation'
+import { animationFrames, idlePose, placeFrame, type ResolvedAnimation, resolveAnimation, stillWalkAnimation } from '../../model/spriteAnimation'
 import type { CollisionBox, MapObject } from '../../model/types'
 import { areOverlapping } from './boxes'
 import type { CollisionMap } from './CollisionMap'
@@ -197,6 +197,14 @@ export class Actor {
     if (!moving && this.hasWalked) return
     if (moving) this.hasWalked = true
     this.playAnimation(dt, resolveAnimation(this.sprite, this.direction, moving))
+  }
+
+  /** Replaces the frame that was shown last by the one of an actor that stands in the current direction. */
+  protected showStanding(dt: number): void {
+    const still = stillWalkAnimation(this.sprite, this.direction)
+    // Without a walk animation, the idle animation plays as before the first movement.
+    this.hasWalked = still !== null
+    this.playAnimation(dt, still ?? resolveAnimation(this.sprite, this.direction, false))
   }
 
   /** Continues the animation, or starts it with the first frame if another one was shown. */

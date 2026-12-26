@@ -13,6 +13,8 @@ public record EnemyConfigData(
         Integer hitPoints,
         /** Contact tags that do not hurt the enemy. */
         List<String> immuneTags,
-        EnemyReturn returns
+        EnemyReturn returns,
+        /** Null if the enemy does not notice the player. */
+        EnemySensesData senses
 ) {
 }

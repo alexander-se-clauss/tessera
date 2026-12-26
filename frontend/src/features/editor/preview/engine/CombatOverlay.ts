@@ -62,7 +62,8 @@ export class CombatOverlay {
     if (this.age >= RESULT_DURATION) this.clear()
   }
 
-  draw(ctx: CanvasRenderingContext2D, camera: Point, playerBox: Rect, world: ReachWorld): void {
+  /** `ranges` are the bounds of the circles in which enemies notice the player. */
+  draw(ctx: CanvasRenderingContext2D, camera: Point, playerBox: Rect, world: ReachWorld, ranges: Rect[] = []): void {
     const at = ({ x, y, width, height }: Rect): Rect => ({ x: Math.round(x - camera.x), y: Math.round(y - camera.y), width: Math.round(width), height: Math.round(height) })
     const fill = (rects: Rect[], color: string) => {
       ctx.fillStyle = color
@@ -75,6 +76,7 @@ export class CombatOverlay {
       if (isSolid || reacts) outline(ctx, at(rect), OVERLAY_COLORS.object)
     }
     for (const { collisionBox } of world.actors ?? []) outline(ctx, at(collisionBox), OVERLAY_COLORS.enemy)
+    for (const range of ranges) dottedEllipse(ctx, at(range), OVERLAY_COLORS.enemy)
     outline(ctx, at(playerBox), OVERLAY_COLORS.player)
     if (this.area) outline(ctx, at(this.area), OVERLAY_COLORS.area, true)
     for (const { kind, point } of this.outcomes) drawOutcome(ctx, kind, Math.round(point.x - camera.x), Math.round(point.y - camera.y))
@@ -100,6 +102,16 @@ function outline(ctx: CanvasRenderingContext2D, { x, y, width, height }: Rect, c
     const length = Math.min(DASH, height - dy)
     ctx.fillRect(x, y + dy, 1, length)
     ctx.fillRect(x + width - 1, y + dy, 1, length)
+  }
+}
+
+/** One dot for every 4 pixels of the line. */
+function dottedEllipse(ctx: CanvasRenderingContext2D, { x, y, width, height }: Rect, color: string) {
+  ctx.fillStyle = color
+  const dots = Math.ceil((Math.PI * (width + height)) / 2 / (DASH * 2))
+  for (let dot = 0; dot < dots; dot += 1) {
+    const angle = (dot / dots) * 2 * Math.PI
+    ctx.fillRect(Math.round(x + (width / 2) * (1 + Math.cos(angle))), Math.round(y + (height / 2) * (1 + Math.sin(angle))), 1, 1)
   }
 }
 

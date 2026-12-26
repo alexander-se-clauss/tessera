@@ -143,6 +143,18 @@ export type EnemyMovement =
   | { type: 'wander'; radius: number }
   | { type: 'patrol'; axis: 'horizontal' | 'vertical'; distance: number }
 
+/** How an enemy notices the player. Ranges are in tiles, between the centers of the collision boxes. */
+export type EnemySenses = {
+  range: number
+  /** Not smaller than `range`, so that the enemy does not switch back and forth at the border. */
+  giveUpRange: number
+  /** Solid terrain and solid objects between both hide the player. */
+  needsClearView: boolean
+  reaction: 'turn' | 'follow'
+  /** In tiles per second. Also for the way back. */
+  followSpeed: number
+}
+
 /** When a defeated enemy is back. The same moments as for the reset of objects. */
 export type EnemyReturn = 'never' | 'on_room_exit' | 'on_respawn'
 
@@ -158,6 +170,8 @@ export type EnemyConfig = {
   /** Contact tags that do not hurt the enemy. All others take the damage of the item from the hit points. */
   immuneTags: string[] | null
   returns: EnemyReturn | null
+  /** Null if the enemy does not notice the player. */
+  senses: EnemySenses | null
 }
 
 /** Template for the enemies on the maps of a project. */
@@ -174,7 +188,7 @@ export type EnemyType = {
 export type EnemyTypeRequest = {
   name: string
   spriteId: number
-  config: { [Setting in keyof EnemyConfig]: NonNullable<EnemyConfig[Setting]> }
+  config: { [Setting in Exclude<keyof EnemyConfig, 'senses'>]: NonNullable<EnemyConfig[Setting]> } & Pick<EnemyConfig, 'senses'>
 }
 
 export type IconTile = {

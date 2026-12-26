@@ -5,26 +5,30 @@ import type { EnemyObstacle } from '../model/enemies'
 import { MAP_CELL_DISPLAY_SIZE } from '../model/mapConstants'
 import type { EditorTab, PlacedEnemy } from '../model/types'
 import type { EnemyLook } from './enemyLooks'
+import { EnemyRange } from './EnemyRange'
 
 type EnemyLayerProps = {
   enemies: PlacedEnemy[]
   looks: ReadonlyMap<string, EnemyLook>
-  tileWidth: number
+  map: { width: number; height: number; tileWidth: number; tileHeight: number }
   activeTab: EditorTab
   selectedEnemyId: string | null
   obstacles: ReadonlyMap<string, EnemyObstacle>
 }
 
 /** The enemies above the cells of the map. The cells below handle the mouse. */
-export function EnemyLayer({ enemies, looks, tileWidth, activeTab, selectedEnemyId, obstacles }: EnemyLayerProps) {
+export function EnemyLayer({ enemies, looks, map, activeTab, selectedEnemyId, obstacles }: EnemyLayerProps) {
   const isActive = activeTab === 'enemies'
-  const scale = MAP_CELL_DISPLAY_SIZE / tileWidth
+  const scale = MAP_CELL_DISPLAY_SIZE / map.tileWidth
+  const selected = isActive ? enemies.find(({ id }) => id === selectedEnemyId) : undefined
+  const selectedLook = selected && looks.get(selected.enemyTypeId)
   return (
     <Box
       data-testid="enemy-layer"
       sx={{ position: 'absolute', left: 0, top: 0, zIndex: 1, pointerEvents: 'none' }}
       style={{ opacity: isActive ? 1 : activeTab === 'background' ? 0.62 : 0.28 }}
     >
+      {selected && selectedLook && <EnemyRange enemy={selected} look={selectedLook} map={map} />}
       {enemies.map(({ id, enemyTypeId, x, y, facing }) => {
         const look = looks.get(enemyTypeId)
         const frame = look?.frames[facing] ?? null

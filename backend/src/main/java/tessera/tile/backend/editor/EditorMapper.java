@@ -3,6 +3,7 @@ package tessera.tile.backend.editor;
 import tessera.tile.backend.editor.EditorDtos.CollisionBoxRequest;
 import tessera.tile.backend.editor.EditorDtos.EnemyConfigRequest;
 import tessera.tile.backend.editor.EditorDtos.EnemyMovementRequest;
+import tessera.tile.backend.editor.EditorDtos.EnemySensesRequest;
 import tessera.tile.backend.editor.EditorDtos.EnemyTypeResponse;
 import tessera.tile.backend.editor.EditorDtos.EventResponse;
 import tessera.tile.backend.editor.EditorDtos.ExtractedTileResponse;
@@ -21,6 +22,7 @@ import tessera.tile.backend.editor.model.AssetImportEntity;
 import tessera.tile.backend.editor.model.CollisionBoxData;
 import tessera.tile.backend.editor.model.EnemyConfigData;
 import tessera.tile.backend.editor.model.EnemyMovementData;
+import tessera.tile.backend.editor.model.EnemySensesData;
 import tessera.tile.backend.editor.model.EnemyTypeEntity;
 import tessera.tile.backend.editor.model.ExtractedTileEntity;
 import tessera.tile.backend.editor.model.GameMapEntity;
@@ -211,8 +213,14 @@ final class EditorMapper {
                 request.touchDamage(),
                 request.hitPoints(),
                 List.copyOf(request.immuneTags()),
-                request.returns()
+                request.returns(),
+                toEnemySensesData(request.senses())
         );
+    }
+
+    private static EnemySensesData toEnemySensesData(EnemySensesRequest request) {
+        return request == null ? null : new EnemySensesData(
+                request.range(), request.giveUpRange(), request.needsClearView(), request.reaction(), request.followSpeed());
     }
 
     private static EnemyMovementData toEnemyMovementData(EnemyMovementRequest request) {
