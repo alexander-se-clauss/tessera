@@ -218,3 +218,32 @@ describe('TESS-396: mirrored states', () => {
     expect(mirrored.drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 16, 24, 0, 0, 16, 24)
   })
 })
+
+describe('an action step', () => {
+  const pose = { frame: { row: 1, col: 1, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 100 }, x: 3, y: -2, mirrorX: false }
+
+  it('replaces the animation until it is over', () => {
+    const { player, play, draw, shown } = createPlayer([state('idle', 'idle'), ...WALK_STATES])
+    play('up', true, 1)
+    player.actionStep = { id: 'strike', duration: 100, body: pose, held: null }
+    expect(draw().drawImage).toHaveBeenCalledExactlyOnceWith(expect.anything(), 16, 24, 16, 24, 53, 58, 16, 24)
+    player.actionStep = null
+    expect(shown()).toBe('walk_up 2')
+  })
+
+  it.each(DIRECTIONS)('without a pose shows the first idle frame of the direction: %s', (direction) => {
+    const { player, play, shown } = createPlayer([state('idle', 'idle'), ...WALK_STATES, ...IDLE_STATES])
+    play(direction, true, 1)
+    player.actionStep = { id: 'strike', duration: 100, body: null, held: null }
+    expect(shown()).toBe(`idle_${direction} 1`)
+  })
+})
+
+it('blinks while the player is invincible', () => {
+  const { player, shown } = createPlayer([state('idle', 'idle')])
+  const seen = [0.35, 0.25, 0.15, 0.05, 0].map((left) => {
+    player.invincibleTimer = left
+    return shown() !== null
+  })
+  expect(seen).toEqual([true, false, true, false, true])
+})

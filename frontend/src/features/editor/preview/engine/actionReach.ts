@@ -157,7 +157,7 @@ function solidTiles(within: Rect, { map, collision }: ReachWorld): Rect[] {
 
 /**
  * Something can become solid where the source stands. It does not cover anything until the source has left it.
- * Uses the last pixel of the box like the movement (`PlayerEntity`). A box between two pixels can reach a little into a wall.
+ * Uses the last pixel of the box like the movement (`Actor`). A box between two pixels can reach a little into a wall.
  */
 function overlapsSource(rect: Rect, box: Rect): boolean {
   return box.x < rect.x + rect.width && box.x + box.width - 1 >= rect.x && box.y < rect.y + rect.height && box.y + box.height - 1 >= rect.y
