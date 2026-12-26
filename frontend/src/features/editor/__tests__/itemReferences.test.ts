@@ -161,9 +161,10 @@ it('a missing menu icon is only a note', async () => {
 it('asks before an item of the starting equipment is deleted', async () => {
   const player = await openPlayer()
   await player.show('Items & Actions')
-  await player.show('Delete item')
+  await player.openOptions('Item options')
+  await player.chooseOption('Delete item')
   expect(player.pressed()).toContain('Iron sword')
-  await player.show('Also delete from the starting equipment?')
+  await player.chooseOption('Also delete from the starting equipment?')
   expect(player.pressed()).not.toContain('Iron sword')
 })
 

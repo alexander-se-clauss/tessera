@@ -1,174 +1,57 @@
 import GridOnRoundedIcon from '@mui/icons-material/GridOnRounded'
-import RadioButtonCheckedRoundedIcon from '@mui/icons-material/RadioButtonCheckedRounded'
-import { Box, IconButton, Typography } from '@mui/material'
-import { SpriteFrameCanvas } from './SpriteFrameCanvas'
+import { Box, Typography } from '@mui/material'
+import type { CollisionBox } from '../../model/types'
+import { PreviewArea, PreviewButton } from '../../sprites/components/inspector/PreviewArea'
 import { playerPreviewArea } from './playerPreviewFrames'
+import { SpriteFrameCanvas } from './SpriteFrameCanvas'
 import type { SpriteFrameSource } from './types'
+
+const AXIS = '1px dashed rgba(93,158,255,0.35)'
 
 type PlayerPreviewPanelProps = {
   frame: SpriteFrameSource | null
-  collisionBox: {
-    width: number
-    height: number
-    offsetX: number
-    offsetY: number
-  }
+  collisionBox: CollisionBox
   showGrid: boolean
   onToggleGrid: () => void
 }
 
+/** The player with its collision box. Both are measured from the origin. */
 export function PlayerPreviewPanel({ frame, collisionBox, showGrid, onToggleGrid }: PlayerPreviewPanelProps) {
   const { width, height, scale } = playerPreviewArea(frame)
-  const boxLeft = collisionBox.offsetX * scale
-  const boxTop = collisionBox.offsetY * scale
-  const boxWidth = collisionBox.width * scale
-  const boxHeight = collisionBox.height * scale
-
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 2,
-      }}
+    <PreviewArea
+      height={384}
+      controls={(
+        <>
+          <Typography sx={{ fontSize: 12, lineHeight: '24px', color: 'text.secondary', mr: 0.5 }}>{frame ? `${frame.frameW}×${frame.frameH}` : '16×16'}</Typography>
+          <PreviewButton label={showGrid ? 'Hide grid' : 'Show grid'} onClick={onToggleGrid}>
+            <GridOnRoundedIcon sx={{ fontSize: 16, ...(showGrid && { color: '#5d9eff' }) }} />
+          </PreviewButton>
+        </>
+      )}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 2 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Box
-            sx={{
-              minWidth: 64,
-              px: 1.25,
-              py: 0.75,
-              borderRadius: 1.25,
-              bgcolor: 'rgba(255,255,255,0.03)',
-              border: '1px solid rgba(255,255,255,0.05)',
-              fontSize: 12,
-              color: 'rgba(240,245,255,0.88)',
-              textAlign: 'center',
-            }}
-          >
-            {frame ? `${frame.frameW}×${frame.frameH}` : '16×16'}
-          </Box>
-          <IconButton
-            size="small"
-            onClick={onToggleGrid}
-            sx={{
-              width: 34,
-              height: 34,
-              color: showGrid ? '#79b8ff' : 'rgba(220,230,245,0.72)',
-              background: showGrid ? 'rgba(93,158,255,0.14)' : 'rgba(255,255,255,0.03)',
-              border: '1px solid',
-              borderColor: showGrid ? 'rgba(93,158,255,0.24)' : 'rgba(255,255,255,0.05)',
-              '&:hover': {
-                background: showGrid ? 'rgba(93,158,255,0.22)' : 'rgba(255,255,255,0.05)',
-              },
-            }}
-          >
-            <GridOnRoundedIcon sx={{ fontSize: 18 }} />
-          </IconButton>
-        </Box>
-      </Box>
-
-      <Box
-        sx={{
-          position: 'relative',
-          minHeight: 292,
-          flex: 1,
-          borderRadius: 2.5,
-          overflow: 'hidden',
-          background: `
-            radial-gradient(circle at 50% 10%, rgba(93,158,255,0.14), transparent 32%),
-            linear-gradient(180deg, rgba(10,14,20,0.98), rgba(8,12,18,0.98))
-          `,
-          border: '1px solid rgba(255,255,255,0.04)',
-          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.03)',
-        }}
-      >
+      {showGrid && (
         <Box
           sx={{
-            position: 'absolute',
-            inset: 0,
-            opacity: showGrid ? 1 : 0,
-            backgroundImage: `
-              linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)
-            `,
-            backgroundSize: '24px 24px',
-            transition: 'opacity 140ms ease',
+            position: 'absolute', inset: 0, backgroundSize: '24px 24px',
+            backgroundImage: 'linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)',
           }}
         />
+      )}
+      <Box sx={{ position: 'relative', width, height }}>
+        <Box sx={{ position: 'absolute', top: 0, left: 0, width: '170%', borderTop: AXIS }} />
+        <Box sx={{ position: 'absolute', top: 0, left: 0, height: '170%', borderLeft: AXIS }} />
+        <Typography sx={{ position: 'absolute', bottom: '100%', left: 0, pb: 0.5, fontSize: 11, whiteSpace: 'nowrap', color: 'rgba(160,196,245,0.72)' }}>Origin (0,0)</Typography>
+        <Box sx={{ position: 'absolute', top: 0, left: 0 }}><SpriteFrameCanvas frame={frame} scale={scale} /></Box>
         <Box
-          sx={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            px: 4,
-            py: 4,
+          data-testid="collision-box"
+          sx={{ position: 'absolute', border: '2px solid #5d9eff', boxShadow: '0 0 0 1px rgba(10,14,20,0.9)', bgcolor: 'rgba(93,158,255,0.12)' }}
+          style={{
+            left: (collisionBox.offsetX ?? 0) * scale, top: (collisionBox.offsetY ?? 0) * scale,
+            width: collisionBox.width * scale, height: collisionBox.height * scale,
           }}
-        >
-          <Box sx={{ position: 'relative', width, height }}>
-            <Box
-              sx={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '170%',
-                height: 1,
-                borderTop: '1px dashed rgba(93,158,255,0.35)',
-              }}
-            />
-            <Box
-              sx={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: 1,
-                height: '170%',
-                borderLeft: '1px dashed rgba(93,158,255,0.35)',
-              }}
-            />
-            <Box sx={{ position: 'absolute', top: -12, left: -12, display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <RadioButtonCheckedRoundedIcon sx={{ fontSize: 12, color: '#5d9eff' }} />
-              <Typography sx={{ fontSize: 11, color: 'rgba(160,196,245,0.72)' }}>
-                Origin (0,0)
-              </Typography>
-            </Box>
-
-            <Box sx={{ position: 'absolute', top: 0, left: 0 }}>
-              <SpriteFrameCanvas frame={frame} scale={scale} />
-            </Box>
-
-            <Box
-              sx={{
-                position: 'absolute',
-                left: boxLeft,
-                top: boxTop,
-                width: boxWidth,
-                height: boxHeight,
-                border: '2px solid #5d9eff',
-                boxShadow: '0 0 0 1px rgba(10,14,20,0.9), 0 0 0 5px rgba(93,158,255,0.12)',
-                bgcolor: 'rgba(93,158,255,0.08)',
-              }}
-            >
-              <Box
-                sx={{
-                  position: 'absolute',
-                  left: '50%',
-                  top: '50%',
-                  width: 12,
-                  height: 12,
-                  transform: 'translate(-50%, -50%)',
-                }}
-              >
-                <Box sx={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, bgcolor: '#5d9eff', transform: 'translateX(-50%)' }} />
-                <Box sx={{ position: 'absolute', top: '50%', left: 0, right: 0, height: 1, bgcolor: '#5d9eff', transform: 'translateY(-50%)' }} />
-              </Box>
-            </Box>
-          </Box>
-        </Box>
+        />
       </Box>
-    </Box>
+    </PreviewArea>
   )
 }

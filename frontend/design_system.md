@@ -467,6 +467,18 @@ padding: 28px 26px;
 
 Use spacing between sections instead of separators.
 
+## Inspector Groups
+
+Related settings are a group (`components/InspectorGroup.tsx`) inside the inspector panel, without a card of its own.
+
+- The header is a button with a chevron and a section label. It tells whether the group is open (`aria-expanded`).
+- Groups start open if all of them fit without scrolling. Otherwise only the most used one is open.
+- A closed group shows a short summary, such as "8 × 6 px", and a mark (`components/ProblemMark.tsx`) if something in it needs attention.
+- If saving finds an error in a closed group, open the group and move the focus to the field.
+- Show only groups that apply to the current selection.
+- Rows have the label on the left and the field on the right. Short values that belong together, such as X and Y, share a row.
+- Rarely used and destructive actions are in a menu in the header (`components/OptionsMenu.tsx`). If one needs a confirmation, its entry changes to the question, and the second click does it.
+
 ---
 
 # CANVAS RULES

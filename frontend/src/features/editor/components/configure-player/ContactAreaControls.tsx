@@ -1,44 +1,93 @@
 import AddIcon from '@mui/icons-material/Add'
-import DeleteIcon from '@mui/icons-material/DeleteOutlined'
-import { Box, Button, Typography } from '@mui/material'
-import type { Rect } from '../../model/itemActions'
-import { sectionLabelSx } from '../../sprites/components/action/actionStyles'
+import DeleteIcon from '@mui/icons-material/Delete'
+import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material'
+import type { ActionSet, Rect } from '../../model/itemActions'
+import { mirroredContactAreas, moveContactArea } from '../../model/itemLinks'
+import { facingLabel } from '../../sprites/model/actionDraft'
 import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
-import { WholeNumberField } from './DraftFields'
-import { EQUIPMENT_LIMITS } from './itemDraft'
+import { InspectorGroup } from '../InspectorGroup'
+import { defaultContactArea, EQUIPMENT_LIMITS, setContactArea } from './itemDraft'
+import { LostContactAreas } from './LostContactAreas'
+import { hintSx } from './panelStyles'
+import { SettingRow, WholeNumberField } from './SettingFields'
+import type { GroupState } from './useGroups'
+import type { ItemPreviewState } from './useItemPreview'
 
 const { pixels } = EQUIPMENT_LIMITS
-const FIELDS = [['x', 'X (px)', -pixels], ['y', 'Y (px)', -pixels], ['width', 'Width (px)', 1], ['height', 'Height (px)', 1]] as const
 
 type ContactAreaControlsProps = {
-  stepNumber: number
-  area: Rect | null
-  /** Null removes the area. */
-  onChange: (area: Rect | null) => void
-  onAdd: () => void
+  preview: ItemPreviewState
+  groups: GroupState
+  onChangeSet: (change: (actionSet: ActionSet) => ActionSet) => void
+  /** Null removes the area. Missing on a side that only mirrors the other one. */
+  onChangeArea?: (area: Rect | null) => void
 }
 
-/** The area that one step hits, relative to the upper left corner of the base frame. */
-export function ContactAreaControls({ stepNumber, area, onChange, onAdd }: ContactAreaControlsProps) {
+/** The area that the shown step hits, relative to the upper left corner of the base frame. */
+export function ContactAreaControls({ preview, groups, onChangeSet, onChangeArea }: ContactAreaControlsProps) {
+  const { actionSet, usedAction, facing, baseFrame, step, shownIndex, lostSteps, mirroredSide } = preview
+  if (!actionSet || (!step && lostSteps.length === 0)) return null
+  const area = step?.contactArea ?? null
+  const copiedAreas = onChangeArea && usedAction ? mirroredContactAreas(actionSet, usedAction, facing, baseFrame) : null
+  const renderField = (field: keyof Rect, label: string, shortLabel: string, min: number) => area && onChangeArea && (
+    <WholeNumberField label={label} shortLabel={shortLabel} value={area[field]} min={min} max={pixels} onChange={(value) => onChangeArea({ ...area, [field]: value })} />
+  )
+
   return (
-    <Box role="group" aria-label={`Contact area of step ${stepNumber}`} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-      <Typography sx={sectionLabelSx}>{`Contact area of step ${stepNumber}`}</Typography>
-      {area ? (
-        <>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1, pt: 0.5 }}>
-            {FIELDS.map(([field, label, min]) => (
-              <WholeNumberField key={field} label={label} value={area[field]} min={min} max={pixels} onChange={(value) => onChange({ ...area, [field]: value })} sx={{ width: 104 }} />
-            ))}
-            <Button startIcon={<DeleteIcon sx={{ fontSize: 16 }} />} onClick={() => onChange(null)} sx={dialogSecondaryButtonSx}>Remove area</Button>
-          </Box>
-          <Typography sx={{ fontSize: 12, color: 'rgba(220,230,245,0.52)' }}>Drag the area on the guide, or use the arrow keys on it. Shift and the arrow keys change the size.</Typography>
-        </>
+    <InspectorGroup
+      title={step ? `Contact area of step ${shownIndex + 1}` : 'Contact areas'}
+      summary={area ? `${area.width} × ${area.height} px` : 'None'}
+      problem={lostSteps.length > 0 ? 'repair' : null}
+      actions={area && onChangeArea && (
+        <Tooltip title="Remove area">
+          <IconButton size="small" aria-label="Remove area" onClick={() => onChangeArea(null)} sx={{ width: 28, height: 28, color: '#8b949e', '&:hover': { color: 'error.light' } }}>
+            <DeleteIcon sx={{ fontSize: 16 }} />
+          </IconButton>
+        </Tooltip>
+      )}
+      {...groups('contact')}
+    >
+      {/* The fields keep what is typed, so each step needs its own ones. */}
+      {step && onChangeArea && (area ? (
+        <Box key={step.id} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+          <SettingRow label="Position" columns="1fr 1fr">
+            {renderField('x', 'X (px)', 'X', -pixels)}
+            {renderField('y', 'Y (px)', 'Y', -pixels)}
+          </SettingRow>
+          <SettingRow label="Size" columns="1fr 1fr">
+            {renderField('width', 'Width (px)', 'W', 1)}
+            {renderField('height', 'Height (px)', 'H', 1)}
+          </SettingRow>
+          <Typography sx={{ ...hintSx, fontSize: 12 }}>Drag the area in the preview, or use the arrow keys on it. Shift and the arrow keys change the size.</Typography>
+        </Box>
       ) : (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>This step hits nothing.</Typography>
-          <Button startIcon={<AddIcon sx={{ fontSize: 16 }} />} onClick={onAdd} sx={dialogSecondaryButtonSx}>Add contact area</Button>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <Typography sx={hintSx}>This step hits nothing.</Typography>
+          <Button aria-label="Add contact area" startIcon={<AddIcon sx={{ fontSize: 16 }} />} onClick={() => onChangeArea(defaultContactArea(facing, baseFrame))} sx={dialogSecondaryButtonSx}>Add area</Button>
+        </Box>
+      ))}
+      {copiedAreas && (
+        <Button
+          onClick={() => onChangeSet((current) => ({ ...current, behavior: { ...current.behavior, contactAreas: { ...current.behavior.contactAreas, ...copiedAreas } } }))}
+          sx={{ ...dialogSecondaryButtonSx, alignSelf: 'flex-start' }}
+        >
+          {`Copy the contact areas of ${facing === 'left' ? 'right' : 'left'}, mirrored`}
+        </Button>
+      )}
+      {mirroredSide && (
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <Typography sx={hintSx}>{`${facingLabel(facing)} mirrors ${mirroredSide}, also its contact areas.`}</Typography>
+          <Button onClick={() => preview.showFacing(mirroredSide)} sx={{ ...dialogSecondaryButtonSx, flexShrink: 0 }}>{`Edit ${mirroredSide}`}</Button>
         </Box>
       )}
-    </Box>
+      {lostSteps.length > 0 && (
+        <LostContactAreas
+          areas={lostSteps.map((stepId) => ({ stepId, area: actionSet.behavior.contactAreas[stepId] }))}
+          stepNumber={step && onChangeArea && !area ? shownIndex + 1 : null}
+          onMove={(stepId) => { if (step) onChangeSet((current) => moveContactArea(current, stepId, step.id)) }}
+          onRemove={(stepIds) => onChangeSet((current) => stepIds.reduce((set, stepId) => setContactArea(set, stepId, null), current))}
+        />
+      )}
+    </InspectorGroup>
   )
 }
