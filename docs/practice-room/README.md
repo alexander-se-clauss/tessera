@@ -78,7 +78,7 @@ In **Starting Equipment**, check both items and put the sword into slot J and th
 
 ## 5. Play
 
-The controls are in the [README](../../README.md#items-and-controls). **Show contacts** in the preview shows the boxes and the area of the last use.
+The controls are in the [items guide](../features/items.md#items-and-controls). **Show contacts** in the preview shows the boxes and the area of the last use.
 
 | Try | Result |
 |---|---|

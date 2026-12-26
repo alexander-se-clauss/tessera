@@ -1,0 +1,11 @@
+# Sprites
+
+[Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
+
+Import a character sheet with **Assets → Import Sprite…**. Define actions as timed steps for each facing. The actor binds the animation to an [item action](items.md).
+
+- **Mirroring.** Left or right can link to the other side (`mirrorOf`) if that side has its own steps. `resolveSpriteAction` reflects the body pose, the held frame and their offsets about the vertical centerline of the base frame, and `resolveItemAction` the contact area. Timing and draw order stay. This happens once, and only here: drawing code follows `mirrorX` of the result. Mirrored states have no effect on actions.
+- **Editing.** `ActionEditor` in `editor:sprites` edits the actions in the sprite dialog. `actionDraft.ts` has the rules. It and `StateDetail` build their inspectors from the same parts (`sprites/components/inspector`): direction picker, preview, timeline and duration, in this order and at the same place. Unlinking a side copies the steps with new IDs, so contact areas do not follow. A sheet pick fills the selected step’s empty pose or held art slot. When the slot is occupied, picking a different frame appends a step. The plus button inserts a blank step after the selected one. New steps inherit only the preceding duration. The unlinked copies look the same through `flipBody` and `flip`. Missing directions and missing art are only hints. An empty name or a link to a side without steps blocks saving.
+- **Drawing.** `drawActionStep` in `editor:model/actionDrawing.ts` draws a step for the dialogs and the game: the held art behind or in front of the pose, on whole pixels. The art can be larger than the base frame. The game clips it only to the playfield. A step without a pose shows a standing player that looks in the actual facing (`idlePose`): the idle state of the direction, then the first walk frame of the direction, then the plain `idle` state. For "down", the plain state comes before the walk frame, because it faces the front. A mirrored side counts as a state of the direction. Held art without a usable image is left out, and `heldArtProblem` says why.
+
+See [image storage](../architecture/assets.md) for source sheets and [player setup](player.md) for preview requirements.
