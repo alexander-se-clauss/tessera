@@ -3,6 +3,9 @@ import type { ActionSet } from '../../model/itemActions'
 import { type SlotIndex, SLOTS } from './controls'
 import type { Inventory } from './PlayerState'
 
+/** Which items somebody has, and which of them are in the slots. */
+export type ItemHoldings = Pick<Inventory, 'ownedItems' | 'equipment'>
+
 /** The items and the slots at the start of the game. IDs that the project does not have any more are left out. */
 export function applyLoadout(inventory: Inventory, { items }: Pick<Equipment, 'items'>, loadout: Loadout | null | undefined): void {
   const existing = new Set(items.map(({ id }) => id))
@@ -28,7 +31,7 @@ export function removeItem({ ownedItems, equipment }: Inventory, itemId: string)
 }
 
 /** Puts an owned item into the slot. If it is in the other slot, both change places. If it is there already, the slot gets empty. */
-export function assignItem({ ownedItems, equipment }: Inventory, slot: SlotIndex, itemId: string): void {
+export function assignItem({ ownedItems, equipment }: ItemHoldings, slot: SlotIndex, itemId: string): void {
   if (!ownedItems.has(itemId)) return
   const other: SlotIndex = slot === 0 ? 1 : 0
   if (equipment[slot] === itemId) {

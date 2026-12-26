@@ -57,6 +57,13 @@ describe('the menu', () => {
     expect([use('j'), use('l')]).toEqual(['Hammer', 'Sword'])
   })
 
+  it('keeps the slots visible after a change of the page and after it was closed', () => {
+    const { menu, engine } = setup()
+    menu('2', 'e', 'q')
+    menu()
+    expect(engine['menu'].items.slots.map((item) => item?.name)).toEqual(['Hammer', 'Sword'])
+  })
+
   it('selects with A and D around the end, and assigns with 1 and 2', () => {
     const { menu, use, slots } = setup()
     menu('a', '1')
@@ -79,6 +86,13 @@ describe('the menu', () => {
     menu('j', 'l')
     expect(usedItem()).toBeNull()
   })
+})
+
+it('uses no demo item, although it is in a slot of the menu', () => {
+  const { menu, use, slots, engine, state } = setup({ equipment: undefined, player: {} })
+  menu('1', 'd', '2')
+  expect(engine['menu'].items.slots.map((item) => item?.name)).toEqual(['Bow', 'Bomb'])
+  expect([use('j'), use('l'), ...slots(), state.inventory.ownedItems.size]).toEqual([null, null, null, null, 0])
 })
 
 it('forgets a press while a block slides', () => {
