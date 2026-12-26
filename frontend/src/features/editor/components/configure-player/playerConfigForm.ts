@@ -53,6 +53,33 @@ function pixels(value: string, fallback: number, min: number) {
   return Number.isNaN(parsed) ? fallback : Math.max(min, Math.min(maxPixels, parsed))
 }
 
+export type CollisionArea = { width: number; height: number; offsetX: number; offsetY: number }
+/** The sides of the box that are dragged: -1 is left or top, 1 is right or bottom, and 0 is neither. */
+export type Handle = { x: -1 | 0 | 1; y: -1 | 0 | 1 }
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, Math.round(value)))
+
+/** Moves one side and keeps the opposite one. The result has whole pixels within the limits. */
+function resizeAxis(offset: number, size: number, side: Handle['x'], distance: number) {
+  if (side === 1) return { offset, size: clamp(size + distance, 1, maxPixels) }
+  if (side === 0) return { offset, size }
+  const end = offset + size
+  const start = clamp(offset + distance, Math.max(0, end - maxPixels), Math.min(maxPixels, end - 1))
+  return { offset: start, size: end - start }
+}
+
+/** The box after a handle was dragged by a distance in pixels of the sprite. */
+export function resizeCollisionBox(box: CollisionArea, handle: Handle, distanceX: number, distanceY: number): CollisionArea {
+  const x = resizeAxis(box.offsetX, box.width, handle.x, distanceX)
+  const y = resizeAxis(box.offsetY, box.height, handle.y, distanceY)
+  return { width: x.size, height: y.size, offsetX: x.offset, offsetY: y.offset }
+}
+
+/** All four fields, so that they show what the preview shows. */
+export function collisionBoxToForm({ width, height, offsetX, offsetY }: CollisionArea): Partial<PlayerConfigForm> {
+  return { collisionWidth: String(width), collisionHeight: String(height), collisionOffsetX: String(offsetX), collisionOffsetY: String(offsetY) }
+}
+
 export function playerSpeed(value: string) {
   const speed = Number.parseFloat(value)
   return Number.isNaN(speed) ? fallbackSpeed : Math.max(speedLimits.min, Math.min(speedLimits.max, speed))
