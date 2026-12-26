@@ -5,7 +5,7 @@
 `useMapAutosave` loads the active map, holds it as `draftMap` and is the only place that saves it. `EditorPage` passes the draft to `useMapPainter`, which changes it or hands it to the placement hooks. They get the functions for changing and saving as parameters and never send a map or an event themselves.
 
 ```text
-getMap response ──▶ draftMap ◀── paint, erase, place object
+getMap response ──▶ draftMap ◀── paint, erase, place object or enemy
                         │
                         │ 800 ms without a change
                         ▼
@@ -17,8 +17,8 @@ getMap response ──▶ draftMap ◀── paint, erase, place object
 ```
 
 1. `useMapAutosave` copies the `getMap` response into `draftMap` when the map ID or `updatedAt` changes.
-2. Tiles, objects and the map spawn point are changed in `draftMap` only.
-3. Each change restarts an 800 ms timer. Then the whole map is sent, including all layers and objects.
+2. Tiles, objects, enemies and the map spawn point are changed in `draftMap` only.
+3. Each change restarts an 800 ms timer. Then the whole map is sent, including all layers, objects and enemies.
 4. `MapService.updateMap` validates the map and replaces the stored one. If the map was changed since the version in the request, it answers 409 instead.
 5. The refetch returns a new `updatedAt`. The response replaces `draftMap`, unless it is older than the draft: there are unsaved changes, a save is running, or the request was sent before the last save finished.
 

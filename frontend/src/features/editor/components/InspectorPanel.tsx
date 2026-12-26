@@ -16,6 +16,7 @@ import { tileSection } from '../model/tilePixels'
 import { findTileInGroups } from '../model/tileSettings'
 import { positionOfTile, slotKey } from '../model/tileSlots'
 import { getCellDisplay } from '../model/utils'
+import { type EnemyEditing, EnemyInstanceEditor } from '../enemies'
 import { EventInstanceEditor } from '../events'
 import { ObjectInstanceEditor } from '../objects'
 import { ObjectTypeThumbnail } from './ObjectTypeThumbnail'
@@ -53,6 +54,7 @@ type InspectorPanelProps = {
   selectedObject: MapObject | null
   events: MapEvent[]
   objectTypes: ObjectType[]
+  enemies: EnemyEditing
   onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>) => void
   onDeleteEvent: (event: MapEvent) => void
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
@@ -71,6 +73,7 @@ export function InspectorPanel({
   selectedTileIndex,
   events,
   objectTypes,
+  enemies,
   onUpdateEvent,
   onDeleteEvent,
   onUpdateObject,
@@ -151,7 +154,7 @@ export function InspectorPanel({
           },
         }}
       >
-        {activeTab !== 'objects' && activeTab !== 'events' && (
+        {activeTab !== 'objects' && activeTab !== 'enemies' && activeTab !== 'events' && (
           <InspectorAccordion label="Tile Properties" defaultExpanded>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <TilePreviewBox>
@@ -198,6 +201,22 @@ export function InspectorPanel({
               </InspectorAccordion>
             ) : null}
           </>
+        ) : activeTab === 'enemies' ? (
+          <InspectorAccordion label="Enemy Properties" defaultExpanded>
+            {activeMap && enemies.selectedEnemy ? (
+              <EnemyInstanceEditor
+                key={enemies.selectedEnemy.id}
+                enemy={enemies.selectedEnemy}
+                enemyTypes={enemies.enemyTypes}
+                map={activeMap}
+                obstacle={enemies.obstacles.get(enemies.selectedEnemy.id) ?? null}
+                onUpdate={enemies.onUpdate}
+                onEditType={enemies.onConfigure}
+              />
+            ) : (
+              <Typography sx={{ fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>Select an enemy to edit it.</Typography>
+            )}
+          </InspectorAccordion>
         ) : activeTab === 'events' ? (
           <>
             <InspectorAccordion label="Event Properties" defaultExpanded>

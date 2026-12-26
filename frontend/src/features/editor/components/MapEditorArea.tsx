@@ -1,4 +1,5 @@
 import { Box, Button, Typography } from '@mui/material'
+import type { ReactNode } from 'react'
 import type { GameMap, SelectedArea } from '../model/types'
 import { normalizeSelectedArea } from '../model/utils'
 import { findNeighborMaps } from '../model/mapNeighbors'
@@ -28,10 +29,12 @@ type MapEditorAreaProps = MapCellInputs & {
   onCellContextMenu: (mouseX: number, mouseY: number, cellX: number, cellY: number) => void
   onMapLeave: () => void
   onSelectMap?: (mapId: number) => void
+  /** Drawn above the cells. */
+  overlay?: ReactNode
 }
 
 export function MapEditorArea({
-  activeMap, loadState, onRetryLoad, maps, mapListState, onRetryLoadMaps, onCreateMap, selectedArea, onCellContextMenu, onMapLeave, onSelectMap, ...cellInputs
+  activeMap, loadState, onRetryLoad, maps, mapListState, onRetryLoadMaps, onCreateMap, selectedArea, onCellContextMenu, onMapLeave, onSelectMap, overlay, ...cellInputs
 }: MapEditorAreaProps) {
   const { tilesets } = cellInputs
   if (!activeMap) {
@@ -119,6 +122,7 @@ export function MapEditorArea({
               normalizedArea={selectedArea ? normalizeSelectedArea(selectedArea) : null}
               onMapLeave={onMapLeave}
             />
+            {overlay}
           </Box>
         </Box>
       </Box>

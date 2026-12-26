@@ -13,3 +13,15 @@ An enemy type belongs to the project. It has a name, a sprite, a speed and a col
 - Without a sprite in the project, the dialog leads to the sprite import.
 
 `components/configure-enemies` holds the dialog. It shares the controls for sprite, speed, collision box and preview with the [player dialog](player.md) in `components/actor-settings`.
+
+## Placing enemies
+
+The tab **Enemies** shows the enemy types of the project. The brush places the chosen type, and the other tools work as for objects. A placed enemy has a type, a cell and a start direction. Everything else belongs to its type.
+
+- The upper left corner of the collision box is in the upper left corner of the cell, as for the player. So the sprite can reach over the cell.
+- A cell has at most one enemy. Placing another one replaces it. An enemy cannot be moved to the cell of another one.
+- Drag an enemy with the select tool to move it, or enter its position in the inspector.
+- The map and the inspector warn about an enemy whose collision box overlaps something solid or leaves the map. It is stored anyway. Solid is what the Collision tab shows.
+- A map cannot be stored with a size that leaves an enemy outside.
+
+Enemies are part of the map and are saved with it, see [Map editing and autosave](maps.md). `model/enemies.ts` holds the changes and the check for solid places, `enemies` the palette, the map layer and the inspector.

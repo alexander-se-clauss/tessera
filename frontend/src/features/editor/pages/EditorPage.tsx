@@ -1,4 +1,7 @@
 import { Box } from '@mui/material'
+import { useMemo } from 'react'
+import { enemyLooks } from '../enemies'
+import { type EnemyObstacle, findBlockedEnemies } from '../model/enemies'
 import { emptyEquipment } from '../model/equipment'
 import { tilesetToSpriteDefinition } from '../model/sprite'
 import { GameOverlay } from '../preview/components/GameOverlay'
@@ -9,6 +12,7 @@ import {
   clearActiveTileset,
   selectActiveTab,
   selectSelectedCell,
+  selectSelectedEnemyId,
   selectSelectedEventId,
   selectSelectedEventTypeForPlacement,
   selectSelectedObjectId,
@@ -29,6 +33,8 @@ import { useHasBrokenItems } from '../hooks/useHasBrokenItems'
 import { useMapPainter } from '../hooks/useMapPainter'
 import { usePreviewLauncher } from '../hooks/usePreviewLauncher'
 
+const NO_OBSTACLES: ReadonlyMap<string, EnemyObstacle> = new Map()
+
 /** Connects the session, the map painter, the preview and the dialogs. */
 export function EditorPage() {
   const dispatch = useAppDispatch()
@@ -38,11 +44,12 @@ export function EditorPage() {
   const selectedCell = useAppSelector(selectSelectedCell)
   const selectedEventId = useAppSelector(selectSelectedEventId)
   const selectedObjectId = useAppSelector(selectSelectedObjectId)
+  const selectedEnemyId = useAppSelector(selectSelectedEnemyId)
   const selectedEventTypeForPlacement = useAppSelector(selectSelectedEventTypeForPlacement)
 
   const dialogs = useEditorDialogs()
   const session = useEditorSession({ onConflict: () => dialogs.open('mapConflict') })
-  const { activeProject, activeProjectId, draftMap, environmentTilesets, events, playerConfig, sprites } = session
+  const { activeProject, activeProjectId, draftMap, enemyTypes, environmentTilesets, events, playerConfig, sprites } = session
 
   const painter = useMapPainter({
     draftMap,
@@ -52,9 +59,17 @@ export function EditorPage() {
     createEvent: session.createEvent,
     deleteEvent: session.deleteEvent,
     serverObjectTypes: session.serverObjectTypes,
+    enemyTypes,
     environmentTilesets,
     activeProjectId,
   })
+  const { objectTypes } = painter
+
+  const looks = useMemo(() => enemyLooks(enemyTypes, sprites), [enemyTypes, sprites])
+  const obstacles = useMemo(
+    () => (activeTab === 'enemies' && draftMap ? findBlockedEnemies(draftMap, enemyTypes, objectTypes, environmentTilesets) : NO_OBSTACLES),
+    [activeTab, draftMap, enemyTypes, environmentTilesets, objectTypes],
+  )
 
   const preview = usePreviewLauncher({
     mapListState: session.mapListState,
@@ -143,6 +158,21 @@ export function EditorPage() {
           playBlockedReason={preview.blockedReason}
           playMessage={preview.message}
           objectTypes={painter.objectTypes}
+          enemies={{
+            enemyTypes,
+            listState: session.enemyTypeListState,
+            looks,
+            obstacles,
+            chosenEnemyTypeId: painter.chosenEnemyTypeId,
+            selectedEnemy: draftMap?.enemies.find((enemy) => enemy.id === selectedEnemyId) ?? null,
+            onChoose: (enemyTypeId) => {
+              painter.setChosenEnemyTypeId(enemyTypeId)
+              painter.setDrawMode('single')
+            },
+            onUpdate: painter.handleUpdateEnemy,
+            onConfigure: (enemyTypeId) => dialogs.open('enemies', { enemyTypeId }),
+            onRetryLoad: () => void session.retryLoadEnemyTypes(),
+          }}
           onUpdateEvent={session.updateEvent}
           onDeleteEvent={painter.handleDeleteEvent}
           onSelectMap={session.openMap}

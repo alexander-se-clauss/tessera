@@ -6,7 +6,7 @@ import type { Facing } from './spriteActions'
 export * from './tileset'
 
 export type LayerType = 'background' | 'foreground' | 'object' | 'collision' | 'event'
-export type EditorTab = 'background' | 'objects' | 'events' | 'collision'
+export type EditorTab = 'background' | 'objects' | 'enemies' | 'events' | 'collision'
 export type EventType = 'npc' | 'door' | 'teleport' | 'trigger' | 'item' | 'script' | 'warp' | 'checkpoint' | 'custom'
 export type MapGroupType = 'world' | 'dungeon' | 'area'
 export type DrawMode = 'select' | 'single' | 'area' | 'erase'

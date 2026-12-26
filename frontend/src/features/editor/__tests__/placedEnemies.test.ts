@@ -1,0 +1,155 @@
+// @vitest-environment happy-dom
+import { act } from 'react'
+import { describe, expect, it } from 'vitest'
+import type { GameMap, PlacedEnemy } from '../model/types'
+import { stubCanvas } from './harness/canvasStub'
+import { inputWithCaption, required } from './harness/elements'
+import { type EditorData, HERO_ID, makeEnemyType, VILLAGE_ID } from './harness/fixtures'
+import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
+import { makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
+
+const SLIME: PlacedEnemy = { id: 'slime', enemyTypeId: '7', x: 2, y: 0, facing: 'left' }
+
+function withTypes(data: EditorData) {
+  setHero(data, makeSprite(HERO_ID, 'Hero', [makeState('walk_down', [makeFrame(0, 0)]), makeState('walk_left', [makeFrame(16, 0)])]))
+  data.enemyTypes = [makeEnemyType('7', 'Slime'), makeEnemyType('8', 'Bat')]
+}
+const withSlime = (data: EditorData) => {
+  withTypes(data)
+  data.maps = data.maps.map((map) => (map.id === VILLAGE_ID ? { ...map, enemies: [SLIME] } : map))
+}
+
+async function openTab(data?: (data: EditorData) => void) {
+  const app = await renderEditor({ data })
+  const { drawnOn } = stubCanvas()
+  const { editor } = app
+  await editor.selectTab('Enemies')
+  await editor.wait(100)
+  const layer = () => required(document.querySelector<HTMLElement>('[data-testid="enemy-layer"]'), 'enemy layer')
+  return {
+    ...app,
+    drawnOn,
+    layer,
+    shown: () => [...layer().querySelectorAll('[role="img"]')].map((element) => element.getAttribute('aria-label')),
+    stored: (): GameMap => app.api.storedMap(VILLAGE_ID),
+    enter: (label: string, value: string) => act(async () => {
+      const input = required(document.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`), label)
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }),
+    save: () => editor.wait(AUTOSAVE_DELAY + 500),
+  }
+}
+
+describe('TESS-409: placing enemies', () => {
+  it('stores a placed enemy when the map is left, and shows it after loading', async () => {
+    const { editor, shown, stored } = await openTab(withTypes)
+    await editor.clickButton('Bat')
+    await editor.click([2, 1])
+    expect(shown()).toEqual(['Bat at 2, 1'])
+    await editor.clickButton('Left')
+
+    await editor.clickTree('Forest')
+    await editor.wait(500)
+    expect(stored().enemies).toEqual([{ id: expect.any(String), enemyTypeId: '8', x: 2, y: 1, facing: 'left' }])
+    expect(shown()).toEqual([])
+
+    await editor.clickTree('Village')
+    await editor.wait(500)
+    expect(shown()).toEqual(['Bat at 2, 1'])
+  })
+
+  it('moves, turns and deletes an enemy without touching the rest of the map', async () => {
+    const app = await openTab(withSlime)
+    const { editor, shown, stored, enter, save } = app
+    const before = stored()
+    await editor.selectTool('Select')
+    await editor.drag([2, 0], [3, 0], [3, 2])
+    expect(shown()).toEqual(['Slime at 3, 2'])
+    await enter('Column', '1')
+    await editor.clickButton('Up')
+    await save()
+    expect(stored().enemies).toEqual([{ ...SLIME, x: 1, y: 2, facing: 'up' }])
+
+    await editor.rightClick([1, 2])
+    await save()
+    expect(shown()).toEqual([])
+    expect(stored().enemies).toEqual([])
+    expect(stored().objects).toEqual(before.objects)
+    expect(tilesOf(stored(), 'background')).toEqual(tilesOf(before, 'background'))
+  })
+
+  it('draws the start direction with the corner of the collision box in the cell, and dims it on other tabs', async () => {
+    const { editor, layer, drawnOn } = await openTab(withSlime)
+    const image = required(layer().querySelector<HTMLElement>('[role="img"]'), 'enemy')
+    expect([image.style.left, image.style.top]).toEqual(['88px', '0px'])
+    const frame = image.firstElementChild as HTMLElement
+    expect([frame.style.left, frame.style.top]).toEqual(['-5.5px', '-16.5px'])
+
+    await editor.selectTool('Select')
+    await editor.click([2, 0])
+    const sourceX = () => drawnOn(layer().querySelector('canvas')!).at(-1)?.source[0]
+    await editor.clickButton('Down')
+    await editor.wait(100)
+    expect(sourceX()).toBe(0)
+    await editor.clickButton('Left')
+    await editor.wait(100)
+    expect(sourceX()).toBe(16)
+
+    expect(layer().style.opacity).toBe('1')
+    await editor.selectTab('Background')
+    expect(layer().style.opacity).toBe('0.62')
+    await editor.selectTab('Collision')
+    expect(layer().style.opacity).toBe('0.28')
+  })
+
+  it('keeps the placed enemy after a version conflict', async () => {
+    const { api, editor, stored, save } = await openTab(withSlime)
+    api.changeMapElsewhere(VILLAGE_ID, { name: 'Harbor', enemies: [] })
+    await editor.clickButton('Bat')
+    await editor.click([4, 1])
+    await save()
+    expect(stored().enemies).toEqual([])
+
+    await editor.clickButton('Resolve')
+    await editor.clickButton('Keep my changes')
+    await editor.wait(2000)
+    expect(stored().enemies.map(({ enemyTypeId, x, y }) => [enemyTypeId, x, y])).toEqual([['7', 2, 0], ['8', 4, 1]])
+  })
+})
+
+describe('TESS-409: enemy types', () => {
+  it('leads to the dialog while the project has none', async () => {
+    const { editor } = await openTab()
+    expect(editor.hasText('This project has no enemies yet.')).toBe(true)
+    await editor.clickButton('Configure enemies')
+    await editor.wait(500)
+    expect(editor.openDialogs()).toEqual(['Configure Enemies'])
+  })
+
+  it('opens the type of the selected enemy in the dialog', async () => {
+    const { editor } = await openTab((data) => {
+      withSlime(data)
+      data.maps = data.maps.map((map) => (map.id === VILLAGE_ID ? { ...map, enemies: [{ ...SLIME, enemyTypeId: '8' }] } : map))
+    })
+    await editor.selectTool('Select')
+    await editor.click([2, 0])
+    await editor.clickButton('Edit enemy type')
+    await editor.wait(500)
+    expect(inputWithCaption(required(document.querySelector('[role="dialog"]'), 'dialog'), 'Enemy name').value).toBe('Bat')
+  })
+
+  it('warns while the enemy stands in something solid', async () => {
+    const { editor } = await openTab(withSlime)
+    const warning = 'This enemy stands in something solid. Move it to a free place.'
+    await editor.selectTab('Collision')
+    await editor.selectTool('Brush')
+    await editor.click([2, 0])
+    await editor.selectTab('Enemies')
+    await editor.selectTool('Select')
+    await editor.click([2, 0])
+    expect(editor.hasText(warning)).toBe(true)
+    await editor.drag([2, 0], [3, 2])
+    expect(editor.hasText(warning)).toBe(false)
+  })
+})

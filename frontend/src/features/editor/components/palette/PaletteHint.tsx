@@ -39,14 +39,18 @@ function hintFor({ tab, tilesetListState, tilesets, activeTileset, objectTypes, 
   return { text: `"${tileset.name}" has no tiles for this tab yet.`, action: { label: 'Add tiles', onClick: actions.onImportTiles } }
 }
 
+/** A message in place of a palette, with the next step. */
+export function PaletteMessage({ text, action, isError = false }: Hint & { isError?: boolean }) {
+  return (
+    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1.5, px: 2, textAlign: 'center' }}>
+      <Typography role={isError ? 'alert' : undefined} sx={{ fontSize: 13, color: 'rgba(220,230,245,0.72)' }}>{text}</Typography>
+      {action && <Button onClick={action.onClick} sx={dialogSecondaryButtonSx}>{action.label}</Button>}
+    </Box>
+  )
+}
+
 /** Shows the palette, or why it would be empty. */
 export function PaletteOrHint({ children, ...options }: PaletteHintOptions & { children: ReactNode }) {
   const hint = hintFor(options)
-  if (!hint) return children
-  return (
-    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1.5, px: 2, textAlign: 'center' }}>
-      <Typography role={options.tilesetListState === 'failed' ? 'alert' : undefined} sx={{ fontSize: 13, color: 'rgba(220,230,245,0.72)' }}>{hint.text}</Typography>
-      {hint.action && <Button onClick={hint.action.onClick} sx={dialogSecondaryButtonSx}>{hint.action.label}</Button>}
-    </Box>
-  )
+  return hint ? <PaletteMessage {...hint} isError={options.tilesetListState === 'failed'} /> : children
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import { useLogout } from '../../auth/hooks/useLogout'
-import { useListEventsQuery, useListMapGroupsQuery, useListMapsQuery, useListObjectTypesQuery, useListProjectsQuery } from '../api/editorApi'
+import { useListEnemyTypesQuery, useListEventsQuery, useListMapGroupsQuery, useListMapsQuery, useListObjectTypesQuery, useListProjectsQuery } from '../api/editorApi'
 import { useListTilesetsQuery } from '../tilesets'
 import {
   clearProjectSelection,
@@ -16,7 +16,7 @@ import {
   setActiveProjectId,
 } from '../model/editorSlice'
 import { recordRecentProject } from '../model/recentProjectsSlice'
-import type { GameMap, MapEvent, PlayerConfig, Tileset } from '../model/types'
+import type { EnemyType, GameMap, MapEvent, PlayerConfig, Tileset } from '../model/types'
 import { useActiveTileset } from './useActiveTileset'
 import { useEventSaves } from './useEventSaves'
 import { useLeaveRequest } from './useLeaveRequest'
@@ -29,6 +29,7 @@ type UseEditorSessionParams = {
   onConflict: () => void
 }
 
+const NO_ENEMY_TYPES: EnemyType[] = []
 const NO_MAPS: GameMap[] = []
 const NO_TILESETS: Tileset[] = []
 
@@ -70,6 +71,7 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
     refetch: retryLoadMapGroups,
   } = useListMapGroupsQuery(activeProjectId as number, { skip: !activeProjectId })
   const { data: serverObjectTypes = [] } = useListObjectTypesQuery({ projectId: activeProjectId as number }, { skip: !activeProjectId })
+  const { currentData: loadedEnemyTypes, isError: hasEnemyTypesError, isFetching: isFetchingEnemyTypes, refetch: retryLoadEnemyTypes } = useListEnemyTypesQuery(activeProjectId as number, { skip: !activeProjectId })
   const { draftMap, saveState, retrySaves, loadState, retryLoad, setDraftMap, flushDraft, saveAndFindConflict, hasPendingMaps, discardMaps, resolveConflict, discardDraft, renameMap } = useMapAutosave(activeMapId)
   // Unlike `data`, this contains a change that was just stored while the list is reloaded.
   const { currentData: serverEvents = NO_EVENTS } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
@@ -78,6 +80,7 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
   const activeProject = projects.find((project) => project.id === activeProjectId) ?? null
   // Every cell of the map gets this list, so it must stay the same while painting.
   const environmentTilesets = useMemo(() => tilesets.filter((tileset) => tileset.assetType === 'environment'), [tilesets])
+  const sprites = useMemo(() => tilesets.filter((tileset) => tileset.assetType === 'character'), [tilesets])
   const hasEventChanges = eventSaveState.isSaving || eventSaveState.failedEventNames.length > 0
 
   useEffect(() => {
@@ -179,15 +182,18 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
     openMap,
     toggleGroup,
 
-    // Tilesets and object types
+    // Tilesets, object types and enemy types
     tilesets,
     tilesetListState: listState(loadedTilesets, hasTilesetsError && !isFetchingTilesets),
     retryLoadTilesets,
     environmentTilesets,
-    sprites: tilesets.filter((tileset) => tileset.assetType === 'character'),
+    sprites,
     activeTilesetId,
     activeTileset: environmentTilesets.find((tileset) => tileset.id === activeTilesetId) ?? null,
     serverObjectTypes,
+    enemyTypes: loadedEnemyTypes ?? NO_ENEMY_TYPES,
+    enemyTypeListState: listState(loadedEnemyTypes, hasEnemyTypesError && !isFetchingEnemyTypes),
+    retryLoadEnemyTypes,
 
     // Open map
     draftMap,

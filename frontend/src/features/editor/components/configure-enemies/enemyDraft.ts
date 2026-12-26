@@ -1,5 +1,6 @@
+import { completeEnemyConfig } from '../../model/enemies'
 import { nextName } from '../../model/nextName'
-import type { EnemyType, EnemyTypeRequest } from '../../model/types'
+import type { EnemyConfig, EnemyType, EnemyTypeRequest } from '../../model/types'
 import { clampSpeed, collisionErrors, type CollisionField, type CollisionForm, formToCollisionBox, storedBoxToForm } from '../actor-settings/actorForm'
 
 /** The same limit as in `EnemyTypeRequest` of the backend. */
@@ -26,23 +27,21 @@ export type EnemyDraft = {
 /** The groups of the inspector that can be closed. */
 export type EnemyGroupId = 'movement' | 'collision'
 
-const DEFAULT_SPEED = 2
-const DEFAULT_BOX = { width: 12, height: 10, offsetX: 2, offsetY: 6 }
+/** The settings as the fields show them. */
+function configToForm(config?: EnemyConfig) {
+  const { moveSpeed, collisionBox } = completeEnemyConfig(config)
+  return { moveSpeed: String(moveSpeed), ...storedBoxToForm(collisionBox) }
+}
 
 export function enemyToDraft({ id, name, spriteId, config }: EnemyType): EnemyDraft {
-  const form = {
-    name,
-    spriteId,
-    moveSpeed: String(config.moveSpeed ?? DEFAULT_SPEED),
-    ...storedBoxToForm(config.collisionBox ?? DEFAULT_BOX),
-  }
+  const form = { name, spriteId, ...configToForm(config) }
   return { key: id, id, stored: form, form }
 }
 
 const unstoredDraft = (form: EnemyForm): EnemyDraft => ({ key: crypto.randomUUID(), id: null, stored: null, form })
 
 export function newEnemy(taken: Array<{ name: string }>, spriteId: number | ''): EnemyDraft {
-  return unstoredDraft({ name: nextName('Enemy', taken), spriteId, moveSpeed: String(DEFAULT_SPEED), ...storedBoxToForm(DEFAULT_BOX) })
+  return unstoredDraft({ name: nextName('Enemy', taken), spriteId, ...configToForm() })
 }
 
 /** A copy with the settings that are shown, and a name that is still free. */

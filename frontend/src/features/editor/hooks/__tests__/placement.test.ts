@@ -59,7 +59,7 @@ async function renderPlacement({ tab = 'objects', tool = 'single', data: changeD
     const { createEvent, deleteEvent } = useEventSaves(events, useSelector(selectSelectedEventId))
     const painter = useMapPainter({
       draftMap: autosave.draftMap, onUpdateDraftMap: autosave.setDraftMap, flushDraft: autosave.flushDraft,
-      events, createEvent, deleteEvent, serverObjectTypes: objectTypes, environmentTilesets,
+      events, createEvent, deleteEvent, serverObjectTypes: objectTypes, enemyTypes: [], environmentTilesets,
       activeProjectId: useSelector(selectActiveProjectId),
     })
     // Hands the latest result to the test.

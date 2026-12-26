@@ -5,6 +5,8 @@ type UseCanvasGesturesParams = {
   drawMode: DrawMode
   /** The select tool pressed a cell. */
   onSelectCell: (cell: SelectedCell) => void
+  /** The select tool entered a cell with the button pressed. */
+  onDragCell: (cell: SelectedCell) => void
   /**
    * The brush entered a cell. `from` is the last painted cell of the stroke, or the cell itself.
    * Returns whether it painted, because the next line starts at the last painted cell.
@@ -16,12 +18,13 @@ type UseCanvasGesturesParams = {
 }
 
 /** Turns the mouse events of the map into brush strokes and dragged areas. Knows nothing about the map itself. */
-export function useCanvasGestures({ drawMode, onSelectCell, onBrushCell, onAreaStart, onAreaEnd }: UseCanvasGesturesParams) {
+export function useCanvasGestures({ drawMode, onSelectCell, onDragCell, onBrushCell, onAreaStart, onAreaEnd }: UseCanvasGesturesParams) {
   const [selectedArea, setSelectedArea] = useState<SelectedArea | null>(null)
   const [isAreaDragging, setIsAreaDragging] = useState(false)
   /** The dragged area, also between an event and the next render. */
   const dragAreaRef = useRef<SelectedArea | null>(null)
-  const isBrushDownRef = useRef(false)
+  /** Whether the brush or the select tool is pressed. */
+  const isPressedRef = useRef(false)
   const lastPaintedCellRef = useRef<SelectedCell | null>(null)
 
   /** Drops the selected area and cancels a running drag of one. */
@@ -59,11 +62,15 @@ export function useCanvasGestures({ drawMode, onSelectCell, onBrushCell, onAreaS
     if (onBrushCell(cell, lastPaintedCellRef.current ?? cell)) lastPaintedCellRef.current = cell
   }
 
+  const holdUntilRelease = () => {
+    isPressedRef.current = true
+    window.addEventListener('mouseup', () => { isPressedRef.current = false }, { once: true })
+  }
+
   const startStroke = (cell: SelectedCell) => {
-    isBrushDownRef.current = true
+    holdUntilRelease()
     lastPaintedCellRef.current = null
     brush(cell)
-    window.addEventListener('mouseup', () => { isBrushDownRef.current = false }, { once: true })
   }
 
   const startArea = (cell: SelectedCell) => {
@@ -82,13 +89,16 @@ export function useCanvasGestures({ drawMode, onSelectCell, onBrushCell, onAreaS
 
   const handleCellDown = (x: number, y: number) => {
     const cell = { x, y }
-    if (drawMode === 'select') onSelectCell(cell)
-    else if (drawMode === 'single') startStroke(cell)
+    if (drawMode === 'select') {
+      holdUntilRelease()
+      onSelectCell(cell)
+    } else if (drawMode === 'single') startStroke(cell)
     else startArea(cell)
   }
 
   const handleCellHover = (x: number, y: number) => {
-    if (drawMode === 'single' && isBrushDownRef.current) brush({ x, y })
+    if (drawMode === 'single' && isPressedRef.current) brush({ x, y })
+    else if (drawMode === 'select' && isPressedRef.current) onDragCell({ x, y })
     else extendArea({ x, y })
   }
 
