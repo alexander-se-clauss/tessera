@@ -1,6 +1,7 @@
 import type { ContactReactions } from './contactReactions'
 import type { Equipment, Loadout } from './equipment'
 import type { HudSettings } from './hudSettings'
+import type { Facing } from './spriteActions'
 
 export * from './tileset'
 
@@ -106,6 +107,7 @@ export type GameMap = {
   tileHeight: number
   layers: MapLayer[]
   objects: MapObject[]
+  enemies: PlacedEnemy[]
   spawnPoint: SpawnPoint | null
   mapGroupId: number | null
   gridCol: number | null
@@ -122,6 +124,39 @@ export type MapObject = {
   x: number
   y: number
   properties: ObjectInstanceProperties
+}
+
+/** An enemy at the start of the game. The upper left corner of its collision box is in the corner of the cell. */
+export type PlacedEnemy = {
+  id: string
+  enemyTypeId: string
+  x: number
+  y: number
+  facing: Facing
+}
+
+/** Enemy types that were stored before a setting existed do not have it. */
+export type EnemyConfig = {
+  /** In tiles per second. */
+  moveSpeed: number | null
+  collisionBox: CollisionBox | null
+}
+
+/** Template for the enemies on the maps of a project. */
+export type EnemyType = {
+  id: string
+  projectId: number
+  spriteId: number
+  name: string
+  config: EnemyConfig
+  createdAt: string
+  updatedAt: string
+}
+
+export type EnemyTypeRequest = {
+  name: string
+  spriteId: number
+  config: { moveSpeed: number; collisionBox: CollisionBox }
 }
 
 export type IconTile = {
@@ -337,6 +372,8 @@ export type MapUpdateRequest = {
   tileHeight: number
   layers: MapLayer[]
   objects: MapObject[]
+  /** The server keeps the stored ones if they are not sent. */
+  enemies?: PlacedEnemy[]
   spawnPoint: SpawnPoint | null
   /** The version that the changes are based on. */
   version: number

@@ -24,8 +24,9 @@ class EditorAccessServiceTest {
     private final AssetImportRepository imports = mock();
     private final MapGroupRepository groups = mock();
     private final ObjectTypeRepository types = mock();
+    private final EnemyTypeRepository enemyTypes = mock();
     private final EditorAccessService access = new EditorAccessService(
-            mock(), projects, maps, tilesets, events, imports, groups, types);
+            mock(), projects, maps, tilesets, events, imports, groups, types, enemyTypes);
     private final ProjectEntity project = new ProjectEntity();
     private final GameMapEntity map = new GameMapEntity();
 
@@ -88,6 +89,15 @@ class EditorAccessServiceTest {
         var id = UUID.randomUUID();
         check(types, id, type, user -> access.requireOwnedObjectType(id, user),
                 "Object type was not found.", "You do not have access to this object type.");
+    }
+
+    @Test
+    void enemyTypeOwnership() {
+        var type = new EnemyTypeEntity();
+        type.setProject(project);
+        var id = UUID.randomUUID();
+        check(enemyTypes, id, type, user -> access.requireOwnedEnemyType(id, user),
+                "Enemy type was not found.", "You do not have access to this enemy type.");
     }
 
     private <T, ID> void check(CrudRepository<T, ID> repository, ID id, T entity,

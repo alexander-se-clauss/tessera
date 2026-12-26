@@ -68,7 +68,7 @@ class TilesetImageEditTest {
         properties.setBasePath(root.toString());
         storage = spy(new TilesetImageStorage(new AssetStorageConfig(properties)));
         service = new TilesetService(
-                repository, mock(), mock(), access, storage, mock(), mock(), usage, sourceImages, new SpriteReferences(repository));
+                repository, mock(), mock(), access, storage, mock(), mock(), usage, sourceImages, new SpriteReferences(repository), mock(EnemyTypeUsage.class));
         ReflectionTestUtils.setField(project, "id", 7L);
         when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
         png = png("RGBW");

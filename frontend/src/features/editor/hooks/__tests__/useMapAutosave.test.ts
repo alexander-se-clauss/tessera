@@ -99,7 +99,7 @@ describe('useMapAutosave', () => {
     await edit({ spawnPoint: undefined })
     await flushDraft()
     expect(Object.keys(api.saves(VILLAGE_ID)[0]).sort()).toEqual([
-      'height', 'layers', 'name', 'objects', 'spawnPoint', 'tileHeight', 'tileWidth', 'version', 'width',
+      'enemies', 'height', 'layers', 'name', 'objects', 'spawnPoint', 'tileHeight', 'tileWidth', 'version', 'width',
     ])
     expect(api.saves(VILLAGE_ID)[0].spawnPoint).toBeNull()
   })

@@ -217,7 +217,7 @@ class ObjectTypeUsagePostgresTest {
                         layer.visible(), layer.locked(), layer.order(), List.<TileCellRequest>of())).toList(),
                 objects.stream().map(object -> new MapObjectRequest(
                         object.id(), object.objectTypeId(), object.x(), object.y(), object.properties())).toList(),
-                null, maps.getMap(map.id(), "alex").version()));
+                null, null, maps.getMap(map.id(), "alex").version()));
     }
 
     private long insert(String sql, Object... values) {

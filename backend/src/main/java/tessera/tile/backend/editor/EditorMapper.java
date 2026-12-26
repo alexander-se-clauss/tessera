@@ -1,5 +1,8 @@
 package tessera.tile.backend.editor;
 
+import tessera.tile.backend.editor.EditorDtos.CollisionBoxRequest;
+import tessera.tile.backend.editor.EditorDtos.EnemyConfigRequest;
+import tessera.tile.backend.editor.EditorDtos.EnemyTypeResponse;
 import tessera.tile.backend.editor.EditorDtos.EventResponse;
 import tessera.tile.backend.editor.EditorDtos.ExtractedTileResponse;
 import tessera.tile.backend.editor.EditorDtos.IconTileRequest;
@@ -15,6 +18,8 @@ import tessera.tile.backend.editor.EditorDtos.TilesetResponse;
 import tessera.tile.backend.editor.EditorDtos.TilesetTileResponse;
 import tessera.tile.backend.editor.model.AssetImportEntity;
 import tessera.tile.backend.editor.model.CollisionBoxData;
+import tessera.tile.backend.editor.model.EnemyConfigData;
+import tessera.tile.backend.editor.model.EnemyTypeEntity;
 import tessera.tile.backend.editor.model.ExtractedTileEntity;
 import tessera.tile.backend.editor.model.GameMapEntity;
 import tessera.tile.backend.editor.model.IconTileData;
@@ -64,6 +69,7 @@ final class EditorMapper {
                 map.getTileHeight(),
                 map.getLayers(),
                 map.getObjects(),
+                map.getEnemies(),
                 map.getSpawnPoint(),
                 map.getMapGroupId(),
                 map.getGridCol(),
@@ -183,6 +189,22 @@ final class EditorMapper {
         );
     }
 
+    static EnemyTypeResponse toEnemyTypeResponse(EnemyTypeEntity type) {
+        return new EnemyTypeResponse(
+                type.getId(),
+                type.getProject().getId(),
+                type.getSpriteId(),
+                type.getName(),
+                type.getConfig(),
+                type.getCreatedAt(),
+                type.getUpdatedAt()
+        );
+    }
+
+    static EnemyConfigData toEnemyConfigData(EnemyConfigRequest request) {
+        return new EnemyConfigData(request.moveSpeed(), toCollisionBoxData(request.collisionBox()));
+    }
+
     static ExtractedTileResponse toExtractedTileResponse(ExtractedTileEntity tile) {
         return new ExtractedTileResponse(
                 tile.getId(),
@@ -242,13 +264,13 @@ final class EditorMapper {
                 request.spriteId(),
                 request.moveSpeed(),
                 request.pushDuration(),
-                new CollisionBoxData(
-                        request.collisionBox().width(),
-                        request.collisionBox().height(),
-                        request.collisionBox().offsetX(),
-                        request.collisionBox().offsetY()),
+                toCollisionBoxData(request.collisionBox()),
                 loadout
         );
+    }
+
+    private static CollisionBoxData toCollisionBoxData(CollisionBoxRequest box) {
+        return new CollisionBoxData(box.width(), box.height(), box.offsetX(), box.offsetY());
     }
 
     static IconTileData toIconTileData(IconTileRequest request) {

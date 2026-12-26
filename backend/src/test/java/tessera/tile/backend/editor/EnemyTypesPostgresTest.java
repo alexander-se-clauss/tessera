@@ -1,0 +1,205 @@
+package tessera.tile.backend.editor;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.List;
+import java.util.UUID;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.server.ResponseStatusException;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import tessera.tile.backend.editor.EditorDtos.*;
+import tessera.tile.backend.editor.model.*;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetRequest;
+
+/** Stores enemy types and placed enemies on PostgreSQL. Skipped when Docker is not available. */
+@Testcontainers(disabledWithoutDocker = true)
+@SpringBootTest(properties = {
+        "app.jwt.secret=only-for-tests-only-for-tests-only-for-tests",
+        "app.bootstrap.username=",
+        "app.bootstrap.password=",
+        "asset.storage.base-path=target/test-assets"
+})
+class EnemyTypesPostgresTest {
+    @Container
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    private static final EnemyConfigRequest CONFIG = new EnemyConfigRequest(2.5, new CollisionBoxRequest(12, 10, 2, 6));
+
+    @Autowired private EnemyTypeService types;
+    @Autowired private TilesetService tilesets;
+    @Autowired private MapService maps;
+    @Autowired private ProjectService projects;
+    @Autowired private JdbcTemplate jdbc;
+
+    private long projectId;
+    private long otherProjectId;
+    private long spriteId;
+    private EnemyTypeResponse slime;
+
+    @DynamicPropertySource
+    static void database(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.username", POSTGRES::getUsername);
+        registry.add("spring.datasource.password", POSTGRES::getPassword);
+    }
+
+    @BeforeEach
+    void setUp() {
+        jdbc.update("TRUNCATE user_account CASCADE");
+        long userId = insert("INSERT INTO user_account (username, password_hash, role) VALUES ('alex', '-', 'USER') RETURNING id");
+        projectId = insert("INSERT INTO project (owner_id, name) VALUES (?, 'Project') RETURNING id", userId);
+        otherProjectId = insert("INSERT INTO project (owner_id, name) VALUES (?, 'Other') RETURNING id", userId);
+        spriteId = createTileset(projectId, AssetType.CHARACTER);
+        slime = types.createEnemyType(projectId, "alex", new EnemyTypeRequest(" Slime ", spriteId, CONFIG));
+    }
+
+    @Test
+    void createsChangesAndDeletesATypeOfAnEnemy() {
+        assertThat(List.of(slime.name(), slime.projectId(), slime.spriteId())).isEqualTo(List.of("Slime", projectId, spriteId));
+        assertThat(slime.config()).isEqualTo(new EnemyConfigData(2.5, new CollisionBoxData(12, 10, 2, 6)));
+        assertThat(types.getEnemyType(slime.id(), "alex").config()).isEqualTo(slime.config());
+
+        long otherSprite = createTileset(projectId, AssetType.CHARACTER);
+        types.updateEnemyType(slime.id(), "alex", new EnemyTypeRequest(
+                "Bat", otherSprite, new EnemyConfigRequest(4.0, new CollisionBoxRequest(8, 8, 0, 0))));
+        assertThat(types.listEnemyTypes(projectId, "alex")).singleElement().satisfies(bat -> {
+            assertThat(bat.id()).isEqualTo(slime.id());
+            assertThat(List.of(bat.name(), bat.spriteId())).isEqualTo(List.of("Bat", otherSprite));
+            assertThat(bat.config()).isEqualTo(new EnemyConfigData(4.0, new CollisionBoxData(8, 8, 0, 0)));
+        });
+        assertThat(types.listEnemyTypes(otherProjectId, "alex")).isEmpty();
+
+        types.deleteEnemyType(slime.id(), "alex");
+        assertThat(types.listEnemyTypes(projectId, "alex")).isEmpty();
+    }
+
+    @Test
+    void readsConfigurationsWithoutLaterSettings() {
+        jdbc.update("UPDATE enemy_type SET config = '{}'");
+        assertThat(types.getEnemyType(slime.id(), "alex").config()).isEqualTo(new EnemyConfigData(null, null));
+    }
+
+    @Test
+    void refusesOtherUsers() {
+        var request = new EnemyTypeRequest("Bat", spriteId, CONFIG);
+        for (ThrowingCallable access : List.<ThrowingCallable>of(
+                () -> types.listEnemyTypes(projectId, "eve"),
+                () -> types.createEnemyType(projectId, "eve", request),
+                () -> types.getEnemyType(slime.id(), "eve"),
+                () -> types.updateEnemyType(slime.id(), "eve", request),
+                () -> types.deleteEnemyType(slime.id(), "eve"))) {
+            assertThatThrownBy(access).isInstanceOf(AccessDeniedException.class);
+        }
+        assertThat(types.getEnemyType(slime.id(), "alex").name()).isEqualTo("Slime");
+    }
+
+    @Test
+    void acceptsOnlyCharacterSpritesOfTheProject() {
+        for (long invalid : new long[] {
+                createTileset(otherProjectId, AssetType.CHARACTER), createTileset(projectId, AssetType.ENVIRONMENT), 999_999}) {
+            assertThatIllegalArgumentException().isThrownBy(() ->
+                    types.createEnemyType(projectId, "alex", new EnemyTypeRequest("Bat", invalid, CONFIG)));
+            assertThatIllegalArgumentException().isThrownBy(() ->
+                    types.updateEnemyType(slime.id(), "alex", new EnemyTypeRequest("Bat", invalid, CONFIG)));
+        }
+        assertThat(types.listEnemyTypes(projectId, "alex")).extracting(EnemyTypeResponse::name).containsExactly("Slime");
+    }
+
+    @Test
+    void storesEnemiesWithTheirMap() {
+        var town = createMap("Town");
+        assertThat(town.enemies()).isEmpty();
+        var enemies = List.of(enemy(1, 2, Facing.LEFT), enemy(4, 3, Facing.UP));
+
+        var saved = save(town, enemies);
+        assertThat(saved.version()).isGreaterThan(town.version());
+        assertThat(maps.getMap(town.id(), "alex").enemies()).isEqualTo(enemies);
+        assertThat(jdbc.queryForObject("SELECT enemies -> 0 ->> 'facing' FROM game_map", String.class)).isEqualTo("left");
+
+        // Another tab still has the map without enemies.
+        assertConflict(() -> save(town, List.of()), "changed elsewhere");
+        assertThat(maps.getMap(town.id(), "alex").enemies()).isEqualTo(enemies);
+
+        assertThat(save(saved, null).enemies()).isEqualTo(enemies);
+    }
+
+    @Test
+    void placedTypesCannotBeDeleted() {
+        var town = save(createMap("Town"), List.of(enemy(1, 2, Facing.DOWN)));
+        var cave = save(createMap("Cave"), List.of(enemy(0, 0, Facing.DOWN)));
+        createMap("Empty");
+
+        assertConflict(() -> types.deleteEnemyType(slime.id(), "alex"), "Enemy type \"Slime\" is still used on these maps: Cave, Town.");
+        save(town, List.of());
+        assertConflict(() -> types.deleteEnemyType(slime.id(), "alex"), "maps: Cave.");
+        save(cave, List.of());
+        types.deleteEnemyType(slime.id(), "alex");
+        assertThat(types.listEnemyTypes(projectId, "alex")).isEmpty();
+    }
+
+    @Test
+    void spritesOfEnemyTypesCannotBeDeleted() {
+        types.createEnemyType(projectId, "alex", new EnemyTypeRequest("Bat", spriteId, CONFIG));
+        assertConflict(() -> tilesets.deleteTileset(spriteId, "alex"), "still used by these enemy types: Bat, Slime.");
+
+        types.listEnemyTypes(projectId, "alex").forEach(type -> types.deleteEnemyType(type.id(), "alex"));
+        tilesets.deleteTileset(spriteId, "alex");
+        assertThat(tilesets.listTilesets(projectId, "alex")).isEmpty();
+    }
+
+    @Test
+    void aProjectWithEnemiesCanBeDeleted() {
+        save(createMap("Town"), List.of(enemy(1, 2, Facing.DOWN)));
+        projects.deleteProject(projectId, "alex");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM enemy_type", Long.class)).isZero();
+    }
+
+    // ── Helpers ─────────────────────────────────────────────────────────────
+
+    private static void assertConflict(ThrowingCallable action, String reason) {
+        assertThatThrownBy(action).isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+            assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+            assertThat(error.getReason()).contains(reason);
+        });
+    }
+
+    private PlacedEnemyData enemy(int x, int y, Facing facing) {
+        return new PlacedEnemyData(UUID.randomUUID(), slime.id(), x, y, facing);
+    }
+
+    private long createTileset(long project, AssetType type) {
+        return tilesets.createTileset(project, "alex", new TilesetRequest(
+                "Sprite", "data:image/png;base64,AA==", type, null, null, null, null, null, null, null, null)).id();
+    }
+
+    private MapResponse createMap(String name) {
+        return maps.createMap(projectId, "alex", new MapCreateRequest(name, 5, 4, 16, 16, null, null, null));
+    }
+
+    private MapResponse save(MapResponse map, List<PlacedEnemyData> enemies) {
+        return maps.updateMap(map.id(), "alex", new MapUpdateRequest(
+                map.name(), map.width(), map.height(), map.tileWidth(), map.tileHeight(),
+                map.layers().stream().map(layer -> new LayerRequest(layer.id(), layer.name(), layer.type(),
+                        layer.visible(), layer.locked(), layer.order(), List.<TileCellRequest>of())).toList(),
+                null,
+                enemies == null ? null : enemies.stream().map(enemy -> new PlacedEnemyRequest(
+                        enemy.id(), enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing())).toList(),
+                null, map.version()));
+    }
+
+    private long insert(String sql, Object... values) {
+        return jdbc.queryForObject(sql, Long.class, values);
+    }
+}

@@ -25,6 +25,8 @@ class MapServiceTest {
     private static final UUID TYPE_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID OBJECT_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
 
+    private static final UUID ENEMY_ID = UUID.fromString("00000000-0000-0000-0000-000000000003");
+
     private final GameMapRepository maps = mock();
     private final MapGroupRepository groups = mock();
     private final EditorAccessService access = mock();
@@ -100,7 +102,7 @@ class MapServiceTest {
                 new MapLayerData(3L, "Foreground", MapLayerType.FOREGROUND, true, false, 2, List.of()),
                 new MapLayerData(4L, "Collision", MapLayerType.COLLISION, true, false, 3, List.of()),
                 new MapLayerData(5L, "Events", MapLayerType.EVENT, true, false, 4, List.of())
-        ), List.of(), null, null, null, null, 0, null, null));
+        ), List.of(), List.of(), null, null, null, null, 0, null, null));
     }
 
     @Test
@@ -162,7 +164,7 @@ class MapServiceTest {
                 .isThrownBy(() -> service.createMap(1L, "alex", new MapCreateRequest(" ", null, null, null, null, null, null, null)))
                 .withMessage("Name is required.");
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> service.updateMap(7L, "alex", new MapUpdateRequest(null, 4, 3, 16, 16, layers(), null, null, 0L)))
+                .isThrownBy(() -> service.updateMap(7L, "alex", new MapUpdateRequest(null, 4, 3, 16, 16, layers(), null, null, null, 0L)))
                 .withMessage("Name is required.");
         verifyNoInteractions(maps);
     }
@@ -176,10 +178,10 @@ class MapServiceTest {
         map.setGridCol(2);
         map.setGridRow(3);
         var result = service.updateMap(7L, "alex", new MapUpdateRequest(
-                " City ", 4, 3, 32, 48, layers(), List.of(object(OBJECT_ID, 1, 2)), new SpawnPointRequest(3, 2), 0L));
+                " City ", 4, 3, 32, 48, layers(), List.of(object(OBJECT_ID, 1, 2)), null, new SpawnPointRequest(3, 2), 0L));
 
         assertThat(result).isEqualTo(new MapResponse(7L, 1L, "City", 4, 3, 32, 48, map.getLayers(),
-                List.of(new MapObjectData(OBJECT_ID, TYPE_ID, 1, 2, Map.of())),
+                List.of(new MapObjectData(OBJECT_ID, TYPE_ID, 1, 2, Map.of())), List.of(),
                 new SpawnPointData(3, 2), 9L, 2, 3, 0, null, null));
         verify(maps).saveAndFlush(map);
     }
@@ -342,6 +344,54 @@ class MapServiceTest {
 
     // ── Helpers ─────────────────────────────────────────────────────────────
 
+    // ── Enemies ─────────────────────────────────────────────────────────────
+
+    @Test
+    void updateStoresEnemiesAndCreatesMissingIds() {
+        enemyType(project);
+        var result = service.updateMap(7L, "alex", withEnemies(enemy(ENEMY_ID, 3, 2), enemy(null, 0, 0))).enemies();
+
+        assertThat(result.getFirst()).isEqualTo(new PlacedEnemyData(ENEMY_ID, TYPE_ID, 3, 2, Facing.LEFT));
+        assertThat(result.getLast().id()).isNotNull();
+        assertThat(service.updateMap(7L, "alex", withEnemies()).enemies()).isEmpty();
+    }
+
+    /** Clients from before the enemies do not know the list. */
+    @Test
+    void updateWithoutAListKeepsTheEnemiesIfTheyFit() {
+        enemyType(project);
+        map.setEnemies(List.of(new PlacedEnemyData(ENEMY_ID, TYPE_ID, 3, 2, Facing.UP)));
+        assertThat(service.updateMap(7L, "alex", update(layers(), null, null)).enemies()).isEqualTo(map.getEnemies()).hasSize(1);
+
+        map.setEnemies(List.of(new PlacedEnemyData(ENEMY_ID, TYPE_ID, 4, 2, Facing.UP)));
+        assertThatIllegalArgumentException().isThrownBy(() -> service.updateMap(7L, "alex", update(layers(), null, null)))
+                .withMessage("Enemy coordinates are outside the map bounds.");
+    }
+
+    @Test
+    void rejectsInvalidEnemies() {
+        enemyType(project);
+        reject(withEnemies(enemy(null, 4, 0)), "Enemy coordinates are outside the map bounds.");
+        reject(withEnemies(enemy(null, 0, 3)), "Enemy coordinates are outside the map bounds.");
+        reject(withEnemies(enemy(ENEMY_ID, 0, 0), enemy(ENEMY_ID, 1, 0)), "Enemies must have unique IDs.");
+        enemyType(project(2L));
+        reject(withEnemies(enemy(null, 0, 0)), "Enemy type must belong to this project.");
+    }
+
+    private MapUpdateRequest withEnemies(PlacedEnemyRequest... enemies) {
+        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers(), null, List.of(enemies), null, 0L);
+    }
+
+    private PlacedEnemyRequest enemy(UUID id, int x, int y) {
+        return new PlacedEnemyRequest(id, TYPE_ID, x, y, Facing.LEFT);
+    }
+
+    private void enemyType(ProjectEntity parent) {
+        var type = new EnemyTypeEntity();
+        type.setProject(parent);
+        when(access.requireOwnedEnemyType(TYPE_ID, "alex")).thenReturn(type);
+    }
+
     private void reject(MapUpdateRequest request, String message) {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> service.updateMap(7L, "alex", request))
@@ -354,7 +404,7 @@ class MapServiceTest {
     }
 
     private MapUpdateRequest update(List<LayerRequest> layers, List<MapObjectRequest> objects, SpawnPointRequest spawn) {
-        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers, objects, spawn, 0L);
+        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers, objects, null, spawn, 0L);
     }
 
     /** The four required layers without IDs. Their order leaves position 1 free for the object layer. */

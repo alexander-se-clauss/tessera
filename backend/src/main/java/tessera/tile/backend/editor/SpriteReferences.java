@@ -7,7 +7,7 @@ import tessera.tile.backend.editor.model.AssetType;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
 
-/** Checks sprites that are referred to inside of JSON, for icons of items and the HUD, and held art. */
+/** Checks references to sprites: icons of items and the HUD, held art, and enemy types. */
 @Component
 class SpriteReferences {
 

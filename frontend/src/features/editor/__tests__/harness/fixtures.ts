@@ -43,6 +43,7 @@ export function makeMap(id: number, name: string, overrides: Partial<GameMap> = 
       tiles: tiles[type] ?? [],
     })),
     objects: [],
+    enemies: [],
     spawnPoint: null,
     mapGroupId: null,
     gridCol: null,

@@ -51,6 +51,7 @@ class ImportIdentityTest {
     @MockitoBean MapGroupService groups;
     @MockitoBean MapEventService events;
     @MockitoBean ObjectTypeService objectTypes;
+    @MockitoBean EnemyTypeService enemyTypes;
     @MockitoBean TilesetService tilesets;
     @MockitoBean AssetImportService imports;
     @MockitoBean SourceImageService sourceImages;

@@ -7,18 +7,22 @@ import tessera.tile.backend.editor.EditorDtos.LayerRequest;
 import tessera.tile.backend.editor.EditorDtos.MapCreateRequest;
 import tessera.tile.backend.editor.EditorDtos.MapResponse;
 import tessera.tile.backend.editor.EditorDtos.MapUpdateRequest;
+import tessera.tile.backend.editor.EditorDtos.PlacedEnemyRequest;
 import tessera.tile.backend.editor.model.GameMapEntity;
 import tessera.tile.backend.editor.model.MapLayerData;
 import tessera.tile.backend.editor.model.MapLayerType;
 import tessera.tile.backend.editor.model.MapObjectData;
 import tessera.tile.backend.editor.model.ObjectTypeEntity;
+import tessera.tile.backend.editor.model.PlacedEnemyData;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.SpawnPointData;
 import tessera.tile.backend.editor.model.TileCellData;
 import tessera.tile.backend.editor.model.TilesetEntity;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.http.HttpStatus;
@@ -104,6 +108,7 @@ public class MapService {
         map.setTileHeight(request.tileHeight());
         map.setLayers(validateAndMapLayers(request.layers(), request.width(), request.height(), map.getProject().getId(), username));
         map.setObjects(validateAndMapObjects(request.objects(), request.width(), request.height(), map.getProject().getId(), username));
+        map.setEnemies(validateAndMapEnemies(map, request.enemies(), username));
         if (request.spawnPoint() != null) {
             int sx = request.spawnPoint().x();
             int sy = request.spawnPoint().y();
@@ -195,6 +200,24 @@ public class MapService {
                     object.properties() == null ? Map.of() : object.properties()
             );
         }).toList();
+    }
+
+    /** Call it after the size of the map was changed. Enemies that are kept have to fit into it, too. */
+    private List<PlacedEnemyData> validateAndMapEnemies(GameMapEntity map, List<PlacedEnemyRequest> requested, String username) {
+        List<PlacedEnemyData> enemies = requested == null ? map.getEnemies() : requested.stream()
+                .map(enemy -> new PlacedEnemyData(enemy.id() == null ? UUID.randomUUID() : enemy.id(),
+                        enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing()))
+                .toList();
+        Set<UUID> ids = new HashSet<>();
+        for (PlacedEnemyData enemy : enemies) {
+            validateCoordinates(enemy.x(), enemy.y(), map.getWidth(), map.getHeight(), "Enemy");
+            if (!ids.add(enemy.id())) throw new IllegalArgumentException("Enemies must have unique IDs.");
+            var type = editorAccessService.requireOwnedEnemyType(enemy.enemyTypeId(), username);
+            if (!type.getProject().getId().equals(map.getProject().getId())) {
+                throw new IllegalArgumentException("Enemy type must belong to this project.");
+            }
+        }
+        return enemies;
     }
 
     private void validateLayerTileset(Long tilesetId, Long projectId, String username) {
