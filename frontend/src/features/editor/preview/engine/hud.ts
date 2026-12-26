@@ -1,3 +1,4 @@
+import { DEFAULT_HUD_OPTIONS, type HudOptions } from '../../model/hudSettings'
 import type { MapGroup } from '../../model/types'
 import { drawHearts, HEART_SIZE, healthSummary, heartRows, heartsAreSummarized } from './hearts'
 import { drawHudIcon, type HudIconImages } from './hudIcons'
@@ -16,6 +17,8 @@ export const HUD_REGIONS = {
 } as const
 
 const MAX_SHOWN_KEYS = 99
+/** With the option `padCounters`. Longer numbers stay complete. */
+const PADDED_DIGITS = { smallKeys: 2, rupees: 4 }
 /** Digits are next to the middle of their icon, all on the same line. */
 const DIGITS_Y = 1
 
@@ -41,21 +44,25 @@ export function hudValues({ health, inventory }: PlayerState, map: LoadedMap, gr
 }
 
 /** The only way to draw the HUD, for the game and for the sample in the editor. */
-export function drawHud(ctx: CanvasRenderingContext2D, values: HudValues, icons?: HudIconImages): void {
+export function drawHud(ctx: CanvasRenderingContext2D, values: HudValues, icons?: HudIconImages, options: HudOptions = DEFAULT_HUD_OPTIONS): void {
   fill(ctx, 'paper', 0, 0, 160, 16)
-  drawHealth(ctx, values.health, icons)
+  const text = (value: number, digits: number) => String(value).padStart(options.padCounters ? digits : 0, '0')
+
+  if (options.showHealth) drawHealth(ctx, values.health, icons)
 
   // Without a key, the number only matters where the player looks for keys.
-  if (values.smallKeys > 0 || values.isDungeon) {
+  if (options.showKeys && (values.smallKeys > 0 || values.isDungeon || options.alwaysShowSmallKeys)) {
     const { x, y } = HUD_REGIONS.smallKeys
     drawHudIcon(ctx, 'smallKey', x, y, icons)
-    drawText(ctx, values.smallKeys > MAX_SHOWN_KEYS ? `${MAX_SHOWN_KEYS}+` : String(values.smallKeys), x + 9, y + DIGITS_Y)
+    drawText(ctx, values.smallKeys > MAX_SHOWN_KEYS ? `${MAX_SHOWN_KEYS}+` : text(values.smallKeys, PADDED_DIGITS.smallKeys), x + 9, y + DIGITS_Y)
   }
-  if (values.hasBossKey) drawHudIcon(ctx, 'bossKey', HUD_REGIONS.bossKey.x, HUD_REGIONS.bossKey.y, icons)
+  if (options.showKeys && values.hasBossKey) drawHudIcon(ctx, 'bossKey', HUD_REGIONS.bossKey.x, HUD_REGIONS.bossKey.y, icons)
 
-  const { x, y, width } = HUD_REGIONS.rupees
-  drawHudIcon(ctx, 'rupee', x, y, icons)
-  drawText(ctx, String(values.rupees), x + width, y + DIGITS_Y, 'ink', 'right')
+  if (options.showRupees) {
+    const { x, y, width } = HUD_REGIONS.rupees
+    drawHudIcon(ctx, 'rupee', x, y, icons)
+    drawText(ctx, text(values.rupees, PADDED_DIGITS.rupees), x + width, y + DIGITS_Y, 'ink', 'right')
+  }
 }
 
 function drawHealth(ctx: CanvasRenderingContext2D, health: Health, icons?: HudIconImages): void {

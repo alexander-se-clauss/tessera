@@ -2,7 +2,7 @@ import { Box, Button, Tooltip, Typography } from '@mui/material'
 import { type MouseEvent, useEffect, useRef, useState } from 'react'
 import { withoutBlockedColors } from '../../model/colorRemoval'
 import type { Equipment } from '../../model/equipment'
-import type { HudSettings } from '../../model/hudSettings'
+import { hudOptions, type HudSettings } from '../../model/hudSettings'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { GameMap, MapEvent, MapGroup, ObjectType, PlayerConfig, Tileset } from '../../model/types'
 import { useAppSelector } from '../../../../app/hooks'
@@ -126,7 +126,7 @@ export function GameOverlay(props: GameOverlayProps) {
           tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: buildTileHitboxMap(tilesets),
           mapGroups, maps,
           equipment, itemIcons: itemIcons(equipment.items, spriteImages),
-          hudIcons: hudIconImages(hudSettings, spriteImages),
+          hudIcons: hudIconImages(hudSettings, spriteImages), hudOptions: hudOptions(hudSettings),
           heldImages: new Map([...spriteImages].map(([id, { image }]) => [id, image])),
         },
         { authToken, onMapChange: (nextMap) => setMapName(nextMap.name) },

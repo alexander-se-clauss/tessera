@@ -3,16 +3,17 @@ import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { HudSettings } from '../model/hudSettings'
 import { getSpriteFrameSourceRect } from '../model/sprite'
+import { HUD_REGIONS } from '../preview/engine/hud'
 import { heroIcon, openPlayerMenu, RESET_HUD, SAVE_HUD } from './harness/playerMenuDialog'
 
 const BUILT_IN = ['Full heart: Built-in', 'Half heart: Built-in', 'Empty heart: Built-in', 'Rupee: Built-in', 'Small key: Built-in', 'Boss key: Built-in']
-const MIXED: HudSettings = { icons: { rupee: heroIcon(16, 0), bossKey: heroIcon(32, 0) }, showKeys: false }
+const MIXED: HudSettings = { icons: { rupee: heroIcon(16, 0), bossKey: heroIcon(32, 0) }, padCounters: true }
 
 it('shows the drawn icons of a project without settings', async () => {
   const menu = await openPlayerMenu()
   expect(menu.rows()).toEqual(BUILT_IN)
   expect(menu.customIcons()).toEqual([])
-  expect(menu.sample().findText('128')).not.toBeNull()
+  expect(menu.sample().findText('42')).not.toBeNull()
   expect(menu.editor.isButtonDisabled('Reset all')).toBe(true)
 })
 
@@ -42,7 +43,7 @@ it('restores one of several icons and keeps the options', async () => {
   expect(menu.rows()).toEqual([...BUILT_IN.slice(0, 5), 'Boss key: Hero'])
   expect(menu.customIcons()).toEqual(['bossKey'])
   await menu.save()
-  expect(menu.api.requests(SAVE_HUD)).toEqual([{ icons: { bossKey: MIXED.icons!.bossKey }, showKeys: false }])
+  expect(menu.api.requests(SAVE_HUD)).toEqual([{ icons: { bossKey: MIXED.icons!.bossKey }, padCounters: true }])
 })
 
 it('resets everything only when it is saved', async () => {
@@ -79,6 +80,46 @@ it('keeps the changes when saving fails, and can try again', async () => {
   expect(Object.keys(menu.api.data.projects[0].hudSettings!.icons!)).toEqual(['smallKey'])
 })
 
+describe('the options', () => {
+  const shown = ({ sample }: Awaited<ReturnType<typeof openPlayerMenu>>) => {
+    const { count, findText } = sample()
+    return { health: count('red', HUD_REGIONS.hearts) > 0, keys: count('gold', HUD_REGIONS.smallKeys) > 0, bossKey: count('gold', HUD_REGIONS.bossKey) > 0, rupees: count('green', HUD_REGIONS.rupees) > 0, has: findText }
+  }
+
+  it('change the sample at once and are stored if they differ from the default', async () => {
+    const menu = await openPlayerMenu()
+    expect(shown(menu)).toMatchObject({ health: true, keys: true, bossKey: true, rupees: true })
+    await menu.toggle('Health')
+    await menu.toggle('Keys')
+    expect(shown(menu)).toMatchObject({ health: false, keys: false, bossKey: false, rupees: true })
+    await menu.toggle('Leading zeros, like 0042')
+    expect(shown(menu).has('0042')).not.toBeNull()
+    await menu.toggle('Health')
+    await menu.save()
+    expect(menu.api.requests(SAVE_HUD)).toEqual([{ showKeys: false, padCounters: true }])
+
+    await menu.open()
+    expect(menu.switches()).toEqual({ Health: true, Rupees: true, Keys: false, 'Zero small keys outside of dungeons': false, 'Leading zeros, like 0042': true })
+    await menu.editor.clickButton('Reset all')
+    expect(menu.switches()).toEqual({ Health: true, Rupees: true, Keys: true, 'Zero small keys outside of dungeons': false, 'Leading zeros, like 0042': false })
+    await menu.editor.clickButton('Cancel')
+    await menu.editor.wait(500)
+    expect(menu.api.data.projects[0].hudSettings).toEqual({ showKeys: false, padCounters: true })
+  })
+
+  it('can be tried with zero and with large numbers', async () => {
+    const menu = await openPlayerMenu()
+    await menu.editor.clickButton('Zero')
+    expect(shown(menu)).toMatchObject({ health: false, keys: false })
+    await menu.toggle('Zero small keys outside of dungeons')
+    expect(shown(menu).keys).toBe(true)
+    await menu.toggle('Leading zeros, like 0042')
+    expect([shown(menu).has('0000'), shown(menu).has('00')]).not.toContain(null)
+    await menu.editor.clickButton('Large numbers')
+    expect([shown(menu).has('9999'), shown(menu).has('99+'), shown(menu).has('16.5/20')]).not.toContain(null)
+  })
+})
+
 describe('without the sprite of an icon', () => {
   it('names the lost one, draws the built-in icon and can restore it', async () => {
     const lost = { ...heroIcon(0, 0), spriteId: 999 }
@@ -93,7 +134,7 @@ describe('without the sprite of an icon', () => {
     const menu = await openPlayerMenu({ settings: MIXED, hasSprites: false })
     expect(menu.editor.hasText('To use your own icons, import a sprite with Assets → Import Sprite… first.')).toBe(true)
     expect(menu.editor.isButtonDisabled('Choose Rupee')).toBe(true)
-    expect(menu.sample().findText('128')).not.toBeNull()
+    expect(menu.sample().findText('0042')).not.toBeNull()
     await menu.editor.clickButton('Reset all')
     await menu.save()
     expect(menu.api.data.projects[0].hudSettings).toBeNull()

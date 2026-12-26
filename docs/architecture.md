@@ -232,7 +232,8 @@ Unknown paths redirect to `/`. The active project is not part of the URL, so rel
 
 - An icon refers to a sprite and stores the area of one frame. There are no copies of the image.
 - A new icon must belong to a sprite of the project (`SpriteReferences`). If the sprite is deleted later, the reference stays. It blocks neither loading nor saving nor a reset.
-- Defaults are not stored and the backend does not know them.
+- Defaults are not stored and the backend does not know them. `hudOptions` in `editor:model/hudSettings.ts` adds them.
+- The options change only the HUD. The page "Items" of the menu always shows all exact numbers.
 - `ConfigurePlayerMenuDialog` in `components/player-menu` edits a draft of them. Its sample is drawn by `drawHud`, the same function as in the game.
 - `hudIconImages` in `editor:preview` cuts the frames out of the sheets and fits them into the size of the drawn icons (`HUD_ICONS`), before anything is drawn. An icon whose sprite or frame is missing is left out, and `drawHudIcon` draws the built-in one.
 - `GameOverlay` prepares the icons before the engine starts, from the project of this start. The HUD and the page "Items" of the menu use the same ones.

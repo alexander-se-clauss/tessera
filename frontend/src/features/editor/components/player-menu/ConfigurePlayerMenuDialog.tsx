@@ -1,24 +1,21 @@
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded'
 import { Box, Button, Typography } from '@mui/material'
 import { useMemo, useState } from 'react'
-import { customHudSettings, HUD_ICON_NAMES, type HudIconName, type HudSettings, withHudIcon } from '../../model/hudSettings'
+import { customHudSettings, HUD_ICON_NAMES, type HudIconName, hudOptions, type HudSettings, withHudIcon } from '../../model/hudSettings'
 import type { Tileset } from '../../model/types'
-import { drawHud, type HudValues } from '../../preview/engine/hud'
 import { AppDialog } from '../AppDialog'
 import { sectionLabelSx } from '../assetDialogStyles'
 import { toSpriteOption } from '../configure-player/playerPreviewFrames'
 import { SpriteIconDialog } from '../configure-player/SpriteIconDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } from '../dialogButtonStyles'
 import { HudIconRow } from './HudIconRow'
-import { PixelCanvas } from './PixelCanvas'
+import { HudOptionSwitches } from './HudOptionSwitches'
+import { HudSample } from './HudSample'
 import { useHudIconImages } from './useHudIconImages'
 
 const LABELS: Record<HudIconName, string> = {
   fullHeart: 'Full heart', halfHeart: 'Half heart', emptyHeart: 'Empty heart', rupee: 'Rupee', smallKey: 'Small key', bossKey: 'Boss key',
 }
-
-/** Every icon can be seen. */
-const SAMPLE: HudValues = { health: { currentHalfHearts: 5, maxHalfHearts: 8 }, rupees: 128, smallKeys: 2, hasBossKey: true, isDungeon: true }
 
 type ConfigurePlayerMenuDialogProps = {
   open: boolean
@@ -33,7 +30,7 @@ type ConfigurePlayerMenuDialogProps = {
   onSave: (settings: HudSettings | null) => void
 }
 
-/** Changes the icons of the HUD. Everything is a draft until it is saved. */
+/** Changes the look of the HUD. Everything is a draft until it is saved. */
 export function ConfigurePlayerMenuDialog({ open, error, isSaving, settings, sprites, areSpritesLoaded, onClose, onSave }: ConfigurePlayerMenuDialogProps) {
   const [draft, setDraft] = useState<HudSettings>(settings ?? {})
   const [pickedName, setPickedName] = useState<HudIconName | null>(null)
@@ -44,9 +41,10 @@ export function ConfigurePlayerMenuDialog({ open, error, isSaving, settings, spr
     if (open) setDraft(settings ?? {})
   }
 
-  const options = useMemo(() => sprites.map(toSpriteOption), [sprites])
-  const definitions = useMemo(() => options.map(({ sprite }) => sprite), [options])
+  const spriteOptions = useMemo(() => sprites.map(toSpriteOption), [sprites])
+  const definitions = useMemo(() => spriteOptions.map(({ sprite }) => sprite), [spriteOptions])
   const images = useHudIconImages(draft, definitions)
+  const options = hudOptions(draft)
   const custom = customHudSettings(draft)
 
   return (
@@ -68,16 +66,10 @@ export function ConfigurePlayerMenuDialog({ open, error, isSaving, settings, spr
         </>
       }
     >
-      <Box sx={{ display: 'flex', justifyContent: 'center', p: { xs: 1.5, sm: 3 }, flexShrink: 0, borderRadius: '16px', background: 'radial-gradient(circle at center, rgba(255,255,255,0.04), transparent 60%), rgba(4,8,12,0.45)' }}>
-        <PixelCanvas
-          label="Sample of the HUD"
-          width={160}
-          height={16}
-          draw={(ctx) => drawHud(ctx, SAMPLE, images)}
-          // Only whole multiples, so that all pixels have the same size.
-          sx={{ width: { xs: 160, sm: 480, md: 640 }, height: { xs: 16, sm: 48, md: 64 } }}
-        />
-      </Box>
+      <HudSample icons={images} options={options} />
+
+      <Typography component="h3" sx={{ ...sectionLabelSx, mt: 4, mb: 1 }}>Display</Typography>
+      <HudOptionSwitches options={options} onChange={(name, value) => setDraft((current) => ({ ...current, [name]: value }))} />
 
       <Typography component="h3" sx={{ ...sectionLabelSx, mt: 4, mb: 1.5 }}>Icons</Typography>
       {areSpritesLoaded && sprites.length === 0 && (
@@ -95,7 +87,7 @@ export function ConfigurePlayerMenuDialog({ open, error, isSaving, settings, spr
               label={LABELS[name]}
               images={images}
               isCustom={spriteId !== undefined}
-              spriteName={options.find(({ id }) => id === spriteId)?.name ?? null}
+              spriteName={spriteOptions.find(({ id }) => id === spriteId)?.name ?? null}
               areSpritesLoaded={areSpritesLoaded}
               canChoose={sprites.length > 0}
               onChoose={() => setPickedName(name)}
@@ -110,7 +102,7 @@ export function ConfigurePlayerMenuDialog({ open, error, isSaving, settings, spr
           title={LABELS[pickedName]}
           emptyLabel="Use built-in icon"
           icon={draft.icons?.[pickedName] ?? null}
-          sprites={options}
+          sprites={spriteOptions}
           onClose={() => setPickedName(null)}
           onChoose={(icon) => {
             setDraft((current) => withHudIcon(current, pickedName, icon))
