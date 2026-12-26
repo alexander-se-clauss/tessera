@@ -118,12 +118,12 @@ describe('TESS-276: options with an effect', () => {
 
   it.each([['without states', {}], ['whose tile has an empty list of states', { isStateful: true, stateDefs: [] }]])('has these sections for an object %s', async (_name, config) => {
     const inspector = await renderObjectInspector({ config })
-    expect(sections(inspector)).toEqual(['Collision', 'Sends trigger', 'Movement', 'Interaction'])
+    expect(sections(inspector)).toEqual(['Collision', 'Sends trigger', 'Listens to trigger', 'Movement', 'Interaction'])
   })
 
   it('has these sections for an object that can be pushed', async () => {
     const inspector = await renderObjectInspector({ properties: { movement: { pattern: 'push_once' } } })
-    expect(sections(inspector)).toEqual(['Collision', 'Sends trigger', 'Reset', 'Movement', 'Push direction', 'Interaction'])
+    expect(sections(inspector)).toEqual(['Collision', 'Sends trigger', 'Listens to trigger', 'Reset', 'Movement', 'Push direction', 'Interaction'])
   })
 
   it.each<[string, Partial<ObjectInstanceProperties>]>([

@@ -107,8 +107,9 @@ In the editor:
 With **Sends trigger**, the defeat of a placed enemy fires a trigger ID of its map, to which [objects](objects.md) can listen. Several enemies can share an ID. An object and an enemy cannot, and the inspectors of both report it.
 
 - The trigger is sent once, at the moment when the last enemy of the map with this ID is defeated. It does not wait for the `die` animation.
+- For a [listener](objects.md#listeners) that waits for several triggers, it counts as one, however many enemies share it. Enemies with different IDs can be combined there.
 - It is sent again when enemies are back and all with the ID are defeated again. Those that stayed defeated count as defeated.
-- Leaving the map and respawning send nothing. So a door that [resets](objects.md#reset-behavior) stays closed if its enemies never return. Choose the same moment for both, or a door that never resets.
+- Leaving the map and respawning send nothing. So a door or a spawned chest that [resets](objects.md#reset-behavior) stays closed or away if its enemies never return. Choose the same moment for both, or a door that never resets.
 
 ## Placing enemies
 

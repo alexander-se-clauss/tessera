@@ -6,7 +6,7 @@ import { makeEmitter, renderObjectInspector } from './objectInspectorHarness'
 
 const EMITS = 'Sends trigger'
 const LISTENS = 'Listens to trigger'
-const NO_TRANSITION = 'No transition starts "On trigger". Set one above, or choose a state here.'
+const NO_TRANSITION = 'No transition starts "On trigger". Set one above, or choose another reaction.'
 const CLOSED: ObjectStateDef = { id: 'closed', name: 'Closed', sprite: { tileIndex: 0 }, collision: 'solid' }
 const OPEN: ObjectStateDef = { id: 'open', name: 'Open', sprite: { tileIndex: 1 }, collision: 'passable' }
 const STATEFUL = { isStateful: true, stateDefs: [CLOSED, OPEN] }
@@ -154,11 +154,55 @@ describe('emitting a trigger', () => {
 })
 
 describe('listening for a trigger', () => {
-  it('is only offered for stateful objects, even if the object has a listener', async () => {
-    const inspector = await renderObjectInspector({ properties: { listener: { triggerId: 'a' } }, others: [makeEmitter('a', 'a')] })
-    expect(inspector.hasSection(LISTENS)).toBe(false)
+  it('TESS-419: lets an object without states spawn, which is its only reaction', async () => {
+    const inspector = await renderObjectInspector({ others: [makeEmitter('a', 'lever')] })
+    await inspector.toggle(LISTENS)
+    expect(inspector.updated().listener).toEqual({ triggerId: 'lever', spawns: true })
+    expect(await inspector.options(LISTENS, 'Reaction')).toEqual(['Spawn'])
+    expect(inspector.hasText('The object is not in the game before that.')).toBe(true)
+    expect(inspector.hasText(NO_TRANSITION)).toBe(false)
+  })
+
+  it('TESS-419: keeps the effect of an older listener without states until it is changed', async () => {
+    const inspector = await renderObjectInspector({ properties: { listener: { triggerId: 'a', targetStateId: 'gone' } }, others: [makeEmitter('a', 'a')] })
     await inspector.toggle(EMITS)
-    expect(inspector.updated().listener).toEqual({ triggerId: 'a' })
+    expect(inspector.updated().listener).toEqual({ triggerId: 'a', targetStateId: 'gone' })
+    expect(await inspector.options(LISTENS, 'Reaction')).toEqual(['Become passable', 'Spawn'])
+    await inspector.choose(LISTENS, 'Reaction', 'Spawn')
+    expect(inspector.updated().listener).toEqual({ triggerId: 'a', spawns: true })
+  })
+
+  it('TESS-419: waits for several triggers, but at least for one', async () => {
+    const inspector = await renderObjectInspector({ config: STATEFUL, properties: { listener: { triggerId: 'b' } }, others: ['a', 'b', 'c'].map((id) => makeEmitter(id, id)) })
+    const WAITS = 'Waits for all of them, in any order.'
+    expect(inspector.hasText(WAITS)).toBe(false)
+    await inspector.choose(LISTENS, 'Trigger IDs', 'a')
+    await inspector.choose(LISTENS, 'Trigger IDs', 'c')
+    expect(inspector.updated().listener).toEqual({ triggerId: 'b', furtherTriggerIds: ['a', 'c'] })
+    expect(inspector.hasText(WAITS)).toBe(true)
+    await inspector.choose(LISTENS, 'Trigger IDs', 'b')
+    expect(inspector.updated().listener).toEqual({ triggerId: 'a', furtherTriggerIds: ['c'] })
+    await inspector.choose(LISTENS, 'Trigger IDs', 'a')
+    expect(inspector.updated().listener).toStrictEqual({ triggerId: 'c' })
+    const changes = inspector.onUpdate.mock.calls.length
+    await inspector.choose(LISTENS, 'Trigger IDs', 'c')
+    expect(inspector.onUpdate).toHaveBeenCalledTimes(changes)
+  })
+
+  it('TESS-419: names the missing ones of several triggers', async () => {
+    const inspector = await renderObjectInspector({ properties: { listener: { triggerId: 'a', furtherTriggerIds: ['gone', 'lost'], spawns: true } }, others: [makeEmitter('a', 'a')] })
+    expect(inspector.hasText('No longer exists: gone, lost')).toBe(true)
+    await inspector.choose(LISTENS, 'Trigger IDs', 'gone')
+    expect(inspector.updated().listener).toEqual({ triggerId: 'a', furtherTriggerIds: ['lost'], spawns: true })
+  })
+
+  it('TESS-419: offers to spawn beside the reactions of the states', async () => {
+    const inspector = await renderObjectInspector({ config: STATEFUL, properties: { listener: { triggerId: 'a', targetStateId: 'open' } }, others: [makeEmitter('a', 'a')] })
+    expect(await inspector.options(LISTENS, 'Reaction')).toEqual(['Follow the transitions', 'Change to Closed', 'Change to Open', 'Spawn'])
+    await inspector.choose(LISTENS, 'Reaction', 'Spawn')
+    expect(inspector.updated().listener).toEqual({ triggerId: 'a', spawns: true })
+    await inspector.choose(LISTENS, 'Reaction', 'Change to Open')
+    expect(inspector.updated().listener).toEqual({ triggerId: 'a', targetStateId: 'open' })
   })
 
   it('starts with the first emitter of the map and the transitions of the tile', async () => {
@@ -177,7 +221,7 @@ describe('listening for a trigger', () => {
       listener: { triggerId: 'lever', targetStateId: undefined },
     })
     expect(inspector.hasText(NO_TRANSITION)).toBe(true)
-    expect(await inspector.options(LISTENS, 'Trigger ID')).toEqual(['lever', 'plate'])
+    expect(await inspector.options(LISTENS, 'Trigger IDs')).toEqual(['lever', 'plate'])
   })
 
   it('changes the trigger and the target state', async () => {
@@ -186,9 +230,10 @@ describe('listening for a trigger', () => {
       properties: { listener: { triggerId: 'lever', targetStateId: 'closed' } },
       others: [makeEmitter('a', 'lever'), makeEmitter('b', 'plate')],
     })
-    await inspector.choose(LISTENS, 'Trigger ID', 'plate')
+    await inspector.choose(LISTENS, 'Trigger IDs', 'plate')
+    await inspector.choose(LISTENS, 'Trigger IDs', 'lever')
     expect(inspector.updated().listener).toEqual({ triggerId: 'plate', targetStateId: 'closed' })
-    await inspector.choose(LISTENS, 'Target state', 'Open')
+    await inspector.choose(LISTENS, 'Reaction', 'Change to Open')
     expect(inspector.updated().listener).toEqual({ triggerId: 'plate', targetStateId: 'open' })
   })
 
@@ -199,16 +244,16 @@ describe('listening for a trigger', () => {
       others: [makeEmitter('a', ''), makeEmitter('b', 'plate')],
     })
     await inspector.toggle(LISTENS)
-    expect(await inspector.options(LISTENS, 'Trigger ID')).toEqual(['plate'])
+    expect(await inspector.options(LISTENS, 'Trigger IDs')).toEqual(['plate'])
   })
 
   it('has a disabled trigger field when the map has no emitter', async () => {
     const inspector = await renderObjectInspector({ config: STATEFUL })
     await inspector.toggle(LISTENS)
     expect(inspector.updated().listener).toEqual({ triggerId: '', targetStateId: undefined })
-    expect(inspector.isDisabled(LISTENS, 'Trigger ID')).toBe(true)
+    expect(inspector.isDisabled(LISTENS, 'Trigger IDs')).toBe(true)
     expect(inspector.hasText('Trigger no longer exists')).toBe(false)
-    await inspector.choose(LISTENS, 'Target state', 'Open')
+    await inspector.choose(LISTENS, 'Reaction', 'Change to Open')
     expect(inspector.updated().listener).toEqual({ triggerId: '', targetStateId: 'open' })
   })
 
@@ -218,9 +263,9 @@ describe('listening for a trigger', () => {
   ])('warns about a trigger that no longer exists, %s', async (_name, others, options) => {
     const inspector = await renderObjectInspector({ config: STATEFUL, properties: { listener: { triggerId: 'gone' } }, others })
     expect(inspector.hasText('Trigger no longer exists')).toBe(true)
-    expect(inspector.isDisabled(LISTENS, 'Trigger ID')).toBe(false)
-    expect(inspector.value(LISTENS, 'Trigger ID')).toBe('gone')
-    expect(await inspector.options(LISTENS, 'Trigger ID')).toEqual(options)
+    expect(inspector.isDisabled(LISTENS, 'Trigger IDs')).toBe(false)
+    expect(inspector.value(LISTENS, 'Trigger IDs')).toBe('gone')
+    expect(await inspector.options(LISTENS, 'Trigger IDs')).toEqual(options)
   })
 
   it('TESS-159: offers the triggers of events, each ID once', async () => {
@@ -232,7 +277,7 @@ describe('listening for a trigger', () => {
       events: [trigger(1, 'gate'), trigger(2, 'lever'), trigger(3, 'gate')],
     })
     expect(inspector.hasText('Trigger no longer exists')).toBe(false)
-    expect(await inspector.options(LISTENS, 'Trigger ID')).toEqual(['lever', 'gate'])
+    expect(await inspector.options(LISTENS, 'Trigger IDs')).toEqual(['lever', 'gate'])
   })
 
   it('follows the transitions without a target state', async () => {
@@ -242,9 +287,9 @@ describe('listening for a trigger', () => {
     await inspector.toggle(LISTENS)
     expect(inspector.updated().listener).toEqual({ triggerId: 'lever', targetStateId: undefined })
     expect(inspector.hasText(NO_TRANSITION)).toBe(false)
-    await inspector.choose(LISTENS, 'Target state', 'Open')
+    await inspector.choose(LISTENS, 'Reaction', 'Change to Open')
     expect(inspector.updated().listener).toEqual({ triggerId: 'lever', targetStateId: 'open' })
-    await inspector.choose(LISTENS, 'Target state', 'Follow the transitions')
+    await inspector.choose(LISTENS, 'Reaction', 'Follow the transitions')
     expect(inspector.updated().listener?.targetStateId).toBeUndefined()
   })
 
@@ -265,7 +310,7 @@ describe('TESS-415: triggers of enemies', () => {
     const inspector = await renderObjectInspector({ config: STATEFUL, enemies })
     await inspector.toggle(LISTENS)
     expect(inspector.updated().listener).toEqual({ triggerId: 'cleared' })
-    expect(await inspector.options(LISTENS, 'Trigger ID')).toEqual(['cleared'])
+    expect(await inspector.options(LISTENS, 'Trigger IDs')).toEqual(['cleared'])
   })
 
   it('cannot be sent by an object, too', async () => {

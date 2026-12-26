@@ -299,7 +299,11 @@ export type TriggerEmitter = {
 
 export type TriggerListener = {
   triggerId: string       // references an emitter on the same map
+  /** The object waits for all of these too, in any order. Read all IDs with `listenedTriggerIds`. */
+  furtherTriggerIds?: string[]
   targetStateId?: string  // stateful objects: transition to this state on trigger
+  /** The object is not there at the start and appears with the trigger. Replaces the reactions of its states. */
+  spawns?: boolean
 }
 
 // Stateful object model (type-level, defined at import).

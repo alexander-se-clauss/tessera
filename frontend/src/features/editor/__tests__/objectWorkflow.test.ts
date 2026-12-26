@@ -198,6 +198,35 @@ describe('TESS-261: from the tileset to the preview', { timeout: 30_000 }, () =>
     expect(state()).toBe('Open')
   })
 
+  it('TESS-419: a chest spawns after three enemies with different triggers, also after reloading the map', async () => {
+    const { api, choose, editor, place, toggleSection } = await setup((data) => { data.enemyTypes = [makeEnemyType('7', 'Slime')] })
+    await editor.selectTab('Enemies')
+    await editor.selectTool('Brush')
+    await editor.clickButton('Slime')
+    for (const column of [1, 2, 3]) {
+      await editor.click([column, 0])
+      await toggleSection('Sends trigger')
+    }
+    await place(0, [4, 0])
+    await toggleSection('Listens to trigger')
+    await choose('Trigger IDs', 'trigger_2')
+    await choose('Trigger IDs', 'trigger_3')
+    await editor.wait(AUTOSAVE_DELAY + 500)
+
+    // The object stays on the map in the editor.
+    const map = structuredClone(api.storedMap(VILLAGE_ID))
+    const chest = map.objects.at(-1)!
+    expect(chest.properties).toMatchObject({ visible: null, listener: { triggerId: 'trigger_1', furtherTriggerIds: ['trigger_2', 'trigger_3'], spawns: true } })
+
+    onTestFinished(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true) })
+    const game = createEngine({ map, objectTypes: resolveObjectTypes(api.data.objectTypes, api.data.tilesets) })
+    const isThere = () => game.find(chest.id).properties.visible !== false
+    for (const id of ['trigger_2', 'trigger_1', 'trigger_2']) game.engine['fireTrigger'](id)
+    expect(isThere()).toBe(false)
+    game.engine['fireTrigger']('trigger_3')
+    expect(isThere()).toBe(true)
+  })
+
   it('TESS-276: the inspector opens the states of the tile', async () => {
     const { defineStates, dialog, editor, place } = await setup()
     await defineStates(1, async () => { await dialog.typeInState(1, 'name', 'Closed') })

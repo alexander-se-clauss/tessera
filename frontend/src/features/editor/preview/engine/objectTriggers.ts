@@ -1,5 +1,7 @@
 import { currentStateDef } from '../../model/objectSolidity'
-import type { ItemRequirement, MapObject, ObjectStateTransitionCondition, TriggerCondition } from '../../model/types'
+import { listenedTriggerIds } from '../../model/triggerIds'
+import type { ItemRequirement, MapObject, ObjectStateTransitionCondition, TriggerCondition, TriggerListener } from '../../model/types'
+import { isComplete } from './completion'
 import { type ObjectTypes, typeOfObject } from './mapObjects'
 import { readStringProperty } from './readProperty'
 import { type StartResult, StateRuns, type TriggerChain } from './stateRuns'
@@ -20,6 +22,8 @@ export class ObjectTriggers {
   private readonly objectTypes: ObjectTypes
   private readonly effects: TriggerEffects
   private readonly runs: StateRuns
+  /** The triggers that listeners have received while they wait for others. */
+  private readonly received = new WeakMap<MapObject, Set<string>>()
 
   constructor(objectTypes: ObjectTypes, effects: TriggerEffects) {
     this.objectTypes = objectTypes
@@ -46,6 +50,12 @@ export class ObjectTriggers {
     this.runs.cancel(object)
   }
 
+  /** For an object that is back to how it was placed. It also waits for all of its triggers again. */
+  reset(object: MapObject): void {
+    this.cancel(object)
+    this.received.delete(object)
+  }
+
   touch(object: MapObject): void {
     if (this.runTransition(object, 'on_touched') !== 'locked') this.sendFromEmitter(object, 'on_touched')
   }
@@ -69,19 +79,33 @@ export class ObjectTriggers {
     if (emitter?.condition === condition) this.effects.send(emitter.triggerId, chain)
   }
 
-  /** Lets the objects react that listen to the trigger, in their order. */
+  /** Lets the objects react that waited only for this trigger, in their order. */
   receive(triggerId: string | null | undefined, objects: MapObject[], chain: TriggerChain = new Set()): void {
     if (!triggerId) return
 
     for (const object of objects) {
-      if (object.properties.listener?.triggerId === triggerId) this.reactAsListener(object, chain)
-      else if (readStringProperty(object.properties, 'respondsToTriggerId') === triggerId) this.reactWithoutStates(object)
+      const { listener } = object.properties
+      if (listener && listenedTriggerIds(listener).includes(triggerId)) {
+        if (this.hasReceivedAll(object, listener, triggerId)) this.reactAsListener(object, listener, chain)
+      } else if (readStringProperty(object.properties, 'respondsToTriggerId') === triggerId) this.reactWithoutStates(object)
     }
   }
 
-  /** An object with states goes to the target state, or follows its transitions. */
-  private reactAsListener(object: MapObject, chain: TriggerChain): void {
-    const targetStateId = object.properties.listener?.targetStateId
+  /** A complete set is used up at once, whatever the reaction is. The next one needs all triggers again. */
+  private hasReceivedAll(object: MapObject, listener: TriggerListener, triggerId: string): boolean {
+    const received = (this.received.get(object) ?? new Set()).add(triggerId)
+    const isReady = isComplete(listenedTriggerIds(listener), (id) => received.has(id))
+    if (isReady) this.received.delete(object)
+    else this.received.set(object, received)
+    return isReady
+  }
+
+  /** The object spawns, or an object with states goes to the target state or follows its transitions. */
+  private reactAsListener(object: MapObject, { spawns, targetStateId }: TriggerListener, chain: TriggerChain): void {
+    if (spawns) {
+      this.appear(object)
+      return
+    }
     if (targetStateId) {
       if (typeOfObject(object, this.objectTypes)?.config.isStateful) {
         this.changeState(object, targetStateId, chain)
@@ -120,11 +144,15 @@ export class ObjectTriggers {
     if (properties.interaction?.type === 'toggle_state' && properties.interaction.targetState) {
       properties.currentState = properties.interaction.targetState
     }
-    if (properties.visible === false) {
-      properties.visible = true
-      this.effects.onAppear(object)
-    }
+    this.appear(object)
     properties.solidOverride = false
     this.effects.onObjectsChanged()
+  }
+
+  /** Does nothing if the object is already there. */
+  private appear(object: MapObject): void {
+    if (object.properties.visible !== false) return
+    object.properties.visible = true
+    this.effects.onAppear(object)
   }
 }

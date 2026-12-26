@@ -18,3 +18,17 @@ test('links match opposite trigger roles and exclude the selected object', () =>
   selected.properties.listener.triggerId = 'gate'
   expect(findLinkedObjectIds(objects, selected.id)).toEqual(new Set(['listener']))
 })
+
+test('TESS-419: a listener is linked with the emitters of all its triggers', () => {
+  const chest = makeObject('chest', 'chest', 0, 0)
+  chest.properties.listener = { triggerId: 'a', furtherTriggerIds: ['b'] }
+  const [a, b, c] = ['a', 'b', 'c'].map((id, x) => {
+    const lever = makeObject(id, 'switch', x, 1)
+    lever.properties.emitter = { triggerId: id, condition: 'on_interact' }
+    return lever
+  })
+  const objects = [chest, a, b, c]
+  expect(findLinkedObjectIds(objects, 'chest')).toEqual(new Set(['a', 'b']))
+  expect(findLinkedObjectIds(objects, 'b')).toEqual(new Set(['chest']))
+  expect(findLinkedObjectIds(objects, 'c')).toEqual(new Set())
+})
