@@ -16,8 +16,7 @@ import { ActionEditor } from './action/ActionEditor'
 import { LinkedHint, MirrorButton, MirroredSide } from './inspector/MirrorLink'
 
 type SpriteWorkspaceProps = {
-  fileName?: string
-  onSelectFile: (file: File) => void
+  imageControls: React.ReactNode
   imageUrl: string
   baseFrameWidth: number
   baseFrameHeight: number
@@ -52,8 +51,7 @@ type SpriteWorkspaceProps = {
 }
 
 export function SpriteWorkspace({
-  fileName,
-  onSelectFile,
+  imageControls,
   imageUrl,
   baseFrameWidth,
   baseFrameHeight,
@@ -123,7 +121,7 @@ export function SpriteWorkspace({
         />
       ) : (
         <StatesSidebar
-          fileName={fileName} onSelectFile={onSelectFile}
+          imageControls={imageControls}
           groups={groups}
           activeStateId={activeStateId}
           actions={actions}

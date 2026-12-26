@@ -3,7 +3,12 @@ import {
   Box,
   Button,
   Typography,
+  MenuItem,
+  TextField,
 } from '@mui/material'
+import { UploadImageButton } from '../../components/SourceImageInput'
+import { SettingSelect, ShortLabel } from '../../components/actor-settings/SettingFields'
+import { settingFieldSx } from '../../components/actor-settings/panelStyles'
 import { AppDialog } from '../../components/AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
 import { useEffect, useMemo, useReducer, useState } from 'react'
@@ -59,8 +64,19 @@ export function ImportSpriteDialog({
     () => sprites.filter(({ id }) => id !== editingSprite?.id).map(tilesetToSpriteDefinition),
     [editingSprite, sprites],
   )
-  const { file, chooseFile, imageUrl, imageSize, isLoading } = useSpriteImage(open, editingSprite, editingDraft, setError)
-  const spriteName = editingSprite?.name ?? file?.name.replace(/\.png$/i, '').trim() ?? ''
+  const { file, chooseImage, imageUrl, imageSize, isLoading } = useSpriteImage(open, editingSprite, editingDraft, setError)
+  const [customName, setCustomName] = useState<string | null>(null)
+  const name = customName ?? file?.name.replace(/\.png$/i, '').trim() ?? ''
+  const spriteName = editingSprite?.name ?? name.trim()
+  const sheets = useMemo(() => {
+    const seen = new Set<string>()
+    return sprites.filter(({ imageUrl }) => {
+      if (!imageUrl || seen.has(imageUrl)) return false
+      seen.add(imageUrl)
+      return true
+    })
+  }, [sprites])
+  const sheet = sheets.find(sprite => sprite.imageUrl === imageUrl)
   const problem = imageUrl ? imageProblem(spriteName, draft, imageSize, file ? dataUrlLength(file) : imageUrl.length) : null
   const [selectionMode, setSelectionMode] = useState<SelectionMode>('single')
   const [createTileset] = useCreateTilesetMutation()
@@ -68,6 +84,7 @@ export function ImportSpriteDialog({
 
   useEffect(() => {
     if (open && !editingSprite) return
+    setCustomName(null)
     setSelectionMode('single')
     setError(null)
     setIsAskingToDiscard(false)
@@ -88,7 +105,7 @@ export function ImportSpriteDialog({
   const handleClose = () => {
     // The response of a running save would otherwise reach the dialog that is open by then.
     if (isSaving) return
-    if (file || draftContent(draft) !== originalContent) setIsAskingToDiscard(true)
+    if (file || (!isEditing && (imageUrl || spriteName)) || draftContent(draft) !== originalContent) setIsAskingToDiscard(true)
     else onClose()
   }
 
@@ -101,13 +118,13 @@ export function ImportSpriteDialog({
     try {
       setIsSaving(true)
       setError(null)
-      const imageUrl = file ? await fileToDataUrl(file) : editingSprite?.imageUrl
-      if (!imageUrl) {
+      const savedUrl = file ? await fileToDataUrl(file) : imageUrl
+      if (!savedUrl) {
         setError('Sprite PNG is missing.')
         return
       }
 
-      const payload = spriteRequest(draft, spriteName, imageUrl, imageSize)
+      const payload = spriteRequest(draft, spriteName, savedUrl, imageSize)
       const sprite = editingSprite
         ? await updateTileset({ tilesetId: editingSprite.id, body: payload }).unwrap()
         : await createTileset({ projectId, body: payload }).unwrap()
@@ -153,7 +170,34 @@ export function ImportSpriteDialog({
     >
       <Box inert={isSaving} sx={{ flex: 1, minHeight: 0, minWidth: 1184, display: 'flex', flexDirection: 'column', p: 2 }}>
         <SpriteWorkspace
-          fileName={file?.name ?? editingSprite?.name} onSelectFile={chooseFile}
+          imageControls={
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <UploadImageButton fileName={file?.name ?? editingSprite?.name} onSelectFile={chooseImage} fullWidth />
+              {!isEditing && sheets.length > 0 && (
+                <SettingSelect
+                  label="Saved sheet" value={sheet?.id ?? ''}
+                  onChange={id => {
+                    const selected = sheets.find(sprite => sprite.id === Number(id))
+                    if (selected) chooseImage(selected.imageUrl)
+                  }}
+                >
+                  <MenuItem value="" disabled>Reuse sheet…</MenuItem>
+                  {sheets.map(sprite => <MenuItem key={sprite.id} value={sprite.id}>{sprite.name}</MenuItem>)}
+                </SettingSelect>
+              )}
+              {!isEditing && (
+                <TextField
+                  variant="standard" value={name}
+                  onChange={event => setCustomName(event.target.value)}
+                  slotProps={{
+                    input: { startAdornment: <ShortLabel>Name</ShortLabel> },
+                    htmlInput: { 'aria-label': 'Sprite name' },
+                  }}
+                  sx={settingFieldSx}
+                />
+              )}
+            </Box>
+          }
           imageUrl={imageUrl} baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
           imageNaturalWidth={imageSize.width} imageNaturalHeight={imageSize.height}
           states={states} activeStateId={activeStateId} actions={actions} activeActionId={activeActionId} heldSprites={heldSprites} selectionMode={selectionMode}
