@@ -11,10 +11,6 @@ function heartCount({ maxHalfHearts }: Health): number {
   return Math.ceil(Math.min(maxHalfHearts, MAX_HALF_HEARTS) / 2)
 }
 
-export function heartRows(health: Health): number {
-  return Math.ceil(heartCount(health) / HEARTS_PER_ROW)
-}
-
 function heartIcon(halfHearts: number): HudIconName {
   return halfHearts >= 2 ? 'fullHeart' : halfHearts >= 1 ? 'halfHeart' : 'emptyHeart'
 }

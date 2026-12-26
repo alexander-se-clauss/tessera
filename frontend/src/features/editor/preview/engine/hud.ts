@@ -1,28 +1,30 @@
 import { DEFAULT_HUD_OPTIONS, type HudOptions } from '../../model/hudSettings'
 import type { MapGroup } from '../../model/types'
 import { CONTROLS, SLOTS } from './controls'
-import { drawHearts, HEART_SIZE, heartRows } from './hearts'
+import { drawHearts, HEART_SIZE } from './hearts'
 import { drawHudIcon, type HudIconImages } from './hudIcons'
 import { inventoryScopeId } from './inventory'
-import { drawItemIcon, ITEM_ICON_SIZE } from './itemIcon'
+import { drawItemIcon } from './itemIcon'
 import type { ItemEntry } from './ItemMenu'
-import { drawBox } from './menuShapes'
 import { fill } from './pixelArt'
 import { drawText } from './pixelText'
 import type { Health, PlayerState } from './PlayerState'
 import type { LoadedMap } from './types'
 
-/** Fixed places in the 160×16 px of the HUD. They never overlap, whatever the values are. */
+/**
+ * Fixed places in the 160×16 px of the HUD. They never overlap, whatever the values are.
+ * The order is the one of the Zelda games for the Game Boy: items, counters, hearts.
+ */
 export const HUD_REGIONS = {
-  hearts: { x: 1, y: 1, width: 79, height: 14 },
-  slots: { x: 82, y: 0, width: 43, height: 16 },
-  smallKeys: { x: 127, y: 8, width: 22, height: 8 },
-  bossKey: { x: 151, y: 8, width: 8, height: 8 },
-  rupees: { x: 127, y: 0, width: 32, height: 8 },
+  slots: { x: 1, y: 0, width: 46, height: 16 },
+  smallKeys: { x: 48, y: 0, width: 21, height: 8 },
+  bossKey: { x: 71, y: 0, width: 8, height: 8 },
+  rupees: { x: 48, y: 8, width: 30, height: 8 },
+  hearts: { x: 80, y: 1, width: 79, height: 14 },
 } as const
 
-/** Each slot has the button that uses it on the left. */
-const SLOT = { iconX: 5, step: 22 }
+/** The icon is between two brackets. The button that uses the slot is above the left one. */
+const SLOT = { width: 22, height: 16, iconX: 5, step: 24 }
 
 const MAX_SHOWN_KEYS = 99
 /** With the option `padCounters`. Longer numbers stay complete. */
@@ -66,7 +68,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, values: HudValues, icons?
   if (options.showKeys && (values.smallKeys > 0 || values.isDungeon || options.alwaysShowSmallKeys)) {
     const { x, y } = HUD_REGIONS.smallKeys
     drawHudIcon(ctx, 'smallKey', x, y, icons)
-    drawText(ctx, values.smallKeys > MAX_SHOWN_KEYS ? `${MAX_SHOWN_KEYS}+` : text(values.smallKeys, PADDED_DIGITS.smallKeys), x + 9, y + DIGITS_Y)
+    drawText(ctx, values.smallKeys > MAX_SHOWN_KEYS ? `${MAX_SHOWN_KEYS}+` : text(values.smallKeys, PADDED_DIGITS.smallKeys), x + 8, y + DIGITS_Y)
   }
   if (options.showKeys && values.hasBossKey) drawHudIcon(ctx, 'bossKey', HUD_REGIONS.bossKey.x, HUD_REGIONS.bossKey.y, icons)
 
@@ -78,9 +80,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, values: HudValues, icons?
 }
 
 function drawHealth(ctx: CanvasRenderingContext2D, health: Health, icons?: HudIconImages): void {
-  const { x, y: top, height } = HUD_REGIONS.hearts
-  // A single row is in the middle.
-  const y = heartRows(health) > 1 ? top : top + Math.floor((height - HEART_SIZE) / 2)
+  const { x, y } = HUD_REGIONS.hearts
   drawHearts(ctx, health, { x, y, stepX: 8, stepY: HEART_SIZE }, icons)
 }
 
@@ -89,8 +89,20 @@ function drawSlots(ctx: CanvasRenderingContext2D, slots: HudValues['slots']): vo
   for (const slot of SLOTS) {
     const x = left + slot * SLOT.step
     const item = slots[slot]
-    drawText(ctx, CONTROLS.useSlot[slot], x, y + 6)
-    drawBox(ctx, x + SLOT.iconX, y, ITEM_ICON_SIZE, ITEM_ICON_SIZE, item ? 'light' : 'paper', item ? 'light' : 'shade')
+    drawText(ctx, CONTROLS.useSlot[slot], x, y + DIGITS_Y)
+    drawSlotBrackets(ctx, x, y)
     if (item) drawItemIcon(ctx, item, x + SLOT.iconX, y)
   }
+}
+
+/** They are always there, so an empty slot can be seen, too. Paler than the letter, so that it stays readable. */
+function drawSlotBrackets(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  const right = x + SLOT.width - 1
+  const bottom = y + SLOT.height - 1
+  // Below the letter.
+  fill(ctx, 'shade', x, y + 7, 1, SLOT.height - 7)
+  fill(ctx, 'shade', x, bottom, 3, 1)
+  fill(ctx, 'shade', right, y, 1, SLOT.height)
+  fill(ctx, 'shade', right - 2, y, 3, 1)
+  fill(ctx, 'shade', right - 2, bottom, 3, 1)
 }

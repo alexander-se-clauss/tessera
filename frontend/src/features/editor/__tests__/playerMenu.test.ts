@@ -109,7 +109,7 @@ describe('the options', () => {
 
   it('show items in the slots of the sample, and empty slots with "Zero"', async () => {
     const menu = await openPlayerMenu()
-    const filled = () => menu.sample().count('light', HUD_REGIONS.slots) > 0
+    const filled = () => menu.sample().count('gold', HUD_REGIONS.slots) > 0
     expect(filled()).toBe(true)
     await menu.editor.clickButton('Zero')
     expect(filled()).toBe(false)
