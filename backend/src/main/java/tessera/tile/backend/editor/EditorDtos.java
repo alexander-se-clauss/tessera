@@ -1,7 +1,9 @@
 package tessera.tile.backend.editor;
 
 import tessera.tile.backend.editor.model.EntryPointData;
+import tessera.tile.backend.editor.model.EnemyConfigData;
 import tessera.tile.backend.editor.model.EquipmentData;
+import tessera.tile.backend.editor.model.Facing;
 import tessera.tile.backend.editor.model.HudSettingsData;
 import tessera.tile.backend.editor.model.IconTileData;
 import tessera.tile.backend.editor.model.AssetImportStatus;
@@ -10,6 +12,7 @@ import tessera.tile.backend.editor.model.MapEventType;
 import tessera.tile.backend.editor.model.MapLayerData;
 import tessera.tile.backend.editor.model.MapLayerType;
 import tessera.tile.backend.editor.model.LoadoutData;
+import tessera.tile.backend.editor.model.PlacedEnemyData;
 import tessera.tile.backend.editor.model.PlayerConfigData;
 import tessera.tile.backend.editor.model.SourceOccurrenceData;
 import tessera.tile.backend.editor.model.SpawnPointData;
@@ -223,6 +226,8 @@ public final class EditorDtos {
             @NotNull(message = "Map layers are required.")
             List<@Valid LayerRequest> layers,
             List<@Valid MapObjectRequest> objects,
+            /** Without it, the stored enemies are kept. */
+            List<@NotNull(message = "Enemies must not be empty.") @Valid PlacedEnemyRequest> enemies,
             @Valid
             SpawnPointRequest spawnPoint,
             @NotNull(message = "Map version is required.")
@@ -267,6 +272,19 @@ public final class EditorDtos {
     ) {
     }
 
+    public record PlacedEnemyRequest(
+            UUID id,
+            @NotNull(message = "Enemy type id is required.")
+            UUID enemyTypeId,
+            @Min(value = 0, message = "Enemy x must be at least 0.")
+            int x,
+            @Min(value = 0, message = "Enemy y must be at least 0.")
+            int y,
+            @NotNull(message = "Enemy direction is required.")
+            Facing facing
+    ) {
+    }
+
     public record MapResponse(
             Long id,
             Long projectId,
@@ -277,6 +295,7 @@ public final class EditorDtos {
             int tileHeight,
             List<MapLayerData> layers,
             List<tessera.tile.backend.editor.model.MapObjectData> objects,
+            List<PlacedEnemyData> enemies,
             SpawnPointData spawnPoint,
             Long mapGroupId,
             Integer gridCol,
@@ -459,6 +478,40 @@ public final class EditorDtos {
             int spanX,
             int spanY,
             Map<String, Object> config,
+            Instant createdAt,
+            Instant updatedAt
+    ) {
+    }
+
+    public record EnemyConfigRequest(
+            @NotNull(message = "Move speed is required.")
+            @DecimalMin(value = "0.1", message = "Move speed must be at least 0.1.")
+            @DecimalMax(value = "20.0", message = "Move speed must be at most 20.")
+            Double moveSpeed,
+            @Valid
+            @NotNull(message = "Collision box is required.")
+            CollisionBoxRequest collisionBox
+    ) {
+    }
+
+    public record EnemyTypeRequest(
+            @NotBlank(message = "Enemy type name is required.")
+            @Size(max = 120, message = "Enemy type name must be at most 120 characters.")
+            String name,
+            @NotNull(message = "Sprite id is required.")
+            Long spriteId,
+            @Valid
+            @NotNull(message = "Enemy configuration is required.")
+            EnemyConfigRequest config
+    ) {
+    }
+
+    public record EnemyTypeResponse(
+            UUID id,
+            Long projectId,
+            Long spriteId,
+            String name,
+            EnemyConfigData config,
             Instant createdAt,
             Instant updatedAt
     ) {

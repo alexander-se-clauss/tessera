@@ -62,7 +62,7 @@ class UploadedPngTest {
         importService = new AssetImportService(
                 imports, mock(), mock(), tilesets, mock(), access, properties);
         tilesetService = new TilesetService(tilesets, mock(), mock(), access,
-                new TilesetImageStorage(new AssetStorageConfig(properties)), mock(), mock(), mock(), mock(), new SpriteReferences(tilesets));
+                new TilesetImageStorage(new AssetStorageConfig(properties)), mock(), mock(), mock(), mock(), new SpriteReferences(tilesets), mock(EnemyTypeUsage.class));
         tilesetService.createTileset(1L, "alex",
                 new TilesetRequest("Sheet", null, null, null, null, null, null, null, null, null, null));
         when(access.requireOwnedTileset(2L, "alex")).thenReturn(sheet);

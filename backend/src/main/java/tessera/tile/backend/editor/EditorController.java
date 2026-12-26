@@ -1,6 +1,8 @@
 package tessera.tile.backend.editor;
 
 import tessera.tile.backend.editor.EditorDtos.AssignMapToGroupRequest;
+import tessera.tile.backend.editor.EditorDtos.EnemyTypeRequest;
+import tessera.tile.backend.editor.EditorDtos.EnemyTypeResponse;
 import tessera.tile.backend.editor.EditorDtos.EntryPointRequest;
 import tessera.tile.backend.editor.EditorDtos.EventRequest;
 import tessera.tile.backend.editor.EditorDtos.EventResponse;
@@ -47,6 +49,7 @@ public class EditorController {
     private final MapGroupService mapGroupService;
     private final MapEventService mapEventService;
     private final ObjectTypeService objectTypeService;
+    private final EnemyTypeService enemyTypeService;
     private final AssetImportService assetImportService;
     private final SourceImageService sourceImageService;
 
@@ -56,6 +59,7 @@ public class EditorController {
             MapGroupService mapGroupService,
             MapEventService mapEventService,
             ObjectTypeService objectTypeService,
+            EnemyTypeService enemyTypeService,
             AssetImportService assetImportService,
             SourceImageService sourceImageService
     ) {
@@ -64,6 +68,7 @@ public class EditorController {
         this.mapGroupService = mapGroupService;
         this.mapEventService = mapEventService;
         this.objectTypeService = objectTypeService;
+        this.enemyTypeService = enemyTypeService;
         this.assetImportService = assetImportService;
         this.sourceImageService = sourceImageService;
     }
@@ -267,6 +272,37 @@ public class EditorController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteObjectType(@PathVariable UUID id, Principal principal) {
         objectTypeService.deleteObjectType(id, principal.getName());
+    }
+
+    // ── Enemy types ───────────────────────────────────────────────────────────
+
+    @GetMapping("/projects/{projectId}/enemy-types")
+    public List<EnemyTypeResponse> listEnemyTypes(@PathVariable Long projectId, Principal principal) {
+        return enemyTypeService.listEnemyTypes(projectId, principal.getName());
+    }
+
+    @PostMapping("/projects/{projectId}/enemy-types")
+    @ResponseStatus(HttpStatus.CREATED)
+    public EnemyTypeResponse createEnemyType(
+            @PathVariable Long projectId, Principal principal, @Valid @RequestBody EnemyTypeRequest request) {
+        return enemyTypeService.createEnemyType(projectId, principal.getName(), request);
+    }
+
+    @GetMapping("/enemy-types/{id}")
+    public EnemyTypeResponse getEnemyType(@PathVariable UUID id, Principal principal) {
+        return enemyTypeService.getEnemyType(id, principal.getName());
+    }
+
+    @PutMapping("/enemy-types/{id}")
+    public EnemyTypeResponse updateEnemyType(
+            @PathVariable UUID id, Principal principal, @Valid @RequestBody EnemyTypeRequest request) {
+        return enemyTypeService.updateEnemyType(id, principal.getName(), request);
+    }
+
+    @DeleteMapping("/enemy-types/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteEnemyType(@PathVariable UUID id, Principal principal) {
+        enemyTypeService.deleteEnemyType(id, principal.getName());
     }
 
     // ── Source images ─────────────────────────────────────────────────────────

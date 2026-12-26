@@ -50,6 +50,7 @@ import tessera.tile.backend.editor.AssetImportService;
 import tessera.tile.backend.editor.MapEventService;
 import tessera.tile.backend.editor.MapGroupService;
 import tessera.tile.backend.editor.MapService;
+import tessera.tile.backend.editor.EnemyTypeService;
 import tessera.tile.backend.editor.ObjectTypeService;
 import tessera.tile.backend.editor.ProjectService;
 import tessera.tile.backend.editor.SourceImageService;
@@ -88,6 +89,7 @@ class ApiErrorTest {
     @MockitoBean private MapGroupService mapGroupService;
     @MockitoBean private MapEventService mapEventService;
     @MockitoBean private ObjectTypeService objectTypeService;
+    @MockitoBean private EnemyTypeService enemyTypeService;
     @MockitoBean private TilesetService tilesetService;
     @MockitoBean private AssetAccessService assetAccessService;
     @MockitoBean private AssetImportService assetImportService;
@@ -105,6 +107,19 @@ class ApiErrorTest {
 
         assertError(response, 400, "Object type id is required.");
         verifyNoInteractions(mapService);
+    }
+
+    @ParameterizedTest
+    @CsvSource(nullValues = "-", value = {"left, -", "north, Malformed request body."})
+    void readsTheDirectionOfAnEnemy(String facing, String message) throws Exception {
+        var response = send(authorized("/api/maps/1").header("Content-Type", "application/json")
+                .PUT(BodyPublishers.ofString("""
+                        {"name":"Town","width":5,"height":5,"tileWidth":16,"tileHeight":16,"layers":[],"version":0,
+                         "enemies":[{"enemyTypeId":"00000000-0000-0000-0000-000000000001","x":1,"y":2,"facing":"%s"}]}
+                        """.formatted(facing))));
+
+        if (message == null) assertThat(response.statusCode()).isEqualTo(200);
+        else assertError(response, 400, message);
     }
 
     @Test

@@ -19,6 +19,7 @@ function toMapUpdateRequest(map: GameMap, version: number): MapUpdateRequest {
     tileHeight: map.tileHeight,
     layers: map.layers,
     objects: map.objects ?? [],
+    enemies: map.enemies,
     spawnPoint: map.spawnPoint ?? null,
     version,
   }

@@ -11,6 +11,7 @@ user_account
     ├── tileset ·············▶ asset_import (optional)
     │   ├── object_type        (also belongs to project)
     │   └── tileset_tile ····▶ extracted_tile
+    ├── enemy_type ·········▶ tileset (its sprite)
     ├── source_image
     └── asset_import
         ├── extracted_tile
@@ -19,10 +20,11 @@ user_account
 
 Solid lines are parents whose deletion also deletes the children in the database. Dotted arrows are other references.
 
-- **`game_map`**: Contains its tile layers and placed objects as JSON.
+- **`game_map`**: Contains its tile layers, placed objects and placed enemies as JSON.
 - **`map_groups`**: Arranges maps on a grid (`grid_col`, `grid_row` on the map). At most one group per project is the overworld, and each cell holds at most one map. The service checks both rules, and unique indexes stop simultaneous requests. Both answer 409. The only stored designation is `map_groups.is_overworld`. Project responses derive `overworldGroupId` from that flag. Project settings ignore the ID sent by older clients.
 - **`map_event`**: Has its own table and endpoints, unlike placed objects.
 - **`object_type`**: Template for placed objects. Its ID is a UUID.
+- **`enemy_type`**: Template for placed enemies: a character sprite and a configuration with collision box and speed. Its ID is a UUID. Settings that were added after a type was stored are missing in its configuration.
 - **`tileset`**: Represents both environment tilesets and character sprites, distinguished by `asset_type`.
 
 ## Data stored as JSON
@@ -32,9 +34,10 @@ These columns are `jsonb`. The converters in `backend:editor/model` read and wri
 | Table | Columns |
 |---|---|
 | `project` | `entry_point`, `player_config`, `equipment`, `hud_settings` |
-| `game_map` | `layers` (with all tile cells), `objects`, `spawn_point` |
+| `game_map` | `layers` (with all tile cells), `objects`, `enemies`, `spawn_point` |
 | `map_event` | `icon_tile`, `properties` |
 | `object_type` | `config` |
+| `enemy_type` | `config` |
 | `tileset` | `metadata`, `tile_map`, `editor_groups` |
 | `asset_import` | `metadata` |
 | `extracted_tile` | `source_occurrences` |
@@ -45,11 +48,14 @@ The database does not check references inside JSON:
 
 - A tile cell refers to `tilesetId` and `tileIndex`.
 - A placed object refers to `objectTypeId`.
+- A placed enemy refers to `enemyTypeId`. It has a cell and the direction that it faces at the start. A map that is saved without the list `enemies` keeps the stored ones.
 - The project entry point refers to `mapId`, and the player configuration to `spriteId`.
 - The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. `PUT /api/projects/{id}` replaces all settings except the equipment and the HUD, and is not used by the frontend.
 - Items, action sets and the loadout of the player refer to each other and to sprites, see [Stored item actions](../features/items.md#stored-item-actions).
 
 An object type cannot be deleted while a map contains such an object, neither directly nor together with its tileset. A state of a tile or of an object type cannot be removed while an object refers to it, neither directly nor together with the tile or its group. In all cases, the API answers 409 and names the maps (`ObjectTypeUsage`).
+
+An enemy type cannot be deleted while it is placed on a map, and a sprite cannot be deleted while an enemy type uses it. The API answers 409 and names the maps or the enemy types (`EnemyTypeUsage`).
 
 **Gap:** Deleting a tileset through the API leaves the references of tile cells behind. Every later save of a map that uses it then fails with 404. The UI does not offer this deletion.
 

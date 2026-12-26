@@ -1,6 +1,8 @@
 import { createApi } from '@reduxjs/toolkit/query/react'
 import type {
   AssignMapToGroupRequest,
+  EnemyType,
+  EnemyTypeRequest,
   EventRequest,
   GameMap,
   MapEvent,
@@ -27,7 +29,7 @@ function replaceProject(projects: Project[], saved: Project) {
 /** The only API of the editor, with one cache. `tilesets/tilesetApi.ts` adds the endpoints for tilesets. */
 export const editorApi = createApi({
   reducerPath: 'editorApi',
-  tagTypes: ['Project', 'Map', 'MapGroup', 'Tileset', 'Event', 'ObjectType', 'SourceImage'],
+  tagTypes: ['Project', 'Map', 'MapGroup', 'Tileset', 'Event', 'ObjectType', 'EnemyType', 'SourceImage'],
   baseQuery: createApiBaseQuery({ baseUrl: '/api' }),
   endpoints: (builder) => ({
     listProjects: builder.query<Project[], void>({
@@ -333,6 +335,22 @@ export const editorApi = createApi({
         { type: 'ObjectType' as const, id: `PROJECT-${projectId}` },
       ],
     }),
+    listEnemyTypes: builder.query<EnemyType[], number>({
+      query: (projectId) => `/projects/${projectId}/enemy-types`,
+      providesTags: (_result, _error, projectId) => [{ type: 'EnemyType', id: `PROJECT-${projectId}` }],
+    }),
+    createEnemyType: builder.mutation<EnemyType, { projectId: number; body: EnemyTypeRequest }>({
+      query: ({ projectId, body }) => ({ url: `/projects/${projectId}/enemy-types`, method: 'POST', body }),
+      invalidatesTags: (_result, _error, { projectId }) => [{ type: 'EnemyType', id: `PROJECT-${projectId}` }],
+    }),
+    updateEnemyType: builder.mutation<EnemyType, { id: string; projectId: number; body: EnemyTypeRequest }>({
+      query: ({ id, body }) => ({ url: `/enemy-types/${id}`, method: 'PUT', body }),
+      invalidatesTags: (_result, _error, { projectId }) => [{ type: 'EnemyType', id: `PROJECT-${projectId}` }],
+    }),
+    deleteEnemyType: builder.mutation<void, { id: string; projectId: number }>({
+      query: ({ id }) => ({ url: `/enemy-types/${id}`, method: 'DELETE' }),
+      invalidatesTags: (_result, _error, { projectId }) => [{ type: 'EnemyType', id: `PROJECT-${projectId}` }],
+    }),
   }),
 })
 
@@ -363,4 +381,8 @@ export const {
   useCreateObjectTypeMutation,
   useGetObjectTypeQuery,
   useDeleteObjectTypeMutation,
+  useListEnemyTypesQuery,
+  useCreateEnemyTypeMutation,
+  useUpdateEnemyTypeMutation,
+  useDeleteEnemyTypeMutation,
 } = editorApi

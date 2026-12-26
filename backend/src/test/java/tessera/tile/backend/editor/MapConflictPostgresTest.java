@@ -124,7 +124,7 @@ class MapConflictPostgresTest {
     }
 
     private MapResponse rename(String name, long version) {
-        return maps.updateMap(map.id(), "alex", new MapUpdateRequest(name, 5, 4, 16, 16, layers(), null, null, version));
+        return maps.updateMap(map.id(), "alex", new MapUpdateRequest(name, 5, 4, 16, 16, layers(), null, null, null, version));
     }
 
     private List<LayerRequest> layers() {

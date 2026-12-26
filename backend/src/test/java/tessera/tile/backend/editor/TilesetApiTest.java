@@ -95,6 +95,7 @@ class TilesetApiTest {
     @MockitoBean private MapGroupService mapGroupService;
     @MockitoBean private MapEventService mapEventService;
     @MockitoBean private ObjectTypeService objectTypeService;
+    @MockitoBean private EnemyTypeService enemyTypeService;
     @MockitoBean private TilesetService tilesets;
     @MockitoBean private AssetAccessService assetAccessService;
     @MockitoBean private AssetImportService assetImportService;
@@ -146,6 +147,8 @@ class TilesetApiTest {
                 "[PUT] /api/events/{eventId}", "[DELETE] /api/events/{eventId}",
                 "[GET] /api/projects/{projectId}/object-types", "[POST] /api/projects/{projectId}/object-types",
                 "[GET] /api/object-types/{id}", "[PUT] /api/object-types/{id}", "[DELETE] /api/object-types/{id}",
+                "[GET] /api/projects/{projectId}/enemy-types", "[POST] /api/projects/{projectId}/enemy-types",
+                "[GET] /api/enemy-types/{id}", "[PUT] /api/enemy-types/{id}", "[DELETE] /api/enemy-types/{id}",
                 "[GET] /api/projects/{projectId}/source-images",
                 "[POST] /api/projects/{projectId}/source-images [multipart/form-data]",
                 "[POST] /api/projects/{projectId}/asset-imports [multipart/form-data]",

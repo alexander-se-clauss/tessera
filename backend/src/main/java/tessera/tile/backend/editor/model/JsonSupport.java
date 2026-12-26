@@ -14,6 +14,8 @@ final class JsonSupport {
     };
     static final TypeReference<List<MapObjectData>> MAP_OBJECT_LIST = new TypeReference<>() {
     };
+    static final TypeReference<List<PlacedEnemyData>> PLACED_ENEMY_LIST = new TypeReference<>() {
+    };
     static final TypeReference<Map<String, Object>> PROPERTIES_MAP = new TypeReference<>() {
     };
     static final TypeReference<List<Map<String, Object>>> PROPERTIES_LIST = new TypeReference<>() {

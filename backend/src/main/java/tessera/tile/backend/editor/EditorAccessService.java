@@ -4,6 +4,7 @@ import tessera.tile.backend.auth.UserAccount;
 import tessera.tile.backend.auth.UserAccountRepository;
 import tessera.tile.backend.common.NotFoundException;
 import tessera.tile.backend.editor.model.AssetImportEntity;
+import tessera.tile.backend.editor.model.EnemyTypeEntity;
 import tessera.tile.backend.editor.model.GameMapEntity;
 import tessera.tile.backend.editor.model.MapEventEntity;
 import tessera.tile.backend.editor.model.MapGroupEntity;
@@ -25,6 +26,7 @@ public class EditorAccessService {
     private final AssetImportRepository assetImportRepository;
     private final MapGroupRepository mapGroupRepository;
     private final ObjectTypeRepository objectTypeRepository;
+    private final EnemyTypeRepository enemyTypeRepository;
 
     public EditorAccessService(
             UserAccountRepository userAccountRepository,
@@ -34,7 +36,8 @@ public class EditorAccessService {
             MapEventRepository mapEventRepository,
             AssetImportRepository assetImportRepository,
             MapGroupRepository mapGroupRepository,
-            ObjectTypeRepository objectTypeRepository
+            ObjectTypeRepository objectTypeRepository,
+            EnemyTypeRepository enemyTypeRepository
     ) {
         this.userAccountRepository = userAccountRepository;
         this.projectRepository = projectRepository;
@@ -44,6 +47,7 @@ public class EditorAccessService {
         this.assetImportRepository = assetImportRepository;
         this.mapGroupRepository = mapGroupRepository;
         this.objectTypeRepository = objectTypeRepository;
+        this.enemyTypeRepository = enemyTypeRepository;
     }
 
     public UserAccount requireUser(String username) {
@@ -98,6 +102,13 @@ public class EditorAccessService {
                 .orElseThrow(() -> new NotFoundException("Object type was not found."));
         requireProjectOwner(objectType.getProject(), username, "You do not have access to this object type.");
         return objectType;
+    }
+
+    public EnemyTypeEntity requireOwnedEnemyType(UUID id, String username) {
+        EnemyTypeEntity enemyType = enemyTypeRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Enemy type was not found."));
+        requireProjectOwner(enemyType.getProject(), username, "You do not have access to this enemy type.");
+        return enemyType;
     }
 
     private void requireProjectOwner(ProjectEntity project, String username, String deniedMessage) {
