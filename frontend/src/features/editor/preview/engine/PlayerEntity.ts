@@ -122,9 +122,25 @@ export class PlayerEntity {
   }
 
   /** Whether the collision box would overlap a solid tile or object with its upper left corner at the position. */
-  isBlockedAt(x: number, y: number, collision: CollisionMap, objectCollision: ObjectCollisionMap): boolean {
+  isBlockedAt(x: number, y: number, collision: CollisionMap, objectCollision: ObjectCollisionMap, ignored?: readonly MapObject[]): boolean {
     if (this.collidesAt(x - this.boxOffsetX, y - this.boxOffsetY, collision)) return true
-    return objectCollision.getCollidingObjectForBox(x, y, x + this.collisionW - 1, y + this.collisionH - 1, this.tileW, this.tileH) !== null
+    return objectCollision.getCollidingObjectForBox(x, y, x + this.collisionW - 1, y + this.collisionH - 1, this.tileW, this.tileH, ignored) !== null
+  }
+
+  /**
+   * How many of the pixels the collision box can move from its position before something solid is in the way.
+   * As in normal movement, an object that the player already overlaps does not block.
+   */
+  freeDistance(direction: Direction, distance: number, collision: CollisionMap, objectCollision: ObjectCollisionMap): number {
+    const delta = directionDelta(direction)
+    const leaving = this.overlappingObjects(objectCollision)
+    let free = 0
+    while (free < distance) {
+      const next = Math.min(free + 1, distance)
+      if (this.isBlockedAt(this.collisionX + delta.x * next, this.collisionY + delta.y * next, collision, objectCollision, leaving)) break
+      free = next
+    }
+    return free
   }
 
   /** For a tick in which the player can neither move nor turn. */

@@ -287,7 +287,10 @@ describe('pushed objects', () => {
   const crate = (type: string, properties: Record<string, unknown>) => object('a', type, 1, { movement: { pattern: 'push_once' }, ...properties })
   const push = (objects: MapObject[]) => {
     const game = setup(objects)
-    expect(game.engine['tryPushBlock'](game.find('a'), 'right')).toBe(true)
+    game.press('d')
+    game.advance(FRAME)
+    game.release('d')
+    expect(game.engine['activeSlide']).not.toBeNull()
     game.advance(0.16)
     return game
   }
@@ -295,7 +298,8 @@ describe('pushed objects', () => {
   it.each([
     ['their emitter first', { emitter: { triggerId: 'new', condition: 'on_pushed' }, firesTriggerId: 'old', interaction: { type: 'trigger', triggerId: 'oldest' } }, ['new']],
     ['the older property instead of an empty emitter', { emitter: { triggerId: '', condition: 'on_pushed' }, firesTriggerId: 'old', interaction: { type: 'trigger', triggerId: 'oldest' } }, ['old']],
-    ['the trigger of their interaction last', { emitter: { triggerId: 'new', condition: 'on_touched' }, interaction: { type: 'trigger', triggerId: 'oldest' } }, ['oldest']],
+    // The first one is from touching the object at the start of the push.
+    ['the trigger of their interaction last', { emitter: { triggerId: 'new', condition: 'on_touched' }, interaction: { type: 'trigger', triggerId: 'oldest' } }, ['new', 'oldest']],
   ])('send %s', (_name, properties, expected) => {
     expect(push([crate('gate', properties)]).sent()).toEqual(expected)
   })

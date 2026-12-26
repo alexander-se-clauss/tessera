@@ -46,6 +46,7 @@ function setup(block: Reset, loot: Reset, plainLoot?: Reset) {
     rupees: () => game.state.inventory.rupees,
     has: (id: string) => game.engine['map'].objects.some((candidate) => candidate.id === id),
     push: () => {
+      game.player.setCollisionPosition(0, 16)
       expect(game.engine['tryPushBlock'](game.find('block'), 'right')).toBe(true)
       game.advance(0.4)
       expect(game.find('block')).toMatchObject({ x: 2, properties: { movement: null } })
@@ -129,6 +130,7 @@ describe('TESS-343: objects go back to how they were placed', () => {
   it('after a respawn, also in the middle of a push', () => {
     const game = setup('on_respawn', 'on_respawn')
     game.openChest()
+    game.player.setCollisionPosition(0, 16)
     expect(game.engine['tryPushBlock'](game.find('block'), 'right')).toBe(true)
     game.state.takeDamage(99)
     game.engine['handleGameOver']()
