@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { HudValues } from '../hud'
+import type { HudIconImages } from '../hudIcons'
 import { ItemMenu } from '../ItemMenu'
 import { mapOverview } from '../mapOverview'
 import { MENU_PAGES, type MenuPage, PauseMenu } from '../PauseMenu'
@@ -14,7 +15,7 @@ const NOWHERE = mapOverview({ id: 1, name: 'Village', mapGroupId: null, gridCol:
 
 const icon = (width: number, height = width) => ({ width, height }) as HTMLCanvasElement
 
-function draw({ page = 'items', items = {}, values = VALUES }: { page?: MenuPage; items?: Record<string, string>; values?: HudValues } = {}, slots: [string | null, string | null] = [null, null]) {
+function draw({ page = 'items', items = {}, values = VALUES, icons }: { page?: MenuPage; items?: Record<string, string>; values?: HudValues; icons?: HudIconImages } = {}, slots: [string | null, string | null] = [null, null]) {
   const state = new PlayerState()
   state.inventory.ownedItems = new Set(Object.keys(items))
   state.inventory.equipment = slots
@@ -23,7 +24,7 @@ function draw({ page = 'items', items = {}, values = VALUES }: { page?: MenuPage
   menu.press(['backspace'])
   menu.page = page
   const canvas = pixelCanvas()
-  drawPauseMenu(canvas.ctx, menu, values, NOWHERE)
+  drawPauseMenu(canvas.ctx, menu, values, NOWHERE, icons)
   return { ...canvas, menu, shows: (text: string) => canvas.findText(text) !== null }
 }
 
@@ -52,6 +53,14 @@ describe('the items', () => {
   it('show whether the player has the boss key', () => {
     const golden = (hasBossKey: boolean) => draw({ values: { ...VALUES, hasBossKey } }).count('yellow')
     expect(golden(true)).toBeGreaterThan(golden(false))
+  })
+
+  it('use the custom icons of the HUD, with a pale boss key if the player has none', () => {
+    const icons = { halfHeart: icon(7), rupee: icon(8), bossKey: icon(8) }
+    const used = (hasBossKey: boolean) => draw({ icons, values: { ...VALUES, health: { currentHalfHearts: 1, maxHalfHearts: 6 }, hasBossKey } })
+      .images.map(({ image, alpha = 1 }) => [Object.entries(icons).find(([, custom]) => custom === image)?.[0], alpha])
+    expect(used(true)).toEqual([['halfHeart', 1], ['bossKey', 1], ['rupee', 1]])
+    expect(used(false)).toEqual([['halfHeart', 1], ['bossKey', 0.3], ['rupee', 1]])
   })
 
   it('show the keys of the page, and both slots with their number and button', () => {

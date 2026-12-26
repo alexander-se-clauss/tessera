@@ -1,7 +1,7 @@
 import type { HudIconName } from '../../model/hudSettings'
 import { drawPixelArt, type PixelArt } from './pixelArt'
 
-export const SMALL_KEY_ART: PixelArt = [
+const SMALL_KEY_ART: PixelArt = [
   '..ooo..',
   '.oyyyo.',
   '.oyoyo.',
@@ -13,7 +13,7 @@ export const SMALL_KEY_ART: PixelArt = [
 ]
 
 /** With a crown and red eyes, so that nobody takes it for a small key. */
-export const BOSS_KEY_ART: PixelArt = [
+const BOSS_KEY_ART: PixelArt = [
   'oo.o.oo',
   'oyoyoyo',
   'orryrro',
@@ -24,7 +24,7 @@ export const BOSS_KEY_ART: PixelArt = [
   '..oooo.',
 ]
 
-export const RUPEE_ART: PixelArt = [
+const RUPEE_ART: PixelArt = [
   '..oo..',
   '.oggo.',
   'oglggo',
@@ -82,4 +82,13 @@ export function drawHudIcon(ctx: CanvasRenderingContext2D, name: HudIconName, x:
   const image = icons[name]
   if (image) ctx.drawImage(image, x, y)
   else drawPixelArt(ctx, HUD_ICONS[name].art, x, y)
+}
+
+/** For something that the player does not have. */
+export function drawPaleHudIcon(ctx: CanvasRenderingContext2D, name: HudIconName, x: number, y: number, icons: HudIconImages = {}): void {
+  const image = icons[name]
+  if (!image) return drawPixelArt(ctx, HUD_ICONS[name].art, x, y, 'shade')
+  ctx.globalAlpha = 0.3
+  ctx.drawImage(image, x, y)
+  ctx.globalAlpha = 1
 }
