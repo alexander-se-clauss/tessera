@@ -53,4 +53,5 @@ Path prefixes in the guides:
 | `frontend/src/features/auth`, `landing` | Login and registration, public landing page |
 | `frontend/src/features/editor` | The editor: pages, components, map painting, API slice |
 | `frontend/src/features/editor/assets`, `sprites` | Tileset and sprite import |
+| `frontend/src/features/editor/events`, `objects`, `enemies` | Editing what is placed on a map |
 | `frontend/src/features/editor/preview/engine` | The game engine |
