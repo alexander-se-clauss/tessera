@@ -7,6 +7,7 @@ const ENTRIES: Array<{ label: string; style: CSSProperties; symbol?: string }> =
   { label: 'Player', style: { border: `1px solid ${player}` } },
   { label: 'Object', style: { border: `1px solid ${object}` } },
   { label: 'Enemy', style: { border: `1px solid ${enemy}` } },
+  { label: 'Enemy range', style: { border: `1px dotted ${enemy}`, borderRadius: '50%' } },
   { label: 'Contact area', style: { border: `1px dashed ${area}` } },
   { label: 'Reachable', style: { background: reachable } },
   { label: 'Covered', style: { background: covered } },

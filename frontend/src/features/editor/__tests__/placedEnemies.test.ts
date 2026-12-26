@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { describe, expect, it } from 'vitest'
+import { MAP_CELL_DISPLAY_SIZE } from '../model/mapConstants'
 import type { GameMap, PlacedEnemy } from '../model/types'
 import { stubCanvas } from './harness/canvasStub'
 import { inputWithCaption, required } from './harness/elements'
@@ -152,4 +153,19 @@ describe('TESS-409: enemy types', () => {
     await editor.drag([2, 0], [3, 2])
     expect(editor.hasText(warning)).toBe(false)
   })
+})
+
+it('TESS-412: shows the ranges around the selected enemy, only in its tab', async () => {
+  const { editor } = await openTab((data) => {
+    withSlime(data)
+    data.enemyTypes[0].config.senses = { range: 2, giveUpRange: 3, needsClearView: true, reaction: 'follow', followSpeed: 2 }
+  })
+  const radii = () => [...document.querySelectorAll('[data-testid="enemy-range"] circle')].map((circle) => Number(circle.getAttribute('r')) / MAP_CELL_DISPLAY_SIZE)
+  expect(radii()).toEqual([])
+  await editor.selectTool('Select')
+  await editor.click([2, 0])
+  expect(radii()).toEqual([2, 3])
+  await editor.selectTab('Objects')
+  await editor.wait(100)
+  expect(radii()).toEqual([])
 })

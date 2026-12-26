@@ -77,7 +77,7 @@ describe('TESS-408: saving', () => {
     await enemies.click('Save Changes')
 
     expect(enemies.api.requests<EnemyTypeRequest>(CREATE)).toEqual([
-      { name: 'Slime', spriteId: VILLAIN_ID, config: { moveSpeed: 1.5, collisionBox: { width: 8, height: 10, offsetX: 2, offsetY: 0 }, movement: { type: 'wander', radius: 3 }, touchDamage: 1, hitPoints: 1, immuneTags: [], returns: 'on_room_exit' } },
+      { name: 'Slime', spriteId: VILLAIN_ID, config: { moveSpeed: 1.5, collisionBox: { width: 8, height: 10, offsetX: 2, offsetY: 0 }, movement: { type: 'wander', radius: 3 }, touchDamage: 1, hitPoints: 1, immuneTags: [], returns: 'on_room_exit', senses: null } },
     ])
     expect(enemies.rows()).toEqual(['Slime'])
     const saved = enemies.settings()
@@ -177,6 +177,27 @@ describe('TESS-411: fight', () => {
     await enemies.editor.wait(500)
     await enemies.click('Save Changes')
     expect(enemies.api.data.enemyTypes[0].config).toMatchObject({ touchDamage: 3, hitPoints: 12, immuneTags: ['fire', 'ice'], returns: 'on_respawn' })
+  })
+})
+
+describe('TESS-412: senses', () => {
+  it('are off at first, and stored with a second range that is not smaller', async () => {
+    const enemies = await openEnemies(withSlime)
+    const field = (label: string) => document.querySelector<HTMLElement>(`[role="dialog"] [aria-label="${label}"]`)
+    const check = (label: string) => act(async () => {
+      required([...document.querySelectorAll('[role="dialog"] label')].find(({ textContent }) => textContent === label), label).querySelector('input')!.click()
+    })
+    expect(field('Range (tiles)')).toBeNull()
+    await check('Notices the player')
+    await enemies.enter('Range (tiles)', '8')
+    expect(field('Gives up at (tiles)')).toMatchObject({ value: '8' })
+    await enemies.enter('Gives up at (tiles)', '7')
+    expect(field('Gives up at (tiles)')?.getAttribute('aria-invalid')).toBe('true')
+    await enemies.enter('Gives up at (tiles)', '10')
+    await check('Needs a clear view')
+    await enemies.enter('Speed while following (tiles / s)', '4')
+    await enemies.click('Save Changes')
+    expect(enemies.api.data.enemyTypes[0].config.senses).toEqual({ range: 8, giveUpRange: 10, needsClearView: false, reaction: 'follow', followSpeed: 4 })
   })
 })
 

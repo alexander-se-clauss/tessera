@@ -13,6 +13,7 @@ import { OptionsMenu } from '../OptionsMenu'
 import type { EnemyReturn } from '../../model/types'
 import { type EnemyForm, type EnemyGroupId, fieldId, hitPointLimits, MAX_NAME_LENGTH, type PatrolAxis, touchDamageLimits, wayLimits } from './enemyDraft'
 import { ImmuneTagsField } from './ImmuneTagsField'
+import { SensesSettings } from './SensesSettings'
 
 const MOVEMENTS: Record<EnemyForm['movement'], string> = { stand: 'Stand', wander: 'Wander', patrol: 'Patrol' }
 /** The same words as for the reset of objects. */
@@ -72,6 +73,9 @@ export function EnemyInspectorPanel({ sprites, contactTags, form, groups, onChan
           </SettingRow>
         )}
         {form.movement !== 'stand' && <MovementSpeedControl value={speed} onChange={(value) => onChange({ moveSpeed: String(value) })} />}
+      </InspectorGroup>
+      <InspectorGroup title="Senses" summary={form.noticesPlayer ? `${form.range} ${form.range === 1 ? 'tile' : 'tiles'}` : 'Off'} {...groups('senses')}>
+        <SensesSettings form={form} onChange={onChange} />
       </InspectorGroup>
       <InspectorGroup title="Fight" summary={`${form.hitPoints} ${form.hitPoints === 1 ? 'hit point' : 'hit points'}`} {...groups('fight')}>
         <SettingRow label="Touch">

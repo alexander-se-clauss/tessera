@@ -196,7 +196,7 @@ export function CenterEditor(props: CenterEditorProps) {
             <EnemyLayer
               enemies={activeMap.enemies}
               looks={enemies.looks}
-              tileWidth={activeMap.tileWidth}
+              map={activeMap}
               activeTab={props.activeTab}
               selectedEnemyId={enemies.selectedEnemy?.id ?? null}
               obstacles={enemies.obstacles}

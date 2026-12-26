@@ -1,7 +1,7 @@
 import type { ActorImages, SpriteImage } from '../../model/actionDrawing'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { Facing } from '../../model/spriteActions'
-import { pushAnimation, resolveAnimation, stillWalkAnimation } from '../../model/spriteAnimation'
+import { pushAnimation } from '../../model/spriteAnimation'
 import type { MapObject, PlayerConfig } from '../../model/types'
 import { Actor } from './Actor'
 import { distanceToBorder } from './boxes'
@@ -121,10 +121,7 @@ export class PlayerEntity extends Actor {
       this.hasWalked = true
       this.playAnimation(dt, push)
     } else if (wasShowingPush && !moving) {
-      const still = stillWalkAnimation(this.sprite, this.direction)
-      // Without a walk animation, the idle animation plays as before the first movement.
-      this.hasWalked = still !== null
-      this.playAnimation(dt, still ?? resolveAnimation(this.sprite, this.direction, false))
+      this.showStanding(dt)
     } else {
       super.updateAnimation(dt, moving)
     }

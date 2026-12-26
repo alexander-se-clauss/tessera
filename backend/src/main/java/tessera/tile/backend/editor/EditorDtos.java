@@ -3,6 +3,7 @@ package tessera.tile.backend.editor;
 import tessera.tile.backend.editor.model.EntryPointData;
 import tessera.tile.backend.editor.model.PatrolAxis;
 import tessera.tile.backend.editor.model.EnemyMovementType;
+import tessera.tile.backend.editor.model.EnemyReaction;
 import tessera.tile.backend.editor.model.EnemyReturn;
 import tessera.tile.backend.editor.model.EnemyConfigData;
 import tessera.tile.backend.editor.model.EquipmentData;
@@ -514,8 +515,34 @@ public final class EditorDtos {
             @Size(max = 50, message = "An enemy can be immune to at most 50 tags.")
             List<@NotBlank(message = "A contact tag must not be empty.") @Size(max = 120, message = "A contact tag must be at most 120 characters.") String> immuneTags,
             @NotNull(message = "The return is required.")
-            EnemyReturn returns
+            EnemyReturn returns,
+            /** Null if the enemy does not notice the player. */
+            @Valid
+            EnemySensesRequest senses
     ) {
+    }
+
+    public record EnemySensesRequest(
+            @NotNull(message = "Range is required.")
+            @Min(value = 1, message = "Range must be at least 1.")
+            @Max(value = 20, message = "Range must be at most 20.")
+            Integer range,
+            @NotNull(message = "The range for giving up is required.")
+            @Max(value = 20, message = "The range for giving up must be at most 20.")
+            Integer giveUpRange,
+            @NotNull(message = "Clear view is required.")
+            Boolean needsClearView,
+            @NotNull(message = "Reaction is required.")
+            EnemyReaction reaction,
+            @NotNull(message = "Speed while following is required.")
+            @DecimalMin(value = "0.1", message = "Speed while following must be at least 0.1.")
+            @DecimalMax(value = "20.0", message = "Speed while following must be at most 20.")
+            Double followSpeed
+    ) {
+        @AssertTrue(message = "The range for giving up must not be smaller than the range.")
+        public boolean isGiveUpRangeLargeEnough() {
+            return range == null || giveUpRange == null || giveUpRange >= range;
+        }
     }
 
     /** Values that do not belong to the type are ignored. */

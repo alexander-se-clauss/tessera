@@ -12,6 +12,7 @@ export const NEW_ENEMY_CONFIG: EnemyTypeRequest['config'] = {
   hitPoints: 1,
   immuneTags: [],
   returns: 'on_room_exit',
+  senses: null,
 }
 
 /** Fills in what an enemy type does not have because it was stored earlier. Such an enemy stands and does not hurt, as before. */
@@ -24,6 +25,7 @@ export function completeEnemyConfig(config?: EnemyConfig): EnemyTypeRequest['con
     hitPoints: config?.hitPoints ?? NEW_ENEMY_CONFIG.hitPoints,
     immuneTags: config?.immuneTags ?? NEW_ENEMY_CONFIG.immuneTags,
     returns: config?.returns ?? NEW_ENEMY_CONFIG.returns,
+    senses: config?.senses ?? null,
   }
 }
 

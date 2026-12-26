@@ -13,7 +13,7 @@ import { EnemyList } from '../EnemyList'
 import { EnemyPreviewPanel } from '../EnemyPreviewPanel'
 
 const BOX = { width: 12, height: 10, offsetX: 2, offsetY: 6 }
-const FORM: EnemyForm = { name: 'Slime', spriteId: 30, moveSpeed: '2', collisionWidth: '12', collisionHeight: '10', collisionOffsetX: '2', collisionOffsetY: '6', movement: 'wander', wanderRadius: 3, patrolAxis: 'horizontal', patrolDistance: 3, touchDamage: 1, hitPoints: 1, immuneTags: [], returns: 'on_room_exit' }
+const FORM: EnemyForm = { name: 'Slime', spriteId: 30, moveSpeed: '2', collisionWidth: '12', collisionHeight: '10', collisionOffsetX: '2', collisionOffsetY: '6', movement: 'wander', wanderRadius: 3, patrolAxis: 'horizontal', patrolDistance: 3, touchDamage: 1, hitPoints: 1, immuneTags: [], returns: 'on_room_exit', noticesPlayer: false, range: 4, giveUpRange: 6, needsClearView: true, reaction: 'follow', followSpeed: 2.5 }
 
 async function render(element: ReactElement) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
