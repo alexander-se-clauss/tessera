@@ -35,7 +35,7 @@ it('StateDetail draws only the current image', async () => {
   const { drawn } = await replaceImage((imageUrl) => (
     <StateDetail
       {...FRAME_SIZE} imageUrl={imageUrl} activeState={IDLE} frames={IDLE.frames} currentFrameIndex={0} blockedColors={[]}
-      onRemoveFrame={vi.fn()} onUpdateFrame={vi.fn()}
+      onAddFrame={vi.fn()} onRemoveFrame={vi.fn()} onUpdateFrame={vi.fn()}
     />
   ))
   expect(drawn()).toEqual(['new.png 0,0 16x16', 'new.png 0,0 16x16'])

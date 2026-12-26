@@ -96,7 +96,7 @@ export function idlePose(sprite: AnimatedSprite, facing: Facing): PlacedFrame | 
 /** Where a frame of a state is drawn. A flipped frame that is mirrored looks like the original. */
 export function placeFrame(frame: SpriteFrame, { mirrorX, mirrorY = false }: Reflection): PlacedFrame {
   const isUpsideDown = mirrorY !== (frame.flipY ?? false)
-  return { frame, x: 0, y: 0, mirrorX: mirrorX !== (frame.flip ?? false), ...(isUpsideDown && { mirrorY: true }) }
+  return { frame, x: 0, y: 0, mirrorX: mirrorX !== (frame.flipX ?? frame.flip ?? false), ...(isUpsideDown && { mirrorY: true }) }
 }
 
 function withFrames(sprite: AnimatedSprite, animation: ResolvedAnimation | null): ResolvedAnimation | null {

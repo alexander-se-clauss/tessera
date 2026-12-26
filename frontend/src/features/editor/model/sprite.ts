@@ -19,6 +19,8 @@ export interface SpriteFrame {
   pixelH?: number
   duration: number
   /** Shows the frame mirrored, within the same area. Only for the frames of states. */
+  flipX?: boolean
+  /** Legacy horizontal flip on unlinked directions. */
   flip?: boolean
   /** The same upside down, for a copy of the other side of up and down. */
   flipY?: boolean

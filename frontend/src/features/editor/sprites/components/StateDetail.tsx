@@ -27,6 +27,7 @@ type StateDetailProps = {
   mirrorControls?: React.ReactNode
   currentFrameIndex: number
   blockedColors: string[]
+  onAddFrame: (stateId: string, frame: SpriteFrame) => void
   onRemoveFrame: (stateId: string, frameIndex: number) => void
   onUpdateFrame: (stateId: string, frameIndex: number, updates: Partial<SpriteFrame>) => void
   onCurrentFrameIndexChange?: (stateId: string, index: number) => void
@@ -43,6 +44,7 @@ export function StateDetail({
   mirrorControls,
   currentFrameIndex,
   blockedColors,
+  onAddFrame,
   onRemoveFrame,
   onUpdateFrame,
   onCurrentFrameIndexChange,
@@ -121,6 +123,10 @@ export function StateDetail({
       <FrameTimeline
         playing={playing}
         onToggle={playback.onToggle}
+        onAdd={selectedFrame ? () => {
+          setPlaying(false)
+          onAddFrame(activeState.id, selectedFrame)
+        } : undefined}
         onRemove={selectedFrame ? () => onRemoveFrame(activeState.id, selectedFrameIndex) : undefined}
         frames={frames}
         currentFrameIndex={selectedFrameIndex}

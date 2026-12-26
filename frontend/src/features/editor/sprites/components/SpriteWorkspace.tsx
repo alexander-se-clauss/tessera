@@ -194,6 +194,7 @@ export function SpriteWorkspace({
         currentFrameIndex={currentFrameIndex}
         blockedColors={blockedColors}
         onRemoveFrame={onRemoveFrame}
+        onAddFrame={onAddFrame}
         onUpdateFrame={onUpdateFrame}
         onCurrentFrameIndexChange={onCurrentFrameIndexChange}
       >

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
 import { makeFrame, makeState } from '../../../__tests__/harness/spriteDialog'
 import type { SpriteDefinition } from '../../../model/sprite'
@@ -50,4 +50,27 @@ it('leaves an object that became solid where it stands, but does not come back',
   actor.direction = 'left'
   expect(walk(30)).toBe(object)
   expect(actor.collisionX).toBe(2 * TILE)
+})
+
+it('TESS-423: alternates one crop every 150 ms without moving the off-center collision anchor', () => {
+  const frame = makeFrame(0, 0, { pixelW: 13, duration: 150 })
+  const sprite = { ...SPRITE, states: [makeState('idle', [frame, { ...frame, flipX: true }])] }
+  const actor = new Actor({ sprite, collisionBox: { width: 4, height: 6, offsetX: 1, offsetY: 9 }, tileW: TILE, tileH: TILE })
+  actor.placeOnTile(1, 1, TILE, TILE)
+  const anchor = { ...actor.collisionBox }
+  const ctx = { save: vi.fn(), restore: vi.fn(), scale: vi.fn(), translate: vi.fn(), drawImage: vi.fn() }
+  const image = {} as HTMLImageElement
+  const draw = (dt: number) => {
+    actor.updateAnimation(dt, false)
+    actor.draw(ctx as unknown as CanvasRenderingContext2D, image, 0, 0)
+    expect(actor.collisionBox).toEqual(anchor)
+  }
+  draw(0.149)
+  expect(ctx.drawImage).toHaveBeenLastCalledWith(image, 0, 0, 13, 16, 15, 7, 13, 16)
+  draw(0.001)
+  expect(ctx.translate).toHaveBeenCalledWith(28, 7)
+  expect(ctx.scale).toHaveBeenCalledWith(-1, 1)
+  expect(ctx.drawImage).toHaveBeenLastCalledWith(image, 0, 0, 13, 16, 0, 0, 13, 16)
+  draw(0.15)
+  expect(ctx.drawImage).toHaveBeenLastCalledWith(image, 0, 0, 13, 16, 15, 7, 13, 16)
 })
