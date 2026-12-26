@@ -38,8 +38,8 @@ class EnemyRequestTest {
             assertThat(invalidFields(new EnemyTypeRequest("Slime", 1L, config(speed, new CollisionBoxRequest(0, 10, 0, 0)))))
                     .containsExactlyInAnyOrder("config.moveSpeed", "config.collisionBox.width");
         }
-        assertThat(invalidFields(new PlacedEnemyRequest(null, null, -1, -1, null)))
-                .containsExactlyInAnyOrder("enemyTypeId", "x", "y", "facing");
+        assertThat(invalidFields(new PlacedEnemyRequest(null, null, -1, -1, null, "x".repeat(121))))
+                .containsExactlyInAnyOrder("enemyTypeId", "x", "y", "facing", "triggerId");
     }
 
     @Test

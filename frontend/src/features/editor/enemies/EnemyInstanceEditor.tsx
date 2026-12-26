@@ -3,7 +3,9 @@ import { Box, Button, MenuItem, Typography } from '@mui/material'
 import { SettingRow, SettingSelect, WholeNumberField } from '../components/actor-settings/SettingFields'
 import { dialogSecondaryButtonSx } from '../components/dialogButtonStyles'
 import type { EnemyObstacle } from '../model/enemies'
-import type { EnemyType, GameMap, PlacedEnemy } from '../model/types'
+import { isSentByObject, MAX_ENEMY_TRIGGER_ID, unusedTriggerId } from '../model/triggerIds'
+import type { EnemyType, GameMap, MapEvent, PlacedEnemy } from '../model/types'
+import { SendsTriggerSection } from '../objects'
 import { DirectionPicker } from '../sprites/components/DirectionPicker'
 
 const OBSTACLE_TEXT: Record<EnemyObstacle, string> = {
@@ -14,15 +16,18 @@ const OBSTACLE_TEXT: Record<EnemyObstacle, string> = {
 type EnemyInstanceEditorProps = {
   enemy: PlacedEnemy
   enemyTypes: EnemyType[]
-  map: Pick<GameMap, 'width' | 'height'>
+  map: Pick<GameMap, 'width' | 'height' | 'objects' | 'enemies'>
+  mapEvents: MapEvent[]
   obstacle: EnemyObstacle | null
   onUpdate: (enemyId: string, changes: Partial<Omit<PlacedEnemy, 'id'>>) => void
   onEditType: (enemyTypeId: string) => void
 }
 
 /** Edits an enemy on the map. All other settings belong to its type. */
-export function EnemyInstanceEditor({ enemy, enemyTypes, map, obstacle, onUpdate, onEditType }: EnemyInstanceEditorProps) {
+export function EnemyInstanceEditor({ enemy, enemyTypes, map, mapEvents, obstacle, onUpdate, onEditType }: EnemyInstanceEditorProps) {
   const enemyType = enemyTypes.find(({ id }) => id === enemy.enemyTypeId)
+  const triggerId = enemy.triggerId ?? null
+  const senders = triggerId ? map.enemies.filter((other) => other.triggerId === triggerId).length : 0
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
       {obstacle && <Typography role="status" sx={{ fontSize: 12, lineHeight: 1.5, color: 'warning.main' }}>{OBSTACLE_TEXT[obstacle]}</Typography>}
@@ -40,6 +45,19 @@ export function EnemyInstanceEditor({ enemy, enemyTypes, map, obstacle, onUpdate
       </SettingRow>
       <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Start direction</Typography>
       <DirectionPicker selected={enemy.facing} onSelect={(facing) => onUpdate(enemy.id, { facing })} status={() => 'ready'} />
+      <SendsTriggerSection
+        triggerId={triggerId}
+        isTaken={triggerId !== null && isSentByObject(triggerId, map.objects)}
+        maxLength={MAX_ENEMY_TRIGGER_ID}
+        onSwitch={(isOn) => onUpdate(enemy.id, { triggerId: isOn ? unusedTriggerId(map.objects, mapEvents, map.enemies) : null })}
+        onChangeId={(next) => onUpdate(enemy.id, { triggerId: next })}
+      >
+        <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+          {senders > 1
+            ? `Sent once all ${senders} enemies with this ID are defeated.`
+            : 'Sent when this enemy is defeated. If several enemies have the same ID, it is sent after the last one.'}
+        </Typography>
+      </SendsTriggerSection>
       {enemyType && (
         <Button startIcon={<EditIcon sx={{ fontSize: 16 }} />} onClick={() => onEditType(enemyType.id)} sx={{ ...dialogSecondaryButtonSx, alignSelf: 'flex-start', mt: 1 }}>
           Edit enemy type

@@ -36,11 +36,11 @@ export function addTilesets(data: EditorData, { outdoorGroups, outdoor }: { outd
   )
 }
 
-export type TilesetOptions = Parameters<typeof addTilesets>[1] & { sourceImages?: SourceImage[]; api?: (api: MockApi) => void; damaged?: string[]; knownError?: string; strict?: boolean }
+export type TilesetOptions = Parameters<typeof addTilesets>[1] & { sourceImages?: SourceImage[]; changeData?: (data: EditorData) => void; api?: (api: MockApi) => void; damaged?: string[]; knownError?: string; strict?: boolean }
 
 /** Opens the editor with these tilesets. The source images "tiles.png" and "other.png" have 64x32 px. */
-export async function setupTilesets({ api: configureApi, damaged, knownError, strict, sourceImages = [], ...tilesets }: TilesetOptions = {}) {
-  const app = await renderEditor({ data: (data) => { addTilesets(data, tilesets); data.sourceImages.push(...sourceImages) }, api: configureApi, knownError, strict })
+export async function setupTilesets({ api: configureApi, damaged, knownError, strict, sourceImages = [], changeData, ...tilesets }: TilesetOptions = {}) {
+  const app = await renderEditor({ data: (data) => { addTilesets(data, tilesets); data.sourceImages.push(...sourceImages); changeData?.(data) }, api: configureApi, knownError, strict })
   const canvas = stubCanvas({ damaged })
   return { ...app, canvas, dialog: createTilesetDialogDriver(app.editor, canvas), ...readRequests(app.api) }
 }

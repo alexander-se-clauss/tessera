@@ -1,7 +1,10 @@
-import type { MapEvent, MapObject } from './types'
+import type { MapEvent, MapObject, PlacedEnemy } from './types'
 
-/** Trigger IDs that these objects and events can fire in the preview, each one once. */
-export function firedTriggerIds(objects: MapObject[], events: MapEvent[]): string[] {
+/** The longest trigger ID of an enemy that the server accepts. */
+export const MAX_ENEMY_TRIGGER_ID = 120
+
+/** Trigger IDs that these objects, events and enemies can fire in the preview, each one once. */
+export function firedTriggerIds(objects: MapObject[], events: MapEvent[], enemies: PlacedEnemy[]): string[] {
   const ids = [
     ...objects.flatMap(({ properties }) => [
       properties.emitter?.triggerId,
@@ -13,14 +16,24 @@ export function firedTriggerIds(objects: MapObject[], events: MapEvent[]): strin
       if (type !== 'item' && type !== 'trigger') return null
       return readText(properties.interaction, 'triggerId') ?? readText(properties, 'firesTriggerId')
     }),
+    ...enemies.map(({ triggerId }) => triggerId),
   ]
   return [...new Set(ids.filter((id): id is string => Boolean(id)))]
 }
 
+/** Whether an object sends the ID, apart from the one with `exceptId`. */
+export function isSentByObject(triggerId: string, objects: MapObject[], exceptId?: string): boolean {
+  return objects.some(({ id, properties }) => id !== exceptId && properties.emitter?.triggerId === triggerId)
+}
+
+export function isSentByEnemy(triggerId: string, enemies: PlacedEnemy[]): boolean {
+  return enemies.some((enemy) => enemy.triggerId === triggerId)
+}
+
 /** A trigger ID for a new emitter that nothing on the map uses yet. */
-export function unusedTriggerId(objects: MapObject[], events: MapEvent[]): string {
+export function unusedTriggerId(objects: MapObject[], events: MapEvent[], enemies: PlacedEnemy[]): string {
   const used = new Set([
-    ...firedTriggerIds(objects, events),
+    ...firedTriggerIds(objects, events, enemies),
     // A listener can still wait for a deleted emitter. A new one must not take over its objects.
     ...objects.flatMap(({ properties }) => [properties.listener?.triggerId, readText(properties, 'respondsToTriggerId')]),
   ])

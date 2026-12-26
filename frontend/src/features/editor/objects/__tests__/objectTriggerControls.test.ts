@@ -257,3 +257,21 @@ describe('listening for a trigger', () => {
     expect(inspector.fields(LISTENS)).toEqual([])
   })
 })
+
+describe('TESS-415: triggers of enemies', () => {
+  const enemies = ['e1', 'e2'].map((id, x) => ({ id, enemyTypeId: '7', x, y: 0, facing: 'down' as const, triggerId: 'cleared' }))
+
+  it('are offered to listeners once', async () => {
+    const inspector = await renderObjectInspector({ config: STATEFUL, enemies })
+    await inspector.toggle(LISTENS)
+    expect(inspector.updated().listener).toEqual({ triggerId: 'cleared' })
+    expect(await inspector.options(LISTENS, 'Trigger ID')).toEqual(['cleared'])
+  })
+
+  it('cannot be sent by an object, too', async () => {
+    const inspector = await renderObjectInspector({ properties: { emitter: { triggerId: 'lever', condition: 'on_touched' } }, enemies })
+    expect(inspector.hasText('Trigger ID already in use on this map')).toBe(false)
+    await inspector.type(EMITS, 'Trigger ID', 'cleared')
+    expect(inspector.hasText('Trigger ID already in use on this map')).toBe(true)
+  })
+})

@@ -136,6 +136,8 @@ export type PlacedEnemy = {
   x: number
   y: number
   facing: Facing
+  /** Sent when all enemies of the map with this ID are defeated. Nothing is sent without it. */
+  triggerId?: string | null
 }
 
 /** What an enemy does on its own. Lengths are in tiles, from its start. */
@@ -291,7 +293,7 @@ export type PushDirections = {
 export type TriggerCondition = 'on_pushed' | 'on_touched' | 'on_interact' | 'on_state_change'
 
 export type TriggerEmitter = {
-  triggerId: string       // unique per map
+  triggerId: string       // unique per map, only enemies can share one
   condition: TriggerCondition
 }
 

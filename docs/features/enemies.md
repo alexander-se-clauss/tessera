@@ -101,9 +101,17 @@ In the editor:
 
 `EnemyAttackValidation` in the backend refuses new links to missing actions and steps. A link that the same attack already had stays valid, so that it does not block other changes. `newBrokenLink` in `attackDraft.ts` has the same rule. `attackProblem` in `model/enemyAttacks.ts` finds broken links.
 
+## Triggers
+
+With **Sends trigger**, the defeat of a placed enemy fires a trigger ID of its map, to which [objects](objects.md) can listen. Several enemies can share an ID. An object and an enemy cannot, and the inspectors of both report it.
+
+- The trigger is sent once, at the moment when the last enemy of the map with this ID is defeated. It does not wait for the `die` animation.
+- It is sent again when enemies are back and all with the ID are defeated again. Those that stayed defeated count as defeated.
+- Leaving the map and respawning send nothing. So a door that [resets](objects.md#reset-behavior) stays closed if its enemies never return. Choose the same moment for both, or a door that never resets.
+
 ## Placing enemies
 
-The tab **Enemies** shows the enemy types of the project. The brush places the chosen type, and the other tools work as for objects. A placed enemy has a type, a cell and a start direction. Everything else belongs to its type.
+The tab **Enemies** shows the enemy types of the project. The brush places the chosen type, and the other tools work as for objects. A placed enemy has a type, a cell, a start direction and optionally a [trigger](#triggers). Everything else belongs to its type.
 
 - The upper left corner of the collision box is in the upper left corner of the cell, as for the player. So the sprite can reach over the cell.
 - A cell has at most one enemy. Placing another one replaces it. An enemy cannot be moved to the cell of another one.
