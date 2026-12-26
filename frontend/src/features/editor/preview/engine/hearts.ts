@@ -1,21 +1,18 @@
 import type { HudIconName } from '../../model/hudSettings'
 import { drawHudIcon, type HudIconImages } from './hudIcons'
-import type { Health } from './PlayerState'
+import { type Health, MAX_HALF_HEARTS } from './PlayerState'
 
-const HEARTS_PER_ROW = 8
-/** Two rows. The panels have no space for more. */
-const MAX_DRAWN_HEARTS = 16
+const HEARTS_PER_ROW = 10
 export const HEART_SIZE = 7
 
 type HeartLayout = { x: number; y: number; stepX: number; stepY: number }
 
-/** Whether only one heart is drawn, because there are too many. The panel then has to show the number. */
-export function heartsAreSummarized(health: Health): boolean {
-  return Math.ceil(health.maxHalfHearts / 2) > MAX_DRAWN_HEARTS
+function heartCount({ maxHalfHearts }: Health): number {
+  return Math.ceil(Math.min(maxHalfHearts, MAX_HALF_HEARTS) / 2)
 }
 
 export function heartRows(health: Health): number {
-  return heartsAreSummarized(health) ? 1 : Math.ceil(health.maxHalfHearts / 2 / HEARTS_PER_ROW)
+  return Math.ceil(heartCount(health) / HEARTS_PER_ROW)
 }
 
 function heartIcon(halfHearts: number): HudIconName {
@@ -23,8 +20,7 @@ function heartIcon(halfHearts: number): HudIconName {
 }
 
 export function drawHearts(ctx: CanvasRenderingContext2D, health: Health, { x, y, stepX, stepY }: HeartLayout, icons?: HudIconImages): void {
-  const count = heartsAreSummarized(health) ? 1 : Math.ceil(health.maxHalfHearts / 2)
-  for (let i = 0; i < count; i += 1) {
+  for (let i = 0; i < heartCount(health); i += 1) {
     drawHeart(ctx, health.currentHalfHearts - i * 2, x + (i % HEARTS_PER_ROW) * stepX, y + Math.floor(i / HEARTS_PER_ROW) * stepY, icons)
   }
 }
@@ -34,12 +30,7 @@ export function drawHeart(ctx: CanvasRenderingContext2D, halfHearts: number, x: 
   drawHudIcon(ctx, heartIcon(halfHearts), x, y, icons)
 }
 
-/** For example "16.5/17". Without decimals and with "K" if it would get too long. */
+/** For example "16.5/17". */
 export function healthSummary({ currentHalfHearts, maxHalfHearts }: Health): string {
-  return `${heartCount(currentHalfHearts)}/${heartCount(maxHalfHearts)}`
-}
-
-function heartCount(halfHearts: number): string {
-  const hearts = halfHearts / 2
-  return hearts < 10_000 ? String(hearts) : `${Math.floor(hearts / 1000)}K`
+  return `${currentHalfHearts / 2}/${maxHalfHearts / 2}`
 }

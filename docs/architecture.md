@@ -233,7 +233,7 @@ Unknown paths redirect to `/`. The active project is not part of the URL, so rel
 - An icon refers to a sprite and stores the area of one frame. There are no copies of the image.
 - A new icon must belong to a sprite of the project (`SpriteReferences`). If the sprite is deleted later, the reference stays. It blocks neither loading nor saving nor a reset.
 - Defaults are not stored and the backend does not know them. `hudOptions` in `editor:model/hudSettings.ts` adds them.
-- The options change only the HUD. The page "Items" of the menu always shows all exact numbers.
+- The options change only the HUD. The item slots are always visible. The page "Items" of the menu always shows all exact numbers.
 - `ConfigurePlayerMenuDialog` in `components/player-menu` edits a draft of them. Its sample is drawn by `drawHud`, the same function as in the game.
 - `hudIconImages` in `editor:preview` cuts the frames out of the sheets and fits them into the size of the drawn icons (`HUD_ICONS`), before anything is drawn. An icon whose sprite or frame is missing is left out, and `drawHudIcon` draws the built-in one.
 - `GameOverlay` prepares the icons before the engine starts, from the project of this start. The HUD and the page "Items" of the menu use the same ones.
@@ -458,7 +458,7 @@ Controls: `W` `A` `S` `D` to move, `K` to interact, `J` and `L` for the items in
 | `ObjectCollisionMap` | Cells blocked by solid objects, rebuilt when objects change. An object that becomes solid where the player stands does not block until the player has left it (`PlayerEntity.move`). The Collision tab uses the same rules from `editor:model/objectSolidity.ts` |
 | `planBlockSlide` | Decides where a pushed block slides to and how long it takes |
 | `TileRenderer`, `AnimatedTileTracker` | Draw tile layers and select animation frames |
-| `hud` | Hearts, keys and rupees. The HUD is drawn from values that are read again for every picture. Everything has a fixed place in it (`HUD_REGIONS`), so that no value covers another one. Small keys are shown in a dungeon also without a key |
+| `hud` | Hearts, the two item slots, keys and rupees. Health is always shown as hearts, 10 per row and at most 20, which is also the highest maximum of the player (`MAX_HALF_HEARTS`). The slots show the items that `J` and `L` use, but no demo items. `drawItemIcon` draws their icons, also on the page "Items". The HUD is drawn from values that are read again for every picture. Everything has a fixed place in it (`HUD_REGIONS`), so that no value covers another one. Small keys are shown in a dungeon also without a key |
 | `PauseMenu` | Which page of the menu is open, and which page gets a key. Each page has its own controls (`MenuPageControls`). It does not draw anything |
 | `WearablesMenu` | Which tunic and boots the player wears, one of each. They are examples without an effect, kept until the preview closes |
 | `mapOverview` | What the page "Map" shows for the current map: the layout of its dungeon or world, or the overworld for an area and a map without a group. Without the needed data it returns a reason instead of a guess |

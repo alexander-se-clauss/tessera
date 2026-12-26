@@ -1,5 +1,5 @@
 import { pickUpItem, removeItem } from './equipmentSlots'
-import type { PlayerState } from './PlayerState'
+import { MAX_HALF_HEARTS, type PlayerState } from './PlayerState'
 import type { LoadedMap } from './types'
 
 export function inventoryScopeId(map: Pick<LoadedMap, 'mapGroupId' | 'id'>): number {
@@ -20,7 +20,7 @@ export function addInventoryItem(
   } else if (normalizedType === 'heart') {
     state.heal(normalizedAmount)
   } else if (normalizedType === 'heart_container') {
-    state.health.maxHalfHearts += normalizedAmount * 2
+    state.health.maxHalfHearts = Math.min(MAX_HALF_HEARTS, state.health.maxHalfHearts + normalizedAmount * 2)
     state.heal(normalizedAmount * 2)
   } else if (normalizedType === 'small_key') {
     for (let index = 0; index < normalizedAmount; index += 1) state.addSmallKey(scopeId)

@@ -2,14 +2,14 @@ import { CONTROLS, SLOTS } from './controls'
 import { drawHeart, healthSummary } from './hearts'
 import type { HudValues } from './hud'
 import { drawHudIcon, drawPaleHudIcon, type HudIconImages } from './hudIcons'
-import { type ItemEntry, type ItemMenu, ITEMS_PER_ROW } from './ItemMenu'
+import { drawItemIcon } from './itemIcon'
+import { type ItemMenu, ITEMS_PER_ROW } from './ItemMenu'
 import { drawBox, drawCursor, drawKeyCap, keyCapWidth, MENU_BODY } from './menuShapes'
-import { drawPixelArt, fill } from './pixelArt'
+import { fill } from './pixelArt'
 import { drawText, shortenText, textWidth } from './pixelText'
 
 /** Outer size of a cell. An icon has 16×16 px. */
 const CELL = 18
-const ICON = 16
 const ROWS = 2
 const CELLS_PER_PAGE = ITEMS_PER_ROW * ROWS
 const STATS_Y = MENU_BODY.y
@@ -51,7 +51,7 @@ function drawSlots(ctx: CanvasRenderingContext2D, { slots, isDemo }: ItemMenu): 
       drawText(ctx, 'Empty', x + 11, SLOTS_Y + 8)
       continue
     }
-    drawIcon(ctx, item, x + 9, SLOTS_Y + 2)
+    drawItemIcon(ctx, item, x + 9, SLOTS_Y + 2)
     drawText(ctx, shortenText(ctx, item.name, buttonX - x - 29), x + 27, SLOTS_Y + 8)
   }
 }
@@ -66,7 +66,7 @@ function drawItems(ctx: CanvasRenderingContext2D, { entries, selectedIndex, slot
     const { x, y } = cell(index)
     drawBox(ctx, x, y, CELL, CELL, item ? 'light' : 'paper', 'shade')
     if (!item) continue
-    drawIcon(ctx, item, x + 1, y + 1)
+    drawItemIcon(ctx, item, x + 1, y + 1)
     const slot = SLOTS.find((candidate) => slots[candidate]?.id === item.id)
     if (slot !== undefined) drawSlotMark(ctx, CONTROLS.assignSlot[slot], x + CELL, y + CELL)
   }
@@ -89,21 +89,4 @@ function drawItems(ctx: CanvasRenderingContext2D, { entries, selectedIndex, slot
 function drawSlotMark(ctx: CanvasRenderingContext2D, text: string, right: number, bottom: number): void {
   fill(ctx, 'ink', right - 7, bottom - 8, 6, 7)
   drawText(ctx, text, right - 6, bottom - 7, 'light')
-}
-
-/** In the middle of an area of 16×16 px. Larger icons are scaled down. An item without an icon shows its first letter. */
-function drawIcon(ctx: CanvasRenderingContext2D, { icon, art, name }: ItemEntry, x: number, y: number): void {
-  if (art) {
-    drawPixelArt(ctx, art, x + Math.floor((ICON - art[0].length) / 2), y + Math.floor((ICON - art.length) / 2))
-    return
-  }
-  if (!icon || icon.width === 0 || icon.height === 0) {
-    drawText(ctx, name.slice(0, 1), x + ICON / 2, y + 6, 'ink', 'center')
-    return
-  }
-  const scale = Math.min(1, ICON / icon.width, ICON / icon.height)
-  const width = Math.max(1, Math.round(icon.width * scale))
-  const height = Math.max(1, Math.round(icon.height * scale))
-  ctx.imageSmoothingEnabled = false
-  ctx.drawImage(icon, 0, 0, icon.width, icon.height, x + Math.floor((ICON - width) / 2), y + Math.floor((ICON - height) / 2), width, height)
 }

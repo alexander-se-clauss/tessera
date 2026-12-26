@@ -78,7 +78,7 @@ it.each([[99, '99'], [100, '99+'], [5000, '99+']])('shortens %s keys to %s next 
   const game = createEngine()
   game.state.inventory.smallKeys[-1] = count
   game.state.addRupees(20_000)
-  game.state.health = { currentHalfHearts: 32, maxHalfHearts: 32 }
+  game.state.health = { currentHalfHearts: 40, maxHalfHearts: 40 }
   expect(shown(game)).toEqual({ keys, bossKey: false, rupees: '9999' })
 })
 

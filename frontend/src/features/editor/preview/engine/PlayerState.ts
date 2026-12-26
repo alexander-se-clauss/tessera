@@ -13,6 +13,9 @@ export interface Inventory {
   customItems: Map<string, number>
 }
 
+/** 20 hearts. The HUD has no space for more. */
+export const MAX_HALF_HEARTS = 40
+
 export interface Health {
   currentHalfHearts: number
   maxHalfHearts: number

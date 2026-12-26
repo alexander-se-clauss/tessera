@@ -50,6 +50,11 @@ export class ItemMenu implements MenuPageControls {
     return holdings.equipment.map((id) => (id === null ? null : entry(id)))
   }
 
+  /** What the buttons of the slots use in the game. They cannot use demo items. */
+  get usableSlots(): Array<ItemEntry | null> {
+    return this.isDemo ? [null, null] : this.slots
+  }
+
   /** The first item is selected if the selected one is used up. */
   get selectedIndex(): number {
     return Math.max(0, this.entries.findIndex(({ id }) => id === this.selectedId))

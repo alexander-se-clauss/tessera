@@ -410,7 +410,7 @@ export class GameEngine {
       this.renderMap()
     }
 
-    const values = hudValues(this.playerState, this.map, this.mapGroups)
+    const values = hudValues(this.playerState, this.map, this.mapGroups, this.menu.items.usableSlots)
     if (this.menu.isOpen) drawPauseMenu(ctx, this.menu, values, mapOverview(this.map, this.mapGroups, this.maps, this.playerState), this.hudIcons)
     this.dialogue.render()
     drawHud(ctx, values, this.hudIcons, this.hudOptions)

@@ -9,7 +9,7 @@ import { PIXEL_COLORS } from '../pixelArt'
 import { PlayerState } from '../PlayerState'
 import { pixelCanvas } from './harness/pixelCanvas'
 
-const VALUES: HudValues = { health: { currentHalfHearts: 5, maxHalfHearts: 6 }, rupees: 9999, smallKeys: 5000, hasBossKey: true, isDungeon: true }
+const VALUES: HudValues = { health: { currentHalfHearts: 5, maxHalfHearts: 6 }, rupees: 9999, smallKeys: 5000, hasBossKey: true, isDungeon: true, slots: [null, null] }
 
 const NOWHERE = mapOverview({ id: 1, name: 'Village', mapGroupId: null, gridCol: null, gridRow: null }, [], [], new PlayerState())
 

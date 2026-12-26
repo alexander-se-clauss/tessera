@@ -54,8 +54,8 @@ export async function openPlayerMenu({ settings = null, hasSprites = true }: { s
     dialog,
     sample: () => sample,
     /** Names of the parts of the HUD that show a custom icon in the sample. */
-    customIcons: () => [...new Set(sample.images.map(({ x }) => (
-      required(Object.entries(HUD_REGIONS).find(([, region]) => x >= region.x && x < region.x + region.width), 'region')[0]
+    customIcons: () => [...new Set(sample.images.map(({ x, y }) => (
+      required(Object.entries(HUD_REGIONS).find(([, region]) => x >= region.x && x < region.x + region.width && y >= region.y && y < region.y + region.height), 'region')[0]
     )))],
     /** The name and the origin of each icon, e.g. "Rupee: Built-in". */
     rows: () => [...dialog().querySelectorAll('li')].map((row) => [...row.querySelectorAll('p')].map(({ textContent }) => textContent).join(': ')),

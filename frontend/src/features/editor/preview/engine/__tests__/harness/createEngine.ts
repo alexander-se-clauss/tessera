@@ -100,14 +100,14 @@ export function createEngine({
     /** The pixels of the HUD right now. */
     hud: () => {
       const canvas = pixelCanvas(160, 16)
-      drawHud(canvas.ctx, hudValues(engine['playerState'], engine['map'], mapGroups), hudIcons, hudOptions)
+      drawHud(canvas.ctx, hudValues(engine['playerState'], engine['map'], mapGroups, engine['menu'].items.usableSlots), hudIcons, hudOptions)
       return canvas
     },
     /** The pixels of the open menu right now. */
     menuPixels: () => {
       const canvas = pixelCanvas()
       const state = engine['playerState']
-      drawPauseMenu(canvas.ctx, engine['menu'], hudValues(state, engine['map'], mapGroups), mapOverview(engine['map'], mapGroups, maps, state), hudIcons)
+      drawPauseMenu(canvas.ctx, engine['menu'], hudValues(state, engine['map'], mapGroups, engine['menu'].items.usableSlots), mapOverview(engine['map'], mapGroups, maps, state), hudIcons)
       return canvas
     },
     /** Everything visible on the canvas below the HUD, in drawing order. */

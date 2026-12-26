@@ -2,16 +2,20 @@ import { Box, ToggleButton, ToggleButtonGroup } from '@mui/material'
 import { useState } from 'react'
 import { editorTokens } from '../../../../app/theme'
 import type { HudOptions } from '../../model/hudSettings'
+import { DEMO_ITEMS } from '../../preview/engine/demoItems'
 import { drawHud, type HudValues } from '../../preview/engine/hud'
 import type { HudIconImages } from '../../preview/engine/hudIcons'
 import { PixelCanvas } from './PixelCanvas'
 
+const SLOTS = DEMO_ITEMS.slice(0, 2).map((item) => ({ ...item, icon: null }))
+const EMPTY_SLOTS = [null, null]
+
 const SAMPLES: ReadonlyArray<{ id: string; label: string; values: HudValues }> = [
   // Every icon can be seen.
-  { id: 'half', label: 'Half health', values: { health: { currentHalfHearts: 5, maxHalfHearts: 8 }, rupees: 42, smallKeys: 2, hasBossKey: true, isDungeon: true } },
+  { id: 'half', label: 'Half health', values: { health: { currentHalfHearts: 5, maxHalfHearts: 8 }, rupees: 42, smallKeys: 2, hasBossKey: true, isDungeon: true, slots: SLOTS } },
   // Not in a dungeon, where zero small keys are only visible with the option.
-  { id: 'zero', label: 'Zero', values: { health: { currentHalfHearts: 0, maxHalfHearts: 6 }, rupees: 0, smallKeys: 0, hasBossKey: false, isDungeon: false } },
-  { id: 'large', label: 'Large numbers', values: { health: { currentHalfHearts: 33, maxHalfHearts: 40 }, rupees: 9999, smallKeys: 100, hasBossKey: true, isDungeon: true } },
+  { id: 'zero', label: 'Zero', values: { health: { currentHalfHearts: 0, maxHalfHearts: 6 }, rupees: 0, smallKeys: 0, hasBossKey: false, isDungeon: false, slots: EMPTY_SLOTS } },
+  { id: 'large', label: 'Large numbers', values: { health: { currentHalfHearts: 33, maxHalfHearts: 40 }, rupees: 9999, smallKeys: 100, hasBossKey: true, isDungeon: true, slots: SLOTS } },
 ]
 
 /** The HUD with these settings, as the game draws it. */
