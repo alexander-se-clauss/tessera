@@ -26,6 +26,7 @@ import { interact } from './interactions'
 import { ItemMenu } from './ItemMenu'
 import { canEnter, crossingDirection, entryPosition } from './mapCrossing'
 import { isPresent, objectSpan } from './mapObjects'
+import { mapOverview, type MapPlace } from './mapOverview'
 import { drawPauseMenu } from './pauseMenuDrawing'
 import { PauseMenu } from './PauseMenu'
 import { ObjectCollisionMap } from './ObjectCollisionMap'
@@ -85,6 +86,7 @@ export class GameEngine {
   private readonly dialogue: DialogueBox
   private readonly mapLoader: PreviewMapLoader
   private readonly mapGroups: MapGroup[]
+  private readonly maps: MapPlace[]
   private readonly onMapChange: GameEngineApi['onMapChange']
 
   private map: LoadedMap
@@ -168,6 +170,7 @@ export class GameEngine {
     this.renderer = new TileRenderer()
     this.dialogue = new DialogueBox(this.ctx)
     this.mapGroups = assets.mapGroups ?? []
+    this.maps = assets.maps ?? []
     this.player = new PlayerEntity(spawnPoint.x, spawnPoint.y, map.tileWidth, map.tileHeight, playerConfig, sprite, this.heldImages)
     this.entrance = { x: spawnPoint.x * map.tileWidth, y: spawnPoint.y * map.tileHeight }
   }
@@ -402,7 +405,7 @@ export class GameEngine {
     }
 
     const values = hudValues(this.playerState, this.map, this.mapGroups)
-    if (this.menu.isOpen) drawPauseMenu(ctx, this.menu, values)
+    if (this.menu.isOpen) drawPauseMenu(ctx, this.menu, values, mapOverview(this.map, this.mapGroups, this.maps, this.playerState))
     this.dialogue.render()
     drawHud(ctx, values)
 

@@ -1,9 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, it } from 'vitest'
-import { drawPauseMenu } from '../pauseMenuDrawing'
-import { hudValues } from '../hud'
 import { createEngine } from './harness/createEngine'
-import { pixelCanvas } from './harness/pixelCanvas'
 
 /** The game with the page "Wearables" open. */
 function setup() {
@@ -22,11 +19,7 @@ function setup() {
     press,
     items,
     worn: () => wearables.rows.map(({ options }, row) => options[wearables.worn[row]].name),
-    shows: (text: string) => {
-      const canvas = pixelCanvas()
-      drawPauseMenu(canvas.ctx, engine['menu'], hudValues(game.state, engine['map'], []))
-      return canvas.findText(text) !== null
-    },
+    shows: (text: string) => game.menuPixels().findText(text) !== null,
   }
 }
 

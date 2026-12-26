@@ -191,6 +191,7 @@ export function EditorPage() {
           tilesets={environmentTilesets}
           objectTypes={painter.objectTypes}
           mapGroups={session.mapGroups}
+          maps={session.maps}
           sprite={preview.game.sprite}
           sprites={sprites.map(tilesetToSpriteDefinition)}
           equipment={activeProject?.equipment ?? emptyEquipment}

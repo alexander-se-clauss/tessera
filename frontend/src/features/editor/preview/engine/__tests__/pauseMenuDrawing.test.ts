@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { HudValues } from '../hud'
 import { ItemMenu } from '../ItemMenu'
+import { mapOverview } from '../mapOverview'
 import { MENU_PAGES, type MenuPage, PauseMenu } from '../PauseMenu'
 import { drawPauseMenu } from '../pauseMenuDrawing'
 import { PIXEL_COLORS } from '../pixelArt'
@@ -8,6 +9,8 @@ import { PlayerState } from '../PlayerState'
 import { pixelCanvas } from './harness/pixelCanvas'
 
 const VALUES: HudValues = { health: { currentHalfHearts: 5, maxHalfHearts: 6 }, rupees: 9999, smallKeys: 5000, hasBossKey: true, isDungeon: true }
+
+const NOWHERE = mapOverview({ id: 1, name: 'Village', mapGroupId: null, gridCol: null, gridRow: null }, [], [], new PlayerState())
 
 const icon = (width: number, height = width) => ({ width, height }) as HTMLCanvasElement
 
@@ -20,7 +23,7 @@ function draw({ page = 'items', items = {}, values = VALUES }: { page?: MenuPage
   menu.press(['backspace'])
   menu.page = page
   const canvas = pixelCanvas()
-  drawPauseMenu(canvas.ctx, menu, values)
+  drawPauseMenu(canvas.ctx, menu, values, NOWHERE)
   return { ...canvas, menu, shows: (text: string) => canvas.findText(text) !== null }
 }
 
@@ -68,7 +71,7 @@ describe('the items', () => {
     const { ctx, menu, findText } = draw({ items })
     expect([findText('ITEM 0'), findText('1/2')]).not.toContain(null)
     menu.press(['a'])
-    drawPauseMenu(ctx, menu, VALUES)
+    drawPauseMenu(ctx, menu, VALUES, NOWHERE)
     expect([findText('ITEM 16'), findText('2/2')]).not.toContain(null)
   })
 
@@ -83,7 +86,7 @@ describe('the items', () => {
       const items = Array.from({ length: definedItems }, (_, index) => ({ id: `${index}`, name: 'Bow', icon: null, actionSetId: null }))
       const canvas = pixelCanvas()
       const menu = new PauseMenu(new ItemMenu(new PlayerState(), items))
-      drawPauseMenu(canvas.ctx, menu, VALUES)
+      drawPauseMenu(canvas.ctx, menu, VALUES, NOWHERE)
       return ['NO ITEMS YET', 'DEMO', 'BOW', 'J', 'L'].filter((text) => canvas.findText(text))
     }
     expect([page(1), page(0)]).toEqual([['NO ITEMS YET', 'J', 'L'], ['DEMO', 'BOW']])

@@ -1,5 +1,6 @@
 import type { ActorImages } from '../../model/actionDrawing'
 import type { Equipment } from '../../model/equipment'
+import type { MapPlace } from './mapOverview'
 import type { GameMap, GroupNeighbors, MapGroup, ObjectType, TileHitbox, Tileset } from '../../model/types'
 
 export type LoadedMap = GameMap
@@ -42,6 +43,8 @@ export type GameEngineAssets = {
   tileHitboxes: TileHitboxMap
   /** All groups of the project. They decide which maps belong to a dungeon. */
   mapGroups?: MapGroup[]
+  /** The places of all maps of the project, for the page "Map" of the menu. */
+  maps?: MapPlace[]
   /** The items and action sets of the project. */
   equipment?: Pick<Equipment, 'items' | 'actionSets'>
   itemIcons?: ItemIcons
