@@ -163,20 +163,14 @@ describe('interactions of objects', () => {
 describe('TESS-344: chests', () => {
   const loot = { interaction: { type: 'collect', lootType: 'small_key', lootAmount: 1, triggerId: 'looted' } }
   const keys = (game: ReturnType<typeof setup>) => game.engine['playerState'].inventory.smallKeys[7] ?? 0
-  const texts = (game: ReturnType<typeof setup>) => {
-    const fillText = vi.spyOn(game.engine['ctx'], 'fillText')
-    game.engine['hudRenderer'].render()
-    const shown = fillText.mock.calls.map(([text]) => text)
-    fillText.mockRestore()
-    return shown
-  }
+  const showsKey = (game: ReturnType<typeof setup>) => game.hud().findText('1') !== null
 
   it('give their key when they open, and the key opens a door', () => {
     const game = setup([object('chest', 'lever', 1, loot), object('door', 'lock', 0, {}, 1)])
-    expect(texts(game)).toEqual(['0'])
+    expect(showsKey(game)).toBe(false)
     game.act()
     expect([game.state('chest'), keys(game), game.sent()]).toEqual(['on', 1, ['looted']])
-    expect(texts(game)).toEqual(['1', '0'])
+    expect(showsKey(game)).toBe(true)
 
     game.player.direction = 'down'
     game.act()

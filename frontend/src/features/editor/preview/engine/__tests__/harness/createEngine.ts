@@ -5,7 +5,9 @@ import type { SpriteAction } from '../../../../model/spriteActions'
 import type { GameMap, MapEvent, ObjectStateTransition, ObjectType, PlayerConfig, Tileset, TransitionRule } from '../../../../model/types'
 import type { SpriteDefinition } from '../../../../sprites/types/sprite'
 import { GameEngine } from '../../GameEngine'
+import { HudRenderer } from '../../HudRenderer'
 import type { GameEngineApi, GameEngineAssets, TileHitboxMap, TileImageMap } from '../../types'
+import { pixelCanvas } from './pixelCanvas'
 
 export const TILE = 16
 
@@ -88,6 +90,12 @@ export function createEngine({
     settle: () => new Promise((resolve) => setTimeout(resolve, 0)),
     mapId: () => engine['map'].id,
     find: (id: string) => engine['map'].objects.find((object) => object.id === id)!,
+    /** The pixels of the HUD right now. */
+    hud: () => {
+      const canvas = pixelCanvas(160, 16)
+      new HudRenderer(canvas.ctx, engine['playerState'], engine['hudRenderer']['activeMapGroupId']).render()
+      return canvas
+    },
     /** Everything visible on the canvas below the HUD, in drawing order. */
     drawn: (): Drawn[] => {
       engine['render']()

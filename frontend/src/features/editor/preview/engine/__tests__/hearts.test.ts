@@ -1,48 +1,85 @@
 import { describe, expect, it } from 'vitest'
-import { HudRenderer } from '../HudRenderer'
-import { MenuRenderer } from '../MenuRenderer'
+import { HUD_REGIONS, HudRenderer } from '../HudRenderer'
+import { PIXEL_COLORS } from '../pixelArt'
 import { PlayerState } from '../PlayerState'
-import { isInside, overlaps, panelLayout } from './harness/panelLayout'
+import { pixelCanvas } from './harness/pixelCanvas'
 
-const EMPTY = '#26313f'
-const FILLED = '#d94b4b'
+/** In the middle of the 16 px. */
+const SINGLE_ROW_Y = 4
 
-function layout(Panel: typeof HudRenderer | typeof MenuRenderer, currentHearts: number, maxHearts: number) {
+function setup(currentHearts: number, maxHearts: number) {
   const state = new PlayerState()
   state.health = { currentHalfHearts: currentHearts * 2, maxHalfHearts: maxHearts * 2 }
-  state.inventory.rupees = 9999
-  state.inventory.smallKeys[1] = 9
-  const { texts, rects, frames } = panelLayout(Panel, state)
-  const hearts = rects.filter(({ color }) => color === EMPTY)
-  return {
-    texts,
-    hearts,
-    halves: rects.filter(({ color }) => color === FILLED).length,
-    panel: frames[0] ?? { left: 0, top: 0, right: 160, bottom: 16 },
-  }
+  const canvas = pixelCanvas()
+  const hud = new HudRenderer(canvas.ctx, state, 1)
+  hud.render()
+  return { ...canvas, state, hud }
 }
 
-describe.each([['HUD', HudRenderer], ['menu', MenuRenderer]] as const)('%s', (_name, Panel) => {
+/** What each of the 16 places in the HUD shows, read from a pixel in both halves of the heart. */
+function shownHearts({ at, state }: ReturnType<typeof setup>): string[] {
+  const top = state.health.maxHalfHearts > 16 ? HUD_REGIONS.hearts.y : SINGLE_ROW_Y
+  const fills: Record<string, string> = { [PIXEL_COLORS.red]: 'r', [PIXEL_COLORS.shade]: '-', [PIXEL_COLORS.paper]: ' ' }
+  return Array.from({ length: 16 }, (_, index) => {
+    const x = HUD_REGIONS.hearts.x + (index % 8) * 8
+    const y = top + Math.floor(index / 8) * 7
+    return fills[at(x + 2, y + 2)] + fills[at(x + 4, y + 2)]
+  }).filter((heart) => heart !== '  ')
+}
+
+describe('the hearts in the HUD', () => {
   it.each([
-    [3, 2.5, 3, 5],
-    [8, 8, 8, 16],
-    [16, 15.5, 16, 31],
-    [17, 16.5, 1, 2],
-    [17, 0.5, 1, 1],
-    [1000, 999.5, 1, 2],
-  ])('shows %s hearts with %s filled inside the panel', (max, current, drawn, filledHalves) => {
-    const { texts, hearts, halves, panel } = layout(Panel, current, max)
-    expect([hearts.length, halves]).toEqual([drawn, filledHalves])
-    const items = [...hearts, ...texts]
-    items.forEach((item, index) => {
-      expect(isInside(item, panel)).toBe(true)
-      for (const other of items.slice(index + 1)) expect(overlaps(item, other)).toBe(false)
-    })
+    [0, 3, ['--', '--', '--']],
+    [0.5, 3, ['r-', '--', '--']],
+    [2.5, 3, ['rr', 'rr', 'r-']],
+    [3, 3, ['rr', 'rr', 'rr']],
+    [8.5, 10, [...Array(8).fill('rr'), 'r-', '--']],
+    [16, 16, Array(16).fill('rr')],
+  ])('show %s of %s', (current, max, expected) => {
+    expect(shownHearts(setup(current, max))).toEqual(expected)
+  })
+
+  it('follow damage and healing with the next picture', () => {
+    const game = setup(3, 3)
+    game.state.takeDamage(1)
+    game.hud.render()
+    expect(shownHearts(game)).toEqual(['rr', 'rr', 'r-'])
+    game.state.takeDamage(1)
+    game.hud.render()
+    expect(shownHearts(game)).toEqual(['rr', 'rr', '--'])
+    game.state.heal(1)
+    game.hud.render()
+    expect(shownHearts(game)).toEqual(['rr', 'rr', 'r-'])
+  })
+
+  it.each([
+    [16.5, 17, '16.5/17', 'rr'],
+    [0.5, 17, '0.5/17', 'r-'],
+    [999.5, 1000, '999.5/1000', 'rr'],
+    [9999.5, 9999.5, '9999.5/9999.5', 'rr'],
+    [12345.5, 20000, '12K/20K', 'rr'],
+  ])('are a number for %s of %s', (current, max, text, heart) => {
+    const game = setup(current, max)
+    expect(game.at(HUD_REGIONS.hearts.x + 2, SINGLE_ROW_Y + 2)).toBe(PIXEL_COLORS.red)
+    expect(game.at(HUD_REGIONS.hearts.x + 4, SINGLE_ROW_Y + 2)).toBe(heart === 'rr' ? PIXEL_COLORS.red : PIXEL_COLORS.shade)
+    expect(game.findText(text)).not.toBeNull()
+  })
+
+  it('are only a number above 16', () => {
+    expect(setup(16, 16).findText('16/16')).toBeNull()
   })
 })
 
-it('shows the number in the HUD only when the hearts do not fit', () => {
-  const labels = (max: number) => layout(HudRenderer, max - 0.5, max).texts.map(({ text }) => text)
-  expect(labels(16)).toEqual(['9', '9999'])
-  expect(labels(17)).toEqual(['16.5/17', '9', '9999'])
+it.each([[0, 3], [16, 16], [16.5, 17], [9999.5, 9999.5]])('keeps %s of %s hearts, the keys and the rupees in their places', (current, max) => {
+  const { state, hud, bounds, findText } = setup(current, max)
+  state.inventory.rupees = 9999
+  state.inventory.smallKeys[1] = 1000
+  hud.render()
+  const regions = Object.values(HUD_REGIONS)
+  const outside = bounds((color, x, y) => color !== '' && color !== PIXEL_COLORS.paper
+    && !regions.some((region) => x >= region.x && x < region.x + region.width && y >= region.y && y < region.y + region.height))
+  expect(outside).toBeNull()
+  // The playfield below is untouched.
+  expect(bounds((color, _x, y) => color !== '' && y >= 16)).toBeNull()
+  expect([findText('9999'), findText('99+')]).not.toContain(null)
 })
