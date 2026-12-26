@@ -2,7 +2,6 @@ import { Box } from '@mui/material'
 import { SpriteSelectControl } from './SpriteSelectControl'
 import { MovementSpeedControl } from './MovementSpeedControl'
 import { CollisionBoxControls } from './CollisionBoxControls'
-import { MirrorMovementControls } from './MirrorMovementControls'
 import type { SpriteOption } from './types'
 import { playerSpeed, type CollisionErrors, type PlayerConfigForm } from './playerConfigForm'
 
@@ -51,13 +50,6 @@ export function PlayerInspectorPanel({ sprites, form, errors, onChange }: Player
         onHeightChange={value => onChange({ collisionHeight: value })}
         onOffsetXChange={value => onChange({ collisionOffsetX: value })}
         onOffsetYChange={value => onChange({ collisionOffsetY: value })}
-      />
-
-      <MirrorMovementControls
-        leftToRight={form.mirrorLeftToRight}
-        rightToLeft={form.mirrorRightToLeft}
-        onLeftToRightChange={value => onChange({ mirrorLeftToRight: value })}
-        onRightToLeftChange={value => onChange({ mirrorRightToLeft: value })}
       />
     </Box>
   )

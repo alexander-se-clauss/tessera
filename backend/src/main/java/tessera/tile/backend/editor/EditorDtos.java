@@ -77,7 +77,6 @@ public final class EditorDtos {
             @Valid
             @NotNull(message = "Collision box is required.")
             CollisionBoxRequest collisionBox,
-            MirrorMovementsRequest mirrorMovements,
             /** Without it, the stored loadout is kept. */
             LoadoutData loadout
     ) {
@@ -90,12 +89,6 @@ public final class EditorDtos {
             PlayerConfigRequest playerConfig,
             @NotNull(message = "Equipment is required.")
             EquipmentData equipment
-    ) {
-    }
-
-    public record MirrorMovementsRequest(
-            boolean leftToRight,
-            boolean rightToLeft
     ) {
     }
 

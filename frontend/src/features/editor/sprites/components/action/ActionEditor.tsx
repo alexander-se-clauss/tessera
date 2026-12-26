@@ -1,8 +1,6 @@
 import { inspectorFieldSx } from '../../../components/assetDialogStyles'
-import LinkIcon from '@mui/icons-material/Link'
-import { Box, Button, Tab, Tabs, MenuItem, TextField, Tooltip, Typography } from '@mui/material'
+import { Box, Tab, Tabs, MenuItem, TextField, Typography } from '@mui/material'
 import { useMemo, useState } from 'react'
-import { dialogSecondaryButtonSx } from '../../../components/dialogButtonStyles'
 import { heldArtProblem, imageSize } from '../../../model/actionDrawing'
 import { type Facing, resolveSpriteAction, type SpriteAction, type SpriteActionStep } from '../../../model/spriteActions'
 import { idlePose } from '../../../model/spriteAnimation'
@@ -13,6 +11,7 @@ import { ACTION_LIMITS, addStep, changeStep, facingLabel, limitOffset, linkableS
 import type { SpriteDefinition, SpriteFrame, SpriteState } from '../../types/sprite'
 import { DurationRow } from '../inspector/DurationRow'
 import { animationInspectorSx, inspectorHeaderSx } from '../inspector/inspectorStyles'
+import { LinkedHint, MirrorButton, MirroredSide } from '../inspector/MirrorLink'
 import { DirectionPicker } from '../DirectionPicker'
 import { SingleFramePicker, SpriteFramePicker } from '../SingleFramePicker'
 import { settingGridSx, settingLabelSx } from './actionStyles'
@@ -51,7 +50,6 @@ export function ActionEditor({
   const [layer, setLayer] = useState<'pose' | 'art'>('pose')
   /** The sheet chosen for the art. Undefined follows the art of the step. */
   const [chosenSheet, setChosenSheet] = useState<number | null | undefined>(undefined)
-  const [isConfirmingLink, setIsConfirmingLink] = useState(false)
 
   const baseFrame = useMemo(() => ({ width: baseFrameWidth, height: baseFrameHeight }), [baseFrameWidth, baseFrameHeight])
   const usedActions = useMemo(() => [action], [action])
@@ -76,7 +74,6 @@ export function ActionEditor({
     setFacing(next)
     setSelectedIndex(0)
     setChosenSheet(undefined)
-    setIsConfirmingLink(false)
   }
   const selectStep = (next: number) => {
     player.stop()
@@ -119,12 +116,7 @@ export function ActionEditor({
   }
 
   const linkTo = (side: 'left' | 'right') => {
-    if (own.length > 0 && !isConfirmingLink) {
-      setIsConfirmingLink(true)
-      return
-    }
     player.stop()
-    setIsConfirmingLink(false)
     setSelectedIndex(0)
     onChange(linkSide(action, facing, side))
   }
@@ -133,17 +125,10 @@ export function ActionEditor({
     <>
       <Box sx={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         {link ? (
-          <Box sx={{ m: 'auto', px: 4, maxWidth: 420, textAlign: 'center' }}>
-            <LinkIcon sx={{ fontSize: 28, color: '#5d9eff', mb: 1 }} />
-            <Typography sx={{ fontSize: 14, fontWeight: 600, mb: 0.5 }}>{`${facingLabel(facing)} mirrors ${link}`}</Typography>
-            <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 2 }}>
-              {`Every change of ${link} also appears here. Unlink to edit the frames of this side on their own.`}
-            </Typography>
-            <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
-              <Button onClick={() => showFacing(link)} sx={dialogSecondaryButtonSx}>{`Edit ${link}`}</Button>
-              <Button onClick={() => { player.stop(); onChange(unlinkSide(action, facing, baseFrame)) }} sx={dialogSecondaryButtonSx}>Unlink</Button>
-            </Box>
-          </Box>
+          <MirroredSide
+            side={facingLabel(facing)} source={link} onEditSource={() => showFacing(link)}
+            onUnlink={() => { player.stop(); onChange(unlinkSide(action, facing, baseFrame)) }}
+          />
         ) : (
           <Box sx={{ display: 'flex', flex: 1, minHeight: 0 }}>
             {layer === 'pose' || sheetId === null ? (
@@ -228,14 +213,8 @@ export function ActionEditor({
             </Box>
           </Box>
         )}
-        {link && <Typography sx={{ fontSize: 12, color: 'rgba(220,230,245,0.52)' }}>{`Linked to ${link}`}</Typography>}
-        {linkable && (
-          <Tooltip describeChild title={own.length > 0 ? `Replaces the steps of this direction by a live mirror of ${linkable}` : `Shows ${linkable} mirrored, also after later changes`}>
-            <Button startIcon={<LinkIcon />} onClick={() => linkTo(linkable)} color={isConfirmingLink ? 'error' : 'primary'} sx={{ alignSelf: 'flex-start', textTransform: 'none', flexShrink: 0 }}>
-              {isConfirmingLink ? `Replace ${own.length} ${own.length === 1 ? 'step' : 'steps'}?` : `Mirror ${linkable}`}
-            </Button>
-          </Tooltip>
-        )}
+        {link && <LinkedHint source={link} />}
+        {linkable && <MirrorButton key={facing} source={linkable} ownCount={own.length} itemName="step" onLink={() => linkTo(linkable)} />}
       </Box>
     </>
   )

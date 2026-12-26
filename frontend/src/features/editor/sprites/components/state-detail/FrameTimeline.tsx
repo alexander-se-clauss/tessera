@@ -7,6 +7,7 @@ import { Timeline } from '../inspector/Timeline'
 const THUMB_SIZE = { width: 32, height: 32 }
 
 type Props = {
+  /** The shown frames, also the ones of a mirrored side. */
   frames: SpriteFrame[]
   currentFrameIndex: number
   baseFrameWidth: number
@@ -23,7 +24,7 @@ export function FrameTimeline({ frames, currentFrameIndex, baseFrameWidth, baseF
   const drawThumb = (canvas: HTMLCanvasElement | null, frame: SpriteFrame) => {
     if (!canvas || !imageEl) return
     const source = getSpriteFrameSourceRect(frame, baseFrameWidth, baseFrameHeight)
-    drawSpriteFrame(canvas, imageEl, source, blockedColors, fitScale(source, THUMB_SIZE))
+    drawSpriteFrame(canvas, imageEl, source, blockedColors, fitScale(source, THUMB_SIZE), frame.flip)
   }
 
   return (

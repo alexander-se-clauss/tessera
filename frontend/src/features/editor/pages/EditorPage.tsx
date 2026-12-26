@@ -186,7 +186,7 @@ export function EditorPage() {
 
       {preview.game ? (
         <GameOverlay
-          key={`${preview.game.playerConfig.spriteId}:${preview.game.playerConfig.mirrorMovements?.leftToRight ?? false}:${preview.game.playerConfig.mirrorMovements?.rightToLeft ?? false}`}
+          key={preview.game.playerConfig.spriteId}
           map={preview.game.map}
           events={events}
           tilesets={environmentTilesets}

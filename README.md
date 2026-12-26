@@ -39,7 +39,7 @@ See [docs/architecture.md](docs/architecture.md) for how the parts work together
 - Tileset group organizer for categorizing tiles
 - Object types with custom sprites and collision data
 - Map events placed on tiles (triggers, transitions)
-- Player configurator: sprite selection, collision box, movement speed, mirror movements
+- Player configurator: sprite selection, collision box, movement speed
 - Player menu configurator: own icons and display options for the HUD
 - Items with their own actions, contact areas and damage, and objects that react to them
 

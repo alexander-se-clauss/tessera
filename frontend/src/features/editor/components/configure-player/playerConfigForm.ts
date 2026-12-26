@@ -16,15 +16,13 @@ export function defaultPlayerForm(spriteId: number | '' = '') {
     collisionHeight: String(defaultHeight),
     collisionOffsetX: '2',
     collisionOffsetY: '6',
-    mirrorLeftToRight: false,
-    mirrorRightToLeft: false,
   }
 }
 
 export type PlayerConfigForm = ReturnType<typeof defaultPlayerForm>
 
 export function configToForm(config: PlayerConfig): PlayerConfigForm {
-  const { collisionBox, mirrorMovements } = config
+  const { collisionBox } = config
   return {
     spriteId: config.spriteId,
     moveSpeed: String(config.moveSpeed),
@@ -32,8 +30,6 @@ export function configToForm(config: PlayerConfig): PlayerConfigForm {
     collisionHeight: String(collisionBox.height),
     collisionOffsetX: String(collisionBox.offsetX ?? 0),
     collisionOffsetY: String(collisionBox.offsetY ?? 0),
-    mirrorLeftToRight: mirrorMovements?.leftToRight ?? false,
-    mirrorRightToLeft: mirrorMovements?.rightToLeft ?? false,
   }
 }
 
@@ -72,6 +68,5 @@ export function formToConfig(form: PlayerConfigForm, spriteId: number) {
       offsetX: pixels(form.collisionOffsetX, 0, minPixels.collisionOffsetX),
       offsetY: pixels(form.collisionOffsetY, 0, minPixels.collisionOffsetY),
     },
-    mirrorMovements: { leftToRight: form.mirrorLeftToRight, rightToLeft: form.mirrorRightToLeft },
   } satisfies PlayerConfig
 }

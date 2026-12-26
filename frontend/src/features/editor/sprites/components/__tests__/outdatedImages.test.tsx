@@ -34,7 +34,7 @@ async function replaceImage(component: (imageUrl: string) => ReactElement) {
 it('StateDetail draws only the current image', async () => {
   const { drawn } = await replaceImage((imageUrl) => (
     <StateDetail
-      {...FRAME_SIZE} imageUrl={imageUrl} activeState={IDLE} currentFrameIndex={0} blockedColors={[]}
+      {...FRAME_SIZE} imageUrl={imageUrl} activeState={IDLE} frames={IDLE.frames} currentFrameIndex={0} blockedColors={[]}
       onRemoveFrame={vi.fn()} onUpdateFrame={vi.fn()}
     />
   ))

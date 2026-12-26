@@ -49,14 +49,8 @@ export type PlayerConfig = {
   spriteId: number
   moveSpeed: number
   collisionBox: CollisionBox
-  mirrorMovements?: MirrorMovements
   /** The server keeps the stored one if it is not sent. */
   loadout?: Loadout | null
-}
-
-export type MirrorMovements = {
-  leftToRight: boolean
-  rightToLeft: boolean
 }
 
 export type MapGroup = {

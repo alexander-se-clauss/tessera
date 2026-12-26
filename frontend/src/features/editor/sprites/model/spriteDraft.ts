@@ -1,5 +1,6 @@
 import type { TilesetRequest } from '../../tilesets'
 import type { SpriteAction } from '../../model/spriteActions'
+import { mirrorSource, shownFrames } from '../../model/stateMirror'
 import { getSpriteFrameSourceRect, type SpriteFrame, type SpriteState } from '../types/sprite'
 import { actionContent, actionError } from './actionDraft'
 import { makeInitialStates, type SpriteDraft } from '../utils/spriteDefinition'
@@ -24,7 +25,7 @@ export function initialDraft(): Draft {
 export function draftContent({ baseFrameWidth, baseFrameHeight, blockedColors, states, actions }: SpriteDraft) {
   return JSON.stringify([
     baseFrameWidth, baseFrameHeight, blockedColors,
-    states.map(({ name, tag, frames }) => [name, tag, frames]),
+    states.map(({ name, tag, frames, mirrorOf }) => [name, tag, frames, mirrorOf && (states.find(({ id }) => id === mirrorOf)?.name ?? 'deleted')]),
     actions.map(actionContent),
   ])
 }
@@ -34,6 +35,8 @@ type Action =
   | { type: 'load'; draft: SpriteDraft }
   | { type: 'addStates'; states: SpriteState[] }
   | { type: 'selectState' | 'deleteState'; id: string }
+  | { type: 'linkState'; id: string; sourceId: string }
+  | { type: 'unlinkState'; id: string }
   | { type: 'selectFrame' | 'removeFrame'; id: string; index: number }
   | { type: 'addAction' | 'updateAction'; action: SpriteAction }
   | { type: 'selectAction' | 'deleteAction'; id: string }
@@ -66,6 +69,19 @@ export function spriteDraftReducer(draft: Draft, action: Action): Draft {
         activeStateId: activeStateId === action.id ? remaining[0]?.id ?? '' : activeStateId,
       }
     }
+    case 'linkState':
+      return {
+        ...draft, currentFrameIndexByState: { ...indices, [action.id]: 0 },
+        states: states.map(s => s.id === action.id ? { ...s, frames: [], mirrorOf: action.sourceId } : s),
+      }
+    // The copies look the same, and later changes of the other side do not reach them.
+    case 'unlinkState':
+      return {
+        ...draft, states: states.map(({ mirrorOf, ...s }) => {
+          if (mirrorOf === undefined) return s
+          return s.id === action.id ? { ...s, frames: shownFrames(states, { ...s, mirrorOf }) } : { ...s, mirrorOf }
+        }),
+      }
     case 'addAction': return { ...draft, actions: [...actions, action.action], activeActionId: action.action.id }
     case 'updateAction':
       return { ...draft, actions: actions.map(a => a.id === action.action.id ? action.action : a) }
@@ -144,7 +160,11 @@ export function validateStates(states: SpriteState[], actions: SpriteAction[], f
     const errors: string[] = []
     if (names.has(state.name)) errors.push('Duplicate name')
     names.add(state.name)
-    if (state.frames.length === 0) errors.push('No frames')
+    if (state.mirrorOf !== undefined) {
+      const source = states.find(({ id }) => id === state.mirrorOf)
+      if (!source) errors.push('Mirrors a deleted direction')
+      else if (!mirrorSource(states, state)) errors.push(`Mirrors ${source.name}, which has no frames`)
+    } else if (state.frames.length === 0) errors.push('No frames')
     const outside = framesOutside(state.frames, frameSize, imageSize)
     if (outside.length === 1) errors.push(`Frame ${outside[0]} is outside the image`)
     if (outside.length > 1) errors.push(`Frames ${outside.join(', ')} are outside the image`)

@@ -8,17 +8,14 @@ it('opens with the first sprite when available and the new player defaults', () 
   expect(formToConfig(form, 8)).toEqual({
     spriteId: 8, moveSpeed: 3.5,
     collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 },
-    mirrorMovements: { leftToRight: false, rightToLeft: false },
   })
 })
 
-it('loads missing mirror flags and saves the resolved sprite', () => {
+it('loads a configuration and saves the resolved sprite', () => {
   const config = { spriteId: 9, moveSpeed: 2.5, collisionBox: { width: 7, height: 8, offsetX: 4, offsetY: 3 } }
   const form = configToForm(config)
-  expect(form).toMatchObject({ spriteId: 9, collisionOffsetX: '4', mirrorLeftToRight: false, mirrorRightToLeft: false })
-  expect(formToConfig({ ...form, mirrorRightToLeft: true }, 2)).toEqual({
-    ...config, spriteId: 2, mirrorMovements: { leftToRight: false, rightToLeft: true },
-  })
+  expect(form).toMatchObject({ spriteId: 9, collisionOffsetX: '4' })
+  expect(formToConfig(form, 2)).toEqual({ ...config, spriteId: 2 })
 })
 
 it.each([

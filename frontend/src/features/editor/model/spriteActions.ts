@@ -73,7 +73,7 @@ export function mirrorSpan(x: number, width: number, baseFrameWidth: number): nu
 
 /**
  * The steps to show for a facing. A mirrored sequence is reflected here and nowhere else, so everything that draws the
- * result must only follow `mirrorX`. The mirror setting of the movement does not matter.
+ * result must only follow `mirrorX`. Mirrored states do not matter.
  */
 export function resolveSpriteAction(action: SpriteAction, facing: Facing, baseFrame: Size): ResolvedSequence {
   const sequence = action.sequences[facing]

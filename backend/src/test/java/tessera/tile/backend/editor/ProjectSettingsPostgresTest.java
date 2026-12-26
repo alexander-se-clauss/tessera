@@ -172,7 +172,7 @@ class ProjectSettingsPostgresTest {
     }
 
     private PlayerConfigRequest player(double moveSpeed) {
-        return new PlayerConfigRequest(spriteId, moveSpeed, new CollisionBoxRequest(8, 6, 1, 2), null, null);
+        return new PlayerConfigRequest(spriteId, moveSpeed, new CollisionBoxRequest(8, 6, 1, 2), null);
     }
 
     private long insert(String sql, Object... values) {

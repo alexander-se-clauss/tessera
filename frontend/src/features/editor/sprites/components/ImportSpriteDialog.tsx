@@ -153,6 +153,7 @@ export function ImportSpriteDialog({
           onAddAction={(name) => dispatch({ type: 'addAction', action: makeAction(name) })}
           onSelectAction={(id) => dispatch({ type: 'selectAction', id })} onDeleteAction={(id) => dispatch({ type: 'deleteAction', id })}
           onChangeAction={(action) => dispatch({ type: 'updateAction', action })}
+          onLinkState={(id, sourceId) => dispatch({ type: 'linkState', id, sourceId })} onUnlinkState={(id) => dispatch({ type: 'unlinkState', id })}
           onDeleteState={(id) => dispatch({ type: 'deleteState', id })} onAddFrame={(id, frame) => dispatch({ type: 'addFrame', id, frame })}
           onRemoveFrame={(id, index) => dispatch({ type: 'removeFrame', id, index })} onUpdateFrame={(id, index, updates) => dispatch({ type: 'updateFrame', id, index, updates })}
           blockedColors={blockedColors} onAddBlockedColor={(color) => dispatch({ type: 'addColor', color })}

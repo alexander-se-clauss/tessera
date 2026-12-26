@@ -1,8 +1,8 @@
 import { type ActorImages, drawActionStep, drawPlacedFrame, type SpriteImage } from '../../model/actionDrawing'
 import type { SpriteDefinition, SpriteFrame } from '../../model/sprite'
 import type { Facing, ResolvedVisualStep } from '../../model/spriteActions'
-import { animationFrames, idlePose, resolveAnimation } from '../../model/spriteAnimation'
-import type { MapObject, MirrorMovements, PlayerConfig } from '../../model/types'
+import { animationFrames, idlePose, placeFrame, resolveAnimation } from '../../model/spriteAnimation'
+import type { MapObject, PlayerConfig } from '../../model/types'
 import type { CollisionMap } from './CollisionMap'
 import { directionDelta } from './directionDelta'
 import type { InputHandler } from './InputHandler'
@@ -34,7 +34,6 @@ export class PlayerEntity {
   private readonly collisionH: number
   private readonly boxOffsetX: number
   private readonly boxOffsetY: number
-  private readonly mirrorMovements: MirrorMovements | undefined
   private readonly sprite: SpriteDefinition
   private readonly heldImages: ActorImages['held']
 
@@ -55,7 +54,6 @@ export class PlayerEntity {
     this.sprite = sprite
     this.boxOffsetX = playerConfig.collisionBox.offsetX
     this.boxOffsetY = playerConfig.collisionBox.offsetY
-    this.mirrorMovements = playerConfig.mirrorMovements
     this.heldImages = heldImages
     this.placeOnTile(spawnTileX, spawnTileY, tileW, tileH)
   }
@@ -210,7 +208,7 @@ export class PlayerEntity {
     if (moving) this.hasWalked = true
     else if (this.hasWalked) return
 
-    const nextState = resolveAnimation(this.sprite, this.direction, moving, this.mirrorMovements)
+    const nextState = resolveAnimation(this.sprite, this.direction, moving)
 
     if (nextState.name !== this.animState || nextState.mirrorX !== this.animMirrorX) {
       this.animState = nextState.name
@@ -247,14 +245,14 @@ export class PlayerEntity {
     const baseFrame = { width: this.sprite.baseFrameWidth, height: this.sprite.baseFrameHeight }
     const origin = { x: screenX, y: screenY }
     if (this.actionStep) {
-      const idle = idlePose(this.sprite, this.direction, this.mirrorMovements)
+      const idle = idlePose(this.sprite, this.direction)
       drawActionStep(ctx, this.actionStep, { images: { sprite: spriteImage, held: this.heldImages }, idle, baseFrame, origin })
       return
     }
 
     const frames = this.currentFrames()
     const frame = frames[Math.min(this.frameIndex, frames.length - 1)]
-    if (frame) drawPlacedFrame(ctx, spriteImage, { frame, x: 0, y: 0, mirrorX: this.animMirrorX }, baseFrame, origin)
+    if (frame) drawPlacedFrame(ctx, spriteImage, placeFrame(frame, this.animMirrorX), baseFrame, origin)
   }
 
   private collidesAt(px: number, py: number, collision: CollisionMap): boolean {
