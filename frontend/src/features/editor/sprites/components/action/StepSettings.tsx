@@ -4,7 +4,7 @@ import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material'
 import { getSpriteFrameSourceRect, moveFrameOnSheet, type SpriteFrame } from '../../../model/sprite'
 import type { Size, SpriteActionStep } from '../../../model/spriteActions'
 import { ACTION_LIMITS, NO_POSE } from '../../model/actionDraft'
-import { PositionRow } from '../state-detail/PositionRow'
+import { PositionRow } from '../inspector/PositionRow'
 import { choiceSx, settingGridSx, settingLabelSx } from './actionStyles'
 
 type StepSettingsProps = {
@@ -60,7 +60,7 @@ export function StepSettings({ layer, step, baseFrame, poseSheet, artSheet, artP
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-      <Box sx={{ ...settingGridSx('auto', 68), minHeight: 36 }}>
+      <Box sx={{ ...settingGridSx('auto'), minHeight: 36 }}>
         {layer === 'pose' ? (
           <>
             <Typography sx={settingLabelSx}>Pose</Typography>

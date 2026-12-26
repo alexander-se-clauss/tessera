@@ -1,7 +1,6 @@
 import PresetPicker from './PresetPicker'
-import { Box, IconButton, Tooltip } from '@mui/material'
+import { Box } from '@mui/material'
 import { useMemo, useState } from 'react'
-import DeleteIcon from '@mui/icons-material/Delete'
 import { FACINGS } from '../../model/spriteActions'
 import { DirectionPicker } from './DirectionPicker'
 import type { SpriteAction } from '../../model/spriteActions'
@@ -84,6 +83,7 @@ export function SpriteWorkspace({
   const activeState = states.find((state) => state.id === activeStateId) ?? null
   const group = groups.find(group => group.members.some(state => state.id === activeStateId))
   const facing = FACINGS.find(side => group?.directions[side]?.id === activeStateId)
+  const canDeleteDirection = !!group && group.members.length > 1 && !(states[0] === activeState && activeState?.tag === 'idle')
   const activeAction = actions.find((action) => action.id === activeActionId)
   const heldSpriteIds = useMemo(() => new Set(heldSprites.map(({ id }) => Number(id))), [heldSprites])
 
@@ -158,6 +158,7 @@ export function SpriteWorkspace({
         onRemoveBlockedColor={onRemoveBlockedColor}
       />
       <StateDetail
+        onDeleteDirection={canDeleteDirection ? () => onDeleteState(activeStateId) : undefined}
         imageUrl={imageUrl}
         baseFrameWidth={baseFrameWidth}
         baseFrameHeight={baseFrameHeight}
@@ -168,29 +169,18 @@ export function SpriteWorkspace({
         onUpdateFrame={onUpdateFrame}
         onCurrentFrameIndexChange={onCurrentFrameIndexChange}
       >
-        {group && facing && activeState && (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Box sx={{ flex: 1 }}>
-              <DirectionPicker
-                selected={facing}
-                status={side => {
-                  const member = group.directions[side]
-                  return !member ? 'missing' : validationErrors.has(member.id) ? 'invalid' : 'ready'
-                }}
-                onSelect={side => {
-                  const member = group.directions[side]
-                  if (member) onSetActiveState(member.id)
-                }}
-              />
-            </Box>
-            {group.members.length > 1 && !(states[0] === activeState && activeState.tag === 'idle') && (
-              <Tooltip title={`Delete state ${activeState.name}`}>
-                <IconButton size="small" onClick={() => onDeleteState(activeStateId)}>
-                  <DeleteIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
-            )}
-          </Box>
+        {group && facing && (
+          <DirectionPicker
+            selected={facing}
+            status={side => {
+              const member = group.directions[side]
+              return !member ? 'missing' : validationErrors.has(member.id) ? 'invalid' : 'ready'
+            }}
+            onSelect={side => {
+              const member = group.directions[side]
+              if (member) onSetActiveState(member.id)
+            }}
+          />
         )}
       </StateDetail>
       </>)}

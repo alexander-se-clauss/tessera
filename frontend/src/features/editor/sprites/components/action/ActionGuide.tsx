@@ -1,15 +1,14 @@
 import AddIcon from '@mui/icons-material/Add'
 import FitScreenIcon from '@mui/icons-material/FitScreen'
 import RemoveIcon from '@mui/icons-material/Remove'
-import { Box, IconButton, Tooltip, Typography } from '@mui/material'
+import { Box } from '@mui/material'
 import { type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useEffectEvent, useState } from 'react'
 import { useCanvasViewport } from '../../../hooks/useCanvasViewport'
 import { getSpriteFrameSourceRect } from '../../../model/sprite'
 import type { ResolvedVisualStep } from '../../../model/spriteActions'
-import { sectionLabelSx } from './actionStyles'
+import { PreviewArea, PreviewButton } from '../inspector/PreviewArea'
 import { StepCanvas, type StepScene } from './StepCanvas'
 
-const GUIDE_HEIGHT = 208
 const LINE = 'rgba(93,158,255,0.28)'
 
 type Point = { x: number; y: number }
@@ -19,13 +18,12 @@ type ActionGuideProps = StepScene & {
   /** Reports the new offset while the held art is dragged. Without it, the art cannot be moved. */
   onMoveArt?: (offset: Point) => void
   height?: number
-  compact?: boolean
   /** Drawn above the step. Its origin is the upper left corner of the middle frame. */
   renderOverlay?: (zoom: number) => ReactNode
 }
 
 /** Shows a step on 3×3 base frames. The actor stands in the middle one. */
-export function ActionGuide({ step, onMoveArt, height: viewHeight = GUIDE_HEIGHT, compact = false, renderOverlay, ...scene }: ActionGuideProps) {
+export function ActionGuide({ step, onMoveArt, height: viewHeight, renderOverlay, ...scene }: ActionGuideProps) {
   const { width, height } = scene.baseFrame
   const { viewportRef, zoom, panX, panY, panning, fitToView, updateZoom, clientToContentPoint, startPan, movePan, stopPan } = useCanvasViewport({
     contentWidth: width * 3, contentHeight: height * 3, maxZoom: 24, zoomStep: 1, fitScale: 1,
@@ -77,46 +75,29 @@ export function ActionGuide({ step, onMoveArt, height: viewHeight = GUIDE_HEIGHT
   }, [isDragging])
 
   const frame = { width: width * zoom, height: height * zoom }
-  const buttons = [
-    ['Zoom out guide', <RemoveIcon key="out" sx={{ fontSize: 16 }} />, () => updateZoom(zoom - 1)],
-    ['Zoom in guide', <AddIcon key="in" sx={{ fontSize: 16 }} />, () => updateZoom(zoom + 1)],
-    ['Fit guide to view', <FitScreenIcon key="fit" sx={{ fontSize: 16 }} />, fitToView],
-  ] as const
+  const controls = (
+    <>
+      <PreviewButton label="Zoom out guide" onClick={() => updateZoom(zoom - 1)}><RemoveIcon sx={{ fontSize: 16 }} /></PreviewButton>
+      <PreviewButton label="Zoom in guide" onClick={() => updateZoom(zoom + 1)}><AddIcon sx={{ fontSize: 16 }} /></PreviewButton>
+      <PreviewButton label="Fit guide to view" onClick={fitToView}><FitScreenIcon sx={{ fontSize: 16 }} /></PreviewButton>
+    </>
+  )
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: compact ? 'row-reverse' : 'column', gap: 0.5, flexShrink: 0 }}>
-      <Box sx={{ display: 'flex', flexDirection: compact ? 'column' : 'row', alignItems: 'center', justifyContent: 'space-evenly' }}>
-        {!compact && <Typography sx={{ ...sectionLabelSx, flex: 1 }}>Guide</Typography>}
-        {buttons.map(([label, icon, onClick]) => (
-          <Tooltip key={label} title={label}>
-            <IconButton size="small" aria-label={label} onClick={onClick} sx={{ p: 0.5, color: '#8b949e', '&:hover': { color: '#e6edf3' } }}>{icon}</IconButton>
-          </Tooltip>
-        ))}
-      </Box>
-      <Box
-        ref={viewportRef}
-        data-testid="action-guide"
-        onMouseDown={handleMouseDown}
-        onContextMenu={(event) => event.preventDefault()}
-        sx={{
-          position: 'relative', flex: compact ? 1 : undefined, height: viewHeight, overflow: 'hidden', userSelect: 'none', borderRadius: '8px', background: '#080c12',
-          cursor: isDragging ? 'grabbing' : 'grab',
-        }}
-      >
-        <Box sx={{ position: 'absolute', left: panX, top: panY }}>
-          <StepCanvas {...scene} step={step} scale={zoom} label="Step on the guide" />
-          <Box sx={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-            {[0, 1, 2, 3].map((line) => (
-              <Box key={line}>
-                <Box sx={{ position: 'absolute', left: line * frame.width, top: 0, bottom: 0, width: '1px', background: LINE }} />
-                <Box sx={{ position: 'absolute', top: line * frame.height, left: 0, right: 0, height: '1px', background: LINE }} />
-              </Box>
-            ))}
-            <Box sx={{ position: 'absolute', left: frame.width, top: frame.height, width: frame.width + 1, height: frame.height + 1, border: '1px solid #5d9eff' }} />
-          </Box>
-          {renderOverlay && <Box sx={{ position: 'absolute', left: frame.width, top: frame.height }}>{renderOverlay(zoom)}</Box>}
+    <PreviewArea areaRef={viewportRef} data-testid="action-guide" height={viewHeight} controls={controls} cursor={isDragging ? 'grabbing' : 'grab'} onMouseDown={handleMouseDown}>
+      <Box sx={{ position: 'absolute', left: panX, top: panY }}>
+        <StepCanvas {...scene} step={step} scale={zoom} label="Step on the guide" />
+        <Box sx={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+          {[0, 1, 2, 3].map((line) => (
+            <Box key={line}>
+              <Box sx={{ position: 'absolute', left: line * frame.width, top: 0, bottom: 0, width: '1px', background: LINE }} />
+              <Box sx={{ position: 'absolute', top: line * frame.height, left: 0, right: 0, height: '1px', background: LINE }} />
+            </Box>
+          ))}
+          <Box sx={{ position: 'absolute', left: frame.width, top: frame.height, width: frame.width + 1, height: frame.height + 1, border: '1px solid #5d9eff' }} />
         </Box>
+        {renderOverlay && <Box sx={{ position: 'absolute', left: frame.width, top: frame.height }}>{renderOverlay(zoom)}</Box>}
       </Box>
-    </Box>
+    </PreviewArea>
   )
 }

@@ -11,7 +11,7 @@ function Timeline({ count }: { count: number }) {
   const [current, setCurrent] = useState(0)
   return (
     <FrameTimeline
-      frames={Array.from({ length: count }, () => frame)} playing={false} canPlayAnimation={count > 1} onToggle={() => {}}
+      frames={Array.from({ length: count }, () => frame)} playing={false} onToggle={() => {}}
       currentFrameIndex={current} onSetCurrentFrameIndex={setCurrent} baseFrameWidth={16} baseFrameHeight={16} imageEl={null} blockedColors={[]}
     />
   )
