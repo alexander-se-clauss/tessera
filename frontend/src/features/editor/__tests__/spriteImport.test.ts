@@ -26,7 +26,7 @@ describe('importing a sprite', () => {
     expect(editor.hasText('Cells: 4×2 = 8')).toBe(true)
     await editor.clickButton('Next')
 
-    expect(dialog.states()).toEqual(['idle 0f'])
+    expect(dialog.states()).toEqual(['idle'])
     expect(dialog.isEnabled('Next')).toBe(false)
     await dialog.clickSheet([16, 0])
     await editor.clickButton('Next')
@@ -168,7 +168,7 @@ describe('importing a sprite', () => {
     await editor.typeInto('Sprite name', 'Knight')
     await dialog.chooseFile(SHEET)
     await editor.clickButton('Next')
-    expect(dialog.states()).toEqual(['idle 0f'])
+    expect(dialog.states()).toEqual(['idle'])
   })
 
   it('rejects a damaged image until a valid one is chosen', async () => {
@@ -253,7 +253,8 @@ describe('closing the dialog', () => {
     await editor.clickButton('Keep editing')
     await editor.wait(500)
     expect(editor.hasText('Discard changes?')).toBe(false)
-    expect(dialog.states()).toEqual(['idle 4f', 'walk_down 1f'])
+    expect(dialog.states()).toEqual(['idle', 'walk_down'])
+    expect(dialog.frames()).toHaveLength(4)
 
     await close(way, app)
     await editor.clickButton('Discard')
@@ -261,7 +262,8 @@ describe('closing the dialog', () => {
     expect(editor.openDialogs()).toEqual([])
     expect(api.requests(UPDATE)).toEqual([])
     await dialog.openEdit('Hero')
-    expect(dialog.states()).toEqual(['idle 3f', 'walk_down 1f'])
+    expect(dialog.states()).toEqual(['idle', 'walk_down'])
+    expect(dialog.frames()).toHaveLength(3)
   })
 
   it('does not ask when a change was taken back', async () => {

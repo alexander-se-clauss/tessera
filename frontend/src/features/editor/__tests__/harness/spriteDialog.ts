@@ -52,7 +52,6 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
   )
 
   // ── States ─────────────────────────────────────────────────────────────
-  /** Each state shows its number of frames, e.g. "2f". */
   const stateRows = () => [...dialog().querySelectorAll('button[aria-label^="State "][aria-pressed]')]
   const stateRow = (name: string) => required(stateRows().find(row => row.getAttribute('aria-label') === 'State ' + name), `state "${name}"`)
   const deleteButton = (name: string) => stateRow(name).parentElement!.querySelector('button[aria-label^="Delete state "]')
@@ -148,9 +147,8 @@ export function createSpriteDialogDriver(editor: EditorDriver) {
     blocker: () => dialog().querySelector('[role="status"]')?.textContent ?? null,
 
     // States
-    stateMessage: (name: string) => stateRow(name).querySelector('span[role=note]')?.textContent ?? null,
-    /** Name and number of frames of each state, e.g. "idle 2f". */
-    states: () => stateRows().map((row) => [...row.querySelectorAll('p')].map((text) => text.textContent).join(' ')),
+    stateMessage: (name: string) => stateRow(name).getAttribute('aria-description'),
+    states: () => stateRows().map(row => row.textContent),
     activeState: () => activeStateName().textContent,
     buttonsBesideActiveState: () => [...activeStateName().parentElement!.querySelectorAll('button')].map((button) => button.getAttribute('aria-label') ?? button.textContent),
     selectState: async (name: string) => { await mouse(stateRow(name), 'click') },

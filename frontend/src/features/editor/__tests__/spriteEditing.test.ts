@@ -12,7 +12,7 @@ const SHEET_DATA_URL = `data:image/png;base64,${btoa('content of sheet.png')}`
 describe('editing a sprite', () => {
   it('loads the sprite and saves it unchanged', async () => {
     const { api, editor, dialog } = await openEdit(undefined, undefined, { blockedColors: ['#ff00ff'] })
-    expect(dialog.states()).toEqual(['idle 3f', 'walk_down 1f'])
+    expect(dialog.states()).toEqual(['idle', 'walk_down'])
     expect(dialog.activeState()).toBe('idle')
     expect(editor.hasText('#ff00ff')).toBe(true)
     await editor.clickButton('Back')
@@ -37,7 +37,7 @@ describe('editing a sprite', () => {
 
   it('starts with an empty idle state when the sprite has no states', async () => {
     const { dialog } = await openEdit([])
-    expect(dialog.states()).toEqual(['idle 0f'])
+    expect(dialog.states()).toEqual(['idle'])
   })
 
   it('replaces the image', async () => {
@@ -108,8 +108,8 @@ describe('editing a sprite', () => {
     await editor.clickButton('Next')
     expect(dialog.isEnabled('Next')).toBe(false)
     // The second frame is still partly visible.
-    expect(editor.hasText('Frame 3 is outside the image')).toBe(true)
-    expect(editor.hasText('Frame 1 is outside the image')).toBe(true)
+    expect(dialog.stateMessage('idle')).toBe('Frame 3 is outside the image')
+    expect(dialog.stateMessage('walk_down')).toBe('Frame 1 is outside the image')
 
     await dialog.selectFrame(3)
     await editor.clickButton('Delete frame')
@@ -158,7 +158,7 @@ describe('states', () => {
     await editor.wait(500)
 
     // walk_down exists already.
-    expect(dialog.states()).toEqual(['idle 3f', 'walk 1f'])
+    expect(dialog.states()).toEqual(['idle', 'walk'])
     expect(dialog.activeState()).toBe('walk_up')
     for (const side of ['Down', 'Left', 'Right', 'Up']) {
       await editor.clickButton(side)
@@ -174,7 +174,7 @@ describe('states', () => {
     await editor.clickButton('Add 1 state')
     await editor.wait(500)
 
-    expect(dialog.states()).toEqual(['idle 3f', 'walk_down 1f', 'jump 0f'])
+    expect(dialog.states()).toEqual(['idle', 'walk_down', 'jump'])
   })
 
   it('adds a state with a custom name and saves its tag', async () => {
@@ -231,7 +231,7 @@ describe('states', () => {
     expect(dialog.activeState()).toBe('jump')
 
     await dialog.deleteState('jump')
-    expect(dialog.states()).toEqual(['idle 3f'])
+    expect(dialog.states()).toEqual(['idle'])
     expect(dialog.activeState()).toBe('idle')
   })
 
@@ -245,7 +245,7 @@ describe('states', () => {
     const { dialog } = await openEdit()
     await dialog.rightClickState('idle')
     await dialog.rightClickState('walk_down')
-    expect(dialog.states()).toEqual(['idle 3f', 'walk_down 1f'])
+    expect(dialog.states()).toEqual(['idle', 'walk_down'])
     expect(dialog.activeState()).toBe('idle')
   })
 })
@@ -279,7 +279,8 @@ describe('frames', () => {
 
     await editor.clickButton('Delete frame')
     await editor.clickButton('Delete frame')
-    expect(dialog.states()[0]).toBe('idle 0f')
+    expect(dialog.states()[0]).toBe('idle')
+    expect(dialog.frames()).toEqual([])
     expect(editor.hasButton('Delete frame')).toBe(false)
   })
 

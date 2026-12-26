@@ -5,7 +5,7 @@ import { getSpriteFrameSourceRect, moveFrameOnSheet, type SpriteFrame } from '..
 import type { Size, SpriteActionStep } from '../../../model/spriteActions'
 import { ACTION_LIMITS, NO_POSE } from '../../model/actionDraft'
 import { StepperField } from '../state-detail/StepperField'
-import { choiceSx, settingLabelSx } from './actionStyles'
+import { choiceSx, settingGridSx, settingLabelSx } from './actionStyles'
 
 type StepSettingsProps = {
   layer: 'pose' | 'art'
@@ -85,7 +85,7 @@ export function StepSettings({ layer, step, baseFrame, poseSheet, artSheet, artP
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr) auto', columnGap: 1, rowGap: 1, alignItems: 'center', minHeight: 36 }}>
+      <Box sx={{ ...settingGridSx('auto'), minHeight: 36 }}>
         {layer === 'pose' ? (
           <>
             <Typography sx={settingLabelSx}>Pose</Typography>

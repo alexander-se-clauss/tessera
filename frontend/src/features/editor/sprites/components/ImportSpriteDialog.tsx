@@ -2,9 +2,7 @@ import {
   Box,
   Button,
   Typography,
-  TextField,
 } from '@mui/material'
-import { inspectorFieldSx } from '../../components/assetDialogStyles'
 import { AppDialog } from '../../components/AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } from '../../components/dialogButtonStyles'
 import { useEffect, useMemo, useReducer, useState } from 'react'
@@ -52,7 +50,6 @@ export function ImportSpriteDialog({
   const [draft, dispatch] = useReducer(spriteDraftReducer, undefined, initialDraft)
   const { spriteName, baseFrameWidth, baseFrameHeight, states, activeStateId, actions, activeActionId,
     blockedColors, currentFrameIndexByState, frameIndexSnapshot } = draft
-  const activeAction = step === 1 ? actions.find(action => action.id === activeActionId) : undefined
   const editingDraft = useMemo(
     () => open && editingSprite ? readSpriteDraft(editingSprite) : null,
     [open, editingSprite],
@@ -149,22 +146,7 @@ export function ImportSpriteDialog({
       onClose={handleClose}
       title={isEditing ? 'Edit sprite' : 'Import sprite'}
       paperSx={{ '&:focus': { outline: 'none' } }}
-      titleAdornment={
-        <>
-          <StepIndicator step={step} />
-          {activeAction && (
-            <Box sx={{ display: 'flex', alignItems: 'center', ml: 4, gap: 1, minWidth: 0 }}>
-              <Typography component="label" htmlFor="sprite-action-name" noWrap sx={{ fontSize: 13, color: 'text.secondary' }}>Action name</Typography>
-              <TextField
-                id="sprite-action-name" variant="standard" size="small"
-                sx={{ ...inspectorFieldSx, width: 180 }}
-                value={activeAction.name} error={!activeAction.name.trim()}
-                onChange={({ target }) => dispatch({ type: 'updateAction', action: { ...activeAction, name: target.value } })}
-              />
-            </Box>
-          )}
-        </>
-      }
+      titleAdornment={<StepIndicator step={step} />}
       error={error}
       height="min(900px, calc(100vh - 40px))"
       contentSx={{ p: '0 !important', overflowX: 'auto', overflowY: 'hidden' }}

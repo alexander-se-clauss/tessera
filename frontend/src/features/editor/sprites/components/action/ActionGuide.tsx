@@ -19,12 +19,13 @@ type ActionGuideProps = StepScene & {
   /** Reports the new offset while the held art is dragged. Without it, the art cannot be moved. */
   onMoveArt?: (offset: Point) => void
   height?: number
+  compact?: boolean
   /** Drawn above the step. Its origin is the upper left corner of the middle frame. */
   renderOverlay?: (zoom: number) => ReactNode
 }
 
 /** Shows a step on 3×3 base frames. The actor stands in the middle one. */
-export function ActionGuide({ step, onMoveArt, height: viewHeight = GUIDE_HEIGHT, renderOverlay, ...scene }: ActionGuideProps) {
+export function ActionGuide({ step, onMoveArt, height: viewHeight = GUIDE_HEIGHT, compact = false, renderOverlay, ...scene }: ActionGuideProps) {
   const { width, height } = scene.baseFrame
   const { viewportRef, zoom, panX, panY, panning, fitToView, updateZoom, clientToContentPoint, startPan, movePan, stopPan } = useCanvasViewport({
     contentWidth: width * 3, contentHeight: height * 3, maxZoom: 24, zoomStep: 1, fitScale: 1,
@@ -83,9 +84,9 @@ export function ActionGuide({ step, onMoveArt, height: viewHeight = GUIDE_HEIGHT
   ] as const
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, flexShrink: 0 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center' }}>
-        <Typography sx={{ ...sectionLabelSx, flex: 1 }}>Guide</Typography>
+    <Box sx={{ display: 'flex', flexDirection: compact ? 'row-reverse' : 'column', gap: 0.5, flexShrink: 0 }}>
+      <Box sx={{ display: 'flex', flexDirection: compact ? 'column' : 'row', alignItems: 'center', justifyContent: 'space-evenly' }}>
+        {!compact && <Typography sx={{ ...sectionLabelSx, flex: 1 }}>Guide</Typography>}
         {buttons.map(([label, icon, onClick]) => (
           <Tooltip key={label} title={label}>
             <IconButton size="small" aria-label={label} onClick={onClick} sx={{ p: 0.5, color: '#8b949e', '&:hover': { color: '#e6edf3' } }}>{icon}</IconButton>
@@ -98,7 +99,7 @@ export function ActionGuide({ step, onMoveArt, height: viewHeight = GUIDE_HEIGHT
         onMouseDown={handleMouseDown}
         onContextMenu={(event) => event.preventDefault()}
         sx={{
-          position: 'relative', height: viewHeight, overflow: 'hidden', userSelect: 'none', borderRadius: '8px', background: '#080c12',
+          position: 'relative', flex: compact ? 1 : undefined, height: viewHeight, overflow: 'hidden', userSelect: 'none', borderRadius: '8px', background: '#080c12',
           cursor: isDragging ? 'grabbing' : 'grab',
         }}
       >

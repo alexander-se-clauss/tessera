@@ -178,6 +178,8 @@ describe('authoring an action', () => {
 
     const inspector = required(document.querySelector('aside[aria-label="Action inspector"]'), 'action inspector')
     expect(inspector.querySelector('button[aria-label="Add step"]')).not.toBeNull()
+    expect(inspector.querySelector('label[for="sprite-action-name"]')?.textContent).toBe('Action name')
+    expect(inspector.contains(input('Step duration'))).toBe(true)
     await editor.clickButton('Add step')
     expect(pressed('Step 2')).toBe(true)
     await editor.clickButton('Step 3')
@@ -245,7 +247,12 @@ it('reports held art of a deleted sprite and keeps it', async () => {
   const lost = structuredClone(SWING)
   if ('steps' in lost.sequences.right!) lost.sequences.right.steps[0].held!.spriteId = 999
   const app = await openWithActions([lost])
-  expect(app.editor.hasText('Held art of a deleted sprite')).toBe(true)
+  const row = required(document.querySelector('button[aria-label="Action Swing"]'), 'Swing')
+  expect(row.textContent).toBe('Swing')
+  await act(async () => { row.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })) })
+  await app.editor.wait(500)
+  expect(document.querySelector('[role="tooltip"]')?.textContent).toBe('Held art of a deleted sprite')
+  await act(async () => { row.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })) })
   await app.editor.clickButton('Action Swing')
   await app.editor.clickButton('Right')
   await app.editor.wait(50)

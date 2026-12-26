@@ -71,7 +71,7 @@ describe('editor harness', () => {
     stubCanvas()
     const dialog = createSpriteDialogDriver(editor)
     await dialog.openEdit('Hero')
-    expect([dialog.activeState(), dialog.states()]).toEqual(['idle', ['idle 3f', 'walk 1f']])
+    expect([dialog.activeState(), dialog.states()]).toEqual(['idle', ['idle', 'walk']])
     await dialog.selectFrame(3)
     expect(dialog.selectedFrame()).toBe(3)
     expect(dialog.timelineCanvases()).toHaveLength(3)

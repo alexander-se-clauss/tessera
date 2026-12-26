@@ -13,6 +13,7 @@ import { addStep, changeStep, facingLabel, limitOffset, linkableSide, linkedSide
 import type { SpriteDefinition, SpriteFrame, SpriteState } from '../../types/sprite'
 import { DirectionPicker } from '../DirectionPicker'
 import { SingleFramePicker, SpriteFramePicker } from '../SingleFramePicker'
+import { settingGridSx, settingLabelSx } from './actionStyles'
 import { ActionGuide } from './ActionGuide'
 import { ActionTimeline } from './ActionTimeline'
 import { StepSettings } from './StepSettings'
@@ -157,11 +158,19 @@ export function ActionEditor({
       </Box>
 
       <Box component="aside" aria-label="Action inspector" sx={{ ...inspectorSx, minWidth: 0, gap: 1, '& > *': { flexShrink: 0 } }}>
+        <Box sx={settingGridSx()}>
+          <Typography component="label" htmlFor="sprite-action-name" sx={settingLabelSx}>Action name</Typography>
+          <TextField
+            id="sprite-action-name" variant="standard" size="small" sx={inspectorFieldSx}
+            value={action.name} error={!action.name.trim()}
+            onChange={({ target }) => onChange({ ...action, name: target.value })}
+          />
+        </Box>
         <DirectionPicker
           selected={facing} onSelect={showFacing}
           status={side => linkedSide(action, side) ? 'linked' : action.sequences[side] ? 'ready' : 'empty'}
         />
-        <ActionGuide height={112}
+        <ActionGuide compact height={88}
           {...scene} step={steps[shownIndex] ?? null}
           onMoveArt={step?.held && !player.isPlaying ? ({ x, y }) => { if (step.held) change({ held: { ...step.held, offsetX: limitOffset(x), offsetY: limitOffset(y) } }) } : undefined}
         />
@@ -189,8 +198,8 @@ export function ActionEditor({
             </Tabs>
             <Box role="tabpanel" id="layer-settings" aria-labelledby={layer + '-tab'}>
               {layer === 'art' && (
-                <Box sx={{ display: 'grid', gridTemplateColumns: '60px minmax(0, 1fr)', alignItems: 'center', gap: 1, mb: 1 }}>
-                  <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Sheet</Typography>
+                <Box sx={{ ...settingGridSx(), mb: 1 }}>
+                  <Typography sx={settingLabelSx}>Sheet</Typography>
                   <TextField
                     select fullWidth variant="standard" size="small" value={sheetId ?? OWN_SHEET}
                     onChange={({ target }) => setChosenSheet(target.value === OWN_SHEET ? null : Number(target.value))}

@@ -4,7 +4,8 @@ import CloseIcon from '@mui/icons-material/Close'
 import type { SpriteAction } from '../../model/spriteActions'
 import { actionHint } from '../model/actionDraft'
 import type { StateGroup } from '../model/stateGroups'
-import { TAG_COLORS } from '../types/sprite'
+import WarningAmberIcon from '@mui/icons-material/WarningAmber'
+import { sectionLabelSx } from './action/actionStyles'
 
 type StatesSidebarProps = {
   groups: StateGroup[]
@@ -21,6 +22,49 @@ type StatesSidebarProps = {
   onDeleteAction: (id: string) => void
 }
 
+type AnimationRowProps = {
+  kind: 'State' | 'Action'
+  name: string
+  active: boolean
+  warning?: string | null
+  onSelect: () => void
+  onDelete?: () => void
+}
+
+function AnimationRow({ kind, name, active, warning, onSelect, onDelete }: AnimationRowProps) {
+  const deleteLabel = `Delete ${kind.toLowerCase()} ${name}`
+  return (
+    <Box sx={{ position: 'relative', flexShrink: 0, '&:hover .delete-animation, &:focus-within .delete-animation': { opacity: 1 } }}>
+      <Tooltip title={warning ?? ''} describeChild placement="right">
+        <ButtonBase
+          aria-label={`${kind} ${name}`} aria-pressed={active} aria-description={warning ?? undefined} onClick={onSelect}
+          sx={{
+            width: '100%', height: 36, borderRadius: '12px', px: 1.5, gap: 1, textAlign: 'left',
+            display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 24px 16px',
+            color: active ? '#e6edf3' : '#abbacf',
+            background: active ? 'linear-gradient(90deg, rgba(93,158,255,0.20), rgba(93,158,255,0.08))' : 'rgba(255,255,255,0.025)',
+            '&:hover': { bgcolor: 'rgba(255,255,255,0.055)' },
+            '&.Mui-focusVisible': { boxShadow: 'inset 0 0 0 1px #5d9eff' },
+          }}
+        >
+          <Typography component="span" noWrap title={warning ? undefined : name} sx={{ fontSize: 14, fontWeight: 500 }}>{name}</Typography>
+          {warning && <WarningAmberIcon sx={{ gridColumn: 3, fontSize: 16, color: '#efbf79' }} />}
+        </ButtonBase>
+      </Tooltip>
+      {onDelete && (
+        <Tooltip title={deleteLabel}>
+          <IconButton
+            size="small" className="delete-animation" aria-label={deleteLabel} onClick={onDelete}
+            sx={{ position: 'absolute', right: 36, top: 6, p: 0.5, opacity: 0, color: 'text.secondary', '&:hover': { color: 'error.light' } }}
+          >
+            <CloseIcon sx={{ fontSize: 16 }} />
+          </IconButton>
+        </Tooltip>
+      )}
+    </Box>
+  )
+}
+
 export function StatesSidebar({
   groups,
   activeStateId,
@@ -34,25 +78,9 @@ export function StatesSidebar({
   onSelectAction,
   onDeleteAction,
 }: StatesSidebarProps) {
-  const rowSx = (active: boolean) => ({
-    display: 'flex',
-    alignItems: 'center',
-    gap: 1,
-    px: 1.5,
-    py: 1,
-    cursor: 'pointer',
-    borderRadius: '12px',
-    minHeight: 36,
-    background: active ? 'linear-gradient(90deg, rgba(93,158,255,0.20), rgba(93,158,255,0.08))' : 'rgba(255,255,255,0.025)',
-    '&:hover': {
-      background: active ? 'rgba(93,158,255,0.15)' : 'rgba(255,255,255,0.04)',
-    },
-    transition: 'background 100ms',
-  })
-
   const heading = (kind: 'state' | 'action') => (
     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 0.5, py: 0.5 }}>
-      <Typography sx={{ fontSize: 11, fontWeight: 650, color: 'rgba(220,230,245,0.52)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+      <Typography sx={sectionLabelSx}>
         {kind === 'state' ? 'States' : 'Actions'}
       </Typography>
       <Tooltip title={`Add ${kind}`}>
@@ -66,7 +94,7 @@ export function StatesSidebar({
     </Box>
   )
 
-  const listSx = { overflowY: 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 0.5, px: 0.5 }
+  const listSx = { overflowY: 'auto', scrollbarGutter: 'stable', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 0.5, px: 0.5 }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, p: 1 }}>
@@ -80,69 +108,31 @@ export function StatesSidebar({
           const grouped = members.length > 1
           const title = grouped ? name : state.name
           const deletable = !grouped && !(index === 0 && state.tag === 'idle')
-          const frames = members.reduce((total, member) => total + member.frames.length, 0)
+          const ambiguous = grouped && groups.some(other => other.members.length === 1 && other.members[0].name === title)
+          const warnings = members.flatMap(member => {
+            const error = validationErrors.get(member.id)
+            return error ? [grouped ? `${member.name}: ${error}` : error] : []
+          })
           return (
-            <Box key={members[0].id} sx={{ position: 'relative', '&:hover .state-delete, .state-delete:focus-visible': { opacity: 1 } }}>
-              <ButtonBase
-                aria-label={`State ${title}${grouped && groups.some(other => other.members.length === 1 && other.members[0].name === title) ? ' directions' : ''}`} aria-pressed={active} onClick={() => onSetActiveState(state.id)}
-                sx={{ ...rowSx(active), width: '100%', pr: 4, textAlign: 'left', '&.Mui-focusVisible': { outline: '2px solid #5d9eff' } }}
-              >
-                <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: active ? '#5d9eff' : TAG_COLORS[state.tag], flexShrink: 0 }} />
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography noWrap title={title} sx={{ fontSize: 14, color: active ? '#e6edf3' : '#abbacf' }}>{title}</Typography>
-                  {grouped && <Typography component="span" sx={{ display: 'block', fontSize: 12, color: '#91a0b5' }}>{members.length} directions</Typography>}
-                  {invalid && <Typography component="span" role="note" sx={{ display: 'block', fontSize: 12, color: '#ff9080' }}>
-                    {grouped && invalid.name + ': '}{validationErrors.get(invalid.id)}
-                  </Typography>}
-                </Box>
-                <Typography sx={{ fontSize: 12, color: '#91a0b5' }}>{frames}f</Typography>
-              </ButtonBase>
-              {deletable && (
-                <Tooltip title="Delete state">
-                  <IconButton
-                    size="small" className="state-delete" aria-label={`Delete state ${state.name}`} onClick={() => onDeleteState(state.id)}
-                    sx={{ position: 'absolute', right: 4, top: 4, opacity: 0, color: '#91a0b5', '&:hover': { color: '#e84b4a' } }}
-                  >
-                    <CloseIcon sx={{ fontSize: 16 }} />
-                  </IconButton>
-                </Tooltip>
-              )}
-            </Box>
+            <AnimationRow
+              key={members[0].id} kind="State"
+              name={ambiguous ? `${title} directions` : title} active={active} warning={warnings.join(' · ') || undefined}
+              onSelect={() => onSetActiveState(state.id)}
+              onDelete={deletable ? () => onDeleteState(state.id) : undefined}
+            />
           )
         })}
-
       </Box>
       <Box sx={{ mt: 2 }}>{heading('action')}</Box>
       <Box sx={listSx}>
-        {actions.map((action) => {
-          const active = action.id === activeActionId
-          const error = validationErrors.get(action.id)
-          const hint = error ?? actionHint(action, heldSpriteIds)
-          return (
-            <Box key={action.id} sx={{ position: 'relative', '&:hover .action-delete, .action-delete:focus-visible': { opacity: 1 } }}>
-              <ButtonBase
-                aria-label={`Action ${action.name}`} aria-pressed={active} onClick={() => onSelectAction(action.id)}
-                sx={{ ...rowSx(active), width: '100%', pr: 4, justifyContent: 'flex-start', textAlign: 'left', '&.Mui-focusVisible': { outline: '2px solid #5d9eff' } }}
-              >
-                <Box sx={{ width: 8, height: 8, borderRadius: '2px', bgcolor: active ? '#388bfd' : TAG_COLORS.custom, flexShrink: 0 }} />
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography component="span" sx={{ display: 'block', fontSize: 14, fontWeight: 500, lineHeight: 1.35, color: active ? '#e6edf3' : error ? '#ff9080' : '#8b949e', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {action.name}
-                  </Typography>
-                  {hint && <Typography component="span" sx={{ display: 'block', fontSize: 12, lineHeight: 1.35, color: error ? '#ff9080' : '#6a737d' }}>{hint}</Typography>}
-                </Box>
-              </ButtonBase>
-              <Tooltip title="Delete action">
-                <IconButton
-                  size="small" className="action-delete" aria-label={`Delete action ${action.name}`} onClick={() => onDeleteAction(action.id)}
-                  sx={{ position: 'absolute', right: 12, top: 12, opacity: 0, p: 0, color: '#6a737d', '&:hover': { color: '#e84b4a' } }}
-                >
-                  <CloseIcon sx={{ fontSize: 12 }} />
-                </IconButton>
-              </Tooltip>
-            </Box>
-          )
-        })}
+        {actions.map(action => (
+          <AnimationRow
+            key={action.id} kind="Action" name={action.name.trim() || 'Untitled action'}
+            active={action.id === activeActionId}
+            warning={validationErrors.get(action.id) ?? actionHint(action, heldSpriteIds)}
+            onSelect={() => onSelectAction(action.id)} onDelete={() => onDeleteAction(action.id)}
+          />
+        ))}
       </Box>
     </Box>
   )

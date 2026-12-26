@@ -4,6 +4,14 @@ export const sectionLabelSx = {
 
 export const settingLabelSx = { fontSize: 13, color: 'rgba(220,230,245,0.68)' }
 
+/** Align labels and values across the timeline and both layer tabs. */
+export const settingGridSx = (trailing: 'auto' | '24px' | '' = '') => ({
+  display: 'grid',
+  gridTemplateColumns: `80px minmax(0, 1fr) ${trailing}`,
+  gap: 1,
+  alignItems: 'center',
+})
+
 /** A quiet choice between a few options, with the accent color for the chosen one. */
 export const choiceSx = (isChosen: boolean) => ({
   height: 32,

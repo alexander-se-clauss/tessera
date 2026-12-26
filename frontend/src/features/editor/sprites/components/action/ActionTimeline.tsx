@@ -8,7 +8,7 @@ import { ACTION_LIMITS } from '../../model/actionDraft'
 import { StepperField } from '../state-detail/StepperField'
 import { fitScale } from '../../utils/frameGeometry'
 import { selectedFrameSx, timelineItemSx } from '../state-detail/timelineStyles'
-import { sectionLabelSx } from './actionStyles'
+import { sectionLabelSx, settingGridSx, settingLabelSx } from './actionStyles'
 import { StepCanvas, type StepScene } from './StepCanvas'
 
 const THUMB_SIZE = { width: 44, height: 44 }
@@ -37,7 +37,7 @@ const itemSx = {
   '&.Mui-disabled': { color: 'rgba(139,148,158,0.35)' },
   '&.Mui-focusVisible': { outline: '2px solid #5d9eff', outlineOffset: '1px' },
 }
-const captionSx = { fontSize: 12, lineHeight: 1.3, color: '#6a737d', textAlign: 'center' }
+const captionSx = { '@media (max-height: 800px)': { display: 'none' }, fontSize: 12, lineHeight: 1.3, color: '#6a737d', textAlign: 'center' }
 
 export function ActionTimeline({ steps, timing, shownIndex, isPlaying, onTogglePlay, onSelect, onAdd, ...scene }: ActionTimelineProps) {
   const { width, height } = scene.baseFrame
@@ -46,19 +46,14 @@ export function ActionTimeline({ steps, timing, shownIndex, isPlaying, onToggleP
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, flexShrink: 0 }}>
-      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', minHeight: 36 }}>
-        <Typography sx={{ ...sectionLabelSx, mr: 'auto' }}>Steps</Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 24 }}>
+        <Typography sx={sectionLabelSx}>Steps</Typography>
         {timing && (
-          <>
-            <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Duration</Typography>
-            <Box sx={{ width: 88 }}>
-              <StepperField key={timing.id} label="Step duration" value={timing.duration} min={1} max={ACTION_LIMITS.duration} onChange={timing.onChange} />
-            </Box>
-            <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>ms</Typography>
-            <Tooltip title="Delete step">
-              <IconButton size="small" onClick={timing.onRemove} sx={{ color: 'text.secondary' }}><DeleteIcon fontSize="small" /></IconButton>
-            </Tooltip>
-          </>
+          <Tooltip title="Delete step">
+            <IconButton size="small" onClick={timing.onRemove} sx={{ p: 0.5, color: 'text.secondary' }}>
+              <DeleteIcon sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>
         )}
       </Box>
       {/* The space around the frames is for the glow of the selected one. */}
@@ -78,7 +73,7 @@ export function ActionTimeline({ steps, timing, shownIndex, isPlaying, onToggleP
           return (
             <Box key={step.id} sx={{ flexShrink: 0 }}>
               <ButtonBase
-                aria-label={`Step ${index + 1}`}
+                aria-label={`Step ${index + 1}`} title={`Step ${index + 1}`}
                 aria-pressed={isShown}
                 onClick={() => onSelect(index)}
                 sx={{ ...itemSx, ...(isShown && { ...selectedFrameSx, '&:hover': { background: 'rgba(93,158,255,0.14)' } }) }}
@@ -98,6 +93,13 @@ export function ActionTimeline({ steps, timing, shownIndex, isPlaying, onToggleP
           </Box>
         )}
       </Box>
+      {timing && (
+        <Box sx={settingGridSx('24px')}>
+          <Typography sx={settingLabelSx}>Duration</Typography>
+          <StepperField key={timing.id} label="Step duration" value={timing.duration} min={1} max={ACTION_LIMITS.duration} onChange={timing.onChange} />
+          <Typography sx={settingLabelSx}>ms</Typography>
+        </Box>
+      )}
     </Box>
   )
 }
