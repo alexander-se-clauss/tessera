@@ -33,9 +33,15 @@ States and transitions (only from which state to which) are defined per tile in 
 
 The object inspector (`ObjectInstanceEditor`) shows the states read-only, with a button that opens the tile in the tileset dialog (`tileIndex` of the dialog `tileset`), and edits the rules. A transition without a rule never starts (`ruledTransitions` in `editor:model/objectTransitions.ts`). It offers only options that have an effect in the preview: an object with states sends on every state change, other objects when they are touched, used or pushed. Saved values that are no longer offered are kept and shown until they are changed. Loot and required items of objects and events use the same field (`ItemIdField`): items of the project are chosen by name, and an ID that the project does not define is marked as missing. See [the kinds of items](items.md#stored-item-actions). Older objects use the properties `firesTriggerId` and `respondsToTriggerId`, which the engine still supports.
 
+## Events
+
+The Events tab places only what has no other home: `warp`, `trigger` and `checkpoint` (`EventsPalette`). Doors are objects with states, loot belongs to objects, and enemies have their own tab.
+
+Older maps can contain events of the types `door`, `item`, `npc`, `custom`, `teleport` and `script`. They are still loaded, shown, edited and saved with their type. The inspector and the preview decide by the `interaction` of an event and never by its type, so an old `door` or `item` event still checks its item and sends its trigger.
+
 ## Preview limitations
 
 **Gap:** The editor offers settings that the engine does not use:
 
-- Event types: only the interactions `item` and `trigger` have an effect. For example, `warp` and `npc` events do nothing.
+- Event types: only the interactions `item` and `trigger` have an effect. For example, `warp` and `checkpoint` events do nothing without one.
 - Movement patterns `patrol` and `bounce`, which are only shown if they were saved before

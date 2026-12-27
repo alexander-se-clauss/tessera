@@ -306,7 +306,7 @@ describe('events', () => {
   it('does not select a created event after another map was opened', async () => {
     const app = await renderPlacement({ tab: 'events' })
     app.api.when(CREATE_EVENT, { delay: 500 })
-    await app.dispatch(setSelectedEventTypeForPlacement('npc'))
+    await app.dispatch(setSelectedEventTypeForPlacement('checkpoint'))
     await app.click(1, 1)
     await app.dispatch(setActiveMapId(FOREST_ID))
     await app.wait(1000)
@@ -319,7 +319,7 @@ describe('events', () => {
   it('keeps the selected event when a new one cannot be created', async () => {
     const app = await renderPlacement({ tab: 'events' })
     app.api.when(CREATE_EVENT, { status: 500 })
-    await app.dispatch(setSelectedEventTypeForPlacement('npc'), setSelectedEventId(500))
+    await app.dispatch(setSelectedEventTypeForPlacement('checkpoint'), setSelectedEventId(500))
     await app.click(1, 1)
     await app.wait(100)
     expect(app.state().selectedEventId).toBe(500)

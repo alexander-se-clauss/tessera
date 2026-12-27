@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
 import { makeEvent, makeMap, makeObject, makeObjectType, withRules } from '../../../__tests__/harness/fixtures'
-import type { MapObject, ObjectStateTransitionCondition, ObjectType, TransitionRule } from '../../../model/types'
+import type { EventType, MapObject, ObjectStateTransitionCondition, ObjectType, TransitionRule } from '../../../model/types'
 import { createEngine } from './harness/createEngine'
 
 const FRAME = 0.02
@@ -56,6 +56,30 @@ function setup(objects: MapObject[], events: Array<Record<string, unknown>> = []
 }
 
 const triggerEvent = (triggerId?: string, properties: Record<string, unknown> = {}) => ({ interaction: { type: 'trigger', triggerId }, ...properties })
+
+describe('TESS-424: events that can no longer be placed', () => {
+  const use = (type: EventType, properties: Record<string, unknown>) => {
+    const game = createEngine({
+      map: makeMap(1, 'Test', { mapGroupId: 7, objects: [object('lamp', 'lamp', 3, { listener: { triggerId: 'light' } })] }), objectTypes: TYPES,
+      events: [makeEvent(1, 1, 0, { type, properties })],
+    })
+    game.player.direction = 'right'
+    return { ...game, act: () => { game.tap('k'); game.advance(1); return game.find('lamp').properties.currentState } }
+  }
+
+  it.each<EventType>(['door', 'item', 'npc', 'custom'])('a saved "%s" event still uses up its item and sends its trigger', (type) => {
+    const { act, engine, state } = use(type, { interaction: { type: 'item', itemType: 'small_key', amount: 1, consume: true, triggerId: 'light' } })
+    expect(act()).toBeNull()
+    engine['playerState'].addSmallKey(7)
+    expect(act()).toBe('on')
+    expect(state.inventory.smallKeys).toEqual({ 7: 0 })
+  })
+
+  it.each<EventType>(['door', 'item', 'npc', 'custom'])('a saved "%s" event still sends its trigger without an item', (type) => {
+    const { act } = use(type, triggerEvent('light'))
+    expect(act()).toBe('on')
+  })
+})
 
 describe('the target of an action', () => {
   it('is the topmost object that can be used', () => {

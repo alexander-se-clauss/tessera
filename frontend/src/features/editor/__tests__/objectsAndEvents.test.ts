@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { type EditorData, FOREST_ID, makeComposedTileset, makeEvent, makeTileGroup, PROPS_ID, VILLAGE_ID } from './harness/fixtures'
+import { editorApi } from '../api/editorApi'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 import type { GameMap, MapObject } from '../model/types'
 
@@ -314,11 +315,11 @@ describe('TESS-159: listening for the trigger of an event', () => {
 describe('Events tab', () => {
   it('TESS-48: places one event with one click of the brush', async () => {
     const app = await openTab('Events')
-    await app.editor.clickText('NPC')
+    await app.editor.clickText('Checkpoint')
     await app.editor.click([1, 1])
     await app.editor.wait(100)
 
-    const event = { name: 'npc', x: 1, y: 1, type: 'npc', iconTile: null, properties: {} }
+    const event = { name: 'checkpoint', x: 1, y: 1, type: 'checkpoint', iconTile: null, properties: {} }
     expect(app.api.requests('POST /api/maps/1/events')).toEqual([event])
     expect(app.api.data.events).toHaveLength(2)
   })
@@ -326,13 +327,9 @@ describe('Events tab', () => {
   it('creates an event of each type with default properties and selects it', async () => {
     const app = await openTab('Events')
     const types = [
-      // First, because the settings of a door also contain the text "Item".
-      ['Item', { interaction: { type: 'item', itemType: 'small_key', amount: 1, consume: true } }],
       ['Warp', {}],
       ['Checkpoint', {}],
-      ['Custom', {}],
       ['Trigger', { interaction: { type: 'trigger', triggerId: '' } }],
-      ['Door', { interaction: { type: 'item', itemType: 'small_key', amount: 1, consume: true } }],
     ] as const
     for (const [index, [label, properties]] of types.entries()) {
       const [x, y] = [index % 5, Math.floor(index / 5)]
@@ -390,12 +387,61 @@ describe('Events tab', () => {
 
   it('does nothing with the rectangle tool', async () => {
     const app = await openTab('Events')
-    await app.editor.clickText('NPC')
+    await app.editor.clickText('Checkpoint')
     await app.editor.selectTool('Rect')
     await app.editor.drag([0, 0], [4, 3])
     await app.editor.wait(AUTOSAVE_DELAY)
 
     expect(app.api.calls).toEqual([])
+  })
+})
+
+describe('TESS-424: events that can no longer be placed', () => {
+  const item = { type: 'item', itemType: 'small_key', amount: 1, consume: true }
+  const LEGACY = [
+    makeEvent(500, 0, 0, { name: 'vault', type: 'door', properties: { interaction: { ...item, triggerId: 'open' }, note: 'kept' } }),
+    makeEvent(501, 1, 0, { name: 'gift', type: 'item', properties: { interaction: item, firesTriggerId: 'old' } }),
+    makeEvent(502, 2, 0, { name: 'elder', type: 'npc', iconTile: { tilesetId: PROPS_ID, tileIndex: 1 }, properties: { dialogue: 'Hi' } }),
+    makeEvent(503, 3, 0, { name: 'ritual', type: 'custom', properties: { script: { steps: [1, 2] } } }),
+    makeEvent(504, 4, 0, { name: 'portal', type: 'teleport', properties: { target: 7 } }),
+    makeEvent(505, 0, 1, { name: 'intro', type: 'script' }),
+  ]
+  const openLegacy = () => openTab('Events', { data: (data) => { data.events = structuredClone(LEGACY) } })
+
+  it('are not offered in the palette', async () => {
+    const { editor } = await openTab('Events', { data: (data) => { data.events = [] } })
+    const offered = ['Warp', 'Trigger', 'Checkpoint', 'Door', 'Item', 'NPC', 'Custom'].filter((label) => editor.hasText(label))
+    expect(offered).toEqual(['Warp', 'Trigger', 'Checkpoint'])
+  })
+
+  it('stay as they are when something else is edited, saved and reloaded', async () => {
+    const { api, editor, store } = await openLegacy()
+    await editor.selectTab('Collision')
+    await editor.click([1, 2])
+    await editor.wait(AUTOSAVE_DELAY + 100)
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+    expect(api.data.events).toEqual(LEGACY)
+
+    await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
+    await editor.wait(1000)
+    await editor.selectTab('Events')
+    for (const { name } of LEGACY) expect(editor.hasText(name), name).toBe(true)
+    expect(api.data.events).toEqual(LEGACY)
+  })
+
+  it('can be edited, and keep their type and all other data', async () => {
+    const { api, editor } = await openLegacy()
+    await editor.selectTool('Select')
+    await editor.click([0, 0])
+    await editor.typeInto('Fire trigger ID', 'gate')
+    await editor.wait(1000)
+
+    const [door, ...others] = LEGACY
+    const { name, x, y, type, iconTile, properties } = door
+    const changed = { name, x, y, type, iconTile, properties: { ...properties, interaction: { ...item, triggerId: 'gate' } } }
+    expect(api.requests('PUT /api/events/500')).toEqual([changed])
+    expect(api.data.events[0]).toMatchObject(changed)
+    expect(api.data.events.slice(1)).toEqual(others)
   })
 })
 
@@ -581,23 +627,23 @@ describe('TESS-243: event changes that are not stored', () => {
   it('reports an event that could not be created, and creates it only on request', async () => {
     const { api, editor } = await openTab('Events', { data: (data) => { data.events = [] } })
     api.when(CREATE, { status: 500 })
-    await editor.clickText('NPC')
+    await editor.clickText('Checkpoint')
     await editor.click([1, 1])
     await editor.wait(100_000)
-    expect(alert()).toContain('Changes to event "npc" are not saved')
+    expect(alert()).toContain('Changes to event "checkpoint" are not saved')
     expect(api.requests(CREATE)).toHaveLength(1)
 
     api.when(CREATE, {})
     await editor.clickButton('Save again')
     await editor.wait(100)
-    expect(api.data.events.map(({ x, y, type }) => [x, y, type])).toEqual([[1, 1, 'npc']])
+    expect(api.data.events.map(({ x, y, type }) => [x, y, type])).toEqual([[1, 1, 'checkpoint']])
     expect(alert()).toBeNull()
   })
 
   it('places one event when a failed cell is clicked again', async () => {
     const { api, editor } = await openTab('Events', { data: (data) => { data.events = [] } })
     api.when(CREATE, { status: 500 })
-    await editor.clickText('NPC')
+    await editor.clickText('Checkpoint')
     await editor.click([1, 1])
     await editor.wait(100)
     api.when(CREATE, {})
@@ -655,7 +701,7 @@ describe('TESS-243: event changes that are not stored', () => {
     api.when('PUT /api/maps/1', { status: 400 })
     await editor.typeInto(TRIGGER_ID, 'x')
     await editor.selectTool('Brush')
-    await editor.clickText('NPC')
+    await editor.clickText('Checkpoint')
     await editor.click([1, 1])
     await editor.selectTab('Collision')
     await editor.click([0, 0])

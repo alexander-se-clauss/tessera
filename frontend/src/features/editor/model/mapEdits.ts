@@ -102,9 +102,6 @@ function makeObjectProperties(objectType: ObjectType): ObjectInstanceProperties 
 }
 
 export function defaultEventProperties(eventType: EventType): Record<string, unknown> {
-  if (eventType === 'door' || eventType === 'item') {
-    return { interaction: { type: 'item', itemType: 'small_key', amount: 1, consume: true } }
-  }
   if (eventType === 'trigger') {
     return { interaction: { type: 'trigger', triggerId: '' } }
   }
