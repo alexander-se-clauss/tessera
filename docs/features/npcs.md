@@ -2,7 +2,7 @@
 
 [Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
 
-An NPC is a character on a map that uses a [sprite](sprites.md) of the project. It needs no further configuration. Several NPCs can share a sprite, and each has its own cell and direction.
+An NPC is a character on a map that uses a [sprite](sprites.md) of the project. It can say a [message](objects.md#events). Several NPCs can share a sprite, and each has its own cell and direction.
 
 ## Placing NPCs
 
@@ -10,7 +10,8 @@ An NPC is a character on a map that uses a [sprite](sprites.md) of the project. 
 2. Open the tab **NPCs**, choose a sprite and click a cell.
 3. Set the direction in the inspector. Sprite and position can be changed there too.
 4. Move an NPC by dragging it with the select tool. Remove it with the eraser or a right-click.
-5. Play the project.
+5. Choose under **Says** what the NPC says, or create a **New message**. It is edited like any other Message, also with answers.
+6. Play the project.
 
 - A cell has at most one NPC. Placing another one replaces it. An NPC cannot be moved to the cell of another one.
 - The feet stand on the lower edge of the cell, in the middle. A sprite that is larger than a tile reaches over the cells above and next to it.
@@ -24,12 +25,25 @@ NPCs are part of the map and are saved with it, see [Map editing and autosave](m
 
 - An NPC is stationary. It does not move, turn or play an animation.
 - It blocks the player on its whole cell, whatever the size of the sprite. The cells around it are free. Enemies and pushed blocks stop at it too.
+- The action key next to the NPC starts its conversation. See [conversations](#conversations).
 - It takes no part in fights and triggers. Strikes pass it without an effect, and it does not hide the player from enemies.
 - The game does not start with the player on an NPC. The editor also warns about a warp that arrives on one. A border or a warp does not let the player in there.
 - If its image cannot be loaded, the game starts without the picture, but the cell stays blocked.
 
+## Conversations
+
+An NPC refers to a Message event of its map (`messageId`). Only messages that run with the action key can be chosen. A new one is placed on the cell of the NPC.
+
+- The link stays when the NPC moves, turns or gets another sprite. The marker of the message stays where it is, which makes no difference to the conversation.
+- While an NPC says a message, it cannot be read at its marker. Several NPCs can say the same one. **Only once** then counts for all of them together.
+- The conversation goes before objects and events in the cell of the NPC. After a one-time message was used, the NPC is silent, and nothing else in its cell takes over.
+- Choosing another message or **Nothing**, or removing the NPC, does not delete the message. Without a speaker, it is a sign at its marker again.
+- If the message is deleted or does not run with the action key any more, the inspector tells about it. The NPC is then like one without a message.
+- For an NPC without a message, a Message event in the same cell still works from the next cell.
+
+`npcMessage` and `eventsWithoutSpeaker` in `model/npcs.ts` hold these rules for the editor and the game.
+
 ## Limitations
 
-- NPCs have no dialogue and do not react to the action key. For a text, place a **Message** event in the same cell. It can be used from the next cell.
 - Older projects can contain `npc` events. They work as before and have nothing to do with placed NPCs.
 - The Collision tab does not mark the cells of NPCs, although they block.

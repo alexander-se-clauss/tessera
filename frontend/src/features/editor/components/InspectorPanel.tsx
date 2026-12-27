@@ -21,7 +21,7 @@ import { positionOfTile, slotKey } from '../model/tileSlots'
 import { getCellDisplay } from '../model/utils'
 import { warpDestination } from '../model/warp'
 import { type EnemyEditing, EnemyInstanceEditor } from '../enemies'
-import { type NpcEditing, NpcInstanceEditor } from '../npcs'
+import { NpcConversation, type NpcEditing, NpcInstanceEditor } from '../npcs'
 import { EventInstanceEditor, GameStartEditor, ReturnRouteInspector, ReturnRouteList, SameTileLinks } from '../events'
 import { ObjectInstanceEditor } from '../objects'
 import { type GameFlowChecks, GameFlowSection } from './GameFlowSection'
@@ -238,7 +238,12 @@ export function InspectorPanel({
         ) : activeTab === 'npcs' ? (
           <InspectorAccordion label="NPC Properties" defaultExpanded>
             {activeMap && npcs.selectedNpc ? (
-              <NpcInstanceEditor key={npcs.selectedNpc.id} npc={npcs.selectedNpc} looks={npcs.looks} map={activeMap} onUpdate={npcs.onUpdate} />
+              <NpcInstanceEditor key={npcs.selectedNpc.id} npc={npcs.selectedNpc} looks={npcs.looks} map={activeMap} onUpdate={npcs.onUpdate}>
+                <NpcConversation
+                  npc={npcs.selectedNpc} npcs={activeMap.npcs} events={events} maps={maps} projectItems={projectItems}
+                  areEventsLoaded={npcs.areEventsLoaded} onCreateMessage={npcs.onCreateMessage} onUpdate={npcs.onUpdate} onUpdateEvent={onUpdateEvent}
+                />
+              </NpcInstanceEditor>
             ) : (
               <Typography sx={{ fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>Select an NPC to edit it.</Typography>
             )}

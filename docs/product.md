@@ -38,13 +38,13 @@ See [architecture](architecture.md) for how saved project data reaches the previ
 - Player menu configurator: own icons and display options for the HUD
 - Items with their own actions, contact areas and damage, and objects that react to them
 - Enemy types with movement, senses, hit points and attack sequences, placed on maps. Their defeat can send a trigger
-- NPCs from any sprite, each with its own place and direction
+- NPCs from any sprite, each with its own place, direction and conversation
 
 **In-browser game preview** (canvas, 160×144 viewport)
 - Camera tracking, tile renderer, animated tile support
 - Player entity with movement and collision
 - Enemies that patrol, follow, attack and can be defeated
-- NPCs that stand on the map and block the player
+- NPCs that stand on the map, block the player and talk with the action key
 - Object collision map
 - HUD and menu renderer
 - Screen transitions between connected maps

@@ -394,7 +394,7 @@ class MapServiceTest {
         sprite(project, AssetType.CHARACTER);
         var result = service.updateMap(7L, "alex", withNpcs(npc(ENEMY_ID, 3, 2, Facing.LEFT), npc(null, 0, 0, null))).npcs();
 
-        assertThat(result.getFirst()).isEqualTo(new PlacedNpcData(ENEMY_ID, 5L, 3, 2, Facing.LEFT));
+        assertThat(result.getFirst()).isEqualTo(new PlacedNpcData(ENEMY_ID, 5L, 3, 2, Facing.LEFT, null));
         assertThat(result.getLast().id()).isNotNull();
         assertThat(result.getLast().facing()).isEqualTo(Facing.DOWN);
         assertThat(service.updateMap(7L, "alex", withNpcs()).npcs()).isEmpty();
@@ -404,10 +404,10 @@ class MapServiceTest {
     @Test
     void updateWithoutAListKeepsTheNpcsIfTheyFit() {
         sprite(project, AssetType.CHARACTER);
-        map.setNpcs(List.of(new PlacedNpcData(ENEMY_ID, 5L, 3, 2, Facing.UP)));
+        map.setNpcs(List.of(new PlacedNpcData(ENEMY_ID, 5L, 3, 2, Facing.UP, null)));
         assertThat(service.updateMap(7L, "alex", update(layers(), null, null)).npcs()).isEqualTo(map.getNpcs()).hasSize(1);
 
-        map.setNpcs(List.of(new PlacedNpcData(ENEMY_ID, 5L, 4, 2, Facing.UP)));
+        map.setNpcs(List.of(new PlacedNpcData(ENEMY_ID, 5L, 4, 2, Facing.UP, null)));
         assertThatIllegalArgumentException().isThrownBy(() -> service.updateMap(7L, "alex", update(layers(), null, null)))
                 .withMessage("NPC coordinates are outside the map bounds.");
     }
@@ -432,7 +432,7 @@ class MapServiceTest {
     }
 
     private PlacedNpcRequest npc(UUID id, int x, int y, Facing facing) {
-        return new PlacedNpcRequest(id, 5L, x, y, facing);
+        return new PlacedNpcRequest(id, 5L, x, y, facing, null);
     }
 
     private void sprite(ProjectEntity parent, AssetType type) {

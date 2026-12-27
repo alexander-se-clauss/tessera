@@ -1,6 +1,7 @@
 import { Box } from '@mui/material'
 import { useMemo } from 'react'
 import { enemyLooks } from '../enemies'
+import { newEventRequest } from '../model/placement'
 import { npcLooks } from '../npcs'
 import { type EnemyObstacle, findBlockedEnemies } from '../model/enemies'
 import { emptyEquipment } from '../model/equipment'
@@ -211,7 +212,9 @@ export function EditorPage() {
               painter.setChosenNpcSpriteId(spriteId)
               painter.setDrawMode('single')
             },
+            areEventsLoaded: session.areEventsLoaded,
             onUpdate: painter.handleUpdateNpc,
+            onCreateMessage: async (npc) => (draftMap ? session.createEvent(draftMap.id, newEventRequest('message', npc)) : null),
             onImportSprite: () => dialogs.open('sprite', { editing: null }),
             onRetryLoad: () => void session.retryLoadTilesets(),
           }}

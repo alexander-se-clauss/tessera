@@ -15,6 +15,8 @@ import tessera.tile.backend.editor.model.MapLayerType;
 import tessera.tile.backend.editor.model.MapObjectData;
 import tessera.tile.backend.editor.model.ObjectTypeEntity;
 import tessera.tile.backend.editor.model.PlacedEnemyData;
+import tessera.tile.backend.editor.model.MapEventEntity;
+import tessera.tile.backend.editor.model.MapEventType;
 import tessera.tile.backend.editor.model.PlacedNpcData;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.SpawnPointData;
@@ -24,6 +26,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
@@ -229,7 +232,7 @@ public class MapService {
     /** Call it after the size of the map was changed. NPCs that are kept have to fit into it, too. */
     private List<PlacedNpcData> validateAndMapNpcs(GameMapEntity map, List<PlacedNpcRequest> requested) {
         List<PlacedNpcData> npcs = requested == null ? map.getNpcs() : requested.stream()
-                .map(npc -> new PlacedNpcData(npc.id() == null ? UUID.randomUUID() : npc.id(), npc.spriteId(), npc.x(), npc.y(), npc.facing()))
+                .map(npc -> new PlacedNpcData(npc.id() == null ? UUID.randomUUID() : npc.id(), npc.spriteId(), npc.x(), npc.y(), npc.facing(), npc.messageId()))
                 .toList();
         Set<UUID> ids = new HashSet<>();
         Set<Long> spriteIds = new HashSet<>();
@@ -239,7 +242,19 @@ public class MapService {
             spriteIds.add(npc.spriteId());
         }
         spriteReferences.requireValid(map.getProject(), spriteIds, Set.of());
+        validateMessages(map, npcs);
         return npcs;
+    }
+
+    /** An event that does not exist is accepted. Otherwise, a deleted message would prevent all later changes of the map. */
+    private void validateMessages(GameMapEntity map, List<PlacedNpcData> npcs) {
+        List<Long> ids = npcs.stream().map(PlacedNpcData::messageId).filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) return;
+        for (MapEventEntity event : events.findAllById(ids)) {
+            if (event.getType() != MapEventType.MESSAGE || !event.getMap().getId().equals(map.getId())) {
+                throw new IllegalArgumentException("An NPC can only say a message of its own map.");
+            }
+        }
     }
 
     private void validateLayerTileset(Long tilesetId, Long projectId, String username) {

@@ -45,6 +45,11 @@ export class EventActivations {
     this.runInOrder(eventsInCell(events, cell, 'on_interact'))
   }
 
+  /** For one press of the action key on an NPC that says this message. */
+  talk(message: MapEvent): void {
+    this.run(message)
+  }
+
   /** For the cell of the player, in every step. */
   stand(events: MapEvent[], cell: Cell): void {
     const { placed, back } = eventsInCell(events, cell, 'on_enter')

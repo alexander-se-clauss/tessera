@@ -1,3 +1,4 @@
+export { NpcConversation } from './NpcConversation'
 export { NpcInstanceEditor } from './NpcInstanceEditor'
 export { NpcLayer } from './NpcLayer'
 export { npcLooks } from './npcLooks'

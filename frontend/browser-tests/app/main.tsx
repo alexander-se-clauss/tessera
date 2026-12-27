@@ -61,7 +61,7 @@ data.events.push(makeEvent(600, 4, 0, { type: 'message', name: 'Seller', propert
   entryId: 'offer',
   nodes: [
     {
-      id: 'offer', text: 'Would you like to buy a potion?', choices: [
+      id: 'offer', text: 'A potion?', choices: [
         { id: 'buy', label: 'Buy', nextId: 'thanks', failureId: 'poor', cost: 10 }, { id: 'leave', label: 'Leave' },
       ],
     },
@@ -69,6 +69,8 @@ data.events.push(makeEvent(600, 4, 0, { type: 'message', name: 'Seller', propert
     { id: 'poor', text: 'Come back later.', nextId: 'offer' },
   ],
 } } }))
+
+data.maps[0].npcs = [{ id: 'seller', spriteId: HERO_ID, x: 0, y: 2, facing: 'down', messageId: 600 }]
 
 const api = createMockApi(data)
 window.fetch = api.fetch

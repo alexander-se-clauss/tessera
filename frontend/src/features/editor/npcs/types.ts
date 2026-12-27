@@ -12,6 +12,10 @@ export type NpcEditing = {
   selectedNpc: PlacedNpc | null
   onChoose: (spriteId: number) => void
   onUpdate: (npcId: string, changes: Partial<Omit<PlacedNpc, 'id'>>) => void
+  /** Whether the events of the map are known. */
+  areEventsLoaded: boolean
+  /** Places an empty message on the cell of the NPC. Returns its ID, or null if it could not be created. */
+  onCreateMessage: (npc: PlacedNpc) => Promise<number | null>
   onImportSprite: () => void
   onRetryLoad: () => void
 }

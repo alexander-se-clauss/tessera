@@ -1,4 +1,5 @@
 import { Box, Typography } from '@mui/material'
+import type { ReactNode } from 'react'
 import { SettingRow, WholeNumberField } from '../components/actor-settings/SettingFields'
 import { SpriteSelectControl } from '../components/actor-settings/SpriteSelectControl'
 import type { GameMap, PlacedNpc } from '../model/types'
@@ -11,10 +12,12 @@ type NpcInstanceEditorProps = {
   looks: ReadonlyMap<number, NpcLook>
   map: Pick<GameMap, 'width' | 'height'>
   onUpdate: NpcEditing['onUpdate']
+  /** What the NPC says. */
+  children?: ReactNode
 }
 
 /** Edits one NPC on the map. Others with the same sprite stay as they are. */
-export function NpcInstanceEditor({ npc, looks, map, onUpdate }: NpcInstanceEditorProps) {
+export function NpcInstanceEditor({ npc, looks, map, onUpdate, children }: NpcInstanceEditorProps) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
       <SpriteSelectControl
@@ -27,6 +30,7 @@ export function NpcInstanceEditor({ npc, looks, map, onUpdate }: NpcInstanceEdit
       </SettingRow>
       <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Direction</Typography>
       <DirectionPicker selected={npc.facing} onSelect={(facing) => onUpdate(npc.id, { facing })} status={() => 'ready'} />
+      {children}
     </Box>
   )
 }

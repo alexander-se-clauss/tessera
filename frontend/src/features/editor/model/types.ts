@@ -159,6 +159,8 @@ export type PlacedNpc = {
   x: number
   y: number
   facing: Facing
+  /** The Message event of the map that the NPC says. It can be deleted in the meantime. */
+  messageId?: number | null
 }
 
 /** What an enemy does on its own. Lengths are in tiles, from its start. */

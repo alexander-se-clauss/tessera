@@ -69,6 +69,14 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'npc inspector', kinds: ['select', 'number'], hasRows: true,
+    show: async (page) => {
+      await page.click('tab', 'NPCs')
+      await page.click('button', 'Select')
+      await page.clickElement('[data-cx="0"][data-cy="2"]')
+    },
+  },
+  {
     name: 'dialog of a message', kinds: ['multiline', 'text', 'select', 'number'],
     show: async (page) => {
       await page.click('tab', 'Events')
