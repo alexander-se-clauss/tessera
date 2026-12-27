@@ -325,7 +325,7 @@ describe('Events tab', () => {
     const pick = () => act(() => {
       dialog().querySelector('canvas')!.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 35, clientY: 70 }))
     })
-    await editor.clickText('Warp')
+    await editor.clickButton('Warp')
     await editor.click([1, 1])
     await editor.wait(100)
     expect(document.body.textContent).toContain('Destination: Not set')
