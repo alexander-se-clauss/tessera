@@ -7,6 +7,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tessera.tile.backend.editor.EditorDtos.EventRequest;
 import tessera.tile.backend.editor.EditorDtos.IconTileRequest;
 import tessera.tile.backend.editor.model.*;
@@ -47,6 +49,17 @@ class MapEventServiceTest {
                 .withMessageContaining("objectTypeId");
         assertThat(event.getName()).isEqualTo("Old");
         verifyNoInteractions(events);
+    }
+
+    /** The editor no longer places all of these types, but saved events still have them. */
+    @ParameterizedTest
+    @ValueSource(strings = {"npc", "door", "warp", "teleport", "trigger", "checkpoint", "item", "script", "custom"})
+    void updateKeepsEverySavedType(String type) {
+        Map<String, Object> properties = Map.of("note", "kept");
+        var result = service.updateEvent(3L, "owner",
+                new EventRequest("Old", 1, 2, MapEventType.fromValue(type), null, properties, null));
+        assertThat(result.type().getValue()).isEqualTo(type);
+        assertThat(result.properties()).isEqualTo(properties);
     }
 
     @Test

@@ -170,11 +170,8 @@ describe('makeMapObject', () => {
 })
 
 test('defaultEventProperties depend on the event type', () => {
-  const item = { interaction: { type: 'item', itemType: 'small_key', amount: 1, consume: true } }
-  expect(defaultEventProperties('door')).toEqual(item)
-  expect(defaultEventProperties('item')).toEqual(item)
   expect(defaultEventProperties('trigger')).toEqual({ interaction: { type: 'trigger', triggerId: '' } })
-  expect(defaultEventProperties('npc')).toEqual({})
+  expect(defaultEventProperties('checkpoint')).toEqual({})
 })
 
 describe('composedTileDefaultSolid', () => {

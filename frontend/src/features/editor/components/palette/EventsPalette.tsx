@@ -11,11 +11,7 @@ export function EventsPalette({ selectedEventTypeForPlacement, onSelectEventType
   const events: Array<{ type: EventType; label: string }> = [
     { type: 'warp', label: 'Warp' },
     { type: 'trigger', label: 'Trigger' },
-    { type: 'door', label: 'Door' },
-    { type: 'item', label: 'Item' },
     { type: 'checkpoint', label: 'Checkpoint' },
-    { type: 'npc', label: 'NPC' },
-    { type: 'custom', label: 'Custom' },
   ]
   return (
     <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', gap: 1, px: 1.5 }}>
