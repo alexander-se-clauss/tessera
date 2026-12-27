@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { describe, expect, it } from 'vitest'
+import { editorApi } from '../api/editorApi'
 import { emptyEquipment, type Item } from '../model/equipment'
 import type { MapEvent } from '../model/types'
 import { makeEvent, VILLAGE_ID } from './harness/fixtures'
@@ -137,6 +138,30 @@ describe('event settings', () => {
     await choose('Interaction', 'None')
     expect(await saved()).toEqual({ note: 'kept' })
     expect(hasField('Fire trigger ID')).toBe(false)
+  })
+
+  it('TESS-425: decide when and how often the event runs, also after a reload', async () => {
+    const interaction = { type: 'trigger', triggerId: 'gate' }
+    const { api, choose, chosen, editor, hasField, saved, store, toggleConsume: toggleOnce } = await openEvent({ interaction })
+    expect([chosen('Runs'), hasField('Reset behavior')]).toEqual(['With the action key', false])
+    await choose('Runs', 'When the player enters the tile')
+    await toggleOnce()
+    expect(chosen('Reset behavior')).toBe('Never')
+    await choose('Reset behavior', 'On respawn')
+    const properties = { interaction, activation: 'on_enter', oneTime: true, resetBehavior: 'on_respawn' }
+    expect(await saved()).toEqual(properties)
+    expect(api.data.events[0].properties).toEqual(properties)
+
+    await editor.click(EMPTY)
+    await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
+    await editor.wait(1000)
+    await editor.click([2, 2])
+    expect([chosen('Runs'), chosen('Reset behavior')]).toEqual(['When the player enters the tile', 'On respawn'])
+  })
+
+  it('TESS-425: have no activation without an interaction', async () => {
+    const { hasField } = await openEvent({})
+    expect([hasField('Runs'), hasField('Reset behavior')]).toEqual([false, false])
   })
 
   it('belong to the selected event', async () => {

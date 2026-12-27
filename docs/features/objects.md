@@ -39,6 +39,20 @@ The Events tab places only what has no other home: `warp`, `trigger` and `checkp
 
 Older maps can contain events of the types `door`, `item`, `npc`, `custom`, `teleport` and `script`. They are still loaded, shown, edited and saved with their type. The inspector and the preview decide by the `interaction` of an event and never by its type, so an old `door` or `item` event still checks its item and sends its trigger.
 
+### When an event runs
+
+The inspector offers this for events with an interaction. It is stored in the properties of the event and read with `editor:model/eventActivation.ts`:
+
+| Property | Meaning | Older events |
+|---|---|---|
+| `activation` | `on_interact`: one press of the action key in front of the event. `on_enter`: the player enters its cell, which counts once until the player leaves it | `on_interact` |
+| `oneTime` | The event runs only once | Every time |
+| `resetBehavior` | When a used one-time event can run again, at the same moments as [objects](#reset-behavior) | `never` |
+
+`EventActivations` runs all events of the preview and remembers the used ones. Only an action that succeeds uses up a one-time event. If the item is missing, the player can try again with the next press or after coming back. If several events are in a cell, the topmost one with this activation runs. The saved event never changes, so a new preview starts fresh.
+
+**Gap:** Events cannot wait for a trigger yet.
+
 ## Preview limitations
 
 **Gap:** The editor offers settings that the engine does not use:

@@ -18,6 +18,7 @@ import type {
 } from '../model/types'
 import { ObjectTypeThumbnail } from '../components/ObjectTypeThumbnail'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
+import { ResetBehaviorField } from '../components/ResetBehaviorField'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
 import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
 import { ObjectStateSummary } from './ObjectStateSummary'
@@ -161,19 +162,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
       {canReset ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Typography sx={sectionLabelSx}>Reset</Typography>
-          <FormControl size="small" fullWidth sx={ctrlSx}>
-            <InputLabel>Reset behavior</InputLabel>
-            <Select
-              label="Reset behavior"
-              value={draft.resetBehavior ?? 'never'}
-              onChange={(event) => updateProperties({ ...draft, resetBehavior: event.target.value as ObjectInstanceProperties['resetBehavior'] })}
-            >
-              <MenuItem value="never">Never</MenuItem>
-              <MenuItem value="on_room_exit">On leaving the map</MenuItem>
-              <MenuItem value="on_group_exit">On leaving the map group</MenuItem>
-              <MenuItem value="on_respawn">On respawn</MenuItem>
-            </Select>
-          </FormControl>
+          <ResetBehaviorField sx={ctrlSx} value={draft.resetBehavior ?? 'never'} onChange={(resetBehavior) => updateProperties({ ...draft, resetBehavior })} />
         </Box>
       ) : null}
 

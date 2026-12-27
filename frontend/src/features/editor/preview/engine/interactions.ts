@@ -1,5 +1,5 @@
 import { ruledTransitions } from '../../model/objectTransitions'
-import type { ItemRequirement, MapEvent, MapObject } from '../../model/types'
+import type { MapObject } from '../../model/types'
 import { isPresent, type ObjectTypes, occupiesCell, typeOfObject } from './mapObjects'
 import type { ObjectTriggers } from './objectTriggers'
 import { readStringProperty } from './readProperty'
@@ -7,15 +7,14 @@ import { readStringProperty } from './readProperty'
 type InteractionInput = {
   objects: MapObject[]
   objectTypes: ObjectTypes
-  events: MapEvent[]
   /** The cell in front of the player. */
   cell: { x: number; y: number }
 }
 
 type InteractionEffects = {
   triggers: Pick<ObjectTriggers, 'runTransition' | 'sendFromEmitter'>
-  /** Whether the player has the amount of the item. Uses it up if `consume` is set. */
-  useItem: (requirement: ItemRequirement, amount: number) => boolean
+  /** Runs the event in the cell. */
+  useEvent: () => void
   collect: (object: MapObject) => void
   /** Gives the loot of an object that stays on the map, such as a chest. */
   loot: (object: MapObject) => void
@@ -26,14 +25,13 @@ type InteractionEffects = {
   say: (text: string) => void
 }
 
-/** What the action key does: it uses the topmost usable object in the cell, else the topmost event. */
-export function interact({ objects, objectTypes, events, cell }: InteractionInput, effects: InteractionEffects): void {
-  const event = [...events].reverse().find(({ x, y }) => x === cell.x && y === cell.y)
+/** What the action key does: it uses the topmost usable object in the cell, else the event. */
+export function interact({ objects, objectTypes, cell }: InteractionInput, effects: InteractionEffects): void {
   const object = [...objects].reverse().find((candidate) => (
     occupiesCell(candidate, objectTypes, cell.x, cell.y) && isUsable(candidate, objectTypes)
   ))
   if (!object) {
-    activateEvent(event, effects)
+    effects.useEvent()
     return
   }
 
@@ -43,7 +41,7 @@ export function interact({ objects, objectTypes, events, cell }: InteractionInpu
     if (object.properties.interaction?.type === 'collect') effects.loot(object)
   } else if (result === 'none') {
     if (object.properties.interaction) activateObject(object, effects)
-    else if (object.properties.emitter?.condition !== 'on_interact') activateEvent(event, effects)
+    else if (object.properties.emitter?.condition !== 'on_interact') effects.useEvent()
   }
   effects.triggers.sendFromEmitter(object, 'on_interact')
 }
@@ -77,22 +75,4 @@ function activateObject(object: MapObject, { collect, onObjectsChanged, send, sa
       send(interaction.triggerId)
       break
   }
-}
-
-/** Only events with an item or a trigger have an effect. */
-function activateEvent(event: MapEvent | undefined, effects: InteractionEffects): void {
-  const interaction = event?.properties.interaction as Record<string, unknown> | undefined
-  if (!event || !interaction) return
-
-  if (interaction.type === 'item') {
-    const requirement = {
-      item: typeof interaction.itemType === 'string' ? interaction.itemType : '',
-      itemId: readStringProperty(interaction, 'itemId') ?? undefined,
-      consume: interaction.consume !== false,
-    }
-    if (!effects.useItem(requirement, typeof interaction.amount === 'number' ? interaction.amount : 1)) return
-  } else if (interaction.type !== 'trigger') {
-    return
-  }
-  effects.send(readStringProperty(interaction, 'triggerId') ?? readStringProperty(event.properties, 'firesTriggerId'))
 }

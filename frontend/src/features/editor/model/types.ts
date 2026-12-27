@@ -182,6 +182,9 @@ export type EnemyAttack = {
   sequence: Array<AttackAction | AttackPause>
 }
 
+/** When a placed object or a one-time event goes back to how it was. "Room" is the map. */
+export type ResetBehavior = 'never' | 'on_room_exit' | 'on_group_exit' | 'on_respawn'
+
 /** When a defeated enemy is back. The same moments as for the reset of objects. */
 export type EnemyReturn = 'never' | 'on_room_exit' | 'on_respawn'
 
@@ -367,7 +370,7 @@ export type ObjectInstanceProperties = {
   /** By transition ID. A transition without a rule never starts. */
   transitionRules?: Record<string, TransitionRule>
   /** When the object goes back to how it was placed: its position, state and loot. "Room" is the map. */
-  resetBehavior?: 'never' | 'on_room_exit' | 'on_group_exit' | 'on_respawn'
+  resetBehavior?: ResetBehavior
 }
 export type ObjectType = {
   id: string

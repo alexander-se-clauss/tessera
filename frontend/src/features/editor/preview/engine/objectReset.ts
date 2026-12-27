@@ -1,8 +1,8 @@
-import type { MapObject, ObjectInstanceProperties } from '../../model/types'
+import type { MapObject, ResetBehavior } from '../../model/types'
 import { type ObjectTypes, typeOfObject } from './mapObjects'
 import type { LoadedMap } from './types'
 
-export type ResetMoment = Exclude<NonNullable<ObjectInstanceProperties['resetBehavior']>, 'never'>
+export type ResetMoment = Exclude<ResetBehavior, 'never'>
 
 /**
  * Brings the objects of a map that reset at this moment back to how they were when the map was loaded: their position,

@@ -1,6 +1,8 @@
 import { Box, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Switch, TextField, Typography } from '@mui/material'
 import type { MapEvent } from '../model/types'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
+import { ResetBehaviorField } from '../components/ResetBehaviorField'
+import { type EventActivation, eventActivation, eventResetBehavior, isOneTimeEvent } from '../model/eventActivation'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
 
 type EventInteractionKind = 'none' | 'item' | 'trigger'
@@ -66,6 +68,27 @@ export function EventInstanceEditor({ event, projectItems, onUpdate }: EventInst
 
       {interactionKind === 'trigger' ? (
         <TextField size="small" label="Fire trigger ID" value={String(interaction?.triggerId ?? '')} onChange={(event) => updateInteraction({ triggerId: event.target.value })} />
+      ) : null}
+
+      {/* Without an interaction, the event does nothing that could run. */}
+      {interactionKind !== 'none' ? (
+        <>
+          <FormControl size="small" fullWidth>
+            <InputLabel>Runs</InputLabel>
+            <Select label="Runs" value={eventActivation(draft)} onChange={(event) => updateProperties({ ...draft, activation: event.target.value as EventActivation })}>
+              <MenuItem value="on_interact">With the action key</MenuItem>
+              <MenuItem value="on_enter">When the player enters the tile</MenuItem>
+            </Select>
+          </FormControl>
+          <FormControlLabel
+            control={<Switch size="small" checked={isOneTimeEvent(draft)} onChange={(event) => updateProperties({ ...draft, oneTime: event.target.checked })} />}
+            label="Only once"
+            sx={{ '& .MuiFormControlLabel-label': { fontSize: 12, color: '#8f9baa' } }}
+          />
+          {isOneTimeEvent(draft) ? (
+            <ResetBehaviorField value={eventResetBehavior(draft)} onChange={(resetBehavior) => updateProperties({ ...draft, resetBehavior })} />
+          ) : null}
+        </>
       ) : null}
     </Box>
   )
