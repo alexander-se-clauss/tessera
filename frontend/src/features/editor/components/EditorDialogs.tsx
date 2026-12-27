@@ -311,6 +311,7 @@ export function EditorDialogs({
       />
 
       <AssetChooserDialog
+        playerSpriteId={playerConfig?.spriteId}
         open={dialogs.isOpen('assetChooser')}
         assetType={dialogs.data.assetChooser?.assetType ?? null}
         environmentTilesets={environmentTilesets}
