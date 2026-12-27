@@ -61,7 +61,7 @@ Positions are written as (column, row) and start with 0 in the upper left corner
 
 1. Create the map "Practice room" with 10×8 tiles. Fill it with floor: with **Rect**, drag over the whole map first and then click the tile. Then paint walls with the brush around the border and at (7, 1), (7, 3) and (8, 3), and the fence at (5, 5).
 2. Place the objects: straw (3, 1), door (7, 2), targets (1, 3) and (6, 5), bush (5, 3), switch (3, 5).
-3. Select the switch and turn on **Sends trigger**. Then select the door, set Closed → Open to **On trigger**, turn on **Listens to trigger** and choose the ID of the switch.
+3. Select the switch and turn on **Sends trigger**. Then select the door, set the **Condition** of its transitions to **On trigger**, turn on **Listens to trigger** and choose the ID of the switch.
 4. **Events** tab: choose **Game Start** and click the tile (3, 3).
 
 ## 4. Items
@@ -139,7 +139,7 @@ The hunter gets one attack in the tab **Attacks**:
 1. Create the map "Enemy room". Paint floor and walls as in the [first room](#3-map), but with a wall at (5, 5) instead of the fence.
 2. Place the door at (7, 2). In the tab **Enemies**, place the guard at (2, 2) and the hunter at (7, 5).
 3. Select the guard and turn on **Sends trigger**. Do the same with the hunter. It gets another ID: enter the ID of the guard. The trigger is sent when the last enemy with this ID is defeated.
-4. Select the door in the tab **Objects**. Set Closed → Open to **On trigger**, turn on **Listens to trigger** and choose this ID.
+4. Select the door in the tab **Objects**. Set the **Condition** of its transitions to **On trigger**, turn on **Listens to trigger** and choose this ID.
 5. Change to the tab **Background**, right-click (1, 5) and choose **Test from here**. The preview now starts in this room when its map is open. In the tabs **Objects** and **Enemies**, a right-click deletes instead.
 
 ## 7. Play against the enemies

@@ -98,11 +98,10 @@ describe('TESS-261: from the tileset to the preview', { timeout: 30_000 }, () =>
       await dialog.choose('To', 'Open', 1)
     })
     await place(0, [1, 0])
-    await choose('Normal → Activated', 'On touched')
+    await choose('Condition', 'On touched')
     await toggleSection('Sends trigger')
     await place(1, [3, 0])
-    await choose('Closed → Half open', 'On trigger')
-    await choose('Half open → Open', 'On trigger')
+    await choose('Condition', 'On trigger')
     await toggleSection('Listens to trigger')
 
     const { advance, first, player, press, second } = await play()
@@ -128,10 +127,10 @@ describe('TESS-261: from the tileset to the preview', { timeout: 30_000 }, () =>
       await dialog.addTransition()
     })
     await place(1, [2, 0])
-    await choose('Closed → Open', 'On touched')
+    await choose('Condition', 'On touched')
     await choose('Required item', 'Small key')
     await place(1, [4, 0])
-    await choose('Closed → Open', 'On trigger')
+    await choose('Condition', 'On trigger')
 
     const { advance, player, press, release, first, second, state } = await play()
     press('d')
@@ -178,7 +177,7 @@ describe('TESS-261: from the tileset to the preview', { timeout: 30_000 }, () =>
 
     await editor.selectTool('Brush')
     await place(1, [4, 0])
-    await choose('Closed → Open', 'On trigger')
+    await choose('Condition', 'On trigger')
     await toggleSection('Listens to trigger')
     await editor.wait(AUTOSAVE_DELAY + 500)
 

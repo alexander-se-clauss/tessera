@@ -282,7 +282,7 @@ describe('listening for a trigger', () => {
 
   it('follows the transitions without a target state', async () => {
     const stateTransitions = [{ id: 't', fromStateId: 'closed', toStateId: 'open' }]
-    const properties = { transitionRules: { t: { condition: 'on_trigger' as const } } }
+    const properties = { transitionRule: { condition: 'on_trigger' as const } }
     const inspector = await renderObjectInspector({ config: { ...STATEFUL, stateTransitions }, properties, others: [makeEmitter('a', 'lever')] })
     await inspector.toggle(LISTENS)
     expect(inspector.updated().listener).toEqual({ triggerId: 'lever', targetStateId: undefined })

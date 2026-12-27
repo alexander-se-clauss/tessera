@@ -82,8 +82,8 @@ Open the map `Dungeon`. Place with the brush, then change to **Select** and clic
 | Object | Position | Settings |
 |---|---|---|
 | Key | (2, 1) | Collision **Passable**. Interaction **Collect**, loot **Small key**, amount 1 |
-| Closed door: the locked door | (6, 4) | Closed → Open **On interact**, required item **Small key**, **Use up** checked |
-| Closed door: the gate | (7, 1) | Closed → Open **On trigger**. Turn on **Listens to trigger** and choose the ID of the boss |
+| Closed door: the locked door | (6, 4) | Transitions: condition **On interact**, required item **Small key**, **Use up** checked |
+| Closed door: the gate | (7, 1) | Transitions: condition **On trigger**. Turn on **Listens to trigger** and choose the ID of the boss |
 
 The reset behavior of all three stays **Never**, like the return of the boss. So nothing that the player has achieved is lost after a defeat.
 

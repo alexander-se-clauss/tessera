@@ -56,6 +56,40 @@ describe('Objects tab', () => {
     expect(Object.keys(config)).toEqual(['visual', 'defaultSolid'])
   })
 
+  it('TESS-442: keeps different saved rules until a single one replaces them, which is there after a reload', async () => {
+    const transitionRules: MapObject['properties']['transitionRules'] = {
+      opens: { condition: 'on_interact', requirement: { item: 'small_key', consume: true } }, closes: { condition: 'on_touched' },
+    }
+    const app = await openTab('Objects', {
+      data: (data) => {
+        defineStates(data, CRATE_TILE, {
+          stateDefs: ['Closed', 'Open'].map((name) => ({ id: name, name, sprite: { tileIndex: 0 }, collision: 'solid' })),
+          stateTransitions: [{ id: 'opens', fromStateId: 'Closed', toStateId: 'Open' }, { id: 'closes', fromStateId: 'Open', toStateId: 'Closed' }],
+        })
+        data.maps.find(({ id }) => id === VILLAGE_ID)!.objects.find(({ id }) => id === 'crate-1')!.properties.transitionRules = transitionRules
+      },
+    })
+    const { api, editor, store } = app
+    const NOTE = 'On interact, needs Small key (used up)'
+    await editor.selectTool('Select')
+    await editor.click([3, 1])
+    expect(editor.hasText(NOTE)).toBe(true)
+    await editor.wait(AUTOSAVE_DELAY + 100)
+    expect(api.calls).toEqual([])
+
+    await editor.clickButton('Use a single rule')
+    const crate = (await savedMap(app)).objects.find(({ id }) => id === 'crate-1')!
+    expect(crate.properties.transitionRule).toEqual(transitionRules.opens)
+    expect(crate.properties).not.toHaveProperty('transitionRules')
+
+    await editor.click([2, 0])
+    await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
+    await editor.wait(1000)
+    await editor.click([3, 1])
+    expect([editor.hasText(NOTE), editor.hasButton('Use a single rule'), editor.hasText('Closed → Open'), editor.hasText('Use up')]).toEqual([false, false, true, true])
+    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
+  })
+
   it('places an object of the chosen type and selects it', async () => {
     const app = await openTab('Objects')
     await app.editor.selectTile(CRATE_TILE)
