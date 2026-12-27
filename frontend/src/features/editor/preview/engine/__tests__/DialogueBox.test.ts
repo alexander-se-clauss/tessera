@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest'
 import { DialogueBox, wrapText } from '../DialogueBox'
+import { DialogueSession } from '../DialogueSession'
+import type { Dialog } from '../../../model/dialog'
 import type { PlayerState } from '../PlayerState'
 import { isInside, overlaps, panelLayout } from './harness/panelLayout'
 
@@ -15,15 +17,25 @@ it.each<[string, string[]]>([
   expect(wrapText(text, 8, (line) => line.length)).toEqual(expected)
 })
 
-it.each([['one page', 'Hello', 0], ['the first page', LONG, 0], ['a later page', LONG, 1]])('keeps %s readable within the box', (_name, text, page) => {
+const QUESTION: Dialog = {
+  entryId: 'a',
+  nodes: [{ id: 'a', text: 'Hi', choices: ['x'.repeat(40), LONG, ...Array.from({ length: 18 }, (_, index) => `Answer ${index}`)].map((label) => ({ id: label, label })) }],
+}
+
+it.each<[string, string | Dialog, string[]]>([
+  ['one page', 'Hello', []], ['the first page', LONG, []], ['a later page', LONG, ['k']],
+  ['a long word as an answer', QUESTION, ['k']], ['a long answer', QUESTION, ['k', 's', 's']], ['the last answer', QUESTION, ['k', ...Array<string>(30).fill('s')]],
+])('keeps %s readable within the box', (_name, content, keys) => {
   const { texts, frames: [box] } = panelLayout(class {
-    private readonly dialogue: DialogueBox
+    private readonly box: DialogueBox
+    private readonly session: DialogueSession
     constructor(ctx: CanvasRenderingContext2D) {
-      this.dialogue = new DialogueBox(ctx)
-      this.dialogue.open(text)
-      for (let index = 0; index < page; index += 1) this.dialogue.next()
+      this.box = new DialogueBox(ctx)
+      this.session = new DialogueSession(this.box)
+      this.session.open(content)
+      this.session.press(keys)
     }
-    render() { this.dialogue.render() }
+    render() { this.box.render(this.session.view) }
   }, {} as PlayerState)
   expect(isInside(box, VIEWPORT)).toBe(true)
   expect(texts.length).toBeGreaterThan(1)

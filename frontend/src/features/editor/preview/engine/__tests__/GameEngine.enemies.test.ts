@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
+import { makeEvent, makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
 import type { Equipment } from '../../../model/equipment'
 import type { EnemyMovement, GameMap, MapObject, PlacedEnemy, TileCell } from '../../../model/types'
 import { createEngine, groupMap, TILE } from './harness/createEngine'
@@ -105,6 +105,20 @@ describe('enemies stand still', () => {
     expectStill(game)
     game.tap('k')
     game.advance(0.02)
+    expectStill(game, false)
+  })
+
+  it('TESS-460: until the last answer of a dialog is chosen', () => {
+    const dialog = { entryId: 'a', nodes: [{ id: 'a', text: 'Hi', choices: [{ id: 'x', label: 'Go', nextId: 'b' }] }, { id: 'b', text: 'Bye' }] }
+    const game = start({ map: withPatrol(), events: [makeEvent(1, 1, 0, { type: 'message', properties: { dialog } })] })
+    game.player.direction = 'right'
+    const act = () => { game.tap('k'); game.advance(0.02) }
+    for (let step = 0; step < 3; step += 1) {
+      act()
+      expectStill(game)
+    }
+    act()
+    expect(game.engine['dialogue'].isOpen).toBe(false)
     expectStill(game, false)
   })
 

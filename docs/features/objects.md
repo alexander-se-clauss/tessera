@@ -64,7 +64,7 @@ See [respawning](player.md#respawning) for checkpoint behavior. Older checkpoint
 
 Place a Message for a sign, an instruction or an introduction, and write its plain text in the inspector (`properties.text`). A new message is a sign: the player reads it with the action key. For an introduction, let it run when the player enters the tile, for example the one of Game Start.
 
-The game stands still while the player reads. `K` shows the next page and closes the last one, and does nothing else. If several messages run at once, they follow one another. A message without visible text shows nothing and is not used up.
+The game stands still while the player reads. `K` shows the next page and closes the last one, and does nothing else. If several messages run at once, they follow one another. The answers of a [dialog](../architecture/data-model.md#dialogs) follow after the last page of a step: `W` and `S` or the arrow keys select one, and `K` confirms it. A message without visible text shows nothing and is not used up.
 
 ### Game End
 

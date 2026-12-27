@@ -1,3 +1,4 @@
+import { playableDialog, type Dialog } from '../../model/dialog'
 import { eventsInCell, warpDestination, type WarpDestination } from '../../model/warp'
 import { eventActivation, eventResetBehavior, eventTriggerIds, isOneTimeEvent } from '../../model/eventActivation'
 import type { ItemRequirement, MapEvent } from '../../model/types'
@@ -11,8 +12,8 @@ type Cell = { x: number; y: number }
 type EventEffects = {
   victory: (message: string) => void
   checkpoint: (cell: Cell) => void
-  /** Shows a text to the player. */
-  say: (text: string) => void
+  /** Shows a text or a dialog to the player. */
+  say: (content: string | Dialog) => void
   warp: (target: WarpDestination) => Promise<boolean>
   /** Whether the player has the amount of the item. Uses it up if `consume` is set. */
   useItem: (requirement: ItemRequirement, amount: number) => boolean
@@ -127,6 +128,11 @@ export class EventActivations {
       return true
     }
     if (type === 'message') {
+      const dialog = playableDialog(properties)
+      if (dialog) {
+        this.effects.say(dialog)
+        return true
+      }
       const text = readStringProperty(properties, 'text')
       if (!text?.trim()) return false
       this.effects.say(text)
