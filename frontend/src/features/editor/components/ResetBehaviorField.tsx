@@ -1,5 +1,6 @@
 import { FormControl, InputLabel, MenuItem, Select, type SxProps, type Theme } from '@mui/material'
 import type { ResetBehavior } from '../model/types'
+import { RESET_BEHAVIORS } from './resetBehaviors'
 
 type ResetBehaviorFieldProps = {
   value: ResetBehavior
@@ -13,10 +14,7 @@ export function ResetBehaviorField({ value, onChange, sx }: ResetBehaviorFieldPr
     <FormControl size="small" fullWidth sx={sx}>
       <InputLabel>Reset behavior</InputLabel>
       <Select label="Reset behavior" value={value} onChange={({ target }) => onChange(target.value as ResetBehavior)}>
-        <MenuItem value="never">Never</MenuItem>
-        <MenuItem value="on_room_exit">On leaving the map</MenuItem>
-        <MenuItem value="on_group_exit">On leaving the map group</MenuItem>
-        <MenuItem value="on_respawn">On respawn</MenuItem>
+        {RESET_BEHAVIORS.map(({ value: option, label }) => <MenuItem key={option} value={option}>{label}</MenuItem>)}
       </Select>
     </FormControl>
   )

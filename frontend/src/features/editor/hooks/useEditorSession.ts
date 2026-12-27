@@ -75,7 +75,7 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
   const { draftMap, saveState, retrySaves, loadState, retryLoad, setDraftMap, flushDraft, saveAndFindConflict, hasPendingMaps, discardMaps, resolveConflict, discardDraft, renameMap } = useMapAutosave(activeMapId)
   // Unlike `data`, this contains a change that was just stored while the list is reloaded.
   const { currentData: serverEvents = NO_EVENTS } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
-  const { events, gameStartEdit, saveGameStart, discardGameStart, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, hasPendingEvents, discardEvents, retryEventSaves } = useEventSaves(serverEvents, selectedEventId)
+  const { events, withUnsavedChanges, gameStartEdit, saveGameStart, discardGameStart, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, hasPendingEvents, discardEvents, retryEventSaves } = useEventSaves(serverEvents, selectedEventId)
 
   const storedProject = projects.find((project) => project.id === activeProjectId) ?? null
   /** With a Game Start that is not stored yet. */
@@ -213,6 +213,7 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
       discardDraft()
     },
     events,
+    withUnsavedEventChanges: withUnsavedChanges,
     createEvent,
     updateEvent,
     deleteEvent,

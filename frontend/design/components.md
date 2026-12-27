@@ -333,6 +333,15 @@ box-shadow:
   inset 0 1px 0 rgba(255,255,255,0.04);
 ```
 
+Every editor dialog uses `components/AppDialog.tsx`, which has this shell, the title, the close button and the row of buttons.
+
+Large dialogs with settings and a preview or a list, such as "Configure Enemies" and "Edit destination":
+- The paper is `min(1200px, calc(100vw - 48px))` wide and `min(720px, 90vh)` high.
+- The content is a grid of panels with `16px` between them. Panels use `panelSx` (`components/actor-settings/panelStyles.ts`) and scroll on their own.
+- Settings are rows from `components/actor-settings/SettingFields.tsx` under section labels, in the order in which the user decides.
+- The preview is the main focus. It has the canvas viewport style, no panel around it, and takes the space that the panels leave.
+- The rounded corners belong to a frame around the scroll area, not to the content. So they are the same for every size of the content.
+
 Buttons of small dialogs (`maxWidth` `xs` and `sm`):
 - All buttons are at the right end. The main action is the last one, with "Cancel" directly before it.
 - Only an additional action, such as "Delete" in the map properties, is at the left end.

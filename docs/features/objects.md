@@ -74,7 +74,7 @@ The first victory stops play and shows the message. Restart begins a fresh run a
 
 ### Warps
 
-Place a Warp. The inspector shows its source and destination, including the map and tile. Choose **Edit destination** to open the current destination or start on the source map. Choose a map group (including **Ungrouped**) and a map, then click the arrival tile in the preview. Changing maps removes the previous tile selection. Choose **Save destination** to apply the selection or **Cancel** to discard it. To remove the destination, choose **Clear destination** and then **Save destination**.
+Place a Warp. The inspector shows its route (source, destination and direction) and when it runs. Choose **Edit destination** to open the current destination or start on the source map. Choose a map group (including **Ungrouped**) and a map, then click the arrival tile in the preview. Changing maps removes the previous tile selection. Choose **Save destination** to apply the selection or **Cancel** to discard it. To remove the destination, choose **Clear destination** and then **Save destination**.
 
 A destination takes precedence over a legacy interaction. Clearing it restores that interaction. A newly configured warp defaults to activation on entry unless the event already has an activation setting.
 
@@ -84,7 +84,11 @@ The preview fades out and back in. Arriving on another automatic warp does not a
 
 Turn on **Bidirectional** in **Edit destination** to travel both ways with one event. Warps are one-way by default.
 
-Only the source event is stored, with `properties.bidirectional`. The return route is derived from it (`returnWarp` in `editor:model/warp.ts`), so it follows a new destination and is gone when the option is turned off, the destination is cleared or the event is deleted. It is never an event of its own: the Events list of the destination map shows it as "Return to …", and a click opens the source event.
+Only the source event is stored, with `properties.bidirectional`. The return route is derived from it (`returnWarp` in `editor:model/warp.ts`), so it follows a new destination and is gone when the option is turned off, the destination is cleared or the event is deleted. It is never an event of its own.
+
+In the Events tab, the destination map shows the return route on its arrival tile as a warp icon in a dashed frame, including unsaved changes. The Events list shows it as "Return to …". Selecting it in either place shows where it leads and how it is activated. It is read-only there; **Open source warp** leads to the event that defines it. The brush, the eraser and the delete actions never change a return route.
+
+If a placed event is on the same tile, the route is a small mark in the corner. The first click selects the event and the next one the return route. The inspector also links to the other one ("Also on this tile").
 
 - The return route has the same activation as the source. If the source waits for a trigger, the player returns by entering the arrival tile, because a trigger only reaches events on its own map.
 - After an arrival, a respawn or a start on one of its tiles, the way back runs only when the player has left the tile and enters it again.

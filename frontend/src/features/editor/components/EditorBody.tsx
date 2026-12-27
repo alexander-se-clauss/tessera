@@ -47,6 +47,10 @@ type EditorBodyProps = {
   selectedEvent: MapEvent | null
   selectedObject: MapObject | null
   events: MapEvent[]
+  /** The return routes on the open map, only for the Events tab. They are selected by their negative ID. */
+  returnWarps: MapEvent[]
+  selectedReturnWarp: MapEvent | null
+  onSelectEvent: (eventId: number) => void
   gameRunning: boolean
   gamePaused: boolean
   playBlockedReason: string | null
@@ -225,6 +229,8 @@ export function EditorBody(props: EditorBodyProps) {
             selectedCell={selectedCell}
             selectedArea={selectedArea}
             events={events}
+            returnWarps={props.returnWarps}
+            selectedReturnWarp={props.selectedReturnWarp}
             objectTypes={props.objectTypes}
             enemies={props.enemies}
             onSelectTileset={onSelectTileset}
@@ -254,6 +260,9 @@ export function EditorBody(props: EditorBodyProps) {
             selectedEvent={selectedEvent}
             selectedObject={selectedObject}
             events={events}
+            returnWarps={props.returnWarps}
+            selectedReturnWarp={props.selectedReturnWarp}
+            onSelectEvent={props.onSelectEvent}
             objectTypes={props.objectTypes}
             enemies={props.enemies}
             projectItems={projectItems}

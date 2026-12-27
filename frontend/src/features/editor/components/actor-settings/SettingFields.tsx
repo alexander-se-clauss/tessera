@@ -45,10 +45,10 @@ export function SettingSelect({ label, id, value, error, disabled, helperText, r
 }
 
 /** An option that is on or off, with its label on the left. */
-export function SettingSwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+export function SettingSwitch({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
   return (
     <FormControlLabel
-      label={label} labelPlacement="start"
+      label={label} labelPlacement="start" disabled={disabled}
       control={<Switch size="small" checked={checked} onChange={({ target }) => onChange(target.checked)} />}
       sx={{ m: 0, minHeight: 36, justifyContent: 'space-between', '& .MuiFormControlLabel-label': { fontSize: 14 } }}
     />

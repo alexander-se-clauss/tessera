@@ -30,6 +30,8 @@ export type UseMapPainterParams = {
   /** Saves the changes of the draft at once. */
   flushDraft: () => void
   events: MapEvent[]
+  /** The return routes on the map. They are no events of the map and never changed here. */
+  returnWarps: MapEvent[]
   /** Returns the ID of the event, or null if it could not be created. */
   createEvent: (mapId: number, event: EventRequest) => Promise<number | null>
   placeGameStart: (mapId: number, cell: SelectedCell) => void
@@ -46,6 +48,7 @@ export function useMapPainter({
   onUpdateDraftMap: setDraftMap,
   flushDraft,
   events,
+  returnWarps,
   createEvent,
   placeGameStart,
   deleteEvent,
@@ -66,7 +69,7 @@ export function useMapPainter({
   const { objectTypes, ensureObjectType } = useObjectTypes({ serverObjectTypes, environmentTilesets, activeProjectId })
   const { selectedObjectTypeId, setSelectedObjectTypeId, selectObject, brushObject, updateObject } = useObjectPlacement({ draftMap, setDraftMap, objectTypes, ensureObjectType })
   const { chosenEnemyTypeId, setChosenEnemyTypeId, selectEnemy, dragEnemy, brushEnemy, eraseEnemies, updateEnemy } = useEnemyPlacement({ draftMap, setDraftMap, enemyTypes })
-  const { selectEvent, brushEvent, removeEvent, eraseEventAt, eraseEventsInArea } = useEventPlacement({ events, createEvent, placeGameStart, deleteEvent })
+  const { selectEvent, brushEvent, removeEvent, eraseEventAt, eraseEventsInArea } = useEventPlacement({ events, returnWarps, createEvent, placeGameStart, deleteEvent })
   const { setSpawnPoint, clearSpawnPoint } = useSpawnPoint({ draftMap, setDraftMap, flushDraft })
 
   const eraseObjectAtCell = (map: GameMap, x: number, y: number) => {

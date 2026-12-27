@@ -1,6 +1,5 @@
 import BoltRoundedIcon from '@mui/icons-material/BoltRounded'
 import ChatBubbleRoundedIcon from '@mui/icons-material/ChatBubbleRounded'
-import CycloneRoundedIcon from '@mui/icons-material/CycloneRounded'
 import FlagRoundedIcon from '@mui/icons-material/FlagRounded'
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded'
 import SportsScoreRoundedIcon from '@mui/icons-material/SportsScoreRounded'
@@ -8,6 +7,7 @@ import { Box, Tooltip } from '@mui/material'
 import type { ReactNode } from 'react'
 import type { EventTool } from '../../model/types'
 import { EditorToolbarButton } from '../EditorToolbar'
+import { WarpIcon } from '../WarpIcon'
 
 type EventsPaletteProps = {
   selectedEventTypeForPlacement: EventTool | null
@@ -16,7 +16,7 @@ type EventsPaletteProps = {
 
 const eventTools: Array<{ type: EventTool; label: string; icon: ReactNode }> = [
   { type: 'game_start', label: 'Game Start', icon: <PlayArrowRoundedIcon /> },
-  { type: 'warp', label: 'Warp', icon: <CycloneRoundedIcon /> },
+  { type: 'warp', label: 'Warp', icon: <WarpIcon /> },
   { type: 'trigger', label: 'Trigger', icon: <BoltRoundedIcon /> },
   { type: 'checkpoint', label: 'Checkpoint', icon: <FlagRoundedIcon /> },
   { type: 'message', label: 'Message', icon: <ChatBubbleRoundedIcon /> },
