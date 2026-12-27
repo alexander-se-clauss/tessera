@@ -50,7 +50,7 @@ import { ObjectCollisionMap } from './ObjectCollisionMap'
 import { type ResetMoment, resetObjects } from './objectReset'
 import { ObjectTriggers } from './objectTriggers'
 import { type Direction, PlayerEntity } from './PlayerEntity'
-import { inventoryScopeId, tryUseInventoryItem } from './inventory'
+import { giveItems, inventoryScopeId, tryUseInventoryItem } from './inventory'
 import { findSafePosition, safePosition } from './respawn'
 import { PlayerState } from './PlayerState'
 import { advanceTransition, easeInOut, startTransition, transitionCamera, transitionPlayerPosition } from './screenTransition'
@@ -258,9 +258,12 @@ export class GameEngine {
     this.menu = new PauseMenu(new ItemMenu(this.playerState, this.equipment.items, assets.itemIcons))
     this.renderer = new TileRenderer()
     this.dialogueBox = new DialogueBox(this.ctx, dialogueText)
-    this.dialogue = new DialogueSession(this.dialogueBox, (choice) => tryChoice(choice, {
-      state: this.playerState, items: this.equipment.items, reachedCheckpoints: this.reachedCheckpoints,
-    }))
+    this.dialogue = new DialogueSession(this.dialogueBox, {
+      attempt: (choice) => tryChoice(choice, {
+        state: this.playerState, scopeId: inventoryScopeId(this.map), items: this.equipment.items, reachedCheckpoints: this.reachedCheckpoints,
+      }),
+      give: (rewards) => giveItems(this.playerState, inventoryScopeId(this.map), rewards, this.equipment.items),
+    })
     this.mapGroups = assets.mapGroups ?? []
     this.maps = assets.maps ?? []
     this.hudIcons = assets.hudIcons ?? {}

@@ -1,21 +1,27 @@
-import type { DialogChoice } from '../../model/dialog'
+import type { DialogChoice, DialogRequest } from '../../model/dialog'
+import { exchangeItems } from './inventory'
 import type { PlayerState } from './PlayerState'
 
 /** What the player has done and can own in the current run. */
 type Run = {
   state: PlayerState
+  /** Keys, maps and compasses belong to it. */
+  scopeId: number
   /** The items that the project defines. An item that was deleted there is never owned. */
   items: ReadonlyArray<{ id: string }>
   /** The IDs of all checkpoints that were activated, not only of the one for respawning. */
   reachedCheckpoints: ReadonlySet<number>
 }
 
-/** Pays for the choice if all of its checks are met. Otherwise nothing changes. Required items stay with the player. */
-export function tryChoice({ requires, cost }: DialogChoice, { state: { inventory }, items, reachedCheckpoints }: Run): boolean {
+/** Takes and gives what belongs to the choice if all of its checks are met and all rewards fit. Otherwise nothing changes. */
+export function tryChoice({ requires, cost, requests, rewards }: DialogChoice, { state, scopeId, items, reachedCheckpoints }: Run): boolean {
   const { itemId, checkpointId, minRupees } = requires ?? {}
-  if (itemId != null && !(inventory.ownedItems.has(itemId) && items.some(({ id }) => id === itemId))) return false
   if (checkpointId != null && !reachedCheckpoints.has(checkpointId)) return false
-  if (inventory.rupees < (minRupees ?? 0) || inventory.rupees < (cost ?? 0)) return false
-  inventory.rupees -= cost ?? 0
-  return true
+  // Older dialogs store a single item and rupees in their own fields.
+  const older: DialogRequest[] = [
+    ...(itemId != null ? [{ itemType: 'equipment', itemId, amount: 1, action: 'check' as const }] : []),
+    ...(minRupees ? [{ itemType: 'rupee', amount: minRupees, action: 'check' as const }] : []),
+    ...(cost ? [{ itemType: 'rupee', amount: cost, action: 'handover' as const }] : []),
+  ]
+  return exchangeItems(state, scopeId, [...older, ...(requests ?? [])], rewards ?? [], items)
 }
