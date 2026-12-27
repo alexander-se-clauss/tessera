@@ -37,7 +37,13 @@ export function EventInstanceEditor({ event, maps, tilesets, projectItems, onUpd
         <WarpPicker maps={maps} tilesets={tilesets} value={draft.destination} onChange={setDestination} />
       )}
 
-      {!hasDestination && <>
+      {event.type === 'checkpoint' && interactionKind === 'none' && (
+        <Typography variant="caption" color="text.secondary">
+          Respawn here until another checkpoint is activated or the run ends.
+        </Typography>
+      )}
+
+      {!hasDestination && (event.type !== 'checkpoint' || interactionKind !== 'none') && <>
         <FormControl size="small" fullWidth>
           <InputLabel>Interaction</InputLabel>
           <Select label="Interaction" value={interactionKind} onChange={(event) => setInteractionKind(event.target.value as EventInteractionKind)}>
@@ -81,7 +87,7 @@ export function EventInstanceEditor({ event, maps, tilesets, projectItems, onUpd
         ) : null}
       </>}
 
-      {hasDestination || interactionKind !== 'none' ? (
+      {hasDestination || event.type === 'checkpoint' || interactionKind !== 'none' ? (
         <>
           <FormControl size="small" fullWidth>
             <InputLabel>Runs</InputLabel>

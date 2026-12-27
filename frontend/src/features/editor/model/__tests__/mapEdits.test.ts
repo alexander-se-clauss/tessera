@@ -171,7 +171,7 @@ describe('makeMapObject', () => {
 
 test('defaultEventProperties depend on the event type', () => {
   expect(defaultEventProperties('trigger')).toEqual({ interaction: { type: 'trigger', triggerId: '' } })
-  expect(defaultEventProperties('checkpoint')).toEqual({})
+  expect(defaultEventProperties('checkpoint')).toEqual({ activation: 'on_enter' })
 })
 
 describe('composedTileDefaultSolid', () => {

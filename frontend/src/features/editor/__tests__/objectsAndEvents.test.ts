@@ -319,7 +319,7 @@ describe('Events tab', () => {
     await app.editor.click([1, 1])
     await app.editor.wait(100)
 
-    const event = { name: 'checkpoint', x: 1, y: 1, type: 'checkpoint', iconTile: null, properties: {} }
+    const event = { name: 'checkpoint', x: 1, y: 1, type: 'checkpoint', iconTile: null, properties: { activation: 'on_enter' } }
     expect(app.api.requests('POST /api/maps/1/events')).toEqual([event])
     expect(app.api.data.events).toHaveLength(2)
   })
@@ -328,7 +328,7 @@ describe('Events tab', () => {
     const app = await openTab('Events')
     const types = [
       ['Warp', {}],
-      ['Checkpoint', {}],
+      ['Checkpoint', { activation: 'on_enter' }],
       ['Trigger', { interaction: { type: 'trigger', triggerId: '' } }],
     ] as const
     for (const [index, [label, properties]] of types.entries()) {

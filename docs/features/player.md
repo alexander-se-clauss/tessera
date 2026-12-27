@@ -25,6 +25,10 @@ An enemy also shifts the player away from it by half a tile in 0.1 s. The player
 
 ## Respawning
 
-The player respawns at the spawn point of the current map. Without one, it is the position where the player entered the map, or the entry point on the first map (`entrance`). If a hazard or a solid object is there, `respawn.ts` finds the nearest safe cell. An enemy at the position, also at a spawn point or at the start of the game, has the same effect. A position beside an enemy that hurts is not safe either.
+Place a Checkpoint in Events to set a return location during play. New checkpoints activate when the player enters their tile. Choose the action key in the inspector to activate one from the neighboring tile instead. A brief message confirms activation. The most recently activated checkpoint applies until another is activated or a new run starts.
+
+After respawn resets, the player returns to that checkpoint, even in a different map group. A blocked or dangerous checkpoint uses the nearest safe cell. Crossing maps on respawn applies the usual room and group exit rules and keeps the inventory.
+
+Without an active checkpoint or a safe cell on its map, the player respawns at the spawn point of the current map. Without one, it is the position where the player entered the map, or the entry point on the first map (`entrance`). If a hazard or a solid object is there, `respawn.ts` finds the nearest safe cell. An enemy at the position, also at a spawn point or at the start of the game, has the same effect. A position beside an enemy that hurts is not safe either.
 
 See [solid tiles](tilesets.md#solid-tiles) and [map transitions](../architecture/preview-engine.md#changing-maps).
