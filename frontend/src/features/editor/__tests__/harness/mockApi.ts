@@ -321,6 +321,7 @@ export function createMockApi(data: EditorData) {
           ? makeTileset(nextId++, '', 0, request)
           : makeComposedTileset(nextId++, '', [], [], request))
       }
+      case 'DELETE tilesets/:id': return remove(data.tilesets, id)
       case 'GET tilesets/:id': return found(data.tilesets.find((tileset) => tileset.id === id))
       case 'PUT tilesets/:id':
         return found(data.tilesets.find((tileset) => tileset.id === id), (tileset) => update<Tileset>(tileset, body as TilesetRequest))
