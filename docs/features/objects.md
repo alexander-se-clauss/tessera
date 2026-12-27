@@ -76,6 +76,19 @@ Place a Warp and choose a destination map in the inspector. Click its preview to
 
 The preview fades out and back in. Arriving on another automatic warp does not activate it until the player leaves the tile and comes back. Missing maps, failed loads and blocked destinations leave the player in place and allow another attempt.
 
+## Problems
+
+The inspector of the Events tab lists what is broken in the whole project (`GameFlowSection`), including unsaved changes of the open map. A click opens the map and selects the event or object. The list follows from the current data, so a repaired entry disappears.
+
+| Group | Entries |
+|---|---|
+| Prevents Play | [Game Start](player.md#game-start) is missing, on a missing map, outside of its map, or in solid terrain |
+| Warnings | A warp without a destination, or with one that is missing, outside of the map or blocked. A Game Start on a solid object. An event or object that waits for a trigger that nothing on its map sends |
+
+An arrival is reported as "depending on the game" if only an object or enemy is in the way, because they can move or disappear during play. `preview/gameFlow.ts` uses the collision code of the engine with the collision box of the player. Without a player configuration, it does not report blocked cells. It does not check whether the player can reach a sender or solve a puzzle.
+
+Play checks only the place where it would start. A valid "Test from here" position works although Game Start is broken, and an invalid one does not start.
+
 ## Preview limitations
 
 **Gap:** The editor offers settings that the engine does not use:

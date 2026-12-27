@@ -1,9 +1,8 @@
 import { TileCanvas } from './TileCanvas'
 import type { ReactNode } from 'react'
-import { Accordion, AccordionDetails, AccordionSummary, Box, IconButton, Tooltip, Typography } from '@mui/material'
+import { Box, IconButton, Tooltip, Typography } from '@mui/material'
 import { editorTokens as tok } from '../../../app/theme'
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
 import BoltIcon from '@mui/icons-material/Bolt'
 import MessageIcon from '@mui/icons-material/Message'
@@ -22,6 +21,8 @@ import { getCellDisplay } from '../model/utils'
 import { type EnemyEditing, EnemyInstanceEditor } from '../enemies'
 import { EventInstanceEditor, GameStartEditor } from '../events'
 import { ObjectInstanceEditor } from '../objects'
+import { type GameFlowChecks, GameFlowSection } from './GameFlowSection'
+import { InspectorAccordion } from './InspectorAccordion'
 import type { ProjectItems } from './ItemIdField'
 import { ObjectTypeThumbnail } from './ObjectTypeThumbnail'
 
@@ -65,6 +66,7 @@ type InspectorPanelProps = {
   onDeleteEvent: (event: MapEvent) => void
   gameStart: EntryPoint | null
   onUpdateGameStart: (gameStart: EntryPoint | null) => void
+  gameFlow: GameFlowChecks
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
   /** Opens the tile of an object in the tileset dialog. */
   onEditObjectTile: (objectType: ObjectType) => void
@@ -88,6 +90,7 @@ export function InspectorPanel({
   onDeleteEvent,
   gameStart,
   onUpdateGameStart,
+  gameFlow,
   onUpdateObject,
   onEditObjectTile,
 }: InspectorPanelProps) {
@@ -254,6 +257,17 @@ export function InspectorPanel({
               <GameStartEditor gameStart={gameStart} maps={maps} onUpdate={onUpdateGameStart} />
             </InspectorAccordion>
 
+            <GameFlowSection
+              {...gameFlow}
+              maps={maps}
+              activeMap={activeMap}
+              activeEvents={events}
+              tilesets={tilesets}
+              objectTypes={objectTypes}
+              enemyTypes={enemies.enemyTypes}
+              gameStart={gameStart}
+            />
+
             <InspectorAccordion label="Events" defaultExpanded>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
                 {events.length === 0 ? (
@@ -302,65 +316,6 @@ export function InspectorPanel({
         ) : null}
       </Box>
     </Box>
-  )
-}
-
-function InspectorAccordion({
-  label,
-  children,
-  defaultExpanded = false,
-  endIcon,
-}: {
-  label: string
-  children: React.ReactNode
-  defaultExpanded?: boolean
-  endIcon?: React.ReactNode
-}) {
-  return (
-    <Accordion
-      defaultExpanded={defaultExpanded}
-      disableGutters
-      sx={{
-        mx: 0,
-        my: 0,
-        color: 'inherit',
-        background: 'transparent',
-        border: 'none',
-        borderRadius: '0 !important',
-        boxShadow: 'none',
-        '&::before': { display: 'none' },
-      }}
-    >
-      <AccordionSummary
-        expandIcon={<ExpandMoreIcon sx={{ fontSize: 16, color: '#8f9baa' }} />}
-        sx={{
-          minHeight: 42,
-          px: 2.5,
-          '&.Mui-expanded': { minHeight: 42 },
-          '& .MuiAccordionSummary-content': {
-            my: 0.6,
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          },
-        }}
-      >
-        <Typography
-          sx={{
-            fontSize: INSPECTOR_LABEL_SIZE,
-            fontWeight: 700,
-            color: '#9aa6b5',
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-          }}
-        >
-          {label}
-        </Typography>
-        {endIcon}
-      </AccordionSummary>
-      <AccordionDetails sx={{ px: 2.5, pt: 0.25, pb: 2 }}>
-        {children}
-      </AccordionDetails>
-    </Accordion>
   )
 }
 

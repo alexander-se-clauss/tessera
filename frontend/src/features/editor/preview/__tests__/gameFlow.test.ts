@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest'
+import { makeEvent, makeMap, makeObject, makeObjectType } from '../../__tests__/harness/fixtures'
+import type { EnemyType, GameMap, MapEvent, ObjectInstanceProperties } from '../../model/types'
+import { findFlowProblems, findStartProblem } from '../gameFlow'
+
+const BOX = { offsetX: 2, offsetY: 6, width: 12, height: 10 }
+const START = { mapId: 1, x: 0, y: 0 }
+const SPACE = { tilesets: [], tileHitboxes: new Map(), playerBox: BOX }
+const SOLID = makeObjectType('solid', 'Rock', 0)
+SOLID.config.defaultSolid = true
+
+const wall = (x: number, y: number) => ({ collision: [{ x, y, tilesetId: null, tileIndex: 0 }] })
+const placed = (id: string, x: number, y: number, properties: Partial<ObjectInstanceProperties> = {}) => {
+  const object = makeObject(id, 'solid', x, y)
+  return { ...object, properties: { ...object.properties, ...properties } }
+}
+const warpTo = (mapId: number, x: number, y: number) => makeEvent(1, 1, 1, { properties: { destination: { mapId, x, y } } })
+const waiting = (id: number, triggerId: string, furtherTriggerIds?: string[]) => (
+  makeEvent(id, id, 0, { type: 'message', name: 'sign', properties: { text: 'Hi', activation: 'on_trigger', listener: { triggerId, furtherTriggerIds } } })
+)
+const sender = (id: number, triggerId: string) => makeEvent(id, id, 1, { type: 'trigger', properties: { interaction: { type: 'trigger', triggerId } } })
+
+type CheckOptions = Partial<Omit<Parameters<typeof findFlowProblems>[0], 'events' | 'maps'>> & {
+  /** Of the village, or of several maps by ID. */
+  events?: MapEvent[] | Map<number, MapEvent[]>
+  village?: Partial<GameMap>
+  cave?: GameMap | null
+}
+
+/** The problems of a project with the maps "Village" (1) and "Cave" (2). */
+function check({ events = [], village = {}, cave = makeMap(2, 'Cave'), ...rest }: CheckOptions = {}) {
+  const maps = [makeMap(1, 'Village', village), ...(cave ? [cave] : [])]
+  return findFlowProblems({ ...SPACE, maps, events: events instanceof Map ? events : new Map([[1, events], [2, []]]), objectTypes: [SOLID], enemyTypes: [], gameStart: START, ...rest })
+}
+const texts = (options: CheckOptions) => check(options).map(({ severity, text }) => `${severity}: ${text}`)
+
+describe('TESS-432: Game Start', () => {
+  it.each([
+    ['a missing map', undefined, { x: 0, y: 0 }, 'missing_map'],
+    ['a cell outside of the map', makeMap(1, 'Village'), { x: 5, y: 0 }, 'outside'],
+    ['a wall', makeMap(1, 'Village', {}, wall(1, 1)), { x: 1, y: 1 }, 'stuck'],
+    ['the last cell', makeMap(1, 'Village', {}, wall(1, 1)), { x: 4, y: 3 }, null],
+  ] as const)('on %s', (_name, map, cell, problem) => {
+    expect(findStartProblem(cell, map, SPACE)).toBe(problem)
+  })
+
+  it('is not blocked while the size of the player is unknown', () => {
+    expect(findStartProblem({ x: 1, y: 1 }, makeMap(1, 'Village', {}, wall(1, 1)), { ...SPACE, playerBox: null })).toBeNull()
+  })
+
+  it('is a blocker if it is missing or invalid, but only a warning on a solid object', () => {
+    expect(check({ gameStart: null })).toMatchObject([{ severity: 'blocker', title: 'No Game Start', place: null }])
+    expect(check({ gameStart: { ...START, mapId: 9 } })).toMatchObject([{ severity: 'blocker', place: null }])
+    expect(check({ gameStart: { ...START, x: 9 } })).toMatchObject([{ severity: 'blocker', title: 'Game Start · Village, col 9, row 0', place: { mapId: 1 } }])
+    expect(check({ village: { objects: [placed('rock', 0, 0)] } })).toMatchObject([{ severity: 'warning', place: { mapId: 1 } }])
+    expect(check()).toEqual([])
+  })
+})
+
+describe('TESS-432: warps', () => {
+  it('names the event and where it is', () => {
+    expect(check({ events: [warpTo(9, 0, 0)] })).toMatchObject([{ title: 'warp · Village, col 1, row 1', place: { mapId: 1, eventId: 1 } }])
+  })
+
+  it.each<[string, CheckOptions, string[]]>([
+    ['a free cell', { events: [warpTo(2, 2, 2)] }, []],
+    ['a deleted map', { events: [warpTo(2, 2, 2)], cave: null }, ['warning: The destination map no longer exists.']],
+    ['a map that became smaller', { events: [warpTo(2, 4, 2)], cave: makeMap(2, 'Cave', { width: 4 }) }, ['warning: The arrival is outside of the map: Cave, col 4, row 2.']],
+    ['a wall', { events: [warpTo(2, 2, 2)], cave: makeMap(2, 'Cave', {}, wall(2, 2)) }, ['warning: Solid terrain or the border blocks the arrival: Cave, col 2, row 2.']],
+    ['a solid object', { events: [warpTo(2, 2, 2)], cave: makeMap(2, 'Cave', { objects: [placed('rock', 2, 2)] }) }, ['warning: An object or enemy can block the arrival, depending on the game: Cave, col 2, row 2.']],
+    ['nothing', { events: [makeEvent(1, 1, 1)] }, ['warning: It has no destination.']],
+    ['nothing, with an older interaction', { events: [makeEvent(1, 1, 1, { properties: { interaction: { type: 'trigger', triggerId: 'a' } } })] }, []],
+  ])('to %s', (_name, options, expected) => {
+    expect(texts(options)).toEqual(expected)
+  })
+
+  it('to an enemy can be blocked, but not to an object that spawns later', () => {
+    const type = { id: 'slime', config: { collisionBox: BOX } } as EnemyType
+    const withEnemy = makeMap(2, 'Cave', { enemies: [{ id: 'e', enemyTypeId: 'slime', x: 2, y: 2 }] as GameMap['enemies'] })
+    expect(texts({ events: [warpTo(2, 2, 2)], cave: withEnemy, enemyTypes: [type] })).toHaveLength(1)
+    const spawning = makeMap(2, 'Cave', { objects: [placed('rock', 2, 2, { listener: { triggerId: 'a', spawns: true } }), placed('lever', 0, 3, { emitter: { triggerId: 'a', condition: 'on_touched' } })] })
+    expect(texts({ events: [warpTo(2, 2, 2)], cave: spawning })).toEqual([])
+  })
+})
+
+describe('TESS-432: triggers', () => {
+  it('of an event are missing if only the event itself or another map sends them', () => {
+    const own = waiting(1, 'go')
+    own.properties.interaction = { type: 'trigger', triggerId: 'go' }
+    const events = new Map([[1, [own]], [2, [sender(2, 'go')]]])
+    expect(texts({ events })).toEqual(['warning: It waits for a trigger that nothing on this map sends: go.'])
+  })
+
+  it('are found when an event, object or enemy of the map sends them', () => {
+    const village = {
+      objects: [placed('lever', 3, 3, { emitter: { triggerId: 'lever', condition: 'on_touched' } })],
+      enemies: [{ id: 'e', enemyTypeId: 'slime', x: 2, y: 2, triggerId: 'boss' }] as GameMap['enemies'],
+    }
+    expect(texts({ village, events: [waiting(1, 'plate', ['lever', 'boss']), sender(2, 'plate')] })).toEqual([])
+    expect(texts({ events: [waiting(1, 'plate', ['lever', 'boss']), sender(2, 'plate')] })).toEqual(['warning: It waits for a trigger that nothing on this map sends: lever, boss.'])
+  })
+
+  it('are not chosen yet', () => {
+    expect(texts({ events: [waiting(1, '')] })).toEqual(['warning: It waits for a trigger, but none is chosen.'])
+  })
+
+  it('of an object are checked too, also of an older one', () => {
+    const objects = [placed('door', 2, 2, { listener: { triggerId: 'gone' } }), placed('old', 3, 2, { respondsToTriggerId: 'lost' } as object)]
+    expect(check({ village: { objects } })).toMatchObject([
+      { title: 'Rock · Village, col 2, row 2', place: { mapId: 1, objectId: 'door' } },
+      { title: 'Rock · Village, col 3, row 2', place: { mapId: 1, objectId: 'old' } },
+    ])
+  })
+
+  it('are not checked on a map whose events are not loaded', () => {
+    expect(check({ village: { objects: [placed('door', 2, 2, { listener: { triggerId: 'gone' } })] }, events: new Map() })).toEqual([])
+  })
+})
