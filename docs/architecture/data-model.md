@@ -49,7 +49,7 @@ The database does not check references inside JSON:
 - A tile cell refers to `tilesetId` and `tileIndex`.
 - A placed object refers to `objectTypeId`.
 - A placed enemy refers to `enemyTypeId`. It has a cell and the direction that it faces at the start. A map that is saved without the list `enemies` keeps the stored ones.
-- The project entry point refers to `mapId`, and the player configuration to `spriteId`.
+- The project entry point refers to `mapId`, with a cell and an optional direction (`facing`), and the player configuration to `spriteId`.
 - The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. `PUT /api/projects/{id}` replaces all settings except the equipment and the HUD, and is not used by the frontend.
 - Items, action sets and the loadout of the player refer to each other and to sprites, see [Stored item actions](../features/items.md#stored-item-actions).
 

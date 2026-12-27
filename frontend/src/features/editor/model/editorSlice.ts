@@ -1,6 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 import type { RootState } from '../../../app/store'
-import type { EditorTab, EntryPoint, EventType, SelectedCell } from './types'
+import type { EditorTab, EntryPoint, EventTool, SelectedCell } from './types'
 
 type EditorState = {
   activeProjectId: number | null
@@ -14,7 +14,7 @@ type EditorState = {
   selectedEventId: number | null
   selectedObjectId: string | null
   selectedEnemyId: string | null
-  selectedEventTypeForPlacement: EventType | null
+  selectedEventTypeForPlacement: EventTool | null
   temporaryEntryPoint: EntryPoint | null
   activeGroupId: number | null
 }
@@ -90,7 +90,7 @@ const editorSlice = createSlice({
     setSelectedEnemyId(state, action: PayloadAction<string | null>) {
       state.selectedEnemyId = action.payload
     },
-    setSelectedEventTypeForPlacement(state, action: PayloadAction<EventType | null>) {
+    setSelectedEventTypeForPlacement(state, action: PayloadAction<EventTool | null>) {
       state.selectedEventTypeForPlacement = action.payload
     },
     setTemporaryEntryPoint(state, action: PayloadAction<EntryPoint | null>) {

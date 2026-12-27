@@ -4,7 +4,7 @@ import { withoutBlockedColors } from '../../model/colorRemoval'
 import type { Equipment } from '../../model/equipment'
 import { hudOptions, type HudSettings } from '../../model/hudSettings'
 import type { SpriteDefinition } from '../../model/sprite'
-import type { EnemyType, GameMap, MapEvent, MapGroup, ObjectType, PlayerConfig, Tileset } from '../../model/types'
+import type { EnemyType, EntryPoint, GameMap, MapEvent, MapGroup, ObjectType, PlayerConfig, Tileset } from '../../model/types'
 import { useAppSelector } from '../../../../app/hooks'
 import { selectAuthToken } from '../../../auth/model/authSlice'
 import { dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
@@ -38,7 +38,7 @@ interface GameOverlayProps {
   equipment: Equipment
   hudSettings: HudSettings | null
   spriteImageSrc: string
-  spawnPoint: { x: number; y: number }
+  spawnPoint: Omit<EntryPoint, 'mapId'>
   playerConfig: PlayerConfig
   paused: boolean
   onClose: () => void

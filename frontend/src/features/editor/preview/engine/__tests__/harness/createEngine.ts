@@ -2,7 +2,7 @@ import { onTestFinished, vi } from 'vitest'
 import { makeMap } from '../../../../__tests__/harness/fixtures'
 import type { Equipment } from '../../../../model/equipment'
 import type { SpriteAction } from '../../../../model/spriteActions'
-import type { GameMap, MapEvent, MapGroup, ObjectStateTransition, ObjectType, PlayerConfig, Tileset, TransitionRule } from '../../../../model/types'
+import type { EntryPoint, GameMap, MapEvent, MapGroup, ObjectStateTransition, ObjectType, PlayerConfig, Tileset, TransitionRule } from '../../../../model/types'
 import type { SpriteDefinition, SpriteState } from '../../../../sprites/types/sprite'
 import { GameEngine } from '../../GameEngine'
 import { drawHud, hudValues } from '../../hud'
@@ -26,7 +26,7 @@ type EngineOptions = {
   /** Names of tile images by key, e.g. { '1:0': 'grass' }. The names appear in `drawn`. */
   images?: Record<string, string>
   hitboxes?: TileHitboxMap
-  spawn?: { x: number; y: number }
+  spawn?: Omit<EntryPoint, 'mapId'>
   player?: Partial<PlayerConfig>
   frame?: { width: number; height: number }
   api?: Partial<GameEngineApi>

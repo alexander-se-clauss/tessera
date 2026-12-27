@@ -72,6 +72,8 @@ type EditorDialogsProps = {
   onSelectTab: (tab: EditorTab) => void
   /** Called before the active map changes, so that the deleted map is not saved again. */
   onMapDeleted: () => void
+  /** Replaces a Game Start that could not be stored before. */
+  onEntryPointSaved: () => void
   onPlayerConfigSaved: (config: PlayerConfig, startsPreview: boolean) => void
 }
 
@@ -98,6 +100,7 @@ export function EditorDialogs({
   onOpenProject,
   onSelectTab,
   onMapDeleted,
+  onEntryPointSaved,
   onPlayerConfigSaved,
 }: EditorDialogsProps) {
   const dispatch = useAppDispatch()
@@ -133,6 +136,7 @@ export function EditorDialogs({
     if (!activeProject) return
     await projectAction.run(async () => {
       await updateEntryPoint({ projectId: activeProject.id, entryPoint }).unwrap()
+      onEntryPointSaved()
       dialogs.close('projectProperties')
     })
   }

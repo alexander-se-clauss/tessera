@@ -20,6 +20,7 @@ import tessera.tile.backend.editor.EditorDtos.EntryPointRequest;
 import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
 import tessera.tile.backend.editor.model.EntryPointData;
+import tessera.tile.backend.editor.model.Facing;
 
 /** Two clients change different settings of one project. Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)
@@ -106,7 +107,17 @@ class ProjectSettingsPostgresTest {
         jdbc.execute(sql);
         var project = service.getProject(projectId, "alex");
         assertThat(project.playerConfig()).isNull();
-        assertThat(project.entryPoint()).isEqualTo(new EntryPointData(mapId, 1, 0));
+        assertThat(project.entryPoint()).isEqualTo(new EntryPointData(mapId, 1, 0, null));
+    }
+
+    @Test
+    void readsAnEntryPointWithoutADirectionAndStoresOne() {
+        jdbc.update("UPDATE project SET entry_point = jsonb_build_object('mapId', ?::bigint, 'x', 1, 'y', 0) WHERE id = ?", mapId, projectId);
+        assertThat(service.getProject(projectId, "alex").entryPoint()).isEqualTo(new EntryPointData(mapId, 1, 0, null));
+
+        service.updateEntryPoint(projectId, "alex", new EntryPointRequest(mapId, 1, 0, Facing.LEFT));
+        assertThat(service.getProject(projectId, "alex").entryPoint()).isEqualTo(new EntryPointData(mapId, 1, 0, Facing.LEFT));
+        assertThat(jdbc.queryForObject("SELECT entry_point ->> 'facing' FROM project WHERE id = ?", String.class, projectId)).isEqualTo("left");
     }
 
     @Test
@@ -116,11 +127,11 @@ class ProjectSettingsPostgresTest {
         tilesets.deleteTileset(spriteId, "alex");
 
         var reloaded = service.getProject(projectId, "alex");
-        assertThat(reloaded.entryPoint()).isEqualTo(new EntryPointData(mapId, 1, 0));
+        assertThat(reloaded.entryPoint()).isEqualTo(new EntryPointData(mapId, 1, 0, null));
         assertThat(reloaded.playerConfig()).isNull();
         service.updateEntryPoint(projectId, "alex", entryPoint(2));
         var edited = service.getProject(projectId, "alex");
-        assertThat(edited.entryPoint()).isEqualTo(new EntryPointData(mapId, 2, 0));
+        assertThat(edited.entryPoint()).isEqualTo(new EntryPointData(mapId, 2, 0, null));
         assertThat(edited.playerConfig()).isNull();
     }
 
@@ -172,12 +183,12 @@ class ProjectSettingsPostgresTest {
 
     private void assertStored(int entryPointX, double moveSpeed) {
         var project = service.getProject(projectId, "alex");
-        assertThat(project.entryPoint()).isEqualTo(new EntryPointData(mapId, entryPointX, 0));
+        assertThat(project.entryPoint()).isEqualTo(new EntryPointData(mapId, entryPointX, 0, null));
         assertThat(project.playerConfig().moveSpeed()).isEqualTo(moveSpeed);
     }
 
     private EntryPointRequest entryPoint(int x) {
-        return new EntryPointRequest(mapId, x, 0);
+        return new EntryPointRequest(mapId, x, 0, null);
     }
 
     private PlayerConfigRequest player(double moveSpeed) {

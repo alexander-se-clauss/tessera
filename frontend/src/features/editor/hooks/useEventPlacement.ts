@@ -10,12 +10,14 @@ type UseEventPlacementParams = {
   events: MapEvent[]
   /** Saves the event. Returns its ID, or null if it could not be created. */
   createEvent: (mapId: number, event: EventRequest) => Promise<number | null>
+  /** Moves the Game Start of the project to the cell. */
+  placeGameStart: (mapId: number, cell: SelectedCell) => void
   /** Saves the deletion. */
   deleteEvent: (event: MapEvent) => void
 }
 
 /** Places, selects and deletes events. Leaves saving to its caller. */
-export function useEventPlacement({ events, createEvent, deleteEvent }: UseEventPlacementParams) {
+export function useEventPlacement({ events, createEvent, placeGameStart, deleteEvent }: UseEventPlacementParams) {
   const dispatch = useAppDispatch()
   const watchView = useSameView()
   const chosenType = useAppSelector(selectSelectedEventTypeForPlacement)
@@ -32,6 +34,11 @@ export function useEventPlacement({ events, createEvent, deleteEvent }: UseEvent
       return
     }
     dispatch(setSelectedCell(null))
+    if (chosenType === 'game_start') {
+      dispatch(setSelectedEventId(null))
+      placeGameStart(mapId, cell)
+      return
+    }
     const isSameView = watchView()
     void createEvent(mapId, newEventRequest(chosenType, cell)).then((createdId) => {
       if (createdId !== null && isSameView()) dispatch(setSelectedEventId(createdId))

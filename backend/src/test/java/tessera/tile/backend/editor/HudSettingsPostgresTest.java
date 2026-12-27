@@ -108,10 +108,10 @@ class HudSettingsPostgresTest {
                 VALUES (?, 'Map', 5, 4, 16, 16, '[]') RETURNING id
                 """, Long.class, projectId);
         var hud = settings(false, new Icon(iconsId, FRAME));
-        projects.updateEntryPoint(projectId, "alex", new EntryPointRequest(mapId, 1, 2));
+        projects.updateEntryPoint(projectId, "alex", new EntryPointRequest(mapId, 1, 2, null));
         projects.updatePlayerConfig(projectId, "alex", player(3));
         save(hud);
-        assertThat(reload().entryPoint()).isEqualTo(new EntryPointData(mapId, 1, 2));
+        assertThat(reload().entryPoint()).isEqualTo(new EntryPointData(mapId, 1, 2, null));
         assertThat(reload().playerConfig().moveSpeed()).isEqualTo(3);
 
         projects.updateEntryPoint(projectId, "alex", null);

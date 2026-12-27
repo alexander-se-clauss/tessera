@@ -1,7 +1,7 @@
 import { Box, Tab, Tabs, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
-import type { DrawMode, EditorTab, EntryPoint, EventType, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model/types'
+import type { DrawMode, EditorTab, EntryPoint, EventTool, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model/types'
 import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { EnemiesPalette, type EnemyEditing, EnemyLayer } from '../enemies'
@@ -41,14 +41,14 @@ type CenterEditorProps = {
   events: MapEvent[]
   objectTypes: ObjectType[]
   enemies: EnemyEditing
-  selectedEventTypeForPlacement: EventType | null
+  selectedEventTypeForPlacement: EventTool | null
   spawnPoint: SpawnPoint | null
   temporaryEntryPoint: EntryPoint | null
   onSelectTileset: (tilesetId: number | null) => void
   onSelectTab: (tab: EditorTab) => void
   onSelectTile: (tileIndex: number | null) => void
   onSelectObjectType: (objectTypeId: string | null) => void
-  onSelectEventType: (eventType: EventType | null) => void
+  onSelectEventType: (eventType: EventTool | null) => void
   onCellMouseDown: (x: number, y: number) => void
   onCellHover: (x: number, y: number) => void
   onMapLeave: () => void

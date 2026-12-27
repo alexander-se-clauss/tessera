@@ -40,7 +40,7 @@ class ProjectServiceTest {
             projects, maps, sprites, access, storage, new SpriteReferences(sprites));
     private final UserAccount owner = mock();
     private final ProjectEntity project = new ProjectEntity();
-    private final EntryPointRequest entry = new EntryPointRequest(7L, 3, 2);
+    private final EntryPointRequest entry = new EntryPointRequest(7L, 3, 2, null);
 
     @BeforeEach
     void setUp() {
@@ -106,7 +106,7 @@ class ProjectServiceTest {
         project.setDescription("Details");
         configureProject();
         assertThat(service.getProject(1L, "alex")).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", "Details", new EntryPointData(7L, 3, 2), config(), EquipmentData.EMPTY, null, 9L, created, updated));
+                1L, 2L, "World", "Details", new EntryPointData(7L, 3, 2, null), config(), EquipmentData.EMPTY, null, 9L, created, updated));
     }
 
     @Test
@@ -125,7 +125,7 @@ class ProjectServiceTest {
         setField(project, "overworldGroupId", 9L);
         var result = service.updateProject(1L, "alex", request(entry, player(), 9L));
         assertThat(result).isEqualTo(new ProjectResponse(
-                1L, 2L, "Game", "Info", new EntryPointData(7L, 3, 2), config(), EquipmentData.EMPTY, null, 9L, null, null));
+                1L, 2L, "Game", "Info", new EntryPointData(7L, 3, 2, null), config(), EquipmentData.EMPTY, null, 9L, null, null));
         verify(projects).save(project);
     }
 
@@ -133,10 +133,18 @@ class ProjectServiceTest {
     void entryPointChangesAndClearsNothingElse() {
         configureProject();
         map(project);
-        assertThat(service.updateEntryPoint(1L, "alex", new EntryPointRequest(7L, 0, 1))).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", null, new EntryPointData(7L, 0, 1), config(), EquipmentData.EMPTY, null, 9L, null, null));
+        assertThat(service.updateEntryPoint(1L, "alex", new EntryPointRequest(7L, 0, 1, null))).isEqualTo(new ProjectResponse(
+                1L, 2L, "World", null, new EntryPointData(7L, 0, 1, null), config(), EquipmentData.EMPTY, null, 9L, null, null));
         assertThat(service.updateEntryPoint(1L, "alex", null)).isEqualTo(new ProjectResponse(
                 1L, 2L, "World", null, null, config(), EquipmentData.EMPTY, null, 9L, null, null));
+    }
+
+    @Test
+    void entryPointKeepsTheDirection() {
+        configureProject();
+        map(project);
+        var saved = service.updateEntryPoint(1L, "alex", new EntryPointRequest(7L, 0, 1, Facing.LEFT));
+        assertThat(saved.entryPoint()).isEqualTo(new EntryPointData(7L, 0, 1, Facing.LEFT));
     }
 
     @Test
@@ -144,14 +152,14 @@ class ProjectServiceTest {
         configureProject();
         sprite(project, AssetType.CHARACTER);
         assertThat(service.updatePlayerConfig(1L, "alex", player())).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", null, new EntryPointData(7L, 3, 2), config(), EquipmentData.EMPTY, null, 9L, null, null));
+                1L, 2L, "World", null, new EntryPointData(7L, 3, 2, null), config(), EquipmentData.EMPTY, null, 9L, null, null));
     }
 
     @Test
     void separateSettingsAreValidatedToo() {
         map(project);
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> service.updateEntryPoint(1L, "alex", new EntryPointRequest(7L, 4, 0)))
+                .isThrownBy(() -> service.updateEntryPoint(1L, "alex", new EntryPointRequest(7L, 4, 0, null)))
                 .withMessageContaining("out of bounds");
         assertThatIllegalArgumentException().isThrownBy(() -> service.updatePlayerConfig(1L, "alex", player()))
                 .withMessageContaining("Sprite 8 does not belong");
@@ -162,7 +170,7 @@ class ProjectServiceTest {
     @CsvSource({"-1,0", "0,-1", "4,0", "0,3"})
     void rejectsCoordinatesOutsideMap(int x, int y) {
         map(project);
-        reject(request(new EntryPointRequest(7L, x, y), null, null), "out of bounds");
+        reject(request(new EntryPointRequest(7L, x, y, null), null, null), "out of bounds");
     }
 
     @Test
@@ -269,7 +277,7 @@ class ProjectServiceTest {
     }
 
     private void configureProject() {
-        project.setEntryPoint(new EntryPointData(7L, 3, 2));
+        project.setEntryPoint(new EntryPointData(7L, 3, 2, null));
         project.setPlayerConfig(config());
         setField(project, "overworldGroupId", 9L);
     }

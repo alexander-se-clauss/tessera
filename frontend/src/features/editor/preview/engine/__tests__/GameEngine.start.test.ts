@@ -17,3 +17,9 @@ it('shows the player but does not move in the first frame when it is paused imme
   // The middle of the area below the HUD
   expect(drawn()).toEqual([{ name: 'player', x: 72, y: 56 }])
 })
+
+it.each([['left', 'left'], ['up', 'up'], [null, 'down'], [undefined, 'down']] as const)('TESS-426: starts with the direction %s looking %s', (facing, expected) => {
+  const { advance, player } = createEngine({ spawn: { x: 1, y: 1, facing } })
+  advance(0.1)
+  expect(player.direction).toBe(expected)
+})

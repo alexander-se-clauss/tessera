@@ -32,6 +32,7 @@ export type UseMapPainterParams = {
   events: MapEvent[]
   /** Returns the ID of the event, or null if it could not be created. */
   createEvent: (mapId: number, event: EventRequest) => Promise<number | null>
+  placeGameStart: (mapId: number, cell: SelectedCell) => void
   deleteEvent: (event: MapEvent) => void
   serverObjectTypes: ObjectType[]
   enemyTypes: EnemyType[]
@@ -46,6 +47,7 @@ export function useMapPainter({
   flushDraft,
   events,
   createEvent,
+  placeGameStart,
   deleteEvent,
   serverObjectTypes,
   enemyTypes,
@@ -64,7 +66,7 @@ export function useMapPainter({
   const { objectTypes, ensureObjectType } = useObjectTypes({ serverObjectTypes, environmentTilesets, activeProjectId })
   const { selectedObjectTypeId, setSelectedObjectTypeId, selectObject, brushObject, updateObject } = useObjectPlacement({ draftMap, setDraftMap, objectTypes, ensureObjectType })
   const { chosenEnemyTypeId, setChosenEnemyTypeId, selectEnemy, dragEnemy, brushEnemy, eraseEnemies, updateEnemy } = useEnemyPlacement({ draftMap, setDraftMap, enemyTypes })
-  const { selectEvent, brushEvent, removeEvent, eraseEventAt, eraseEventsInArea } = useEventPlacement({ events, createEvent, deleteEvent })
+  const { selectEvent, brushEvent, removeEvent, eraseEventAt, eraseEventsInArea } = useEventPlacement({ events, createEvent, placeGameStart, deleteEvent })
   const { setSpawnPoint, clearSpawnPoint } = useSpawnPoint({ draftMap, setDraftMap, flushDraft })
 
   const eraseObjectAtCell = (map: GameMap, x: number, y: number) => {

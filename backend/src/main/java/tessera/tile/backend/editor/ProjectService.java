@@ -177,7 +177,7 @@ public class ProjectService {
                     "Entry point (%d, %d) is out of bounds for map '%s' (%dx%d).".formatted(
                             x, y, map.getName(), map.getWidth(), map.getHeight()));
         }
-        return new EntryPointData(request.mapId(), x, y);
+        return new EntryPointData(request.mapId(), x, y, request.facing());
     }
 
     private PlayerConfigData validateAndMapPlayerConfig(ProjectEntity project, PlayerConfigRequest request) {
