@@ -39,7 +39,7 @@ const props = {
   enemies,
   projectItems: { items: [], sprites: [] },
   tools: null,
-  maps, mapListState: 'ready' as const, onRetryLoadMaps: noop, onCreateMap: noop,
+  mapGroups: [], maps, mapListState: 'ready' as const, onRetryLoadMaps: noop, onCreateMap: noop,
   tilesetListState: 'ready' as const, paletteActions: { onRetryLoadTilesets: noop, onCreateTileset: noop, onImportTiles: noop }, activeMap: maps[0], mapLoadState: null, onRetryLoadMap: vi.fn(), activeTileset: sheet, activeTilesetId: sheet.id, tilesets: [sheet],
   activeTab: 'background' as const, drawMode: 'single' as const, showGrid: true, selectedTileIndex: 9,
   events: [], objectTypes: [], selectedObject: null, selectedEvent: null, selectedObjectId: null,
