@@ -1,6 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 import type { RootState } from '../../../app/store'
-import type { EditorTab, EntryPoint, EventTool, SelectedCell } from './types'
+import type { EditorTab, EventTool, SelectedCell } from './types'
 
 type EditorState = {
   activeProjectId: number | null
@@ -15,7 +15,6 @@ type EditorState = {
   selectedObjectId: string | null
   selectedEnemyId: string | null
   selectedEventTypeForPlacement: EventTool | null
-  temporaryEntryPoint: EntryPoint | null
   activeGroupId: number | null
 }
 
@@ -31,7 +30,6 @@ const initialState: EditorState = {
   selectedObjectId: null,
   selectedEnemyId: null,
   selectedEventTypeForPlacement: null,
-  temporaryEntryPoint: null,
   activeGroupId: null,
 }
 
@@ -93,9 +91,6 @@ const editorSlice = createSlice({
     setSelectedEventTypeForPlacement(state, action: PayloadAction<EventTool | null>) {
       state.selectedEventTypeForPlacement = action.payload
     },
-    setTemporaryEntryPoint(state, action: PayloadAction<EntryPoint | null>) {
-      state.temporaryEntryPoint = action.payload
-    },
     setActiveGroupId(state, action: PayloadAction<number | null>) {
       state.activeGroupId = action.payload
       state.selectedCell = null
@@ -114,7 +109,6 @@ const editorSlice = createSlice({
       state.selectedObjectId = null
       state.selectedEnemyId = null
       state.selectedEventTypeForPlacement = null
-      state.temporaryEntryPoint = null
       state.activeGroupId = null
     },
   },
@@ -132,7 +126,6 @@ export const {
   setSelectedObjectId,
   setSelectedEnemyId,
   setSelectedEventTypeForPlacement,
-  setTemporaryEntryPoint,
   setActiveGroupId,
   clearProjectSelection,
 } = editorSlice.actions
@@ -150,5 +143,4 @@ export const selectSelectedEventId = (state: RootState) => state.editor.selected
 export const selectSelectedObjectId = (state: RootState) => state.editor.selectedObjectId
 export const selectSelectedEnemyId = (state: RootState) => state.editor.selectedEnemyId
 export const selectSelectedEventTypeForPlacement = (state: RootState) => state.editor.selectedEventTypeForPlacement
-export const selectTemporaryEntryPoint = (state: RootState) => state.editor.temporaryEntryPoint
 export const selectActiveGroupId = (state: RootState) => state.editor.activeGroupId
