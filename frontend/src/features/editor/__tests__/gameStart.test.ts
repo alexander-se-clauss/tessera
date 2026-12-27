@@ -28,7 +28,7 @@ async function openEvents(data?: (data: EditorData) => void) {
     stored: () => app.api.data.projects[0].entryPoint,
     direction: () => document.querySelector('[role="group"][aria-label="Direction"] [aria-pressed="true"]')?.getAttribute('aria-label'),
     async place(x: number, y: number) {
-      await app.editor.clickText('Game Start')
+      await app.editor.clickButton('Game Start')
       await app.editor.click([x, y])
       await app.editor.wait(500)
     },

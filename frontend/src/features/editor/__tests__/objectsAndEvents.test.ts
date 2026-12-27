@@ -318,7 +318,7 @@ describe('TESS-159: listening for the trigger of an event', () => {
 describe('Events tab', () => {
   it('TESS-430: places Game End and reloads the edited victory message', async () => {
     const { editor, api, store } = await openTab('Events')
-    await editor.clickText('Game End')
+    await editor.clickButton('Game End')
     await editor.click([1, 1])
     await editor.wait(100)
     const victoryMessage = 'You saved the village!\nWelcome home.'
@@ -337,7 +337,7 @@ describe('Events tab', () => {
 
   it('TESS-48: places one event with one click of the brush', async () => {
     const app = await openTab('Events')
-    await app.editor.clickText('Checkpoint')
+    await app.editor.clickButton('Checkpoint')
     await app.editor.click([1, 1])
     await app.editor.wait(100)
 
@@ -356,7 +356,7 @@ describe('Events tab', () => {
     ] as const
     for (const [index, [label, properties]] of types.entries()) {
       const [x, y] = [index % 5, Math.floor(index / 5)]
-      await app.editor.clickText(label)
+      await app.editor.clickButton(label)
       await app.editor.press([x, y])
       await app.editor.release()
       await app.editor.wait(100)
@@ -410,7 +410,7 @@ describe('Events tab', () => {
 
   it('does nothing with the rectangle tool', async () => {
     const app = await openTab('Events')
-    await app.editor.clickText('Checkpoint')
+    await app.editor.clickButton('Checkpoint')
     await app.editor.selectTool('Rect')
     await app.editor.drag([0, 0], [4, 3])
     await app.editor.wait(AUTOSAVE_DELAY)
@@ -433,7 +433,7 @@ describe('TESS-424: events that can no longer be placed', () => {
 
   it('are not offered in the palette', async () => {
     const { editor } = await openTab('Events', { data: (data) => { data.events = [] } })
-    const offered = ['Warp', 'Trigger', 'Checkpoint', 'Message', 'Door', 'Item', 'NPC', 'Custom'].filter((label) => editor.hasText(label))
+    const offered = ['Warp', 'Trigger', 'Checkpoint', 'Message', 'Door', 'Item', 'NPC', 'Custom'].filter((label) => editor.hasButton(label))
     expect(offered).toEqual(['Warp', 'Trigger', 'Checkpoint', 'Message'])
   })
 
@@ -650,7 +650,7 @@ describe('TESS-243: event changes that are not stored', () => {
   it('reports an event that could not be created, and creates it only on request', async () => {
     const { api, editor } = await openTab('Events', { data: (data) => { data.events = [] } })
     api.when(CREATE, { status: 500 })
-    await editor.clickText('Checkpoint')
+    await editor.clickButton('Checkpoint')
     await editor.click([1, 1])
     await editor.wait(100_000)
     expect(alert()).toContain('Changes to event "checkpoint" are not saved')
@@ -666,7 +666,7 @@ describe('TESS-243: event changes that are not stored', () => {
   it('places one event when a failed cell is clicked again', async () => {
     const { api, editor } = await openTab('Events', { data: (data) => { data.events = [] } })
     api.when(CREATE, { status: 500 })
-    await editor.clickText('Checkpoint')
+    await editor.clickButton('Checkpoint')
     await editor.click([1, 1])
     await editor.wait(100)
     api.when(CREATE, {})
@@ -724,7 +724,7 @@ describe('TESS-243: event changes that are not stored', () => {
     api.when('PUT /api/maps/1', { status: 400 })
     await editor.typeInto(TRIGGER_ID, 'x')
     await editor.selectTool('Brush')
-    await editor.clickText('Checkpoint')
+    await editor.clickButton('Checkpoint')
     await editor.click([1, 1])
     await editor.selectTab('Collision')
     await editor.click([0, 0])

@@ -109,7 +109,7 @@ describe('TESS-432: Play with an invalid Game Start', () => {
     await editor.clickButton('Play')
     expect([status(), editor.hasButton(CLOSE_PREVIEW)]).toEqual(['Game Start is in solid terrain, so the player would be stuck.', false])
 
-    await editor.clickText('Game Start')
+    await editor.clickButton('Game Start')
     await editor.click([1, 1])
     await editor.wait(500)
     expect(texts('Prevents Play')).toEqual([])
