@@ -170,9 +170,7 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
               )}
               <HeaderButton label="New answer" disabled={choices.length >= MAX_DIALOG_CHOICES} onClick={createChoice}><AddIcon sx={{ fontSize: 18 }} /></HeaderButton>
             </PanelHeader>
-            {choices.length === 0
-              ? <Typography sx={hintSx}>Without answers, the player goes on with K.</Typography>
-              : (
+            {choices.length > 0 && (
                 <Box role="group" aria-label="Answers" sx={listSx}>
                   {choices.map((item) => (
                     <ButtonBase key={item.id} aria-pressed={item === choice} onClick={() => setSelectedChoiceId(item.id)} sx={rowSx(item === choice)}>
@@ -194,7 +192,7 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
               projectItems={projectItems} checkpoints={checkpoints} groups={groups} onChange={changeSelectedChoice}
               onCreateTarget={(field) => createTarget((current, target) => changeChoice(current, choice.id, (item) => setChoiceTarget(item, field, target)))}
             />
-          ) : <Typography sx={hintSx}>Add an answer to let the player choose. It can need an item, a checkpoint or rupees.</Typography>}
+          ) : null}
         </Box>
       </Box>
       <DiscardChangesDialog open={isDiscarding} subject="dialog" onKeep={() => setIsDiscarding(false)} onDiscard={onClose} />
