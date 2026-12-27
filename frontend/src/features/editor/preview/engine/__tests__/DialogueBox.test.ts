@@ -44,3 +44,20 @@ it.each<[string, string | Dialog, string[]]>([
     for (const other of texts.slice(index + 1)) expect(overlaps(item, other), `${item.text} / ${other.text}`).toBe(false)
   })
 })
+
+it('TESS-470 preserves line breaks, page boundaries and overflow in the narrower answer column', () => {
+  const box = new DialogueBox({ measureText: (line: string) => ({ width: line.length * 5 }) } as CanvasRenderingContext2D)
+  const session = new DialogueSession(box, () => true)
+  const line = 'é'.repeat(28)
+  session.open({
+    entryId: 'a',
+    nodes: [{ id: 'a', text: `${line}!\n\nFin.`, choices: [{ id: 'x', label: 'x'.repeat(79) }] }],
+  })
+  expect(session.view).toMatchObject({ lines: [line, '!', ''] })
+  session.press(['k'])
+  expect(session.view).toMatchObject({ lines: ['Fin.'], isLast: false })
+  session.press(['k'])
+  expect(session.view).toMatchObject({ lines: Array(3).fill({ text: 'x'.repeat(26), isSelected: true }) })
+  session.press(['s'])
+  expect(session.view?.lines[2]).toMatchObject({ text: 'x', isSelected: true })
+})

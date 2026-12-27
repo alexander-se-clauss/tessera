@@ -207,6 +207,7 @@ export class GameEngine {
     spriteImage: HTMLCanvasElement | HTMLImageElement,
     spawnPoint: Omit<EntryPoint, 'mapId'>,
     playerConfig: PlayerConfig,
+    dialogueText?: CanvasRenderingContext2D | null,
   ) {
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Could not get 2D canvas context')
@@ -256,7 +257,7 @@ export class GameEngine {
     applyLoadout(this.playerState.inventory, this.equipment, playerConfig.loadout)
     this.menu = new PauseMenu(new ItemMenu(this.playerState, this.equipment.items, assets.itemIcons))
     this.renderer = new TileRenderer()
-    this.dialogueBox = new DialogueBox(this.ctx)
+    this.dialogueBox = new DialogueBox(this.ctx, dialogueText)
     this.dialogue = new DialogueSession(this.dialogueBox, (choice) => tryChoice(choice, {
       state: this.playerState, items: this.equipment.items, reachedCheckpoints: this.reachedCheckpoints,
     }))
@@ -715,7 +716,8 @@ export class GameEngine {
 
     const values = hudValues(this.playerState, this.map, this.mapGroups, this.menu.items.usableSlots)
     if (this.menu.isOpen) drawPauseMenu(ctx, this.menu, values, mapOverview(this.map, this.mapGroups, this.maps, this.playerState), this.hudIcons)
-    this.dialogueBox.render(this.dialogue.view)
+    const fade = this.warpFade ? Math.max(0, 1 - Math.abs(1 - this.warpFade.elapsed / 0.2)) : 0
+    this.dialogueBox.render(this.dialogue.view, (1 - fade) * (this.paused ? 0.45 : 1))
     drawHud(ctx, values, this.hudIcons, this.hudOptions)
 
     if (this.checkpointNotice > 0 && !this.menu.isOpen && !this.dialogue.isOpen && !this.activeTransition) {
@@ -731,8 +733,7 @@ export class GameEngine {
     }
 
     if (this.warpFade) {
-      const opacity = 1 - Math.abs(1 - this.warpFade.elapsed / 0.2)
-      ctx.fillStyle = `rgba(0,0,0,${Math.max(0, opacity)})`
+      ctx.fillStyle = `rgba(0,0,0,${fade})`
       ctx.fillRect(0, 0, VIEWPORT_W, VIEWPORT_H)
     }
 
