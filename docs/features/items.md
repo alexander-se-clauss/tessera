@@ -26,6 +26,8 @@ A new project has no items. You define them in the editor:
 
 The [practice room](../practice-room/README.md) is a complete example with a sword and a hammer. You can build it step by step from an empty project.
 
+**Grants swimming** lets the player cross [water](player.md#water) while it owns the item. The item needs no action, slot or key press.
+
 ## Menu icons
 
 In **Items & Actions**, choose the menu icon and pick a frame on a sprite sheet. Adjust the X and Y offsets in pixels to move the crop within the sheet. Positive values move it right and down. The checkerboard shows transparency, including blocked colors inherited from Import Sprites. Switching sheets clears the selection. Choose **Use icon** to keep the crop in the player draft, then save the player setup.
@@ -71,7 +73,7 @@ To extend this:
 
 | Part | Location | Content |
 |---|---|---|
-| Items, action sets | `project.equipment` | An item has a stable ID, a name, an optional menu icon and an optional action set. The `revision` grows with every save |
+| Items, action sets | `project.equipment` | An item has a stable ID, a name, an optional menu icon, an optional action set and optionally the swim skill (`grantsSwimming`). The `revision` grows with every save |
 | Loadout | `loadout` in `project.player_config` | Action bindings of the player sprite, owned item IDs and two starting slots, which can be empty |
 | Sprite actions | `actions` in `tileset.metadata` | As in the table above. A mirrored side is stored as a link, without copies of the frames |
 

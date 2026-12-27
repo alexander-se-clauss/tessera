@@ -15,13 +15,13 @@ class PlayerConfigRequestTest {
     @ParameterizedTest
     @CsvSource({",true", "0.05,true", "2,true", "0.04,false", "2.01,false"})
     void checksThePushDuration(Double pushDuration, boolean isValid) {
-        check(new PlayerConfigRequest(1L, 3, pushDuration, null, new CollisionBoxRequest(8, 6, 1, 2), null, null), isValid);
+        check(new PlayerConfigRequest(1L, 3, pushDuration, null, new CollisionBoxRequest(8, 6, 1, 2), null, null, null), isValid);
     }
 
     @ParameterizedTest
     @CsvSource({",true", "0.2,true", "5,true", "0.19,false", "5.1,false"})
     void checksTheInvincibleDuration(Double invincibleDuration, boolean isValid) {
-        check(new PlayerConfigRequest(1L, 3, null, invincibleDuration, new CollisionBoxRequest(8, 6, 1, 2), null, null), isValid);
+        check(new PlayerConfigRequest(1L, 3, null, invincibleDuration, new CollisionBoxRequest(8, 6, 1, 2), null, null, null), isValid);
     }
 
     @Test
@@ -33,7 +33,7 @@ class PlayerConfigRequestTest {
     }
 
     private static PlayerConfigRequest withWalkingArea(CollisionBoxRequest walkingArea) {
-        return new PlayerConfigRequest(1L, 3, null, null, new CollisionBoxRequest(8, 6, 1, 2), walkingArea, null);
+        return new PlayerConfigRequest(1L, 3, null, null, new CollisionBoxRequest(8, 6, 1, 2), walkingArea, null, null);
     }
 
     private static void check(PlayerConfigRequest request, boolean isValid) {

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { makeComposedTileset, makeObjectType, makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
 import { resolveObjectTypes } from '../../model/objectSolidity'
 import type { TileGroup } from '../../model/types'
-import { buildTileHitboxMap } from '../collisionMetadata'
+import { buildTileHitboxMap, findWaterTiles } from '../collisionMetadata'
 
 const box = { offsetX: 1, offsetY: 3, width: 4, height: 6 }
 const fullTile = { offsetX: 0, offsetY: 0, width: 10, height: 8 }
@@ -66,3 +66,23 @@ it.each([[], [false, false, false, false], [true, false, true]].map(collisionMas
     expect(buildTileHitboxMap([tileset]).get('20:5')).toEqual(fullTile)
   },
 )
+
+it.each<[string, Partial<TileGroup>, boolean]>([
+  ['a floor', {}, false],
+  ['a water group', { type: 'water' }, true],
+  ['a group with the type in its settings', { metadata: { tileType: 'water' } }, true],
+  ['a water tile in a floor group', { metadata: { tileType: 'floor', tileOverrides: { 77: { tileType: 'water' } } } }, true],
+  ['a floor tile in a water group', { type: 'water', metadata: { tileType: 'water', tileOverrides: { 77: { tileType: 'floor' } } } }, false],
+  ['a solid water group', { type: 'water', solid: true }, false],
+  ['a solid tile in a water group', { type: 'water', metadata: { tileOverrides: { 77: { solid: true } } } }, false],
+  ['a passable tile in a solid water group', { type: 'water', solid: true, metadata: { tileOverrides: { 77: { solid: false } } } }, true],
+])('TESS-441: finds the water that can be entered in %s', (_name, group, isWater) => {
+  expect([...findWaterTiles([sheet(group)])]).toEqual(isWater ? ['20:5'] : [])
+})
+
+it('TESS-441: finds the water of a tileset with single tiles', () => {
+  const tileset = makeTileset(PROPS_ID, 'Lake', 3)
+  tileset.tiles[1].metadata = { ...tileset.tiles[1].metadata, tileType: 'water', solid: false }
+  tileset.tiles[2].metadata = { ...tileset.tiles[2].metadata, tileType: 'water', solid: true }
+  expect([...findWaterTiles([tileset])]).toEqual(['20:1'])
+})

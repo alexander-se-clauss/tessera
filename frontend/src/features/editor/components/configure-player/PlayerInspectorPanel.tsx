@@ -3,6 +3,7 @@ import { InspectorGroup } from '../InspectorGroup'
 import { CollisionBoxControls } from '../actor-settings/CollisionBoxControls'
 import { MovementSpeedControl } from '../actor-settings/MovementSpeedControl'
 import { panelSx } from '../actor-settings/panelStyles'
+import { SettingSwitch } from '../actor-settings/SettingFields'
 import { clampSpeed, collisionErrors, speedText } from '../actor-settings/actorForm'
 import { InvincibleTimeControl } from './InvincibleTimeControl'
 import { invincibleDuration, invincibleDurationText, type PlayerConfigForm, pushDuration, walkingAreaForm } from './playerConfigForm'
@@ -30,6 +31,7 @@ export function PlayerInspectorPanel({ sprites, form, groups, onChange }: Player
       <InspectorGroup title="Movement" summary={speedText(speed)} {...groups('movement')}>
         <MovementSpeedControl value={speed} onChange={(value) => onChange({ moveSpeed: String(value) })} />
         <PushDurationControl value={pushDuration(form.pushDuration)} onChange={(value) => onChange({ pushDuration: String(value) })} />
+        <SettingSwitch label="Can swim" checked={form.canSwim} onChange={(canSwim) => onChange({ canSwim })} />
       </InspectorGroup>
       <InspectorGroup title="Damage" summary={invincibleDurationText(invincible)} {...groups('damage')}>
         <InvincibleTimeControl value={invincible} onChange={(value) => onChange({ invincibleDuration: String(value) })} />

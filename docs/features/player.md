@@ -27,6 +27,17 @@ The player has two boxes, both measured from the upper left corner of the sprite
 - **Placement:** after a start, warp or respawn, the walking area is in the middle of the tile, with its lower edge on the lower edge of the tile. A sprite of 16×16 px with its feet at the bottom then covers a tile of the same size exactly, and a taller one reaches over the tile above. An area that is larger than the tile stays within the map.
 - **Current tile:** the cell with the center of the walking area. It counts for touched objects, events, hazards, checkpoints and the target of the action key.
 
+## Water
+
+A cell with a painted [water tile](tilesets.md#water) that is not solid is water. The player is in water when its current tile is such a cell.
+
+- **Skill:** the player can swim if **Can swim** is on in **Configure player…**, or while it owns an [item](items.md#items-and-controls) with **Grants swimming**. Both are off by default. An item counts as soon as it is collected.
+- **Swimming:** the `swim` state of the direction replaces the normal animation. A player that stands in water shows its first frame. Without a state for the direction, the normal animation is shown.
+- **Drowning:** without the skill, the `drown` state plays once. Meanwhile, the player has no input, cannot be hurt, and touches and collects nothing. Then it stands on the shore again, in the same direction and with the same health. Without a `drown` state, it returns at once. The same happens when the skill is lost in water, or after a shove into it.
+- **Shore:** the last position outside of water. If it is not safe any more, the nearest safe cell. An event with "on enter" on this cell waits until the player has left it once.
+- **Arriving:** a player without the skill never starts, respawns or arrives in water, but on the nearest safe cell.
+- **No way out:** on a map without a safe cell outside of water, the player drowns once and then stays where it is.
+
 ## Starting play
 
 `PauseMenu` handles the presses one after the other, and drops the ones before it opens and after it closes, so they never reach the game. While the preview is open, its canvas has the focus. Otherwise `Enter` would press the Play button behind it. All keys of the engine are in `controls.ts`. `F10` starts and pauses the preview (`usePreviewLauncher`). While a dialog is open, it does not start. If something is missing before it can start, `usePreviewLauncher` also decides the message, which is the same for Play and `F10`. Without a player or its sprite, Play opens the player dialog. If the project has no sprite, that dialog leads to the sprite import and selects the new sprite. The preview then starts after saving (`startsPreview` of the dialog `playerConfig`).

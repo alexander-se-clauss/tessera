@@ -5,7 +5,7 @@ import { InspectorGroup } from '../InspectorGroup'
 import { OptionsMenu } from '../OptionsMenu'
 import { EQUIPMENT_LIMITS } from './itemDraft'
 import { ItemIcon } from './ItemIcon'
-import { RequiredTextField } from '../actor-settings/SettingFields'
+import { RequiredTextField, SettingSwitch } from '../actor-settings/SettingFields'
 import { SpriteIconDialog } from './SpriteIconDialog'
 import type { SpriteOption } from '../actor-settings/types'
 import type { PlayerGroups } from './playerDraft'
@@ -22,7 +22,7 @@ type ItemSettingsProps = {
 
 const copyText = (text: string) => navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('No clipboard'))
 
-/** Menu icon, name and ID of an item. */
+/** Menu icon, name, ID and skill of an item. */
 export function ItemSettings({ item, sprites, isOwned, groups, onChange, onRemove }: ItemSettingsProps) {
   const [isPickingIcon, setIsPickingIcon] = useState(false)
   const isIconLost = item.icon !== null && !sprites.some(({ id }) => id === item.icon?.spriteId)
@@ -53,6 +53,7 @@ export function ItemSettings({ item, sprites, isOwned, groups, onChange, onRemov
         <RequiredTextField label="Item name" value={item.name} maxLength={EQUIPMENT_LIMITS.name} onChange={(name) => onChange({ name })} />
       </Box>
       {isIconLost && <Typography role="status" sx={{ fontSize: 12, color: 'warning.main' }}>The sprite of the icon was deleted. The item still works.</Typography>}
+      <SettingSwitch label="Grants swimming" checked={item.grantsSwimming ?? false} onChange={(grantsSwimming) => onChange({ grantsSwimming })} />
       {isPickingIcon && (
         <SpriteIconDialog
           title="Menu icon"

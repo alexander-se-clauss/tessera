@@ -1,7 +1,7 @@
 import { type ActorImages, drawPlacedFrame, type SpriteImage } from '../../model/actionDrawing'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { Facing, PlacedFrame } from '../../model/spriteActions'
-import { dieFrames, frameAt, pushAnimation } from '../../model/spriteAnimation'
+import { frameAt, framesToPlayOnce, pushAnimation, swimAnimation } from '../../model/spriteAnimation'
 import type { MapObject, PlayerConfig } from '../../model/types'
 import { walkingAreaOf } from '../../model/walkingArea'
 import { Actor } from './Actor'
@@ -18,10 +18,14 @@ export class PlayerEntity extends Actor {
   invincibleTimer = 0
   readonly invincibleDuration: number
 
-  private isShowingPush = false
+  /** Shows the swim animation instead of the normal one. */
+  isInWater = false
+
+  /** Pushing or swimming. */
+  private isShowingSpecial = false
   private readonly moveSpeed: number
-  /** Replaces every other animation. The last frame stays until `revive`. */
-  private death: { frames: PlacedFrame[]; elapsed: number } | null = null
+  /** Replaces every other animation. The last frame stays until `endPlayOnce`. */
+  private once: { tag: 'die' | 'drown'; frames: PlacedFrame[]; elapsed: number } | null = null
 
   constructor(
     tileW: number,
@@ -35,31 +39,35 @@ export class PlayerEntity extends Actor {
     this.invincibleDuration = playerConfig.invincibleDuration ?? DEFAULT_INVINCIBLE_DURATION
   }
 
-  /** Shows the "die" state in the current direction. Returns false if there is nothing to show. */
-  die(): boolean {
-    const frames = dieFrames(this.sprite, this.direction)
+  /** Shows the state with the tag in the current direction. Returns false if there is nothing to show. */
+  playOnce(tag: 'die' | 'drown'): boolean {
+    const frames = framesToPlayOnce(this.sprite, tag, this.direction)
     if (frameAt(frames, 0) === null) return false
-    this.death = { frames, elapsed: 0 }
+    this.once = { tag, frames, elapsed: 0 }
     return true
   }
 
-  /** Returns whether the "die" state is over. */
-  updateDeath(dt: number): boolean {
-    if (!this.death) return true
-    this.death.elapsed += dt * 1000
-    return frameAt(this.death.frames, this.death.elapsed) === null
+  /** Returns whether the state is over. */
+  updatePlayOnce(dt: number): boolean {
+    if (!this.once) return true
+    this.once.elapsed += dt * 1000
+    return frameAt(this.once.frames, this.once.elapsed) === null
   }
 
-  revive(): void {
-    this.death = null
+  endPlayOnce(): void {
+    this.once = null
   }
 
   get isDying(): boolean {
-    return this.death !== null
+    return this.once?.tag === 'die'
+  }
+
+  get isDrowning(): boolean {
+    return this.once?.tag === 'drown'
   }
 
   override drawAt(ctx: CanvasRenderingContext2D, spriteImage: SpriteImage, screenX: number, screenY: number): void {
-    const frame = this.death && (frameAt(this.death.frames, this.death.elapsed) ?? this.death.frames.at(-1))
+    const frame = this.once && (frameAt(this.once.frames, this.once.elapsed) ?? this.once.frames.at(-1))
     if (!frame) {
       super.drawAt(ctx, spriteImage, screenX, screenY)
       return
@@ -110,17 +118,18 @@ export class PlayerEntity extends Actor {
   }
 
   /**
-   * Pushing has its own animation, and a push frame is replaced when the player stands again.
-   * Without a push animation for the direction, pushing looks like walking or standing.
+   * Swimming and pushing have their own animations, and their frames are replaced when the player stands again.
+   * Without such an animation for the direction, both look like walking or standing.
    */
   override updateAnimation(dt: number, moving: boolean, pushing = false): void {
-    const push = pushing ? pushAnimation(this.sprite, this.direction) : null
-    const wasShowingPush = this.isShowingPush
-    this.isShowingPush = push !== null
-    if (push) {
+    const swim = this.isInWater ? swimAnimation(this.sprite, this.direction, moving) : null
+    const special = swim ?? (pushing ? pushAnimation(this.sprite, this.direction) : null)
+    const wasShowingSpecial = this.isShowingSpecial
+    this.isShowingSpecial = special !== null
+    if (special) {
       this.hasWalked = true
-      this.playAnimation(dt, push)
-    } else if (wasShowingPush && !moving) {
+      this.playAnimation(dt, special)
+    } else if (wasShowingSpecial && !moving) {
       this.showStanding(dt)
     } else {
       super.updateAnimation(dt, moving)

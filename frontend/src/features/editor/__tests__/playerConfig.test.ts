@@ -5,7 +5,7 @@ import type { PlayerConfig } from '../model/types'
 import type { EditorData } from './harness/fixtures'
 import { editorApi } from '../api/editorApi'
 import { HERO_ID } from './harness/fixtures'
-import { inputWithCaption } from './harness/elements'
+import { inputWithCaption, switchWithLabel } from './harness/elements'
 import { makePng, stubCanvas } from './harness/canvasStub'
 import { renderEditor } from './harness/renderEditor'
 import { createSpriteDialogDriver, makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
@@ -331,6 +331,21 @@ describe('changing the configuration', () => {
     await mouse(window, 'mouseup', 18)
     await player.save()
     expect(player.savedConfig()).toEqual({ ...CONFIG, walkingArea: { width: 8, height: 5, offsetX: 4, offsetY: 6 } })
+  })
+
+  it('TESS-441: turns swimming on and off, and shows it as off for older data', async () => {
+    const player = await openPlayerDialog(CONFIG)
+    const canSwim = () => switchWithLabel(document.querySelector('[role="dialog"]')!, 'Can swim')
+    const toggle = () => act(async () => { canSwim().click() })
+    expect(canSwim().checked).toBe(false)
+    await toggle()
+    await player.save()
+    expect(player.savedConfig()).toEqual({ ...CONFIG, canSwim: true })
+    await player.open()
+    expect(canSwim().checked).toBe(true)
+    await toggle()
+    await player.save()
+    expect(player.savedConfig()).toEqual(CONFIG)
   })
 
   it('saves the values it shows', async () => {

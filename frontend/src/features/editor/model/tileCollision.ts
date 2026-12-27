@@ -49,6 +49,13 @@ export function terrainCollision(tileset: Tileset, tileIndex: number): { hitbox:
   return solid ? { hitbox: savedHitbox(solid.settings, tileset) } : null
 }
 
+/** Whether a painted tile is water that can be entered. The type of the tile comes before the one of its group. Solid water only blocks. */
+export function terrainIsWater(tileset: Tileset, tileIndex: number): boolean {
+  if (terrainCollision(tileset, tileIndex)) return false
+  if (!isComposed(tileset)) return tileset.tiles.find((tile) => tile.index === tileIndex)?.metadata.tileType === 'water'
+  return findTileInGroups(tileset, tileIndex).some(({ group, settings }) => (settings?.tileType ?? group.metadata?.tileType ?? group.type) === 'water')
+}
+
 /**
  * Whether a tile is solid when it is placed as an object: if it is solid in any of its groups.
  * It is solid by default if it comes from an object tileset.

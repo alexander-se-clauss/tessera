@@ -110,6 +110,13 @@ class EquipmentPostgresTest {
     }
 
     @Test
+    void readsItemsFromBeforeTheSwimSkill() {
+        save(equipment(0, "Sword"), LOADOUT);
+        jdbc.update("UPDATE project SET equipment = (equipment::jsonb #- '{items,2,grantsSwimming}') WHERE id = ?", projectId);
+        assertThat(reload().equipment().items()).extracting(Item::grantsSwimming).containsOnlyNulls();
+    }
+
+    @Test
     void storesActionsOfASpriteAsTheyWereSent() {
         assertThat(tilesets.getTileset(heroId, "alex").metadata()).isEqualTo(heroActions());
     }
@@ -192,7 +199,7 @@ class EquipmentPostgresTest {
     void rejectsSpritesOfOtherProjects() {
         long otherProject = project("other");
         long foreign = tilesets.createTileset(otherProject, "other", sprite("Foreign", Map.of())).id();
-        var icon = new EquipmentData(0, List.of(new Item("a", "A", new Icon(foreign, FRAME), null)), List.of());
+        var icon = new EquipmentData(0, List.of(new Item("a", "A", new Icon(foreign, FRAME), null, null)), List.of());
         assertThatIllegalArgumentException().isThrownBy(() -> save(icon, null)).withMessageContaining("does not belong");
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> tilesets.createTileset(projectId, "alex", sprite("Thief", actions(foreign))))
@@ -203,9 +210,9 @@ class EquipmentPostgresTest {
 
     private EquipmentData equipment(long revision, String swordName) {
         return new EquipmentData(revision, List.of(
-                new Item("sword", swordName, new Icon(weaponsId, FRAME), "strike"),
-                new Item("hammer", "Hammer", null, "strike"),
-                new Item("charm", "Charm", null, null)), List.of(STRIKE));
+                new Item("sword", swordName, new Icon(weaponsId, FRAME), "strike", null),
+                new Item("hammer", "Hammer", null, "strike", null),
+                new Item("charm", "Charm", null, null, true)), List.of(STRIKE));
     }
 
     private static LoadoutData loadout(String spriteActionId, List<String> owned, String... slots) {
@@ -226,7 +233,7 @@ class EquipmentPostgresTest {
     }
 
     private PlayerConfigRequest player(double moveSpeed, LoadoutData loadout) {
-        return new PlayerConfigRequest(heroId, moveSpeed, null, null, new CollisionBoxRequest(8, 6, 1, 2), null, loadout);
+        return new PlayerConfigRequest(heroId, moveSpeed, null, null, new CollisionBoxRequest(8, 6, 1, 2), null, null, loadout);
     }
 
     private void save(EquipmentData equipment, LoadoutData loadout) {

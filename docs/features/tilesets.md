@@ -19,4 +19,8 @@ The Collision tab, the inspector and the preview use the same rules, also for un
 - **A tile in several groups** is solid if any of the groups is solid. The last solid group sets the hitbox.
 - **A composed tileset that also has single tiles:** their old solid flag is ignored.
 
+## Water
+
+A painted tile with the type "Water" that is not solid is [water for the player](player.md#water). The type of the tile comes before the one of its group (`terrainIsWater` in `editor:model/tileCollision.ts`). A tile in several groups is water if it is water in any of them, and solid in none. Solid water only blocks. The layer does not matter, and objects are never water and do not cover it.
+
 See [image storage](../architecture/assets.md) and [object states](objects.md).

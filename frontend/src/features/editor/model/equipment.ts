@@ -9,6 +9,8 @@ export type Item = {
   /** For the menu. It has nothing to do with the art that is held during an action. */
   icon: { spriteId: number; frame: SpriteFrame } | null
   actionSetId: string | null
+  /** The player can swim while it owns the item, in any slot or none. Off if it is missing. */
+  grantsSwimming?: boolean | null
 }
 
 export type Equipment = {

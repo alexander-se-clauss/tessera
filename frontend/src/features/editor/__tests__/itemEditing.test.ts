@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Equipment } from '../model/equipment'
 import { getSpriteFrameSourceRect } from '../model/sprite'
 import type { PlayerConfig } from '../model/types'
+import { switchWithLabel } from './harness/elements'
 import { HERO_ID } from './harness/fixtures'
 import { EQUIPMENT, openPlayer, SAVE_PLAYER, SAVE_SETUP } from './harness/playerDialog'
 import { createSpriteDialogDriver } from './harness/spriteDialog'
@@ -66,6 +67,21 @@ it('builds two items from nothing, with a shared and then a copied action', asyn
   expect(player.field('Damage').value).toBe('5')
   await player.openOptions('Item options')
   expect(player.options()[0]).toContain(items[1].id)
+})
+
+it('TESS-441: an item without an action can grant swimming', async () => {
+  const player = await openItems(NO_ITEMS)
+  await player.show('New item')
+  const checkbox = () => switchWithLabel(document.querySelector('[role="dialog"]')!, 'Grants swimming')
+  expect(checkbox().checked).toBe(false)
+  await act(async () => { checkbox().click() })
+  await player.save()
+  expect(player.saved().equipment.items).toEqual([{ id: expect.any(String), name: 'Item 1', icon: null, actionSetId: null, grantsSwimming: true }])
+
+  await player.open()
+  await player.show('Items & Actions')
+  await player.show('Item 1')
+  expect(checkbox().checked).toBe(true)
 })
 
 describe('contact areas', () => {

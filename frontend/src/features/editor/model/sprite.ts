@@ -3,7 +3,7 @@ import type { Tileset } from './types'
 
 export type SpriteStateTag =
   | 'idle' | 'walk' | 'run' | 'jump' | 'fall'
-  | 'attack' | 'hurt' | 'die' | 'swim'
+  | 'attack' | 'hurt' | 'die' | 'drown' | 'swim'
   | 'climb' | 'push' | 'carry' | 'sit' | 'sleep' | 'custom'
 
 export interface SpriteFrame {

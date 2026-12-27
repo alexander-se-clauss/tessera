@@ -62,6 +62,8 @@ export type PlayerConfig = {
   collisionBox: CollisionBox
   /** Around the feet, for walls and solid objects. Projects from before this setting have none, see `walkingAreaOf`. */
   walkingArea?: CollisionBox | null
+  /** Off if it is missing. An item can also give the skill, see `Item.grantsSwimming`. */
+  canSwim?: boolean | null
   /** The server keeps the stored one if it is not sent. */
   loadout?: Loadout | null
 }

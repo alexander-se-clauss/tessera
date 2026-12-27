@@ -10,7 +10,7 @@ import { selectAuthToken } from '../../../auth/model/authSlice'
 import { dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
 import { resolveObjectTypes } from '../../model/objectSolidity'
 import { drawFilteredTile } from '../../model/tilePixels'
-import { buildTileHitboxMap } from '../collisionMetadata'
+import { buildTileHitboxMap, findWaterTiles } from '../collisionMetadata'
 import { GameEngine } from '../engine/GameEngine'
 import { ContactLegend } from './ContactLegend'
 import { RunOutcomeDialog } from './RunOutcomeDialog'
@@ -167,7 +167,7 @@ export function GameOverlay(props: GameOverlayProps) {
         mapWithTileSize(startMap, tilesets),
         startEvents,
         {
-          tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: buildTileHitboxMap(tilesets),
+          tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: buildTileHitboxMap(tilesets), waterTiles: findWaterTiles(tilesets),
           mapGroups, maps,
           equipment, itemIcons: itemIcons(equipment.items, spriteImages),
           hudIcons: hudIconImages(hudSettings, spriteImages), hudOptions: hudOptions(hudSettings),
