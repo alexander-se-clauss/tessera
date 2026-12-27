@@ -1,7 +1,7 @@
 import { cellKey, indexTiles, solidObjectCells } from './mapCells'
+import { addPlacement, changePlacement, erasePlacementsInArea, findPlacementAt, movePlacement, type PlacementList } from './placements'
 import { cellSolidity } from './solidity'
 import type { CollisionBox, EnemyConfig, EnemyType, EnemyTypeRequest, GameMap, ObjectType, PlacedEnemy, SelectedArea, SelectedCell, Tileset } from './types'
-import { normalizeSelectedArea } from './utils'
 
 /** The settings of a new enemy type. */
 export const NEW_ENEMY_CONFIG: EnemyTypeRequest['config'] = {
@@ -31,37 +31,18 @@ export function completeEnemyConfig(config?: EnemyConfig): EnemyTypeRequest['con
   }
 }
 
-// ── Changes of the map. All return the same map if nothing changes, so that it is not saved. ──
+// ── Changes of the map, see `placements.ts` ──
 
-const isInMap = ({ width, height }: GameMap, { x, y }: SelectedCell) => x >= 0 && y >= 0 && x < width && y < height
-
-export function findEnemyAt(enemies: PlacedEnemy[], { x, y }: SelectedCell): PlacedEnemy | null {
-  return enemies.find((enemy) => enemy.x === x && enemy.y === y) ?? null
+export const enemyList: PlacementList<PlacedEnemy> = {
+  of: (map) => map.enemies,
+  replaceIn: (map, enemies) => ({ ...map, enemies }),
 }
 
-/** Adds the enemy and replaces the one in the same cell. */
-export function placeEnemy(map: GameMap, enemy: PlacedEnemy): GameMap {
-  if (!isInMap(map, enemy)) return map
-  return { ...map, enemies: [...map.enemies.filter(({ x, y }) => x !== enemy.x || y !== enemy.y), enemy] }
-}
-
-/** Does nothing if another enemy is in the cell, so that none is lost while one is dragged across it. */
-export function moveEnemy(map: GameMap, enemyId: string, { x, y }: SelectedCell): GameMap {
-  if (!isInMap(map, { x, y }) || findEnemyAt(map.enemies, { x, y })) return map
-  return changeEnemy(map, enemyId, { x, y })
-}
-
-/** Use `moveEnemy` for the position. */
-export function changeEnemy(map: GameMap, enemyId: string, changes: Partial<Omit<PlacedEnemy, 'id'>>): GameMap {
-  if (!map.enemies.some(({ id }) => id === enemyId)) return map
-  return { ...map, enemies: map.enemies.map((enemy) => (enemy.id === enemyId ? { ...enemy, ...changes } : enemy)) }
-}
-
-export function eraseEnemiesInArea(map: GameMap, area: SelectedArea): GameMap {
-  const { minX, minY, maxX, maxY } = normalizeSelectedArea(area)
-  const enemies = map.enemies.filter(({ x, y }) => x < minX || x > maxX || y < minY || y > maxY)
-  return enemies.length === map.enemies.length ? map : { ...map, enemies }
-}
+export const findEnemyAt = (enemies: PlacedEnemy[], cell: SelectedCell) => findPlacementAt(enemies, cell)
+export const placeEnemy = (map: GameMap, enemy: PlacedEnemy) => addPlacement(enemyList, map, enemy)
+export const moveEnemy = (map: GameMap, enemyId: string, cell: SelectedCell) => movePlacement(enemyList, map, enemyId, cell)
+export const changeEnemy = (map: GameMap, enemyId: string, changes: Partial<Omit<PlacedEnemy, 'id'>>) => changePlacement(enemyList, map, enemyId, changes)
+export const eraseEnemiesInArea = (map: GameMap, area: SelectedArea) => erasePlacementsInArea(enemyList, map, area)
 
 // ── Where an enemy cannot stand ──
 

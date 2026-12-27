@@ -14,6 +14,7 @@ type EditorState = {
   selectedEventId: number | null
   selectedObjectId: string | null
   selectedEnemyId: string | null
+  selectedNpcId: string | null
   selectedEventTypeForPlacement: EventTool | null
   activeGroupId: number | null
 }
@@ -29,6 +30,7 @@ const initialState: EditorState = {
   selectedEventId: null,
   selectedObjectId: null,
   selectedEnemyId: null,
+  selectedNpcId: null,
   selectedEventTypeForPlacement: null,
   activeGroupId: null,
 }
@@ -47,6 +49,7 @@ const editorSlice = createSlice({
       state.selectedEventId = null
       state.selectedObjectId = null
       state.selectedEnemyId = null
+      state.selectedNpcId = null
       state.activeGroupId = null
     },
     setActiveMapId(state, action: PayloadAction<number | null>) {
@@ -55,6 +58,7 @@ const editorSlice = createSlice({
       state.selectedEventId = null
       state.selectedObjectId = null
       state.selectedEnemyId = null
+      state.selectedNpcId = null
     },
     setActiveTilesetId(state, action: PayloadAction<number | null>) {
       state.activeTilesetId = action.payload
@@ -72,6 +76,7 @@ const editorSlice = createSlice({
       state.selectedEventId = action.payload === 'events' ? state.selectedEventId : null
       state.selectedObjectId = action.payload === 'objects' ? state.selectedObjectId : null
       state.selectedEnemyId = action.payload === 'enemies' ? state.selectedEnemyId : null
+      state.selectedNpcId = action.payload === 'npcs' ? state.selectedNpcId : null
     },
     setSelectedTileIndex(state, action: PayloadAction<number | null>) {
       state.selectedTileIndex = action.payload
@@ -88,6 +93,9 @@ const editorSlice = createSlice({
     setSelectedEnemyId(state, action: PayloadAction<string | null>) {
       state.selectedEnemyId = action.payload
     },
+    setSelectedNpcId(state, action: PayloadAction<string | null>) {
+      state.selectedNpcId = action.payload
+    },
     setSelectedEventTypeForPlacement(state, action: PayloadAction<EventTool | null>) {
       state.selectedEventTypeForPlacement = action.payload
     },
@@ -97,6 +105,7 @@ const editorSlice = createSlice({
       state.selectedEventId = null
       state.selectedObjectId = null
       state.selectedEnemyId = null
+      state.selectedNpcId = null
     },
     clearProjectSelection(state) {
       state.activeProjectId = null
@@ -108,6 +117,7 @@ const editorSlice = createSlice({
       state.selectedEventId = null
       state.selectedObjectId = null
       state.selectedEnemyId = null
+      state.selectedNpcId = null
       state.selectedEventTypeForPlacement = null
       state.activeGroupId = null
     },
@@ -125,6 +135,7 @@ export const {
   setSelectedEventId,
   setSelectedObjectId,
   setSelectedEnemyId,
+  setSelectedNpcId,
   setSelectedEventTypeForPlacement,
   setActiveGroupId,
   clearProjectSelection,
@@ -142,5 +153,6 @@ export const selectSelectedCell = (state: RootState) => state.editor.selectedCel
 export const selectSelectedEventId = (state: RootState) => state.editor.selectedEventId
 export const selectSelectedObjectId = (state: RootState) => state.editor.selectedObjectId
 export const selectSelectedEnemyId = (state: RootState) => state.editor.selectedEnemyId
+export const selectSelectedNpcId = (state: RootState) => state.editor.selectedNpcId
 export const selectSelectedEventTypeForPlacement = (state: RootState) => state.editor.selectedEventTypeForPlacement
 export const selectActiveGroupId = (state: RootState) => state.editor.activeGroupId

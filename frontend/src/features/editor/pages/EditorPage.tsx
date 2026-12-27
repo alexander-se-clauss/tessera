@@ -1,6 +1,7 @@
 import { Box } from '@mui/material'
 import { useMemo } from 'react'
 import { enemyLooks } from '../enemies'
+import { npcLooks } from '../npcs'
 import { type EnemyObstacle, findBlockedEnemies } from '../model/enemies'
 import { emptyEquipment } from '../model/equipment'
 import { tilesetToSpriteDefinition } from '../model/sprite'
@@ -16,6 +17,7 @@ import {
   selectSelectedEnemyId,
   selectSelectedEventId,
   selectSelectedEventTypeForPlacement,
+  selectSelectedNpcId,
   selectSelectedObjectId,
   selectSelectedTileIndex,
   setActiveTilesetId,
@@ -49,6 +51,7 @@ export function EditorPage() {
   const selectedEventId = useAppSelector(selectSelectedEventId)
   const selectedObjectId = useAppSelector(selectSelectedObjectId)
   const selectedEnemyId = useAppSelector(selectSelectedEnemyId)
+  const selectedNpcId = useAppSelector(selectSelectedNpcId)
   const selectedEventTypeForPlacement = useAppSelector(selectSelectedEventTypeForPlacement)
 
   const dialogs = useEditorDialogs()
@@ -73,12 +76,14 @@ export function EditorPage() {
     deleteEvent: session.deleteEvent,
     serverObjectTypes: session.serverObjectTypes,
     enemyTypes,
+    sprites,
     environmentTilesets,
     activeProjectId,
   })
   const { objectTypes } = painter
 
   const looks = useMemo(() => enemyLooks(enemyTypes, sprites), [enemyTypes, sprites])
+  const looksOfNpcs = useMemo(() => npcLooks(sprites), [sprites])
   const obstacles = useMemo(
     () => (activeTab === 'enemies' && draftMap ? findBlockedEnemies(draftMap, enemyTypes, objectTypes, environmentTilesets) : NO_OBSTACLES),
     [activeTab, draftMap, enemyTypes, environmentTilesets, objectTypes],
@@ -196,6 +201,19 @@ export function EditorPage() {
             onUpdate: painter.handleUpdateEnemy,
             onConfigure: (enemyTypeId) => dialogs.open('enemies', { enemyTypeId }),
             onRetryLoad: () => void session.retryLoadEnemyTypes(),
+          }}
+          npcs={{
+            listState: session.tilesetListState,
+            looks: looksOfNpcs,
+            chosenSpriteId: painter.chosenNpcSpriteId,
+            selectedNpc: draftMap?.npcs.find((npc) => npc.id === selectedNpcId) ?? null,
+            onChoose: (spriteId) => {
+              painter.setChosenNpcSpriteId(spriteId)
+              painter.setDrawMode('single')
+            },
+            onUpdate: painter.handleUpdateNpc,
+            onImportSprite: () => dialogs.open('sprite', { editing: null }),
+            onRetryLoad: () => void session.retryLoadTilesets(),
           }}
           onUpdateEvent={session.updateEvent}
           onUpdateGameStart={session.updateGameStart}

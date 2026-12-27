@@ -6,6 +6,7 @@ import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { EnemiesPalette, type EnemyEditing, EnemyLayer } from '../enemies'
 import { ReturnRouteLayer } from '../events'
+import { type NpcEditing, NpcLayer, NpcsPalette } from '../npcs'
 import { MapEditorArea } from './MapEditorArea'
 import { BackgroundPalette } from './palette/BackgroundPalette'
 import { ObjectsPalette } from './palette/ObjectsPalette'
@@ -44,6 +45,7 @@ type CenterEditorProps = {
   selectedReturnWarp: MapEvent | null
   objectTypes: ObjectType[]
   enemies: EnemyEditing
+  npcs: NpcEditing
   selectedEventTypeForPlacement: EventTool | null
   spawnPoint: SpawnPoint | null
   temporaryEntryPoint: EntryPoint | null
@@ -61,7 +63,7 @@ type CenterEditorProps = {
 }
 
 export function CenterEditor(props: CenterEditorProps) {
-  const { activeMap, enemies } = props
+  const { activeMap, enemies, npcs } = props
   const tilesetOptions = tilesetsForTab(props.tilesets, props.activeTab)
 
   return (
@@ -85,6 +87,8 @@ export function CenterEditor(props: CenterEditorProps) {
             flexShrink: 0,
             '& .MuiTab-root': {
               minHeight: 36,
+              // Leaves room for the name of the tileset in a narrow window.
+              minWidth: 0,
               textTransform: 'none',
               color: '#8f9baa',
             },
@@ -95,6 +99,7 @@ export function CenterEditor(props: CenterEditorProps) {
           <Tab value="background" label="Background" />
           <Tab value="objects" label="Objects" />
           <Tab value="enemies" label="Enemies" />
+          <Tab value="npcs" label="NPCs" />
           <Tab value="events" label="Events" />
           <Tab value="collision" label="Collision" />
         </Tabs>
@@ -158,6 +163,7 @@ export function CenterEditor(props: CenterEditorProps) {
               onRetryLoad={enemies.onRetryLoad}
             />
           ) : null}
+          {props.activeTab === 'npcs' ? <NpcsPalette {...npcs} /> : null}
           {props.activeTab === 'events' ? (
             <EventsPalette
               selectedEventTypeForPlacement={props.selectedEventTypeForPlacement}
@@ -195,6 +201,9 @@ export function CenterEditor(props: CenterEditorProps) {
           onSelectMap={props.onSelectMap}
           overlay={activeMap && (
             <>
+              {npcs.listState !== 'loading' && (
+                <NpcLayer npcs={activeMap.npcs} looks={npcs.looks} map={activeMap} activeTab={props.activeTab} selectedNpcId={npcs.selectedNpc?.id ?? null} />
+              )}
               {enemies.listState !== 'loading' && (
                 <EnemyLayer
                   enemies={activeMap.enemies}

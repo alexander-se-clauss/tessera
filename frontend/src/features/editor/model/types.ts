@@ -7,7 +7,7 @@ import type { Facing } from './spriteActions'
 export * from './tileset'
 
 export type LayerType = 'background' | 'foreground' | 'object' | 'collision' | 'event'
-export type EditorTab = 'background' | 'objects' | 'enemies' | 'events' | 'collision'
+export type EditorTab = 'background' | 'objects' | 'enemies' | 'npcs' | 'events' | 'collision'
 export type EventType = 'game_end' | 'npc' | 'door' | 'teleport' | 'trigger' | 'item' | 'script' | 'warp' | 'checkpoint' | 'message' | 'custom'
 /** What the brush of the Events tab places. Game Start is the entry point of the project and no event of a map. */
 export type EventTool = EventType | 'game_start'

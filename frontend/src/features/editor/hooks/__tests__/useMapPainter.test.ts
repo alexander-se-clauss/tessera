@@ -3,10 +3,10 @@ import { act, createElement, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Provider } from 'react-redux'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { FOREST_ID, makeEditorData, makeEnemyType, PROPS_ID, TERRAIN_ID, VILLAGE_ID } from '../../__tests__/harness/fixtures'
+import { FOREST_ID, HERO_ID, makeEditorData, makeEnemyType, PROPS_ID, TERRAIN_ID, VILLAGE_ID } from '../../__tests__/harness/fixtures'
 import { createTestStore, tilesOf } from '../../__tests__/harness/renderEditor'
 import { setActiveMapId, setActiveTilesetId, setSelectedObjectId, setSelectedTileIndex } from '../../model/editorSlice'
-import type { DrawMode, EditorTab, GameMap, LayerType, PlacedEnemy } from '../../model/types'
+import type { DrawMode, EditorTab, GameMap, LayerType, PlacedEnemy, PlacedNpc } from '../../model/types'
 import { useMapPainter } from '../useMapPainter'
 
 const ENEMY_TYPES = [makeEnemyType('7', 'Slime'), makeEnemyType('8', 'Bat')]
@@ -22,6 +22,7 @@ async function renderPainter({ tool = 'single', tab = 'background', tile = null,
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const { maps, events, objectTypes, tilesets } = makeEditorData()
   const environmentTilesets = tilesets.filter((tileset) => tileset.assetType === 'environment')
+  const sprites = tilesets.filter((tileset) => tileset.assetType === 'character')
   const store = createTestStore()
   store.dispatch(setActiveMapId(VILLAGE_ID))
   store.dispatch(setActiveTilesetId(TERRAIN_ID))
@@ -34,7 +35,7 @@ async function renderPainter({ tool = 'single', tab = 'background', tile = null,
     const [draft, setDraft] = useState<GameMap | null>(() => changeMap?.(maps[0]) ?? maps[0])
     const painter = useMapPainter({
       draftMap: draft, onUpdateDraftMap: setDraft, flushDraft, events, returnWarps: [], createEvent, placeGameStart: () => {}, deleteEvent,
-      serverObjectTypes: objectTypes, enemyTypes: ENEMY_TYPES, environmentTilesets, activeProjectId: 1,
+      serverObjectTypes: objectTypes, enemyTypes: ENEMY_TYPES, sprites, environmentTilesets, activeProjectId: 1,
     })
     // Hands the latest result to the test.
     current = { draft, painter }
@@ -409,5 +410,78 @@ describe('TESS-409: enemies', () => {
     await app.run((painter) => painter.handleSelectTab('background'))
     expect(app.editorState().selectedEnemyId).toBeNull()
     expect(app.painter().chosenEnemyTypeId).toBeNull()
+  })
+})
+
+describe('TESS-451: NPCs', () => {
+  const placed: PlacedNpc[] = [
+    { id: 'a', spriteId: HERO_ID, x: 1, y: 1, facing: 'left' },
+    { id: 'b', spriteId: HERO_ID, x: 3, y: 1, facing: 'down' },
+  ]
+  const enemy: PlacedEnemy = { id: 'enemy', enemyTypeId: '7', x: 1, y: 1, facing: 'down' }
+  const withNpcs = (map: GameMap) => ({ ...map, npcs: placed, enemies: [enemy] })
+  const positions = ({ npcs }: GameMap) => npcs.map(({ id, x, y }) => `${id}:${x},${y}`)
+
+  it('places the chosen sprite and selects the new NPC', async () => {
+    const app = await renderPainter({ tab: 'npcs' })
+    await app.run((painter) => painter.setChosenNpcSpriteId(HERO_ID))
+    await app.press(2, 1)
+    await app.release(2, 1)
+    expect(app.draft().npcs).toEqual([{ id: expect.any(String), spriteId: HERO_ID, x: 2, y: 1, facing: 'down' }])
+    expect(app.editorState().selectedNpcId).toBe(app.draft().npcs[0].id)
+  })
+
+  it('places nothing for a sprite that does not exist anymore', async () => {
+    const app = await renderPainter({ tab: 'npcs', map: withNpcs })
+    const before = app.draft()
+    await app.run((painter) => painter.setChosenNpcSpriteId(999))
+    await app.press(1, 1)
+    await app.release(1, 1)
+    expect(app.draft()).toBe(before)
+    expect(app.editorState().selectedNpcId).toBe('a')
+  })
+
+  it('drags the selected NPC past another one, and leaves the enemy in the same cell', async () => {
+    const app = await renderPainter({ tool: 'select', tab: 'npcs', map: withNpcs })
+    await app.press(1, 1)
+    await app.hover(3, 1)
+    expect(positions(app.draft())).toEqual(['a:1,1', 'b:3,1'])
+    await app.hover(4, 1)
+    await app.release(4, 1)
+    await app.hover(4, 2)
+    expect(positions(app.draft())).toEqual(['a:4,1', 'b:3,1'])
+    expect(app.draft().enemies).toEqual([enemy])
+  })
+
+  it('deletes with the eraser and with a right-click, and only NPCs', async () => {
+    const app = await renderPainter({ tool: 'erase', tab: 'npcs', map: withNpcs })
+    const { layers, objects, enemies } = app.draft()
+    await app.press(0, 0)
+    await app.hover(2, 2)
+    await app.release(2, 2)
+    expect(positions(app.draft())).toEqual(['b:3,1'])
+    await app.run((painter) => painter.handleCellContextMenu(0, 0, 3, 1))
+    expect(app.draft().npcs).toEqual([])
+    expect(app.painter().contextMenu).toBeNull()
+    expect(app.draft()).toMatchObject({ layers, objects, enemies })
+  })
+
+  it('is left alone by the enemy tools', async () => {
+    const app = await renderPainter({ tool: 'erase', tab: 'enemies', map: withNpcs })
+    await app.press(0, 0)
+    await app.hover(4, 3)
+    await app.release(4, 3)
+    expect(app.draft().enemies).toEqual([])
+    expect(app.draft().npcs).toEqual(placed)
+  })
+
+  it('forgets the choice and the selection on another tab', async () => {
+    const app = await renderPainter({ tab: 'npcs', map: withNpcs })
+    await app.press(1, 1)
+    await app.release(1, 1)
+    await app.run((painter) => painter.setChosenNpcSpriteId(HERO_ID))
+    await app.run((painter) => painter.handleSelectTab('enemies'))
+    expect(app.editorState().selectedNpcId).toBeNull()
+    expect(app.painter().chosenNpcSpriteId).toBeNull()
   })
 })
