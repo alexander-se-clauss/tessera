@@ -71,3 +71,35 @@ it('TESS-467: a trade fails without a loss, succeeds with enough herbs, and does
   expect(talk()).toEqual(['Thanks', 3, 'sword'])
   expect(talk()).toEqual(['No', 3, 'sword'])
 })
+
+it('TESS-473: shows a key for rupees and keeps it, and gets nothing without it', () => {
+  const { act, inventory } = setup({
+    entryId: 'a', nodes: [
+      { id: 'a', text: 'Key?', requests: [{ itemType: 'small_key', amount: 1, action: 'check' }], rewards: [{ itemType: 'rupee', amount: 5 }], nextId: 'yes', failureId: 'no' },
+      { id: 'yes', text: 'Welcome' }, { id: 'no', text: 'No' },
+    ],
+  })
+  expect([act(), inventory.rupees, act(), act(), inventory.rupees]).toEqual(['Key?', 0, 'No', undefined, 0])
+  // The map belongs to group 1.
+  inventory.smallKeys[1] = 1
+  expect([act(), inventory.rupees, act(), inventory.rupees, act(), inventory.smallKeys[1]]).toEqual(['Key?', 0, 'Welcome', 5, undefined, 1])
+})
+
+it('TESS-473: gives a reward only at the final answer that has it, also if it ends the dialog', () => {
+  const { act, inventory, state, tap } = setup({
+    entryId: 'a', nodes: [
+      { id: 'a', text: 'Key?', requests: [{ itemType: 'small_key', amount: 1, action: 'check' }], nextId: 'b' },
+      { id: 'b', text: 'Listen', nextId: 'c' },
+      { id: 'c', text: 'Rest?', choices: [{ id: 'x', label: 'No' }, { id: 'y', label: 'Yes', rewards: [{ itemType: 'heart', amount: 2 }, SWORD] }] },
+    ],
+  })
+  inventory.smallKeys[1] = 1
+  state.takeDamage(3)
+  const outcome = () => [state.health.currentHalfHearts, inventory.ownedItems.size]
+  const toAnswers = () => expect([act(), act(), act(), act(), outcome()]).toEqual(['Key?', 'Listen', 'Rest?', 'choices', [3, 0]])
+  toAnswers()
+  expect([act(), outcome()]).toEqual([undefined, [3, 0]])
+  toAnswers()
+  tap('s')
+  expect([act(), outcome()]).toEqual([undefined, [5, 1]])
+})

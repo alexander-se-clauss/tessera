@@ -101,3 +101,17 @@ it.each([
   expect(dialogProblems({ entryId: 'a', nodes: [{ ...node, choices: [{ id: 'x', label: 'Go', requests: [{ ...item, action: 'check' }] }] }] }))
     .toMatchObject([{ nodeId: 'a', choiceId: 'x', field: 'items', message }])
 })
+
+it('TESS-473 checks a step without answers like an answer, but a gift alone cannot fail', () => {
+  const step = (values: object) => dialogProblems({ entryId: 'a', nodes: [{ id: 'a', text: 'Key?', ...values }, { id: 'b', text: 'No' }] })
+  const requests = [{ itemType: 'small_key', amount: 1, action: 'check' as const }]
+  const rewards = [{ itemType: 'rupee', amount: 5 }]
+  expect(step({ requests, rewards, nextId: 'b', failureId: 'b' })).toEqual([])
+  expect(step({ requests, failureId: 'a' })).toMatchObject([{ nodeId: 'a', message: expect.stringContaining('never end') }])
+  expect(step({ rewards, failureId: 'a' })).toEqual([])
+  expect(step({ requests, failureId: 'gone' })).toMatchObject([{ nodeId: 'a', field: 'failureId' }])
+  for (const values of [{ requests }, { rewards }, { requires: { checkpointId: 7 } }]) {
+    expect(step({ ...values, choices: [{ id: 'x', label: 'Go' }] })).toMatchObject([{ message: 'Put conditions and rewards on the answers of this step.' }])
+  }
+  expect(playableDialog({ dialog: { entryId: 'a', nodes: [{ id: 'a', text: 'Key?', requests: 'key' }] } })).toBeNull()
+})

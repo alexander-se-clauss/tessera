@@ -130,11 +130,16 @@ async function saveAndReload(page: Page) {
   await page.settle()
 }
 
-/** The pixels of the slots J and L in the HUD. */
-const readSlots = (page: Page) => page.evaluate(() => {
+/** The pixels of a part of the HUD. */
+const readHud = (page: Page, x: number, y: number, width: number, height: number) => page.evaluate((x, y, width, height) => {
   const game = document.querySelector<HTMLCanvasElement>('canvas:focus')!
-  return [...game.getContext('2d')!.getImageData(0, 0, 47, 16).data].join()
-})
+  return [...game.getContext('2d')!.getImageData(x, y, width, height).data].join()
+}, x, y, width, height)
+/** The slots J and L. */
+const readSlots = (page: Page) => readHud(page, 0, 0, 47, 16)
+/** Without the keys, which are above it. */
+const readRupees = (page: Page) => readHud(page, 48, 8, 30, 8)
+const readHearts = (page: Page) => readHud(page, 80, 0, 80, 16)
 
 /** In the list of steps, because the fields for the targets show the same titles. */
 async function selectStep(page: Page, number: number) {
@@ -305,4 +310,88 @@ test('TESS-469: a gift, a trade and showing an item are built in the inspector, 
   await talk('Trade', 'No deal.')
   expect(await readSlots(page)).toBe(equipped)
   await savePicture(page, 'game after a trade')
+}, 120_000)
+
+/** An NPC to the left of the start wants to see a small key, pays for it and later offers a heart. The chest to the right has the key. */
+async function buildKeeper(page: Page) {
+  await page.click('tab', 'NPCs')
+  await page.clickText('Hero')
+  await page.clickElement(cell(0, 1))
+  await choose(page, 'Says', 'New message')
+  await page.fill('textbox', 'Text', 'Show me the key.')
+  await page.click('button', 'Add answers or gifts…')
+  await page.click('button', 'Player must have: add item')
+  await choose(page, 'Player must have, item 1', 'Small key')
+  await page.click('button', 'Player receives: add item')
+  await page.fill('spinbutton', 'Player receives, item 1, amount', '5')
+  await choose(page, 'Step leads to', 'New step')
+  await choose(page, 'Failed step leads to', 'New step')
+  await selectStep(page, 3)
+  await page.fill('textbox', 'Text', 'No key, no entry.')
+  await selectStep(page, 2)
+  await page.fill('textbox', 'Text', 'Welcome!')
+  await choose(page, 'Step leads to', 'New step')
+  await selectStep(page, 4)
+  await page.fill('textbox', 'Text', 'A stronger heart?')
+  await page.click('button', 'New answer')
+  await page.fill('textbox', 'Answer text', 'Not today')
+  await page.click('button', 'New answer')
+  await page.fill('textbox', 'Answer text', 'Gladly')
+  await page.click('button', 'Player receives: add item')
+  await choose(page, 'Player receives, item 1', 'Heart container')
+  await page.click('button', 'Save dialog')
+
+  await page.click('tab', 'Objects')
+  await page.click('button', 'Select')
+  await page.clickElement(cell(2, 1))
+  await choose(page, 'Type', 'Collect')
+  await choose(page, 'Loot', 'Small key')
+}
+
+test('TESS-473: a check pays only with the key, and only one ending gives a heart', async () => {
+  const page = await chrome.openPage(server.url('/dashboard'), { width: 1440, height: 900 })
+  onTestFinished(async () => { await page.close() })
+  await page.findElement(cell(0, 0))
+  await page.settle()
+  await buildKeeper(page)
+  await saveAndReload(page)
+
+  // The path names each reward where it is given.
+  await page.click('tab', 'NPCs')
+  await page.click('button', 'Select')
+  await page.clickElement(cell(0, 1))
+  await page.click('button', 'Edit dialog…')
+  expect(await page.evaluate(() => document.querySelector('[aria-label="Steps"]')?.textContent)).toMatch(
+    /Show me the key\..*Continue · SuccessReceives 5 × Rupee.*Welcome!.*Not today → End.*Gladly · Success → EndReceives Heart container.*Continue · Failure.*No key/,
+  )
+  await savePicture(page, 'dialog check')
+  await page.click('button', 'Cancel')
+
+  const game = await play(page)
+  const [noRupees, threeHearts] = [await readRupees(page), await readHearts(page)]
+  const enter = async () => {
+    await game.act('Show me')
+    await game.act('Welcome!')
+    await game.act('A stronger')
+    await game.act('Gladly')
+  }
+  await game.turn('a')
+  await game.act('Show me')
+  await game.act('No key')
+  await game.close('No key')
+  expect(await readRupees(page)).toBe(noRupees)
+
+  await game.turn('d')
+  await page.press('k')
+  await game.turn('a')
+  expect(await readRupees(page)).toBe(noRupees)
+  await enter()
+  expect(await readRupees(page)).not.toBe(noRupees)
+  await game.close('Gladly')
+  expect(await readHearts(page)).toBe(threeHearts)
+  // The key is still there.
+  await enter()
+  await page.press('s')
+  await game.close('Gladly')
+  expect(await readHearts(page)).not.toBe(threeHearts)
 }, 120_000)

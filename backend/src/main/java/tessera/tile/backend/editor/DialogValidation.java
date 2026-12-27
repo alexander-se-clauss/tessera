@@ -76,10 +76,13 @@ final class DialogValidation {
         text(node.get("text"), place, "text", MAX_TEXT);
         List<?> choices = list(node.get("choices"), place, "answers", MAX_CHOICES);
         String nextId = target(node.get("nextId"), place, nodeIds);
-        if (items(node, "rewards", place, references, 0) && !choices.isEmpty()) {
-            throw new IllegalArgumentException(place + ": Put rewards on the answers of this step.");
+        String failureId = target(node.get("failureId"), place, nodeIds);
+        boolean hasConditions = checkConditions(node, place, references);
+        boolean hasRewards = items(node, "rewards", place, references, 0);
+        if (!choices.isEmpty() && (hasConditions || hasRewards)) {
+            throw new IllegalArgumentException(place + ": Put conditions and rewards on the answers of this step.");
         }
-        if (choices.isEmpty()) return List.of(way(nextId));
+        if (choices.isEmpty()) return List.of(hasConditions ? way(nextId, failureId) : way(nextId));
         if (nextId != null) throw new IllegalArgumentException("%s can have answers or a next step, but not both.".formatted(place));
 
         Set<String> choiceIds = new HashSet<>();
@@ -92,7 +95,9 @@ final class DialogValidation {
             text(choice.get("label"), choicePlace, "text", MAX_LABEL);
             String success = target(choice.get("nextId"), choicePlace, nodeIds);
             String failure = target(choice.get("failureId"), choicePlace, nodeIds);
-            boolean canFail = checkRequirements(choice, choicePlace, references);
+            boolean hasChecks = checkConditions(choice, choicePlace, references);
+            // A reward of an answer has to fit completely.
+            boolean canFail = items(choice, "rewards", choicePlace, references, 0) || hasChecks;
             ways.add(canFail ? way(success, failure) : way(success));
         }
         return ways;
@@ -134,14 +139,13 @@ final class DialogValidation {
         return !entries.isEmpty();
     }
 
-    /** Returns whether the choice can fail. */
-    private static boolean checkRequirements(Map<?, ?> choice, String place, References references) {
-        long cost = rupees(choice.get("cost"), place, "cost");
-        boolean requests = items(choice, "requests", place, references, cost);
-        boolean rewards = items(choice, "rewards", place, references, 0);
-        boolean canFail = cost > 0 || requests || rewards;
-        if (choice.get("requires") == null) return canFail;
-        Map<?, ?> requires = object(choice.get("requires"), place + ": The requirements");
+    /** What a choice, or a node without choices, checks and takes. Returns whether there is anything. */
+    private static boolean checkConditions(Map<?, ?> owner, String place, References references) {
+        long cost = rupees(owner.get("cost"), place, "cost");
+        boolean requests = items(owner, "requests", place, references, cost);
+        boolean hasConditions = cost > 0 || requests;
+        if (owner.get("requires") == null) return hasConditions;
+        Map<?, ?> requires = object(owner.get("requires"), place + ": The requirements");
         long minimum = rupees(requires.get("minRupees"), place, "minimum of rupees");
         Object itemId = requires.get("itemId");
         if (itemId != null) references.items().putIfAbsent(text(itemId, place, "item", MAX_ID), place);
@@ -150,7 +154,7 @@ final class DialogValidation {
             if (!isWhole(checkpointId)) throw new IllegalArgumentException("%s: The checkpoint must be the ID of an event.".formatted(place));
             references.checkpoints().putIfAbsent(((Number) checkpointId).longValue(), place);
         }
-        return canFail || minimum > 0 || itemId != null || checkpointId != null;
+        return hasConditions || minimum > 0 || itemId != null || checkpointId != null;
     }
 
     /** Whatever the checks answer, the player must be able to finish. Otherwise the game would never go on. */

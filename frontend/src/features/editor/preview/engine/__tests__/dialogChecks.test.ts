@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { DialogChoice, DialogItem, DialogRequest } from '../../../model/dialog'
-import { tryChoice } from '../dialogChecks'
+import { tryExchange } from '../dialogChecks'
 import { PlayerState } from '../PlayerState'
 
 function attempt(choice: Partial<DialogChoice>, { rupees = 0, owned = [] as string[], reached = [] as number[] } = {}) {
   const state = new PlayerState()
   state.inventory.rupees = rupees
   for (const id of owned) state.inventory.ownedItems.add(id)
-  const success = tryChoice({ id: 'x', label: 'Go', ...choice }, { state, scopeId: 7, items: [{ id: 'bottle' }], reachedCheckpoints: new Set(reached) })
+  const success = tryExchange({ id: 'x', label: 'Go', ...choice }, { state, scopeId: 7, items: [{ id: 'bottle' }], reachedCheckpoints: new Set(reached) })
   return { success, rupees: state.inventory.rupees, owned: [...state.inventory.ownedItems] }
 }
 
@@ -46,7 +46,7 @@ function trade(requests: DialogRequest[], rewards: DialogItem[] = [], choice: Pa
   inventory.equipment = [null, 'shield']
   state.takeDamage(2)
   const before = structuredClone(state)
-  const success = tryChoice({ id: 'x', label: 'Go', requests, rewards, ...choice }, { state, scopeId: 7, items: ITEMS, reachedCheckpoints: new Set() })
+  const success = tryExchange({ id: 'x', label: 'Go', requests, rewards, ...choice }, { state, scopeId: 7, items: ITEMS, reachedCheckpoints: new Set() })
   expect(state.inventory).toBe(inventory)
   if (!success) expect(structuredClone(state)).toEqual(before)
   return { success, state, inventory, before }

@@ -19,13 +19,12 @@ With **Only once**, the message is used up as soon as it was shown, whatever the
 
 A simple message needs only its text. **Add answers or gifts…** turns it into a dialog of steps. A step has a text, and then its answers, another step or the end.
 
-- **Steps** follows the dialog from **Start**. Expand or collapse a step with its arrow. **Go to** and **Back to** open a shared or earlier step. Steps outside the conversation remain editable under **Unreachable steps**.
+- **Steps** follows the dialog from **Start**. Expand or collapse a step with its arrow. **Go to** and **Back to** open a shared or earlier step. Steps outside the conversation remain editable under **Unreachable steps**. **Receives** names a reward at the step or on the way that gives it.
 - `DialogEditor` edits a draft. **Save dialog** needs a text in every step, links that exist, and a way out of every step. Closing with changes asks first.
 - Deleting a step does not change the links to it. They are marked until they lead elsewhere.
 - A deleted item or checkpoint is also marked, but does not prevent saving. Its requirement is never met.
-- **Conditions and rewards** has the items of an answer, or of a step without answers. See [below](#gifts-and-trades).
-- The first answer of a step takes over its gift, because a step with answers gives nothing itself.
-- A dialog with a single step, no answers and no gift is stored as a text.
+- The first answer of a step takes over its conditions and rewards, because a step with answers has none itself.
+- A dialog with a single step, and without answers, conditions and rewards, is stored as a text.
 - The text of before stays stored with a dialog. **Use only a text** returns to it.
 
 ## In the game
@@ -38,19 +37,23 @@ A simple message needs only its text. **Add answers or gifts…** turns it into 
 
 ### Gifts and trades
 
-| List | Effect | Available for |
-|---|---|---|
-| **Player must have** | Is only checked, and stays with the player. Also a checkpoint | Answers |
-| **Player gives** | Is checked and taken | Answers |
-| **Player receives** | Is given | Answers, and steps without answers |
+Answers have these lists under **Conditions and rewards**, and so do steps without answers:
+
+| List | Effect |
+|---|---|
+| **Player must have** | Is only checked, and stays with the player. Also a checkpoint |
+| **Player gives** | Is checked and taken |
+| **Player receives** | Is given |
 
 An entry is rupees, keys, an [item of the project](items.md) or a counted quest item, with an amount if the player can have several. Hearts and heart containers can only be received. Keys, dungeon maps and compasses count for the map group where the player talks. A checkpoint can be on any map. It counts if it was activated in this run, also if another one was activated later.
 
-- **Gift of a step:** given when the step opens, by the rules of pickups. Hearts and rupees stop at the maximum, and an item that the player already owns is left out.
+- **Step with only a reward:** a gift. It is given when the step opens, by the rules of pickups. Hearts and rupees stop at the maximum, and an item that the player already owns is left out.
 - **Answer:** everything happens at once when the player confirms, or not at all. Answers are never hidden, and there is no hint before that. An answer fails if something is missing, if a reward is already owned or if a reward does not fit completely, such as hearts at full health. Then nothing is taken, and the dialog goes on with the step under **If the answer fails**.
+- **Step with conditions:** its text is shown first. When the player closes it, the check decides like the one of an answer, and the dialog goes on with the next step or with the one under **If the step fails**. The reward is given only on success.
+- To give a reward only at the end, put it on the last answer or step of that branch. It can end the dialog directly.
 - Several costs of the same item add up. What is handed over makes room for the rewards.
 - An item that is handed over also leaves its slot. A new one goes into the first free slot.
-- If a dialog leads back to an earlier step, its gift is not given again. The same is true for an answer that takes nothing. An answer that takes something can be repeated, because the player pays again.
+- If a dialog leads back to an earlier step, its gift is not given again. The same is true for an answer or a check that takes nothing. One that takes something can be repeated, because the player pays again.
 - Each time the message runs, it gives its gifts again. **Only once** prevents that. It also uses the message up if a trade fails.
 
 Older dialogs store a required item, a minimum of rupees and a price in their own fields. The editor shows them in the same lists, and stores them as entries when one of the lists is changed.
@@ -68,7 +71,7 @@ A dialog has no memory: it starts with its first step each time. Rupees and item
 5. Select step 2 and write "Enjoy it!". Select step 3 and write "Too expensive for you.". Then choose **Save dialog**.
 6. Play, stand next to the NPC, look at it and press `K`.
 
-To trade items instead, add three quest items with the ID `herb` under **Player gives**, and the sword of the project under **Player receives**. For a free gift, leave out the answers and add the item to the step.
+To trade items instead, add three quest items with the ID `herb` under **Player gives**, and the sword of the project under **Player receives**. For a free gift, leave out the answers and add the item to the step. To reward a player who has a key, add the key under **Player must have** and the rupees under **Player receives** of the step "Show me the key.".
 
 ## Example: a chest with a dialog
 

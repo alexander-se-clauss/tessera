@@ -70,20 +70,21 @@ A `message` event shows `properties.text`. With the optional `properties.dialog`
 
 ```text
 dialog  { entryId, nodes: [node] }
-node    { id, text, choices?: [choice], nextId?, rewards?: [item] }
-choice  { id, label, nextId?, requires?: { itemId?, checkpointId?, minRupees? }, cost?, failureId?,
-          requests?: [item + { action }], rewards?: [item] }
+node    { id, text, choices?: [choice], exchange }
+choice  { id, label, exchange }
+exchange: nextId?, failureId?, requests?: [item + { action }], rewards?: [item],
+          requires?: { itemId?, checkpointId?, minRupees? }, cost?
 item    { itemType, itemId?, amount }
 ```
 
-- A node has choices or a `nextId`, not both. Without a target (missing or `null`), the dialog ends.
+- The values of `exchange` are stored directly in the choice or in a node without choices. A node with choices has none of them. Without a target (missing or `null`), the dialog ends.
 - Node IDs are unique in the dialog and choice IDs in their node. They stay the same when the text or the order changes. The order of nodes and choices is the one of the author.
-- A plain node or an answer can grant ordered `rewards`. Only answers can have ordered `requests`. Each list holds up to 20 entries. A request can `check` ownership or require a `handover`. Both requests and rewards make an answer fallible, with a missing failure target ending the dialog.
+- `rewards` and `requests` are ordered, with up to 20 entries each. A request can `check` ownership or require a `handover`. Requests, `requires` and `cost` are conditions: if one is not met, the dialog goes on with `failureId`, or ends without it. The rewards of an answer or of a node with conditions can fail, too. A node that has only rewards cannot fail.
 - Amounts are whole numbers from 1 to 9999 for `rupee`, `small_key`, counted `custom` quest items and the reward-only `heart` and `heart_container`. For `equipment`, `map`, `compass` and `boss_key`, the amount is always 1. Only custom items and equipment take an ID, required for both. Equipment references follow the project item rules below.
 - A positive legacy `cost` cannot accompany a rupee handover. Other legacy checks can coexist with requests.
-- `requires` only checks, and all of its values must be met. `cost` is the number of rupees that the player pays and must have. If something is not met, the choice leads to `failureId`.
+- `requires` only checks, and all of its values must be met. `cost` is the number of rupees that the player pays and must have. The editor stores new ones as `requests`, except for the checkpoint.
 - `itemId` is the ID of an item of the project, and `checkpointId` the ID of a `checkpoint` event on any map of the project. Deleting the item or the checkpoint is allowed. The event can still be saved with the reference it already had, but the requirement is never met. A new reference must exist.
-- From every node, the player must be able to reach an end whatever the checks answer. A choice that can fail is only a way out if both of its targets are.
+- From every node, the player must be able to reach an end whatever the checks answer. A choice or node that can fail is only a way out if both of its targets are.
 
 `DialogValidation` checks this when an event is saved and answers 400 with the step and the answer. `editor:model/dialog.ts` has the same rules for the editor and the preview, except for the references. The preview ignores a stored dialog that breaks them and shows the text (`PreviewMapLoader`).
 

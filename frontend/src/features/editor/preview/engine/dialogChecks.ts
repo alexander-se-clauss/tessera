@@ -1,4 +1,4 @@
-import { allRequests, type DialogChoice } from '../../model/dialog'
+import { allRequests, type DialogExchange } from '../../model/dialog'
 import { exchangeItems } from './inventory'
 import type { PlayerState } from './PlayerState'
 
@@ -13,9 +13,9 @@ type Run = {
   reachedCheckpoints: ReadonlySet<number>
 }
 
-/** Takes and gives what belongs to the choice if all of its checks are met and all rewards fit. Otherwise nothing changes. */
-export function tryChoice(choice: DialogChoice, { state, scopeId, items, reachedCheckpoints }: Run): boolean {
-  const checkpointId = choice.requires?.checkpointId
+/** Takes and gives what belongs to an answer or a step if all of its checks are met and all rewards fit. Otherwise nothing changes. */
+export function tryExchange(exchange: DialogExchange, { state, scopeId, items, reachedCheckpoints }: Run): boolean {
+  const checkpointId = exchange.requires?.checkpointId
   if (checkpointId != null && !reachedCheckpoints.has(checkpointId)) return false
-  return exchangeItems(state, scopeId, allRequests(choice), choice.rewards ?? [], items)
+  return exchangeItems(state, scopeId, allRequests(exchange), exchange.rewards ?? [], items)
 }

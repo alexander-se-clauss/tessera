@@ -24,7 +24,7 @@ import { isComplete } from './completion'
 import type { SlotIndex } from './controls'
 import { DialogueBox } from './DialogueBox'
 import { DialogueSession } from './DialogueSession'
-import { tryChoice } from './dialogChecks'
+import { tryExchange } from './dialogChecks'
 import { directionDelta } from './directionDelta'
 import { applyLoadout, slotAction } from './equipmentSlots'
 import { hazardAt, hazardDamage, hurtPlayer } from './hazards'
@@ -259,7 +259,7 @@ export class GameEngine {
     this.renderer = new TileRenderer()
     this.dialogueBox = new DialogueBox(this.ctx, dialogueText)
     this.dialogue = new DialogueSession(this.dialogueBox, {
-      attempt: (choice) => tryChoice(choice, {
+      attempt: (exchange) => tryExchange(exchange, {
         state: this.playerState, scopeId: inventoryScopeId(this.map), items: this.equipment.items, reachedCheckpoints: this.reachedCheckpoints,
       }),
       give: (rewards) => giveItems(this.playerState, inventoryScopeId(this.map), rewards, this.equipment.items),

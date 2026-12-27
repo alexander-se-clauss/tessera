@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import type { Dialog, DialogChoice, DialogNode } from '../../../model/dialog'
+import type { Dialog, DialogChoice, DialogExchange, DialogNode } from '../../../model/dialog'
 import { DialogueSession } from '../DialogueSession'
 import { wrapText } from '../DialogueBox'
 
@@ -8,7 +8,7 @@ const node = (id: string, text: string, next: Partial<DialogNode> = {}): DialogN
 const choice = (label: string, next: Partial<DialogChoice> = {}): DialogChoice => ({ id: label, label, ...next })
 
 function setup(...contents: Array<string | Dialog>) {
-  const effects = { attempt: vi.fn(({ cost }: DialogChoice) => !cost), give: vi.fn() }
+  const effects = { attempt: vi.fn(({ cost }: DialogExchange) => !cost), give: vi.fn() }
   const session = new DialogueSession({ textLines: wrap, choiceLines: wrap }, effects)
   for (const content of contents) session.open(content)
   return {
@@ -138,5 +138,30 @@ it('TESS-467: repeats the reward of an answer in a loop only if the player pays 
   ]
   const { effects, press } = setup({ entryId: 'a', nodes: [node('a', 'Hi', { choices: answers })] })
   press('k', 'k', 'k', 'k', 'k', 's', 'k', 'k', 's', 'k')
-  expect(effects.attempt.mock.calls.map(([{ label, rewards }]) => [label, rewards?.length ?? 0])).toEqual([['Free', 1], ['Free', 0], ['Pay', 1], ['Pay', 1]])
+  expect(effects.attempt.mock.calls.map(([{ rewards, ...answer }]) => [(answer as DialogChoice).label, rewards?.length ?? 0])).toEqual([['Free', 1], ['Free', 0], ['Pay', 1], ['Pay', 1]])
+})
+
+it('TESS-473: checks a step after its text, and gives its reward once and only on success', () => {
+  const check = (values: Partial<DialogNode>) => node('a', '1\n2\n3\n4', { rewards: [HERB], nextId: 'yes', failureId: 'no', ...values })
+  const dialog = (values: Partial<DialogNode>): Dialog => ({ entryId: 'a', nodes: [check(values), node('yes', 'Yes', { choices: [choice('Back', { nextId: 'a' }), choice('End')] }), node('no', 'No')] })
+  const show = { requests: [{ itemType: 'small_key', amount: 1, action: 'check' as const }] }
+
+  const { effects, lines, press } = setup(dialog(show))
+  press('k')
+  expect([effects.attempt.mock.calls.length, effects.give.mock.calls.length]).toEqual([0, 0])
+  press('k')
+  expect(lines()).toEqual(['Yes'])
+  press('k', 'k', 'k', 'k')
+  expect(lines()).toEqual(['Yes'])
+  expect(effects.attempt.mock.calls.filter(([{ requests }]) => requests).map(([{ rewards }]) => rewards)).toEqual([[HERB], null])
+  expect(effects.give).not.toHaveBeenCalled()
+
+  const poor = setup(dialog({ cost: 5 }))
+  poor.press('k', 'k')
+  expect(poor.lines()).toEqual(['No'])
+})
+
+it('TESS-473: tells that a check can go on after its text', () => {
+  const { session } = setup({ entryId: 'a', nodes: [node('a', 'Key?', { requires: { checkpointId: 1 }, failureId: 'b' }), node('b', 'No')] })
+  expect(session.view).toMatchObject({ isLast: false })
 })

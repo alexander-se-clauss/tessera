@@ -4,18 +4,22 @@ import { useState } from 'react'
 import { rowSx } from '../components/actor-settings/rowStyles'
 import { sectionLabelSx } from '../components/assetDialogStyles'
 import { ProblemMark } from '../components/ProblemMark'
-import type { Dialog, DialogProblem } from '../model/dialog'
+import { type Dialog, type DialogItem, type DialogProblem, hasConditions } from '../model/dialog'
+import type { Item } from '../model/equipment'
 import { dialogPaths } from './dialogPaths'
+import { rewardText } from './itemTexts'
 import { stepTitle } from './stepTitle'
 
 type Props = {
   dialog: Dialog
   selected: string
   problems: DialogProblem[]
+  /** The items of the project. */
+  items: Item[]
   onSelect: (id: string) => void
 }
 
-export function DialogPaths({ dialog, selected, problems, onSelect }: Props) {
+export function DialogPaths({ dialog, selected, problems, items, onSelect }: Props) {
   const { rows, detached } = dialogPaths(dialog)
   const [folded, setFolded] = useState<string[]>([])
 
@@ -30,11 +34,12 @@ export function DialogPaths({ dialog, selected, problems, onSelect }: Props) {
 
   return (
     <Box role="group" aria-label="Steps">
-      {rows.map(({ ancestors, label, index, kind }, position) => {
+      {rows.map(({ ancestors, label, index, kind, rewards }, position) => {
         if (ancestors.some(id => folded.includes(id))) return null
         const node = dialog.nodes[index]
         const title = node && stepTitle(node, index)
         const open = node && !folded.includes(node.id)
+        const gift = kind === 'step' && !node.choices?.length && !hasConditions(node) ? node.rewards ?? [] : []
         const reference = kind === 'loop' || kind === 'join'
         return (
           <Box key={position}>
@@ -47,6 +52,7 @@ export function DialogPaths({ dialog, selected, problems, onSelect }: Props) {
                   ↳ {label}{kind === 'end' && ' → End'}{kind === 'missing' && ' → Missing step'}
                 </Typography>
               )}
+              {rewards.length > 0 && <Rewards rewards={rewards} items={items} />}
               {position === 0 && !node && <Typography color="error">Missing start step</Typography>}
               {node && (
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
@@ -65,10 +71,15 @@ export function DialogPaths({ dialog, selected, problems, onSelect }: Props) {
                   </ButtonBase>
                 </Box>
               )}
+              {gift.length > 0 && <Rewards rewards={gift} items={items} />}
             </Box>
           </Box>
         )
       })}
     </Box>
   )
+}
+
+function Rewards({ rewards, items }: { rewards: DialogItem[]; items: Item[] }) {
+  return <Typography sx={{ fontSize: 12, color: 'primary.main', pl: 1.5, overflowWrap: 'anywhere' }}>{rewardText(rewards, items)}</Typography>
 }
