@@ -1,4 +1,4 @@
-import { Box, FormControl, InputLabel, MenuItem, Select, TextField, Typography } from '@mui/material'
+import { Box, MenuItem, TextField, Typography } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
@@ -21,7 +21,7 @@ import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
 import { ResetBehaviorField } from '../components/ResetBehaviorField'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
 import { transitionRuleOf } from '../model/objectTransitions'
-import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
+import { sectionLabelSx } from './objectInspectorStyles'
 import { ObjectStateSummary } from './ObjectStateSummary'
 import { ObjectTransitionRules } from './ObjectTransitionRules'
 import { ObjectTriggerControls } from './ObjectTriggerControls'
@@ -91,16 +91,13 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
       )}
 
       {states.length > 0 ? (
-        <FormControl size="small" fullWidth sx={ctrlSx}>
-          <InputLabel>Visual state</InputLabel>
-          <Select
-            label="Visual state"
-            value={draft.currentState ?? ''}
-            onChange={(event) => updateProperties({ ...draft, currentState: event.target.value || null })}
-          >
-            {states.map((state) => <MenuItem key={state.name} value={state.name}>{state.name}</MenuItem>)}
-          </Select>
-        </FormControl>
+        <TextField
+          select label="Visual state" fullWidth
+          value={draft.currentState ?? ''}
+          onChange={(event) => updateProperties({ ...draft, currentState: event.target.value || null })}
+        >
+          {states.map((state) => <MenuItem key={state.name} value={state.name}>{state.name}</MenuItem>)}
+        </TextField>
       ) : null}
 
       {/* Collision. Objects with states follow their current state. */}
@@ -121,16 +118,13 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
       {hasStates ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Typography sx={sectionLabelSx}>State</Typography>
-          <FormControl size="small" fullWidth sx={ctrlSx}>
-            <InputLabel>Initial state</InputLabel>
-            <Select
-              label="Initial state"
-              value={draft.initialStateId ?? stateDefs[0]?.id ?? ''}
-              onChange={(event) => updateProperties({ ...draft, initialStateId: event.target.value, currentState: event.target.value })}
-            >
-              {stateDefs.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
-            </Select>
-          </FormControl>
+          <TextField
+            select label="Initial state" fullWidth
+            value={draft.initialStateId ?? stateDefs[0]?.id ?? ''}
+            onChange={(event) => updateProperties({ ...draft, initialStateId: event.target.value, currentState: event.target.value })}
+          >
+            {stateDefs.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
+          </TextField>
           <ObjectStateSummary stateDefs={stateDefs} hasTransitions={stateTransitions.length > 0} onEdit={() => onEditTile(objectType)} />
         </Box>
       ) : null}
@@ -161,24 +155,21 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
       {canReset ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Typography sx={sectionLabelSx}>Reset</Typography>
-          <ResetBehaviorField sx={ctrlSx} value={draft.resetBehavior ?? 'never'} onChange={(resetBehavior) => updateProperties({ ...draft, resetBehavior })} />
+          <ResetBehaviorField value={draft.resetBehavior ?? 'never'} onChange={(resetBehavior) => updateProperties({ ...draft, resetBehavior })} />
         </Box>
       ) : null}
 
       {/* Movement */}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Typography sx={sectionLabelSx}>Movement</Typography>
-        <FormControl size="small" fullWidth sx={ctrlSx}>
-          <InputLabel>Pattern</InputLabel>
-          <Select label="Pattern" value={movementKind} onChange={(event) => setMovementKind(event.target.value as MovementKind)}>
-            <MenuItem value="fixed">Fixed</MenuItem>
-            <MenuItem value="push_once">Push once</MenuItem>
-            <MenuItem value="push_infinite">Push infinite</MenuItem>
-            {/* The preview does not move these objects yet, so only saved values are shown. */}
-            {movementKind === 'patrol' && <MenuItem value="patrol">Patrol</MenuItem>}
-            {movementKind === 'bounce' && <MenuItem value="bounce">Bounce</MenuItem>}
-          </Select>
-        </FormControl>
+        <TextField select label="Pattern" fullWidth value={movementKind} onChange={(event) => setMovementKind(event.target.value as MovementKind)}>
+          <MenuItem value="fixed">Fixed</MenuItem>
+          <MenuItem value="push_once">Push once</MenuItem>
+          <MenuItem value="push_infinite">Push infinite</MenuItem>
+          {/* The preview does not move these objects yet, so only saved values are shown. */}
+          {movementKind === 'patrol' && <MenuItem value="patrol">Patrol</MenuItem>}
+          {movementKind === 'bounce' && <MenuItem value="bounce">Bounce</MenuItem>}
+        </TextField>
         {movementKind === 'patrol' || movementKind === 'bounce' ? (
           <Typography sx={{ fontSize: 12, color: '#8f9baa' }}>The preview does not support this movement yet.</Typography>
         ) : null}
@@ -229,24 +220,18 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
       {/* Interaction */}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Typography sx={sectionLabelSx}>Interaction</Typography>
-        <FormControl size="small" fullWidth sx={ctrlSx}>
-          <InputLabel>Type</InputLabel>
-          <Select label="Type" value={interactionKind} onChange={(event) => setInteractionKind(event.target.value as InteractionKind)}>
-            <MenuItem value="none">None</MenuItem>
-            <MenuItem value="collect">Collect</MenuItem>
-            <MenuItem value="talk">Talk</MenuItem>
-            {/* Needs the older visual states. Transitions replaced it. */}
-            {(states.length > 0 || interactionKind === 'toggle_state') && <MenuItem value="toggle_state">Toggle state</MenuItem>}
-            <MenuItem value="trigger">Trigger</MenuItem>
-          </Select>
-        </FormControl>
+        <TextField select label="Type" fullWidth value={interactionKind} onChange={(event) => setInteractionKind(event.target.value as InteractionKind)}>
+          <MenuItem value="none">None</MenuItem>
+          <MenuItem value="collect">Collect</MenuItem>
+          <MenuItem value="talk">Talk</MenuItem>
+          {/* Needs the older visual states. Transitions replaced it. */}
+          {(states.length > 0 || interactionKind === 'toggle_state') && <MenuItem value="toggle_state">Toggle state</MenuItem>}
+          <MenuItem value="trigger">Trigger</MenuItem>
+        </TextField>
         {draft.interaction?.type === 'toggle_state' && states.length > 0 ? (
-          <FormControl size="small" fullWidth sx={ctrlSx}>
-            <InputLabel>Transitions to</InputLabel>
-            <Select label="Transitions to" value={draft.interaction.targetState ?? ''} onChange={(event) => updateInteraction({ targetState: event.target.value })}>
-              {states.map((state) => <MenuItem key={state.name} value={state.name}>{state.name}</MenuItem>)}
-            </Select>
-          </FormControl>
+          <TextField select label="Transitions to" fullWidth value={draft.interaction.targetState ?? ''} onChange={(event) => updateInteraction({ targetState: event.target.value })}>
+            {states.map((state) => <MenuItem key={state.name} value={state.name}>{state.name}</MenuItem>)}
+          </TextField>
         ) : null}
         {draft.interaction?.type === 'toggle_state' && states.length === 0 ? (
           <Typography sx={{ fontSize: 12, color: '#8f9baa' }}>This interaction has no effect, because the object has no visual states.</Typography>
@@ -254,43 +239,36 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         {draft.interaction?.type === 'collect' ? (
           <>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-              <FormControl size="small" sx={{ ...ctrlSx, flex: 1 }}>
-                <InputLabel>Loot</InputLabel>
-                <Select label="Loot" value={itemKind(loot, projectItems.items)} onChange={(event) => updateInteraction({ lootType: event.target.value, itemId: undefined })}>
-                  {GAMEPLAY_ITEM_OPTIONS.map((option) => (
-                    <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+              <TextField select label="Loot" sx={{ flex: 1 }} value={itemKind(loot, projectItems.items)} onChange={(event) => updateInteraction({ lootType: event.target.value, itemId: undefined })}>
+                {GAMEPLAY_ITEM_OPTIONS.map((option) => (
+                  <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
+                ))}
+              </TextField>
               {itemHasAmount(loot.itemType) ? (
                 <TextField
-                  size="small"
                   type="number"
                   label="Amount"
-                  sx={{ ...ctrlSx, width: 80 }}
+                  sx={{ width: 80 }}
                   value={draft.interaction.lootAmount ?? 1}
                   onChange={(event) => updateInteraction({ lootAmount: Math.max(1, Number(event.target.value) || 1) })}
                 />
               ) : null}
             </Box>
-            <ItemIdField value={loot} projectItems={projectItems} sx={ctrlSx} onChange={({ itemType, itemId }) => updateInteraction({ lootType: itemType, itemId })} />
+            <ItemIdField value={loot} projectItems={projectItems} onChange={({ itemType, itemId }) => updateInteraction({ lootType: itemType, itemId })} />
           </>
         ) : null}
         {draft.interaction?.type === 'talk' ? (
           <TextField
-            size="small"
             label="Text"
             multiline
             minRows={3}
             maxRows={8}
-            // The other fields have a fixed height for one line.
-            sx={{ ...ctrlSx, '& .MuiInputBase-root.MuiInputBase-multiline': { height: 'auto', py: 1.25 } }}
             value={draft.dialogue ?? ''}
             onChange={(event) => updateProperties({ ...draft, dialogue: event.target.value })}
           />
         ) : null}
         {draft.interaction?.type === 'trigger' ? (
-          <TextField size="small" label="Fire trigger ID" sx={ctrlSx} value={draft.interaction.triggerId ?? ''} onChange={(event) => updateInteraction({ triggerId: event.target.value })} />
+          <TextField label="Fire trigger ID" value={draft.interaction.triggerId ?? ''} onChange={(event) => updateInteraction({ triggerId: event.target.value })} />
         ) : null}
       </Box>
     </Box>
@@ -380,21 +358,15 @@ function DisabledShell() {
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Typography sx={sectionLabelSx}>Movement</Typography>
-        <FormControl size="small" fullWidth sx={ctrlSx}>
-          <InputLabel>Pattern</InputLabel>
-          <Select label="Pattern" value="fixed" onChange={() => {}}>
-            <MenuItem value="fixed">Fixed</MenuItem>
-          </Select>
-        </FormControl>
+        <TextField select label="Pattern" fullWidth value="fixed" onChange={() => {}}>
+          <MenuItem value="fixed">Fixed</MenuItem>
+        </TextField>
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Typography sx={sectionLabelSx}>Interaction</Typography>
-        <FormControl size="small" fullWidth sx={ctrlSx}>
-          <InputLabel>Type</InputLabel>
-          <Select label="Type" value="none" onChange={() => {}}>
-            <MenuItem value="none">None</MenuItem>
-          </Select>
-        </FormControl>
+        <TextField select label="Type" fullWidth value="none" onChange={() => {}}>
+          <MenuItem value="none">None</MenuItem>
+        </TextField>
       </Box>
     </Box>
   )

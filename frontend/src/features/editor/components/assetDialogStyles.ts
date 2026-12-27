@@ -1,31 +1,3 @@
-export const inspectorFieldSx = {
-  '& .MuiInputBase-root': {
-    height: 36,
-    color: 'rgba(240,245,255,0.9)',
-    fontSize: 14,
-    fontWeight: 500,
-  },
-  '& .MuiInputBase-input': {
-    fontSize: 14,
-    color: 'rgba(240,245,255,0.9)',
-    py: 0.5,
-  },
-  '& .MuiInputLabel-root': {
-    fontSize: 11,
-    color: 'rgba(220,230,245,0.56)',
-    letterSpacing: '0.04em',
-  },
-  '& .MuiInput-underline:before': {
-    borderBottomColor: 'rgba(255,255,255,0.14)',
-  },
-  '& .MuiInput-underline:hover:not(.Mui-disabled):before': {
-    borderBottomColor: 'rgba(255,255,255,0.22)',
-  },
-  '& .MuiInput-underline:after': {
-    borderBottomColor: '#5d9eff',
-  },
-}
-
 export const previewPatternSx = {
   backgroundColor: '#080c12',
   backgroundImage: `

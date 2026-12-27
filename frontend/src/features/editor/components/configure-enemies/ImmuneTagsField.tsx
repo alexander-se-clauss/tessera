@@ -1,7 +1,6 @@
 import { Autocomplete, TextField } from '@mui/material'
 import { useState } from 'react'
 import { MAX_TAG_LENGTH } from '../../model/contactReactions'
-import { settingFieldSx } from '../actor-settings/panelStyles'
 import { MAX_IMMUNE_TAGS } from './enemyDraft'
 
 /** Contact tags as chips. The tags of the project are suggested, but others can be entered, too. */
@@ -13,7 +12,7 @@ export function ImmuneTagsField({ value, projectTags, onChange }: { value: strin
   }
   return (
     <Autocomplete
-      multiple freeSolo disableClearable size="small"
+      multiple freeSolo disableClearable
       options={[...new Set(projectTags)].filter((tag) => !value.includes(tag))}
       value={value}
       inputValue={text}
@@ -24,9 +23,9 @@ export function ImmuneTagsField({ value, projectTags, onChange }: { value: strin
       renderInput={({ slotProps, ...params }) => (
         <TextField
           {...params}
-          variant="standard" placeholder={value.length === 0 ? 'None' : undefined}
+          placeholder={value.length === 0 ? 'None' : undefined}
           slotProps={{ ...slotProps, htmlInput: { ...slotProps.htmlInput, 'aria-label': 'Immune to contact tags', maxLength: MAX_TAG_LENGTH } }}
-          sx={settingFieldSx}
+          fullWidth
         />
       )}
     />

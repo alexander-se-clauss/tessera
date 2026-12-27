@@ -1,4 +1,3 @@
-import { inspectorFieldSx } from '../../../components/assetDialogStyles'
 import { Box, Tab, Tabs, MenuItem, TextField, Typography } from '@mui/material'
 import { useMemo, useState } from 'react'
 import { heldArtProblem, imageSize } from '../../../model/actionDrawing'
@@ -155,7 +154,7 @@ export function ActionEditor({
         <Box sx={inspectorHeaderSx}>
           <Typography component="label" htmlFor="sprite-action-name" sx={{ ...settingLabelSx, flexShrink: 0 }}>Action name</Typography>
           <TextField
-            id="sprite-action-name" variant="standard" size="small" fullWidth sx={inspectorFieldSx}
+            id="sprite-action-name" fullWidth
             value={action.name} error={!action.name.trim()}
             onChange={({ target }) => onChange({ ...action, name: target.value })}
           />
@@ -191,10 +190,9 @@ export function ActionEditor({
                 <Box sx={{ ...settingGridSx(), mb: 1 }}>
                   <Typography sx={settingLabelSx}>Sheet</Typography>
                   <TextField
-                    select fullWidth variant="standard" size="small" value={sheetId ?? OWN_SHEET}
+                    select fullWidth value={sheetId ?? OWN_SHEET}
                     onChange={({ target }) => setChosenSheet(target.value === OWN_SHEET ? null : Number(target.value))}
                     slotProps={{ select: { 'aria-label': 'Sheet of the held art' } }}
-                    sx={inspectorFieldSx}
                   >
                     <MenuItem value={OWN_SHEET}>This sprite</MenuItem>
                     {heldSprites.map(({ id, name }) => <MenuItem key={id} value={Number(id)}>{name}</MenuItem>)}

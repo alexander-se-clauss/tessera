@@ -50,7 +50,7 @@ export function SpriteIconDialog({ title, emptyLabel, icon, sprites, onClose, on
         </>
       }
     >
-      <TextField select size="small" label="Sheet" value={spriteId ?? ''} onChange={({ target }) => {
+      <TextField select label="Sheet" value={spriteId ?? ''} onChange={({ target }) => {
         setSpriteId(Number(target.value))
         setPicked(null)
       }} sx={{ alignSelf: 'flex-start', minWidth: 220, mt: 1 }}>

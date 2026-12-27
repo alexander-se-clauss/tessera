@@ -47,7 +47,7 @@ export function ContactAreaControls({ preview, groups, onChangeAreas, onChangeAr
     >
       {/* The fields keep what is typed, so each step needs its own ones. */}
       {step && onChangeArea && (area ? (
-        <Box key={step.id} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+        <Box key={step.id} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <SettingRow label="Position" columns="1fr 1fr">
             {renderField('x', 'X (px)', 'X', -MAX_AREA_PIXELS)}
             {renderField('y', 'Y (px)', 'Y', -MAX_AREA_PIXELS)}

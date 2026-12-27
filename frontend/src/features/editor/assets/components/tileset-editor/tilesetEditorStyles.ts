@@ -1,6 +1,6 @@
-import { inspectorFieldSx } from '../../../components/assetDialogStyles'
+import { editorTokens } from '../../../../../app/theme'
 
-export { inspectorFieldSx, previewPatternSx } from '../../../components/assetDialogStyles'
+export { previewPatternSx } from '../../../components/assetDialogStyles'
 
 export { sectionLabelSx } from '../../../components/assetDialogStyles'
 
@@ -11,9 +11,10 @@ export const hintSx = {
   color: 'rgba(220,230,245,0.72)',
 } as const
 
-/** Controls next to the title of the dialog. */
-export const headerControlSx = {
-  height: 34,
+/** A button next to the title of the dialog, as high as the select beside it. */
+export const headerButtonSx = {
+  height: editorTokens.input.height,
+  px: 1.5,
   flexShrink: 0,
   borderRadius: '10px',
   fontSize: 13,
@@ -24,57 +25,6 @@ export const headerControlSx = {
   bgcolor: 'rgba(255,255,255,0.035)',
   '&:hover': { bgcolor: 'rgba(255,255,255,0.055)' },
 } as const
-
-export const stateInlineFieldSx = {
-  ...inspectorFieldSx,
-  '& .MuiInputBase-root': {
-    height: 34,
-    color: 'rgba(240,245,255,0.9)',
-    fontSize: 14,
-    fontWeight: 500,
-  },
-  '& .MuiInputBase-input': {
-    fontSize: 14,
-    color: 'rgba(240,245,255,0.9)',
-    py: 0.45,
-  },
-}
-
-export const inspectorSelectSx = {
-  '& .MuiSelect-select': {
-    // Starts at the same edge as a text field.
-    pl: 0,
-    fontSize: 14,
-    fontWeight: 500,
-    color: 'rgba(240,245,255,0.9)',
-    py: 0.75,
-  },
-  '&:before': {
-    borderBottomColor: 'rgba(255,255,255,0.14)',
-  },
-  '&:hover:not(.Mui-disabled):before': {
-    borderBottomColor: 'rgba(255,255,255,0.22)',
-  },
-  '&:after': {
-    borderBottomColor: '#5d9eff',
-  },
-  '& .MuiSvgIcon-root': {
-    color: 'rgba(220,230,245,0.48)',
-  },
-}
-
-export const stateCollisionSelectSx = {
-  ...inspectorSelectSx,
-  '& .MuiSelect-select': {
-    pl: 0,
-    fontSize: 14,
-    fontWeight: 500,
-    color: 'rgba(240,245,255,0.9)',
-    py: 0.75,
-    minWidth: 112,
-    whiteSpace: 'nowrap',
-  },
-}
 
 export function pixelModeButtonSx(active: boolean) {
   return {

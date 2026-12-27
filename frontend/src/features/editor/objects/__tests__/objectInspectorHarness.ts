@@ -1,6 +1,7 @@
 import { act, createElement, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, onTestFinished, vi } from 'vitest'
+import { LABELS } from '../../__tests__/harness/elements'
 import { makeObject, makeObjectType, makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
 import type { Item } from '../../model/equipment'
 import type { MapEvent, MapObject, ObjectInstanceProperties, ObjectTypeConfig, PlacedEnemy, Tileset } from '../../model/types'
@@ -92,7 +93,7 @@ export async function renderObjectInspector({ properties, config, others = [], e
   }
 
   const control = (name: string, label: string) => required(
-    [...section(name).querySelectorAll('label')].find((element) => element.textContent === label)?.parentElement,
+    [...section(name).querySelectorAll(LABELS)].find((element) => element.textContent === label)?.parentElement,
     `"${label}" in "${name}"`,
   )
   const combobox = (name: string, label: string) => required(control(name, label).querySelector('[role="combobox"]'), `select "${label}"`)
@@ -116,9 +117,9 @@ export async function renderObjectInspector({ properties, config, others = [], e
     },
     hasSection: (name: string) => caption(name) !== undefined,
     hasText: (text: string) => caption(text) !== undefined,
-    hasLabel: (text: string) => [...container.querySelectorAll('label')].some((element) => element.textContent === text),
+    hasLabel: (text: string) => [...container.querySelectorAll(LABELS)].some((element) => element.textContent === text),
     /** Labels of the fields in a section. */
-    fields: (name: string) => [...section(name).querySelectorAll('label')].map((element) => element.textContent),
+    fields: (name: string) => [...section(name).querySelectorAll(LABELS)].map((element) => element.textContent),
     value: (name: string, label: string) => input(name, label).value,
     isDisabled: (name: string, label: string) => input(name, label).disabled,
     isSwitchedOn: (name: string) => switchIn(name).checked,

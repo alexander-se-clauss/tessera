@@ -1,7 +1,10 @@
 import { MenuItem, Select } from '@mui/material'
 import type { Tileset } from '../../model/types'
 
-
+/**
+ * An exception from the shared field style: the select is part of the tab bar, which is only as high as a field.
+ * It looks like the tabs beside it, because a frame would fill the whole bar.
+ */
 export function TilesetSelector({
   value,
   tilesets,
@@ -15,7 +18,6 @@ export function TilesetSelector({
     <Select
       value={value ?? ''}
       onChange={(event) => onChange(Number(event.target.value) || null)}
-      size="small"
       variant="standard"
       disableUnderline
       displayEmpty

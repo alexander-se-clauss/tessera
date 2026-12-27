@@ -1,7 +1,7 @@
-import { Box, FormControl, InputLabel, MenuItem, Select, Switch, Typography } from '@mui/material'
+import { Box, MenuItem, Switch, TextField, Typography } from '@mui/material'
 import type { MapEvent, MapObject, ObjectInstanceProperties, ObjectStateDef, PlacedEnemy, TriggerCondition, TriggerListener } from '../model/types'
 import { firedTriggerIds, isSentByEnemy, isSentByObject, listenedTriggerIds, unusedTriggerId, withTriggerIds } from '../model/triggerIds'
-import { ctrlSx, hintSx, sectionLabelSx } from './objectInspectorStyles'
+import { hintSx, sectionLabelSx } from './objectInspectorStyles'
 import { SendsTriggerSection } from './SendsTriggerSection'
 import { TriggerIdsField } from './TriggerIdsField'
 
@@ -58,16 +58,13 @@ export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, 
         onChangeId={(triggerId) => onChange({ ...draft, emitter: { ...draft.emitter!, triggerId } })}
       >
         {shownConditions.length > 1 ? (
-          <FormControl size="small" fullWidth sx={ctrlSx}>
-            <InputLabel>Condition</InputLabel>
-            <Select
-              label="Condition"
-              value={draft.emitter?.condition ?? ''}
-              onChange={(event) => onChange({ ...draft, emitter: { ...draft.emitter!, condition: event.target.value as TriggerCondition } })}
-            >
-              {shownConditions.map((condition) => <MenuItem key={condition} value={condition}>{CONDITION_LABELS[condition]}</MenuItem>)}
-            </Select>
-          </FormControl>
+          <TextField
+            select label="Condition" fullWidth
+            value={draft.emitter?.condition ?? ''}
+            onChange={(event) => onChange({ ...draft, emitter: { ...draft.emitter!, condition: event.target.value as TriggerCondition } })}
+          >
+            {shownConditions.map((condition) => <MenuItem key={condition} value={condition}>{CONDITION_LABELS[condition]}</MenuItem>)}
+          </TextField>
         ) : (
           <Typography sx={hintSx}>Sent each time the state changes.</Typography>
         )}
@@ -106,7 +103,6 @@ function ListenerSection({ listener, availableTriggerIds, stateDefs, hasTriggerT
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 28 }}>
         <Typography sx={sectionLabelSx}>Listens to trigger</Typography>
         <Switch
-          size="small"
           checked={Boolean(listener)}
           onChange={({ target }) => onChange(target.checked ? { triggerId: availableTriggerIds[0] ?? '', ...(!hasStates && { spawns: true }) } : undefined)}
           slotProps={{ input: { 'aria-label': 'Listens to trigger' } }}
@@ -115,26 +111,22 @@ function ListenerSection({ listener, availableTriggerIds, stateDefs, hasTriggerT
       {listener ? (
         <>
           <TriggerIdsField triggerIds={listenedTriggerIds(listener)} availableTriggerIds={availableTriggerIds} onChange={(ids) => onChange(withTriggerIds(listener, ids))} />
-          <FormControl size="small" fullWidth sx={ctrlSx}>
-            <InputLabel shrink>Reaction</InputLabel>
-            <Select
-              label="Reaction"
-              notched
-              displayEmpty
-              value={listener.spawns ? SPAWN : listener.targetStateId ?? NO_TARGET}
-              onChange={({ target }) => onChange({
-                ...listener,
-                spawns: target.value === SPAWN || undefined,
-                targetStateId: target.value === SPAWN || target.value === NO_TARGET ? undefined : target.value,
-              })}
-            >
-              {hasStates ? <MenuItem value={NO_TARGET}>Follow the transitions</MenuItem> : null}
-              {/* Before objects could spawn, this was the effect without states. It is shown until it is changed. */}
-              {!hasStates && !listener.spawns ? <MenuItem value={listener.targetStateId ?? NO_TARGET}>Become passable</MenuItem> : null}
-              {stateDefs.map(({ id, name }) => <MenuItem key={id} value={id}>{`Change to ${name}`}</MenuItem>)}
-              <MenuItem value={SPAWN}>Spawn</MenuItem>
-            </Select>
-          </FormControl>
+          <TextField
+            select label="Reaction" fullWidth
+            value={listener.spawns ? SPAWN : listener.targetStateId ?? NO_TARGET}
+            onChange={({ target }) => onChange({
+              ...listener,
+              spawns: target.value === SPAWN || undefined,
+              targetStateId: target.value === SPAWN || target.value === NO_TARGET ? undefined : target.value,
+            })}
+            slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+          >
+            {hasStates ? <MenuItem value={NO_TARGET}>Follow the transitions</MenuItem> : null}
+            {/* Before objects could spawn, this was the effect without states. It is shown until it is changed. */}
+            {!hasStates && !listener.spawns ? <MenuItem value={listener.targetStateId ?? NO_TARGET}>Become passable</MenuItem> : null}
+            {stateDefs.map(({ id, name }) => <MenuItem key={id} value={id}>{`Change to ${name}`}</MenuItem>)}
+            <MenuItem value={SPAWN}>Spawn</MenuItem>
+          </TextField>
           {listener.spawns ? <Typography sx={hintSx}>The object is not in the game before that.</Typography> : null}
           {hasStates && !listener.spawns && !listener.targetStateId && !hasTriggerTransitions ? (
             <Typography sx={hintSx}>No transition starts "On trigger". Set one above, or choose another reaction.</Typography>

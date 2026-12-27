@@ -1,13 +1,9 @@
-import { Button, FormControl, InputLabel, MenuItem, Select, TextField, Typography } from '@mui/material'
+import { Button, MenuItem, TextField, Typography } from '@mui/material'
 import { useState } from 'react'
 import { useDialogAction } from '../../hooks/useDialogAction'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../dialogButtonStyles'
 import type { MapGroup, MapGroupType } from '../../model/types'
-
-const dialogSelectSx = {
-  '& .MuiInputBase-root': { minHeight: 40 },
-}
 
 type CreateGroupDialogProps = {
   open: boolean
@@ -53,14 +49,11 @@ export function CreateGroupDialog({ open, isCreating, mapGroups, onClose, onCrea
       }
     >
       <TextField autoFocus margin="dense" fullWidth label="Group name" slotProps={{ htmlInput: { maxLength: 120 } }} value={name} onChange={(e) => setName(e.target.value)} />
-      <FormControl fullWidth margin="dense" size="small" sx={dialogSelectSx}>
-        <InputLabel>Type</InputLabel>
-        <Select label="Type" value={type} onChange={(e) => setType(e.target.value as MapGroupType)}>
-          <MenuItem value="world">World</MenuItem>
-          <MenuItem value="dungeon">Dungeon</MenuItem>
-          <MenuItem value="area">Area</MenuItem>
-        </Select>
-      </FormControl>
+      <TextField select label="Type" fullWidth margin="dense" value={type} onChange={(e) => setType(e.target.value as MapGroupType)}>
+        <MenuItem value="world">World</MenuItem>
+        <MenuItem value="dungeon">Dungeon</MenuItem>
+        <MenuItem value="area">Area</MenuItem>
+      </TextField>
       {type === 'world' && mapGroups.some((g) => g.type === 'world') && (
         <Typography sx={{ mt: 1, fontSize: 12, color: 'warning.main' }}>
           A world group already exists. Only one world group is recommended.

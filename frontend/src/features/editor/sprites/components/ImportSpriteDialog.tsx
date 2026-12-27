@@ -8,7 +8,6 @@ import {
 } from '@mui/material'
 import { UploadImageButton } from '../../components/SourceImageInput'
 import { SettingSelect, ShortLabel } from '../../components/actor-settings/SettingFields'
-import { settingFieldSx } from '../../components/actor-settings/panelStyles'
 import { AppDialog } from '../../components/AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
 import { useEffect, useMemo, useReducer, useState } from 'react'
@@ -187,13 +186,13 @@ export function ImportSpriteDialog({
               )}
               {!isEditing && (
                 <TextField
-                  variant="standard" value={name}
+                  value={name}
                   onChange={event => setCustomName(event.target.value)}
                   slotProps={{
                     input: { startAdornment: <ShortLabel>Name</ShortLabel> },
                     htmlInput: { 'aria-label': 'Sprite name' },
                   }}
-                  sx={settingFieldSx}
+                  fullWidth
                 />
               )}
             </Box>

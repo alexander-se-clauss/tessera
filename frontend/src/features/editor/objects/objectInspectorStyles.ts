@@ -1,8 +1,3 @@
-export const ctrlSx = {
-  '& .MuiInputBase-root': { height: 40 },
-  '& .MuiInputBase-input': { py: 0 },
-}
-
 export const sectionLabelSx = {
   mb: 0.75,
   fontSize: 11,

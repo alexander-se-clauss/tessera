@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { editorApi } from '../api/editorApi'
 import { emptyEquipment, type Item } from '../model/equipment'
 import type { MapEvent } from '../model/types'
+import { LABELS } from './harness/elements'
 import { makeEvent, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor } from './harness/renderEditor'
 
@@ -23,7 +24,7 @@ async function setup(tab: 'Objects' | 'Events', events: MapEvent[] = [], items: 
   await editor.selectTool('Select')
 
   const select = (label: string) => {
-    const caption = [...document.querySelectorAll('label')].find((element) => element.textContent === label)
+    const caption = [...document.querySelectorAll(LABELS)].find((element) => element.textContent === label)
     return caption!.parentElement!.querySelector('[role="combobox"]')!
   }
   return {
@@ -38,7 +39,7 @@ async function setup(tab: 'Objects' | 'Events', events: MapEvent[] = [], items: 
       await editor.wait(500)
     },
     toggleConsume: () => act(async () => { document.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click() }),
-    hasField: (label: string) => [...document.querySelectorAll('label')].some((element) => element.textContent === label),
+    hasField: (label: string) => [...document.querySelectorAll(LABELS)].some((element) => element.textContent === label),
   }
 }
 

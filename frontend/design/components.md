@@ -201,34 +201,34 @@ Never:
 - default browser number steppers
 - giant outlined Material fields
 
-Input style:
+### Where input styles belong
 
-```css
-background: rgba(255,255,255,0.035);
+The look of every text, number and select field is in the MUI theme (`src/app/theme.ts`): values in `editorTokens.input`, defaults and states in `components`. Changing it there changes all fields.
 
-border:
-  1px solid rgba(255,255,255,0.07);
+| Property | Value |
+|---|---|
+| Height with one line | `36px` |
+| Text | `14px`, label above a value `11px` |
+| Background | `rgba(255,255,255,0.035)` |
+| Border | `1px solid rgba(255,255,255,0.07)`, radius `10px` |
+| Focus | accent border with a soft ring of `3px` |
+| Error | border, label and helper text in the error color |
 
-border-radius: 10px;
+- Use `TextField` for text and numbers, and `TextField select` for a choice. It connects label, helper text and error with the field. Do not build it from `FormControl`, `InputLabel` and `Select`, and do not use a plain `<input>`. A select without a visible label can be a `Select` with an accessible name.
+- Do not set `variant` or `size`. The theme does.
+- Show a wrong value with `error` and `helperText`, not with colors.
+- Rows with the label on the left use the fields from `components/actor-settings/SettingFields.tsx`.
+- `Checkbox`, `Switch`, `Slider`, `FormControlLabel` and `ToggleButton` have their look in the theme, too.
+- `sx` on a field is only for its place in the layout: width, flex and margin.
+- Leave at least `12px` between rows of fields with a label on the border, and `8px` between rows with the label on the left.
 
-height: 36px;
+### Exceptions
 
-font-size: 14px;
-```
+A different look is justified only if the shared one does not work at that place, not because it looks better there. If the reason applies to more than one place, change the theme instead. Write the reason in a comment at the component, and list it here:
 
-Hide native number steppers:
+- `components/palette/TilesetSelector.tsx` has no frame. It is part of the tab bar, which is only as high as a field, and looks like the tabs beside it.
 
-```css
-input[type="number"]::-webkit-inner-spin-button,
-input[type="number"]::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-input[type="number"] {
-  -moz-appearance: textfield;
-}
-```
+`npm run test:browser` compares the rendered fields. See [Testing](../../docs/development/testing.md#browser-tests).
 
 ---
 

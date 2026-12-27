@@ -7,7 +7,7 @@ import { ProductLogo } from '../../../app/shell/ProductLogo'
 import { AuthErrorBox } from '../components/AuthErrorBox'
 import { AuthShell } from '../components/AuthShell'
 import { AuthTabStrip } from '../components/AuthTabStrip'
-import { FieldError, FieldInput, FieldLabel, PasswordField } from '../components/PasswordField'
+import { AuthField, PasswordField } from '../components/AuthFields'
 import { FooterLink } from '../components/AuthFormElements'
 import { submitButtonSx } from '../components/submitButtonStyles'
 import { getAuthErrorMessage } from '../model/getAuthErrorMessage'
@@ -56,22 +56,19 @@ export function LoginPage() {
       <AuthTabStrip active="login" />
 
       <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <Box>
-          <FieldLabel htmlFor="login-username">Username<Box component="span" sx={{ color: tok.accent.main }}> *</Box></FieldLabel>
-          <FieldInput
-            id="login-username"
-            type="text"
-            name="username"
-            value={username}
-            autoComplete="username"
-            autoFocus
+        <AuthField
+          id="login-username"
+          name="username"
+          label="Username"
+          value={username}
+          autoComplete="username"
+          autoFocus
+          error={submitAttempted && !username.trim() ? 'Username is required.' : null}
           onChange={(value) => {
-              setUsername(value)
-              setError(null)
-            }}
-          />
-          {submitAttempted && !username.trim() ? <FieldError>Username is required.</FieldError> : null}
-        </Box>
+            setUsername(value)
+            setError(null)
+          }}
+        />
 
         <PasswordField
           id="login-password"

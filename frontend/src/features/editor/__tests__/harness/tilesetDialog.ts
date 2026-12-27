@@ -1,7 +1,7 @@
 import { act } from 'react'
 import type { SourceImage, TileGroup, TileRef, Tileset } from '../../model/types'
 import { makePng, stubCanvas, type CanvasStub } from './canvasStub'
-import { closestWith, commonParent, ownStyle, required } from './elements'
+import { LABELS, closestWith, commonParent, ownStyle, required } from './elements'
 import { makeComposedTileset, makeTileGroup, type EditorData } from './fixtures'
 import type { MockApi } from './mockApi'
 import { renderEditor, type EditorDriver } from './renderEditor'
@@ -167,7 +167,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
 
   /** The index is needed when several controls have the same label. They are counted from top to bottom. */
   const control = (label: string, index = 0) => required(
-    all('label', isTilesetSetting(label) ? required(tilesetSettings(), 'tileset settings') : dialog()).filter((element) => element.textContent === label)[index],
+    all(LABELS, isTilesetSetting(label) ? required(tilesetSettings(), 'tileset settings') : dialog()).filter((element) => element.textContent === label)[index],
     `control "${label}" ${index}`,
   ).parentElement!
   const input = (label: string, index?: number) => required(control(label, index).querySelector('input'), `input "${label}"`)
@@ -300,7 +300,7 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     click: (label: string, index?: number) => click(labeledButton(label, index)),
     isEnabled: (label: string) => !labeledButton(label).disabled,
     isFieldEnabled: (label: string) => !input(label).disabled,
-    hasControl: (label: string) => all('label').some((element) => element.textContent === label),
+    hasControl: (label: string) => all(LABELS).some((element) => element.textContent === label),
     value: (label: string, index?: number) => {
       const select = control(label, index).querySelector('[role="combobox"]')
       return select ? select.textContent : input(label, index).value

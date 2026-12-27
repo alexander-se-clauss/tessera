@@ -138,20 +138,18 @@ export function SourceRegionPanel({
           <Typography sx={{ fontSize: 11, color: '#8b949e', whiteSpace: 'nowrap' }}>Tiles per click</Typography>
           <TextField
             type="number"
-            size="small"
             value={matrixCols}
             onChange={(event) => setMatrixCols(Math.max(1, Math.min(32, Number(event.target.value) || 1)))}
             slotProps={{ input: { inputProps: { min: 1, max: 32, step: 1 } } }}
-            sx={toolbarNumberFieldSx}
+            sx={{ width: 54 }}
           />
           <Typography sx={{ fontSize: 11, color: '#667383' }}>x</Typography>
           <TextField
             type="number"
-            size="small"
             value={matrixRows}
             onChange={(event) => setMatrixRows(Math.max(1, Math.min(32, Number(event.target.value) || 1)))}
             slotProps={{ input: { inputProps: { min: 1, max: 32, step: 1 } } }}
-            sx={toolbarNumberFieldSx}
+            sx={{ width: 54 }}
           />
         </Box>
       }
@@ -225,28 +223,3 @@ const selectHintSx = {
   backdropFilter: 'blur(14px)',
   pointerEvents: 'none',
 }
-
-const toolbarNumberFieldSx = {
-  width: 54,
-  '& .MuiOutlinedInput-root': {
-    height: 34,
-    borderRadius: '10px',
-    background: 'rgba(255,255,255,0.035)',
-    color: '#d6dee8',
-    '& fieldset': {
-      borderColor: 'rgba(255,255,255,0.12)',
-    },
-    '&:hover fieldset': {
-      borderColor: 'rgba(255,255,255,0.12)',
-    },
-    '&.Mui-focused fieldset': {
-      borderColor: 'rgba(255,255,255,0.12)',
-    },
-  },
-  '& .MuiInputBase-input': {
-    py: 0,
-    px: 1,
-    fontSize: 12,
-    textAlign: 'center',
-  },
-} as const

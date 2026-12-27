@@ -40,7 +40,7 @@ export function InspectorGroup({ title, summary, problem, isOpen, onToggle, acti
         </ButtonBase>
         {actions}
       </Box>
-      {isOpen && <Box id={contentId} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>{children}</Box>}
+      {isOpen && <Box id={contentId} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>{children}</Box>}
     </Box>
   )
 }

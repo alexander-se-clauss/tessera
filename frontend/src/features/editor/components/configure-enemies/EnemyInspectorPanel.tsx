@@ -36,7 +36,7 @@ export function EnemyInspectorPanel({ sprites, contactTags, form, groups, onChan
   const errors = collisionErrors(form)
   return (
     <Box sx={panelSx}>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, flexShrink: 0 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, flexShrink: 0 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 28 }}>
           <Typography sx={sectionLabelSx}>Enemy</Typography>
           <OptionsMenu

@@ -1,14 +1,14 @@
 import { Box, FormControlLabel, Switch, TextField, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
+import { editorTokens } from '../../../../app/theme'
 import { useDraftText } from '../../hooks/useDraftText'
 import { settingGridSx, settingLabelSx } from '../../sprites/components/action/actionStyles'
-import { settingFieldSx } from './panelStyles'
 
 /** A setting with its label on the left. Several short values share the row. */
 export function SettingRow({ label, columns = '1fr', children }: { label: string; columns?: string; children: ReactNode }) {
   return (
     <Box sx={{ ...settingGridSx(), alignItems: 'start' }}>
-      <Typography sx={{ ...settingLabelSx, lineHeight: '36px' }}>{label}</Typography>
+      <Typography sx={{ ...settingLabelSx, lineHeight: `${editorTokens.input.height}px` }}>{label}</Typography>
       <Box sx={{ display: 'grid', gridTemplateColumns: columns, gap: 1, minWidth: 0 }}>{children}</Box>
     </Box>
   )
@@ -34,10 +34,10 @@ type SettingSelectProps = {
 export function SettingSelect({ label, id, value, error, disabled, helperText, renderValue, onChange, children }: SettingSelectProps) {
   return (
     <TextField
-      select variant="standard" value={value} error={error} disabled={disabled} helperText={helperText}
+      select value={value} error={error} disabled={disabled} helperText={helperText}
       onChange={({ target }) => onChange(target.value)}
       slotProps={{ select: { displayEmpty: true, renderValue, SelectDisplayProps: { id, 'aria-label': label, 'aria-labelledby': undefined } } }}
-      sx={settingFieldSx}
+      fullWidth
     >
       {children}
     </TextField>
@@ -49,8 +49,7 @@ export function SettingSwitch({ label, checked, disabled, onChange }: { label: s
   return (
     <FormControlLabel
       label={label} labelPlacement="start" disabled={disabled}
-      control={<Switch size="small" checked={checked} onChange={({ target }) => onChange(target.checked)} />}
-      sx={{ m: 0, minHeight: 36, justifyContent: 'space-between', '& .MuiFormControlLabel-label': { fontSize: 14 } }}
+      control={<Switch checked={checked} onChange={({ target }) => onChange(target.checked)} />}
     />
   )
 }
@@ -69,7 +68,6 @@ export function RequiredTextField({ label, shortLabel, value, maxLength, onChang
   const isEmpty = draft.text.trim() === ''
   return (
     <TextField
-      variant="standard"
       value={draft.text}
       error={isEmpty}
       helperText={isEmpty ? 'Enter a text.' : undefined}
@@ -80,7 +78,7 @@ export function RequiredTextField({ label, shortLabel, value, maxLength, onChang
       }}
       onBlur={draft.reset}
       slotProps={{ input: { startAdornment: shortLabel && <ShortLabel>{shortLabel}</ShortLabel> }, htmlInput: { maxLength, 'aria-label': label } }}
-      sx={settingFieldSx}
+      fullWidth
     />
   )
 }
@@ -106,7 +104,6 @@ function NumberField({ label, shortLabel, value, min, max, pattern, step, onChan
   const hasError = !isValid(draft.text)
   return (
     <TextField
-      variant="standard"
       type="number"
       value={draft.text}
       error={hasError}
@@ -118,7 +115,7 @@ function NumberField({ label, shortLabel, value, min, max, pattern, step, onChan
       }}
       onBlur={draft.reset}
       slotProps={{ input: { startAdornment: shortLabel && <ShortLabel>{shortLabel}</ShortLabel> }, htmlInput: { min, max, step, 'aria-label': label } }}
-      sx={settingFieldSx}
+      fullWidth
     />
   )
 }

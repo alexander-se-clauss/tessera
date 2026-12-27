@@ -148,9 +148,7 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, maps, selected
                 if (e.key === 'Escape') setNameDraft(null)
               }}
               onBlur={() => void saveName()}
-              size="small"
-              variant="standard"
-              sx={{ flex: 1, '& input': { fontSize: 14, fontWeight: 600 } }}
+              sx={{ flex: 1 }}
               slotProps={{ htmlInput: { maxLength: 120 } }}
             />
             <Tooltip title="Save name (Enter)" describeChild>
@@ -264,28 +262,24 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, maps, selected
         </Typography>
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Box sx={{ flex: 1 }}>
-            <Typography sx={{ fontSize: 10, color: tok.text.muted, mb: 0.25 }}>Columns</Typography>
             <TextField
+              label="Columns"
               value={colsDraft ?? String(gridSize.cols)}
               onChange={(e) => setColsDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') void saveGridSize() }}
-              size="small"
               type="number"
               slotProps={{ htmlInput: { min: 1, max: 64 } }}
-              sx={{ '& input': { fontSize: 13, py: 0.5 } }}
               fullWidth
             />
           </Box>
           <Box sx={{ flex: 1 }}>
-            <Typography sx={{ fontSize: 10, color: tok.text.muted, mb: 0.25 }}>Rows</Typography>
             <TextField
+              label="Rows"
               value={rowsDraft ?? String(gridSize.rows)}
               onChange={(e) => setRowsDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') void saveGridSize() }}
-              size="small"
               type="number"
               slotProps={{ htmlInput: { min: 1, max: 64 } }}
-              sx={{ '& input': { fontSize: 13, py: 0.5 } }}
               fullWidth
             />
           </Box>

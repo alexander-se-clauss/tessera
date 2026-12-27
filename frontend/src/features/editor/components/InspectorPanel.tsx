@@ -169,26 +169,6 @@ export function InspectorPanel({
           flexDirection: 'column',
           pt: 0.5,
           pb: 1.25,
-          '& .MuiInputBase-root': {
-            borderRadius: '8px',
-            background: '#111923',
-            color: '#d6dee8',
-          },
-          '& .MuiOutlinedInput-notchedOutline': {
-            borderColor: 'rgba(255,255,255,0.12)',
-          },
-          '& .MuiInputBase-root:hover .MuiOutlinedInput-notchedOutline': {
-            borderColor: 'rgba(255,255,255,0.18)',
-          },
-          '& .Mui-focused .MuiOutlinedInput-notchedOutline': {
-            borderColor: 'rgba(93,158,255,0.65) !important',
-          },
-          '& .MuiInputLabel-root': {
-            color: '#8f9baa',
-          },
-          '& .MuiInputLabel-root.Mui-focused': {
-            color: tok.accent.main,
-          },
         }}
       >
         {activeTab !== 'objects' && activeTab !== 'enemies' && activeTab !== 'npcs' && activeTab !== 'events' && (

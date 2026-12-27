@@ -1,3 +1,6 @@
+/** Labels of fields and options. MUI renders the label of a select without the element `label`. */
+export const LABELS = 'label, .MuiInputLabel-root'
+
 /** Fails with a readable message instead of an error about `null`. */
 export function required<T>(element: T | null | undefined, description: string): T {
   if (!element) throw new Error(`Not found: ${description}`)

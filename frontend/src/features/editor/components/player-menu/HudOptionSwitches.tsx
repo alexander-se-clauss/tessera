@@ -24,8 +24,7 @@ export function HudOptionSwitches({ options, onChange }: HudOptionSwitchesProps)
           labelPlacement="start"
           // Without keys, it has no effect.
           disabled={name === 'alwaysShowSmallKeys' && !options.showKeys}
-          control={<Switch size="small" checked={options[name]} onChange={({ target }) => onChange(name, target.checked)} />}
-          sx={{ m: 0, minHeight: 32, justifyContent: 'space-between', gap: 2, '& .MuiFormControlLabel-label': { fontSize: 14, color: 'rgba(240,245,255,0.92)' } }}
+          control={<Switch checked={options[name]} onChange={({ target }) => onChange(name, target.checked)} />}
         />
       ))}
     </Box>

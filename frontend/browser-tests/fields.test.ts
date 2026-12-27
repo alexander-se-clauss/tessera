@@ -1,0 +1,199 @@
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, onTestFinished, test } from 'vitest'
+import { editorTokens } from '../src/app/theme'
+import { startChrome, type Chrome, type Page } from './chrome'
+import { neighbors, readFields, readLook, readOtherFields, type Field } from './fields'
+import { startServer } from './server'
+
+/** Set it to look at the screens yourself. */
+const SCREENSHOTS = process.env.BROWSER_TEST_SCREENSHOTS
+
+let server: Awaited<ReturnType<typeof startServer>>
+let chrome: Chrome
+beforeAll(async () => {
+  server = await startServer()
+  chrome = await startChrome()
+})
+afterAll(async () => {
+  await chrome?.stop()
+  await server?.stop()
+})
+
+async function open(path: string) {
+  const page = await chrome.openPage(server.url(path), { width: 1440, height: 900 })
+  onTestFinished(async () => { await page.close() })
+  // The editor replaces its menus while it loads the project.
+  if (path === '/dashboard') await page.findElement('[data-cx="0"][data-cy="0"]')
+  await page.settle()
+  return page
+}
+
+async function openMenu(page: Page, menu: string, item: string) {
+  await page.click('button', menu)
+  await page.click('menuitem', item)
+}
+
+type Screen = { name: string; path?: string; show: (page: Page) => Promise<unknown>; /** Kinds that must be on the screen. */ kinds: Array<Field['kind']>; hasRows?: boolean }
+
+async function openTile(page: Page, tab: string) {
+  await openMenu(page, 'Assets', 'Edit Tileset…')
+  await page.clickText('Outdoor')
+  await page.clickText('Chests')
+  await page.clickElement('[data-testid="layout"] canvas, [data-testid="layout"] img')
+  await page.click('tab', tab)
+}
+
+const screens: Screen[] = [
+  { name: 'login', path: '/login', show: (page) => page.find('textbox', 'Username'), kinds: ['text'] },
+  { name: 'registration', path: '/register', show: (page) => page.find('textbox', 'Username'), kinds: ['text'], hasRows: true },
+  { name: 'new project', path: '/projects', show: (page) => page.click('button', 'New project'), kinds: ['text', 'multiline'] },
+  { name: 'new tileset', show: (page) => openMenu(page, 'Assets', 'New Tileset…'), kinds: ['text', 'select', 'number'] },
+  { name: 'project properties', show: (page) => openMenu(page, 'Project', 'Project Properties…'), kinds: ['select', 'number'], hasRows: true },
+  { name: 'new group', show: (page) => page.click('button', 'Add group'), kinds: ['text', 'select'] },
+  { name: 'group', show: (page) => page.clickText('Overworld'), kinds: ['number'], hasRows: true },
+  {
+    name: 'object inspector', kinds: ['select', 'number'], hasRows: true,
+    show: async (page) => {
+      await page.click('tab', 'Objects')
+      await page.click('button', 'Select')
+      await page.clickElement('[data-cx="3"][data-cy="1"]')
+    },
+  },
+  {
+    name: 'event inspector', kinds: ['select'],
+    show: async (page) => {
+      await page.click('tab', 'Events')
+      await page.click('button', 'Select')
+      await page.clickElement('[data-cx="2"][data-cy="2"]')
+    },
+  },
+  {
+    name: 'tile group', kinds: ['select', 'text', 'number'], hasRows: true,
+    show: async (page) => {
+      await openMenu(page, 'Assets', 'Edit Tileset…')
+      await page.clickText('Outdoor')
+      await page.clickText('Ground')
+    },
+  },
+  {
+    name: 'source image of a tileset', kinds: ['select', 'number'],
+    show: async (page) => {
+      await openMenu(page, 'Assets', 'Edit Tileset…')
+      await page.clickText('Outdoor')
+      await page.clickText('Ground')
+      await page.click('button', 'Add tiles from image')
+      await page.click('button', 'Use tiles.png')
+    },
+  },
+  { name: 'tile states', show: (page) => openTile(page, 'States'), kinds: ['select', 'text'], hasRows: true },
+  { name: 'tile reactions', show: (page) => openTile(page, 'Reactions'), kinds: ['select', 'number'], hasRows: true },
+  { name: 'tile collision', show: (page) => openTile(page, 'Collision'), kinds: ['select'] },
+  {
+    name: 'sprite', kinds: ['number'], hasRows: true,
+    show: async (page) => {
+      await openMenu(page, 'Assets', 'Edit Sprite…')
+      await page.clickText('Hero')
+    },
+  },
+  { name: 'player', show: (page) => openMenu(page, 'Player', 'Configure player…'), kinds: ['select', 'number'], hasRows: true },
+  {
+    name: 'enemy', kinds: ['select', 'text', 'number', 'chips'], hasRows: true,
+    show: (page) => openMenu(page, 'Enemies', 'Configure Enemies…'),
+  },
+  {
+    name: 'enemy attack', kinds: ['text', 'number'],
+    show: async (page) => {
+      await openMenu(page, 'Enemies', 'Configure Enemies…')
+      await page.click('tab', 'Attacks')
+    },
+  },
+]
+
+describe.each(screens)('$name', ({ name, path = '/dashboard', show, kinds, hasRows }) => {
+  test('has complete fields of the same height, aligned with their neighbors', async () => {
+    const page = await open(path)
+    await show(page)
+    const hasKinds = (fields: Field[]) => kinds.every((kind) => fields.some((field) => field.kind === kind))
+    await page.waitFor(`fields: ${kinds.join(', ')}`, async () => hasKinds(await readFields(page)))
+    await page.settle()
+    if (SCREENSHOTS) {
+      await mkdir(SCREENSHOTS, { recursive: true })
+      await writeFile(join(SCREENSHOTS, `${name}.png`), await page.screenshot())
+    }
+
+    const fields = await readFields(page)
+    const singleLine = fields.filter(({ kind }) => kind !== 'multiline' && kind !== 'chips')
+    expect(singleLine.filter(({ height }) => height !== editorTokens.input.height), 'fields with another height').toEqual([])
+    expect(fields.filter(({ isClipped }) => isClipped), 'clipped fields').toEqual([])
+
+    const pairs = neighbors(fields)
+    if (hasRows) expect(pairs).not.toEqual([])
+    expect(pairs.filter(([field, other]) => field.top !== other.top), 'neighbors that are not aligned').toEqual([])
+
+    // The only exception is the select in the tab bar of the editor. See design/components.md.
+    expect((await readOtherFields(page)).length, 'fields without the shared style').toBeLessThanOrEqual(path === '/dashboard' ? 1 : 0)
+  })
+})
+
+const ERROR = 'rgb(255, 110, 106)'
+const ACCENT = 'rgb(93, 158, 255)'
+
+describe('states', () => {
+  test('shows the keyboard focus the same way on text fields, selects and number fields', async () => {
+    const page = await open('/dashboard')
+    await openMenu(page, 'Assets', 'New Tileset…')
+    await page.waitFor('focus in the dialog', () => page.evaluate(() => document.activeElement?.matches('input')))
+    const idle = await readLook(page, 'Type')
+    const looks = []
+    for (const label of ['Name', 'Type', 'Tile width']) {
+      looks.push(await readLook(page, label))
+      await page.press('Tab')
+    }
+    expect(looks[0]).toMatchObject({ height: editorTokens.input.height, border: `1px ${ACCENT}` })
+    expect(looks[0].ring).toContain('0px 0px 0px 3px')
+    expect(looks[1]).toEqual(looks[0])
+    expect(looks[2]).toEqual(looks[0])
+    expect(idle).toMatchObject({ height: editorTokens.input.height, ring: 'none' })
+    expect(idle.border).not.toBe(looks[0].border)
+  })
+
+  test('keeps a wrong field aligned with its neighbor, also while it has the focus', async () => {
+    const page = await open('/dashboard')
+    await openMenu(page, 'Project', 'Project Properties…')
+    await page.fill('spinbutton', 'X', '99')
+    const wrong = await readLook(page, 'X')
+    expect(wrong).toMatchObject({ height: editorTokens.input.height, border: `1px ${ERROR}` })
+    expect(wrong.hint).toMatch(/^Enter a whole number/)
+    const [x, y] = (await readFields(page)).filter(({ kind }) => kind === 'number')
+    expect(x.top).toBe(y.top)
+    expect((await readLook(page, 'Y')).border).not.toContain(ERROR)
+  })
+
+  test('marks wrong selects like wrong text fields', async () => {
+    const page = await open('/dashboard')
+    await screens.find(({ name }) => name === 'object inspector')!.show(page)
+    expect(await readLook(page, 'Trigger IDs')).toMatchObject({ height: editorTokens.input.height, border: `1px ${ERROR}` })
+  })
+
+  test('shows the missing entries of the registration', async () => {
+    const page = await open('/register')
+    await page.click('button', 'Create account →')
+    expect(await readLook(page, 'Username')).toMatchObject({ height: editorTokens.input.height, border: `1px ${ERROR}`, hint: 'Username is required.' })
+    expect(await readLook(page, 'Password')).toMatchObject({ height: editorTokens.input.height, border: `1px ${ERROR}` })
+    const [, password, confirm] = await readFields(page)
+    expect(password.top).toBe(confirm.top)
+  })
+
+  test('dims a disabled field without changing its size', async () => {
+    const page = await open('/dashboard')
+    await screens.find(({ name }) => name === 'object inspector')!.show(page)
+    await page.click('combobox', 'Loot')
+    await page.click('option', 'Item')
+    const enabled = await readLook(page, 'Loot')
+    const disabled = await readLook(page, 'Item')
+    expect(disabled.height).toBe(enabled.height)
+    expect(disabled.border).not.toBe(enabled.border)
+    expect(disabled.text).not.toBe(enabled.text)
+  })
+})

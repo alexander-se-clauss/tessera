@@ -1,9 +1,10 @@
 import SettingsIcon from '@mui/icons-material/SettingsOutlined'
-import { Box, Button, FormControl, InputLabel, MenuItem, Popover, Select, TextField } from '@mui/material'
+import { Box, Button, MenuItem, Popover, Select, TextField } from '@mui/material'
 import { useState } from 'react'
 import type { Tileset } from '../../../model/types'
+import type { TilesetKind } from '../groupEdits'
 import type { TilesetDetails } from '../useTilesetDetails'
-import { headerControlSx, inspectorFieldSx, inspectorSelectSx } from './tilesetEditorStyles'
+import { headerButtonSx } from './tilesetEditorStyles'
 
 type TilesetHeaderProps = {
   tileset: Tileset | null
@@ -24,13 +25,11 @@ export function TilesetHeader({ tileset, tilesets, details, onSelectTileset }: T
   return (
     <>
       <Select
-        variant="standard"
-        disableUnderline
         displayEmpty
         value={tileset ? String(tileset.id) : ''}
         onChange={(event) => onSelectTileset(event.target.value === '' ? null : Number(event.target.value))}
         SelectDisplayProps={{ 'aria-label': 'Tileset' }}
-        sx={{ ...headerControlSx, ml: 2, mr: 1, minWidth: 160, maxWidth: 280, '& .MuiSelect-select': { pl: 1.5 } }}
+        sx={{ ml: 2, mr: 1, minWidth: 160, maxWidth: 280, flexShrink: 0 }}
       >
         <MenuItem value="">Select tileset</MenuItem>
         {tilesets.map(({ id, name }) => <MenuItem key={id} value={String(id)}>{name}</MenuItem>)}
@@ -40,7 +39,7 @@ export function TilesetHeader({ tileset, tilesets, details, onSelectTileset }: T
           startIcon={<SettingsIcon />}
           aria-haspopup="true"
           onClick={(event) => setSettingsAnchor(event.currentTarget)}
-          sx={{ ...headerControlSx, px: 1.5 }}
+          sx={headerButtonSx}
         >
           Tileset settings
         </Button>
@@ -54,21 +53,15 @@ export function TilesetHeader({ tileset, tilesets, details, onSelectTileset }: T
       >
         <Box data-testid="tileset-settings" sx={{ p: 2, width: 248, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TextField
-            variant="standard"
-            size="small"
             label="Tileset name"
             value={details.name}
             onChange={(event) => details.setName(event.target.value)}
             onBlur={details.saveName}
-            sx={inspectorFieldSx}
           />
-          <FormControl variant="standard" size="small">
-            <InputLabel>Tileset type</InputLabel>
-            <Select value={details.type} onChange={(event) => details.saveType(event.target.value)} sx={inspectorSelectSx}>
-              <MenuItem value="background">Background</MenuItem>
-              <MenuItem value="object">Object</MenuItem>
-            </Select>
-          </FormControl>
+          <TextField select label="Tileset type" value={details.type} onChange={(event) => details.saveType(event.target.value as TilesetKind)}>
+            <MenuItem value="background">Background</MenuItem>
+            <MenuItem value="object">Object</MenuItem>
+          </TextField>
         </Box>
       </Popover>
     </>

@@ -105,7 +105,7 @@ function AttackWorkspace({ attacks, attack, entryIndex, sprite, sprites, collisi
         )}
       </ActionPreviewPanel>
       <Box sx={panelSx}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, flexShrink: 0 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, flexShrink: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', height: 28, gap: 0.5 }}>
             <Typography sx={{ ...sectionLabelSx, mr: 'auto' }}>Attacks</Typography>
             {attacks.length > 1 && (

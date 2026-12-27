@@ -1,6 +1,5 @@
 import { Box, ToggleButton, ToggleButtonGroup } from '@mui/material'
 import { useState } from 'react'
-import { editorTokens } from '../../../../app/theme'
 import type { HudOptions } from '../../model/hudSettings'
 import { DEMO_ITEMS } from '../../preview/engine/demoItems'
 import { drawHud, type HudValues } from '../../preview/engine/hud'
@@ -34,16 +33,9 @@ export function HudSample({ icons, options }: { icons: HudIconImages; options: H
       />
       <ToggleButtonGroup
         exclusive
-        size="small"
         aria-label="Values of the sample"
         value={sampleId}
         onChange={(_event, id: string | null) => { if (id) setSampleId(id) }}
-        sx={{
-          '& .MuiToggleButton-root': {
-            height: editorTokens.control.heightCompact, px: 1.5, borderColor: 'rgba(255,255,255,0.10)', color: '#8f9baa', fontSize: 12, textTransform: 'none',
-            '&.Mui-selected': { color: '#4d9cff', bgcolor: 'rgba(77,156,255,0.12)' },
-          },
-        }}
       >
         {SAMPLES.map(({ id, label }) => <ToggleButton key={id} value={id}>{label}</ToggleButton>)}
       </ToggleButtonGroup>

@@ -1,7 +1,6 @@
 import { Box, TextField, Typography } from '@mui/material'
 import { useState } from 'react'
 import type { ExtractedTile, SourceImage } from '../../../model/types'
-import { inspectorFieldSx } from './tilesetEditorStyles'
 
 type RegionFieldsProps = {
   tile: ExtractedTile
@@ -28,8 +27,6 @@ function PositionField({ label, value, max, onChange }: { label: string; value: 
   return (
     <TextField
       label={label}
-      variant="standard"
-      size="small"
       type="number"
       disabled={max === undefined}
       value={draft ?? value}
@@ -42,7 +39,6 @@ function PositionField({ label, value, max, onChange }: { label: string; value: 
         if (next !== value) onChange(next)
       }}
       onBlur={() => setDraft(null)}
-      sx={inspectorFieldSx}
     />
   )
 }

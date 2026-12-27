@@ -7,7 +7,7 @@ import { ProductLogo } from '../../../app/shell/ProductLogo'
 import { AuthErrorBox } from '../components/AuthErrorBox'
 import { AuthShell } from '../components/AuthShell'
 import { AuthTabStrip } from '../components/AuthTabStrip'
-import { FieldError, FieldInput, FieldLabel } from '../components/PasswordField'
+import { AuthField } from '../components/AuthFields'
 import { FooterLink } from '../components/AuthFormElements'
 import { submitButtonSx } from '../components/submitButtonStyles'
 import { PasswordRequirements } from '../components/PasswordRequirements'
@@ -61,56 +61,48 @@ export function RegisterPage() {
 
       <AuthTabStrip active="register" />
 
-      <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        <Box>
-          <FieldLabel htmlFor="register-username">Username<Box component="span" sx={{ color: tok.accent.main }}> *</Box></FieldLabel>
-          <FieldInput
-            id="register-username"
-            type="text"
-            name="username"
-            value={username}
-            autoComplete="username"
-            autoFocus
+      <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <AuthField
+          id="register-username"
+          name="username"
+          label="Username"
+          value={username}
+          autoComplete="username"
+          autoFocus
+          error={submitAttempted && !username.trim() ? 'Username is required.' : null}
+          onChange={(value) => {
+            setUsername(value)
+            setError(null)
+          }}
+        />
+
+        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <AuthField
+            id="register-password"
+            type="password"
+            name="password"
+            label="Password"
+            value={password}
+            autoComplete="new-password"
+            error={submitAttempted && !validPassword ? 'Meet all password requirements.' : null}
             onChange={(value) => {
-              setUsername(value)
+              setPassword(value)
               setError(null)
             }}
           />
-          {submitAttempted && !username.trim() ? <FieldError>Username is required.</FieldError> : null}
-        </Box>
-
-        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-          <Box>
-            <FieldLabel htmlFor="register-password">Password<Box component="span" sx={{ color: tok.accent.main }}> *</Box></FieldLabel>
-            <FieldInput
-              id="register-password"
-              type="password"
-              name="password"
-              value={password}
-              autoComplete="new-password"
-              onChange={(value) => {
-                setPassword(value)
-                setError(null)
-              }}
-            />
-            {submitAttempted && !validPassword ? <FieldError>Meet all password requirements.</FieldError> : null}
-          </Box>
-
-          <Box>
-            <FieldLabel htmlFor="register-confirm">Confirm<Box component="span" sx={{ color: tok.accent.main }}> *</Box></FieldLabel>
-            <FieldInput
-              id="register-confirm"
-              type="password"
-              name="confirmPassword"
-              value={confirmPassword}
-              autoComplete="new-password"
-              onChange={(value) => {
-                setConfirmPassword(value)
-                setError(null)
-              }}
-            />
-            {submitAttempted && password !== confirmPassword ? <FieldError>Passwords must match.</FieldError> : null}
-          </Box>
+          <AuthField
+            id="register-confirm"
+            type="password"
+            name="confirmPassword"
+            label="Confirm"
+            value={confirmPassword}
+            autoComplete="new-password"
+            error={submitAttempted && password !== confirmPassword ? 'Passwords must match.' : null}
+            onChange={(value) => {
+              setConfirmPassword(value)
+              setError(null)
+            }}
+          />
         </Box>
 
         <PasswordRequirements checks={checks} />
