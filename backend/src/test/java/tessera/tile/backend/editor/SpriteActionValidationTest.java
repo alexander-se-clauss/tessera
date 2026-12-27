@@ -11,6 +11,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import tessera.tile.backend.editor.tileset.SpriteActionValidation;
 import tessera.tile.backend.editor.model.SpriteActionData;
 
 class SpriteActionValidationTest {

@@ -9,7 +9,7 @@ import tessera.tile.backend.editor.model.TilesetEntity;
 
 /** Checks references to sprites: icons of items and the HUD, held art, enemy types and NPCs. */
 @Component
-class SpriteReferences {
+public class SpriteReferences {
 
     private final TilesetRepository tilesetRepository;
 
@@ -18,7 +18,7 @@ class SpriteReferences {
     }
 
     /** A stored reference to a sprite that was deleted later is accepted. Otherwise, it would block every other change. */
-    void requireValid(ProjectEntity project, Set<Long> spriteIds, Set<Long> storedIds) {
+    public void requireValid(ProjectEntity project, Set<Long> spriteIds, Set<Long> storedIds) {
         for (Long spriteId : spriteIds) {
             Optional<TilesetEntity> sprite = tilesetRepository.findById(spriteId);
             if (sprite.isEmpty() && storedIds.contains(spriteId)) continue;

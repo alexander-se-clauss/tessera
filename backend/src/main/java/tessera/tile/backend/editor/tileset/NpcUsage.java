@@ -1,13 +1,15 @@
-package tessera.tile.backend.editor;
+package tessera.tile.backend.editor.tileset;
 
 import java.util.List;
 import org.springframework.stereotype.Component;
+import tessera.tile.backend.editor.GameMapRepository;
+import tessera.tile.backend.editor.UsageConflict;
 import tessera.tile.backend.editor.model.GameMapEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
 
 /** Protects the sprites of NPCs, which are stored as JSON in the maps. */
 @Component
-class NpcUsage {
+public class NpcUsage {
     private final GameMapRepository maps;
 
     NpcUsage(GameMapRepository maps) {

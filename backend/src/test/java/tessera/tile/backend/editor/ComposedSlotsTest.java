@@ -13,6 +13,8 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
+import tessera.tile.backend.editor.tileset.NpcUsage;
+import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TileFrameRequest;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
 import tessera.tile.backend.editor.model.ProjectEntity;

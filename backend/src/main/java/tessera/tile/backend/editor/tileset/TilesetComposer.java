@@ -1,7 +1,7 @@
-package tessera.tile.backend.editor;
+package tessera.tile.backend.editor.tileset;
 
-import static tessera.tile.backend.editor.ComposedTilesetSlots.ownedSlots;
-import static tessera.tile.backend.editor.ComposedTilesetSlots.reserveSlots;
+import static tessera.tile.backend.editor.tileset.ComposedTilesetSlots.ownedSlots;
+import static tessera.tile.backend.editor.tileset.ComposedTilesetSlots.reserveSlots;
 
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -21,27 +21,27 @@ import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
  * <p>Every edit returns the changed sheet. It draws into the given image, so the given sheet must not be used
  * afterwards, also when the edit fails. The given tile map stays as it is.
  */
-final class TilesetComposer {
+public final class TilesetComposer {
     private static final int DEFAULT_FRAME_DURATION = 120;
     /** The same limit as for the rows in {@code TilesetRequest}. */
     private static final int MAX_NEW_ROWS = 512;
 
     /** The added tiles are in the order of the regions, and their slots in the order of the frames. */
-    record AddedTiles(ComposedSheet sheet, List<AddedTileResponse> tiles) {
+    public record AddedTiles(ComposedSheet sheet, List<AddedTileResponse> tiles) {
     }
 
     /** The slot is the one of the first frame. */
-    record CopiedTile(ComposedSheet sheet, String slot) {
+    public record CopiedTile(ComposedSheet sheet, String slot) {
     }
 
-    record RemovedTile(ComposedSheet sheet, List<String> freedSlots) {
+    public record RemovedTile(ComposedSheet sheet, List<String> freedSlots) {
     }
 
     private TilesetComposer() {
     }
 
     /** Puts each region, with all its frames, into the first free slots. */
-    static AddedTiles addTiles(
+    public static AddedTiles addTiles(
             ComposedSheet sheet, List<TileRegionRequest> regions, Function<TileFrameRequest, TileSourceReader.Region> source) {
         ComposedSheet next = withOwnTileMap(sheet);
         List<AddedTileResponse> added = new ArrayList<>();
@@ -58,7 +58,7 @@ final class TilesetComposer {
     }
 
     /** Cuts a tile again. It keeps its slot, and its further frames get new ones. */
-    static ComposedSheet restitchTile(
+    public static ComposedSheet restitchTile(
             ComposedSheet sheet, int col, int row, TileRegionRequest region,
             Function<TileFrameRequest, TileSourceReader.Region> source) {
         requireInside(col >= 0 && row >= 0 && row < Math.max(MAX_NEW_ROWS, sheet.rows()));
@@ -90,7 +90,7 @@ final class TilesetComposer {
     }
 
     /** Clears a tile with all its animation frames. */
-    static RemovedTile removeTile(ComposedSheet sheet, int col, int row) {
+    public static RemovedTile removeTile(ComposedSheet sheet, int col, int row) {
         ComposedSheet next = withOwnTileMap(sheet);
         List<String> freed = new ArrayList<>();
         for (int[] slot : ownedSlots(next.tileMap(), col, row, next.columns())) {
@@ -102,7 +102,7 @@ final class TilesetComposer {
     }
 
     /** Copies a tile with all its frames into the first free slots of the target. The source stays as it is. */
-    static CopiedTile copyTile(ComposedSheet source, Long sourceTilesetId, int col, int row, ComposedSheet target) {
+    public static CopiedTile copyTile(ComposedSheet source, Long sourceTilesetId, int col, int row, ComposedSheet target) {
         Map<String, Object> tileData = slotData(source.tileMap(), key(col, row));
         List<int[]> sourceSlots = ownedSlots(source.tileMap(), col, row, source.columns());
         ComposedSheet next = withOwnTileMap(target);

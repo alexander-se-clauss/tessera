@@ -27,6 +27,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.common.NotFoundException;
 import tessera.tile.backend.editor.tileset.TilesetDtos.MoveTileRequest;
 import tessera.tile.backend.editor.EditorDtos.SourceImageResponse;

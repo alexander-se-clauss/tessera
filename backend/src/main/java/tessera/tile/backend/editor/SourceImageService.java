@@ -59,7 +59,7 @@ public class SourceImageService {
     }
 
     /** Call this only for a project that the user owns. */
-    BufferedImage readImage(Long projectId, Long imageId) {
+    public BufferedImage readImage(Long projectId, Long imageId) {
         SourceImageEntity image = sourceImageRepository.findByIdAndProjectId(imageId, projectId)
                 .orElseThrow(() -> new NotFoundException("The source image was not found in this project."));
         return tilesetImageStorage.readSourceImage(image.getImageUrl());

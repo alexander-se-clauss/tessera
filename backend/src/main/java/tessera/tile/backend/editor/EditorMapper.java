@@ -42,7 +42,7 @@ import tessera.tile.backend.editor.model.TilesetTileEntity;
 import java.util.List;
 import java.util.Map;
 
-final class EditorMapper {
+public final class EditorMapper {
 
     private EditorMapper() {
     }
@@ -100,7 +100,7 @@ final class EditorMapper {
         );
     }
 
-    static TilesetResponse toTilesetResponse(
+    public static TilesetResponse toTilesetResponse(
             TilesetEntity tileset,
             List<TilesetTileEntity> tiles,
             List<TileGroupEntity> groups

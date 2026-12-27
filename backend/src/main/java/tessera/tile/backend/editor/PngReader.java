@@ -9,10 +9,10 @@ import javax.imageio.stream.ImageInputStream;
 import org.springframework.web.multipart.MultipartFile;
 
 /** Decodes uploaded images. The content decides about the format, not the file name or the MIME type. */
-final class PngReader {
+public final class PngReader {
     private PngReader() {}
 
-    static BufferedImage read(MultipartFile file) {
+    public static BufferedImage read(MultipartFile file) {
         try {
             return read(file.getBytes());
         } catch (IOException exception) {

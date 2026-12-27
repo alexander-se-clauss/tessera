@@ -9,7 +9,7 @@
 | `auth` | Registration, login, current user, `UserAccount`, bootstrap user created at startup |
 | `security` | Security filter chain, JWT creation and validation, CORS |
 | `editor` | REST API, services, repositories and DTOs for everything inside a project |
-| `editor.tileset` | Endpoints of the tilesets and the DTOs that only they use |
+| `editor.tileset` | Tileset endpoints, DTOs specific to them, service, composition and sprite validation |
 | `editor.model` | JPA entities, records stored as JSON, and their converters |
 | `assets` | Asset base path and the `/assets/**` resource handler |
 | `common` | `ApiExceptionHandler`, `NotFoundException` |

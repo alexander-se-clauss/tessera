@@ -54,7 +54,7 @@ import tessera.tile.backend.editor.EnemyTypeService;
 import tessera.tile.backend.editor.ObjectTypeService;
 import tessera.tile.backend.editor.ProjectService;
 import tessera.tile.backend.editor.SourceImageService;
-import tessera.tile.backend.editor.TilesetService;
+import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.security.AssetCookie;
 import tessera.tile.backend.security.JwtAuthenticationFilter;
 import tessera.tile.backend.security.JwtService;
