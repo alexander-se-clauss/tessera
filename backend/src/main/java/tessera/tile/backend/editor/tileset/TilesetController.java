@@ -23,7 +23,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import tessera.tile.backend.editor.EditorDtos.TilesetResponse;
-import tessera.tile.backend.editor.TilesetService;
 import tessera.tile.backend.editor.tileset.TilesetDtos.AddTilesResponse;
 import tessera.tile.backend.editor.tileset.TilesetDtos.MoveTileRequest;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;

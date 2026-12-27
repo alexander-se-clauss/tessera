@@ -58,7 +58,7 @@ An object type cannot be deleted while a map contains such an object, neither di
 
 An enemy type cannot be deleted while it is placed on a map, and a sprite cannot be deleted while an enemy type uses it. The API answers 409 and names the maps or the enemy types (`EnemyTypeUsage`). A sprite can also not be deleted while an NPC uses it. The answer is 409 with the names of the maps (`NpcUsage`).
 
-**Gap:** Deleting a tileset through the API leaves the references of tile cells behind. Every later save of a map that uses it then fails with 404. The UI does not offer this deletion.
+**Gap:** Deleting an environment tileset through the API leaves the references of tile cells behind. Every later save of a map that uses it then fails with 404. The UI only offers [sprite deletion](../features/sprites.md).
 
 `map_event.object_type_id` is no longer used, because objects are stored in the map. The API rejects a value with 400. Events from before that keep their stored value.
 

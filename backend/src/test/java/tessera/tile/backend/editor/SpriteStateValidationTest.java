@@ -9,6 +9,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import tessera.tile.backend.editor.tileset.SpriteStateValidation;
 
 class SpriteStateValidationTest {
     private static final String LEFT = "{'id':'l','name':'walk_left','frames':[{}]}";

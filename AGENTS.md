@@ -30,6 +30,14 @@ Read the relevant feature or subsystem guide before changing its behavior.
 - English only: code, UI texts, docs, commits.
 - Never commit secrets.
 
+## Frontend tests
+
+Vitest shares modules and the DOM across files in each worker by default in this project.
+Unmount components, clear DOM changes, restore timers and globals, and release shared images after use.
+Add files using `vi.mock` or `vi.doMock` to `isolated` in `frontend/vitest.config.ts`.
+An earlier import can otherwise leave consumers bound to the real module.
+Also isolate tests that need fresh module state, such as a cold thumbnail cache, when cleanup is unavailable.
+
 ## Refactoring
 
 - A refactoring preserves existing behavior, including bugs. Pin the behavior with tests first.

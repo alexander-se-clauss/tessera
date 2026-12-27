@@ -38,6 +38,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.auth.UserAccountRepository;
 import tessera.tile.backend.common.ApiExceptionHandler;
 import tessera.tile.backend.common.NotFoundException;

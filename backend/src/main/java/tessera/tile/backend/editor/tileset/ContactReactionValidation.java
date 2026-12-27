@@ -1,4 +1,4 @@
-package tessera.tile.backend.editor;
+package tessera.tile.backend.editor.tileset;
 
 import java.util.HashSet;
 import java.util.List;
@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
  * Checks how objects of a tile react to the contact tags of item actions. The reactions are stored next to the states of
  * the tile in {@code metadata.tileOverrides}, under the key {@code contactReactions}.
  */
-final class ContactReactionValidation {
+public final class ContactReactionValidation {
     private static final int MAX_RESPONSES = 50;
     private static final int MAX_TAG = 120;
     private static final int MAX_HIT_POINTS = 999;
@@ -18,7 +18,7 @@ final class ContactReactionValidation {
     private ContactReactionValidation() {
     }
 
-    static void requireValid(List<Map<String, Object>> groups) {
+    public static void requireValid(List<Map<String, Object>> groups) {
         if (groups == null) return;
         for (Map<String, Object> group : groups) {
             if (group.get("metadata") instanceof Map<?, ?> metadata && metadata.get("tileOverrides") instanceof Map<?, ?> tiles) {

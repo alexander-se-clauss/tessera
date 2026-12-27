@@ -2,6 +2,10 @@
 
 [Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
 
+To delete a sprite, open **Assets → Edit Sprite…**, select the trash button beside its name and confirm.
+If the player uses it, choose and save another sprite in **Player → Configure player…** first.
+If enemy types or NPCs use it, the dialog names the enemy types or maps and keeps the sprite.
+
 Import a character sheet with **Assets → Import Sprite…**. Upload a PNG or choose a saved sheet by the name of a sprite that uses it. A new upload suggests the filename without the extension. Enter a sprite name and pick frames. Each import starts with its own idle state and no actions. **Edit Sprite…** changes only the selected sprite, even when others use the same image.
 
 In a state, select a frame and press **+** at the end of the timeline to append a copy with the same timing and sheet region. Enable **Flip this frame horizontally** on the copy to alternate the same artwork with its reflection. A linked left or right direction reverses each frame again, so the two horizontal flips cancel.

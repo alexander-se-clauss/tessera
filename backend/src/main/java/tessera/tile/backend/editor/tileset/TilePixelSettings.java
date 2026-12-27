@@ -1,4 +1,4 @@
-package tessera.tile.backend.editor;
+package tessera.tile.backend.editor.tileset;
 
 import java.util.LinkedHashMap;
 import java.util.List;

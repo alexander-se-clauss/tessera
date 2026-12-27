@@ -1,4 +1,4 @@
-package tessera.tile.backend.editor;
+package tessera.tile.backend.editor.tileset;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -15,36 +15,36 @@ import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetGroupRequest;
  * position of {@code tileRefSlots}, or of {@code tiles} without that key. The settings in
  * {@code metadata.tileOverrides} use the {@code tileId} of the reference as key.
  */
-final class TilesetGroups {
+public final class TilesetGroups {
 
     private TilesetGroups() {
     }
 
-    static Optional<Map<String, Object>> find(List<Map<String, Object>> groups, String groupId) {
+    public static Optional<Map<String, Object>> find(List<Map<String, Object>> groups, String groupId) {
         return orEmpty(groups).stream().filter(group -> hasId(group, groupId)).findFirst();
     }
 
-    static boolean containsSlot(Map<String, Object> group, String slot) {
+    public static boolean containsSlot(Map<String, Object> group, String slot) {
         return group.get("tiles") instanceof List<?> tiles && tiles.contains(slot);
     }
 
     /** Appends an empty group. */
-    static List<Map<String, Object>> create(List<Map<String, Object>> groups, String groupId, TilesetGroupRequest request) {
+    public static List<Map<String, Object>> create(List<Map<String, Object>> groups, String groupId, TilesetGroupRequest request) {
         List<Map<String, Object>> next = new ArrayList<>(orEmpty(groups));
         next.add(fromRequest(groupId, request, next.size()));
         return next;
     }
 
     /** Values that are missing in the request stay as they are. */
-    static List<Map<String, Object>> update(List<Map<String, Object>> groups, String groupId, TilesetGroupRequest request) {
+    public static List<Map<String, Object>> update(List<Map<String, Object>> groups, String groupId, TilesetGroupRequest request) {
         return orEmpty(groups).stream().map(group -> hasId(group, groupId) ? merge(group, request) : group).toList();
     }
 
-    static List<Map<String, Object>> delete(List<Map<String, Object>> groups, String groupId) {
+    public static List<Map<String, Object>> delete(List<Map<String, Object>> groups, String groupId) {
         return orEmpty(groups).stream().filter(group -> !hasId(group, groupId)).toList();
     }
 
-    static List<Map<String, Object>> addSlot(List<Map<String, Object>> groups, String groupId, String slot) {
+    public static List<Map<String, Object>> addSlot(List<Map<String, Object>> groups, String groupId, String slot) {
         return orEmpty(groups).stream().map(group -> hasId(group, groupId) ? withSlot(group, slot) : group).toList();
     }
 
@@ -52,12 +52,12 @@ final class TilesetGroups {
      * Removes a freed slot from every group. It can be reused before the next editor save, so its reference and
      * settings must not stay in any group that pointed at those pixels.
      */
-    static List<Map<String, Object>> removeSlot(List<Map<String, Object>> groups, String slot) {
+    public static List<Map<String, Object>> removeSlot(List<Map<String, Object>> groups, String slot) {
         return orEmpty(groups).stream().map(group -> withoutSlot(group, slot)).toList();
     }
 
     /** Other groups that contain the slot keep it. */
-    static List<Map<String, Object>> moveSlot(
+    public static List<Map<String, Object>> moveSlot(
             List<Map<String, Object>> groups, String sourceGroupId, String targetGroupId, String slot) {
         return orEmpty(groups).stream().map(group -> {
             if (hasId(group, targetGroupId)) return withSlot(group, slot);

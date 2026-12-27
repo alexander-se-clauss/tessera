@@ -25,6 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.auth.UserAccountRepository;
 import tessera.tile.backend.security.*;
 
