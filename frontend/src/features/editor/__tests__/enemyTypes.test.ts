@@ -77,7 +77,7 @@ describe('TESS-408: saving', () => {
     await enemies.click('Save Changes')
 
     expect(enemies.api.requests<EnemyTypeRequest>(CREATE)).toEqual([
-      { name: 'Slime', spriteId: VILLAIN_ID, config: { moveSpeed: 1.5, collisionBox: { width: 8, height: 10, offsetX: 2, offsetY: 0 }, movement: { type: 'wander', radius: 3 }, touchDamage: 1, hitPoints: 1, immuneTags: [], returns: 'on_room_exit', senses: null, attacks: [] } },
+      { name: 'Slime', spriteId: VILLAIN_ID, config: { moveSpeed: 1.5, collisionBox: { width: 8, height: 10, offsetX: 2, offsetY: 0 }, movement: { type: 'wander', radius: 3 }, touchDamage: 1, hitPoints: 1, immuneTags: [], senses: null, attacks: [] } },
     ])
     expect(enemies.rows()).toEqual(['Slime'])
     const saved = enemies.settings()
@@ -146,7 +146,7 @@ describe('TESS-410: movement', () => {
 })
 
 describe('TESS-411: fight', () => {
-  it('stores damage, hit points, immunity and return, and suggests the tags of the project', async () => {
+  it('stores damage, hit points and immunity, and suggests the tags of the project', async () => {
     const enemies = await openEnemies((data) => {
       withSlime(data)
       data.projects[0].equipment = {
@@ -171,12 +171,10 @@ describe('TESS-411: fight', () => {
     // Typed, and never confirmed with Enter.
     await enemies.enter('Immune to contact tags', ' ice ')
     await act(async () => field('Immune to contact tags').blur())
-    await openList('Returns')
-    expect(options().map(({ textContent }) => textContent)).toEqual(['Never', 'On leaving the map', 'On respawn'])
-    await choose('On respawn')
+    expect(document.querySelector('[role="dialog"] [aria-label="Returns"]')).toBeNull()
     await enemies.editor.wait(500)
     await enemies.click('Save Changes')
-    expect(enemies.api.data.enemyTypes[0].config).toMatchObject({ touchDamage: 3, hitPoints: 12, immuneTags: ['fire', 'ice'], returns: 'on_respawn' })
+    expect(enemies.api.data.enemyTypes[0].config).toMatchObject({ touchDamage: 3, hitPoints: 12, immuneTags: ['fire', 'ice'] })
   })
 })
 
@@ -235,7 +233,7 @@ describe('TESS-408: duplicating and deleting', () => {
   it('shows the maps that still use the enemy', async () => {
     const enemies = await openEnemies((data) => {
       withSlime(data)
-      data.maps[1].enemies = [{ id: 'e1', enemyTypeId: '7', x: 1, y: 1, facing: 'down' }]
+      data.maps[1].enemies = [{ id: 'e1', enemyTypeId: '7', x: 1, y: 1, facing: 'down', returns: 'on_room_exit' }]
     })
     await enemies.chooseOption('Delete enemy', 'Delete "Slime"? This cannot be undone.')
     expect(enemies.error()).toBe('Could not delete the enemy. Enemy type "Slime" is still used on these maps: Forest. Remove these enemies first.')

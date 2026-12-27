@@ -68,7 +68,6 @@ The garden with the flag is closed on all sides. The only way in is the portal a
 | Notices the player | On. Keep range 4, gives up at 6, clear view, follow the player |
 | Touch | 1 half heart |
 | Hit points | 4 |
-| Returns | Never |
 
 4. In the tab **Attacks**, choose **New attack**. It starts with the action `Claw`. Set the damage to 2 half hearts. For **Down**, **Up** and **Right**, select step 2 of the animation and **Add area**. The suggested area fits, and the left side follows the right side. Save.
 
@@ -76,7 +75,7 @@ The garden with the flag is closed on all sides. The only way in is the portal a
 
 Open the map `Dungeon`. Place with the brush, then change to **Select** and click the object to edit it.
 
-1. Tab **Enemies**: place the boss at (6, 2). Select it and turn on **Sends trigger**.
+1. Tab **Enemies**: place the boss at (6, 2). Select it, set **Returns** to **Never** in the Inspector and turn on **Sends trigger**.
 2. Tab **Objects**:
 
 | Object | Position | Settings |

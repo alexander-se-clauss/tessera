@@ -9,7 +9,7 @@ import { type EditorData, HERO_ID, makeEnemyType, makeObject, VILLAGE_ID } from 
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 import { makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
 
-const SLIME: PlacedEnemy = { id: 'slime', enemyTypeId: '7', x: 2, y: 0, facing: 'left' }
+const SLIME: PlacedEnemy = { id: 'slime', enemyTypeId: '7', x: 2, y: 0, facing: 'left', returns: 'on_room_exit' }
 
 function withTypes(data: EditorData) {
   setHero(data, makeSprite(HERO_ID, 'Hero', [makeState('walk_down', [makeFrame(0, 0)]), makeState('walk_left', [makeFrame(16, 0)])]))
@@ -42,6 +42,27 @@ async function openTab(data?: (data: EditorData) => void) {
   }
 }
 
+it('TESS-454: saves Returns independently for two placements of the same type', async () => {
+  const { editor, stored } = await openTab(withTypes)
+  await editor.clickButton('Slime')
+  await editor.click([2, 1])
+  await editor.click([3, 1])
+  const field = () => required(document.querySelector<HTMLElement>('[aria-label="Returns"]'), 'Returns')
+  expect(field().textContent).toBe('On leaving the map')
+  await act(async () => { field().dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })) })
+  const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+  expect(options.map(({ textContent }) => textContent)).toEqual(['Never', 'On leaving the map', 'On respawn'])
+  await act(async () => options[2].click())
+  await editor.clickTree('Forest')
+  await editor.wait(500)
+  expect(stored().enemies.map(({ x, returns }) => [x, returns])).toEqual([[2, 'on_room_exit'], [3, 'on_respawn']])
+  await editor.clickTree('Village')
+  await editor.wait(500)
+  await editor.selectTool('Select')
+  await editor.click([3, 1])
+  expect(field().textContent).toBe('On respawn')
+})
+
 describe('TESS-409: placing enemies', () => {
   it('stores a placed enemy when the map is left, and shows it after loading', async () => {
     const { editor, shown, stored } = await openTab(withTypes)
@@ -52,7 +73,7 @@ describe('TESS-409: placing enemies', () => {
 
     await editor.clickTree('Forest')
     await editor.wait(500)
-    expect(stored().enemies).toEqual([{ id: expect.any(String), enemyTypeId: '8', x: 2, y: 1, facing: 'left' }])
+    expect(stored().enemies).toEqual([{ id: expect.any(String), enemyTypeId: '8', x: 2, y: 1, facing: 'left', returns: 'on_room_exit' }])
     expect(shown()).toEqual([])
 
     await editor.clickTree('Village')

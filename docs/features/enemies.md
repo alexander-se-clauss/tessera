@@ -29,7 +29,7 @@ All lengths are measured from the place of the enemy on the map, in tiles.
 - Terrain, solid objects, NPCs and the border of the map block enemies. An enemy never changes the map.
 - A pushed block does not slide into a cell that an enemy covers, and enemies stay out of the way of a sliding block.
 - Enemies stand still while a dialogue or the menu is open, and while the next map is loaded or shown. They go on during an action of the player and while a block slides.
-- They start again at their place when the player enters the map or respawns, with all hit points.
+- Surviving enemies start again at their place when the player enters the map or respawns, with all hit points.
 
 `enemyMovement.ts` in the preview engine holds the rules of the table without drawing or collisions. `EnemyEntity` is the enemy in the game, see [Preview engine](../architecture/preview-engine.md).
 
@@ -59,9 +59,8 @@ The map shows both ranges around the selected enemy, the second one dashed. "Sho
 | Damage on touch | Half hearts that the player loses, 0 to 40. With 0, the enemy only blocks |
 | Hit points | 1 to 999, for each placed enemy. An item takes its damage from them |
 | Immune to | Contact tags of items without effect. All other tags hurt |
-| Returns | When a defeated enemy is back: never, on leaving the map or on respawn. The words are those of the [reset behavior of objects](objects.md) |
 
-Enemy types that were stored before these settings existed have no damage on touch, one hit point and return on leaving the map.
+Enemy types that were stored before these settings existed have no damage on touch and one hit point.
 
 - The player and the enemies block each other with their collision boxes. Enemies do not block one another. Two that overlap do not block until they are apart.
 - It is a touch when one walks against the other, or when both stand side by side without a visible gap. Two corners that meet do not touch.
@@ -113,8 +112,9 @@ With **Sends trigger**, the defeat of a placed enemy fires a trigger ID of its m
 
 ## Placing enemies
 
-The tab **Enemies** shows the enemy types of the project. The brush places the chosen type, and the other tools work as for objects. A placed enemy has a type, a cell, a start direction and optionally a [trigger](#triggers). Everything else belongs to its type.
+The tab **Enemies** shows the enemy types of the project. The brush places the chosen type, and the other tools work as for objects. A placed enemy has a type, a cell, a start direction, a return setting and optionally a [trigger](#triggers). Everything else belongs to its type.
 
+- Select an enemy and set **Returns** in the Inspector to choose when it comes back after defeat. **On leaving the map** is the default for new placements. **On respawn** brings it back when the player respawns. **Never** keeps it defeated for the rest of the run. Enemies of the same type can have different settings.
 - The upper left corner of the collision box is in the upper left corner of the cell. The [player](player.md#collision-box-and-walking-area) stands in the middle instead. So the sprite can reach over the cell.
 - A cell has at most one enemy. Placing another one replaces it. An enemy cannot be moved to the cell of another one.
 - Drag an enemy with the select tool to move it, or enter its position in the inspector.

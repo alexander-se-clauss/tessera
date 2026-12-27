@@ -352,7 +352,7 @@ class MapServiceTest {
         enemyType(project);
         var result = service.updateMap(7L, "alex", withEnemies(enemy(ENEMY_ID, 3, 2), enemy(null, 0, 0))).enemies();
 
-        assertThat(result.getFirst()).isEqualTo(new PlacedEnemyData(ENEMY_ID, TYPE_ID, 3, 2, Facing.LEFT, "door"));
+        assertThat(result.getFirst()).isEqualTo(new PlacedEnemyData(ENEMY_ID, TYPE_ID, 3, 2, Facing.LEFT, "door", EnemyReturn.ON_ROOM_EXIT));
         assertThat(result.getLast().id()).isNotNull();
         assertThat(service.updateMap(7L, "alex", withEnemies()).enemies()).isEmpty();
     }
@@ -361,10 +361,10 @@ class MapServiceTest {
     @Test
     void updateWithoutAListKeepsTheEnemiesIfTheyFit() {
         enemyType(project);
-        map.setEnemies(List.of(new PlacedEnemyData(ENEMY_ID, TYPE_ID, 3, 2, Facing.UP, null)));
+        map.setEnemies(List.of(new PlacedEnemyData(ENEMY_ID, TYPE_ID, 3, 2, Facing.UP, null, EnemyReturn.ON_ROOM_EXIT)));
         assertThat(service.updateMap(7L, "alex", update(layers(), null, null)).enemies()).isEqualTo(map.getEnemies()).hasSize(1);
 
-        map.setEnemies(List.of(new PlacedEnemyData(ENEMY_ID, TYPE_ID, 4, 2, Facing.UP, null)));
+        map.setEnemies(List.of(new PlacedEnemyData(ENEMY_ID, TYPE_ID, 4, 2, Facing.UP, null, EnemyReturn.ON_ROOM_EXIT)));
         assertThatIllegalArgumentException().isThrownBy(() -> service.updateMap(7L, "alex", update(layers(), null, null)))
                 .withMessage("Enemy coordinates are outside the map bounds.");
     }
@@ -384,7 +384,7 @@ class MapServiceTest {
     }
 
     private PlacedEnemyRequest enemy(UUID id, int x, int y) {
-        return new PlacedEnemyRequest(id, TYPE_ID, x, y, Facing.LEFT, "door");
+        return new PlacedEnemyRequest(id, TYPE_ID, x, y, Facing.LEFT, "door", null);
     }
 
     // ── NPCs ────────────────────────────────────────────────────────────────

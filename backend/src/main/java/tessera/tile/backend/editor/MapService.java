@@ -212,7 +212,7 @@ public class MapService {
     private List<PlacedEnemyData> validateAndMapEnemies(GameMapEntity map, List<PlacedEnemyRequest> requested, String username) {
         List<PlacedEnemyData> enemies = requested == null ? map.getEnemies() : requested.stream()
                 .map(enemy -> new PlacedEnemyData(enemy.id() == null ? UUID.randomUUID() : enemy.id(),
-                        enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing(), enemy.triggerId()))
+                        enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing(), enemy.triggerId(), enemy.returns()))
                 .toList();
         Set<UUID> ids = new HashSet<>();
         for (PlacedEnemyData enemy : enemies) {

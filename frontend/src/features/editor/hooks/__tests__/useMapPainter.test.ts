@@ -324,8 +324,8 @@ describe('erasing one cell', () => {
 
 describe('TESS-409: enemies', () => {
   const placed: PlacedEnemy[] = [
-    { id: 'a', enemyTypeId: '7', x: 1, y: 1, facing: 'left' },
-    { id: 'b', enemyTypeId: '8', x: 3, y: 1, facing: 'down' },
+    { id: 'a', enemyTypeId: '7', x: 1, y: 1, facing: 'left', returns: 'on_room_exit' },
+    { id: 'b', enemyTypeId: '8', x: 3, y: 1, facing: 'down', returns: 'on_room_exit' },
   ]
   const withEnemies = (map: GameMap) => ({ ...map, enemies: placed })
   const positions = ({ enemies }: GameMap) => enemies.map(({ id, x, y }) => `${id}:${x},${y}`)
@@ -336,7 +336,7 @@ describe('TESS-409: enemies', () => {
     await app.press(2, 1)
     await app.release(2, 1)
     const [enemy] = app.draft().enemies
-    expect(app.draft().enemies).toEqual([{ id: expect.any(String), enemyTypeId: '8', x: 2, y: 1, facing: 'down' }])
+    expect(app.draft().enemies).toEqual([{ id: expect.any(String), enemyTypeId: '8', x: 2, y: 1, facing: 'down', returns: 'on_room_exit' }])
     expect(app.editorState().selectedEnemyId).toBe(enemy.id)
   })
 
@@ -418,7 +418,7 @@ describe('TESS-451: NPCs', () => {
     { id: 'a', spriteId: HERO_ID, x: 1, y: 1, facing: 'left' },
     { id: 'b', spriteId: HERO_ID, x: 3, y: 1, facing: 'down' },
   ]
-  const enemy: PlacedEnemy = { id: 'enemy', enemyTypeId: '7', x: 1, y: 1, facing: 'down' }
+  const enemy: PlacedEnemy = { id: 'enemy', enemyTypeId: '7', x: 1, y: 1, facing: 'down', returns: 'on_room_exit' }
   const withNpcs = (map: GameMap) => ({ ...map, npcs: placed, enemies: [enemy] })
   const positions = ({ npcs }: GameMap) => npcs.map(({ id, x, y }) => `${id}:${x},${y}`)
 

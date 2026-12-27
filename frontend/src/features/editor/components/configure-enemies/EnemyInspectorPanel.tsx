@@ -10,14 +10,11 @@ import type { GroupState } from '../actor-settings/useGroups'
 import { sectionLabelSx } from '../assetDialogStyles'
 import { InspectorGroup } from '../InspectorGroup'
 import { OptionsMenu } from '../OptionsMenu'
-import type { EnemyReturn } from '../../model/types'
 import { type EnemyForm, type EnemyGroupId, fieldId, hitPointLimits, MAX_NAME_LENGTH, type PatrolAxis, touchDamageLimits, wayLimits } from './enemyDraft'
 import { ImmuneTagsField } from './ImmuneTagsField'
 import { SensesSettings } from './SensesSettings'
 
 const MOVEMENTS: Record<EnemyForm['movement'], string> = { stand: 'Stand', wander: 'Wander', patrol: 'Patrol' }
-/** The same words as for the reset of objects. */
-const RETURNS: Record<EnemyReturn, string> = { never: 'Never', on_room_exit: 'On leaving the map', on_respawn: 'On respawn' }
 
 type EnemyInspectorPanelProps = {
   sprites: SpriteOption[]
@@ -86,11 +83,6 @@ export function EnemyInspectorPanel({ sprites, contactTags, form, groups, onChan
         </SettingRow>
         <SettingRow label="Immune to">
           <ImmuneTagsField value={form.immuneTags} projectTags={contactTags} onChange={(immuneTags) => onChange({ immuneTags })} />
-        </SettingRow>
-        <SettingRow label="Returns">
-          <SettingSelect label="Returns" value={form.returns} onChange={(returns) => onChange({ returns: returns as EnemyReturn })}>
-            {Object.entries(RETURNS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
-          </SettingSelect>
         </SettingRow>
       </InspectorGroup>
       <InspectorGroup

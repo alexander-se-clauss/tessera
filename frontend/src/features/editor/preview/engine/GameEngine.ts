@@ -617,7 +617,7 @@ export class GameEngine {
       this.cues.flashActor(target)
       target.startShift(directionAway(target.collisionBox, this.player.collisionBox))
     } else {
-      this.defeatedEnemies.add(this.map.id, target.id, target.kind.returns)
+      this.defeatedEnemies.add(this.map.id, target.id, target.returns)
       this.player.blockers = this.livingEnemies
       if (target.triggerId && this.isGroupDefeated(target.triggerId)) this.fireTrigger(target.triggerId)
     }

@@ -11,7 +11,6 @@ export const NEW_ENEMY_CONFIG: EnemyTypeRequest['config'] = {
   touchDamage: 1,
   hitPoints: 1,
   immuneTags: [],
-  returns: 'on_room_exit',
   senses: null,
   attacks: [],
 }
@@ -25,7 +24,6 @@ export function completeEnemyConfig(config?: EnemyConfig): EnemyTypeRequest['con
     touchDamage: config?.touchDamage ?? 0,
     hitPoints: config?.hitPoints ?? NEW_ENEMY_CONFIG.hitPoints,
     immuneTags: config?.immuneTags ?? NEW_ENEMY_CONFIG.immuneTags,
-    returns: config?.returns ?? NEW_ENEMY_CONFIG.returns,
     senses: config?.senses ?? null,
     attacks: config?.attacks ?? [],
   }

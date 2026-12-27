@@ -3,7 +3,7 @@ import { nextName } from '../../model/nextName'
 import type { SpriteAction } from '../../model/spriteActions'
 import { MAX_HALF_HEARTS } from '../../preview/engine/PlayerState'
 import { MAX_HIT_POINTS } from '../../model/contactReactions'
-import type { EnemyAttack, EnemyConfig, EnemyMovement, EnemyReturn, EnemySenses, EnemyType, EnemyTypeRequest } from '../../model/types'
+import type { EnemyAttack, EnemyConfig, EnemyMovement, EnemySenses, EnemyType, EnemyTypeRequest } from '../../model/types'
 import { clampSpeed, collisionErrors, type CollisionField, type CollisionForm, formToCollisionBox, storedBoxToForm } from '../actor-settings/actorForm'
 import { type NewBrokenLink, newBrokenLink } from './attackDraft'
 
@@ -37,7 +37,6 @@ export type EnemyForm = CollisionForm & EnemySenses & {
   touchDamage: number
   hitPoints: number
   immuneTags: string[]
-  returns: EnemyReturn
   noticesPlayer: boolean
   attacks: EnemyAttack[]
 }
@@ -133,10 +132,10 @@ function formToSenses({ noticesPlayer, range, giveUpRange, needsClearView, react
 
 /** Only for a form without problems. */
 export function formToRequest(form: EnemyForm): EnemyTypeRequest {
-  const { touchDamage, hitPoints, immuneTags, returns, attacks } = form
+  const { touchDamage, hitPoints, immuneTags, attacks } = form
   return {
     name: form.name,
     spriteId: Number(form.spriteId),
-    config: { moveSpeed: clampSpeed(form.moveSpeed), collisionBox: formToCollisionBox(form), movement: formToMovement(form), touchDamage, hitPoints, immuneTags, returns, senses: formToSenses(form), attacks },
+    config: { moveSpeed: clampSpeed(form.moveSpeed), collisionBox: formToCollisionBox(form), movement: formToMovement(form), touchDamage, hitPoints, immuneTags, senses: formToSenses(form), attacks },
   }
 }

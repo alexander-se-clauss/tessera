@@ -301,7 +301,8 @@ public final class EditorDtos {
             @NotNull(message = "Enemy direction is required.")
             Facing facing,
             @Size(max = 120, message = "Trigger ID must be at most 120 characters.")
-            String triggerId
+            String triggerId,
+            EnemyReturn returns
     ) {
     }
 
@@ -540,8 +541,6 @@ public final class EditorDtos {
             @NotNull(message = "Immune tags are required.")
             @Size(max = 50, message = "An enemy can be immune to at most 50 tags.")
             List<@NotBlank(message = "A contact tag must not be empty.") @Size(max = 120, message = "A contact tag must be at most 120 characters.") String> immuneTags,
-            @NotNull(message = "The return is required.")
-            EnemyReturn returns,
             /** Null if the enemy does not notice the player. */
             @Valid
             EnemySensesRequest senses,
