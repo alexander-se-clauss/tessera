@@ -148,6 +148,7 @@ export class GameEngine {
     send: (triggerId, chain) => this.fireTrigger(triggerId, chain),
     say: (text) => this.say(text),
     warp: target => this.warp(target),
+    victory: message => this.finishRun({ kind: 'victory', message }),
     checkpoint: ({ x, y }) => {
       const map = this.map
       this.checkpoint = { map, position: { x: x * map.tileWidth, y: y * map.tileHeight } }
@@ -328,7 +329,7 @@ export class GameEngine {
     this.cues.update(dt)
     this.overlay.update(dt)
     this.triggers.update(dt)
-    // Every trigger can start a warp or show a message. Nothing else may happen to the player then.
+    // A trigger can end play, start a warp or show a message. Nothing else may happen to the player then.
     if (this.isInterrupted) return
 
     // At a border without a neighbor, every tick starts a crossing that ends at once. That must not stop the enemies.
@@ -337,7 +338,7 @@ export class GameEngine {
     if (this.activeSlide) {
       const { hasPlayer } = this.activeSlide
       this.updateSlide(dt)
-      if (this.outcome || this.isInterrupted) return
+      if (this.isInterrupted) return
       this.updateShift(dt)
       this.player.updateAnimation(dt, hasPlayer, hasPlayer)
       this.updateEnemies(dt, !isLoadingMap)
@@ -384,9 +385,9 @@ export class GameEngine {
     this.updateCamera()
   }
 
-  /** Whether a warp or a text has started in the current tick, so that the rest of it must not go on. */
+  /** Whether a run has ended or a warp or a text has started in the current tick, so that the rest of it must not go on. */
   private get isInterrupted(): boolean {
-    return this.loadingWarp || this.dialogue.isOpen
+    return !!this.outcome || this.loadingWarp || this.dialogue.isOpen
   }
 
   private say(text: string): void {
@@ -514,6 +515,7 @@ export class GameEngine {
     this.player.hold(dt)
     if (!this.playerState.inventory.ownedItems.has(this.actions.action!.itemId)) this.actions.cancel()
     this.actions.update(dt, (step, action) => this.activateStep(step, action))
+    if (this.outcome) return
     this.player.actionStep = this.actions.step
     this.checkCollectibleContact()
     this.checkContacts(null)
@@ -522,13 +524,20 @@ export class GameEngine {
 
   /** Each type of behavior has its own effect here. */
   private activateStep(step: ResolvedActionStep, action: ResolvedItemAction): void {
+    if (this.outcome) return
     switch (action.behavior.type) {
       case 'directional_contact': {
         const source = { id: null, box: this.player.collisionBox, origin: { x: this.player.pixelX, y: this.player.pixelY } }
         const { objects, actors } = this.strike.activate(step, action, source, this.reachWorld)
         this.overlay.addReach(this.player, this.strike)
-        for (const contact of objects) this.respondToContact(contact)
-        for (const contact of actors) this.hitEnemy(contact)
+        for (const contact of objects) {
+          this.respondToContact(contact)
+          if (this.outcome) return
+        }
+        for (const contact of actors) {
+          this.hitEnemy(contact)
+          if (this.outcome) return
+        }
         this.showBlockingTerrain()
       }
     }
@@ -610,6 +619,7 @@ export class GameEngine {
 
   private enterMap(map: LoadedMap, entry: Point, enemies: EnemyEntity[]): void {
     this.triggers.finish()
+    if (this.outcome) return
     this.resetMaps([this.map], 'on_room_exit')
     const leftScope = inventoryScopeId(this.map)
     if (inventoryScopeId(map) !== leftScope) {
@@ -819,7 +829,7 @@ export class GameEngine {
     const start = slide.progress
     const steps = Math.ceil(dt / SLIDE_STEP_SECONDS)
     // The slide ends early when its block is reset because the player respawns.
-    for (let step = 1; step <= steps && !this.outcome && !this.isInterrupted && this.activeSlide === slide; step += 1) {
+    for (let step = 1; step <= steps && !this.isInterrupted && this.activeSlide === slide; step += 1) {
       slide.progress = Math.min(1, start + (dt / slide.duration) * (step / steps))
       this.player.hold(dt / steps)
       if (slide.hasPlayer) slide.hasPlayer = this.movePlayerWithBlock(slide)
@@ -941,6 +951,7 @@ export class GameEngine {
 
   /** Every contact with an object or an event counts once, until it ends. */
   private checkContacts(blockedBy: MapObject | null): void {
+    if (this.outcome) return
     const { contacts, touched } = updateContacts({
       previous: this.contacts,
       objects: this.map.objects ?? [],
@@ -1003,7 +1014,7 @@ export class GameEngine {
 
   /** Every trigger goes through here, to the objects and then to the events of the current map. */
   private fireTrigger(triggerId: string | null | undefined, chain: TriggerChain = new Set()): void {
-    if (!triggerId) return
+    if (!triggerId || this.outcome) return
     this.triggers.receive(triggerId, this.map.objects ?? [], chain)
     this.eventActivations.receive(triggerId, this.events, chain)
   }

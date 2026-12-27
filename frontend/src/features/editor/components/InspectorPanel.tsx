@@ -2,6 +2,7 @@ import { TileCanvas } from './TileCanvas'
 import type { ReactNode } from 'react'
 import { Accordion, AccordionDetails, AccordionSummary, Box, IconButton, Tooltip, Typography } from '@mui/material'
 import { editorTokens as tok } from '../../../app/theme'
+import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
 import BoltIcon from '@mui/icons-material/Bolt'
@@ -420,6 +421,7 @@ function PropRow({ label, value, valueColor }: { label: string; value: string; v
 
 function eventIcon(type: MapEvent['type']) {
   if (type === 'npc') return <BoltIcon sx={{ fontSize: 12, color: '#EF9F27' }} />
+  if (type === 'game_end') return <EmojiEventsOutlinedIcon sx={{ fontSize: 12, color: '#FAC775' }} />
   if (type === 'door') return <MeetingRoomIcon sx={{ fontSize: 12, color: '#85B7EB' }} />
   if (type === 'teleport') return <FlightTakeoffIcon sx={{ fontSize: 12, color: '#B5D4F4' }} />
   if (type === 'trigger') return <AdsClickIcon sx={{ fontSize: 12, color: '#C0DD97' }} />
@@ -441,6 +443,7 @@ function eventSubtext(event: MapEvent, items: ProjectItems['items']) {
   }
   if (interaction?.type === 'trigger') return `fires: ${String(interaction.triggerId ?? 'trigger')}`
   if (event.type === 'npc') return 'npc interaction'
+  if (event.type === 'game_end') return 'Victory'
   if (event.type === 'door') return 'door event'
   if (event.type === 'teleport' || event.type === 'warp') return 'warp'
   if (event.type === 'trigger') return 'trigger'

@@ -95,6 +95,18 @@ class MapEventPostgresTest {
         });
     }
 
+    @Test
+    void reloadsGameEndWithVictoryMessageAndTrigger() {
+        Map<String, Object> properties = Map.of("activation", "on_trigger",
+                "listener", Map.of("triggerId", "boss"), "victoryMessage", "Victory!\nVillage saved.");
+        service.createEvent(mapId, "alex",
+                new EventRequest("Game End", 1, 2, MapEventType.GAME_END, null, properties, null));
+        assertThat(service.listEvents(mapId, "alex")).singleElement().satisfies(event -> {
+            assertThat(event.type()).isEqualTo(MapEventType.GAME_END);
+            assertThat(event.properties()).isEqualTo(properties);
+        });
+    }
+
     private EventRequest request(String name, UUID objectTypeId) {
         return new EventRequest(name, 1, 2, MapEventType.TRIGGER, null, Map.of(), objectTypeId);
     }

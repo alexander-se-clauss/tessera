@@ -313,6 +313,25 @@ describe('TESS-159: listening for the trigger of an event', () => {
 })
 
 describe('Events tab', () => {
+  it('TESS-430: places Game End and reloads the edited victory message', async () => {
+    const { editor, api, store } = await openTab('Events')
+    await editor.clickText('Game End')
+    await editor.click([1, 1])
+    await editor.wait(100)
+    const victoryMessage = 'You saved the village!\nWelcome home.'
+    await editor.typeInto('Victory message', victoryMessage)
+    await editor.wait(1000)
+    expect(api.data.events.find(event => event.type === 'game_end')).toMatchObject({
+      name: 'Game End', x: 1, y: 1, properties: { activation: 'on_enter', victoryMessage },
+    })
+    await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
+    await editor.wait(1000)
+    await editor.selectTab('Events')
+    await editor.selectTool('Select')
+    await editor.click([1, 1])
+    expect(editor.fieldValue('Victory message')).toBe(victoryMessage)
+  })
+
   it('TESS-48: places one event with one click of the brush', async () => {
     const app = await openTab('Events')
     await app.editor.clickText('Checkpoint')

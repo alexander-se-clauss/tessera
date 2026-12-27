@@ -9,6 +9,7 @@ import type { TriggerChain } from './stateRuns'
 type Cell = { x: number; y: number }
 
 type EventEffects = {
+  victory: (message: string) => void
   checkpoint: (cell: Cell) => void
   /** Shows a text to the player. */
   say: (text: string) => void
@@ -20,6 +21,7 @@ type EventEffects = {
 
 /** Decides when the events of a map run. Every activation goes through `run`, which also knows the used one-time events. */
 export class EventActivations {
+  private ended = false
   private readonly effects: EventEffects
   /** One-time events that have succeeded, by ID. */
   private readonly used = new Set<number>()
@@ -71,8 +73,13 @@ export class EventActivations {
   /** With a chain, the event runs because of a trigger. */
   private run(event: MapEvent, chain: TriggerChain = new Set()): void {
     const chainKey = `event:${event.id}`
-    if (this.used.has(event.id) || chain.has(chainKey)) return
+    if (this.ended || this.used.has(event.id) || chain.has(chainKey)) return
     chain.add(chainKey)
+    if (event.type === 'game_end') {
+      this.ended = true
+      this.effects.victory(readStringProperty(event.properties, 'victoryMessage')?.trim() || 'You won!')
+      return
+    }
     const target = event.type === 'warp' && warpDestination(event.properties.destination)
     if (target) {
       void this.effects.warp(target).then(success => {
