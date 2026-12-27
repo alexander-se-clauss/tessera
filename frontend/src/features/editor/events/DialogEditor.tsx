@@ -20,7 +20,7 @@ import type { GameMap, MapEvent } from '../model/types'
 import { type ChoiceGroupId, ChoiceSettings } from './ChoiceSettings'
 import { addChoice, addNode, changeChoice, changeNode, deleteChoice, deleteNode, moveChoice, setChoiceTarget, setNodeTarget } from './dialogDraft'
 import { StepTargetField } from './StepTargetField'
-import { stepTitle } from './stepTitle'
+import { DialogPaths } from './DialogPathList'
 import { useCheckpoints } from './useCheckpoints'
 
 type DialogEditorProps = {
@@ -115,15 +115,7 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
           <PanelHeader title="Steps">
             <HeaderButton label="New step" disabled={nodes.length >= MAX_DIALOG_NODES} onClick={createNode}><AddIcon sx={{ fontSize: 18 }} /></HeaderButton>
           </PanelHeader>
-          <Box role="group" aria-label="Steps" sx={listSx}>
-            {nodes.map((item, index) => (
-              <ButtonBase key={item.id} aria-pressed={item === node} onClick={() => selectNode(item.id)} sx={rowSx(item === node)}>
-                <Box component="span" sx={ellipsisSx}>{stepTitle(item, index)}</Box>
-                {item.id === dialog.entryId && <Box component="span" sx={{ fontSize: 11, color: 'text.secondary' }}>Start</Box>}
-                {problems.some(({ nodeId }) => nodeId === item.id) && <ProblemMark problem="correction" />}
-              </ButtonBase>
-            ))}
-          </Box>
+          <DialogPaths dialog={dialog} selected={node.id} problems={problems} onSelect={selectNode} />
         </Box>
 
         <Box sx={panelSx}>

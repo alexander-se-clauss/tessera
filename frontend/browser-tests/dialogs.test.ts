@@ -166,3 +166,31 @@ test('TESS-465: a purchase and a chest are built in the inspectors, survive a re
   await game.act('Buy')
   await game.act('Too expensive')
 })
+
+test('TESS-471: change a route, follow a join and reopen the saved paths at narrow width', async () => {
+  const page = await chrome.openPage(server.url('/dashboard'), { width: 1280, height: 900 })
+  onTestFinished(async () => { await page.close() })
+  await page.findElement(cell(0, 0))
+  await page.settle()
+  await buildSeller(page)
+  await page.click('button', 'Edit dialog…')
+  const paths = () => page.evaluate(() => document.querySelector('[aria-label="Steps"]')?.textContent)
+  expect(await paths()).toMatch(/Buy · Success.*Enjoy it!.*Buy · Failure.*Too expensive.*Leave → End/)
+  await choose(page, 'Failed answer leads to', '2. Enjoy it!')
+  expect(await paths()).toContain('Unreachable steps')
+  await page.clickText('Go to 2. Enjoy it!')
+  await page.fill('textbox', 'Text', 'Shared reply')
+  await page.click('button', 'Save dialog')
+  await page.click('button', 'Edit dialog…')
+  await page.send('Emulation.setDeviceMetricsOverride', { width: 720, height: 800, mobile: false, deviceScaleFactor: 1 })
+  await page.settle()
+  expect(await paths()).toMatch(/Success.*Shared reply.*Failure.*Go to 2. Shared reply/)
+  expect(await page.evaluate(() => {
+    const group = document.querySelector('[aria-label="Steps"]')!
+    return group.scrollWidth <= group.clientWidth
+  })).toBe(true)
+  await page.click('button', 'Collapse 1. A potion for 5 rupees?')
+  expect(await paths()).not.toContain('Shared reply')
+  await page.press('Enter')
+  await page.waitFor('expanded paths', async () => !!(await paths())?.includes('Shared reply'))
+})

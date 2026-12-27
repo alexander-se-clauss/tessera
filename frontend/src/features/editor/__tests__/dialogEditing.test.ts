@@ -33,7 +33,7 @@ async function setup(properties: Record<string, unknown>) {
 
   const dialogs = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"]')]
   const dialog = () => required(dialogs()[0], 'dialog editor')
-  const rows = (group: string) => [...dialog().querySelectorAll<HTMLButtonElement>(`[role="group"][aria-label="${group}"] > button`)]
+  const rows = (group: string) => [...dialog().querySelectorAll<HTMLButtonElement>(`[role="group"][aria-label="${group}"] button[aria-pressed]`)]
   const field = (label: string) => required(
     dialog().querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)
       ?? [...dialog().querySelectorAll(LABELS)].find(({ textContent }) => textContent === label)?.parentElement?.querySelector<HTMLTextAreaElement>('textarea'), label,

@@ -19,6 +19,7 @@ With **Only once**, the message is used up as soon as it was shown, whatever the
 
 A simple message needs only its text. **Add answers…** turns it into a dialog of steps. A step has a text, and then its answers, another step or the end.
 
+- **Steps** follows the dialog from **Start**. Expand or collapse a step with its arrow. **Go to** and **Back to** open a shared or earlier step. Steps outside the conversation remain editable under **Unreachable steps**.
 - `DialogEditor` edits a draft. **Save dialog** needs a text in every step, links that exist, and a way out of every step. Closing with changes asks first.
 - Deleting a step does not change the links to it. They are marked until they lead elsewhere.
 - A deleted item or checkpoint is also marked, but does not prevent saving. Its requirement is never met.
