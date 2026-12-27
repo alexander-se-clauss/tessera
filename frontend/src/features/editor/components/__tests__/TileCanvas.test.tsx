@@ -1,9 +1,11 @@
+import { Provider } from 'react-redux'
+import { store } from '../../../../app/store'
 import { TileCanvas } from '../TileCanvas'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, onTestFinished, test, vi } from 'vitest'
 import { stubCanvas } from '../../__tests__/harness/canvasStub'
-import { makeMap, makeObjectType, makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
+import { makeEvent, makeMap, makeObjectType, makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
 import type { EnemyEditing } from '../../enemies'
 import type { NpcEditing } from '../../npcs'
 import { CenterEditor } from '../CenterEditor'
@@ -147,4 +149,16 @@ test('import fallback offers tagged tiles then distinct typed tiles and dispatch
   act(() => { tiles[0].dispatchEvent(new MouseEvent('click', { bubbles: true })) })
   expect(onSelectObjectType).toHaveBeenLastCalledWith(null)
   expect(onSelectTile).toHaveBeenCalledWith(2)
+})
+
+test('TESS-438: the Events list describes a checkpoint as a respawn point', async () => {
+  const { host, root } = setup()
+  const checkpoint = makeEvent(1, 2, 3, { type: 'checkpoint', name: 'Camp' })
+  await act(() => root.render(
+    <Provider store={store}>
+      <InspectorPanel {...props} maps={[]} activeTab="events" events={[checkpoint]} />
+    </Provider>,
+  ))
+  expect(host.textContent).toContain('Sets the respawn point')
+  expect(host.textContent).not.toContain('script: custom handler')
 })
