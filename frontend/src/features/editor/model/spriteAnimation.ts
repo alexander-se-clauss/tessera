@@ -65,6 +65,16 @@ export function dieFrames(sprite: AnimatedSprite, facing: Facing): PlacedFrame[]
   return (findState({ states: tagged }, animation.name)?.frames ?? []).map((frame) => placeFrame(frame, animation))
 }
 
+/** The frame of a sequence that is played once at a time in milliseconds, or null when it is over. */
+export function frameAt(frames: readonly PlacedFrame[], elapsed: number): PlacedFrame | null {
+  let rest = elapsed
+  for (const placed of frames) {
+    rest -= placed.frame.duration
+    if (rest < 0) return placed
+  }
+  return null
+}
+
 /** The frames of the state, or of the next best one. */
 export function animationFrames(sprite: AnimatedSprite, stateName: string): SpriteFrame[] {
   const state =

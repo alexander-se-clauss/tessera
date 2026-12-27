@@ -111,7 +111,10 @@ export class GameEngine {
   private readonly hudIcons: HudIconImages
   private readonly hudOptions: HudOptions | undefined
   private readonly maps: MapPlace[]
+  /** Set at the end of a run. Nothing in the game goes on after that. */
   private outcome: RunOutcome | null = null
+  /** The player still shows its last animation, and the outcome is reported after it. */
+  private isOutcomePending = false
   private readonly onOutcome: GameEngineApi['onOutcome']
   private readonly onMapChange: GameEngineApi['onMapChange']
 
@@ -284,7 +287,10 @@ export class GameEngine {
   }
 
   private update(dt: number): void {
-    if (this.outcome) return
+    if (this.outcome) {
+      if (this.isOutcomePending && this.player.updateDeath(dt)) this.reportOutcome(this.outcome)
+      return
+    }
     if (this.loadingWarp || this.warpFade) {
       this.input.discardPressed()
       const fade = this.warpFade
@@ -739,7 +745,8 @@ export class GameEngine {
   private drawActors(actors: DrawnActor[], camera: Point): void {
     const lowerEdge = ({ actor, y }: DrawnActor) => y + actor.collisionOffsetY + actor.collisionHeight
     for (const { actor, image, x, y } of actors.sort((a, b) => lowerEdge(a) - lowerEdge(b))) {
-      const inverted = this.cues.isInverted(actor) && !(actor instanceof EnemyEntity && actor.isDefeated)
+      const isDying = (actor instanceof EnemyEntity && actor.isDefeated) || (actor === this.player && this.player.isDying)
+      const inverted = this.cues.isInverted(actor) && !isDying
       if (inverted) {
         this.ctx.save()
         this.ctx.filter = 'invert(100%)'
@@ -1037,7 +1044,10 @@ export class GameEngine {
     this.finishRun({ kind: 'death' })
   }
 
-  /** Death and victory share one frozen state until the overlay chooses what happens next. */
+  /**
+   * Death and victory share one frozen state until the overlay chooses what happens next.
+   * After a death, the overlay learns about it when the player has shown its "die" state.
+   */
   finishRun(outcome: RunOutcome): void {
     if (this.outcome) return
     this.outcome = outcome
@@ -1048,12 +1058,19 @@ export class GameEngine {
     this.loadingWarp = false
     this.mapLoader.cancelTravel()
     this.input.clear()
+    this.isOutcomePending = outcome.kind === 'death' && this.player.die()
+    if (!this.isOutcomePending) this.reportOutcome(outcome)
+  }
+
+  private reportOutcome(outcome: RunOutcome): void {
+    this.isOutcomePending = false
     this.onOutcome?.(outcome)
   }
 
   respawn(): void {
-    if (this.outcome?.kind !== 'death') return
+    if (this.outcome?.kind !== 'death' || this.isOutcomePending) return
     this.outcome = null
+    this.player.revive()
     this.input.clear()
     this.cancelAction()
     this.cues.clear()
