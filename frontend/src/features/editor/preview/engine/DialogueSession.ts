@@ -1,4 +1,4 @@
-import { canFail, type Dialog, type DialogChoice, type DialogNode } from '../../model/dialog'
+import type { Dialog, DialogChoice, DialogNode } from '../../model/dialog'
 import { CONTROLS } from './controls'
 
 export const LINES_PER_PAGE = 3
@@ -22,6 +22,8 @@ export type DialogueView =
  */
 export class DialogueSession {
   private readonly layout: DialogueLayout
+  /** Checks and pays for a choice. Returns whether it succeeds. */
+  private readonly attempt: (choice: DialogChoice) => boolean
   /** The first one is visible. */
   private readonly queue: Dialog[] = []
   private node: DialogNode | null = null
@@ -32,8 +34,9 @@ export class DialogueSession {
   /** The first visible line of the choices. */
   private top = 0
 
-  constructor(layout: DialogueLayout) {
+  constructor(layout: DialogueLayout, attempt: (choice: DialogChoice) => boolean) {
     this.layout = layout
+    this.attempt = attempt
   }
 
   get isOpen(): boolean {
@@ -77,7 +80,10 @@ export class DialogueSession {
   private confirm(): void {
     const { node } = this
     if (!node) return
-    if (this.isChoosing) return this.follow(targetOf(node.choices![this.selected]))
+    if (this.isChoosing) {
+      const choice = node.choices![this.selected]
+      return this.follow(this.attempt(choice) ? choice.nextId : choice.failureId)
+    }
     this.pages.shift()
     if (this.pages.length === 0 && !node.choices?.length) this.follow(node.nextId)
   }
@@ -131,9 +137,4 @@ export class DialogueSession {
       last: this.choiceLines.findLastIndex(({ index }) => index === choice),
     }
   }
-}
-
-/** Nothing checks requirements yet, so they are not met. */
-function targetOf(choice: DialogChoice): string | null | undefined {
-  return canFail(choice) ? choice.failureId : choice.nextId
 }

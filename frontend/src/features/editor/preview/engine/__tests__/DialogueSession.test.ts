@@ -8,7 +8,7 @@ const node = (id: string, text: string, next: Partial<DialogNode> = {}): DialogN
 const choice = (label: string, next: Partial<DialogChoice> = {}): DialogChoice => ({ id: label, label, ...next })
 
 function setup(...contents: Array<string | Dialog>) {
-  const session = new DialogueSession({ textLines: wrap, choiceLines: wrap })
+  const session = new DialogueSession({ textLines: wrap, choiceLines: wrap }, ({ cost }) => !cost)
   for (const content of contents) session.open(content)
   return {
     session,
@@ -56,6 +56,22 @@ it('follows answers and next steps, also back to an earlier step', () => {
 it('ends with an answer without a target', () => {
   const { press, session } = setup(greeting)
   press('k', 'k', 'arrowdown', 's', 's', 'arrowup', 's', 'k')
+  expect(session.isOpen).toBe(false)
+})
+
+it('goes to the failure target of an answer that fails, or ends without one', () => {
+  const shop: Dialog = {
+    entryId: 'a', nodes: [
+      node('a', 'Hi', { choices: [choice('Buy', { cost: 1, nextId: 'yes', failureId: 'no' }), choice('Rob', { cost: 1, nextId: 'yes' })] }),
+      node('yes', 'Yes'), node('no', 'No', { nextId: 'a' }),
+    ],
+  }
+  const { lines, press, session } = setup(shop)
+  press('k', 'k')
+  expect(lines()).toEqual(['No'])
+  press('k', 'k')
+  expect(lines()).toEqual(['>Buy', 'Rob'])
+  press('s', 'k')
   expect(session.isOpen).toBe(false)
 })
 

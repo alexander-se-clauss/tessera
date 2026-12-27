@@ -11,7 +11,7 @@ type Cell = { x: number; y: number }
 
 type EventEffects = {
   victory: (message: string) => void
-  checkpoint: (cell: Cell) => void
+  checkpoint: (event: Cell & { id: number }) => void
   /** Shows a text or a dialog to the player. */
   say: (content: string | Dialog) => void
   warp: (target: WarpDestination) => Promise<boolean>
@@ -122,9 +122,9 @@ export class EventActivations {
   }
 
   /** Returns whether the action succeeded. Legacy interactions on checkpoint placements retain their original effect. */
-  private perform({ type, x, y, properties }: MapEvent, chain: TriggerChain): boolean {
+  private perform({ id, type, x, y, properties }: MapEvent, chain: TriggerChain): boolean {
     if (type === 'checkpoint' && !properties.interaction) {
-      this.effects.checkpoint({ x, y })
+      this.effects.checkpoint({ id, x, y })
       return true
     }
     if (type === 'message') {
