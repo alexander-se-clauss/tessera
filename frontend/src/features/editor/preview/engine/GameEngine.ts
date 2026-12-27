@@ -1,3 +1,4 @@
+import type { Dialog } from '../../model/dialog'
 import { standingPosition } from '../../model/walkingArea'
 import { returnWarpsOn, type WarpDestination } from '../../model/warp'
 import type { EntryPoint, GameMap, ItemRequirement, MapGroup, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
@@ -20,6 +21,7 @@ import { CombatOverlay } from './CombatOverlay'
 import { isComplete } from './completion'
 import type { SlotIndex } from './controls'
 import { DialogueBox } from './DialogueBox'
+import { DialogueSession } from './DialogueSession'
 import { directionDelta } from './directionDelta'
 import { applyLoadout, slotAction } from './equipmentSlots'
 import { hazardAt, hazardDamage, hurtPlayer } from './hazards'
@@ -109,7 +111,8 @@ export class GameEngine {
   private readonly equipment: NonNullable<GameEngineAssets['equipment']>
   /** Seconds per tile. */
   private readonly pushDuration: number | undefined
-  private readonly dialogue: DialogueBox
+  private readonly dialogue: DialogueSession
+  private readonly dialogueBox: DialogueBox
   private readonly mapLoader: PreviewMapLoader
   private readonly mapGroups: MapGroup[]
   private readonly hudIcons: HudIconImages
@@ -159,7 +162,7 @@ export class GameEngine {
   private readonly eventActivations = new EventActivations({
     useItem: (requirement, amount) => this.useItem(requirement, amount),
     send: (triggerId, chain) => this.fireTrigger(triggerId, chain),
-    say: (text) => this.say(text),
+    say: (content) => this.say(content),
     warp: target => this.warp(target),
     isBusy: () => this.dialogue.isOpen || this.activeSlide !== null,
     victory: message => this.finishRun({ kind: 'victory', message }),
@@ -247,7 +250,8 @@ export class GameEngine {
     applyLoadout(this.playerState.inventory, this.equipment, playerConfig.loadout)
     this.menu = new PauseMenu(new ItemMenu(this.playerState, this.equipment.items, assets.itemIcons))
     this.renderer = new TileRenderer()
-    this.dialogue = new DialogueBox(this.ctx)
+    this.dialogueBox = new DialogueBox(this.ctx)
+    this.dialogue = new DialogueSession(this.dialogueBox)
     this.mapGroups = assets.mapGroups ?? []
     this.maps = assets.maps ?? []
     this.hudIcons = assets.hudIcons ?? {}
@@ -325,8 +329,8 @@ export class GameEngine {
       return
     }
     if (this.dialogue.isOpen) {
-      if (this.input.isActionJustPressed()) this.dialogue.next()
-      this.input.discardPressed()
+      // A key that has selected an answer must not move the player afterwards.
+      this.input.release(this.dialogue.press(this.input.takePressed()))
       this.player.updateAnimation(dt, false)
       this.updateEnemies(dt, false)
       return
@@ -430,8 +434,8 @@ export class GameEngine {
     return !!this.outcome || this.loadingWarp || this.dialogue.isOpen
   }
 
-  private say(text: string): void {
-    this.dialogue.open(text)
+  private say(content: string | Dialog): void {
+    this.dialogue.open(content)
     if (!this.dialogue.isOpen) return
     // A press of the same tick would skip the first page.
     this.input.discardPressed()
@@ -703,7 +707,7 @@ export class GameEngine {
 
     const values = hudValues(this.playerState, this.map, this.mapGroups, this.menu.items.usableSlots)
     if (this.menu.isOpen) drawPauseMenu(ctx, this.menu, values, mapOverview(this.map, this.mapGroups, this.maps, this.playerState), this.hudIcons)
-    this.dialogue.render()
+    this.dialogueBox.render(this.dialogue.view)
     drawHud(ctx, values, this.hudIcons, this.hudOptions)
 
     if (this.checkpointNotice > 0 && !this.menu.isOpen && !this.dialogue.isOpen && !this.activeTransition) {

@@ -31,7 +31,7 @@ function setup(events: MapEvent[], objects: MapObject[] = []) {
     /** The visible page without the key hint. Empty if no text is open. */
     page: () => {
       const fillText = vi.spyOn(engine['ctx'], 'fillText')
-      engine['dialogue'].render()
+      engine['dialogueBox'].render(engine['dialogue'].view)
       const lines = fillText.mock.calls.map(([line]) => line)
       fillText.mockRestore()
       return lines.slice(0, -1)
@@ -138,4 +138,92 @@ it.each([undefined, 7, '', ' \n '])('TESS-429: the text %j shows nothing and doe
   act()
   expect(page()).toEqual([])
   expect(engine['eventActivations']['used'].size).toBe(0)
+})
+
+describe('TESS-460: a dialog with answers', () => {
+  const DIALOG = {
+    entryId: 'hello',
+    nodes: [
+      { id: 'hello', text: 'A potion?', choices: [{ id: 'yes', label: 'Yes', nextId: 'thanks' }, { id: 'no', label: 'No' }] },
+      { id: 'thanks', text: 'Thanks!' },
+    ],
+  }
+  const seller = (properties: Record<string, unknown> = {}) => message(1, 2, 1, 'Old text', { dialog: DIALOG, ...properties })
+
+  it('plays the branches instead of the text', () => {
+    const { act, page } = setup([seller()])
+    act()
+    expect(page()).toEqual(['A potion?'])
+    act()
+    expect(page()).toEqual(['>', 'Yes', 'No', 'W/S 1/2'])
+    act()
+    expect(page()).toEqual(['Thanks!'])
+    act()
+    expect(page()).toEqual([])
+  })
+
+  it('shows the text if the dialog is broken', () => {
+    const { act, page } = setup([seller({ dialog: { ...DIALOG, entryId: 'gone' } })])
+    act()
+    expect(page()).toEqual(['Old text'])
+  })
+
+  it('does not move the player with the key that selected an answer, until it is pressed again', () => {
+    const { act, advance, page, player, press, release } = setup([seller()])
+    act()
+    act()
+    press('s')
+    advance(FRAME)
+    act()
+    expect(page()).toEqual([])
+    advance(0.5)
+    expect([player.pixelY, player.direction]).toEqual([TILE, 'right'])
+    release('s')
+    press('s')
+    advance(0.2)
+    expect(player.pixelY).toBeGreaterThan(TILE)
+  })
+
+  it('keeps the menu closed and does not go on by holding the key', () => {
+    const { advance, engine, page, press, tap } = setup([seller()])
+    press('k')
+    advance(1)
+    tap('Backspace')
+    advance(1)
+    expect([page(), engine['menu'].isOpen]).toEqual([['A potion?'], false])
+  })
+
+  it('does not open while the menu is open', () => {
+    const { act, advance, engine, page, tap } = setup([seller()])
+    tap('Backspace')
+    advance(FRAME)
+    act()
+    expect([page(), engine['menu'].isOpen]).toEqual([[], true])
+  })
+
+  it('stops timers from opening to the last page, and continues them without the time in between', () => {
+    const { act, advance, engine } = setup([seller()])
+    engine['checkpointNotice'] = 1.5
+    act()
+    const before = engine['checkpointNotice']
+    for (let index = 0; index < 3; index += 1) {
+      advance(5)
+      act()
+    }
+    expect(engine['dialogue'].isOpen).toBe(false)
+    expect(engine['checkpointNotice']).toBe(before)
+    advance(FRAME)
+    expect(engine['checkpointNotice']).toBeCloseTo(before - FRAME)
+  })
+
+  it('starts from the beginning in a new run', () => {
+    const first = setup([seller()])
+    first.act()
+    first.act()
+    first.engine.stop()
+    const { act, page } = setup([seller()])
+    expect(page()).toEqual([])
+    act()
+    expect(page()).toEqual(['A potion?'])
+  })
 })

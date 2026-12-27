@@ -63,6 +63,11 @@ export class InputHandler {
     this.justPressed.clear()
   }
 
+  /** Held keys count as released until they are pressed again. */
+  release(keys: string[]): void {
+    for (const key of keys) this.held.delete(key)
+  }
+
   clear(): void {
     this.held.clear()
     this.discardPressed()

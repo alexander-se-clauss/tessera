@@ -16,7 +16,7 @@ function setup(dialogue: string | undefined) {
     isOpen: () => engine['dialogue'].isOpen,
     text: () => {
       const fillText = vi.spyOn(engine['ctx'], 'fillText')
-      engine['dialogue'].render()
+      engine['dialogueBox'].render(engine['dialogue'].view)
       const lines = fillText.mock.calls.map(([line]) => line)
       fillText.mockRestore()
       return lines
