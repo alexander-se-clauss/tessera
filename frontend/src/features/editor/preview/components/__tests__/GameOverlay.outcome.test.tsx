@@ -6,10 +6,11 @@ import { stubCanvas } from '../../../__tests__/harness/canvasStub'
 import { makeEvent, makeMap, makeObject } from '../../../__tests__/harness/fixtures'
 import { createTestStore } from '../../../__tests__/harness/renderEditor'
 import { emptyEquipment } from '../../../model/equipment'
+import type { MapEvent } from '../../../model/types'
 import { GameEngine } from '../../engine/GameEngine'
 import { GameOverlay } from '../GameOverlay'
 
-async function open(startMap: number | null = 1) {
+async function open(startMap: number | null = 1, otherEvents: { status: number; events?: MapEvent[] } = { status: 200 }) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   stubCanvas()
   const engines: GameEngine[] = []
@@ -30,7 +31,9 @@ async function open(startMap: number | null = 1) {
     makeEvent(1, 0, 0, { type: 'checkpoint', properties: { activation: 'on_enter', oneTime: true } }),
     makeEvent(2, 1, 1, { type: 'game_end', properties: { activation: 'on_enter', victoryMessage: 'The gate is sealed.' } }),
   ]
-  const request = vi.fn(async (url: string) => ({ ok: true, json: async () => url.endsWith('/events') ? [] : structuredClone(other) }))
+  const request = vi.fn(async (url: string) => (url.endsWith('/events')
+    ? { ok: otherEvents.status === 200, status: otherEvents.status, json: async () => otherEvents.events ?? [] }
+    : { ok: true, status: 200, json: async () => structuredClone(other) }))
   vi.stubGlobal('fetch', request)
   const onClose = vi.fn()
   await act(async () => root.render(<Provider store={createTestStore()}>
@@ -80,7 +83,7 @@ it('TESS-431: Restart from a test map loads the project map and its events', asy
   const { engine, engines, button, request } = await open(2)
   await act(async () => engine['hurt'](6))
   await act(async () => button('Restart').click())
-  expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/maps/2', '/api/maps/2/events'])
+  expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/maps/2/events', '/api/maps/2', '/api/maps/2/events', '/api/maps/2/events'])
   expect(engines[1]['map'].id).toBe(2)
 })
 
@@ -104,4 +107,20 @@ it.each(['Restart', 'Return to editor'])('TESS-430: entering the goal tile offer
   await act(async () => button(choice).click())
   expect(engines).toHaveLength(choice === 'Restart' ? 2 : 1)
   expect(onClose).toHaveBeenCalledTimes(choice === 'Restart' ? 0 : 1)
+})
+
+it('TESS-439: knows the return routes of maps that are not loaded', async () => {
+  const warp = makeEvent(3, 0, 0, { mapId: 2, properties: { activation: 'on_enter', destination: { mapId: 1, x: 3, y: 1 }, bidirectional: true } })
+  const { engine } = await open(1, { status: 200, events: [warp] })
+  engine['player'].setCollisionPosition(48, 16)
+  await act(async () => engine['update'](0.02))
+  for (let i = 0; i < 6; i++) engine['update'](0.1)
+  expect(engine['map'].id).toBe(2)
+})
+
+it.each([[500, 0], [404, 1]])('TESS-439: events of another map that answer %i', async (status, started) => {
+  const { engines, button } = await open(1, { status })
+  expect(engines).toHaveLength(started)
+  expect(document.body.textContent!.includes('The events of some maps could not be loaded.')).toBe(started === 0)
+  expect(Boolean(button('Try again'))).toBe(started === 0)
 })

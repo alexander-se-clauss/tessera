@@ -1,5 +1,5 @@
-import { warpDestination, type WarpDestination } from '../../model/warp'
-import { type EventActivation, eventActivation, eventResetBehavior, eventTriggerIds, isOneTimeEvent } from '../../model/eventActivation'
+import { eventsInCell, warpDestination, type WarpDestination } from '../../model/warp'
+import { eventActivation, eventResetBehavior, eventTriggerIds, isOneTimeEvent } from '../../model/eventActivation'
 import type { ItemRequirement, MapEvent } from '../../model/types'
 import type { ResetMoment } from './objectReset'
 import { readStringProperty } from './readProperty'
@@ -17,6 +17,8 @@ type EventEffects = {
   /** Whether the player has the amount of the item. Uses it up if `consume` is set. */
   useItem: (requirement: ItemRequirement, amount: number) => boolean
   send: (triggerId: string, chain: TriggerChain) => void
+  /** Whether a return trip has to wait, for example for a text. */
+  isBusy: () => boolean
 }
 
 /** Decides when the events of a map run. Every activation goes through `run`, which also knows the used one-time events. */
@@ -28,6 +30,10 @@ export class EventActivations {
   private readonly received = new ReceivedTriggers<MapEvent>()
   /** The event that the player stands on. It runs again only after the player has left it. */
   private enteredId: number | null = null
+  /** The same for the return route of a bidirectional warp, which can share the cell with a placed event. */
+  private enteredReturnId: number | null = null
+  /** A return route that follows the placed event of its cell. */
+  private pendingReturn: MapEvent | null = null
 
   constructor(effects: EventEffects) {
     this.effects = effects
@@ -35,16 +41,24 @@ export class EventActivations {
 
   /** For one press of the action key. */
   interact(events: MapEvent[], cell: Cell): void {
-    const event = topmostEvent(events, cell, 'on_interact')
-    if (event) this.run(event)
+    this.runInOrder(eventsInCell(events, cell, 'on_interact'))
   }
 
   /** For the cell of the player, in every step. */
   stand(events: MapEvent[], cell: Cell): void {
-    const event = topmostEvent(events, cell, 'on_enter')
-    const isNew = event !== undefined && event.id !== this.enteredId
-    this.enteredId = event?.id ?? null
-    if (isNew) this.run(event)
+    const { placed, back } = eventsInCell(events, cell, 'on_enter')
+    this.continueReturn(events, back)
+    const isNew = placed !== undefined && placed.id !== this.enteredId
+    const isNewReturn = back !== undefined && back.id !== this.enteredReturnId
+    this.enteredId = placed?.id ?? null
+    this.enteredReturnId = back?.id ?? null
+    this.runInOrder({ placed: isNew ? placed : undefined, back: isNewReturn ? back : undefined })
+  }
+
+  /** For a player who is put on a cell. The return route there runs only after the player has left it. */
+  holdReturn(events: MapEvent[], cell: Cell): void {
+    this.enteredReturnId = eventsInCell(events, cell, 'on_enter').back?.id ?? null
+    this.pendingReturn = null
   }
 
   /** Runs the events that waited only for this trigger, wherever the player is. */
@@ -56,7 +70,8 @@ export class EventActivations {
 
   /** A paired return portal must wait for the player to leave its tile. */
   arrive(events: MapEvent[], cell: Cell, respawning = false): void {
-    const event = topmostEvent(events, cell, 'on_enter')
+    this.holdReturn(events, cell)
+    const event = eventsInCell(events, cell, 'on_enter').placed
     const portal = event?.type === 'warp' && warpDestination(event.properties.destination)
     this.enteredId = portal || (respawning && event?.type === 'checkpoint') ? event.id : null
   }
@@ -68,6 +83,21 @@ export class EventActivations {
       this.used.delete(event.id)
       this.received.forget(event)
     }
+  }
+
+  private runInOrder({ placed, back }: { placed?: MapEvent; back?: MapEvent }): void {
+    if (placed) this.run(placed)
+    if (placed && back) this.pendingReturn = back
+    else if (back) this.run(back)
+  }
+
+  /** Drops the return trip if the player has left the map or the cell in the meantime. */
+  private continueReturn(events: MapEvent[], entered: MapEvent | undefined): void {
+    const back = this.pendingReturn
+    if (!back || this.effects.isBusy()) return
+    this.pendingReturn = null
+    const isHere = eventActivation(back.properties) === 'on_enter' ? entered === back : events.includes(back)
+    if (isHere) this.run(back)
   }
 
   /** With a chain, the event runs because of a trigger. */
@@ -118,9 +148,4 @@ export class EventActivations {
     // Without an ID, the event has still taken the item.
     return triggerId !== null || interaction.type === 'item'
   }
-}
-
-/** The last event of the list is on top. */
-function topmostEvent(events: MapEvent[], cell: Cell, activation: EventActivation): MapEvent | undefined {
-  return events.findLast(({ x, y, properties }) => x === cell.x && y === cell.y && eventActivation(properties) === activation)
 }

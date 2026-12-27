@@ -80,6 +80,18 @@ A destination takes precedence over a legacy interaction. Clearing it restores t
 
 The preview fades out and back in. Arriving on another automatic warp does not activate it until the player leaves the tile and comes back. Missing maps, failed loads and blocked destinations leave the player in place and allow another attempt.
 
+#### Bidirectional warps
+
+Turn on **Bidirectional** in **Edit destination** to travel both ways with one event. Warps are one-way by default.
+
+Only the source event is stored, with `properties.bidirectional`. The return route is derived from it (`returnWarp` in `editor:model/warp.ts`), so it follows a new destination and is gone when the option is turned off, the destination is cleared or the event is deleted. It is never an event of its own: the Events list of the destination map shows it as "Return to …", and a click opens the source event.
+
+- The return route has the same activation as the source. If the source waits for a trigger, the player returns by entering the arrival tile, because a trigger only reaches events on its own map.
+- After an arrival, a respawn or a start on one of its tiles, the way back runs only when the player has left the tile and enters it again.
+- "Only once" and its reset behavior count for each direction.
+- Placed events on the arrival tile stay as they are. A placed warp with the same activation replaces the return route. Any other placed event with the same activation runs first, and the return trip follows, after a message has been closed.
+- If several return routes share a tile and an activation, the one of the oldest warp runs.
+
 ## Problems
 
 The inspector of the Events tab lists what is broken in the whole project (`GameFlowSection`), including unsaved changes of the open map. A click opens the map and selects the event or object. The list follows from the current data, so a repaired entry disappears.
@@ -87,7 +99,7 @@ The inspector of the Events tab lists what is broken in the whole project (`Game
 | Group | Entries |
 |---|---|
 | Prevents Play | [Game Start](player.md#game-start) is missing, on a missing map, outside of its map, or in solid terrain |
-| Warnings | A warp without a destination, or with one that is missing, outside of the map or blocked. A Game Start on a solid object. An event or object that waits for a trigger that nothing on its map sends |
+| Warnings | A warp without a destination, or with one that is missing, outside of the map or blocked. A bidirectional warp whose return trip is blocked at the source or replaced by another warp. A Game Start on a solid object. An event or object that waits for a trigger that nothing on its map sends |
 
 An arrival is reported as "depending on the game" if only an object or enemy is in the way, because they can move or disappear during play. `preview/gameFlow.ts` uses the collision code of the engine with the collision box of the player. Without a player configuration, it does not report blocked cells. It does not check whether the player can reach a sender or solve a puzzle.
 

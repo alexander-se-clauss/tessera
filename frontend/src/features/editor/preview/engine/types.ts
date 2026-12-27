@@ -5,7 +5,7 @@ import type { Equipment } from '../../model/equipment'
 import type { EnemyKind } from './EnemyEntity'
 import type { Random } from './enemyMovement'
 import type { MapPlace } from './mapOverview'
-import type { GameMap, GroupNeighbors, MapGroup, ObjectType, TileHitbox, Tileset } from '../../model/types'
+import type { GameMap, GroupNeighbors, MapEvent, MapGroup, ObjectType, TileHitbox, Tileset } from '../../model/types'
 
 export type LoadedMap = GameMap
 
@@ -49,6 +49,8 @@ export type GameEngineAssets = {
   mapGroups?: MapGroup[]
   /** The places of all maps of the project, for the page "Map" of the menu. */
   maps?: MapPlace[]
+  /** The events of all maps of the project. Without them, only the start map has return routes of bidirectional warps. */
+  projectEvents?: MapEvent[]
   /** The items and action sets of the project. */
   equipment?: Pick<Equipment, 'items' | 'actionSets'>
   itemIcons?: ItemIcons
