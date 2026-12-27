@@ -1,3 +1,4 @@
+import { playableDialog } from '../../model/dialog'
 import type { GroupNeighbors, MapEvent, MapObject } from '../../model/types'
 import type { LoadedMap, NeighborCacheKey, ScreenTransitionDirection } from './types'
 
@@ -130,6 +131,10 @@ function cloneLoadedMap<T extends LoadedMap>(map: T): T {
   return structuredClone(map)
 }
 
+/** Without a broken dialog, a message shows its plain text. */
 function cloneEvents(events: MapEvent[]): MapEvent[] {
-  return structuredClone(events)
+  return structuredClone(events).map((event) => {
+    if (event.type !== 'message' || event.properties.dialog == null || playableDialog(event.properties)) return event
+    return { ...event, properties: { ...event.properties, dialog: null } }
+  })
 }

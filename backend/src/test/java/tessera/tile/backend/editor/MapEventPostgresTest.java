@@ -96,6 +96,29 @@ class MapEventPostgresTest {
     }
 
     @Test
+    void keepsTheOrderAndLinksOfADialogAfterItsReferencesWereDeleted() {
+        jdbc.update("""
+                UPDATE project SET equipment = '{"revision": 1, "items": [{"id": "bottle", "name": "Bottle"}], "actionSets": []}'
+                WHERE id = (SELECT project_id FROM game_map WHERE id = ?)
+                """, mapId);
+        long checkpointId = service.createEvent(mapId, "alex",
+                new EventRequest("Checkpoint", 0, 0, MapEventType.CHECKPOINT, null, Map.of(), null)).id();
+        String dialog = DialogValidationTest.SHOP.replace("\"checkpointId\": 7", "\"checkpointId\": " + checkpointId);
+        Map<String, Object> properties = DialogValidationTest.properties(dialog);
+        var request = new EventRequest("Shop", 1, 2, MapEventType.MESSAGE, null, properties, null);
+        long eventId = service.createEvent(mapId, "alex", request).id();
+        assertThat(service.listEvents(mapId, "alex")).filteredOn(event -> event.id() == eventId)
+                .singleElement().satisfies(event -> assertThat(event.properties()).isEqualTo(properties));
+
+        service.deleteEvent(checkpointId, "alex");
+        jdbc.update("UPDATE project SET equipment = '{\"revision\": 2, \"items\": [], \"actionSets\": []}'");
+        service.updateEvent(eventId, "alex", request);
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(mapId, "alex", request));
+        assertThat(service.listEvents(mapId, "alex")).singleElement()
+                .satisfies(event -> assertThat(event.properties()).isEqualTo(properties));
+    }
+
+    @Test
     void reloadsGameEndWithVictoryMessageAndTrigger() {
         Map<String, Object> properties = Map.of("activation", "on_trigger",
                 "listener", Map.of("triggerId", "boss"), "victoryMessage", "Victory!\nVillage saved.");
