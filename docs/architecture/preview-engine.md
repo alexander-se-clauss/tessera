@@ -92,7 +92,7 @@ See [dialogs](../features/dialogs.md), [item execution](../features/items.md), [
 | `planBlockSlide` | Decides where a pushed block slides to and how long it takes. The block moves only as many cells as the player can follow. The time per tile is `pushDuration` of the player configuration, or 0.15 s without it |
 | `TileRenderer`, `AnimatedTileTracker` | Draw tile layers and select animation frames |
 | HUD and menu modules | [Display and input responsibilities](../features/hud-and-menus.md#preview) |
-| `DialogueSession` | The conversation of an object with "Talk" or of message events: pages, selected answer, branches of a [dialog](data-model.md#dialogs), and the dialogs that wait |
+| `DialogueSession` | The conversation of an object with "Talk" or of message events: pages, selected answer, branches of a [dialog](data-model.md#dialogs), when its gifts are given, and the dialogs that wait. `dialogChecks.ts` and `inventory.ts` check, take and give the items |
 | `DialogueBox` | Breaks the texts of the session into lines and draws the visible ones |
 | `mapCrossing` | When the player leaves the map, and where and whether the next map can be entered |
 | `screenTransition` | Start, progress, camera and player position of the slide between two maps |

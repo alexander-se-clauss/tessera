@@ -42,7 +42,17 @@ An answer can require an item, a checkpoint and a minimum of rupees, and it can 
 - If everything is met, only the price is taken, once. The item stays with the player.
 - Otherwise nothing is taken, and the dialog goes on with the step for a failed check. The player can try again.
 - An item has to be one of the [items of the project](items.md). A checkpoint can be on any map. It counts if it was activated in this run, also if another one was activated later.
-- A dialog gives nothing. Loot comes from [objects](objects.md).
+
+### Gifts and trades
+
+A step without answers can give items. An answer can check items, take them and give others. The [data model](../architecture/data-model.md#dialogs) lists the kinds. Keys, dungeon maps and compasses count for the map group where the player talks.
+
+- **Gift of a step:** given when the step opens, by the rules of pickups. Hearts and rupees stop at the maximum, and an item that the player already owns is left out.
+- **Answer:** everything happens at once or not at all. It fails if something is missing, if a reward is already owned or if a reward does not fit completely, such as hearts at full health. Then nothing is taken, and the dialog goes on with the step for a failed check.
+- Several costs of the same item add up. What is handed over makes room for the rewards.
+- An item that is handed over also leaves its slot. A new one goes into the first free slot.
+- If a dialog leads back to an earlier step, its gift is not given again. The same is true for an answer that takes nothing. An answer that takes something can be repeated, because the player pays again.
+- Each time the message runs, it gives its gifts again. **Only once** prevents that. It also uses the message up if a trade fails.
 
 ### Resets
 

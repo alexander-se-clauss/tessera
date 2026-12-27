@@ -1,6 +1,7 @@
+import type { DialogItem, DialogRequest } from '../../model/dialog'
 import { type ItemRef, itemKind } from '../../model/gameplayItems'
 import { pickUpItem, removeItem } from './equipmentSlots'
-import { MAX_HALF_HEARTS, MAX_RUPEES, type PlayerState } from './PlayerState'
+import { MAX_HALF_HEARTS, MAX_RUPEES, PlayerState } from './PlayerState'
 import type { LoadedMap } from './types'
 
 /** The items that the project defines. */
@@ -45,6 +46,57 @@ export function canGrantItem(state: PlayerState, scopeId: number, item: ItemRef,
 export function grantItem(state: PlayerState, scopeId: number, item: ItemRef, amount: number, items: ProjectItems): boolean {
   if (!canGrantItem(state, scopeId, item, amount, items)) return false
   applyGrant(state, scopeId, itemKind(item, items), amount, item.itemId ?? null)
+  return true
+}
+
+/** Gives what the player can take, like pickups on the ground. Hearts and rupees stop at the maximum, and an item that is already owned is left out. */
+export function giveItems(state: PlayerState, scopeId: number, rewards: DialogItem[], items: ProjectItems): void {
+  for (const { amount, ...item } of rewards) {
+    const kind = itemKind(item, items)
+    if (kind !== 'equipment' || canGrantItem(state, scopeId, item, amount, items)) applyGrant(state, scopeId, kind, amount, item.itemId ?? null)
+  }
+}
+
+/**
+ * Takes and gives everything, or changes nothing. The player must have each requested item before the exchange. What is
+ * handed over makes room for the rewards, and several costs of the same item add up.
+ */
+export function exchangeItems(state: PlayerState, scopeId: number, requests: DialogRequest[], rewards: DialogItem[], items: ProjectItems): boolean {
+  if (!requests.every((request) => ownedAmount(state, scopeId, request, items) >= request.amount)) return false
+  const draft = new PlayerState()
+  draft.inventory = structuredClone(state.inventory)
+  draft.health = structuredClone(state.health)
+  const succeeds = requests.every((request) => request.action === 'check' || takeItem(draft, scopeId, request, items))
+    && rewards.every(({ amount, ...item }) => grantItem(draft, scopeId, item, amount, items))
+  if (!succeeds) return false
+  // The menu holds on to the inventory itself.
+  Object.assign(state.inventory, draft.inventory)
+  Object.assign(state.health, draft.health)
+  return true
+}
+
+/** How many the player has. An item that was deleted from the project counts as none. */
+function ownedAmount({ inventory }: PlayerState, scopeId: number, item: ItemRef, items: ProjectItems): number {
+  const kind = itemKind(item, items)
+  const { itemId = '' } = item
+  if (kind === 'rupee') return inventory.rupees
+  if (kind === 'small_key') return inventory.smallKeys[scopeId] ?? 0
+  if (kind === 'custom') return inventory.customItems.get(itemId) ?? 0
+  if (kind === 'equipment') return inventory.ownedItems.has(itemId) && items.some(({ id }) => id === itemId) ? 1 : 0
+  return isGroupItem(kind) && ownedInGroups({ inventory }, kind)[scopeId] ? 1 : 0
+}
+
+function takeItem(state: PlayerState, scopeId: number, item: DialogItem, items: ProjectItems): boolean {
+  const { inventory } = state
+  const { amount, itemId = '' } = item
+  const rest = ownedAmount(state, scopeId, item, items) - amount
+  if (rest < 0) return false
+  const kind = itemKind(item, items)
+  if (kind === 'rupee') inventory.rupees = rest
+  else if (kind === 'small_key') inventory.smallKeys[scopeId] = rest
+  else if (kind === 'custom') inventory.customItems.set(itemId, rest)
+  else if (kind === 'equipment') removeItem(inventory, itemId)
+  else if (isGroupItem(kind)) ownedInGroups({ inventory }, kind)[scopeId] = false
   return true
 }
 
@@ -126,7 +178,7 @@ function isGroupItem(itemType: string): itemType is GroupItem {
   return itemType === 'boss_key' || itemType === 'map' || itemType === 'compass'
 }
 
-function ownedInGroups({ inventory }: PlayerState, item: GroupItem): Record<number, boolean> {
+function ownedInGroups({ inventory }: Pick<PlayerState, 'inventory'>, item: GroupItem): Record<number, boolean> {
   if (item === 'map') return inventory.dungeonMaps
   return item === 'compass' ? inventory.compasses : inventory.bossKeys
 }

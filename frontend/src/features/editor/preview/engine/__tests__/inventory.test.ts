@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PlayerState } from '../PlayerState'
-import { canGrantItem, grantItem, addInventoryItem, inventoryScopeId, tryUseInventoryItem } from '../inventory'
+import { canGrantItem, giveItems, grantItem, addInventoryItem, inventoryScopeId, tryUseInventoryItem } from '../inventory'
 
 function inventory(mapGroupId: number | null = 7) {
   const state = new PlayerState()
@@ -172,4 +172,18 @@ describe('TESS-468: full grants', () => {
     ] as const) expect(grantItem(state, 7, { itemType, itemId }, amount, items)).toBe(false)
     expect(structuredClone(state)).toEqual(before)
   })
+})
+
+it('TESS-467: gives of a gift what the player can take', () => {
+  const state = new PlayerState()
+  state.takeDamage(1)
+  state.addRupees(9998)
+  state.inventory.ownedItems.add('sword')
+  giveItems(state, 7, [
+    { itemType: 'equipment', itemId: 'sword', amount: 1 }, { itemType: 'equipment', itemId: 'gone', amount: 1 },
+    { itemType: 'heart', amount: 4 }, { itemType: 'rupee', amount: 5 }, { itemType: 'custom', itemId: 'herb', amount: 3 }, { itemType: 'small_key', amount: 2 },
+  ], [{ id: 'sword' }])
+  const { inventory, health } = state
+  expect([[...inventory.ownedItems], inventory.equipment, health.currentHalfHearts, inventory.rupees, inventory.customItems.get('herb'), inventory.smallKeys])
+    .toEqual([['sword'], [null, null], 6, 9999, 3, { 7: 2 }])
 })

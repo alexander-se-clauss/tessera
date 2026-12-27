@@ -1,4 +1,4 @@
-import type { Dialog, DialogChoice, DialogNode } from '../../model/dialog'
+import type { Dialog, DialogChoice, DialogItem, DialogNode } from '../../model/dialog'
 import { CONTROLS } from './controls'
 
 export const LINES_PER_PAGE = 3
@@ -16,14 +16,22 @@ export type DialogueView =
   | { type: 'text'; lines: string[]; isLast: boolean }
   | { type: 'choices'; lines: Array<{ text: string; isSelected: boolean; isFirst: boolean }>; position: number; count: number }
 
+type DialogueEffects = {
+  /** Checks a choice, and takes and gives what belongs to it. Returns whether it succeeds. */
+  attempt: (choice: DialogChoice) => boolean
+  /** Gives the rewards of a step. */
+  give: (rewards: DialogItem[]) => void
+}
+
 /**
  * The conversation while the game stands still: its pages, answers and branches. Dialogs that are opened meanwhile follow
  * one another, so the session ends only after the last one. It does not draw anything.
  */
 export class DialogueSession {
   private readonly layout: DialogueLayout
-  /** Checks and pays for a choice. Returns whether it succeeds. */
-  private readonly attempt: (choice: DialogChoice) => boolean
+  private readonly effects: DialogueEffects
+  /** The steps and choices of the visible dialog that have given their rewards, so that a loop gives nothing for free again. */
+  private readonly given = new Set<DialogNode | DialogChoice>()
   /** The first one is visible. */
   private readonly queue: Dialog[] = []
   private node: DialogNode | null = null
@@ -34,9 +42,9 @@ export class DialogueSession {
   /** The first visible line of the choices. */
   private top = 0
 
-  constructor(layout: DialogueLayout, attempt: (choice: DialogChoice) => boolean) {
+  constructor(layout: DialogueLayout, effects: DialogueEffects) {
     this.layout = layout
-    this.attempt = attempt
+    this.effects = effects
   }
 
   get isOpen(): boolean {
@@ -88,7 +96,16 @@ export class DialogueSession {
     if (this.pages.length === 0 && !node.choices?.length) this.follow(node.nextId)
   }
 
+  /** Who pays again also gets the rewards again. */
+  private attempt(choice: DialogChoice): boolean {
+    const isPaid = !!choice.cost || !!choice.requests?.some(({ action }) => action === 'handover')
+    const success = this.effects.attempt(!isPaid && this.given.has(choice) ? { ...choice, rewards: null } : choice)
+    if (success) this.given.add(choice)
+    return success
+  }
+
   private start(): void {
+    this.given.clear()
     this.follow(this.queue[0]?.entryId)
   }
 
@@ -100,6 +117,10 @@ export class DialogueSession {
       this.queue.shift()
       if (this.queue.length > 0) this.start()
       return
+    }
+    if (node.rewards?.length && !this.given.has(node)) {
+      this.given.add(node)
+      this.effects.give(node.rewards)
     }
     const lines = this.layout.textLines(node.text.trim())
     this.pages = Array.from({ length: Math.ceil(lines.length / LINES_PER_PAGE) }, (_, page) => lines.slice(page * LINES_PER_PAGE, (page + 1) * LINES_PER_PAGE))

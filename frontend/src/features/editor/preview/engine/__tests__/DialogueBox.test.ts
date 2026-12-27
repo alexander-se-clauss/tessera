@@ -31,7 +31,7 @@ it.each<[string, string | Dialog, string[]]>([
     private readonly session: DialogueSession
     constructor(ctx: CanvasRenderingContext2D) {
       this.box = new DialogueBox(ctx)
-      this.session = new DialogueSession(this.box, () => true)
+      this.session = new DialogueSession(this.box, { attempt: () => true, give: () => {} })
       this.session.open(content)
       this.session.press(keys)
     }
@@ -47,7 +47,7 @@ it.each<[string, string | Dialog, string[]]>([
 
 it('TESS-470 preserves line breaks, page boundaries and overflow in the narrower answer column', () => {
   const box = new DialogueBox({ measureText: (line: string) => ({ width: line.length * 5 }) } as CanvasRenderingContext2D)
-  const session = new DialogueSession(box, () => true)
+  const session = new DialogueSession(box, { attempt: () => true, give: () => {} })
   const line = 'é'.repeat(28)
   session.open({
     entryId: 'a',
