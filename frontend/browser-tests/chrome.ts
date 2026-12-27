@@ -173,7 +173,7 @@ function createPage(send: (method: string, params?: object) => Promise<Result>, 
     clickElement: async (selector: string) => clickNode(await findElement(selector)),
     settle,
     async press(key: string) {
-      await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key, windowsVirtualKeyCode: { Tab: 9, Escape: 27 }[key] })
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key, windowsVirtualKeyCode: { Tab: 9, Escape: 27, Enter: 13 }[key], text: key === 'Enter' ? '\r' : undefined })
       await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key })
       await settle()
     },
