@@ -1,6 +1,5 @@
-import { Box, MenuItem, TextField, Typography } from '@mui/material'
+import { Box, MenuItem, TextField } from '@mui/material'
 import { useState } from 'react'
-import { hintSx } from '../components/actor-settings/panelStyles'
 import type { ProjectItems } from '../components/ItemIdField'
 import { MessageFields, messageLabel, OneTimeFields } from '../events'
 import { canBeSpoken, npcMessage } from '../model/npcs'
@@ -67,7 +66,6 @@ export function NpcConversation({ npc, npcs, events, maps, projectItems, areEven
         <>
           <MessageFields key={message.id} event={message} mapEvents={events} maps={maps} projectItems={projectItems} onChange={(properties) => onUpdateEvent(message, properties)} />
           <OneTimeFields properties={message.properties} onChange={(properties) => onUpdateEvent(message, properties)} />
-          <Typography sx={{ ...hintSx, fontSize: 12 }}>The player talks with K. The message cannot be read at its own marker while an NPC says it.</Typography>
         </>
       )}
     </Box>

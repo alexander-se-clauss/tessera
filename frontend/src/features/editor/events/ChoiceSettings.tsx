@@ -96,7 +96,6 @@ export function ChoiceSettings({ choice, nodes, problems, projectItems: { items,
         <SettingRow label="Price">
           <WholeNumberField label="Price in rupees" shortLabel="Pays" value={choice.cost ?? 0} min={0} max={MAX_RUPEES} onChange={(cost) => onChange(setCost(choice, cost))} />
         </SettingRow>
-        <Typography sx={{ ...hintSx, fontSize: 12 }}>Only the price is taken. The player keeps the item.</Typography>
       </InspectorGroup>
 
       {canFail(choice) && (
