@@ -4,7 +4,7 @@ import type { ItemRequirement, MapObject, ObjectStateTransition, ObjectStateTran
 
 const SECONDS_PER_STEP = 0.15
 
-/** The objects that already changed because of the same event. Each changes only once, so trigger cycles end. */
+/** The objects and events that already reacted to the same cause. Each reacts only once, so trigger cycles end. */
 export type TriggerChain = Set<string>
 
 type RuledTransition = ObjectStateTransition & TransitionRule

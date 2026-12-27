@@ -145,7 +145,7 @@ export class GameEngine {
   private checkpointNotice = 0
   private readonly eventActivations = new EventActivations({
     useItem: (requirement, amount) => this.useItem(requirement, amount),
-    send: (triggerId) => this.fireTrigger(triggerId),
+    send: (triggerId, chain) => this.fireTrigger(triggerId, chain),
     warp: target => this.warp(target),
     checkpoint: ({ x, y }) => {
       const map = this.map
@@ -327,6 +327,8 @@ export class GameEngine {
     this.cues.update(dt)
     this.overlay.update(dt)
     this.triggers.update(dt)
+    // Every trigger can start a warp. Nothing else may happen to the player then.
+    if (this.loadingWarp) return
 
     // At a border without a neighbor, every tick starts a crossing that ends at once. That must not stop the enemies.
     const isLoadingMap = this.pendingTransition
@@ -334,7 +336,7 @@ export class GameEngine {
     if (this.activeSlide) {
       const { hasPlayer } = this.activeSlide
       this.updateSlide(dt)
-      if (this.outcome) return
+      if (this.outcome || this.loadingWarp) return
       this.updateShift(dt)
       this.player.updateAnimation(dt, hasPlayer, hasPlayer)
       this.updateEnemies(dt, !isLoadingMap)
@@ -375,6 +377,7 @@ export class GameEngine {
     } else {
       this.player.updateAnimation(dt, true)
     }
+    if (this.loadingWarp) return
     this.updateEnemies(dt, !isLoadingMap)
 
     this.updateCamera()
@@ -907,6 +910,7 @@ export class GameEngine {
   }
 
   private checkHazardContact(): void {
+    if (this.loadingWarp) return
     const damage = hazardDamage(this.map.objects ?? [], this.objectTypeMap, this.player)
     if (damage !== null) this.hurt(damage)
   }
@@ -982,9 +986,11 @@ export class GameEngine {
     this.fireTrigger(reward.triggerId)
   }
 
-  /** Every trigger goes through here, to the objects of the current map. */
-  private fireTrigger(triggerId: string | null | undefined, chain?: TriggerChain): void {
+  /** Every trigger goes through here, to the objects and then to the events of the current map. */
+  private fireTrigger(triggerId: string | null | undefined, chain: TriggerChain = new Set()): void {
+    if (!triggerId) return
     this.triggers.receive(triggerId, this.map.objects ?? [], chain)
+    this.eventActivations.receive(triggerId, this.events, chain)
   }
 
   private objectBaseTileIndex(object: MapObject, objectType: ObjectType): number {
@@ -1123,10 +1129,12 @@ export class GameEngine {
     this.cancelCrossing()
     const crossingId = this.crossingId
     this.loadingWarp = true
+    const from = this.map
     const map = await this.mapLoader.loadMap(target.mapId, true).catch(() => null)
     if (crossingId !== this.crossingId) return false
     this.loadingWarp = false
-    if (!map || map.projectId !== this.map.projectId) return false
+    // A respawn on another map finishes the runs of this one, and these can send the trigger of a warp.
+    if (!map || map.projectId !== this.map.projectId || this.map !== from) return false
 
     const entry = { x: target.x * map.tileWidth, y: target.y * map.tileHeight }
     const enemies = map === this.map ? this.livingEnemies : this.createEnemies(map)

@@ -46,6 +46,7 @@ it.each([
   ['an event', [], [event({ interaction: { type: 'trigger', triggerId: 'trigger_1' } })], 'trigger_2'],
   ['a listener of a deleted emitter', [object({ listener: { triggerId: 'trigger_1' } })], [], 'trigger_2'],
   ['the further triggers of a listener', [object({ listener: { triggerId: 'x', furtherTriggerIds: ['trigger_1'] } })], [], 'trigger_2'],
+  ['the listener of an event', [], [event({ activation: 'on_trigger', listener: { triggerId: 'trigger_1' } })], 'trigger_2'],
   ['a legacy listener', [object({ respondsToTriggerId: 'trigger_1' })], [], 'trigger_2'],
 ])('TESS-156: finds an unused ID with %s', (_name, objects, events, id) => {
   expect(unusedTriggerId(objects, events, [])).toBe(id)

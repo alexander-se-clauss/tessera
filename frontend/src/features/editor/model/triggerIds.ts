@@ -46,8 +46,9 @@ export function isSentByEnemy(triggerId: string, enemies: PlacedEnemy[]): boolea
 export function unusedTriggerId(objects: MapObject[], events: MapEvent[], enemies: PlacedEnemy[]): string {
   const used = new Set([
     ...firedTriggerIds(objects, events, enemies),
-    // A listener can still wait for a deleted emitter. A new one must not take over its objects.
+    // A listener can still wait for a deleted emitter. A new one must not take over its listeners.
     ...objects.flatMap(({ properties }) => [...listenedTriggerIds(properties.listener), readText(properties, 'respondsToTriggerId')]),
+    ...events.flatMap(({ properties }) => listenedTriggerIds(properties.listener as TriggerListener | null | undefined)),
   ])
   let number = objects.filter(({ properties }) => properties.emitter).length + 1
   while (used.has(`trigger_${number}`)) number += 1

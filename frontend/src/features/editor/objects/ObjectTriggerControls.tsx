@@ -1,8 +1,9 @@
-import { Box, Checkbox, FormControl, InputLabel, MenuItem, Select, Switch, Typography } from '@mui/material'
+import { Box, FormControl, InputLabel, MenuItem, Select, Switch, Typography } from '@mui/material'
 import type { MapEvent, MapObject, ObjectInstanceProperties, ObjectStateDef, PlacedEnemy, TriggerCondition, TriggerListener } from '../model/types'
 import { firedTriggerIds, isSentByEnemy, isSentByObject, listenedTriggerIds, unusedTriggerId, withTriggerIds } from '../model/triggerIds'
-import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
+import { ctrlSx, hintSx, sectionLabelSx } from './objectInspectorStyles'
 import { SendsTriggerSection } from './SendsTriggerSection'
+import { TriggerIdsField } from './TriggerIdsField'
 
 const CONDITION_LABELS: Record<TriggerCondition, string> = {
   on_pushed: 'On pushed',
@@ -10,8 +11,6 @@ const CONDITION_LABELS: Record<TriggerCondition, string> = {
   on_interact: 'On interact',
   on_state_change: 'On state change',
 }
-
-const hintSx = { fontSize: 12, color: '#8f9baa' }
 
 type ObjectTriggerControlsProps = {
   objectId: string
@@ -101,8 +100,6 @@ type ListenerSectionProps = Pick<ObjectTriggerControlsProps, 'stateDefs' | 'hasT
 
 function ListenerSection({ listener, availableTriggerIds, stateDefs, hasTriggerTransitions, onChange }: ListenerSectionProps) {
   const hasStates = stateDefs.length > 0
-  const triggerIds = listenedTriggerIds(listener)
-  const missingIds = triggerIds.filter((id) => !availableTriggerIds.includes(id))
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -117,36 +114,7 @@ function ListenerSection({ listener, availableTriggerIds, stateDefs, hasTriggerT
       </Box>
       {listener ? (
         <>
-          <FormControl
-            size="small"
-            fullWidth
-            sx={{ ...ctrlSx, ...(missingIds.length > 0 ? { '& .MuiOutlinedInput-notchedOutline': { borderColor: '#f44336 !important' } } : {}) }}
-          >
-            <InputLabel>Trigger IDs</InputLabel>
-            <Select
-              label="Trigger IDs"
-              multiple
-              value={triggerIds}
-              renderValue={(ids) => ids.join(', ')}
-              disabled={availableTriggerIds.length === 0 && missingIds.length === 0}
-              // At least one ID stays. The switch above removes the listener.
-              onChange={({ target }) => { if (Array.isArray(target.value) && target.value.length > 0) onChange(withTriggerIds(listener, target.value)) }}
-            >
-              {[...missingIds, ...availableTriggerIds].map((id) => (
-                <MenuItem key={id} value={id} sx={{ gap: 0.5, ...(missingIds.includes(id) && { color: '#f44336' }) }}>
-                  <Checkbox size="small" checked={triggerIds.includes(id)} sx={{ p: 0.5 }} />
-                  {id}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          {missingIds.length > 0 ? (
-            <Typography sx={{ fontSize: 11, color: '#f44336', mt: -0.75 }}>
-              {triggerIds.length > 1 ? `No longer exists: ${missingIds.join(', ')}` : 'Trigger no longer exists'}
-            </Typography>
-          ) : null}
-          {availableTriggerIds.length === 0 && missingIds.length === 0 ? <Typography sx={hintSx}>No triggers defined on this map.</Typography> : null}
-          {triggerIds.length > 1 ? <Typography sx={hintSx}>Waits for all of them, in any order.</Typography> : null}
+          <TriggerIdsField triggerIds={listenedTriggerIds(listener)} availableTriggerIds={availableTriggerIds} onChange={(ids) => onChange(withTriggerIds(listener, ids))} />
           <FormControl size="small" fullWidth sx={ctrlSx}>
             <InputLabel shrink>Reaction</InputLabel>
             <Select

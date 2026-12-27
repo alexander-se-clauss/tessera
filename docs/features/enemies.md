@@ -104,7 +104,7 @@ In the editor:
 
 ## Triggers
 
-With **Sends trigger**, the defeat of a placed enemy fires a trigger ID of its map, to which [objects](objects.md) can listen. Several enemies can share an ID. An object and an enemy cannot, and the inspectors of both report it.
+With **Sends trigger**, the defeat of a placed enemy fires a trigger ID of its map, to which [objects and events](objects.md) can listen. Several enemies can share an ID. An object and an enemy cannot, and the inspectors of both report it.
 
 - The trigger is sent once, at the moment when the last enemy of the map with this ID is defeated. It does not wait for the `die` animation.
 - For a [listener](objects.md#listeners) that waits for several triggers, it counts as one, however many enemies share it. Enemies with different IDs can be combined there.
