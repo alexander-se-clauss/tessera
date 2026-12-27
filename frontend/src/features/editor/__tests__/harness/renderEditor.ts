@@ -255,7 +255,7 @@ function createEditorDriver(container: HTMLElement) {
     // Controls
     clickButton,
     selectTool: (name: 'Select' | 'Brush' | 'Eraser' | 'Rect') => clickButton(name),
-    selectTab: async (name: 'Background' | 'Objects' | 'Enemies' | 'Events' | 'Collision') => clickElement(required(withText(name, '[role="tab"]')[0], `tab "${name}"`)),
+    selectTab: async (name: 'Background' | 'Objects' | 'Enemies' | 'NPCs' | 'Events' | 'Collision') => clickElement(required(withText(name, '[role="tab"]')[0], `tab "${name}"`)),
     /** Selects the tile at this position of the palette. */
     selectTile: async (index: number) => clickElement(required(paletteTiles()[index], `palette tile ${index}`)),
     /** Chooses an entry of the tileset selector next to the tabs. */

@@ -5,6 +5,7 @@ import { expect, onTestFinished, test, vi } from 'vitest'
 import { stubCanvas } from '../../__tests__/harness/canvasStub'
 import { makeMap, makeObjectType, makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
 import type { EnemyEditing } from '../../enemies'
+import type { NpcEditing } from '../../npcs'
 import { CenterEditor } from '../CenterEditor'
 import { InspectorPanel } from '../InspectorPanel'
 import { ObjectTypeThumbnail } from '../ObjectTypeThumbnail'
@@ -35,8 +36,12 @@ const enemies: EnemyEditing = {
   enemyTypes: [], listState: 'ready', looks: new Map(), obstacles: new Map(), chosenEnemyTypeId: null, selectedEnemy: null,
   onChoose: noop, onUpdate: noop, onConfigure: noop, onRetryLoad: noop,
 }
+const npcs: NpcEditing = {
+  listState: 'ready', looks: new Map(), chosenSpriteId: null, selectedNpc: null, onChoose: noop, onUpdate: noop, onImportSprite: noop, onRetryLoad: noop,
+}
 const props = {
   enemies,
+  npcs,
   projectItems: { items: [], sprites: [] },
   tools: null,
   mapGroups: [], maps, mapListState: 'ready' as const, onRetryLoadMaps: noop, onCreateMap: noop,

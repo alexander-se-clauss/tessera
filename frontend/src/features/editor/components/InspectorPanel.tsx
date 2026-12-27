@@ -20,6 +20,7 @@ import { positionOfTile, slotKey } from '../model/tileSlots'
 import { getCellDisplay } from '../model/utils'
 import { warpDestination } from '../model/warp'
 import { type EnemyEditing, EnemyInstanceEditor } from '../enemies'
+import { type NpcEditing, NpcInstanceEditor } from '../npcs'
 import { EventInstanceEditor, GameStartEditor, ReturnRouteInspector, ReturnRouteList, SameTileLinks } from '../events'
 import { ObjectInstanceEditor } from '../objects'
 import { type GameFlowChecks, GameFlowSection } from './GameFlowSection'
@@ -69,6 +70,7 @@ type InspectorPanelProps = {
   onSelectEvent: (eventId: number) => void
   objectTypes: ObjectType[]
   enemies: EnemyEditing
+  npcs: NpcEditing
   projectItems: ProjectItems
   onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>) => void
   onDeleteEvent: (event: MapEvent) => void
@@ -97,6 +99,7 @@ export function InspectorPanel({
   onSelectEvent,
   objectTypes,
   enemies,
+  npcs,
   projectItems,
   onUpdateEvent,
   onDeleteEvent,
@@ -187,7 +190,7 @@ export function InspectorPanel({
           },
         }}
       >
-        {activeTab !== 'objects' && activeTab !== 'enemies' && activeTab !== 'events' && (
+        {activeTab !== 'objects' && activeTab !== 'enemies' && activeTab !== 'npcs' && activeTab !== 'events' && (
           <InspectorAccordion label="Tile Properties" defaultExpanded>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <TilePreviewBox>
@@ -249,6 +252,14 @@ export function InspectorPanel({
               />
             ) : (
               <Typography sx={{ fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>Select an enemy to edit it.</Typography>
+            )}
+          </InspectorAccordion>
+        ) : activeTab === 'npcs' ? (
+          <InspectorAccordion label="NPC Properties" defaultExpanded>
+            {activeMap && npcs.selectedNpc ? (
+              <NpcInstanceEditor key={npcs.selectedNpc.id} npc={npcs.selectedNpc} looks={npcs.looks} map={activeMap} onUpdate={npcs.onUpdate} />
+            ) : (
+              <Typography sx={{ fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>Select an NPC to edit it.</Typography>
             )}
           </InspectorAccordion>
         ) : activeTab === 'events' ? (

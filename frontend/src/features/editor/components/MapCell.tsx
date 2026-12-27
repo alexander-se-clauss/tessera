@@ -83,6 +83,7 @@ export const MapCell = memo(function MapCell({
     (activeTab === 'background' ||
       activeTab === 'collision' ||
       activeTab === 'enemies' ||
+      activeTab === 'npcs' ||
       (activeTab === 'objects' && isCovered) ||
       (activeTab === 'events' && hasEvent))
 

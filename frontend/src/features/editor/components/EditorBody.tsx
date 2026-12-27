@@ -2,6 +2,7 @@ import { Box } from '@mui/material'
 import { useEffect, useMemo, useState } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
 import type { EnemyEditing } from '../enemies'
+import type { NpcEditing } from '../npcs'
 import type { DrawMode, EditorTab, EntryPoint, EventTool, GameMap, MapEvent, MapGroup, MapObject, ObjectType, Project, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model'
 import { toSpriteOption } from './actor-settings/spriteOptions'
 import type { ListState } from '../hooks/useEditorSession'
@@ -57,6 +58,7 @@ type EditorBodyProps = {
   playMessage: string | null
   objectTypes: ObjectType[]
   enemies: EnemyEditing
+  npcs: NpcEditing
   onSelectMap: (mapId: number) => void
   onSelectGroup: (groupId: number) => void
   onSelectTileset: (tilesetId: number | null) => void
@@ -233,6 +235,7 @@ export function EditorBody(props: EditorBodyProps) {
             selectedReturnWarp={props.selectedReturnWarp}
             objectTypes={props.objectTypes}
             enemies={props.enemies}
+            npcs={props.npcs}
             onSelectTileset={onSelectTileset}
             onSelectTab={onSelectTab}
             onSelectTile={onSelectTile}
@@ -265,6 +268,7 @@ export function EditorBody(props: EditorBodyProps) {
             onSelectEvent={props.onSelectEvent}
             objectTypes={props.objectTypes}
             enemies={props.enemies}
+            npcs={props.npcs}
             projectItems={projectItems}
             onUpdateEvent={props.onUpdateEvent}
             onDeleteEvent={props.onDeleteEvent}
