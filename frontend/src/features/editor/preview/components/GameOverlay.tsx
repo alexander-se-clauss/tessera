@@ -13,7 +13,9 @@ import { drawFilteredTile } from '../../model/tilePixels'
 import { buildTileHitboxMap } from '../collisionMetadata'
 import { GameEngine } from '../engine/GameEngine'
 import { ContactLegend } from './ContactLegend'
-import type { TileImageMap } from '../engine/types'
+import { RunOutcomeDialog } from './RunOutcomeDialog'
+import { PreviewMapLoader } from '../engine/PreviewMapLoader'
+import type { RunOutcome, TileImageMap } from '../engine/types'
 import { hudIconImages, hudIconSpriteIds } from '../hudIconImages'
 import { enemyHeldSpriteIds, heldSpriteIds, iconSpriteIds, itemIcons, loadEnemyKinds, loadSpriteImages } from '../spriteImages'
 import { ImageLoadError, loadImage } from '../loadImage'
@@ -38,6 +40,7 @@ interface GameOverlayProps {
   equipment: Equipment
   hudSettings: HudSettings | null
   spriteImageSrc: string
+  projectStart?: EntryPoint | null
   spawnPoint: Omit<EntryPoint, 'mapId'>
   playerConfig: PlayerConfig
   paused: boolean
@@ -62,9 +65,28 @@ export function GameOverlay(props: GameOverlayProps) {
   const [mapName, setMapName] = useState(map.name)
   const [showsContacts, setShowsContacts] = useState(false)
 
+  const [outcome, setOutcome] = useState<RunOutcome | null>(null)
+  const restarting = useRef(false)
+  const choosing = useRef(false)
+  const projectStart = props.projectStart
+  const canRestart = !!projectStart && (projectStart.mapId === map.id || maps.some(candidate => candidate.id === projectStart.mapId))
+
   const retry = () => {
     setFailure(null)
     setAttempt((current) => current + 1)
+  }
+
+  const choose = (restart: boolean) => {
+    if (!choosing.current) return
+    choosing.current = false
+    setOutcome(null)
+    if (restart) {
+      restarting.current = true
+      retry()
+    } else {
+      engineRef.current?.respawn()
+      canvasRef.current?.focus()
+    }
   }
 
   const toggleContacts = (event: MouseEvent) => {
@@ -85,9 +107,24 @@ export function GameOverlay(props: GameOverlayProps) {
   useEffect(() => {
     let cancelled = false
     let engine: GameEngine | null = null
+    let loader: PreviewMapLoader | undefined
     const focusedBefore = document.activeElement
 
     const run = async () => {
+      const start = restarting.current ? projectStart : null
+      let startMap = map
+      let startEvents = events
+      if (start && start.mapId !== map.id) {
+        loader = new PreviewMapLoader(map, events, authToken)
+        const loaded = await loader.loadMap(start.mapId, true)
+        if (cancelled) return
+        if (!loaded || loaded.projectId !== map.projectId) {
+          setFailure('Game Start could not be loaded.')
+          return
+        }
+        startMap = loaded
+        startEvents = loader.eventsFor(loaded.id)
+      }
       // Load sprite sheet and apply background color removal
       const spriteImg = await loadImage(spriteImageSrc, sprite.name)
       const processedSprite = withoutBlockedColors(spriteImg, sprite.blockedColors)
@@ -127,8 +164,8 @@ export function GameOverlay(props: GameOverlayProps) {
 
       engine = new GameEngine(
         canvasRef.current,
-        mapWithTileSize(map, tilesets),
-        events,
+        mapWithTileSize(startMap, tilesets),
+        startEvents,
         {
           tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: buildTileHitboxMap(tilesets),
           mapGroups, maps,
@@ -137,12 +174,21 @@ export function GameOverlay(props: GameOverlayProps) {
           enemyKinds,
           heldImages: new Map([...spriteImages].map(([id, { image }]) => [id, image])),
         },
-        { authToken, onMapChange: (nextMap) => setMapName(nextMap.name) },
+        {
+          authToken,
+          onMapChange: (nextMap) => setMapName(nextMap.name),
+          onOutcome: result => {
+            if (cancelled || choosing.current) return
+            choosing.current = true
+            setOutcome(result)
+          },
+        },
         sprite,
         processedSprite,
-        spawnPoint,
+        start ?? spawnPoint,
         playerConfig,
       )
+      setMapName(startMap.name)
       engineRef.current = engine
       // The button can be used while the images load.
       if (showsContactsRef.current) engine.showContacts(true)
@@ -162,6 +208,7 @@ export function GameOverlay(props: GameOverlayProps) {
 
     return () => {
       cancelled = true
+      loader?.cancel()
       engine?.stop()
       engineRef.current = null
       if (focusedBefore instanceof HTMLElement) focusedBefore.focus()
@@ -183,6 +230,11 @@ export function GameOverlay(props: GameOverlayProps) {
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
+      if (choosing.current && (e.key === 'F10' || (e.repeat && (e.key === 'Enter' || e.key === ' ')))) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        return
+      }
       if (e.key === 'Escape') {
         e.stopPropagation()
         onClose()
@@ -206,6 +258,8 @@ export function GameOverlay(props: GameOverlayProps) {
         flexDirection: 'column',
       }}
     >
+      {outcome && <RunOutcomeDialog outcome={outcome} canRestart={canRestart}
+        onRestart={() => choose(true)} onRespawn={() => choose(false)} onClose={onClose} />}
       {/* HUD bar */}
       <div
         style={{

@@ -233,6 +233,7 @@ export function EditorPage() {
           equipment={activeProject?.equipment ?? emptyEquipment}
           hudSettings={activeProject?.hudSettings ?? null}
           spriteImageSrc={preview.game.sprite.imageUrl}
+          projectStart={activeProject?.entryPoint}
           spawnPoint={preview.game.spawnPoint}
           playerConfig={preview.game.playerConfig}
           paused={preview.paused}

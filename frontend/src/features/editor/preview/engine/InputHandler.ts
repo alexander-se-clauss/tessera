@@ -27,10 +27,7 @@ export class InputHandler {
       this.held.delete(e.key.toLowerCase())
     }
     // The keyup event of a key that is released in another window never arrives here.
-    this.handleBlur = () => {
-      this.held.clear()
-      this.discardPressed()
-    }
+    this.handleBlur = () => this.clear()
     window.addEventListener('keydown', this.handleKeyDown)
     window.addEventListener('keyup', this.handleKeyUp)
     window.addEventListener('blur', this.handleBlur)
@@ -64,6 +61,11 @@ export class InputHandler {
   /** Forgets presses that nobody has asked for yet. Held keys stay held. */
   discardPressed(): void {
     this.justPressed.clear()
+  }
+
+  clear(): void {
+    this.held.clear()
+    this.discardPressed()
   }
 
   destroy(): void {

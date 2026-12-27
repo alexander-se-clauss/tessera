@@ -25,6 +25,8 @@ An enemy also shifts the player away from it by half a tile in 0.1 s. The player
 
 ## Respawning
 
+When health reaches zero, play stops until you choose **Respawn** or **Restart**. Respawn restores health and keeps inventory and progress subject to the configured reset rules. Restart begins a fresh run at the project's Game Start, including its facing direction, even if you launched with Test from here. It clears checkpoints and restores the initial inventory, objects, enemies and event uses. A test run without a project start still offers Respawn. Escape closes the preview.
+
 Place a Checkpoint in Events to set a return location during play. New checkpoints activate when the player enters their tile. Choose the action key in the inspector to activate one from the neighboring tile instead. A brief message confirms activation. The most recently activated checkpoint applies until another is activated or a new run starts.
 
 After respawn resets, the player returns to that checkpoint, even in a different map group. A blocked or dangerous checkpoint uses the nearest safe cell. Crossing maps on respawn applies the usual room and group exit rules and keeps the inventory.

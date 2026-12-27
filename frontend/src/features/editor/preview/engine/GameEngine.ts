@@ -54,6 +54,7 @@ import type {
   GameEngineApi,
   GameEngineAssets,
   LoadedMap,
+  RunOutcome,
   ScreenTransition,
   ScreenTransitionDirection,
 } from './types'
@@ -110,6 +111,8 @@ export class GameEngine {
   private readonly hudIcons: HudIconImages
   private readonly hudOptions: HudOptions | undefined
   private readonly maps: MapPlace[]
+  private outcome: RunOutcome | null = null
+  private readonly onOutcome: GameEngineApi['onOutcome']
   private readonly onMapChange: GameEngineApi['onMapChange']
 
   private readonly enemyKinds: NonNullable<GameEngineAssets['enemyKinds']>
@@ -178,6 +181,7 @@ export class GameEngine {
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Could not get 2D canvas context')
     this.mapLoader = new PreviewMapLoader(map, events, api.authToken)
+    this.onOutcome = api.onOutcome
     this.onMapChange = api.onMapChange
     this.ctx = ctx
     this.map = this.mapLoader.initialMap
@@ -260,6 +264,7 @@ export class GameEngine {
     cancelAnimationFrame(this.rafId)
     this.cancelAction()
     this.input.destroy()
+    this.cancelCrossing()
     this.mapLoader.cancel()
   }
 
@@ -277,6 +282,7 @@ export class GameEngine {
   }
 
   private update(dt: number): void {
+    if (this.outcome) return
     if (this.loadingWarp || this.warpFade) {
       this.input.discardPressed()
       const fade = this.warpFade
@@ -328,6 +334,7 @@ export class GameEngine {
     if (this.activeSlide) {
       const { hasPlayer } = this.activeSlide
       this.updateSlide(dt)
+      if (this.outcome) return
       this.updateShift(dt)
       this.player.updateAnimation(dt, hasPlayer, hasPlayer)
       this.updateEnemies(dt, !isLoadingMap)
@@ -392,16 +399,18 @@ export class GameEngine {
   }
 
   private updateEnemies(dt: number, canMove: boolean): void {
-    if (this.enemies.length === 0) return
+    if (this.outcome || this.enemies.length === 0) return
     if (!canMove) {
       for (const enemy of this.enemies) enemy.updateAnimation(dt, false)
       return
     }
     // The player has moved. The enemies could already be gone again after their own movement.
     this.checkEnemyTouch()
+    if (this.outcome) return
     const obstacles = { collision: this.collision, objects: this.currentObjectCollision }
     for (const enemy of this.enemies) {
       enemy.update(dt, obstacles, this.player, (step, action, strike) => this.strikePlayer(enemy, step, action, strike))
+      if (this.outcome) return
     }
     if (this.enemies.some(({ isGone }) => isGone)) this.setEnemies(this.enemies.filter(({ isGone }) => !isGone))
     this.checkEnemyTouch()
@@ -792,7 +801,7 @@ export class GameEngine {
     const start = slide.progress
     const steps = Math.ceil(dt / SLIDE_STEP_SECONDS)
     // The slide ends early when its block is reset because the player respawns.
-    for (let step = 1; step <= steps && this.activeSlide === slide; step += 1) {
+    for (let step = 1; step <= steps && !this.outcome && this.activeSlide === slide; step += 1) {
       slide.progress = Math.min(1, start + (dt / slide.duration) * (step / steps))
       this.player.hold(dt / steps)
       if (slide.hasPlayer) slide.hasPlayer = this.movePlayerWithBlock(slide)
@@ -993,6 +1002,27 @@ export class GameEngine {
   }
 
   private handleGameOver(): void {
+    this.finishRun({ kind: 'death' })
+  }
+
+  /** Death and victory share one frozen state until the overlay chooses what happens next. */
+  finishRun(outcome: RunOutcome): void {
+    if (this.outcome) return
+    this.outcome = outcome
+    this.cancelCrossing()
+    this.activeTransition = null
+    this.nextEnemies = []
+    this.warpFade = null
+    this.loadingWarp = false
+    this.mapLoader.cancelTravel()
+    this.input.clear()
+    this.onOutcome?.(outcome)
+  }
+
+  respawn(): void {
+    if (this.outcome?.kind !== 'death') return
+    this.outcome = null
+    this.input.clear()
     this.cancelAction()
     this.cues.clear()
     this.overlay.clear()
@@ -1004,12 +1034,12 @@ export class GameEngine {
     // One of them can be the reason, and the others can still have their turn in this tick.
     for (const enemy of this.enemies) enemy.cancelAttack()
     this.checkpointNotice = 0
-    this.cancelCrossing()
     if (this.activeSlide) this.activeSlide.hasPlayer = false
     // After the reset, because it can close a door.
     if (this.returnToCheckpoint()) return
     this.setEnemies(this.createEnemies(this.map))
     this.placeAtRespawn()
+    this.updateCamera()
   }
 
   private returnToCheckpoint(): boolean {
@@ -1091,8 +1121,10 @@ export class GameEngine {
     if (this.loadingWarp || this.warpFade || this.activeTransition || this.activeSlide || this.player.isShifted) return false
     if (target.mapId !== this.map.id && !this.maps.some(map => map.id === target.mapId)) return false
     this.cancelCrossing()
+    const crossingId = this.crossingId
     this.loadingWarp = true
     const map = await this.mapLoader.loadMap(target.mapId, true).catch(() => null)
+    if (crossingId !== this.crossingId) return false
     this.loadingWarp = false
     if (!map || map.projectId !== this.map.projectId) return false
 

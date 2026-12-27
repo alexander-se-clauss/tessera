@@ -219,7 +219,10 @@ describe('dying in the tick in which the crossing begins', () => {
     delay()
     press('d')
     advance(FRAME)
+    release('d')
     player.setCollisionPosition(WIDTH - 13, 1)
+    // The game-over choice clears held input. Start a new crossing after Respawn.
+    press('d')
     advance(FRAME)
     release('d')
     expect(pending()).toBe(true)

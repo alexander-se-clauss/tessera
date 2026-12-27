@@ -27,6 +27,10 @@ These values are read once. Later editor changes do not affect a running preview
 
 If the first tileset has a different tile size than the map, `GameOverlay` uses the tileset's size. **Gap:** Neighboring maps loaded later keep their own size.
 
+## Ending a run
+
+`GameEngine.finishRun` freezes simulation, cancels pending travel and reports the first outcome to `GameOverlay`. After death, Respawn resumes the same engine and applies [respawn rules](../features/player.md#respawning). Restart after death or victory disposes the engine and creates a new one from the project entry, loading the start map and its events if the test began on a different map. The editor keeps its test override.
+
 ## Main loop
 
 `GameEngine.loop` runs once per `requestAnimationFrame`. It calls `update(dt)` and then `render()`. `dt` is limited to 0.1 s. While paused, only rendering continues.
