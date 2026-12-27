@@ -1,4 +1,4 @@
-import { Box, Button, FormControl, InputLabel, MenuItem, Select, TextField, Typography } from '@mui/material'
+import { Box, Button, MenuItem, TextField, Typography } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../dialogButtonStyles'
@@ -67,18 +67,15 @@ export function ProjectPropertiesDialog({ open, error, activeProject, maps, onCl
       <Typography sx={{ fontSize: 12, color: 'text.secondary', mb: 2 }}>
         The cell where the player spawns when starting the game. Saved with the project.
       </Typography>
-      <FormControl fullWidth margin="dense" size="small">
-        <InputLabel>Map</InputLabel>
-        <Select label="Map" value={entryPointMapId} onChange={(e) => setEntryPointMapId(e.target.value as number | '')}>
-          <MenuItem value=""><em>None</em></MenuItem>
-          {maps.map((map) => (
-            <MenuItem key={map.id} value={map.id}>{map.name}</MenuItem>
-          ))}
-        </Select>
-      </FormControl>
+      <TextField select label="Map" fullWidth margin="dense" value={entryPointMapId} onChange={(e) => setEntryPointMapId(e.target.value === '' ? '' : Number(e.target.value))}>
+        <MenuItem value=""><em>None</em></MenuItem>
+        {maps.map((map) => (
+          <MenuItem key={map.id} value={map.id}>{map.name}</MenuItem>
+        ))}
+      </TextField>
       <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
         <TextField
-          label="X" size="small" type="number" fullWidth
+          label="X" type="number" fullWidth
           value={entryPointX}
           onChange={(e) => setEntryPointX(e.target.value)}
           error={Boolean(map && !validX)}
@@ -86,7 +83,7 @@ export function ProjectPropertiesDialog({ open, error, activeProject, maps, onCl
           slotProps={{ htmlInput: { min: 0, max: map ? map.width - 1 : undefined, step: 1 } }}
         />
         <TextField
-          label="Y" size="small" type="number" fullWidth
+          label="Y" type="number" fullWidth
           value={entryPointY}
           onChange={(e) => setEntryPointY(e.target.value)}
           error={Boolean(map && !validY)}

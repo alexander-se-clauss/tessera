@@ -1,6 +1,5 @@
 import { TextField } from '@mui/material'
 import type { CollisionErrors, CollisionField, CollisionForm } from './actorForm'
-import { settingFieldSx } from './panelStyles'
 import { ShortLabel, SettingRow } from './SettingFields'
 
 type CollisionBoxControlsProps = {
@@ -16,11 +15,11 @@ type CollisionBoxControlsProps = {
 export function CollisionBoxControls({ form, errors, onChange, name, fieldId }: CollisionBoxControlsProps) {
   const renderField = (field: CollisionField, label: string, shortLabel: string) => (
     <TextField
-      id={fieldId(field)} variant="standard" type="number" value={form[field]}
+      id={fieldId(field)} type="number" value={form[field]}
       error={errors[field] !== undefined} helperText={errors[field]}
       onChange={({ target }) => onChange({ [field]: target.value })}
       slotProps={{ input: { startAdornment: <ShortLabel>{shortLabel}</ShortLabel> }, htmlInput: { 'aria-label': name ? `${name}: ${label}` : label } }}
-      sx={settingFieldSx}
+      fullWidth
     />
   )
   return (

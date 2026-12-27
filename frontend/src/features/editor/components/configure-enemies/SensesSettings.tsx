@@ -1,11 +1,11 @@
 import { Checkbox, FormControlLabel, MenuItem, Switch } from '@mui/material'
+import { editorTokens } from '../../../../app/theme'
 import type { EnemySenses } from '../../model/types'
 import { MovementSpeedControl } from '../actor-settings/MovementSpeedControl'
 import { SettingRow, SettingSelect, WholeNumberField } from '../actor-settings/SettingFields'
 import { type EnemyForm, senseLimits } from './enemyDraft'
 
 const REACTIONS: Record<EnemySenses['reaction'], string> = { turn: 'Turn to the player', follow: 'Follow the player' }
-const optionSx = { m: 0, minHeight: 36, '& .MuiFormControlLabel-label': { fontSize: 14 } }
 
 /** How an enemy notices the player, and what it does then. */
 export function SensesSettings({ form, onChange }: { form: EnemyForm; onChange: (changes: Partial<EnemyForm>) => void }) {
@@ -14,8 +14,7 @@ export function SensesSettings({ form, onChange }: { form: EnemyForm; onChange: 
     <>
       <FormControlLabel
         label="Notices the player" labelPlacement="start"
-        control={<Switch size="small" checked={form.noticesPlayer} onChange={({ target }) => onChange({ noticesPlayer: target.checked })} />}
-        sx={{ ...optionSx, justifyContent: 'space-between' }}
+        control={<Switch checked={form.noticesPlayer} onChange={({ target }) => onChange({ noticesPlayer: target.checked })} />}
       />
       {form.noticesPlayer && (
         <>
@@ -31,8 +30,8 @@ export function SensesSettings({ form, onChange }: { form: EnemyForm; onChange: 
           <SettingRow label="View">
             <FormControlLabel
               label="Needs a clear view"
-              control={<Checkbox size="small" checked={form.needsClearView} onChange={({ target }) => onChange({ needsClearView: target.checked })} sx={{ ml: -1 }} />}
-              sx={optionSx}
+              control={<Checkbox checked={form.needsClearView} onChange={({ target }) => onChange({ needsClearView: target.checked })} />}
+              sx={{ minHeight: editorTokens.input.height }}
             />
           </SettingRow>
           <SettingRow label="Reaction">

@@ -14,10 +14,9 @@ export function MovementSpeedControl({ name = 'Move speed (tiles / s)', value, o
       <Box sx={{ px: 1 }}>
         <Box sx={{ height: 36, display: 'flex', alignItems: 'center' }}>
           <Slider
-            aria-label={name} size="small"
+            aria-label={name}
             min={speedLimits.min} max={speedLimits.max} step={0.1}
             value={value} onChange={(_event, nextValue) => onChange(Number(nextValue))}
-            sx={{ color: '#5d9eff' }}
           />
         </Box>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: -0.5 }}>

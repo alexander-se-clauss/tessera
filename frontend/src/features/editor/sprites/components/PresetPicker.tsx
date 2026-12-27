@@ -1,4 +1,3 @@
-import { inspectorFieldSx } from '../../components/assetDialogStyles'
 import { dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
 import { useState } from 'react'
 import CloseIcon from '@mui/icons-material/Close'
@@ -76,7 +75,7 @@ export default function PresetPicker({ kind, existingNames, onAdd, onAddAction, 
         </Tooltip>
       </Box>
       <TextField
-        autoFocus variant="standard" sx={inspectorFieldSx} fullWidth size="small" placeholder={action ? 'Action name' : 'State name'} label={action ? 'New action name' : 'Custom state name'}
+        autoFocus fullWidth placeholder={action ? 'Action name' : 'State name'} label={action ? 'New action name' : 'Custom state name'}
         value={custom} onChange={event => { setCustom(event.target.value); setPreset(null) }}
         onKeyDown={event => { if (event.key === 'Enter' && name) add() }}
       />

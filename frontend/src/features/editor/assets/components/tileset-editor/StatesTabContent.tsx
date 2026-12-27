@@ -5,12 +5,9 @@ import {
   Box,
   Button,
   Checkbox,
-  FormControl,
   FormControlLabel,
   IconButton,
-  InputLabel,
   MenuItem,
-  Select,
   TextField,
   Tooltip,
   Typography,
@@ -23,7 +20,7 @@ import { isUploaded } from '../uploadedTile'
 import type { GroupDraft, ObjectStateDraftDef, ObjectStateTransitionDraft, RenderRegion, TileOverride } from '../types'
 import { UnknownSourceHint } from './RegionFields'
 import { TilePreviewImage } from './TilePreviewImage'
-import { inspectorSelectSx, sectionLabelSx, stateCollisionSelectSx, stateInlineFieldSx } from './tilesetEditorStyles'
+import { sectionLabelSx } from './tilesetEditorStyles'
 
 const EMPTY_STATE_TILE_INDEX = -1
 
@@ -127,18 +124,15 @@ export function StatesTabContent({
       <FormControlLabel
         control={
           <Checkbox
-            size="small"
             checked={isStateful}
             onChange={(e) => {
               const enabled = e.target.checked
               const initialState = enabled && stateDefs.length === 0 ? createDefaultState() : null
               update({ isStateful: enabled, ...(initialState && { stateDefs: [initialState] }) })
             }}
-            sx={{ p: 0.5, color: 'rgba(220,230,245,0.36)', '&.Mui-checked': { color: '#5d9eff' } }}
           />
         }
-        label={<Typography sx={{ fontSize: 12, color: 'rgba(220,230,245,0.72)' }}>Stateful object</Typography>}
-        sx={{ mx: 0, gap: 0.25 }}
+        label="Stateful object"
       />
 
       {isStateful && (
@@ -162,7 +156,7 @@ export function StatesTabContent({
                   <Typography sx={{ fontSize: 10, fontWeight: 650, color: isDefault ? '#5d9eff' : 'rgba(220,230,245,0.42)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
                     {isDefault ? 'Default state' : `State ${idx + 1}`}
                   </Typography>
-                  <Box sx={{ display: 'flex', gap: 0.9, alignItems: 'center', minWidth: 0, flexWrap: 'wrap' }}>
+                  <Box sx={{ display: 'flex', columnGap: 1, rowGap: 1.5, alignItems: 'center', minWidth: 0, flexWrap: 'wrap' }}>
                     {!state.absent && (
                       <StateTileSlot
                         tile={spriteTile}
@@ -177,25 +171,20 @@ export function StatesTabContent({
                     )}
                     <TextField
                       placeholder="State name"
-                      variant="standard"
-                      size="small"
                       value={state.name}
                       onChange={(e) => updateState(idx, { name: e.target.value })}
-                      sx={{ ...stateInlineFieldSx, flex: '1 1 124px', minWidth: 124 }}
+                      sx={{ flex: '1 1 124px', minWidth: 124 }}
                     />
                     {!state.absent && (
                       <>
-                        <FormControl variant="standard" size="small" sx={{ flex: '1 0 140px', minWidth: 140 }}>
-                          <InputLabel>Collision</InputLabel>
-                          <Select
-                            value={state.collision}
-                            onChange={(e) => updateState(idx, { collision: e.target.value as 'solid' | 'passable' })}
-                            sx={stateCollisionSelectSx}
-                          >
-                            <MenuItem value="solid">Solid</MenuItem>
-                            <MenuItem value="passable">Passable</MenuItem>
-                          </Select>
-                        </FormControl>
+                        <TextField
+                          select label="Collision" sx={{ flex: '1 0 140px', minWidth: 140 }}
+                          value={state.collision}
+                          onChange={(e) => updateState(idx, { collision: e.target.value as 'solid' | 'passable' })}
+                        >
+                          <MenuItem value="solid">Solid</MenuItem>
+                          <MenuItem value="passable">Passable</MenuItem>
+                        </TextField>
                         {spriteTile?.source && renderRegion(spriteTile)}
                       </>
                     )}
@@ -216,14 +205,11 @@ export function StatesTabContent({
                   <FormControlLabel
                     control={
                       <Checkbox
-                        size="small"
                         checked={Boolean(state.absent)}
                         onChange={(e) => updateState(idx, { absent: e.target.checked || undefined })}
-                        sx={{ p: 0.5, color: 'rgba(220,230,245,0.36)', '&.Mui-checked': { color: '#5d9eff' } }}
                       />
                     }
-                    label={<Typography sx={{ fontSize: 11, color: 'rgba(220,230,245,0.62)' }}>No sprite (object is absent)</Typography>}
-                    sx={{ mx: 0, gap: 0.25 }}
+                    label="No sprite (object is absent)"
                   />
                 </Box>
               )
@@ -247,18 +233,12 @@ export function StatesTabContent({
                   <CloseIcon sx={{ fontSize: 14 }} />
                 </IconButton>
                 <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1, alignItems: 'end' }}>
-                  <FormControl variant="standard" size="small" fullWidth>
-                    <InputLabel>From</InputLabel>
-                    <Select value={tr.fromStateId} onChange={(e) => updateTransition(idx, { fromStateId: e.target.value })} sx={inspectorSelectSx}>
-                      {stateDefs.map(s => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
-                    </Select>
-                  </FormControl>
-                  <FormControl variant="standard" size="small" fullWidth>
-                    <InputLabel>To</InputLabel>
-                    <Select value={tr.toStateId} onChange={(e) => updateTransition(idx, { toStateId: e.target.value })} sx={inspectorSelectSx}>
-                      {stateDefs.map(s => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
-                    </Select>
-                  </FormControl>
+                  <TextField select label="From" fullWidth value={tr.fromStateId} onChange={(e) => updateTransition(idx, { fromStateId: e.target.value })}>
+                    {stateDefs.map(s => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
+                  </TextField>
+                  <TextField select label="To" fullWidth value={tr.toStateId} onChange={(e) => updateTransition(idx, { toStateId: e.target.value })}>
+                    {stateDefs.map(s => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
+                  </TextField>
                 </Box>
               </Box>
             ))}

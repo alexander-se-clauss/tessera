@@ -81,7 +81,27 @@ export const editorTokens = {
     heightCompact: 30,
     radius: 5,
   },
+  /** Text, number and select fields. Their complete look is in the `components` of the theme below. */
+  input: {
+    /** Of every field with one line. */
+    height: 36,
+    lineHeight: 20,
+    paddingX: 10,
+    background: 'rgba(255,255,255,0.035)',
+    border: 'rgba(255,255,255,0.07)',
+    borderHover: 'rgba(255,255,255,0.18)',
+    borderDisabled: 'rgba(255,255,255,0.04)',
+    text: 'rgba(240,245,255,0.92)',
+    label: 'rgba(220,230,245,0.62)',
+    icon: 'rgba(220,230,245,0.48)',
+  },
 } as const
+
+const { input, accent } = editorTokens
+const errorColor = '#ff6e6a'
+const inputPaddingY = (input.height - input.lineHeight) / 2
+/** The label shrinks from the size of the value to 11 px. */
+const labelScale = 11 / 14
 
 export const editorTheme = createTheme({
   typography: {
@@ -159,7 +179,7 @@ export const editorTheme = createTheme({
     },
     warning: { main: '#ffb347', light: '#5d4218' },
     success: { main: '#88c759', light: '#26361a' },
-    error: { main: '#ff6e6a' },
+    error: { main: errorColor },
     text: {
       primary: '#eef4ff',
       secondary: '#b0bccb',
@@ -192,33 +212,6 @@ export const editorTheme = createTheme({
         },
       },
     },
-    MuiSelect: {
-      styleOverrides: {
-        select: {
-          fontSize: '0.875rem',
-          padding: '6px 10px',
-          fontFamily: 'inherit',
-        },
-      },
-    },
-    MuiToggleButton: {
-      styleOverrides: {
-        root: {
-          fontSize: '0.875rem',
-          padding: '7px 14px',
-          textTransform: 'none',
-          fontFamily: 'inherit',
-          border: '0.5px solid transparent',
-          color: '#b0bccb',
-          '&.Mui-selected': {
-            backgroundColor: '#1b2633',
-            borderColor: 'rgba(166,182,202,0.18)',
-            fontWeight: 600,
-            color: '#eef4ff',
-          },
-        },
-      },
-    },
     MuiButton: {
       defaultProps: {
         disableElevation: true,
@@ -232,18 +225,152 @@ export const editorTheme = createTheme({
         },
       },
     },
+    // Fields. Every text, number and select field gets its look from here, see design/components.md.
+    MuiTextField: {
+      defaultProps: { size: 'small', variant: 'outlined' },
+    },
+    MuiFormControl: {
+      defaultProps: { size: 'small', variant: 'outlined' },
+    },
     MuiInputBase: {
       styleOverrides: {
         root: {
           fontFamily: fontStack,
-          fontSize: '0.875rem',
+          fontSize: 14,
           fontWeight: 500,
+          lineHeight: `${input.lineHeight}px`,
+          // Not the one of a title around the field.
+          letterSpacing: 'normal',
+          color: input.text,
         },
         input: {
           fontFamily: fontStack,
-          fontSize: '0.875rem',
+          fontSize: 14,
           fontWeight: 500,
-          lineHeight: 1.45,
+          lineHeight: `${input.lineHeight}px`,
+          // The browser arrows of number fields.
+          '&[type=number]': { MozAppearance: 'textfield' },
+          '&[type=number]::-webkit-outer-spin-button, &[type=number]::-webkit-inner-spin-button': { WebkitAppearance: 'none', margin: 0 },
+        },
+      },
+    },
+    MuiOutlinedInput: {
+      defaultProps: { size: 'small' },
+      styleOverrides: {
+        root: {
+          height: input.height,
+          borderRadius: editorTokens.radius.control,
+          backgroundColor: input.background,
+          transition: 'box-shadow 150ms',
+          '&.MuiInputBase-multiline': { height: 'auto', padding: `${inputPaddingY}px ${input.paddingX}px` },
+          '&.MuiInputBase-adornedStart': { paddingLeft: input.paddingX },
+          '&.MuiInputBase-adornedEnd': { paddingRight: input.paddingX },
+          // The order matters: a later state wins over an earlier one.
+          '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: input.borderHover },
+          '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderWidth: 1, borderColor: accent.main },
+          '&.Mui-focused': { boxShadow: `0 0 0 3px ${accent.glow}` },
+          '&.Mui-error .MuiOutlinedInput-notchedOutline': { borderColor: errorColor },
+          '&.Mui-disabled .MuiOutlinedInput-notchedOutline': { borderColor: input.borderDisabled },
+        },
+        input: {
+          height: input.lineHeight,
+          padding: `${inputPaddingY}px ${input.paddingX}px`,
+          '&.MuiInputBase-inputMultiline': { height: 'auto', padding: 0 },
+          '&.MuiInputBase-inputAdornedStart': { paddingLeft: 0 },
+          '&.MuiInputBase-inputAdornedEnd': { paddingRight: 0 },
+        },
+        notchedOutline: {
+          borderColor: input.border,
+          padding: '0 6px',
+          '& legend': { fontSize: 11, letterSpacing: '0.04em' },
+        },
+      },
+    },
+    MuiSelect: {
+      styleOverrides: {
+        // As high as the text of a text field, also with an icon in the value.
+        select: { '&&': { minHeight: input.lineHeight, paddingRight: 30 } },
+        icon: { right: 6, fontSize: 20, color: input.icon },
+      },
+    },
+    MuiAutocomplete: {
+      defaultProps: { size: 'small' },
+      styleOverrides: {
+        root: {
+          // Chips can need several lines.
+          '& .MuiOutlinedInput-root.MuiAutocomplete-inputRoot': { height: 'auto', minHeight: input.height, padding: `4px ${input.paddingX - 4}px` },
+          '& .MuiOutlinedInput-root.MuiInputBase-sizeSmall.MuiAutocomplete-inputRoot .MuiAutocomplete-input': { padding: 4 },
+        },
+        tag: { height: 24, margin: 2 },
+      },
+    },
+    MuiInputLabel: {
+      styleOverrides: {
+        root: {
+          fontSize: 14,
+          fontWeight: 500,
+          lineHeight: `${input.lineHeight}px`,
+          color: input.label,
+          '&.Mui-focused': { color: accent.main },
+          '&.Mui-error': { color: errorColor },
+        },
+        outlined: {
+          '&&': { transform: `translate(${input.paddingX}px, ${inputPaddingY}px) scale(1)` },
+          '&&.MuiInputLabel-shrink': {
+            maxWidth: `calc(${100 / labelScale}% - 28px)`,
+            transform: `translate(${input.paddingX + 2}px, -8px) scale(${labelScale})`,
+            letterSpacing: '0.04em',
+          },
+        },
+      },
+    },
+    MuiFormHelperText: {
+      styleOverrides: {
+        root: {
+          margin: '4px 0 0',
+          fontSize: 12,
+          lineHeight: 1.35,
+          color: '#718095',
+          '&.Mui-error': { color: errorColor },
+        },
+        contained: { marginLeft: 0, marginRight: 0 },
+      },
+    },
+    MuiCheckbox: {
+      defaultProps: { size: 'small' },
+      styleOverrides: {
+        root: { padding: 4, '&:not(.Mui-checked, .Mui-disabled)': { color: input.icon } },
+      },
+    },
+    MuiSwitch: {
+      defaultProps: { size: 'small' },
+    },
+    MuiSlider: {
+      defaultProps: { size: 'small' },
+    },
+    MuiFormControlLabel: {
+      styleOverrides: {
+        // The box of a checkbox starts at the edge of the fields above it.
+        root: { gap: 4, marginLeft: -6, marginRight: 0 },
+        labelPlacementStart: { minHeight: input.height, gap: 16, marginLeft: 0, justifyContent: 'space-between' },
+        label: { minWidth: 0, fontSize: 14 },
+      },
+    },
+    MuiToggleButtonGroup: {
+      defaultProps: { size: 'small' },
+    },
+    MuiToggleButton: {
+      styleOverrides: {
+        root: {
+          height: editorTokens.control.heightCompact,
+          padding: '0 12px',
+          gap: 6,
+          fontFamily: 'inherit',
+          fontSize: 12,
+          textTransform: 'none',
+          borderColor: 'rgba(255,255,255,0.10)',
+          color: editorTokens.text.muted,
+          '&.Mui-selected': { color: accent.main, backgroundColor: accent.glow },
         },
       },
     },
@@ -292,43 +419,6 @@ export const editorTheme = createTheme({
             textTransform: 'none',
             lineHeight: 1.2,
           },
-        },
-      },
-    },
-    MuiInputLabel: {
-      styleOverrides: {
-        root: {
-          fontSize: 11,
-          fontWeight: 500,
-          color: 'rgba(220,230,245,0.52)',
-          letterSpacing: '0.04em',
-          '&.Mui-focused': {
-            color: 'rgba(220,230,245,0.58)',
-          },
-        },
-      },
-    },
-    MuiInput: {
-      styleOverrides: {
-        underline: {
-          '&:before': {
-            borderBottomColor: 'rgba(255,255,255,0.12)',
-          },
-          '&:hover:not(.Mui-disabled):before': {
-            borderBottomColor: 'rgba(255,255,255,0.22)',
-          },
-          '&:after': {
-            borderBottomColor: 'rgba(93,158,255,0.6)',
-          },
-        },
-      },
-    },
-    MuiFormHelperText: {
-      styleOverrides: {
-        root: {
-          fontSize: '0.75rem',
-          lineHeight: 1.45,
-          color: '#718095',
         },
       },
     },

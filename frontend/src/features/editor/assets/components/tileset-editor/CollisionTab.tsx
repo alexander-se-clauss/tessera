@@ -1,10 +1,10 @@
-import { Box, FormControl, InputLabel, MenuItem, Select, Stack, Typography } from '@mui/material'
+import { Box, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import type { ExtractedTile, TileType } from '../../../model/types'
 import { MASK_PRESETS, type MaskPreset } from '../collisionMask'
 import type { GroupDraft, TileOverride } from '../types'
 import { TilePreviewImage } from './TilePreviewImage'
 import { capitalize, presetLabel } from './tilesetEditorLabels'
-import { inspectorSelectSx, previewPatternSx } from './tilesetEditorStyles'
+import { previewPatternSx } from './tilesetEditorStyles'
 import { MaskPresetSwatch } from './MaskPresetSwatch'
 import { TILE_PREVIEW_EDITOR_SIZE } from './tilesetEditorConstants'
 import type { useCollisionMask } from './useCollisionMask'
@@ -95,76 +95,60 @@ export function CollisionTab({
             minWidth: 0,
           }}
         >
-          <FormControl variant="standard" size="small" fullWidth>
-            <InputLabel>Collision</InputLabel>
-            <Select value={collisionMode} label="Collision" onChange={(event) => handleCollisionModeChange(event.target.value as 'solid' | 'nonSolid' | 'custom')} sx={inspectorSelectSx}>
-              <MenuItem value="solid">Solid</MenuItem>
-              <MenuItem value="nonSolid">Non-solid</MenuItem>
-              <MenuItem value="custom">Custom</MenuItem>
-            </Select>
-          </FormControl>
-          {!isObjectsGroup ? <FormControl variant="standard" size="small" fullWidth>
-            <InputLabel>Type</InputLabel>
-            <Select value={effectiveType} label="Type" onChange={(event) => onUpdateTileOverride(selectedTileId, activeGroup.id, { tileType: event.target.value as TileType })} sx={inspectorSelectSx}>
-              {TERRAIN_TILE_TYPE_OPTIONS.map((option) => (
-                <MenuItem key={option} value={option}>{capitalize(option)}</MenuItem>
-              ))}
-            </Select>
-          </FormControl> : null}
+          <TextField select label="Collision" fullWidth value={collisionMode} onChange={(event) => handleCollisionModeChange(event.target.value as 'solid' | 'nonSolid' | 'custom')}>
+            <MenuItem value="solid">Solid</MenuItem>
+            <MenuItem value="nonSolid">Non-solid</MenuItem>
+            <MenuItem value="custom">Custom</MenuItem>
+          </TextField>
+          {!isObjectsGroup ? <TextField select label="Type" fullWidth value={effectiveType} onChange={(event) => onUpdateTileOverride(selectedTileId, activeGroup.id, { tileType: event.target.value as TileType })}>
+            {TERRAIN_TILE_TYPE_OPTIONS.map((option) => (
+              <MenuItem key={option} value={option}>{capitalize(option)}</MenuItem>
+            ))}
+          </TextField> : null}
           {effectiveType === 'object' ? (
-            <FormControl variant="standard" size="small" fullWidth>
-              <InputLabel>Kind</InputLabel>
-              <Select
-                value={objectKind}
-                label="Kind"
-                onChange={(event) => {
-                  const nextKind = event.target.value as 'object' | 'door'
-                  onUpdateTileOverride(selectedTileId, activeGroup.id, {
-                    objectKind: nextKind,
-                    objectCategory: nextKind === 'door' ? 'interactive' : activeOverride.objectCategory,
-                    solid: nextKind === 'door' ? true : activeOverride.solid,
-                  })
-                }}
-                sx={inspectorSelectSx}
-              >
-                <MenuItem value="object">Object</MenuItem>
-                <MenuItem value="door">Door</MenuItem>
-              </Select>
-            </FormControl>
+            <TextField
+              select label="Kind" fullWidth
+              value={objectKind}
+              onChange={(event) => {
+                const nextKind = event.target.value as 'object' | 'door'
+                onUpdateTileOverride(selectedTileId, activeGroup.id, {
+                  objectKind: nextKind,
+                  objectCategory: nextKind === 'door' ? 'interactive' : activeOverride.objectCategory,
+                  solid: nextKind === 'door' ? true : activeOverride.solid,
+                })
+              }}
+            >
+              <MenuItem value="object">Object</MenuItem>
+              <MenuItem value="door">Door</MenuItem>
+            </TextField>
           ) : null}
         </Box>
         {collisionMode === 'custom' ? (
-          <FormControl variant="standard" size="small" fullWidth>
-            <InputLabel>Preset</InputLabel>
-            <Select
-              value={selectedPreset}
-              label="Preset"
-              onChange={(event) => applyPreset(event.target.value as MaskPreset)}
-              sx={inspectorSelectSx}
-              MenuProps={{
-                slotProps: {
-                  paper: {
-                    sx: { maxHeight: 296, overflowY: 'auto', '& .MuiMenu-list': { py: 0.5 } },
-                  },
-                },
-              }}
-              renderValue={(value) => (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <MaskPresetSwatch preset={value as MaskPreset} />
-                  <Typography sx={{ fontSize: 14, color: 'rgba(240,245,255,0.9)' }}>{presetLabel(value as MaskPreset)}</Typography>
-                </Box>
-              )}
-            >
-              {MASK_PRESETS.map((preset) => (
-                <MenuItem key={preset} value={preset}>
+          <TextField
+            select label="Preset" fullWidth
+            value={selectedPreset}
+            onChange={(event) => applyPreset(event.target.value as MaskPreset)}
+            slotProps={{
+              select: {
+                MenuProps: { slotProps: { paper: { sx: { maxHeight: 296, overflowY: 'auto', '& .MuiMenu-list': { py: 0.5 } } } } },
+                renderValue: () => (
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <MaskPresetSwatch preset={preset} />
-                    <Typography sx={{ fontSize: 14 }}>{presetLabel(preset)}</Typography>
+                    <MaskPresetSwatch preset={selectedPreset} />
+                    {presetLabel(selectedPreset)}
                   </Box>
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+                ),
+              },
+            }}
+          >
+            {MASK_PRESETS.map((preset) => (
+              <MenuItem key={preset} value={preset}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <MaskPresetSwatch preset={preset} />
+                  <Typography sx={{ fontSize: 14 }}>{presetLabel(preset)}</Typography>
+                </Box>
+              </MenuItem>
+            ))}
+          </TextField>
         ) : null}
         {objectKind === 'door' && effectiveType === 'object' ? (
           <Typography sx={{ fontSize: 12, color: '#8b949e', lineHeight: 1.45 }}>

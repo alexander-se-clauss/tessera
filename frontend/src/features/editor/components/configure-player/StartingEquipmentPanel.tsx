@@ -66,9 +66,8 @@ export function StartingEquipmentPanel({ slot, onSelectSlot, onSetOwned, onShowI
               <FormControlLabel
                 key={item.id}
                 title={item.name}
-                control={<Checkbox size="small" checked={ownedItemIds.includes(item.id)} onChange={({ target }) => onSetOwned(item.id, target.checked)} sx={{ ml: -1 }} />}
-                label={<Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: 13 }}><ItemIcon item={item} sprites={sprites} size={24} /><Box component="span" sx={textSx}>{item.name}</Box></Box>}
-                sx={{ m: 0, minWidth: 0, '& .MuiFormControlLabel-label': { minWidth: 0 } }}
+                control={<Checkbox checked={ownedItemIds.includes(item.id)} onChange={({ target }) => onSetOwned(item.id, target.checked)} />}
+                label={<Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><ItemIcon item={item} sprites={sprites} size={24} /><Box component="span" sx={textSx}>{item.name}</Box></Box>}
               />
             ))}
           </Box>

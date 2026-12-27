@@ -1,11 +1,10 @@
 import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
-import { Autocomplete, Box, Button, FormControl, IconButton, InputLabel, MenuItem, Select, TextField, Tooltip, Typography } from '@mui/material'
-import { useId } from 'react'
+import { Autocomplete, Box, Button, IconButton, MenuItem, TextField, Tooltip, Typography } from '@mui/material'
 import { useDraftText } from '../../../hooks/useDraftText'
 import { type ContactReactions, type ContactResponse, MAX_HIT_POINTS, MAX_TAG_LENGTH, nextContactTag, noReactions } from '../../../model/contactReactions'
 import type { TileOverride } from '../types'
-import { hintSx, inspectorFieldSx, inspectorSelectSx, sectionLabelSx } from './tilesetEditorStyles'
+import { hintSx, sectionLabelSx } from './tilesetEditorStyles'
 
 type State = { id: string; name: string }
 
@@ -75,14 +74,13 @@ function ResponseRow({ response, otherTags, contactTags, states, onChange, onRem
   onRemove: () => void
 }) {
   const { contactTag, type } = response
-  const labelId = useId()
   const setType = (next: ContactResponse['type']) => {
     if (next !== 'switch_state') onChange({ contactTag, type: next })
     // The first state is the usual one at the start.
     else if (states.length > 0) onChange({ contactTag, type: next, stateId: (states[1] ?? states[0]).id })
   }
   return (
-    <Box role="group" aria-label={`Reaction to ${contactTag}`} sx={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 0.8, py: 0.85, pr: 4, borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+    <Box role="group" aria-label={`Reaction to ${contactTag}`} sx={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 1.5, py: 0.85, pr: 4, borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
       <Tooltip title="Delete reaction">
         <IconButton size="small" onClick={onRemove} sx={{ position: 'absolute', top: 8, right: 0, p: 0, color: '#ff7b72', width: 28, height: 28 }}>
           <CloseIcon sx={{ fontSize: 14 }} />
@@ -90,14 +88,11 @@ function ResponseRow({ response, otherTags, contactTags, states, onChange, onRem
       </Tooltip>
       <TagField value={contactTag} otherTags={otherTags} options={[...new Set(contactTags)].filter((tag) => !otherTags.includes(tag))} onChange={(tag) => onChange({ ...response, contactTag: tag })} />
       <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1, alignItems: 'end' }}>
-        <FormControl variant="standard" size="small" fullWidth>
-          <InputLabel id={labelId}>Reaction</InputLabel>
-          <Select labelId={labelId} value={type} onChange={(event) => setType(event.target.value as ContactResponse['type'])} sx={inspectorSelectSx}>
-            <MenuItem value="ignore">Ignore</MenuItem>
-            <MenuItem value="damage">Take damage</MenuItem>
-            <MenuItem value="switch_state" disabled={states.length === 0}>Switch state</MenuItem>
-          </Select>
-        </FormControl>
+        <TextField select label="Reaction" fullWidth value={type} onChange={(event) => setType(event.target.value as ContactResponse['type'])}>
+          <MenuItem value="ignore">Ignore</MenuItem>
+          <MenuItem value="damage">Take damage</MenuItem>
+          <MenuItem value="switch_state" disabled={states.length === 0}>Switch state</MenuItem>
+        </TextField>
         {response.type === 'switch_state' && (
           <StateSelect label="State" value={response.stateId} states={states} onChange={(stateId) => { if (stateId) onChange({ ...response, stateId }) }} />
         )}
@@ -128,13 +123,10 @@ function TagField({ value, otherTags, options, onChange }: { value: string; othe
       renderInput={({ slotProps, ...params }) => (
         <TextField
           {...params}
-          variant="standard"
-          size="small"
           label="Contact tag"
           error={problem !== null}
           helperText={problem}
           slotProps={{ ...slotProps, htmlInput: { ...slotProps.htmlInput, maxLength: MAX_TAG_LENGTH } }}
-          sx={inspectorFieldSx}
         />
       )}
     />
@@ -147,8 +139,6 @@ function HitPointsField({ value, onChange }: { value: number; onChange: (value: 
   const hasError = !isValid(draft.text)
   return (
     <TextField
-      variant="standard"
-      size="small"
       type="number"
       label="Hit points"
       value={draft.text}
@@ -161,7 +151,6 @@ function HitPointsField({ value, onChange }: { value: number; onChange: (value: 
       }}
       onBlur={draft.reset}
       slotProps={{ htmlInput: { min: 1, max: MAX_HIT_POINTS } }}
-      sx={inspectorFieldSx}
     />
   )
 }
@@ -174,15 +163,11 @@ function StateSelect({ label, value, states, emptyLabel, onChange }: {
   emptyLabel?: string
   onChange: (stateId: string | null) => void
 }) {
-  const labelId = useId()
   return (
-    <FormControl variant="standard" size="small" fullWidth>
-      <InputLabel id={labelId} shrink>{label}</InputLabel>
-      <Select labelId={labelId} displayEmpty value={value ?? ''} onChange={(event) => onChange(event.target.value || null)} sx={inspectorSelectSx}>
-        {emptyLabel && <MenuItem value="">{emptyLabel}</MenuItem>}
-        {states.map(({ id, name }) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
-        {value && !states.some(({ id }) => id === value) && <MenuItem value={value}>State is off</MenuItem>}
-      </Select>
-    </FormControl>
+    <TextField select label={label} fullWidth value={value ?? ''} onChange={(event) => onChange(event.target.value || null)} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
+      {emptyLabel && <MenuItem value="">{emptyLabel}</MenuItem>}
+      {states.map(({ id, name }) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
+      {value && !states.some(({ id }) => id === value) && <MenuItem value={value}>State is off</MenuItem>}
+    </TextField>
   )
 }

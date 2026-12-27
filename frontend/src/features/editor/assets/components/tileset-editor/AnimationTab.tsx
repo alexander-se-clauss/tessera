@@ -6,7 +6,7 @@ import { Box, IconButton, TextField, Tooltip, Typography } from '@mui/material'
 import type { ExtractedTile } from '../../../model/types'
 import type { GroupDraft, RenderRegion, TileOverride } from '../types'
 import { TilePreviewImage } from './TilePreviewImage'
-import { inspectorFieldSx, previewPatternSx } from './tilesetEditorStyles'
+import { previewPatternSx } from './tilesetEditorStyles'
 import { TILE_PREVIEW_EDITOR_SIZE } from './tilesetEditorConstants'
 import type { useAnimationFrames } from './useAnimationFrames'
 
@@ -207,12 +207,9 @@ export function AnimationTab({
         {selectedAnimationFrameTile && renderRegion(selectedAnimationFrameTile, selectedTileId)}
         <TextField
           label="Frame duration (ms)"
-          variant="standard"
-          size="small"
           type="number"
           value={Number(activeOverride.animationFrameDuration ?? 120)}
           onChange={(event) => onUpdateTileOverride(selectedTileId, activeGroup.id, { animationFrameDuration: Math.max(20, Number(event.target.value) || 120), animationLoop: true })}
-          sx={inspectorFieldSx}
         />
       </Box>
     </Box>

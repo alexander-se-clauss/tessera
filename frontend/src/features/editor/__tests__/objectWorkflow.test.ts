@@ -4,6 +4,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { currentStateDef, resolveObjectTypes } from '../model/objectSolidity'
 import { createEngine } from '../preview/engine/__tests__/harness/createEngine'
 import { kind, SWORD } from '../preview/engine/__tests__/harness/enemies'
+import { LABELS } from './harness/elements'
 import { type EditorData, makeEnemyType, makeTileGroup, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY } from './harness/renderEditor'
 import { setupTilesets } from './harness/tilesetDialog'
@@ -23,7 +24,7 @@ async function setup(changeData?: (data: EditorData) => void) {
 
   /** Chooses an option of a select in the inspector. */
   const choose = async (label: string, option: string) => {
-    const caption = [...document.querySelectorAll('label')].find((element) => element.textContent === label)
+    const caption = [...document.querySelectorAll(LABELS)].find((element) => element.textContent === label)
     const select = caption!.parentElement!.querySelector('[role="combobox"]')!
     await act(async () => { select.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })) })
     const entry = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((element) => element.textContent === option)

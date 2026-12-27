@@ -10,6 +10,8 @@ Frontend, in `frontend/`:
 npm run lint && npm test && npm run build
 ```
 
+After changing the theme, a field or a layout with fields, also run the [browser tests](#browser-tests).
+
 Backend, from the repo root (needs Docker):
 
 ```bash
@@ -42,3 +44,11 @@ Test a rule at the lowest layer that can show it. Add a test at a higher layer o
 - **Assert behavior**: stored data, visible texts, enabled actions. Find controls by role, accessible name or an existing `data-testid`, not by size, sibling order or icon. Assert an exact list of requests only if the order or the number of requests is the requirement.
 - **Removing or moving a test**: name in the pull request, for each one, the test that still fails when the behavior breaks. If there is none, explain why the test checked no required behavior. Break the production code locally to verify this when in doubt. Do not remove a test with a ticket key unless its scenario is still tested. There is no quota.
 - **Measuring**: run `npm test` three times on an otherwise idle machine and compare the median with `main` on the same machine. For times per test, add `-- --reporter=json --outputFile=<file>`.
+
+## Browser tests
+
+`npm run test:browser`, in `frontend/`, checks what only a browser can show: rendered sizes, alignment, clipping, focus and states. It needs an installed Chrome. Set `CHROME_PATH` if it is not in the usual place.
+
+- The tests are in `frontend/browser-tests`. They open the real app with the backend in memory from the editor tests, so they need no services and change no data.
+- Add a screen with new fields to the list in `fields.test.ts`.
+- With `BROWSER_TEST_SCREENSHOTS=<directory>`, they save a picture of every screen.

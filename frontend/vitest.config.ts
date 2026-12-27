@@ -18,7 +18,8 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: 'shared', isolate: false, exclude: [...configDefaults.exclude, ...isolated] },
+        // The browser tests need Chrome and have their own configuration.
+        test: { name: 'shared', isolate: false, exclude: [...configDefaults.exclude, 'browser-tests/**', ...isolated] },
       },
       {
         extends: true,

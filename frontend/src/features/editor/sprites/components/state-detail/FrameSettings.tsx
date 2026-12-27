@@ -18,8 +18,7 @@ export function FrameSettings({ frame, onUpdate }: Props) {
         onChange={({ x, y }) => onUpdate(x === undefined ? { offsetY: y } : { offsetX: x })}
       />
       <FormControlLabel
-        sx={{ m: 0, color: 'text.secondary', '& .MuiTypography-root': { fontSize: 13 } }}
-        control={<Checkbox size="small" checked={frame.flipX ?? frame.flip ?? false}
+        control={<Checkbox checked={frame.flipX ?? frame.flip ?? false}
           onChange={(_, flipX) => onUpdate({ flipX })} />}
         label="Flip this frame horizontally"
       />

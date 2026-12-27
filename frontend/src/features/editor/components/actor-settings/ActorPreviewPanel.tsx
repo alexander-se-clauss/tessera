@@ -1,7 +1,6 @@
 import GridOnRoundedIcon from '@mui/icons-material/GridOnRounded'
 import { Box, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { type ReactNode, useState } from 'react'
-import { editorTokens } from '../../../../app/theme'
 import { PreviewArea, PreviewButton } from '../../sprites/components/inspector/PreviewArea'
 import { CollisionBoxHandles } from './CollisionBoxHandles'
 import type { CollisionArea } from './actorForm'
@@ -46,17 +45,13 @@ export function ActorPreviewPanel({ frame, allFrames = frame ? [frame] : [], col
           <Typography sx={{ fontSize: 12, lineHeight: '24px', color: 'text.secondary', mr: 0.5 }}>{frame ? `${frame.frameW}×${frame.frameH}` : '16×16'}</Typography>
           {walkingArea && (
             <ToggleButtonGroup
-              exclusive size="small" aria-label="Box to resize" value={selected}
+              exclusive aria-label="Box to resize" value={selected}
               onChange={(_event, id: BoxId | null) => { if (id) setSelected(id) }}
               sx={{ mr: 0.5 }}
             >
               {boxes.map(({ id }) => (
                 <ToggleButton
                   key={id} value={id}
-                  sx={{
-                    height: editorTokens.control.heightCompact, px: 1, gap: 0.75, borderColor: 'rgba(255,255,255,0.10)', color: '#8f9baa', fontSize: 12, textTransform: 'none',
-                    '&.Mui-selected': { color: '#4d9cff', bgcolor: 'rgba(77,156,255,0.12)' },
-                  }}
                 >
                   <Box component="span" sx={{ width: 8, height: 8, borderRadius: '2px', border: `2px solid ${boxColors[id]}` }} />
                   {BOX_NAMES[id]}

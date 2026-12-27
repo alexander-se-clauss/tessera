@@ -1,6 +1,5 @@
 import { TextField } from '@mui/material'
 import { useState } from 'react'
-import { inspectorFieldSx } from './tilesetEditorStyles'
 
 type GroupSizeFieldsProps = {
   width: number
@@ -31,15 +30,13 @@ function SizeField({ label, value, onChange }: { label: string; value: number; o
   return (
     <TextField
       label={label}
-      variant="standard"
-      size="small"
       type="number"
       value={text ?? value}
       onChange={(event) => setText(event.target.value)}
       onKeyDown={(event) => { if (event.key === 'Enter') apply() }}
       onBlur={apply}
       slotProps={{ htmlInput: { min: 1 } }}
-      sx={{ ...inspectorFieldSx, width: 52, flexShrink: 0 }}
+      sx={{ width: 52, flexShrink: 0 }}
     />
   )
 }

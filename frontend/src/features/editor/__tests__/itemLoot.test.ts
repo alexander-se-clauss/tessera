@@ -4,6 +4,7 @@ import { expect, it, onTestFinished, vi } from 'vitest'
 import { emptyEquipment, emptyLoadout } from '../model/equipment'
 import { resolveObjectTypes } from '../model/objectSolidity'
 import { createEngine } from '../preview/engine/__tests__/harness/createEngine'
+import { LABELS } from './harness/elements'
 import { makeTileGroup, PROPS_ID, VILLAGE_ID } from './harness/fixtures'
 import { openPlayer } from './harness/playerDialog'
 import { AUTOSAVE_DELAY } from './harness/renderEditor'
@@ -32,7 +33,7 @@ it('TESS-422: an item from Configure Player that is chosen as loot is in the inv
   await save()
 
   const choose = async (label: string, option: string) => {
-    const select = [...document.querySelectorAll('label')].find(({ textContent }) => textContent === label)!.parentElement!.querySelector('[role="combobox"]')!
+    const select = [...document.querySelectorAll(LABELS)].find(({ textContent }) => textContent === label)!.parentElement!.querySelector('[role="combobox"]')!
     await act(async () => { select.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })) })
     await act(async () => { [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(({ textContent }) => textContent === option)!.click() })
     await editor.wait(500)

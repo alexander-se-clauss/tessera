@@ -28,6 +28,6 @@ test.each([
   const link = host.querySelector<HTMLAnchorElement>(`a[href="${href}"]`)!
   expect(link.textContent).toBe(text)
   expect(link.tabIndex).toBe(0)
-  link.focus()
+  act(() => link.focus())
   expect(document.activeElement).toBe(link)
 })

@@ -1,14 +1,8 @@
-import { inspectorFieldSx } from '../../../components/assetDialogStyles'
 import { Box, IconButton, TextField } from '@mui/material'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
+import { ShortLabel } from '../../../components/actor-settings/SettingFields'
 import { useNumberField } from '../../hooks/useNumberField'
-
-const fieldSx = {
-  ...inspectorFieldSx,
-  width: '100%',
-  '& .MuiInputBase-input': { ...inspectorFieldSx['& .MuiInputBase-input'], textAlign: 'right' },
-}
 
 const stepperButtonSx = {
   p: 0,
@@ -35,19 +29,17 @@ export function StepperField({ label, value, min, max, onChange }: Props) {
   const axis = label?.match(/ ([XY])$/)?.[1]
   const { inputProps, step } = useNumberField({ value, min, max, onChange })
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 16px', alignItems: 'end', columnGap: 0.5 }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 16px', alignItems: 'center', columnGap: 0.5 }}>
       <TextField
-        variant="standard"
-        size="small"
         type="number"
         {...inputProps}
         slotProps={{
-          input: { startAdornment: axis && <Box component="span" sx={{ fontSize: 12, color: 'text.secondary' }}>{axis}</Box> },
+          input: { startAdornment: axis && <ShortLabel>{axis}</ShortLabel> },
           htmlInput: { min, max, 'aria-label': label },
         }}
-        sx={fieldSx}
+        fullWidth
       />
-      <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', mb: '1px' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         <IconButton
           size="small"
           aria-label={`Increase ${label ?? 'value'}`}

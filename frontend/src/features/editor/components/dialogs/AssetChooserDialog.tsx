@@ -4,7 +4,6 @@ import { DeleteSpriteButton } from './DeleteSpriteButton'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx } from '../dialogButtonStyles'
 import type { Tileset } from '../../model/types'
-import { editorTokens } from '../../../../app/theme'
 
 type TilesetTypeFilter = 'all' | 'background' | 'object'
 
@@ -45,23 +44,8 @@ export function AssetChooserDialog({
         <Box sx={{ display: 'flex', justifyContent: 'flex-start', mb: 1.5 }}>
           <ToggleButtonGroup
             exclusive
-            size="small"
             value={tilesetFilter}
             onChange={(_event, value: TilesetTypeFilter | null) => { if (value) setTilesetFilter(value) }}
-            sx={{
-              '& .MuiToggleButton-root': {
-                height: editorTokens.control.heightCompact,
-                px: 1.5,
-                borderColor: 'rgba(255,255,255,0.10)',
-                color: '#8f9baa',
-                fontSize: 12,
-                textTransform: 'none',
-                '&.Mui-selected': {
-                  color: '#4d9cff',
-                  bgcolor: 'rgba(77,156,255,0.12)',
-                },
-              },
-            }}
           >
             <ToggleButton value="all">All</ToggleButton>
             <ToggleButton value="background">Background</ToggleButton>

@@ -1,10 +1,10 @@
-import { Box, Button, Checkbox, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Typography } from '@mui/material'
+import { Box, Button, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material'
 import type { ItemRequirement, ObjectInstanceProperties, ObjectStateDef, ObjectStateTransition, ObjectStateTransitionCondition, TransitionRule } from '../model/types'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
 import { miniActionSx } from '../components/miniActionSx'
 import { GAMEPLAY_ITEM_OPTIONS, itemKind } from '../model/gameplayItems'
 import { hasDifferentRules, ruleFor, transitionRuleOf, withTransitionRule } from '../model/objectTransitions'
-import { ctrlSx, hintSx, sectionLabelSx } from './objectInspectorStyles'
+import { hintSx, sectionLabelSx } from './objectInspectorStyles'
 
 const CONDITIONS: Array<{ value: ObjectStateTransitionCondition; label: string }> = [
   { value: 'on_interact', label: 'On interact' },
@@ -72,22 +72,19 @@ function MixedRules({ rules, projectItems, onReplace }: { rules: Array<Transitio
 function RuleFields({ rule, isPushable, projectItems, onChange }: { rule: TransitionRule | undefined; isPushable: boolean; projectItems: ProjectItems; onChange: (rule: TransitionRule | undefined) => void }) {
   return (
     <>
-      <FormControl size="small" fullWidth sx={ctrlSx}>
-        <InputLabel>Condition</InputLabel>
-        <Select
-          label="Condition"
-          value={rule?.condition ?? NEVER}
-          onChange={({ target }) => {
-            const condition = CONDITIONS.find(({ value }) => value === target.value)?.value
-            onChange(condition && ruleFor(condition, rule?.requirement))
-          }}
-        >
-          <MenuItem value={NEVER}>Never</MenuItem>
-          {/* Only some objects can be pushed. A saved value is shown until it is changed. */}
-          {CONDITIONS.filter(({ value }) => value !== 'on_pushed' || isPushable || rule?.condition === value)
-            .map(({ value, label }) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
-        </Select>
-      </FormControl>
+      <TextField
+        select label="Condition" fullWidth
+        value={rule?.condition ?? NEVER}
+        onChange={({ target }) => {
+          const condition = CONDITIONS.find(({ value }) => value === target.value)?.value
+          onChange(condition && ruleFor(condition, rule?.requirement))
+        }}
+      >
+        <MenuItem value={NEVER}>Never</MenuItem>
+        {/* Only some objects can be pushed. A saved value is shown until it is changed. */}
+        {CONDITIONS.filter(({ value }) => value !== 'on_pushed' || isPushable || rule?.condition === value)
+          .map(({ value, label }) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+      </TextField>
       {rule && rule.condition !== 'on_trigger' ? (
         <RequirementFields value={rule.requirement} projectItems={projectItems} onChange={(requirement) => onChange(ruleFor(rule.condition, requirement))} />
       ) : null}
@@ -121,25 +118,21 @@ function RequirementFields({ value, projectItems, onChange }: { value: ItemRequi
   const saved = value && { itemType: value.item, itemId: value.itemId }
   return (
     <>
-      <FormControl size="small" fullWidth sx={ctrlSx}>
-        <InputLabel>Required item</InputLabel>
-        <Select
-          label="Required item"
-          value={saved ? itemKind(saved, projectItems.items) : NO_ITEM}
-          onChange={({ target }) => onChange(target.value === NO_ITEM ? undefined : { item: target.value, consume: value?.consume ?? true })}
-        >
-          <MenuItem value={NO_ITEM}>None</MenuItem>
-          {GAMEPLAY_ITEM_OPTIONS.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
-        </Select>
-      </FormControl>
+      <TextField
+        select label="Required item" fullWidth
+        value={saved ? itemKind(saved, projectItems.items) : NO_ITEM}
+        onChange={({ target }) => onChange(target.value === NO_ITEM ? undefined : { item: target.value, consume: value?.consume ?? true })}
+      >
+        <MenuItem value={NO_ITEM}>None</MenuItem>
+        {GAMEPLAY_ITEM_OPTIONS.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
+      </TextField>
       {value && saved ? (
-        <ItemIdField value={saved} projectItems={projectItems} sx={ctrlSx} onChange={({ itemType, itemId }) => onChange({ ...value, item: itemType, itemId })} />
+        <ItemIdField value={saved} projectItems={projectItems} onChange={({ itemType, itemId }) => onChange({ ...value, item: itemType, itemId })} />
       ) : null}
       {value ? (
         <FormControlLabel
-          control={<Checkbox size="small" checked={value.consume} onChange={({ target }) => onChange({ ...value, consume: target.checked })} sx={{ p: 0.5 }} />}
-          label={<Typography component="span" sx={{ fontSize: 12, color: '#8f9baa' }}>Use up</Typography>}
-          sx={{ mx: 0, gap: 0.5 }}
+          control={<Checkbox checked={value.consume} onChange={({ target }) => onChange({ ...value, consume: target.checked })} />}
+          label="Use up"
         />
       ) : null}
     </>

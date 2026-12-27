@@ -133,14 +133,15 @@ describe('emitting a trigger', () => {
     expect(inspector.hasText('Trigger ID already in use on this map')).toBe(false)
   })
 
-  it('TESS-27: shows the message about a used ID and the border of the field in red', async () => {
+  it('TESS-27: shows the message about a used ID and marks the field as wrong', async () => {
     const inspector = await renderObjectInspector({
       properties: { emitter: { triggerId: 'a', condition: 'on_touched' } },
       others: [makeEmitter('other', 'a')],
     })
     const message = [...inspector.section(EMITS).querySelectorAll('p')].find((element) => element.textContent === 'Trigger ID already in use on this map')!
-    expect(getComputedStyle(message).color).toBe('#f44336')
-    expect(getComputedStyle(inspector.section(EMITS).querySelector('fieldset')!).borderColor).toBe('#f44336')
+    // The theme gives both the color for errors.
+    expect(message.classList).toContain('Mui-error')
+    expect(inspector.section(EMITS).querySelector('input[type=text]')!.getAttribute('aria-invalid')).toBe('true')
   })
 
   it('removes the emitter when switched off', async () => {

@@ -1,0 +1,71 @@
+import { createRoot } from 'react-dom/client'
+import { Provider } from 'react-redux'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import '../../src/index.css'
+import { appRoutes } from '../../src/app/routes'
+import { store } from '../../src/app/store'
+import { setCredentials } from '../../src/features/auth/model/authSlice'
+import { HERO_ID, makeComposedTileset, makeEditorData, makeEnemyType, makeSourceImage, makeTileGroup, PROJECT_ID } from '../../src/features/editor/__tests__/harness/fixtures'
+import { createMockApi, TEST_TOKEN, TEST_USER } from '../../src/features/editor/__tests__/harness/mockApi'
+import { setActiveProjectId } from '../../src/features/editor/model/editorSlice'
+
+/** The real app with a backend in memory. `?path=` is the first page. Every page except login and registration has a user. */
+const path = new URLSearchParams(location.search).get('path') ?? '/dashboard'
+
+const data = makeEditorData()
+const tileFrame = (x: number) => ({ x, y: 0, width: 16, height: 16, offsetX: 0, offsetY: 0, duration: 120 })
+
+// An object tile with every kind of setting: states, transitions and reactions.
+const stateDefs = [
+  { id: 'closed', name: 'Closed', collision: 'solid', sprite: { tileIndex: 3, x: 0, y: 0 } },
+  { id: 'open', name: 'Open', collision: 'passable', sprite: { tileIndex: 2, x: 0, y: 0 } },
+]
+const chest = {
+  isStateful: true, stateDefs, stateTransitions: [{ id: 'opens', fromStateId: 'closed', toStateId: 'open' }],
+  contactReactions: { hitPoints: 2, defeatStateId: 'open', responses: [{ contactTag: 'blade', type: 'damage' }, { contactTag: 'fire', type: 'switch_state', stateId: 'open' }] },
+}
+data.tilesets.push(makeComposedTileset(40, 'Outdoor', ['0,0', '1,0', '2,0', '3,0'], [
+  makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '1,0']),
+  makeTileGroup('chests', 'Chests', 'object', 1, 1, ['3,0'], { tileOverrides: { 4: chest } }),
+]))
+
+data.sourceImages.push(makeSourceImage(1, 'tiles.png'))
+
+const hero = data.tilesets.find(({ id }) => id === HERO_ID)!
+hero.imageUrl = `/assets/${HERO_ID}.png`
+hero.metadata = {
+  frameWidth: 16, frameHeight: 16,
+  states: [{ id: 'idle', name: 'idle', tag: 'idle', frames: [tileFrame(0), tileFrame(16)] }],
+  actions: [{ id: 'swing', name: 'Swing', sequences: { down: { steps: [{ id: 'd1', duration: 100, body: null, held: null }] } } }],
+}
+
+const slime = makeEnemyType('7', 'Slime')
+data.enemyTypes = [{
+  ...slime,
+  config: {
+    ...slime.config, immuneTags: ['fire', 'blade', 'explosion', 'thunder', 'water'],
+    attacks: [{ id: 'bite', name: 'Bite', range: 1, cooldown: 1000, sequence: [{ type: 'pause', duration: 200 }] }],
+  },
+}]
+
+// A loot chest, and a trigger that nothing sends.
+const [crate] = data.maps[0].objects!
+crate.properties = {
+  ...crate.properties,
+  interaction: { type: 'collect', lootType: 'rupee', lootAmount: 5 },
+  listener: { triggerId: 'lost lever', spawns: true },
+}
+
+const api = createMockApi(data)
+window.fetch = api.fetch
+
+if (path !== '/login' && path !== '/register') {
+  store.dispatch(setCredentials({ token: TEST_TOKEN, user: TEST_USER }))
+  store.dispatch(setActiveProjectId(PROJECT_ID))
+}
+
+createRoot(document.getElementById('root')!).render(
+  <Provider store={store}>
+    <RouterProvider router={createMemoryRouter(appRoutes, { initialEntries: [path] })} />
+  </Provider>,
+)

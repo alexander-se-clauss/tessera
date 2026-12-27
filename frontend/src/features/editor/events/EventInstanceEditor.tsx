@@ -1,4 +1,4 @@
-import { Box, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Switch, TextField, Typography } from '@mui/material'
+import { Box, FormControlLabel, MenuItem, Switch, TextField, Typography } from '@mui/material'
 import { WarpEditor } from './WarpEditor'
 import type { WarpDestination } from '../model/warp'
 import type { MapEvent, GameMap, MapGroup, Tileset } from '../model/types'
@@ -35,28 +35,21 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
   const hasInteraction = event.type !== 'game_end' && !isMessage && (event.type !== 'checkpoint' || interactionKind !== 'none')
   const interactionFields = (
     <>
-      <FormControl size="small" fullWidth>
-        <InputLabel>Interaction</InputLabel>
-        <Select label="Interaction" value={interactionKind} onChange={(event) => setInteractionKind(event.target.value as EventInteractionKind)}>
-          <MenuItem value="none">None</MenuItem>
-          <MenuItem value="item">Item</MenuItem>
-          <MenuItem value="trigger">Trigger</MenuItem>
-        </Select>
-      </FormControl>
+      <TextField select label="Interaction" fullWidth value={interactionKind} onChange={(event) => setInteractionKind(event.target.value as EventInteractionKind)}>
+        <MenuItem value="none">None</MenuItem>
+        <MenuItem value="item">Item</MenuItem>
+        <MenuItem value="trigger">Trigger</MenuItem>
+      </TextField>
 
       {interactionKind === 'item' ? (
         <>
-          <FormControl size="small" fullWidth>
-            <InputLabel>Required item</InputLabel>
-            <Select label="Required item" value={itemKind(required, projectItems.items)} onChange={(event) => updateInteraction({ itemType: event.target.value, itemId: undefined })}>
-              {GAMEPLAY_ITEM_OPTIONS.map((option) => (
-                <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          <TextField select label="Required item" fullWidth value={itemKind(required, projectItems.items)} onChange={(event) => updateInteraction({ itemType: event.target.value, itemId: undefined })}>
+            {GAMEPLAY_ITEM_OPTIONS.map((option) => (
+              <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
+            ))}
+          </TextField>
           {itemHasAmount(itemType) ? (
             <TextField
-              size="small"
               type="number"
               label={itemType === 'rupee' ? 'Amount' : 'Count'}
               value={Number(interaction?.amount ?? 1)}
@@ -65,29 +58,25 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
           ) : null}
           <ItemIdField value={required} projectItems={projectItems} onChange={updateInteraction} />
           <FormControlLabel
-            control={<Switch size="small" checked={interaction?.consume !== false} onChange={(event) => updateInteraction({ consume: event.target.checked })} />}
+            control={<Switch checked={interaction?.consume !== false} onChange={(event) => updateInteraction({ consume: event.target.checked })} />}
             label="Consume item"
-            sx={{ '& .MuiFormControlLabel-label': { fontSize: 12, color: '#8f9baa' } }}
           />
-          <TextField size="small" label="Fire trigger ID" value={String(interaction?.triggerId ?? '')} onChange={(event) => updateInteraction({ triggerId: event.target.value })} />
+          <TextField label="Fire trigger ID" value={String(interaction?.triggerId ?? '')} onChange={(event) => updateInteraction({ triggerId: event.target.value })} />
         </>
       ) : null}
 
       {interactionKind === 'trigger' ? (
-        <TextField size="small" label="Fire trigger ID" value={String(interaction?.triggerId ?? '')} onChange={(event) => updateInteraction({ triggerId: event.target.value })} />
+        <TextField label="Fire trigger ID" value={String(interaction?.triggerId ?? '')} onChange={(event) => updateInteraction({ triggerId: event.target.value })} />
       ) : null}
     </>
   )
   const activationFields = (
     <>
-      <FormControl size="small" fullWidth>
-        <InputLabel>Runs</InputLabel>
-        <Select label="Runs" value={eventActivation(draft)} onChange={(event) => setActivation(event.target.value as EventActivation)}>
-          <MenuItem value="on_interact">With the action key</MenuItem>
-          <MenuItem value="on_enter">When the player enters the tile</MenuItem>
-          <MenuItem value="on_trigger">When it receives a trigger</MenuItem>
-        </Select>
-      </FormControl>
+      <TextField select label="Runs" fullWidth value={eventActivation(draft)} onChange={(event) => setActivation(event.target.value as EventActivation)}>
+        <MenuItem value="on_interact">With the action key</MenuItem>
+        <MenuItem value="on_enter">When the player enters the tile</MenuItem>
+        <MenuItem value="on_trigger">When it receives a trigger</MenuItem>
+      </TextField>
       {eventActivation(draft) === 'on_trigger' ? (
         <TriggerIdsField
           triggerIds={eventTriggerIds(draft)}
@@ -97,9 +86,8 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
       ) : null}
       {event.type !== 'game_end' && <>
         <FormControlLabel
-          control={<Switch size="small" checked={isOneTimeEvent(draft)} onChange={(event) => updateProperties({ ...draft, oneTime: event.target.checked })} />}
+          control={<Switch checked={isOneTimeEvent(draft)} onChange={(event) => updateProperties({ ...draft, oneTime: event.target.checked })} />}
           label="Only once"
-          sx={{ '& .MuiFormControlLabel-label': { fontSize: 12, color: '#8f9baa' } }}
         />
         {isOneTimeEvent(draft) ? (
           <ResetBehaviorField value={eventResetBehavior(draft)} onChange={(resetBehavior) => updateProperties({ ...draft, resetBehavior })} />
@@ -131,7 +119,7 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
       </Box>
 
       {event.type === 'game_end' && (
-        <TextField size="small" label="Victory message" multiline minRows={2} maxRows={6}
+        <TextField label="Victory message" multiline minRows={2} maxRows={6}
           value={typeof draft.victoryMessage === 'string' ? draft.victoryMessage : ''}
           placeholder="You won!"
           onChange={event => updateProperties({ ...draft, victoryMessage: event.target.value })} />
@@ -145,7 +133,6 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
 
       {isMessage && (
         <TextField
-          size="small"
           label="Text"
           multiline
           minRows={3}

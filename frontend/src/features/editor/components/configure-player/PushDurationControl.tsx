@@ -9,10 +9,9 @@ export function PushDurationControl({ value, onChange }: { value: number; onChan
       <Box sx={{ px: 1 }}>
         <Box sx={{ height: 36, display: 'flex', alignItems: 'center' }}>
           <Slider
-            aria-label="Push duration (s / tile)" size="small"
+            aria-label="Push duration (s / tile)"
             min={pushDurationLimits.min} max={pushDurationLimits.max} step={0.05}
             value={value} onChange={(_event, nextValue) => onChange(Number(nextValue))}
-            sx={{ color: '#5d9eff' }}
           />
         </Box>
         <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: -0.5 }}>For all pushable objects</Typography>
