@@ -19,9 +19,10 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 | Player sprite | Sprite image after removing the blocked colors |
 | Player configuration | Speed, collision box, invincible time, push duration for all blocks of the project |
 | Enemy types | Sprite image like the one of the player, speed, collision box, movement, senses, attacks and settings for the fight of all types of the project, because neighboring maps are loaded later |
+| Events of all other maps | Loaded with `fetch` before the start (`loadEventsOfMaps`), for the return routes of [bidirectional warps](../features/objects.md#bidirectional-warps). They exist even if the map of the warp was never loaded |
 | Token | For loading neighboring maps |
 
-If the sprite of the player or an enemy or the composed image of a tileset cannot be loaded, `GameOverlay` shows an error with "Try again" instead of the game. Single tile images that fail are not drawn.
+If the sprite of the player or an enemy or the composed image of a tileset cannot be loaded, `GameOverlay` shows an error with "Try again" instead of the game. Single tile images that fail are not drawn. It shows the same error if the events of the other maps cannot be loaded, because return routes would be missing.
 
 These values are read once. Later editor changes do not affect a running preview. The engine works on a copy of the map, so gameplay never changes editor data.
 

@@ -399,6 +399,79 @@ describe('Events tab', () => {
     expect(app.api.data.events).toHaveLength(2)
   })
 
+  it('TESS-439: keeps a bidirectional warp after reloading, and its return route follows every change', async () => {
+    const { editor, api, store } = await openTab('Events', { data: data => { data.events = [] } })
+    const pick = (x: number, y: number) => act(() => {
+      document.querySelector('[role="dialog"] canvas')!.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x * 32 + 5, clientY: y * 32 + 5 }))
+    })
+    const option = () => document.querySelector<HTMLInputElement>('[role="dialog"] input[type="checkbox"]')!
+    const toggle = () => act(() => { option().click() })
+    const properties = () => api.data.events[0].properties
+    const save = async () => {
+      await editor.clickButton('Save destination')
+      await editor.wait(1000)
+    }
+    await editor.clickButton('Warp')
+    await editor.click([1, 1])
+    await editor.wait(100)
+    await editor.clickButton('Edit destination')
+    expect(option().checked).toBe(false)
+    pick(3, 2)
+    toggle()
+    await save()
+    expect(properties()).toEqual({ activation: 'on_enter', destination: { mapId: VILLAGE_ID, x: 3, y: 2 }, bidirectional: true })
+    expect(api.data.events).toHaveLength(1)
+
+    await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
+    await editor.wait(1000)
+    await editor.selectTab('Events')
+    expect(editor.hasText('col 3, row 2 · Edit in warp, col 1, row 1')).toBe(true)
+    await editor.clickText('Return to Village')
+    expect(editor.hasText('Bidirectional: return by entering the arrival tile.')).toBe(true)
+
+    await editor.clickButton('Edit destination')
+    expect(option().checked).toBe(true)
+    pick(2, 3)
+    await save()
+    expect(editor.hasText('col 2, row 3 · Edit in warp, col 1, row 1')).toBe(true)
+    expect(editor.hasText('col 3, row 2 · Edit in warp, col 1, row 1')).toBe(false)
+
+    await editor.clickButton('Edit destination')
+    toggle()
+    await save()
+    expect(properties()).toEqual({ activation: 'on_enter', destination: { mapId: VILLAGE_ID, x: 2, y: 3 } })
+    expect(editor.hasText('Return to Village')).toBe(false)
+
+    await editor.clickButton('Edit destination')
+    toggle()
+    await save()
+    await editor.clickButton('Edit destination')
+    await editor.clickButton('Clear destination')
+    await save()
+    expect(properties()).toEqual({ activation: 'on_enter' })
+    expect(editor.hasText('Return to Village')).toBe(false)
+  })
+
+  it('TESS-439: shows the return route on the map of the destination, next to placed events', async () => {
+    const warp = makeEvent(500, 2, 2, { properties: { destination: { mapId: FOREST_ID, x: 1, y: 2 }, bidirectional: true } })
+    const sign = makeEvent(501, 1, 2, { mapId: FOREST_ID, name: 'sign', type: 'message', properties: { text: 'Hi' } })
+    const { editor, api } = await openTab('Events', { data: data => { data.events = [warp, sign] } })
+    await editor.clickText('Forest')
+    await editor.wait(1000)
+    expect([editor.hasText('sign'), editor.hasText('Return to Village')]).toEqual([true, true])
+    await editor.clickText('Return to Village')
+    await editor.wait(1000)
+    expect(document.body.textContent).toContain('Source: Village · col 2, row 2')
+
+    await editor.selectTool('Eraser')
+    await editor.click([2, 2])
+    await editor.wait(1000)
+    expect(api.data.events).toEqual([sign])
+    await editor.clickText('Forest')
+    await editor.wait(1000)
+    expect([editor.hasText('sign'), editor.hasText('Return to Village')]).toEqual([true, false])
+  })
+
   it('creates an event of each type with default properties and selects it', async () => {
     const app = await openTab('Events')
     const types = [

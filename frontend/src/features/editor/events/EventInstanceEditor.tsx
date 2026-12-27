@@ -1,6 +1,6 @@
 import { Box, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Switch, TextField, Typography } from '@mui/material'
 import { WarpPicker } from './WarpPicker'
-import { warpDestination, type WarpDestination } from '../model/warp'
+import { returnActivation, warpDestination, type WarpDestination } from '../model/warp'
 import type { MapEvent, GameMap, MapGroup, Tileset } from '../model/types'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
 import { ResetBehaviorField } from '../components/ResetBehaviorField'
@@ -52,7 +52,8 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
       )}
 
       {event.type === 'warp' && (
-        <WarpPicker key={event.id} sourceId={event.mapId} mapGroups={mapGroups} maps={maps} tilesets={tilesets} value={draft.destination} onChange={setDestination} />
+        <WarpPicker key={event.id} sourceId={event.mapId} mapGroups={mapGroups} maps={maps} tilesets={tilesets} value={draft.destination}
+          bidirectional={draft.bidirectional === true} returnActivation={returnActivation(draft)} onChange={setDestination} />
       )}
 
       {event.type === 'checkpoint' && interactionKind === 'none' && (
@@ -149,7 +150,7 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
     </Box>
   )
 
-  function setDestination(destination: WarpDestination | null) {
+  function setDestination(destination: WarpDestination | null, bidirectional: boolean) {
     const next = { ...draft }
     if (destination) {
       next.destination = destination
@@ -157,6 +158,8 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
     } else {
       delete next.destination
     }
+    if (destination && bidirectional) next.bidirectional = true
+    else delete next.bidirectional
     updateProperties(next)
   }
 
