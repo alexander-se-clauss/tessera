@@ -17,15 +17,15 @@ describe('context menu', () => {
     expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual(['0,0:10/0'])
   })
 
-  it('erases on the layer of the open tab', async () => {
+  it('TESS-448: sets the test position on the Collision tab', async () => {
     const { api, editor } = await renderEditor()
     await editor.selectTab('Collision')
-    await editor.rightClick([4, 3])
-    await editor.clickMenuItem('Erase tile')
-    await editor.wait(AUTOSAVE_DELAY)
+    await editor.rightClick([3, 2])
+    await editor.clickMenuItem('Test from here')
+    await editor.wait(100)
 
-    expect(tilesOf(api.storedMap(VILLAGE_ID), 'collision')).toEqual([])
-    expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).toEqual(['0,0:10/0', '1,0:10/0'])
+    expect(api.storedMap(VILLAGE_ID).spawnPoint).toEqual({ x: 3, y: 2 })
+    expect(tilesOf(api.storedMap(VILLAGE_ID), 'collision')).toEqual(['4,3:null/0'])
   })
 
   it('deletes the event of the clicked cell on the Events tab', async () => {

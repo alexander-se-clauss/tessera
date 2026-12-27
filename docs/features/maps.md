@@ -34,6 +34,8 @@ After a 409, the draft stays in `saveQueue` and the top bar reports that the map
 
 While the selected map is loading or could not be loaded, `draftMap` is `null`. The canvas shows a loading state or an error with a retry instead of the previous map. Edits that were started on another map, for example ones waiting for a new object type, are ignored.
 
+The Collision tab only shows what is solid: tiles, hitboxes, solid objects and the marked cells of the `collision` layer. It has no drawing tools and changes nothing. Cells that were marked in older versions stay stored and solid in the preview.
+
 Not everything goes through the draft:
 
 - **Events** are created, changed and deleted immediately through their own endpoints (`useEventSaves`). Property edits wait 500 ms. A pending edit is sent at once when the event is deselected or its map is left. Failed changes stay in their own `saveQueue`, and the top bar shows them together with the maps. A failed creation is repeated only with "Save again", because the server may have created the event although the response was lost.

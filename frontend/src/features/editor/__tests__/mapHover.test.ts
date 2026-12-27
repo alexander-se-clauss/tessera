@@ -60,7 +60,7 @@ it('TESS-244: renders only the affected cells while painting and after saving', 
   expect(renderedCells()).toEqual([])
 })
 
-it('TESS-244: renders only the affected cells while marking solid cells', async () => {
+it('TESS-244: renders only the affected cells while selecting cells of the Collision tab', async () => {
   const { editor } = await renderEditor()
   await editor.selectTab('Collision')
   await editor.moveTo([2, 0])

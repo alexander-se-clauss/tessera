@@ -201,7 +201,7 @@ export function EditorBody(props: EditorBodyProps) {
           <CenterEditor
             tools={(
               <EditorTools
-                drawMode={drawMode}
+                drawMode={activeTab === 'collision' ? null : drawMode}
                 showGrid={showGrid}
                 gameRunning={gameRunning}
                 gamePaused={gamePaused}
