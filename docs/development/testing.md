@@ -51,4 +51,5 @@ Test a rule at the lowest layer that can show it. Add a test at a higher layer o
 
 - The tests are in `frontend/browser-tests`. They open the real app with the backend in memory from the editor tests, so they need no services and change no data.
 - Add a screen with new fields to the list in `fields.test.ts`.
+- `dialogs.test.ts` builds a dialog in the editor, reloads the page and plays it.
 - With `BROWSER_TEST_SCREENSHOTS=<directory>`, they save a picture of every screen.

@@ -107,6 +107,19 @@ describe('emitting a trigger', () => {
     expect(inspector.updated().emitter).toEqual({ triggerId: 'b', condition: saved })
   })
 
+  it.each([
+    ['with states', { config: STATEFUL }, ['On state change', 'On loot collected'], 'on_state_change'],
+    ['without states', {}, ['On touched', 'On interact', 'On loot collected'], 'on_touched'],
+  ] as const)('TESS-464: can send when the loot is collected, for an object %s', async (_name, options, shown, replaced) => {
+    const inspector = await renderObjectInspector({ ...options, properties: { interaction: { type: 'collect', lootType: 'rupee' } } })
+    await inspector.toggle(EMITS)
+    expect(await inspector.options(EMITS, 'Condition')).toEqual(shown)
+    await inspector.choose(EMITS, 'Condition', 'On loot collected')
+    expect(inspector.updated().emitter).toEqual({ triggerId: 'trigger_1', condition: 'on_collected' })
+    await inspector.choose('Interaction', 'Type', 'Talk')
+    expect(inspector.updated().emitter).toEqual({ triggerId: 'trigger_1', condition: replaced })
+  })
+
   it('replaces the push condition with the state change for an object with states', async () => {
     const inspector = await renderObjectInspector({
       config: STATEFUL, properties: { movement: { pattern: 'push_once' }, emitter: { triggerId: 'a', condition: 'on_pushed' } },

@@ -2,7 +2,7 @@
 
 [Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
 
-An NPC is a character on a map that uses a [sprite](sprites.md) of the project. It can say a [message](objects.md#events). Several NPCs can share a sprite, and each has its own cell and direction.
+An NPC is a character on a map that uses a [sprite](sprites.md) of the project. It can say a [message](dialogs.md). Several NPCs can share a sprite, and each has its own cell and direction.
 
 ## Placing NPCs
 

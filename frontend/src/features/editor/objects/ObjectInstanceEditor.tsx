@@ -297,6 +297,10 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
     if (!draft) return
     updateProperties({
       ...draft,
+      // "On loot collected" is only offered for objects with loot.
+      ...(kind !== 'collect' && draft.emitter?.condition === 'on_collected'
+        ? { emitter: { ...draft.emitter, condition: hasStates ? 'on_state_change' as const : 'on_touched' as const } }
+        : {}),
       interaction: kind === 'none' ? null : defaultInteraction(kind),
     })
   }

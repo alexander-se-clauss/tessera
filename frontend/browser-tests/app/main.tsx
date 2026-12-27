@@ -5,7 +5,7 @@ import '../../src/index.css'
 import { appRoutes } from '../../src/app/routes'
 import { store } from '../../src/app/store'
 import { setCredentials } from '../../src/features/auth/model/authSlice'
-import { HERO_ID, makeComposedTileset, makeEditorData, makeEnemyType, makeEvent, makeSourceImage, makeTileGroup, PROJECT_ID } from '../../src/features/editor/__tests__/harness/fixtures'
+import { HERO_ID, makeComposedTileset, makeEditorData, makeEnemyType, makeEvent, makeObject, makeObjectType, makeSourceImage, makeTileGroup, PROJECT_ID } from '../../src/features/editor/__tests__/harness/fixtures'
 import { createMockApi, TEST_TOKEN, TEST_USER } from '../../src/features/editor/__tests__/harness/mockApi'
 import { setActiveProjectId } from '../../src/features/editor/model/editorSlice'
 
@@ -13,7 +13,7 @@ import { setActiveProjectId } from '../../src/features/editor/model/editorSlice'
 const path = new URLSearchParams(location.search).get('path') ?? '/dashboard'
 
 const data = makeEditorData()
-const tileFrame = (x: number) => ({ x, y: 0, width: 16, height: 16, offsetX: 0, offsetY: 0, duration: 120 })
+const tileFrame = (x: number) => ({ col: 0, row: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, pixelX: x, pixelY: 0, pixelW: 16, pixelH: 16, duration: 120 })
 
 // An object tile with every kind of setting: states, transitions and reactions.
 const stateDefs = [
@@ -72,7 +72,16 @@ data.events.push(makeEvent(600, 4, 0, { type: 'message', name: 'Seller', propert
 
 data.maps[0].npcs = [{ id: 'seller', spriteId: HERO_ID, x: 0, y: 2, facing: 'down', messageId: 600 }]
 
-const api = createMockApi(data)
+// A closed chest that opens with the action key, but has no loot yet.
+data.objectTypes.push({ ...makeObjectType('102', 'Chest', 3), tilesetId: 40 })
+const placedChest = makeObject('chest-1', '102', 2, 1)
+data.maps[0].objects!.push({ ...placedChest, properties: { ...placedChest.properties, transitionRule: { condition: 'on_interact' } } })
+
+// A reloaded page goes on with what it has stored. New IDs start again, so create nothing after that.
+const KEPT_DATA = 'browser-test-data'
+const kept = sessionStorage.getItem(KEPT_DATA)
+const api = createMockApi(kept ? JSON.parse(kept) as typeof data : data)
+window.addEventListener('pagehide', () => sessionStorage.setItem(KEPT_DATA, JSON.stringify(api.data)))
 window.fetch = api.fetch
 
 if (path !== '/login' && path !== '/register') {

@@ -1,0 +1,69 @@
+# Dialogs
+
+[Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
+
+A **Message** event shows a text to the player, or a dialog with answers. A sign, an [NPC](npcs.md#conversations) and a chest all use the same event. The [data model](../architecture/data-model.md#dialogs) describes how a dialog is stored, and the [preview engine](../architecture/preview-engine.md#main-loop) how it stops the game.
+
+## When it opens
+
+| Message | Setting under **Runs** |
+|---|---|
+| Sign | "With the action key", in front of it. A new message starts with this |
+| NPC | "With the action key". Choose the message under **Says** in the inspector of the NPC |
+| Introduction | "When the player enters the tile". It is shown once per entry, and also at the start on this tile |
+| Chest, lever or defeated enemy | "When it receives a trigger", with the ID that the sender has |
+
+With **Only once**, the message is used up as soon as it was shown, whatever the player answers. See [when an event runs](objects.md#when-an-event-runs) for this and for its reset.
+
+## Writing a dialog
+
+A simple message needs only its text. **Add answers…** turns it into a dialog of steps. A step has a text, and then its answers, another step or the end.
+
+- `DialogEditor` edits a draft. **Save dialog** needs a text in every step, links that exist, and a way out of every step. Closing with changes asks first.
+- Deleting a step does not change the links to it. They are marked until they lead elsewhere.
+- A deleted item or checkpoint is also marked, but does not prevent saving. Its requirement is never met.
+- A dialog with a single step and no answers is stored as a text.
+- The text of before stays stored with a dialog. **Use only a text** returns to it.
+
+## In the game
+
+- The box has a fixed size. A long text is split into pages of three lines, and the answers follow on their own page after the last one. A long list of answers scrolls.
+- `K` shows the next page, confirms an answer and closes the last page. `W` and `S` or the arrow keys select an answer.
+- Everything else stands still until the dialog is closed: the player, enemies, timers, state changes and the menu. The key that closes it does nothing else.
+- Dialogs that open at the same time follow one another.
+- A message without visible text shows nothing and is not used up.
+
+### Requirements and price
+
+An answer can require an item, a checkpoint and a minimum of rupees, and it can have a price.
+
+- All of it is checked when the player confirms. Answers are never hidden, and there is no hint before that.
+- If everything is met, only the price is taken, once. The item stays with the player.
+- Otherwise nothing is taken, and the dialog goes on with the step for a failed check. The player can try again.
+- An item has to be one of the [items of the project](items.md). A checkpoint can be on any map. It counts if it was activated in this run, also if another one was activated later.
+- A dialog gives nothing. Loot comes from [objects](objects.md).
+
+### Resets
+
+A dialog has no memory: it starts with its first step each time. Rupees and items stay as they are when a map is left or the player respawns. A new preview starts fresh, without collected rupees, items and activated checkpoints.
+
+## Example: an NPC that sells something
+
+1. In the tab **NPCs**, choose a sprite and click a cell. Under **Says**, choose **New message**.
+2. Write "A potion for 5 rupees?" and choose **Add answers…**.
+3. Add an answer "Buy" with the price 5. For **Leads to**, choose **New step**. Do the same under **If a requirement is not met**.
+4. Add an answer "Leave". It leads to the end of the dialog.
+5. Select step 2 and write "Enjoy it!". Select step 3 and write "Too expensive for you.". Then choose **Save dialog**.
+6. Play, stand next to the NPC, look at it and press `K`.
+
+## Example: a chest with a dialog
+
+1. Place an [object with states](objects.md#tile-definitions), such as a closed and an open chest, and set its transition to "On interact".
+2. Choose the interaction **Collect** and 5 rupees as loot.
+3. Turn on **Sends trigger** and choose the condition **On loot collected**.
+4. In the tab **Events**, choose **Message** and the **Brush**, and click any cell of the same map. Let the message run **When it receives a trigger**, with the ID of the chest, and write "You found 5 rupees.".
+5. Play and open the chest. Now the NPC of the first example can be paid.
+
+The trigger is sent once, right after the loot was added, so an answer can already require the item. The opening of the chest stands still during the dialog and finishes afterwards. "On state change" is different: it is sent at the end of every change, also when the chest closes or when something else opens it without giving loot. If the chest [resets](objects.md#reset-behavior), it gives its loot and sends its trigger again. A message with **Only once** is shown again only after its own reset.
+
+`browser-tests/dialogs.test.ts` builds and plays both examples.

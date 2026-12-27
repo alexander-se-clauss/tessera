@@ -10,6 +10,7 @@ const CONDITION_LABELS: Record<TriggerCondition, string> = {
   on_touched: 'On touched',
   on_interact: 'On interact',
   on_state_change: 'On state change',
+  on_collected: 'On loot collected',
 }
 
 type ObjectTriggerControlsProps = {
@@ -30,10 +31,11 @@ type ObjectTriggerControlsProps = {
 /** The sections "Sends trigger" and "Listens to trigger" of the object inspector. */
 export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, mapEnemies, isPushable, stateDefs, hasTriggerTransitions, onChange }: ObjectTriggerControlsProps) {
   const hasStates = stateDefs.length > 0
-  // An object with states always sends when its state changes. A condition saved before is shown until it is changed.
-  const offeredConditions: TriggerCondition[] = hasStates
-    ? ['on_state_change']
-    : [...(isPushable ? ['on_pushed' as const] : []), 'on_touched', 'on_interact']
+  // An object with states sends when its state changes. A condition saved before is shown until it is changed.
+  const offeredConditions: TriggerCondition[] = [
+    ...(hasStates ? ['on_state_change' as const] : [...(isPushable ? ['on_pushed' as const] : []), 'on_touched' as const, 'on_interact' as const]),
+    ...(draft.interaction?.type === 'collect' ? ['on_collected' as const] : []),
+  ]
   const savedCondition = draft.emitter?.condition
   const isSavedConditionOffered = !savedCondition || offeredConditions.includes(savedCondition)
   const shownConditions = isSavedConditionOffered ? offeredConditions : [savedCondition, ...offeredConditions]
