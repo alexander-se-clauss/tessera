@@ -63,7 +63,10 @@ export type GameEngineAssets = {
   heldImages?: ActorImages['held']
 }
 
+export type RunOutcome = { kind: 'death' } | { kind: 'victory'; message: string }
+
 export type GameEngineApi = {
+  onOutcome?: (outcome: RunOutcome) => void
   authToken: string | null
   /** Called after the player has arrived on another map. */
   onMapChange?: (map: LoadedMap) => void

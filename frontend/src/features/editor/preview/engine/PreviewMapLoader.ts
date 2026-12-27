@@ -4,7 +4,7 @@ import type { LoadedMap, NeighborCacheKey, ScreenTransitionDirection } from './t
 export class PreviewMapLoader {
   readonly initialMap: LoadedMap
   private readonly authToken: string | null
-  private readonly abortController = new AbortController()
+  private abortController = new AbortController()
   private readonly mapCache = new Map<number, LoadedMap>()
   private readonly initialObjectsByMap = new Map<number, MapObject[]>()
   private readonly eventCache = new Map<number, MapEvent[]>()
@@ -21,6 +21,12 @@ export class PreviewMapLoader {
   /** Cancels all requests. Pending and later calls that need one reject and leave the caches as they are. */
   cancel(): void {
     this.abortController.abort()
+  }
+
+  /** Discard pending travel while keeping the maps of a run that can be resumed. */
+  cancelTravel(): void {
+    this.abortController.abort()
+    this.abortController = new AbortController()
   }
 
   eventsFor(mapId: number): MapEvent[] {

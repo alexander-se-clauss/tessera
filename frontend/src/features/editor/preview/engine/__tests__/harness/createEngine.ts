@@ -70,8 +70,9 @@ export function createEngine({
   const canvas = document.createElement('canvas')
   canvas.width = 160
   canvas.height = 144
-  const engine = new GameEngine(
-    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, equipment, heldImages, mapGroups, maps, hudIcons, hudOptions, enemyKinds, random }, { authToken: 'token', ...api },
+  // Gameplay tests choose Respawn immediately unless they supply their own outcome handler.
+  const engine: GameEngine = new GameEngine(
+    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, equipment, heldImages, mapGroups, maps, hudIcons, hudOptions, enemyKinds, random }, { authToken: 'token', onOutcome: () => engine.respawn(), ...api },
     sprite, image('player') as unknown as HTMLCanvasElement, spawn,
     { spriteId: 1, moveSpeed: 4, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE }, ...player },
   )
