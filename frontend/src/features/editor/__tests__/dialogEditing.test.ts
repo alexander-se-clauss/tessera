@@ -1,0 +1,208 @@
+// @vitest-environment happy-dom
+import { act } from 'react'
+import { expect, it } from 'vitest'
+import { editorApi } from '../api/editorApi'
+import type { Dialog } from '../model/dialog'
+import { emptyEquipment } from '../model/equipment'
+import { LABELS, required } from './harness/elements'
+import { FOREST_ID, makeEvent } from './harness/fixtures'
+import { renderEditor } from './harness/renderEditor'
+
+const SHOP: Dialog = {
+  entryId: 'a',
+  nodes: [
+    { id: 'a', text: 'Hello', choices: [{ id: 'x', label: 'Buy', nextId: 'b', cost: 5, requires: { itemId: 'gone', checkpointId: 999 } }, { id: 'y', label: 'Leave' }] },
+    { id: 'b', text: 'Thanks' },
+  ],
+}
+
+/** Opens the message at 2,2. */
+async function setup(properties: Record<string, unknown>) {
+  const app = await renderEditor({ data: (data) => {
+    data.events = [
+      makeEvent(500, 2, 2, { type: 'message', name: 'Seller', properties }),
+      makeEvent(501, 1, 1, { type: 'checkpoint', name: 'Well', mapId: FOREST_ID }),
+      makeEvent(502, 1, 2, { type: 'checkpoint', name: 'Old gate', mapId: FOREST_ID, properties: { interaction: { type: 'trigger' } } }),
+    ]
+    data.projects[0].equipment = { ...emptyEquipment, items: [{ id: 'bottle', name: 'Bottle', icon: null, actionSetId: null }] }
+  } })
+  const { api, editor, store } = app
+  await editor.selectTab('Events')
+  await editor.selectTool('Select')
+  await editor.click([2, 2])
+
+  const dialogs = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"]')]
+  const dialog = () => required(dialogs()[0], 'dialog editor')
+  const rows = (group: string) => [...dialog().querySelectorAll<HTMLButtonElement>(`[role="group"][aria-label="${group}"] > button`)]
+  const field = (label: string) => required(
+    dialog().querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)
+      ?? [...dialog().querySelectorAll(LABELS)].find(({ textContent }) => textContent === label)?.parentElement?.querySelector<HTMLTextAreaElement>('textarea'), label,
+  )
+  const select = (label: string) => required(dialog().querySelector<HTMLElement>(`[role="combobox"][aria-label="${label}"]`), label)
+  const click = async (element: HTMLElement) => { await act(async () => { element.click() }); await editor.wait(300) }
+  const button = (name: string, root: ParentNode = document) => required(
+    [...root.querySelectorAll<HTMLButtonElement>('button')].findLast((item) => (item.getAttribute('aria-label') ?? item.textContent) === name), `button "${name}"`,
+  )
+  const open = (label: string) => act(async () => { select(label).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })) })
+  const options = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+  return {
+    ...app,
+    click: (name: string) => click(button(name)),
+    isDisabled: (name: string) => button(name).disabled,
+    isOpen: () => dialogs().length > 0,
+    text: () => dialog().textContent,
+    steps: () => rows('Steps').map(({ textContent }) => textContent),
+    answers: () => rows('Answers').map(({ textContent }) => textContent),
+    selectStep: (index: number) => click(rows('Steps')[index]),
+    selectAnswer: (index: number) => click(rows('Answers')[index]),
+    type: async (label: string, value: string) => {
+      const input = field(label)
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')!.set!.call(input, value)
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+    },
+    value: (label: string) => field(label).value,
+    chosen: (label: string) => select(label).textContent,
+    choose: async (label: string, option: string) => {
+      await open(label)
+      await click(required(options().find(({ textContent }) => textContent === option), option))
+      await editor.wait(500)
+    },
+    options: async (label: string) => {
+      await open(label)
+      const texts = options().map(({ textContent }) => textContent)
+      await click(required(options().find((item) => item.getAttribute('aria-selected') === 'true'), 'selected option'))
+      await editor.wait(500)
+      return texts
+    },
+    chooseMenu: async (menu: string, label: string, confirmation: string) => {
+      await click(button(menu))
+      const item = () => required([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(({ textContent }) => textContent?.startsWith(label) || textContent?.startsWith(confirmation)), label)
+      await click(item())
+      await click(item())
+      await editor.wait(500)
+    },
+    stored: async () => {
+      await editor.wait(1000)
+      return api.data.events.find(({ id }) => id === 500)!.properties
+    },
+    reload: async () => {
+      await editor.click([0, 0])
+      await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
+      await editor.wait(1000)
+      await editor.click([2, 2])
+    },
+  }
+}
+
+// The whole workflow in one go. CI needs about ten times as long for it as a local run, which is over the default limit.
+it('TESS-462: a sign becomes a shop with two outcomes, and is the same after a reload', async () => {
+  const game = await setup({ text: 'A potion?', activation: 'on_interact' })
+  await game.click('Add answers…')
+  expect([game.steps(), game.value('Text')]).toEqual([['1. A potion?Start'], 'A potion?'])
+
+  await game.click('New answer')
+  expect(game.isDisabled('Save dialog')).toBe(true)
+  await game.type('Answer text', 'Buy')
+  await game.type('Price in rupees', '10')
+  await game.choose('Required item', 'Bottle')
+  expect(await game.options('Required checkpoint')).toEqual(['None', 'Forest: Well, col 1, row 1'])
+  await game.choose('Required checkpoint', 'Forest: Well, col 1, row 1')
+  await game.choose('Answer leads to', 'New step')
+  await game.choose('Failed answer leads to', 'New step')
+  await game.click('New answer')
+  await game.type('Answer text', 'Leave')
+  await game.selectStep(1)
+  await game.type('Text', 'Thank you!')
+  await game.selectStep(2)
+  await game.type('Text', 'Come back later.')
+  await game.choose('Step leads to', '1. A potion?')
+  await game.click('Save dialog')
+  expect(game.isOpen()).toBe(false)
+
+  const { dialog, ...others } = await game.stored() as { dialog: Dialog }
+  expect(others).toEqual({ text: 'A potion?', activation: 'on_interact' })
+  const [start, success, failure] = dialog.nodes
+  expect(dialog).toEqual({
+    entryId: start.id,
+    nodes: [
+      {
+        id: start.id, text: 'A potion?', choices: [
+          { id: expect.any(String), label: 'Buy', cost: 10, requires: { itemId: 'bottle', checkpointId: 501 }, nextId: success.id, failureId: failure.id },
+          { id: expect.any(String), label: 'Leave' },
+        ],
+      },
+      { id: success.id, text: 'Thank you!' },
+      { id: failure.id, text: 'Come back later.', nextId: start.id },
+    ],
+  })
+
+  await game.reload()
+  await game.click('Edit dialog…')
+  expect([game.steps(), game.answers()]).toEqual([['1. A potion?Start', '2. Thank you!', '3. Come back later.'], ['Buy10 rupees', 'Leave']])
+  expect([game.chosen('Answer leads to'), game.chosen('Failed answer leads to'), game.chosen('Required item')]).toEqual(['2. Thank you!', '3. Come back later.', 'Bottle'])
+  await game.click('Cancel')
+  expect(game.isOpen()).toBe(false)
+}, 20_000)
+
+it('TESS-462: answers are reordered, renamed and deleted, and a price of zero is free', async () => {
+  const game = await setup({ text: '', dialog: SHOP })
+  await game.click('Edit dialog…')
+  await game.type('Price in rupees', '0')
+  await game.type('Answer text', 'Take')
+  await game.click('Move answer down')
+  expect(game.answers()).toEqual(['Leave', 'Take'])
+  await game.selectAnswer(0)
+  await game.click('Delete answer')
+  await game.click('Save dialog')
+  const { dialog } = await game.stored() as { dialog: Dialog }
+  expect(dialog.nodes[0].choices).toEqual([{ id: 'x', label: 'Take', nextId: 'b', requires: SHOP.nodes[0].choices![0].requires }])
+})
+
+it('TESS-462: a deleted step has to be replaced where answers led to it', async () => {
+  const game = await setup({ text: '', dialog: SHOP })
+  await game.click('Edit dialog…')
+  await game.selectStep(1)
+  await game.chooseMenu('Step options', 'Delete step', 'Click again')
+  expect([game.steps().length, game.chosen('Answer leads to'), game.isDisabled('Save dialog')]).toEqual([1, 'Missing step', true])
+  expect(game.text()).toContain('This step was deleted. Choose another one.')
+  await game.choose('Answer leads to', 'End of the dialog')
+  expect(game.isDisabled('Save dialog')).toBe(false)
+})
+
+it('TESS-462: explains items and checkpoints that were deleted, but still saves', async () => {
+  const game = await setup({ text: '', dialog: SHOP })
+  await game.click('Edit dialog…')
+  expect([game.chosen('Required item'), game.chosen('Required checkpoint')]).toEqual(['Missing: gone', 'Missing checkpoint'])
+  expect(game.isDisabled('Save dialog')).toBe(false)
+})
+
+it('TESS-462: asks before changes are lost, and keeps the draft', async () => {
+  const game = await setup({ text: 'Hello' })
+  await game.click('Add answers…')
+  await game.click('New answer')
+  await game.type('Answer text', 'Yes')
+  await game.click('Cancel')
+  await game.click('Keep editing')
+  await game.editor.wait(500)
+  expect(game.answers()).toEqual(['Yes'])
+  await game.click('Cancel')
+  await game.click('Discard')
+  await game.editor.wait(500)
+  expect([game.isOpen(), await game.stored()]).toEqual([false, { text: 'Hello' }])
+})
+
+it('TESS-462: goes back to the old text only after a confirmation', async () => {
+  const game = await setup({ text: 'Closed today', dialog: SHOP })
+  await game.chooseMenu('Dialog options', 'Use only a text', 'Click again')
+  expect(await game.stored()).toEqual({ text: 'Closed today' })
+  expect(game.editor.fieldValue('Text')).toBe('Closed today')
+})
+
+it.each([['broken links', { ...SHOP, entryId: 'gone' }, true], ['an unknown form', 'old', false]])('TESS-462: tells about a saved dialog with %s', async (_name, dialog, canEdit) => {
+  const game = await setup({ text: 'Hi', dialog })
+  expect(document.querySelector('[role="group"][aria-label="Dialog"] [role="alert"]')?.textContent).toContain('the game shows only the text')
+  expect([...document.querySelectorAll('button')].some(({ textContent }) => textContent === 'Edit dialog…')).toBe(canEdit)
+  expect((await game.stored()).dialog).toEqual(dialog)
+})

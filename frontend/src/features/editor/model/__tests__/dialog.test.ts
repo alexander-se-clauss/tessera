@@ -30,8 +30,8 @@ describe('dialogProblems', () => {
     expect(problems({ entryId: 'b', nodes: [{ id: 'a', text: 'Hi' }] })).toEqual(['The first step does not exist.'])
     expect(problems({ entryId: 'a', nodes: [{ id: 'a', text: 'Hi', nextId: 'b' }] })).toEqual(['The next step does not exist.'])
     expect(dialogProblems(withChoices({}, { nextId: 'b', failureId: 'c' }))).toEqual([
-      { nodeId: 'a', choiceId: 'c1', message: 'The next step does not exist.' },
-      { nodeId: 'a', choiceId: 'c1', message: 'The step for a failed check does not exist.' },
+      { nodeId: 'a', choiceId: 'c1', field: 'nextId', message: 'The next step does not exist.' },
+      { nodeId: 'a', choiceId: 'c1', field: 'failureId', message: 'The step for a failed check does not exist.' },
     ])
   })
 
