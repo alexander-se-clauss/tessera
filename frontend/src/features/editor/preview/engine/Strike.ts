@@ -39,7 +39,7 @@ export class Strike<Target extends ReachableActor = ReachableActor> {
   /** Returns the targets that this strike has not reached before. */
   activate(step: ResolvedActionStep, { facing, behavior }: ResolvedAction, source: StrikeSource, world: ReachWorld<Target>): { objects: ActionContact[]; actors: Array<ActorContact<Target>> } {
     this.area = contactWorldRect(step, source.origin)
-    this.reach = this.area && resolveReach({ id: source.id, box: source.box, facing }, this.area, world)
+    this.reach = this.area && resolveReach({ id: source.id, box: source.box, ground: source.ground, facing }, this.area, world)
     const strike = { sourceId: source.id, facing, contactTag: behavior.contactTag, damage: behavior.damage }
     const objects = (this.reach?.objects ?? [])
       .filter(({ target }) => !this.contacts.some((contact) => contact.target.id === target.id))

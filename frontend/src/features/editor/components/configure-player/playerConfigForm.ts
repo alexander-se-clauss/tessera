@@ -1,7 +1,8 @@
 import type { PlayerConfig } from '../../model/types'
+import { defaultWalkingArea } from '../../model/walkingArea'
 import { DEFAULT_PUSH_DURATION } from '../../preview/engine/blockSlide'
 import { DEFAULT_INVINCIBLE_DURATION } from '../../preview/engine/hurtReaction'
-import { clampSpeed, formToCollisionBox, storedBoxToForm } from '../actor-settings/actorForm'
+import { clampSpeed, collisionBoxToForm, type CollisionForm, formToCollisionBox, storedBoxToForm } from '../actor-settings/actorForm'
 
 /** Seconds per tile. The same limits as `PlayerConfigRequest` in the backend. */
 export const pushDurationLimits = { min: 0.05, max: 2 }
@@ -19,6 +20,8 @@ export function defaultPlayerForm(spriteId: number | '' = '') {
     collisionHeight: '10',
     collisionOffsetX: '2',
     collisionOffsetY: '6',
+    /** Null until it is changed. Until then, it follows the collision box. */
+    walkingArea: null as CollisionForm | null,
   }
 }
 
@@ -32,7 +35,13 @@ export function configToForm(config: PlayerConfig): PlayerConfigForm {
     pushDuration: String(config.pushDuration ?? DEFAULT_PUSH_DURATION),
     invincibleDuration: String(config.invincibleDuration ?? DEFAULT_INVINCIBLE_DURATION),
     ...storedBoxToForm(collisionBox),
+    walkingArea: config.walkingArea ? storedBoxToForm(config.walkingArea) : null,
   }
+}
+
+/** The fields of the walking area, also if it still follows the collision box. */
+export function walkingAreaForm(form: PlayerConfigForm): CollisionForm {
+  return form.walkingArea ?? collisionBoxToForm(defaultWalkingArea(formToCollisionBox(form)))
 }
 
 function secondsWithin(value: string, { min, max }: { min: number; max: number }, fallback: number) {
@@ -55,5 +64,6 @@ export function formToConfig(form: PlayerConfigForm, spriteId: number) {
     pushDuration: pushDuration(form.pushDuration),
     invincibleDuration: invincibleDuration(form.invincibleDuration),
     collisionBox: formToCollisionBox(form),
+    ...(form.walkingArea && { walkingArea: formToCollisionBox(form.walkingArea) }),
   } satisfies PlayerConfig
 }

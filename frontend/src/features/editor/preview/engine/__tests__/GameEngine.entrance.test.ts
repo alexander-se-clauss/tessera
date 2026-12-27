@@ -23,7 +23,7 @@ describe.each(Object.keys(SIDES) as Array<keyof typeof SIDES>)('%s', (side) => {
     const target = groupMap(2, col, row, { ...SIZE, ...overrides }, { collision: solid.map((cell) => ({ ...cell, tilesetId: null, tileIndex: 0 })) })
     const maps = [groupMap(1, 1, 1, SIZE), target]
     const game = createEngine({ map: maps[0], maps, spawn: start, player: { collisionBox: BOX }, objectTypes: [solidCrate] })
-    game.player.setCollisionPosition(start.x * TILE + 2, start.y * TILE + 4)
+    game.player.setPosition(start.x * TILE + 2, start.y * TILE + 4)
     const walk = async (name: string) => {
       game.press(name)
       for (let step = 0; step < 10; step += 1) {

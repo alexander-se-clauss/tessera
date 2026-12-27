@@ -74,7 +74,7 @@ it.each(['death', 'victory'])('TESS-431: restart after %s rebuilds a clean run a
   expect(fresh['playerState'].inventory.rupees).toBe(0)
   expect(fresh['playerState'].health.currentHalfHearts).toBe(6)
   expect(fresh['checkpoint']).toBeNull()
-  fresh['player'].setCollisionPosition(0, 0)
+  fresh['player'].setPosition(0, 0)
   fresh['update'](0.02)
   expect(fresh['checkpoint']).not.toBeNull()
 })
@@ -100,7 +100,7 @@ it('TESS-431: Respawn retains progress when only a test start exists', async () 
 
 it.each(['Restart', 'Return to editor'])('TESS-430: entering the goal tile offers %s', async choice => {
   const { engine, engines, button, onClose } = await open()
-  engine['player'].setCollisionPosition(16, 16)
+  engine['player'].setPosition(16, 16)
   await act(async () => engine['update'](0.02))
   expect(document.body.textContent).toContain('The gate is sealed.')
   expect(button('Respawn')).toBeUndefined()
@@ -112,7 +112,7 @@ it.each(['Restart', 'Return to editor'])('TESS-430: entering the goal tile offer
 it('TESS-439: knows the return routes of maps that are not loaded', async () => {
   const warp = makeEvent(3, 0, 0, { mapId: 2, properties: { activation: 'on_enter', destination: { mapId: 1, x: 3, y: 1 }, bidirectional: true } })
   const { engine } = await open(1, { status: 200, events: [warp] })
-  engine['player'].setCollisionPosition(48, 16)
+  engine['player'].setPosition(48, 16)
   await act(async () => engine['update'](0.02))
   for (let i = 0; i < 6; i++) engine['update'](0.1)
   expect(engine['map'].id).toBe(2)

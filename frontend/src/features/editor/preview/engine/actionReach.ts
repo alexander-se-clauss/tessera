@@ -13,6 +13,8 @@ export type ReachSource = {
   id: string | null
   /** The collision box. The reach starts at its front edge. */
   box: Rect
+  /** Where the actor stands. It can be smaller than the box, so that the box overlaps a wall. */
+  ground: Rect
   facing: Facing
 }
 
@@ -56,6 +58,7 @@ type Touch = { along: number; low: number; high: number }
  * What an active area reaches. It is cut into strips along the facing. Each one ends at the first solid terrain or object
  * between the source and its end, so a wall also covers an area that starts behind it. An object that starts where a strip
  * ends is still reached: the solid object itself, or a switch in the cell of a wall.
+ * If the box of the source overlaps a wall that is in front of its ground, the wall covers everything behind it.
  * Collision decides only what covers. All present objects count as reached, whatever they do in response.
  */
 export function resolveReach<Target extends ReachableActor>(source: ReachSource, area: Rect, world: ReachWorld<Target>): Reach<Target> {
@@ -66,15 +69,17 @@ export function resolveReach<Target extends ReachableActor>(source: ReachSource,
 
   const view = viewOf(source)
   const reach = view.toSpan(visible)
+  /** The front edge of the ground. It is 0 or behind the front edge of the box. */
+  const start = Math.min(view.toSpan(source.ground).far, 0)
   const crossesReach = ({ span }: { span: Span }) => span.near < reach.far && span.low < reach.high && span.high > reach.low
   const objects = presentObjects(source, world).map((object) => ({ ...object, span: view.toSpan(object.rect) })).filter(crossesReach)
   const actors = (world.actors ?? []).map((actor) => ({ actor, span: view.toSpan(actor.collisionBox) })).filter(crossesReach)
   const obstacles: Obstacle[] = [
-    ...solidTiles(view.toRect({ ...reach, near: Math.min(reach.near, 0) }), world).map((rect) => ({ rect, object: null })),
+    ...solidTiles(view.toRect({ ...reach, near: Math.min(reach.near, start) }), world).map((rect) => ({ rect, object: null })),
     ...objects.filter(({ isSolid }) => isSolid),
-  ].filter(({ rect }) => !overlapsSource(rect, source.box))
+  ].filter(({ rect }) => !overlapsSource(rect, source.ground))
     .map(({ rect, object }) => ({ object, span: view.toSpan(rect) }))
-    .filter((obstacle) => crossesReach(obstacle) && obstacle.span.far > 0)
+    .filter((obstacle) => crossesReach(obstacle) && obstacle.span.far > start)
 
   const touches = new Map<MapObject | Target | null, Touch>()
   const touch = (object: MapObject | Target | null, span: Span, low: number, high: number) => {
@@ -170,10 +175,10 @@ function solidTiles(within: Rect, { map, collision }: ReachWorld): Rect[] {
 
 /**
  * Something can become solid where the source stands. It does not cover anything until the source has left it.
- * Uses the last pixel of the box like the movement (`Actor`). A box between two pixels can reach a little into a wall.
+ * Uses the last pixel of the ground like the movement (`Actor`). A box between two pixels can reach a little into a wall.
  */
-function overlapsSource(rect: Rect, box: Rect): boolean {
-  return box.x < rect.x + rect.width && box.x + box.width - 1 >= rect.x && box.y < rect.y + rect.height && box.y + box.height - 1 >= rect.y
+function overlapsSource(rect: Rect, ground: Rect): boolean {
+  return ground.x < rect.x + rect.width && ground.x + ground.width - 1 >= rect.x && ground.y < rect.y + rect.height && ground.y + ground.height - 1 >= rect.y
 }
 
 function intersection(a: Rect, b: Rect): Rect | null {

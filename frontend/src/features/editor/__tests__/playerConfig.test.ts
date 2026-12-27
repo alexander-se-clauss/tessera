@@ -120,7 +120,7 @@ describe('showing the configuration', () => {
 
   it('has no buttons without a function', async () => {
     const player = await openPlayerDialog(CONFIG)
-    expect(player.icons()).toEqual(['CloseIcon', 'GridOnRoundedIcon', 'ExpandMoreIcon', 'ExpandMoreIcon', 'ExpandMoreIcon', 'SaveRoundedIcon'])
+    expect(player.icons()).toEqual(['CloseIcon', 'GridOnRoundedIcon', 'ExpandMoreIcon', 'ExpandMoreIcon', 'ExpandMoreIcon', 'ExpandMoreIcon', 'SaveRoundedIcon'])
   })
 
   it('cannot be saved without a sprite', async () => {
@@ -290,6 +290,47 @@ describe('changing the configuration', () => {
     expect(player.fields()).toEqual(shown())
     await player.save()
     expect(player.savedConfig()?.collisionBox).toEqual({ width: 12, height: 10, offsetX: 0, offsetY: 4 })
+  })
+
+  it('TESS-443: shows the lower half of the collision box as walking area until it is changed, then saves and loads it', async () => {
+    const player = await openPlayerDialog(CONFIG)
+    const names = FIELDS.map((label) => `Walking area: ${label}`)
+    const area = () => names.map((label) => player.fieldInput(label).value)
+    expect(area()).toEqual(['8', '3', '4', '6'])
+    await player.changeField('Height (px)', '10')
+    expect(area()).toEqual(['8', '5', '4', '8'])
+
+    await player.changeField(names[1], '0')
+    await player.save()
+    expect(player.api.requests(SAVE)).toEqual([])
+    expect(document.activeElement).toBe(player.fieldInput(names[1]))
+
+    await player.changeField(names[1], '4')
+    await player.save()
+    expect(player.savedConfig()).toEqual({ ...CONFIG, collisionBox: { ...CONFIG.collisionBox, height: 10 }, walkingArea: { width: 8, height: 4, offsetX: 4, offsetY: 8 } })
+    await player.open()
+    expect(area()).toEqual(['8', '4', '4', '8'])
+    // It no longer follows the collision box.
+    await player.changeField('Height (px)', '20')
+    expect(area()).toEqual(['8', '4', '4', '8'])
+  })
+
+  it('TESS-443: resizes the walking area in the preview after it was chosen', async () => {
+    const player = await openPlayerDialog(CONFIG)
+    const mouse = (target: EventTarget, type: string, clientY: number) => act(async () => {
+      target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 0, clientY }))
+    })
+    const handles = () => ['collision-box', 'walking-area'].map((id) => document.querySelectorAll(`[data-testid="${id}"] [data-testid^="resize-"]`).length)
+    expect(handles()).toEqual([8, 0])
+    // The group of the inspector has the same name.
+    await act(async () => { document.querySelectorAll<HTMLElement>('[aria-label="Box to resize"] button')[1].click() })
+    expect(handles()).toEqual([0, 8])
+    await mouse(document.querySelector('[data-testid="resize-bottom"]')!, 'mousedown', 0)
+    // 9 px on the screen are one pixel of the sprite.
+    await mouse(window, 'mousemove', 18)
+    await mouse(window, 'mouseup', 18)
+    await player.save()
+    expect(player.savedConfig()).toEqual({ ...CONFIG, walkingArea: { width: 8, height: 5, offsetX: 4, offsetY: 6 } })
   })
 
   it('saves the values it shows', async () => {

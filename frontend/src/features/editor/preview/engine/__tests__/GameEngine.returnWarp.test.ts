@@ -28,7 +28,7 @@ function setup({ events = [], otherEvents = [], start = 1, spawn = { x: 0, y: 1 
     ...game,
     finishTrip,
     walkTo: async (x: number, y: number) => {
-      game.player.setCollisionPosition(x * 16, y * 16)
+      game.player.setPosition(x * 16, y * 16)
       await finishTrip()
     },
     place: () => [game.mapId(), game.player.tileX, game.player.tileY],

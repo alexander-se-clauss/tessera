@@ -14,7 +14,7 @@ const ACTION: ResolvedItemAction = {
 it('reports each target once per strike, for any actor', () => {
   const map = makeMap(1, 'Test', { objects: [makeObject('enemy', 'grass', 0, 0), makeObject('near', 'grass', 1, 0), makeObject('far', 'grass', 2, 0)] })
   const world = { map, objectTypes: new Map([['grass', makeObjectType('grass', 'Grass', 0)]]), collision: new CollisionMap(map, new Map()) }
-  const source = { id: 'enemy', box: { x: 0, y: 0, width: 16, height: 16 }, origin: { x: 0, y: 0 } }
+  const source = { id: 'enemy', box: { x: 0, y: 0, width: 16, height: 16 }, ground: { x: 0, y: 0, width: 16, height: 16 }, origin: { x: 0, y: 0 } }
   const play = () => {
     const strike = new Strike()
     return ACTION.steps.map((current) => strike.activate(current, ACTION, source, world).objects.map(({ target }) => target.id))

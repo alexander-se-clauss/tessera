@@ -78,7 +78,7 @@ describe('on the map', () => {
 it('draws who stands further down in front, by the collision box', () => {
   const { drawn, player } = start({ map: makeMap(1, 'Test', { ...SIZE, enemies: [enemy('guard', 3, 3)] }, { background: [{ x: 3, y: 3, tilesetId: 1, tileIndex: 0 }], foreground: [{ x: 3, y: 3, tilesetId: 1, tileIndex: 1 }] }), images: { '1:0': 'grass', '1:1': 'leaves' } })
   const names = (y: number) => {
-    player.setCollisionPosition(3 * TILE, y)
+    player.setPosition(3 * TILE, y)
     return drawn().map(({ name }) => name)
   }
   expect(names(3 * TILE - 1)).toEqual(['grass', 'player', 'slime', 'leaves'])
@@ -218,7 +218,7 @@ describe('changing maps', () => {
     advance(0.5)
     expect(places()[0][0]).toBeCloseTo(4)
     state.health.currentHalfHearts = 1
-    player.setCollisionPosition(6 * TILE, 3 * TILE)
+    player.setPosition(6 * TILE, 3 * TILE)
     advance(0.02)
     expect(state.health.currentHalfHearts).toBe(6)
     expect(places()[0][0]).toBeCloseTo(3, 0)

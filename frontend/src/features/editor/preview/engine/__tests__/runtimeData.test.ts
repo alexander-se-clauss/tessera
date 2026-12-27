@@ -4,7 +4,7 @@ import { makeTileset } from '../../../__tests__/harness/fixtures'
 import { PlayerEntity } from '../PlayerEntity'
 import { createEngine, groupMap } from './harness/createEngine'
 
-type PlayerSprite = ConstructorParameters<typeof PlayerEntity>[5]
+type PlayerSprite = ConstructorParameters<typeof PlayerEntity>[3]
 type Frame = PlayerSprite['states'][number]['frames'][number]
 
 const cellFrame: Frame = { col: 2, row: 1, spanX: 1, spanY: 2, offsetX: 3, offsetY: -1, duration: 100 }
@@ -15,7 +15,7 @@ it.each<[string, Frame, number[]]>([
   ['cells when the area in pixels is incomplete', { ...cellFrame, pixelX: 100, pixelY: 50, pixelW: 20 }, [35, 23, 16, 48]],
 ])('draws a frame of the player from %s, with its offset', (_name, frame, area) => {
   for (const mirrored of [false, true]) {
-    const player = new PlayerEntity(0, 0, 16, 16, {
+    const player = new PlayerEntity(16, 16, {
       spriteId: 1, moveSpeed: 3, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 },
     }, {
       id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], actions: [], baseFrameWidth: 16, baseFrameHeight: 24, columns: 1, rows: 1, createdAt: '', updatedAt: '',

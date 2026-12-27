@@ -5,6 +5,7 @@ import type { Strike } from './Strike'
 /** Also used by the legend. The boxes have the same colors as in "Configure Player". */
 export const OVERLAY_COLORS = {
   player: '#5d9eff',
+  walkingArea: '#4fd1c5',
   object: '#c9d1d9',
   enemy: '#d2a8ff',
   area: '#ffb454',
@@ -68,7 +69,7 @@ export class CombatOverlay {
   }
 
   /** `ranges` are the bounds of the circles in which enemies notice the player. */
-  draw(ctx: CanvasRenderingContext2D, camera: Point, playerBox: Rect, world: ReachWorld, ranges: Rect[] = []): void {
+  draw(ctx: CanvasRenderingContext2D, camera: Point, { collisionBox: playerBox, walkingArea }: { collisionBox: Rect; walkingArea: Rect }, world: ReachWorld, ranges: Rect[] = []): void {
     const at = ({ x, y, width, height }: Rect): Rect => ({ x: Math.round(x - camera.x), y: Math.round(y - camera.y), width: Math.round(width), height: Math.round(height) })
     const fill = (rects: Rect[], color: string) => {
       ctx.fillStyle = color
@@ -84,6 +85,7 @@ export class CombatOverlay {
     for (const { collisionBox } of world.actors ?? []) outline(ctx, at(collisionBox), OVERLAY_COLORS.enemy)
     for (const range of ranges) dottedEllipse(ctx, at(range), OVERLAY_COLORS.enemy)
     outline(ctx, at(playerBox), OVERLAY_COLORS.player)
+    outline(ctx, at(walkingArea), OVERLAY_COLORS.walkingArea)
     for (const { area } of uses) outline(ctx, at(area), OVERLAY_COLORS.area, true)
     for (const { kind, point } of uses.flatMap(({ outcomes }) => outcomes)) drawOutcome(ctx, kind, Math.round(point.x - camera.x), Math.round(point.y - camera.y))
   }

@@ -22,7 +22,7 @@ function createPlayer(states: SpriteState[]) {
     id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], actions: [], baseFrameWidth: 16, baseFrameHeight: 24,
     columns: 2, rows: states.length, states: placed, createdAt: '', updatedAt: '',
   }
-  const player = new PlayerEntity(0, 0, 16, 16, {
+  const player = new PlayerEntity(16, 16, {
     spriteId: 1, moveSpeed: 3, collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 },
   }, sprite)
 

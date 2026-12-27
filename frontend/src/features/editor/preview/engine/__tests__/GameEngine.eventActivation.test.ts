@@ -25,7 +25,7 @@ function setup(...events: Array<Record<string, unknown>>) {
   game.player.direction = 'right'
   const fire = vi.spyOn(game.engine as unknown as { fireTrigger: (id?: string | null) => void }, 'fireTrigger')
   const standAt = (x: number, y: number) => {
-    game.player.setCollisionPosition(x * TILE, y * TILE)
+    game.player.setPosition(x * TILE, y * TILE)
     game.advance(FRAME)
   }
   return {
@@ -37,7 +37,7 @@ function setup(...events: Array<Record<string, unknown>>) {
     async go(...path: Array<'east' | 'west'>) {
       for (const direction of path) {
         const before = game.mapId()
-        game.player.setCollisionPosition(direction === 'east' ? 4 * TILE : 0, 2 * TILE)
+        game.player.setPosition(direction === 'east' ? 4 * TILE : 0, 2 * TILE)
         const key = direction === 'east' ? 'd' : 'a'
         game.press(key)
         game.advance(FRAME)
@@ -95,7 +95,7 @@ describe('TESS-425: an event for entering', () => {
 
   it('runs once for a player who is shifted onto it', () => {
     const { advance, engine, player, sent } = setup(ENTER)
-    player.setCollisionPosition(1.6 * TILE, TILE)
+    player.setPosition(1.6 * TILE, TILE)
     engine['hurt'](1, 'right')
     advance(1)
     expect(player.tileX).toBe(EVENT.x)

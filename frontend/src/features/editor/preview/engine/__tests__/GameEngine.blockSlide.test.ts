@@ -63,7 +63,7 @@ function setup(objects: MapObject[], { walls = [], tiles = [], pushDuration }: {
       const object = find(id)
       const span = direction === 'left' && object.objectTypeId === 'wide' ? 2 : 1
       const [x, y] = { right: [-1, 0], left: [span, 0], down: [0, -1], up: [0, 1] }[direction]
-      engine['player'].setCollisionPosition((object.x + x) * TILE, (object.y + y) * TILE)
+      engine['player'].setPosition((object.x + x) * TILE, (object.y + y) * TILE)
       return engine['tryPushBlock'](object, direction)
     },
     /** Destination and duration in seconds of the slide that is running. */

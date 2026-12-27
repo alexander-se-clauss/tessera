@@ -36,7 +36,7 @@ function setup(block: Reset, loot: Reset, plainLoot?: Reset) {
   const maps = [a, groupMap(2, 1, 0), groupMap(3, 2, 0, { mapGroupId: 9 })]
   const game = createEngine({ map: a, maps, objectTypes: [crate, chest, makeObjectType('plain', 'plain', 0)] })
   const act = (x: number, y: number) => {
-    game.player.setCollisionPosition(x * 16, y * 16)
+    game.player.setPosition(x * 16, y * 16)
     game.player.direction = 'right'
     game.tap('k')
     game.advance(FRAME)
@@ -46,7 +46,7 @@ function setup(block: Reset, loot: Reset, plainLoot?: Reset) {
     rupees: () => game.state.inventory.rupees,
     has: (id: string) => game.engine['map'].objects.some((candidate) => candidate.id === id),
     push: () => {
-      game.player.setCollisionPosition(0, 16)
+      game.player.setPosition(0, 16)
       expect(game.engine['tryPushBlock'](game.find('block'), 'right')).toBe(true)
       game.advance(0.4)
       expect(game.find('block')).toMatchObject({ x: 2, properties: { movement: null } })
@@ -56,7 +56,7 @@ function setup(block: Reset, loot: Reset, plainLoot?: Reset) {
     async go(...path: Array<'east' | 'west'>) {
       for (const direction of path) {
         const before = game.mapId()
-        game.player.setCollisionPosition(direction === 'east' ? 64 : 0, 32)
+        game.player.setPosition(direction === 'east' ? 64 : 0, 32)
         const key = direction === 'east' ? 'd' : 'a'
         game.press(key)
         game.advance(FRAME)
@@ -114,7 +114,7 @@ describe('TESS-343: objects go back to how they were placed', () => {
     const game = setup('on_room_exit', 'on_group_exit')
     game.push()
     game.openChest()
-    game.player.setCollisionPosition(64, 32)
+    game.player.setPosition(64, 32)
     game.press('d')
     game.advance(FRAME)
     expect(game.engine['pendingTransition']).toBe(true)
@@ -122,7 +122,7 @@ describe('TESS-343: objects go back to how they were placed', () => {
     game.release('d')
     await game.settle()
     // A jump on the same map.
-    game.player.setCollisionPosition(0, 32)
+    game.player.setPosition(0, 32)
     game.advance(1)
     expect([game.mapId(), game.find('block').x, game.find('chest').properties.currentState]).toEqual([1, 2, 'open'])
   })
@@ -130,7 +130,7 @@ describe('TESS-343: objects go back to how they were placed', () => {
   it('after a respawn, also in the middle of a push', () => {
     const game = setup('on_respawn', 'on_respawn')
     game.openChest()
-    game.player.setCollisionPosition(0, 16)
+    game.player.setPosition(0, 16)
     expect(game.engine['tryPushBlock'](game.find('block'), 'right')).toBe(true)
     game.state.takeDamage(99)
     game.engine['handleGameOver']()

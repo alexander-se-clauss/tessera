@@ -14,7 +14,10 @@ export type Obstacle = MapObject | Actor | 'terrain'
 
 type ActorOptions = {
   sprite: SpriteDefinition
+  /** For hits, touches and other actors. */
   collisionBox: CollisionBox
+  /** For terrain, solid objects and the border of the map. Default: the collision box. */
+  walkingArea?: CollisionBox
   tileW: number
   tileH: number
   heldImages?: ActorImages['held']
@@ -46,9 +49,10 @@ export class Actor {
   private readonly collisionH: number
   private readonly boxOffsetX: number
   private readonly boxOffsetY: number
+  private readonly area: CollisionBox
   private readonly heldImages: ActorImages['held']
 
-  constructor({ sprite, collisionBox, tileW, tileH, heldImages = new Map() }: ActorOptions) {
+  constructor({ sprite, collisionBox, walkingArea = collisionBox, tileW, tileH, heldImages = new Map() }: ActorOptions) {
     this.sprite = sprite
     this.tileW = tileW
     this.tileH = tileH
@@ -56,6 +60,7 @@ export class Actor {
     this.collisionH = collisionBox.height
     this.boxOffsetX = collisionBox.offsetX
     this.boxOffsetY = collisionBox.offsetY
+    this.area = walkingArea
     this.heldImages = heldImages
   }
 
@@ -95,34 +100,48 @@ export class Actor {
     return this.boxOffsetY
   }
 
+  /** The walking area on the map. Its upper left corner is the position of the actor. */
+  get walkingArea(): { x: number; y: number; width: number; height: number } {
+    return { x: this.pixelX + this.area.offsetX, y: this.pixelY + this.area.offsetY, width: this.area.width, height: this.area.height }
+  }
+
+  /** The cell with the center of the walking area. */
   get tileX(): number {
-    return Math.floor(this.collisionX / this.tileW)
+    return Math.floor((this.walkingArea.x + this.area.width / 2) / this.tileW)
   }
 
   get tileY(): number {
-    return Math.floor(this.collisionY / this.tileH)
+    return Math.floor((this.walkingArea.y + this.area.height / 2) / this.tileH)
   }
 
-  /** Puts the collision box, not the sprite, into the upper left corner of the tile. Used for start and respawn. */
-  placeOnTile(tileX: number, tileY: number, tileW: number, tileH: number): void {
-    this.setCollisionPosition(tileX * tileW, tileY * tileH)
+  /** Moves the upper left corner of the walking area there. */
+  setPosition(x: number, y: number): void {
+    const origin = this.originAt(x, y)
+    this.pixelX = origin.x
+    this.pixelY = origin.y
   }
 
-  setCollisionPosition(x: number, y: number): void {
-    this.pixelX = x - this.boxOffsetX
-    this.pixelY = y - this.boxOffsetY
+  /** The upper left corner of the sprite for a position of the actor. */
+  originAt(x: number, y: number): { x: number; y: number } {
+    return { x: x - this.area.offsetX, y: y - this.area.offsetY }
   }
 
-  clampCollisionWithin(mapPixelW: number, mapPixelH: number): void {
-    const x = Math.max(0, Math.min(this.collisionX, mapPixelW - this.collisionW))
-    const y = Math.max(0, Math.min(this.collisionY, mapPixelH - this.collisionH))
-    this.setCollisionPosition(x, y)
+  /** The collision box for a position of the actor. */
+  collisionBoxAt(x: number, y: number): { x: number; y: number; width: number; height: number } {
+    const origin = this.originAt(x, y)
+    return { x: origin.x + this.boxOffsetX, y: origin.y + this.boxOffsetY, width: this.collisionW, height: this.collisionH }
   }
 
-  /** Whether the collision box would overlap a solid tile or object with its upper left corner at the position. */
+  clampWithin(mapPixelW: number, mapPixelH: number): void {
+    const { x, y, width, height } = this.walkingArea
+    this.setPosition(Math.max(0, Math.min(x, mapPixelW - width)), Math.max(0, Math.min(y, mapPixelH - height)))
+  }
+
+  /** Whether the walking area would overlap a solid tile or object at the position. */
   isBlockedAt(x: number, y: number, collision: CollisionMap, objectCollision: ObjectCollisionMap, ignored?: readonly MapObject[]): boolean {
-    if (this.collidesAt(x - this.boxOffsetX, y - this.boxOffsetY, collision)) return true
-    return objectCollision.getCollidingObjectForBox(x, y, x + this.collisionW - 1, y + this.collisionH - 1, this.tileW, this.tileH, ignored) !== null
+    if (this.collidesAt(x, y, collision)) return true
+    const { width, height } = this.area
+    return objectCollision.getCollidingObjectForBox(x, y, x + width - 1, y + height - 1, this.tileW, this.tileH, ignored) !== null
   }
 
   /** Whether the actor is being pushed back. */
@@ -143,9 +162,10 @@ export class Actor {
     if (!this.shift) return
     const { direction, rest } = this.shift
     const wanted = Math.min(rest, (SHIFT.distance / SHIFT.duration) * this.tileSize(direction) * dt)
-    const free = this.freeDistance(direction, Math.min(wanted, distanceToBorder(this.collisionBox, direction, mapSize)), collision, objectCollision)
+    const free = this.freeDistance(direction, Math.min(wanted, distanceToBorder(this.walkingArea, direction, mapSize)), collision, objectCollision)
     const delta = directionDelta(direction)
-    this.setCollisionPosition(this.collisionX + delta.x * free, this.collisionY + delta.y * free)
+    this.pixelX += delta.x * free
+    this.pixelY += delta.y * free
     this.shift = free < wanted || rest - free <= 1e-6 ? null : { direction, rest: rest - free }
   }
 
@@ -154,17 +174,18 @@ export class Actor {
   }
 
   /**
-   * How many of the pixels the collision box can move from its position before something solid is in the way.
+   * How many of the pixels the actor can move from its position before something solid is in the way.
    * As in normal movement, an object that the actor already overlaps does not block.
    */
   freeDistance(direction: Facing, distance: number, collision: CollisionMap, objectCollision: ObjectCollisionMap): number {
     const delta = directionDelta(direction)
     const leaving = this.overlappingObjects(objectCollision)
     const blockers = this.blockers.filter((blocker) => !areOverlapping(this.collisionBox, blocker.collisionBox))
+    const area = this.walkingArea
     let free = 0
     while (free < distance) {
       const next = Math.min(free + 1, distance)
-      if (this.isBlockedAt(this.collisionX + delta.x * next, this.collisionY + delta.y * next, collision, objectCollision, leaving)) break
+      if (this.isBlockedAt(area.x + delta.x * next, area.y + delta.y * next, collision, objectCollision, leaving)) break
       const box = { ...this.collisionBox, x: this.collisionX + delta.x * next, y: this.collisionY + delta.y * next }
       if (blockers.some((blocker) => areOverlapping(box, blocker.collisionBox))) break
       free = next
@@ -192,29 +213,31 @@ export class Actor {
 
   protected obstacleAhead(step: number, collision: CollisionMap, objectCollision?: ObjectCollisionMap, leaving?: readonly MapObject[]): Obstacle | null {
     const delta = directionDelta(this.direction)
-    const nextX = this.pixelX + delta.x * step
-    const nextY = this.pixelY + delta.y * step
+    const { x, y, width, height } = this.walkingArea
+    const nextX = x + delta.x * step
+    const nextY = y + delta.y * step
     if (this.collidesAt(nextX, nextY, collision)) return 'terrain'
     const object = objectCollision?.getCollidingObjectForBox(
-      nextX + this.boxOffsetX,
-      nextY + this.boxOffsetY,
-      nextX + this.boxOffsetX + this.collisionW - 1,
-      nextY + this.boxOffsetY + this.collisionH - 1,
+      nextX,
+      nextY,
+      nextX + width - 1,
+      nextY + height - 1,
       this.tileW,
       this.tileH,
       leaving,
     )
     if (object) return object
-    const box = { ...this.collisionBox, x: nextX + this.boxOffsetX, y: nextY + this.boxOffsetY }
+    const box = this.collisionBoxAt(nextX, nextY)
     return this.blockers.find((blocker) => areOverlapping(box, blocker.collisionBox) && !areOverlapping(this.collisionBox, blocker.collisionBox)) ?? null
   }
 
   protected overlappingObjects(objectCollision?: ObjectCollisionMap): MapObject[] | undefined {
+    const { x, y, width, height } = this.walkingArea
     return objectCollision?.getCollidingObjectsForBox(
-      this.collisionX,
-      this.collisionY,
-      this.collisionX + this.collisionW - 1,
-      this.collisionY + this.collisionH - 1,
+      x,
+      y,
+      x + width - 1,
+      y + height - 1,
       this.tileW,
       this.tileH,
     )
@@ -283,12 +306,10 @@ export class Actor {
     if (frame) drawPlacedFrame(ctx, spriteImage, placeFrame(frame, this.animMirror), baseFrame, origin)
   }
 
-  private collidesAt(px: number, py: number, collision: CollisionMap): boolean {
-    // The last pixel of the box counts, so that a box of 16 px fits through a gap of 16 px at every position.
-    const boxLeft = px + this.boxOffsetX
-    const boxTop = py + this.boxOffsetY
-    const boxRight = boxLeft + this.collisionW - 1
-    const boxBottom = boxTop + this.collisionH - 1
+  private collidesAt(boxLeft: number, boxTop: number, collision: CollisionMap): boolean {
+    // The last pixel of the area counts, so that an area of 16 px fits through a gap of 16 px at every position.
+    const boxRight = boxLeft + this.area.width - 1
+    const boxBottom = boxTop + this.area.height - 1
 
     for (let tileY = Math.floor(boxTop / this.tileH); tileY <= Math.floor(boxBottom / this.tileH); tileY += 1) {
       for (let tileX = Math.floor(boxLeft / this.tileW); tileX <= Math.floor(boxRight / this.tileW); tileX += 1) {

@@ -12,8 +12,8 @@ import { ProblemMark } from '../ProblemMark'
 import { ItemsPanel } from './ItemsPanel'
 import { MissingSprite } from '../actor-settings/MissingSprite'
 import { MovementPreviewStrip } from './MovementPreviewStrip'
-import { collisionBoxToForm } from '../actor-settings/actorForm'
-import { formToConfig } from './playerConfigForm'
+import { collisionBoxToForm, formToCollisionBox } from '../actor-settings/actorForm'
+import { formToConfig, walkingAreaForm } from './playerConfigForm'
 import { panelSx, previewColumnSx } from '../actor-settings/panelStyles'
 import { SectionTabs } from '../actor-settings/SectionTabs'
 import { draftProblems, draftToSetup, type InspectorGroupId, type PlayerSection, type PlayerSetup, setOwned, setSlot } from './playerDraft'
@@ -166,6 +166,7 @@ export function ConfigurePlayerDialog({
                     showGrid={showGrid}
                     onToggleGrid={() => setShowGrid((prev) => !prev)}
                     onResizeBox={(box) => changeForm(collisionBoxToForm(box))}
+                    walkingArea={{ box: formToCollisionBox(walkingAreaForm(form)), onResize: (box) => changeForm({ walkingArea: collisionBoxToForm(box) }) }}
                   />
                   <MovementPreviewStrip frames={selectedSprite?.movementFrames ?? []} />
                 </Box>

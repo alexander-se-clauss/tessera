@@ -5,7 +5,7 @@ import { MovementSpeedControl } from '../actor-settings/MovementSpeedControl'
 import { panelSx } from '../actor-settings/panelStyles'
 import { clampSpeed, collisionErrors, speedText } from '../actor-settings/actorForm'
 import { InvincibleTimeControl } from './InvincibleTimeControl'
-import { invincibleDuration, invincibleDurationText, type PlayerConfigForm, pushDuration } from './playerConfigForm'
+import { invincibleDuration, invincibleDurationText, type PlayerConfigForm, pushDuration, walkingAreaForm } from './playerConfigForm'
 import { PushDurationControl } from './PushDurationControl'
 import { SpriteSelectControl } from '../actor-settings/SpriteSelectControl'
 import type { SpriteOption } from '../actor-settings/types'
@@ -22,6 +22,8 @@ export function PlayerInspectorPanel({ sprites, form, groups, onChange }: Player
   const speed = clampSpeed(form.moveSpeed)
   const invincible = invincibleDuration(form.invincibleDuration)
   const errors = collisionErrors(form)
+  const walkingArea = walkingAreaForm(form)
+  const walkingErrors = collisionErrors(walkingArea)
   return (
     <Box sx={panelSx}>
       <SpriteSelectControl label="Player sprite" id={fieldId('spriteId')} sprites={sprites} value={form.spriteId} onChange={(spriteId) => onChange({ spriteId })} />
@@ -37,6 +39,15 @@ export function PlayerInspectorPanel({ sprites, form, groups, onChange }: Player
         problem={Object.keys(errors).length > 0 ? 'correction' : null} {...groups('collision')}
       >
         <CollisionBoxControls form={form} errors={errors} onChange={onChange} fieldId={fieldId} />
+      </InspectorGroup>
+      <InspectorGroup
+        title="Walking area" summary={`${walkingArea.collisionWidth || '–'} × ${walkingArea.collisionHeight || '–'} px`}
+        problem={Object.keys(walkingErrors).length > 0 ? 'correction' : null} {...groups('walking')}
+      >
+        <CollisionBoxControls
+          name="Walking area" form={walkingArea} errors={walkingErrors} fieldId={(field) => fieldId(`walking-${field}`)}
+          onChange={(changes) => onChange({ walkingArea: { ...walkingArea, ...changes } })}
+        />
       </InspectorGroup>
     </Box>
   )

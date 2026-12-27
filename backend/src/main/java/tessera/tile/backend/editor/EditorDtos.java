@@ -94,6 +94,9 @@ public final class EditorDtos {
             @Valid
             @NotNull(message = "Collision box is required.")
             CollisionBoxRequest collisionBox,
+            /** The area around the feet that walls stop, with the limits of the collision box. Null means the default of the editor. */
+            @Valid
+            CollisionBoxRequest walkingArea,
             /** Without it, the stored loadout is kept. */
             LoadoutData loadout
     ) {

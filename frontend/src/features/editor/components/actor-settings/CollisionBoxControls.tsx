@@ -7,17 +7,19 @@ type CollisionBoxControlsProps = {
   form: CollisionForm
   errors: CollisionErrors
   onChange: (changes: Partial<CollisionForm>) => void
+  /** Starts the names of the fields if a dialog has several boxes. */
+  name?: string
   /** The ID of a field, which gets the focus if it has to be corrected. */
   fieldId: (field: CollisionField) => string
 }
 
-export function CollisionBoxControls({ form, errors, onChange, fieldId }: CollisionBoxControlsProps) {
+export function CollisionBoxControls({ form, errors, onChange, name, fieldId }: CollisionBoxControlsProps) {
   const renderField = (field: CollisionField, label: string, shortLabel: string) => (
     <TextField
       id={fieldId(field)} variant="standard" type="number" value={form[field]}
       error={errors[field] !== undefined} helperText={errors[field]}
       onChange={({ target }) => onChange({ [field]: target.value })}
-      slotProps={{ input: { startAdornment: <ShortLabel>{shortLabel}</ShortLabel> }, htmlInput: { 'aria-label': label } }}
+      slotProps={{ input: { startAdornment: <ShortLabel>{shortLabel}</ShortLabel> }, htmlInput: { 'aria-label': name ? `${name}: ${label}` : label } }}
       sx={settingFieldSx}
     />
   )

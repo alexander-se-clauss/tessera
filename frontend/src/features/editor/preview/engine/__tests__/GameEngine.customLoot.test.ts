@@ -29,7 +29,7 @@ function setup(item: Item, required: Item, equipment?: Equipment) {
     hold: (key: string, seconds: number) => { game.press(key); game.advance(seconds); game.release(key) },
     /** Uses the door from above. */
     useDoor: () => {
-      game.player.setCollisionPosition(48, 0)
+      game.player.setPosition(48, 0)
       game.player.direction = 'down'
       game.tap('k')
       game.advance(0.02)
@@ -46,7 +46,7 @@ it.each<[string, Item, Item, boolean]>([
 ])('TESS-221: %s is collected, and the door that needs an item opens only if it matches', (_name, item, required, opens) => {
   const { engine, hold, useDoor } = setup(item, required)
   expect(useDoor()).not.toBe('open')
-  engine['player'].setCollisionPosition(0, 0)
+  engine['player'].setPosition(0, 0)
   hold('d', 0.3)
   expect(engine['map'].objects.map(({ id }) => id)).toEqual(['door'])
   expect(useDoor() === 'open').toBe(opens)
@@ -56,7 +56,7 @@ it('TESS-221: a collected item is still there after a visit to another map, and 
   const { advance, engine, find, hold, mapId, press, release, settle, useDoor } = setup({ type: 'custom', id: 'gem' }, { type: 'custom', id: 'gem' })
   hold('d', 0.3)
   for (const [key, x, target] of [['d', 64, 2], ['a', 0, 1]] as const) {
-    engine['player'].setCollisionPosition(x, 32)
+    engine['player'].setPosition(x, 32)
     press(key)
     advance(0.02)
     await settle()

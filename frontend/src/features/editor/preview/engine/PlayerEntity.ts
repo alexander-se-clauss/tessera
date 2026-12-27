@@ -3,6 +3,7 @@ import type { SpriteDefinition } from '../../model/sprite'
 import type { Facing, PlacedFrame } from '../../model/spriteActions'
 import { dieFrames, frameAt, pushAnimation } from '../../model/spriteAnimation'
 import type { MapObject, PlayerConfig } from '../../model/types'
+import { walkingAreaOf } from '../../model/walkingArea'
 import { Actor } from './Actor'
 import type { CollisionMap } from './CollisionMap'
 import { DEFAULT_INVINCIBLE_DURATION } from './hurtReaction'
@@ -23,18 +24,15 @@ export class PlayerEntity extends Actor {
   private death: { frames: PlacedFrame[]; elapsed: number } | null = null
 
   constructor(
-    spawnTileX: number,
-    spawnTileY: number,
     tileW: number,
     tileH: number,
     playerConfig: PlayerConfig,
     sprite: SpriteDefinition,
     heldImages?: ActorImages['held'],
   ) {
-    super({ sprite, collisionBox: playerConfig.collisionBox, tileW, tileH, heldImages })
+    super({ sprite, collisionBox: playerConfig.collisionBox, walkingArea: walkingAreaOf(playerConfig), tileW, tileH, heldImages })
     this.moveSpeed = playerConfig.moveSpeed
     this.invincibleDuration = playerConfig.invincibleDuration ?? DEFAULT_INVINCIBLE_DURATION
-    this.placeOnTile(spawnTileX, spawnTileY, tileW, tileH)
   }
 
   /** Shows the "die" state in the current direction. Returns false if there is nothing to show. */

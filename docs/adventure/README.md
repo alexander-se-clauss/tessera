@@ -57,7 +57,7 @@ The garden with the flag is closed on all sides. The only way in is the portal a
 
 ## 4. Player and boss
 
-1. **Player → Configure player…**: choose the sprite `hero`. The collision box stays 12×10 at the offset 2, 6.
+1. **Player → Configure player…**: choose the sprite `hero`. The collision box stays 12×10 at the offset 2, 6, and the walking area 12×5 at 2, 11.
 2. Create the sword as in [section 4 of the practice room](../practice-room/README.md#4-items), without the hammer. In **Starting Equipment**, check it and put it into slot J. Save.
 3. **Enemies → Configure Enemies… → New enemy**, with the sprite `imp`:
 

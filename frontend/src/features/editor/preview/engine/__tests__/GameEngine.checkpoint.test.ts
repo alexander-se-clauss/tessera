@@ -26,7 +26,7 @@ function setup(blocked: number[][] = []) {
   // The hazards have been removed during play. Respawning brings them back.
   game.engine['map'].objects = []
   const stand = (x: number, y = 1) => {
-    game.player.setCollisionPosition(x * TILE, y * TILE)
+    game.player.setPosition(x * TILE, y * TILE)
     game.advance(0.02)
   }
   return {

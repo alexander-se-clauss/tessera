@@ -49,7 +49,7 @@ function setup({ events = [], objects = [], enemies = [], objectType = door }: {
       game.advance(0.3)
     },
     enter(x: number, y: number) {
-      game.player.setCollisionPosition(x * TILE, y * TILE)
+      game.player.setPosition(x * TILE, y * TILE)
       game.advance(FRAME)
     },
   }
@@ -151,7 +151,7 @@ describe('TESS-427: an event that waits for a trigger', () => {
 
   it('receives only the triggers of its own map', async () => {
     const game = setup({ events: [{ ...sends('done'), ...waitsFor('go') }] })
-    game.player.setCollisionPosition(4 * TILE, 2 * TILE)
+    game.player.setPosition(4 * TILE, 2 * TILE)
     game.press('d')
     game.advance(FRAME)
     await game.settle()

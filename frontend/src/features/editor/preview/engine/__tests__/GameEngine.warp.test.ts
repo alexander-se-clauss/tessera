@@ -20,7 +20,7 @@ function setup(mapId = 2, group = 9, x = 2, oneTime = false) {
     objectTypes: [makeObjectType('crate', 'crate', 0)], api: { onMapChange } })
   game.find('block').x = 3
   game.find('room').x = 3
-  game.player.setCollisionPosition(16, 16)
+  game.player.setPosition(16, 16)
   const travel = async () => {
     game.advance(0.02)
     await game.settle()
@@ -49,9 +49,9 @@ it.each([1, 9])('TESS-349: paired portals to group %i reset only the scopes left
   expect(game.engine['entrance']).toEqual({ x: 32, y: 16 })
   await game.travel()
   expect(game.mapId()).toBe(2)
-  game.player.setCollisionPosition(16, 16)
+  game.player.setPosition(16, 16)
   game.advance(0.02)
-  game.player.setCollisionPosition(32, 16)
+  game.player.setPosition(32, 16)
   await game.travel()
   expect(game.mapId()).toBe(1)
   expect(game.find('room').x).toBe(0)
@@ -82,9 +82,9 @@ it('TESS-349: failed event loading permits another attempt on re-entry', async (
   await game.travel()
   expect(game.mapId()).toBe(1)
   expect(game.request).toHaveBeenCalledTimes(2)
-  game.player.setCollisionPosition(32, 16)
+  game.player.setPosition(32, 16)
   game.advance(0.02)
-  game.player.setCollisionPosition(16, 16)
+  game.player.setPosition(16, 16)
   await game.travel()
   expect(game.mapId()).toBe(2)
 })
@@ -94,7 +94,7 @@ it('TESS-349: action-key warps only run once after a successful trip', async () 
   event.properties = { ...event.properties, activation: 'on_interact', oneTime: true }
   const game = createEngine({ map: groupMap(1, 0, 0), events: [event], spawn: { x: 0, y: 1 } })
   for (const expected of [32, 0]) {
-    game.player.setCollisionPosition(0, 16)
+    game.player.setPosition(0, 16)
     game.player.direction = 'right'
     game.tap('k')
     game.advance(0.02)

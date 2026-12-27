@@ -31,7 +31,7 @@ function setup(side: Side, { neighbor = true, map = {}, objects = [] }: { neighb
   const { grid: [col, row], before } = SIDES[side]
   const maps = [groupMap(1, 1, 1, { ...SIZE, objects, ...map }), ...(neighbor ? [groupMap(2, col, row, SIZE)] : [])]
   const game = createEngine({ map: maps[0], maps, player: { collisionBox: BOX }, objectTypes: TYPES })
-  game.player.setCollisionPosition(before[0], before[1])
+  game.player.setPosition(before[0], before[1])
   const respond = game.request.getMockImplementation()!
   const waiting: Array<() => void> = []
   return {
@@ -154,7 +154,7 @@ describe.each(ALL)('%s', (side) => {
 
 it('uses the horizontal direction in a corner, and east when both keys are pressed', async () => {
   const { advance, player, press, request, settle, transition } = setup('east', { map: { gridCol: 1, gridRow: 1 } })
-  player.setCollisionPosition(WIDTH - 12, HEIGHT - 10)
+  player.setPosition(WIDTH - 12, HEIGHT - 10)
   for (const key of ['s', 'a', 'd']) press(key)
   advance(FRAME)
   await settle()
@@ -164,7 +164,7 @@ it('uses the horizontal direction in a corner, and east when both keys are press
 
 it('starts at a border that the box crosses, and puts it back inside', () => {
   const { advance, pending, player, position, press } = setup('east')
-  player.setCollisionPosition(WIDTH - 5, -3)
+  player.setPosition(WIDTH - 5, -3)
   press('d')
   advance(FRAME)
   expect([pending(), position()]).toEqual([true, [WIDTH - 12, 0]])
@@ -193,7 +193,7 @@ it('uses the position of the player after loading', async () => {
   delay()
   press('d')
   advance(FRAME)
-  player.setCollisionPosition(20, 50)
+  player.setPosition(20, 50)
   await answer()
   expect(transition()).toMatchObject({ playerStartX: 20, playerStartY: 50, playerEntryX: 0, playerEntryY: 50 })
 })
@@ -207,11 +207,11 @@ describe('dying in the tick in which the crossing begins', () => {
     press('d')
     advance(FRAME)
     release('d')
-    expect([pending(), position(), state.health.currentHalfHearts]).toEqual([false, [0, 0], 6])
+    expect([pending(), position(), state.health.currentHalfHearts]).toEqual([false, [2, 6], 6])
 
     await answer()
     advance(1)
-    expect([transition(), mapId(), position()]).toEqual([null, 1, [0, 0]])
+    expect([transition(), mapId(), position()]).toEqual([null, 1, [2, 6]])
   })
 
   it('does not disturb the next crossing', async () => {
@@ -220,7 +220,7 @@ describe('dying in the tick in which the crossing begins', () => {
     press('d')
     advance(FRAME)
     release('d')
-    player.setCollisionPosition(WIDTH - 13, 1)
+    player.setPosition(WIDTH - 13, 1)
     // The game-over choice clears held input. Start a new crossing after Respawn.
     press('d')
     advance(FRAME)

@@ -35,7 +35,7 @@ All lengths are measured from the place of the enemy on the map, in tiles.
 
 ## Senses
 
-With **Notices the player**, an enemy reacts to a player in its range. It is off for new enemy types. All ranges are between the centers of the collision boxes, in tiles.
+With **Notices the player**, an enemy reacts to a player in its range. It is off for new enemy types. All ranges are between the centers of the collision boxes, in tiles. A clear view goes to the feet of the player ([walking area](player.md#collision-box-and-walking-area)), because the body can be in front of a wall.
 
 | Setting | Effect |
 |---|---|
@@ -115,7 +115,7 @@ With **Sends trigger**, the defeat of a placed enemy fires a trigger ID of its m
 
 The tab **Enemies** shows the enemy types of the project. The brush places the chosen type, and the other tools work as for objects. A placed enemy has a type, a cell, a start direction and optionally a [trigger](#triggers). Everything else belongs to its type.
 
-- The upper left corner of the collision box is in the upper left corner of the cell, as for the player. So the sprite can reach over the cell.
+- The upper left corner of the collision box is in the upper left corner of the cell. The [player](player.md#collision-box-and-walking-area) stands in the middle instead. So the sprite can reach over the cell.
 - A cell has at most one enemy. Placing another one replaces it. An enemy cannot be moved to the cell of another one.
 - Drag an enemy with the select tool to move it, or enter its position in the inspector.
 - The map and the inspector warn about an enemy whose collision box overlaps something solid or leaves the map. It is stored anyway. Solid is what the Collision tab shows.

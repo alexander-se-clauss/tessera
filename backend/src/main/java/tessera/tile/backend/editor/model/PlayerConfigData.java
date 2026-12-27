@@ -8,6 +8,8 @@ public record PlayerConfigData(
         /** Seconds without further damage after a damage. Null means the default of the editor. */
         Double invincibleDuration,
         CollisionBoxData collisionBox,
+        /** The area around the feet that walls stop. Null means the default of the editor. */
+        CollisionBoxData walkingArea,
         /** Null until equipment is saved for the player. */
         LoadoutData loadout
 ) {

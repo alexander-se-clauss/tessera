@@ -74,7 +74,6 @@ export function usePreviewLauncher({
   const launchEntryPoint = launchTestPosition ?? projectStart
   const isLaunchMapOpen = launchEntryPoint !== null && draftMap?.id === launchEntryPoint.mapId
 
-  const playerBox = playerConfig?.collisionBox ?? null
   const tileHitboxes = useMemo(() => buildTileHitboxMap(environmentTilesets), [environmentTilesets])
   const [testProblem, projectStartProblem] = useMemo(() => {
     const check = (start: EntryPoint | null) => {
@@ -82,10 +81,10 @@ export function usePreviewLauncher({
       const map = draftMap?.id === start.mapId ? draftMap : maps.find(({ id }) => id === start.mapId)
       // The map can still be in a list that is not loaded.
       if (!map && mapListState !== 'ready') return null
-      return findStartProblem(start, map, { tilesets: environmentTilesets, tileHitboxes, playerBox })
+      return findStartProblem(start, map, { tilesets: environmentTilesets, tileHitboxes, playerBoxes: playerConfig })
     }
     return [check(mapTemporaryEntryPoint), check(projectStart)]
-  }, [draftMap, environmentTilesets, mapListState, mapTemporaryEntryPoint, maps, playerBox, projectStart, tileHitboxes])
+  }, [draftMap, environmentTilesets, mapListState, mapTemporaryEntryPoint, maps, playerConfig, projectStart, tileHitboxes])
 
   const spriteTileset = playerConfig ? sprites.find((sprite) => sprite.id === playerConfig.spriteId) ?? null : null
   const sprite = spriteTileset ? tilesetToSpriteDefinition(spriteTileset) : null

@@ -28,6 +28,7 @@ type EngineOptions = {
   images?: Record<string, string>
   hitboxes?: TileHitboxMap
   spawn?: Omit<EntryPoint, 'mapId'>
+  /** The walking area is the whole collision box unless it is given. */
   player?: Partial<PlayerConfig>
   frame?: { width: number; height: number }
   api?: Partial<GameEngineApi>
@@ -68,6 +69,7 @@ export function createEngine({
     columns: 1, rows: 1, createdAt: '', updatedAt: '',
     states: states ?? [{ id: 'idle', name: 'idle', tag: 'idle', frames: [{ row: 0, col: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 100 }] }],
   }
+  const collisionBox = player.collisionBox ?? { offsetX: 0, offsetY: 0, width: TILE, height: TILE }
   const canvas = document.createElement('canvas')
   canvas.width = 160
   canvas.height = 144
@@ -75,7 +77,7 @@ export function createEngine({
   const engine: GameEngine = new GameEngine(
     canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, equipment, heldImages, mapGroups, maps, projectEvents, hudIcons, hudOptions, enemyKinds, random }, { authToken: 'token', onOutcome: () => engine.respawn(), ...api },
     sprite, image('player') as unknown as HTMLCanvasElement, spawn,
-    { spriteId: 1, moveSpeed: 4, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE }, ...player },
+    { spriteId: 1, moveSpeed: 4, collisionBox, walkingArea: collisionBox, ...player },
   )
   onTestFinished(() => {
     engine.stop()
