@@ -22,6 +22,7 @@ import { isComplete } from './completion'
 import type { SlotIndex } from './controls'
 import { DialogueBox } from './DialogueBox'
 import { DialogueSession } from './DialogueSession'
+import { tryChoice } from './dialogChecks'
 import { directionDelta } from './directionDelta'
 import { applyLoadout, slotAction } from './equipmentSlots'
 import { hazardAt, hazardDamage, hurtPlayer } from './hazards'
@@ -159,6 +160,8 @@ export class GameEngine {
   private readonly triggers: ObjectTriggers
   private checkpoint: { map: LoadedMap; position: Point } | null = null
   private checkpointNotice = 0
+  /** The IDs of all checkpoint events that were activated in this run, on any map. */
+  private readonly reachedCheckpoints = new Set<number>()
   private readonly eventActivations = new EventActivations({
     useItem: (requirement, amount) => this.useItem(requirement, amount),
     send: (triggerId, chain) => this.fireTrigger(triggerId, chain),
@@ -166,8 +169,9 @@ export class GameEngine {
     warp: target => this.warp(target),
     isBusy: () => this.dialogue.isOpen || this.activeSlide !== null,
     victory: message => this.finishRun({ kind: 'victory', message }),
-    checkpoint: ({ x, y }) => {
+    checkpoint: ({ id, x, y }) => {
       const map = this.map
+      this.reachedCheckpoints.add(id)
       this.checkpoint = { map, position: this.positionOn({ x, y }, map) }
       this.checkpointNotice = 1.5
     },
@@ -251,7 +255,9 @@ export class GameEngine {
     this.menu = new PauseMenu(new ItemMenu(this.playerState, this.equipment.items, assets.itemIcons))
     this.renderer = new TileRenderer()
     this.dialogueBox = new DialogueBox(this.ctx)
-    this.dialogue = new DialogueSession(this.dialogueBox)
+    this.dialogue = new DialogueSession(this.dialogueBox, (choice) => tryChoice(choice, {
+      state: this.playerState, items: this.equipment.items, reachedCheckpoints: this.reachedCheckpoints,
+    }))
     this.mapGroups = assets.mapGroups ?? []
     this.maps = assets.maps ?? []
     this.hudIcons = assets.hudIcons ?? {}

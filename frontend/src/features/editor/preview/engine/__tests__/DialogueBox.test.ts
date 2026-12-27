@@ -31,7 +31,7 @@ it.each<[string, string | Dialog, string[]]>([
     private readonly session: DialogueSession
     constructor(ctx: CanvasRenderingContext2D) {
       this.box = new DialogueBox(ctx)
-      this.session = new DialogueSession(this.box)
+      this.session = new DialogueSession(this.box, () => true)
       this.session.open(content)
       this.session.press(keys)
     }

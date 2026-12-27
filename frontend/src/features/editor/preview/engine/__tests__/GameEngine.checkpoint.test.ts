@@ -92,3 +92,9 @@ it.each([false, true])('TESS-428: blocked checkpoint with every tile unsafe = %s
   game.die()
   expect(game.location()).toEqual(allBlocked ? [2, 1, 1] : [1, 1, 0])
 })
+
+it('TESS-461: remembers all reached checkpoints on other maps', async () => {
+  const game = setup()
+  await game.leave()
+  expect([...game.engine['reachedCheckpoints']]).toEqual([1])
+})
