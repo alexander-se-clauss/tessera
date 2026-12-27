@@ -1,62 +1,114 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, MenuItem, TextField, Typography } from '@mui/material'
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField, Typography } from '@mui/material'
 import { drawMapThumbnail } from '../groups/drawMapThumbnail'
 import { warpDestination, type WarpDestination } from '../model/warp'
-import type { GameMap, Tileset } from '../model/types'
+import type { GameMap, MapGroup, Tileset } from '../model/types'
 
 type Props = {
+  sourceId: number
+  mapGroups: MapGroup[]
   maps: GameMap[]
   tilesets: Tileset[]
   value: unknown
   onChange: (destination: WarpDestination | null) => void
 }
 
-export function WarpPicker({ maps, tilesets, value, onChange }: Props) {
-  const target = warpDestination(value)
-  const [selected, setSelected] = useState<number | null>(null)
-  const map = maps.find(candidate => candidate.id === (selected ?? target?.mapId))
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const scale = 16
-  useEffect(() => {
-    if (!map || !canvas.current) return
-    const drawing = new AbortController()
-    void drawMapThumbnail(canvas.current, map.layers, tilesets, scale, drawing.signal)
-    return () => drawing.abort()
-  }, [map, tilesets])
-
+export function WarpPicker(props: Props) {
+  const [open, setOpen] = useState(false)
+  const target = warpDestination(props.value)
   return <>
-    <TextField select size="small" label="Destination map" value={map?.id ?? ''}
-      onChange={event => {
-        const id = Number(event.target.value)
-        setSelected(id)
-        if (!id) onChange(null)
-      }}>
-      <MenuItem value={0}>Clear destination</MenuItem>
-      {maps.map(option => <MenuItem key={option.id} value={option.id}>{option.name} (#{option.id})</MenuItem>)}
-    </TextField>
-    {map && <>
-      <Typography variant="caption" color="text.secondary">Choose an arrival tile to save the destination.</Typography>
-      <Box sx={{ overflow: 'auto', maxHeight: 224, borderRadius: '10px' }}>
+    <Typography variant="caption" sx={{ overflowWrap: 'anywhere' }}>
+      Destination: {target
+        ? `${props.maps.find(map => map.id === target.mapId)?.name ?? 'Missing map'} · col ${target.x}, row ${target.y}`
+        : 'Not set'}
+    </Typography>
+    <Button size="small" onClick={() => setOpen(true)}>Edit destination</Button>
+    {open && <DestinationDialog {...props} onClose={() => setOpen(false)} />}
+  </>
+}
+
+const scale = 32
+
+function DestinationDialog({ maps, mapGroups, sourceId, tilesets, value, onChange, onClose }: Props & { onClose: () => void }) {
+  const initial = warpDestination(value)
+  const [mapId, setMapId] = useState(maps.find(option => option.id === initial?.mapId)?.id ?? sourceId)
+  const [target, setTarget] = useState(initial?.mapId === mapId ? initial : null)
+  const [clearing, setClearing] = useState(false)
+  const map = maps.find(candidate => candidate.id === mapId)
+  const groupId = map?.mapGroupId ?? null
+  const groups = [...new Set(maps.map(option => option.mapGroupId))]
+  function selectMap(id: number) {
+    setMapId(id)
+    setTarget(null)
+    setClearing(false)
+  }
+
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null)
+  const marker = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!map || !canvas) return
+    const drawing = new AbortController()
+    void drawMapThumbnail(canvas, map.layers, tilesets, scale, drawing.signal)
+    return () => drawing.abort()
+  }, [canvas, map, tilesets])
+
+  return <Dialog open fullWidth maxWidth="md" onClose={onClose}
+    slotProps={{ transition: { onEntered: () => marker.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }) } }}>
+    <DialogTitle>Edit destination</DialogTitle>
+    <DialogContent>
+      <Box sx={{ display: 'flex', gap: 1.5, py: 1.5 }}>
+        <TextField select fullWidth size="small" label="Map group" value={groupId ?? 'ungrouped'}
+          onChange={event => {
+            const id = event.target.value === 'ungrouped' ? null : Number(event.target.value)
+            const first = maps.find(option => option.mapGroupId === id)
+            if (first) selectMap(first.id)
+          }}>
+          {groups.map(id => <MenuItem key={id ?? 'ungrouped'} value={id ?? 'ungrouped'}>
+            {id === null ? 'Ungrouped' : mapGroups.find(group => group.id === id)?.name ?? `Group #${id}`}
+          </MenuItem>)}
+        </TextField>
+        <TextField select fullWidth size="small" label="Destination map" value={map?.id ?? ''}
+          onChange={event => selectMap(Number(event.target.value))}>
+          {maps.filter(option => option.mapGroupId === groupId).map(option =>
+            <MenuItem key={option.id} value={option.id}>{option.name} (#{option.id})</MenuItem>)}
+        </TextField>
+      </Box>
+      <Typography variant="caption" color="text.secondary">
+        {clearing ? 'Destination will be cleared.' : target && map
+          ? `Arrival: col ${target.x}, row ${target.y}` : 'Choose an arrival tile.'}
+      </Typography>
+      {map && <Box sx={{ overflow: 'auto', maxHeight: '55vh', mt: 1, borderRadius: '16px' }}>
         <Box sx={{ position: 'relative', width: map.width * scale, height: map.height * scale }}>
-          <canvas ref={canvas} width={map.width * scale} height={map.height * scale}
+          <canvas ref={setCanvas} width={map.width * scale} height={map.height * scale}
             aria-label="Arrival tile" style={{ cursor: 'crosshair', display: 'block' }}
             onClick={event => {
               const rect = event.currentTarget.getBoundingClientRect()
               const x = Math.floor((event.clientX - rect.left) / scale)
               const y = Math.floor((event.clientY - rect.top) / scale)
-              if (x >= 0 && y >= 0 && x < map.width && y < map.height) onChange({ mapId: map.id, x, y })
+              if (x >= 0 && y >= 0 && x < map.width && y < map.height) {
+                setTarget({ mapId: map.id, x, y })
+                setClearing(false)
+              }
             }} />
           <Box sx={{ position: 'absolute', inset: 0, pointerEvents: 'none',
             backgroundImage: 'linear-gradient(#ffffff24 1px, transparent 1px), linear-gradient(90deg, #ffffff24 1px, transparent 1px)',
             backgroundSize: `${scale}px ${scale}px` }} />
-          {target?.mapId === map.id && <Box sx={{ position: 'absolute', pointerEvents: 'none',
+          {target?.mapId === map.id && <Box ref={marker} role="img" aria-label="Selected arrival tile" sx={{ position: 'absolute', pointerEvents: 'none',
             left: target.x * scale, top: target.y * scale, width: scale, height: scale,
             boxShadow: 'inset 0 0 0 2px #4d9cff', bgcolor: 'rgba(77,156,255,0.3)' }} />}
         </Box>
-      </Box>
-    </>}
-    {target && <Typography variant="caption">
-      {maps.find(option => option.id === target.mapId)?.name ?? 'Missing map'} · col {target.x}, row {target.y}
-    </Typography>}
-  </>
+      </Box>}
+    </DialogContent>
+    <DialogActions>
+      <Button sx={{ mr: 'auto' }} disabled={clearing || (!initial && !target)} onClick={() => {
+        setTarget(null)
+        setClearing(true)
+      }}>Clear destination</Button>
+      <Button onClick={onClose}>Cancel</Button>
+      <Button variant="contained" disabled={!clearing && (!target || !map)} onClick={() => {
+        onChange(target)
+        onClose()
+      }}>Save destination</Button>
+    </DialogActions>
+  </Dialog>
 }

@@ -1,7 +1,7 @@
 import { Box, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Switch, TextField, Typography } from '@mui/material'
 import { WarpPicker } from './WarpPicker'
 import { warpDestination, type WarpDestination } from '../model/warp'
-import type { MapEvent, GameMap, Tileset } from '../model/types'
+import type { MapEvent, GameMap, MapGroup, Tileset } from '../model/types'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
 import { ResetBehaviorField } from '../components/ResetBehaviorField'
 import { type EventActivation, eventActivation, eventResetBehavior, eventTriggerIds, isOneTimeEvent } from '../model/eventActivation'
@@ -15,6 +15,7 @@ type EventInstanceEditorProps = {
   event: MapEvent
   /** All events of the map. */
   mapEvents: MapEvent[]
+  mapGroups: MapGroup[]
   maps: GameMap[]
   tilesets: Tileset[]
   projectItems: ProjectItems
@@ -22,7 +23,7 @@ type EventInstanceEditorProps = {
 }
 
 /** Edits the properties of one event. */
-export function EventInstanceEditor({ event, mapEvents, maps, tilesets, projectItems, onUpdate }: EventInstanceEditorProps) {
+export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tilesets, projectItems, onUpdate }: EventInstanceEditorProps) {
   const draft = normalizeProperties(event.properties)
   const hasDestination = event.type === 'warp' && !!warpDestination(draft.destination)
   const map = maps.find(({ id }) => id === event.mapId)
@@ -37,7 +38,10 @@ export function EventInstanceEditor({ event, mapEvents, maps, tilesets, projectI
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
       <Box>
         <Typography sx={{ fontSize: 14, fontWeight: 650, color: '#d6dee8' }}>{event.name}</Typography>
-        <Typography sx={{ fontSize: 11, color: '#667383' }}>col {event.x}, row {event.y}</Typography>
+        <Typography sx={{ fontSize: 11, color: '#667383', overflowWrap: 'anywhere' }}>
+          {event.type === 'warp' && `Source: ${map?.name ?? 'Missing map'} · `}
+          <span>col {event.x}, row {event.y}</span>
+        </Typography>
       </Box>
 
       {event.type === 'game_end' && (
@@ -48,7 +52,7 @@ export function EventInstanceEditor({ event, mapEvents, maps, tilesets, projectI
       )}
 
       {event.type === 'warp' && (
-        <WarpPicker maps={maps} tilesets={tilesets} value={draft.destination} onChange={setDestination} />
+        <WarpPicker key={event.id} sourceId={event.mapId} mapGroups={mapGroups} maps={maps} tilesets={tilesets} value={draft.destination} onChange={setDestination} />
       )}
 
       {event.type === 'checkpoint' && interactionKind === 'none' && (

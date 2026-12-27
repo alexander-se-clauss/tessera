@@ -72,7 +72,9 @@ The first victory stops play and shows the message. Restart begins a fresh run a
 
 ### Warps
 
-Place a Warp and choose a destination map in the inspector. Click its preview to save the arrival tile. The map can be in any group of this project. A destination takes precedence over a legacy interaction. Clearing it restores that interaction. A newly configured warp defaults to activation on entry unless the event already has an activation setting.
+Place a Warp. The inspector shows its source and destination, including the map and tile. Choose **Edit destination** to open the current destination or start on the source map. Choose a map group (including **Ungrouped**) and a map, then click the arrival tile in the preview. Changing maps removes the previous tile selection. Choose **Save destination** to apply the selection or **Cancel** to discard it. To remove the destination, choose **Clear destination** and then **Save destination**.
+
+A destination takes precedence over a legacy interaction. Clearing it restores that interaction. A newly configured warp defaults to activation on entry unless the event already has an activation setting.
 
 The preview fades out and back in. Arriving on another automatic warp does not activate it until the player leaves the tile and comes back. Missing maps, failed loads and blocked destinations leave the player in place and allow another attempt.
 

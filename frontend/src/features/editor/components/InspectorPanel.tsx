@@ -11,7 +11,7 @@ import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff'
 import AdsClickIcon from '@mui/icons-material/AdsClick'
 import Inventory2Icon from '@mui/icons-material/Inventory2'
 import CodeIcon from '@mui/icons-material/Code'
-import type { EditorTab, EntryPoint, GameMap, MapEvent, MapObject, ObjectType, SelectedCell, Tileset } from '../model'
+import type { EditorTab, EntryPoint, GameMap, MapGroup, MapEvent, MapObject, ObjectType, SelectedCell, Tileset } from '../model'
 import { itemKind } from '../model/gameplayItems'
 import { composedTileDefaultSolid } from '../model/tileCollision'
 import { tileSection } from '../model/tilePixels'
@@ -49,6 +49,7 @@ function composedMetadata(tileset: Tileset, tileIndex: number) {
 }
 
 type InspectorPanelProps = {
+  mapGroups: MapGroup[]
   maps: GameMap[]
   activeMap: GameMap | null
   tilesets: Tileset[]
@@ -73,6 +74,7 @@ type InspectorPanelProps = {
 }
 
 export function InspectorPanel({
+  mapGroups,
   maps,
   activeMap,
   activeTab,
@@ -238,6 +240,7 @@ export function InspectorPanel({
             <InspectorAccordion label="Event Properties" defaultExpanded>
               {selectedEvent ? (
                 <EventInstanceEditor
+                  mapGroups={mapGroups}
                   key={selectedEvent.id}
                   maps={maps.map(map => map.id === activeMap?.id ? activeMap : map)}
                   tilesets={tilesets}

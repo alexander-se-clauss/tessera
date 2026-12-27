@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { describe, expect, it } from 'vitest'
-import { type EditorData, FOREST_ID, makeComposedTileset, makeEvent, makeTileGroup, PROPS_ID, VILLAGE_ID } from './harness/fixtures'
+import { type EditorData, FOREST_ID, makeMap, OVERWORLD_ID, makeComposedTileset, makeEvent, makeTileGroup, PROPS_ID, VILLAGE_ID } from './harness/fixtures'
 import { editorApi } from '../api/editorApi'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 import type { GameMap, MapObject } from '../model/types'
@@ -316,6 +316,59 @@ describe('TESS-159: listening for the trigger of an event', () => {
 })
 
 describe('Events tab', () => {
+  it('TESS-436: saves a warp across groups, reloads it and only clears it on confirmation', async () => {
+    const { editor, api, store } = await openTab('Events', { data: data => {
+      data.maps[1].mapGroupId = OVERWORLD_ID
+      data.maps.push(makeMap(3, 'Lake', { mapGroupId: OVERWORLD_ID }))
+    } })
+    const dialog = () => document.querySelector('[role="dialog"]')!
+    const pick = () => act(() => {
+      dialog().querySelector('canvas')!.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 35, clientY: 70 }))
+    })
+    await editor.clickText('Warp')
+    await editor.click([1, 1])
+    await editor.wait(100)
+    expect(document.body.textContent).toContain('Destination: Not set')
+    await editor.clickButton('Edit destination')
+    pick()
+    await editor.chooseInDialog('Overworld')
+    expect(dialog().textContent).toContain('Choose an arrival tile')
+    pick()
+    await act(async () => {
+      dialog().querySelectorAll('[role="combobox"]')[1].dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    })
+    await editor.clickText('Lake (#3)')
+    expect(dialog().textContent).toContain('Choose an arrival tile')
+    pick()
+    await editor.clickButton('Save destination')
+    expect(document.body.textContent).toContain('Destination: Lake · col 1, row 2')
+    await editor.wait(1000)
+    const saved = () => api.data.events.find(event => event.x === 1 && event.y === 1)!
+    expect(saved()).toMatchObject({ mapId: VILLAGE_ID, properties: {
+      activation: 'on_enter', destination: { mapId: 3, x: 1, y: 2 },
+    } })
+    await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
+    await editor.wait(1000)
+    await editor.selectTab('Events')
+    await editor.selectTool('Select')
+    await editor.click([1, 1])
+    expect(document.body.textContent).toContain('Source: Village · col 1, row 1')
+    await editor.clickButton('Edit destination')
+    expect(dialog().textContent).toContain('Overworld')
+    expect(dialog().textContent).toContain('Lake (#3)')
+    expect(dialog().textContent).toContain('Arrival: col 1, row 2')
+    expect(dialog().querySelector('[aria-label="Selected arrival tile"]')).not.toBeNull()
+    await editor.clickButton('Clear destination')
+    await editor.clickButton('Cancel')
+    expect(document.body.textContent).toContain('Destination: Lake · col 1, row 2')
+    await editor.clickButton('Edit destination')
+    await editor.clickButton('Clear destination')
+    await editor.clickButton('Save destination')
+    await editor.wait(1000)
+    expect(saved().properties.destination).toBeUndefined()
+    expect(saved().properties.activation).toBe('on_enter')
+  })
+
   it('TESS-430: places Game End and reloads the edited victory message', async () => {
     const { editor, api, store } = await openTab('Events')
     await editor.clickText('Game End')

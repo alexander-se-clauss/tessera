@@ -18,13 +18,20 @@ it('TESS-349: picking a tile updates the warp without dropping other saved prope
   })
   const maps = [makeMap(2, 'Dungeon', { width: 5, height: 4 })]
   const event = makeEvent(1, 0, 0, { properties: {
-    destination: { mapId: 2, x: 0, y: 1 }, activation: 'on_enter', custom: 'kept',
+    destination: { mapId: 2, x: 0, y: 1 }, activation: 'on_interact', custom: 'kept',
   } })
   const update = vi.fn()
   await act(() => root.render(<EventInstanceEditor event={event} mapEvents={[event]} projectItems={{ items: [], sprites: [] }}
-    maps={maps} tilesets={[]} onUpdate={update} />))
+    mapGroups={[]} maps={maps} tilesets={[]} onUpdate={update} />))
   expect(host.textContent).toContain('Dungeon · col 0, row 1')
-  const canvas = host.querySelector('canvas')!
-  act(() => { canvas.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 35, clientY: 52 })) })
+  expect(host.querySelector('canvas')).toBeNull()
+  const click = (name: string) => act(() => {
+    Array.from(document.querySelectorAll('button')).find(button => button.textContent === name)!.click()
+  })
+  click('Edit destination')
+  const canvas = document.querySelector('canvas[aria-label="Arrival tile"]')!
+  act(() => { canvas.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 70, clientY: 104 })) })
+  expect(update).not.toHaveBeenCalled()
+  click('Save destination')
   expect(update).toHaveBeenCalledWith(event, { ...event.properties, destination: { mapId: 2, x: 2, y: 3 } })
 })
