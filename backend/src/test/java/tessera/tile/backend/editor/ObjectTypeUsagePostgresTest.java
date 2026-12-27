@@ -130,6 +130,15 @@ class ObjectTypeUsagePostgresTest {
                 Map.of("currentState", "a", "listener", Map.of("triggerId", "t", "targetStateId", "b")));
     }
 
+    /** The rule is only known to the editor. */
+    @Test
+    void objectsKeepTheirTransitionRule() {
+        Map<String, Object> properties = Map.of("currentState", "a", "transitionRule", Map.of("condition", "on_interact",
+                "requirement", Map.of("item", "equipment", "itemId", "sword", "consume", true)));
+        place(cave, properties);
+        assertThat(maps.getMap(cave.id(), "alex").objects().getFirst().properties()).isEqualTo(properties);
+    }
+
     @Test
     void unusedStatesCanBeRemovedAndUsedOnesRenamed() {
         changeStates(state("a", "Closed"), state("b", "Open"));

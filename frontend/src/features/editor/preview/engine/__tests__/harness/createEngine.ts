@@ -21,6 +21,7 @@ type EngineOptions = {
   /** Saved maps of the group. Their grid position decides which ones are neighbors. */
   maps?: GameMap[]
   events?: MapEvent[]
+  projectEvents?: MapEvent[]
   objectTypes?: ObjectType[]
   tilesets?: Tileset[]
   /** Names of tile images by key, e.g. { '1:0': 'grass' }. The names appear in `drawn`. */
@@ -51,7 +52,7 @@ export function groupMap(id: number, gridCol: number, gridRow: number, overrides
 
 /** An engine that is not started: `advance` and `render` replace the animation frames. */
 export function createEngine({
-  map = makeMap(1, 'Test'), maps = [], events = [], objectTypes = [], tilesets = [], images = {}, hitboxes = new Map(),
+  map = makeMap(1, 'Test'), maps = [], events = [], projectEvents, objectTypes = [], tilesets = [], images = {}, hitboxes = new Map(),
   spawn = { x: 0, y: 0 }, player = {}, frame = { width: TILE, height: TILE }, api = {}, equipment, actions = [], states, heldImages, mapGroups = [], hudIcons, hudOptions, enemyKinds, random,
 }: EngineOptions = {}) {
   const drawnOn = recordDrawing()
@@ -74,7 +75,7 @@ export function createEngine({
   canvas.height = 144
   // Gameplay tests choose Respawn immediately unless they supply their own outcome handler.
   const engine: GameEngine = new GameEngine(
-    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, equipment, heldImages, mapGroups, maps, hudIcons, hudOptions, enemyKinds, random }, { authToken: 'token', onOutcome: () => engine.respawn(), ...api },
+    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, equipment, heldImages, mapGroups, maps, projectEvents, hudIcons, hudOptions, enemyKinds, random }, { authToken: 'token', onOutcome: () => engine.respawn(), ...api },
     sprite, image('player') as unknown as HTMLCanvasElement, spawn,
     { spriteId: 1, moveSpeed: 4, collisionBox, walkingArea: collisionBox, ...player },
   )

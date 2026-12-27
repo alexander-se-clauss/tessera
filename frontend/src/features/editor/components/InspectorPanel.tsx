@@ -19,7 +19,7 @@ import { findTileInGroups } from '../model/tileSettings'
 import { positionOfTile, slotKey } from '../model/tileSlots'
 import { getCellDisplay } from '../model/utils'
 import { type EnemyEditing, EnemyInstanceEditor } from '../enemies'
-import { EventInstanceEditor, GameStartEditor } from '../events'
+import { EventInstanceEditor, GameStartEditor, ReturnRoutes } from '../events'
 import { ObjectInstanceEditor } from '../objects'
 import { type GameFlowChecks, GameFlowSection } from './GameFlowSection'
 import { InspectorAccordion } from './InspectorAccordion'
@@ -313,6 +313,7 @@ export function InspectorPanel({
                     </Typography>
                   </Box>
                 ))}
+                {activeMap && <ReturnRoutes mapId={activeMap.id} events={events} maps={maps} onShow={gameFlow.onShow} />}
               </Box>
             </InspectorAccordion>
           </>

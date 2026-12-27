@@ -19,7 +19,9 @@ An object that spawns is shown as usual in the editor. In the game, it is not th
 
 ## Transition rules
 
-Each placed object has its own rules for the transitions of its tile (`transitionRules` in its properties, by transition ID): the condition, and optionally an item of the current map group (`requirement`), which is used up once per run. Without it, nothing changes and no trigger is sent. An object or event reacts only once to the same cause (`TriggerChain`), so trigger cycles end.
+Each placed object has one rule for all transitions of its tile (`transitionRule` in its properties), also for those that the tile gets later: the condition, and optionally an item of the current map group (`requirement`), which is needed and, if chosen, used up once per run. If the player does not have it, nothing changes and no trigger is sent. The tile alone decides which state changes exist: a door that must not close again has no transition from Open to Closed. "On trigger" has no item, because the signal can arrive while the player is somewhere else. The object that sends the trigger can require it instead. An object or event reacts only once to the same cause (`TriggerChain`), so trigger cycles end.
+
+Older objects have a rule for each transition instead (`transitionRules`, by transition ID), and possibly an item for "On trigger". These work as before until the rule of the object is changed, which replaces them.
 
 ## Reset behavior
 
@@ -31,7 +33,7 @@ States and transitions (only from which state to which) are defined per tile in 
 
 ## Editing rules
 
-The object inspector (`ObjectInstanceEditor`) shows the states read-only, with a button that opens the tile in the tileset dialog (`tileIndex` of the dialog `tileset`), and edits the rules. A transition without a rule never starts (`ruledTransitions` in `editor:model/objectTransitions.ts`). It offers only options that have an effect in the preview: an object with states sends on every state change, other objects when they are touched, used or pushed. Saved values that are no longer offered are kept and shown until they are changed. Loot and required items of objects and events use the same field (`ItemIdField`): items of the project are chosen by name, and an ID that the project does not define is marked as missing. See [the kinds of items](items.md#stored-item-actions). Older objects use the properties `firesTriggerId` and `respondsToTriggerId`, which the engine still supports.
+The object inspector (`ObjectInstanceEditor`) shows the states read-only, with a button that opens the tile in the tileset dialog (`tileIndex` of the dialog `tileset`), and edits the rules. Without a rule, the transitions never start (`ruledTransitions` in `editor:model/objectTransitions.ts`). Equal rules of an older object are shown as its single rule. Different ones, also "Never" for only some transitions, are read-only until **Use a single rule** replaces them with the first one. A saved item for "On trigger" is shown until it is removed. It offers only options that have an effect in the preview: an object with states sends on every state change, other objects when they are touched, used or pushed. Saved values that are no longer offered are kept and shown until they are changed. Loot and required items of objects and events use the same field (`ItemIdField`): items of the project are chosen by name, and an ID that the project does not define is marked as missing. See [the kinds of items](items.md#stored-item-actions). Older objects use the properties `firesTriggerId` and `respondsToTriggerId`, which the engine still supports.
 
 ## Events
 
@@ -78,6 +80,18 @@ A destination takes precedence over a legacy interaction. Clearing it restores t
 
 The preview fades out and back in. Arriving on another automatic warp does not activate it until the player leaves the tile and comes back. Missing maps, failed loads and blocked destinations leave the player in place and allow another attempt.
 
+#### Bidirectional warps
+
+Turn on **Bidirectional** in **Edit destination** to travel both ways with one event. Warps are one-way by default.
+
+Only the source event is stored, with `properties.bidirectional`. The return route is derived from it (`returnWarp` in `editor:model/warp.ts`), so it follows a new destination and is gone when the option is turned off, the destination is cleared or the event is deleted. It is never an event of its own: the Events list of the destination map shows it as "Return to …", and a click opens the source event.
+
+- The return route has the same activation as the source. If the source waits for a trigger, the player returns by entering the arrival tile, because a trigger only reaches events on its own map.
+- After an arrival, a respawn or a start on one of its tiles, the way back runs only when the player has left the tile and enters it again.
+- "Only once" and its reset behavior count for each direction.
+- Placed events on the arrival tile stay as they are. A placed warp with the same activation replaces the return route. Any other placed event with the same activation runs first, and the return trip follows, after a message has been closed.
+- If several return routes share a tile and an activation, the one of the oldest warp runs.
+
 ## Problems
 
 The inspector of the Events tab lists what is broken in the whole project (`GameFlowSection`), including unsaved changes of the open map. A click opens the map and selects the event or object. The list follows from the current data, so a repaired entry disappears.
@@ -85,7 +99,7 @@ The inspector of the Events tab lists what is broken in the whole project (`Game
 | Group | Entries |
 |---|---|
 | Prevents Play | [Game Start](player.md#game-start) is missing, on a missing map, outside of its map, or in solid terrain |
-| Warnings | A warp without a destination, or with one that is missing, outside of the map or blocked. A Game Start on a solid object. An event or object that waits for a trigger that nothing on its map sends |
+| Warnings | A warp without a destination, or with one that is missing, outside of the map or blocked. A bidirectional warp whose return trip is blocked at the source or replaced by another warp. A Game Start on a solid object. An event or object that waits for a trigger that nothing on its map sends |
 
 An arrival is reported as "depending on the game" if only an object or enemy is in the way, because they can move or disappear during play. `preview/gameFlow.ts` uses the collision code of the engine with the [placement and walking area](player.md#collision-box-and-walking-area) of the player. Without a player configuration, it does not report blocked cells. It does not check whether the player can reach a sender or solve a puzzle.
 

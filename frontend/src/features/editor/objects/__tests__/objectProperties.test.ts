@@ -169,59 +169,124 @@ describe('TESS-276: options with an effect', () => {
   })
 })
 
-describe('TESS-295: what starts the transitions', () => {
+describe('TESS-442: what starts the transitions', () => {
   const TRANSITIONS = [{ id: 't1', fromStateId: 'closed', toStateId: 'open' }, { id: 't2', fromStateId: 'open', toStateId: 'closed' }]
   const config = { ...STATEFUL, stateTransitions: TRANSITIONS }
   const NAME = 'Transitions'
-  const OPENS = 'Closed → Open'
+  const CONDITION = 'Condition'
+  const REPLACE = 'Use a single rule'
+  const REMOVE = 'Remove required item'
   const NO_LISTENER = '"On trigger" needs a trigger ID in "Listens to trigger".'
+  const NO_TRIGGER_TRANSITION = 'No transition starts "On trigger". Set one above, or choose another reaction.'
+  const KEY = { item: 'small_key', consume: true }
+  const buttons = (inspector: Awaited<ReturnType<typeof renderObjectInspector>>) => [...inspector.section(NAME).querySelectorAll('button')].map(({ textContent }) => textContent)
 
-  it('is set for each transition of the placed object', async () => {
+  it('is set once for the object, whatever the number of transitions is', async () => {
     const inspector = await renderObjectInspector({ config })
-    expect(inspector.fields(NAME)).toEqual([OPENS, 'Open → Closed'])
-    expect(inspector.value(NAME, OPENS)).toBe('never')
-    expect(await inspector.options(NAME, OPENS)).toEqual(['Never', 'On interact', 'On touched', 'On trigger'])
-    await inspector.choose(NAME, OPENS, 'On touched')
-    await inspector.choose(NAME, 'Open → Closed', 'On trigger')
-    expect(inspector.updated().transitionRules).toEqual({ t1: { condition: 'on_touched' }, t2: { condition: 'on_trigger' } })
+    expect(['Closed → Open', 'Open → Closed'].filter(inspector.hasText)).toHaveLength(2)
+    expect(inspector.fields(NAME)).toEqual([CONDITION])
+    expect(inspector.value(NAME, CONDITION)).toBe('never')
+    expect(await inspector.options(NAME, CONDITION)).toEqual(['Never', 'On interact', 'On touched', 'On trigger'])
+    await inspector.choose(NAME, CONDITION, 'On touched')
+    expect(inspector.updated().transitionRule).toEqual({ condition: 'on_touched' })
+    await inspector.choose(NAME, CONDITION, 'Never')
+    expect(inspector.updated()).not.toHaveProperty('transitionRule')
+  })
+
+  it('needs a listener for "On trigger"', async () => {
+    const inspector = await renderObjectInspector({ config })
+    await inspector.choose(NAME, CONDITION, 'On trigger')
     expect(inspector.hasText(NO_LISTENER)).toBe(true)
     await inspector.toggle('Listens to trigger')
-    expect(inspector.hasText(NO_LISTENER)).toBe(false)
-    await inspector.choose(NAME, OPENS, 'Never')
-    expect(inspector.updated().transitionRules).toEqual({ t2: { condition: 'on_trigger' } })
+    expect([inspector.hasText(NO_LISTENER), inspector.hasText(NO_TRIGGER_TRANSITION)]).toEqual([false, false])
+    await inspector.choose(NAME, CONDITION, 'On touched')
+    expect(inspector.hasText(NO_TRIGGER_TRANSITION)).toBe(true)
   })
 
   it('can need an item, which is used up or not', async () => {
-    const inspector = await renderObjectInspector({ config, items: ITEMS, properties: { transitionRules: { t1: { condition: 'on_touched' } } } })
-    const requirement = () => inspector.updated().transitionRules?.t1.requirement
+    const inspector = await renderObjectInspector({ config, items: ITEMS, properties: { transitionRule: { condition: 'on_touched' } } })
+    const rule = () => inspector.updated().transitionRule
     expect(inspector.hasLabel('Use up')).toBe(false)
     await inspector.choose(NAME, 'Required item', 'Small key')
-    expect(requirement()).toEqual({ item: 'small_key', consume: true })
+    expect(rule()).toEqual({ condition: 'on_touched', requirement: KEY })
     await inspector.toggle(NAME)
-    expect(requirement()).toEqual({ item: 'small_key', consume: false })
+    expect(rule()?.requirement).toEqual({ item: 'small_key', consume: false })
     await inspector.choose(NAME, 'Required item', 'Item')
     await inspector.choose(NAME, 'Item', 'Iron sword')
-    expect(requirement()).toEqual({ item: 'equipment', itemId: 'sword', consume: false })
-    await inspector.choose(NAME, OPENS, 'On interact')
-    expect(inspector.updated().transitionRules?.t1).toEqual({ condition: 'on_interact', requirement: { item: 'equipment', itemId: 'sword', consume: false } })
+    await inspector.choose(NAME, CONDITION, 'On interact')
+    expect(rule()).toEqual({ condition: 'on_interact', requirement: { item: 'equipment', itemId: 'sword', consume: false } })
     await inspector.choose(NAME, 'Required item', 'None')
-    expect(inspector.updated().transitionRules?.t1).toEqual({ condition: 'on_interact' })
+    expect(rule()).toEqual({ condition: 'on_interact' })
   })
 
-  it('can be a push only for an object that can be pushed, or if it was saved', async () => {
-    const pushable = await renderObjectInspector({ config, properties: { movement: { pattern: 'push_once' } } })
-    expect(await pushable.options(NAME, OPENS)).toContain('On pushed')
+  it('offers an item for the conditions of the player, and removes it with "On trigger"', async () => {
+    const inspector = await renderObjectInspector({ config, properties: { movement: { pattern: 'push_once' } } })
+    for (const condition of ['On interact', 'On touched', 'On pushed']) {
+      await inspector.choose(NAME, CONDITION, condition)
+      expect(inspector.fields(NAME), condition).toEqual([CONDITION, 'Required item'])
+    }
+    await inspector.choose(NAME, 'Required item', 'Small key')
+    expect(inspector.fields(NAME)).toEqual([CONDITION, 'Required item', 'Use up'])
+    await inspector.choose(NAME, CONDITION, 'On trigger')
+    expect(inspector.updated().transitionRule).toStrictEqual({ condition: 'on_trigger' })
+    expect([inspector.fields(NAME), buttons(inspector)]).toEqual([[CONDITION], []])
   })
 
   it('keeps a saved push condition of a fixed object', async () => {
-    const inspector = await renderObjectInspector({ config, properties: { transitionRules: { t1: { condition: 'on_pushed' } } } })
-    expect(await inspector.options(NAME, OPENS)).toContain('On pushed')
+    const inspector = await renderObjectInspector({ config, properties: { transitionRule: { condition: 'on_pushed' } } })
+    expect(await inspector.options(NAME, CONDITION)).toContain('On pushed')
   })
 
   it('is not offered without transitions', async () => {
     const inspector = await renderObjectInspector({ config: STATEFUL })
     expect(inspector.hasSection(NAME)).toBe(false)
     expect(inspector.hasText('No transitions defined.')).toBe(true)
+  })
+
+  it('shows equal saved rules as the single rule, and replaces them only when it is changed', async () => {
+    const saved = { condition: 'on_interact' as const, requirement: KEY }
+    const transitionRules = { t1: saved, t2: saved }
+    const inspector = await renderObjectInspector({ config, properties: { transitionRules } })
+    expect([inspector.value(NAME, CONDITION), inspector.value(NAME, 'Required item'), buttons(inspector)]).toEqual(['on_interact', 'small_key', []])
+    expect(inspector.onUpdate).not.toHaveBeenCalled()
+    await inspector.choose('Reset', 'Reset behavior', 'On respawn')
+    expect(inspector.updated().transitionRules).toEqual(transitionRules)
+    expect(inspector.updated()).not.toHaveProperty('transitionRule')
+    await inspector.choose(NAME, CONDITION, 'On touched')
+    expect(inspector.updated().transitionRule).toEqual({ condition: 'on_touched', requirement: KEY })
+    expect(inspector.updated()).not.toHaveProperty('transitionRules')
+  })
+
+  it('shows different saved rules read-only until they are replaced', async () => {
+    const transitionRules = { t1: { condition: 'on_interact' as const, requirement: { item: 'equipment', itemId: 'sword', consume: true } }, t2: { condition: 'on_trigger' as const } }
+    const inspector = await renderObjectInspector({ config, items: ITEMS, properties: { transitionRules } })
+    expect(inspector.fields(NAME)).toEqual([])
+    expect(['Closed → Open', 'On interact, needs Iron sword (used up)', 'Open → Closed', 'On trigger', NO_LISTENER].filter((text) => !inspector.hasText(text))).toEqual([])
+    await inspector.toggle('Listens to trigger')
+    expect(inspector.hasText(NO_TRIGGER_TRANSITION)).toBe(false)
+    expect(inspector.updated().transitionRules).toEqual(transitionRules)
+    await inspector.click(NAME, REPLACE)
+    expect(inspector.updated().transitionRule).toEqual(transitionRules.t1)
+    expect(inspector.updated()).not.toHaveProperty('transitionRules')
+    expect(inspector.fields(NAME)).toEqual([CONDITION, 'Required item', 'Item', 'Use up'])
+  })
+
+  it('shows "Never" for one transition as different rules, and takes over no item for a trigger', async () => {
+    const inspector = await renderObjectInspector({ config, properties: { transitionRules: { t2: { condition: 'on_trigger', requirement: KEY } } } })
+    expect(['Never', 'On trigger, needs Small key (used up)'].filter(inspector.hasText)).toHaveLength(2)
+    expect(inspector.onUpdate).not.toHaveBeenCalled()
+    await inspector.click(NAME, REPLACE)
+    expect(inspector.updated().transitionRule).toStrictEqual({ condition: 'on_trigger' })
+  })
+
+  it('shows a saved item of "On trigger" until it is removed', async () => {
+    const saved = { condition: 'on_trigger' as const, requirement: KEY }
+    const inspector = await renderObjectInspector({ config, properties: { transitionRules: { t1: saved, t2: saved } } })
+    expect([inspector.fields(NAME), inspector.hasText('Required item: Small key (used up)'), buttons(inspector)]).toEqual([[CONDITION], true, [REMOVE]])
+    expect(inspector.onUpdate).not.toHaveBeenCalled()
+    await inspector.click(NAME, REMOVE)
+    expect(inspector.updated().transitionRule).toStrictEqual({ condition: 'on_trigger' })
+    expect(buttons(inspector)).toEqual([])
   })
 })
 
@@ -277,9 +342,9 @@ describe.each([
     },
   },
   {
-    place: 'the required item of a transition', section: 'Transitions', kind: 'Required item',
-    propertiesOf: (item: string, itemId?: string): Partial<ObjectInstanceProperties> => ({ transitionRules: { t1: { condition: 'on_interact', requirement: { item, itemId, consume: true } } } }),
-    saved: ({ transitionRules }: ObjectInstanceProperties) => [transitionRules?.t1.requirement?.item, transitionRules?.t1.requirement?.itemId],
+    place: 'the required item of the transitions', section: 'Transitions', kind: 'Required item',
+    propertiesOf: (item: string, itemId?: string): Partial<ObjectInstanceProperties> => ({ transitionRule: { condition: 'on_interact', requirement: { item, itemId, consume: true } } }),
+    saved: ({ transitionRule }: ObjectInstanceProperties) => [transitionRule?.requirement?.item, transitionRule?.requirement?.itemId],
   },
 ])('TESS-422: $place', ({ section, kind, propertiesOf, saved }) => {
   const open = (itemType: string, itemId?: string, items = ITEMS) => renderObjectInspector({
