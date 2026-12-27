@@ -30,7 +30,7 @@ function object(type: string, x: number, y: number, properties: Partial<ObjectIn
   return { ...base, properties: { ...base.properties, ...properties } }
 }
 
-const sender = (x: number, y: number, triggerId: string): PlacedEnemy => ({ ...enemy('slime', x, y), triggerId })
+const sender = (x: number, y: number, triggerId: string): PlacedEnemy => ({ ...enemy('slime', x, y), triggerId, returns: 'never' })
 
 /** The player starts at 0,3 of the first of two maps side by side. */
 function setup(objects: MapObject[], { enemies = [] as PlacedEnemy[] } = {}) {
@@ -38,7 +38,7 @@ function setup(objects: MapObject[], { enemies = [] as PlacedEnemy[] } = {}) {
   const game = createEngine({
     map: maps[0], maps, objectTypes: TYPES, ...SWORD, spawn: { x: 0, y: 3 },
     images: Object.fromEntries(['closed', 'open', 'door', 'passage', 'pot'].map((name, index) => [`${TYPES[0].tilesetId}:${index}`, name])),
-    enemyKinds: new Map([['slime', kind({ type: 'stand' }, { returns: 'never' })], ['boss', kind({ type: 'stand' }, { returns: 'on_room_exit' })]]),
+    enemyKinds: new Map([['slime', kind({ type: 'stand' })], ['boss', kind({ type: 'stand' })]]),
   })
   const stand = (x: number, y: number) => {
     game.player.setPosition(x * TILE, y * TILE)
@@ -199,7 +199,7 @@ describe('TESS-419: enemies and other senders together', () => {
   })
 
   it('a group whose enemies partly return is not complete until they are defeated again', async () => {
-    const enemies = [sender(2, 1, 'won'), { ...sender(2, 2, 'won'), enemyTypeId: 'boss' }]
+    const enemies = [sender(2, 1, 'won'), { ...sender(2, 2, 'won'), enemyTypeId: 'boss', returns: 'on_room_exit' as const }]
     const game = setup(doorAndChest('won', 'lever'), { enemies })
     game.strikeFrom(1, 2)
     await game.leaveAndReturn()

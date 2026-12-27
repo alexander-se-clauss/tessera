@@ -12,8 +12,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -38,7 +40,7 @@ class EnemyTypesPostgresTest {
     @Container
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
     private static final EnemyConfigRequest CONFIG = new EnemyConfigRequest(2.5, new CollisionBoxRequest(12, 10, 2, 6),
-            new EnemyMovementRequest(EnemyMovementType.WANDER, 3, PatrolAxis.VERTICAL, 5), 1, 3, List.of("fire"), EnemyReturn.ON_RESPAWN,
+            new EnemyMovementRequest(EnemyMovementType.WANDER, 3, PatrolAxis.VERTICAL, 5), 1, 3, List.of("fire"),
             new EnemySensesRequest(4, 6, true, EnemyReaction.FOLLOW, 2.5), List.of());
 
     @Autowired private EnemyTypeService types;
@@ -73,19 +75,19 @@ class EnemyTypesPostgresTest {
     void createsChangesAndDeletesATypeOfAnEnemy() {
         assertThat(List.of(slime.name(), slime.projectId(), slime.spriteId())).isEqualTo(List.of("Slime", projectId, spriteId));
         assertThat(slime.config()).isEqualTo(new EnemyConfigData(2.5, new CollisionBoxData(12, 10, 2, 6),
-                new EnemyMovementData(EnemyMovementType.WANDER, 3, null, null), 1, 3, List.of("fire"), EnemyReturn.ON_RESPAWN,
+                new EnemyMovementData(EnemyMovementType.WANDER, 3, null, null), 1, 3, List.of("fire"),
                 new EnemySensesData(4, 6, true, EnemyReaction.FOLLOW, 2.5), List.of()));
         assertThat(types.getEnemyType(slime.id(), "alex").config()).isEqualTo(slime.config());
 
         long otherSprite = createTileset(projectId, AssetType.CHARACTER);
         types.updateEnemyType(slime.id(), "alex", new EnemyTypeRequest(
                 "Bat", otherSprite, new EnemyConfigRequest(4.0, new CollisionBoxRequest(8, 8, 0, 0),
-                new EnemyMovementRequest(EnemyMovementType.PATROL, null, PatrolAxis.VERTICAL, 5), 0, 1, List.of(), EnemyReturn.NEVER, null, List.of())));
+                new EnemyMovementRequest(EnemyMovementType.PATROL, null, PatrolAxis.VERTICAL, 5), 0, 1, List.of(), null, List.of())));
         assertThat(types.listEnemyTypes(projectId, "alex")).singleElement().satisfies(bat -> {
             assertThat(bat.id()).isEqualTo(slime.id());
             assertThat(List.of(bat.name(), bat.spriteId())).isEqualTo(List.of("Bat", otherSprite));
             assertThat(bat.config()).isEqualTo(new EnemyConfigData(4.0, new CollisionBoxData(8, 8, 0, 0),
-                    new EnemyMovementData(EnemyMovementType.PATROL, null, PatrolAxis.VERTICAL, 5), 0, 1, List.of(), EnemyReturn.NEVER, null, List.of()));
+                    new EnemyMovementData(EnemyMovementType.PATROL, null, PatrolAxis.VERTICAL, 5), 0, 1, List.of(), null, List.of()));
         });
         assertThat(types.listEnemyTypes(otherProjectId, "alex")).isEmpty();
 
@@ -96,7 +98,7 @@ class EnemyTypesPostgresTest {
     @Test
     void readsConfigurationsWithoutLaterSettings() {
         jdbc.update("UPDATE enemy_type SET config = '{}'");
-        assertThat(types.getEnemyType(slime.id(), "alex").config()).isEqualTo(new EnemyConfigData(null, null, null, null, null, null, null, null, null));
+        assertThat(types.getEnemyType(slime.id(), "alex").config()).isEqualTo(new EnemyConfigData(null, null, null, null, null, null, null, null));
     }
 
     @Test
@@ -144,10 +146,32 @@ class EnemyTypesPostgresTest {
     }
 
     @Test
+    void migratesExistingPlacementsBeforeRemovingTypeReturns() {
+        var town = createMap("Town");
+        var bat = types.createEnemyType(projectId, "alex", new EnemyTypeRequest("Bat", spriteId, CONFIG));
+        jdbc.update("UPDATE enemy_type SET config = config || '{\"returns\":\"never\"}'::jsonb WHERE id = ?", slime.id());
+        jdbc.update("""
+                UPDATE game_map SET enemies = jsonb_build_array(
+                    jsonb_build_object('enemyTypeId', ?, 'triggerId', 'door'),
+                    jsonb_build_object('enemyTypeId', ?),
+                    jsonb_build_object('enemyTypeId', ?))
+                WHERE id = ?
+                """, slime.id(), bat.id(), slime.id(), town.id());
+
+        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V33__move_enemy_returns_to_placements.sql"))
+                .execute(jdbc.getDataSource());
+
+        assertThat(jdbc.queryForList("SELECT e ->> 'returns' FROM game_map, jsonb_array_elements(enemies) e", String.class))
+                .containsExactly("never", "on_room_exit", "never");
+        assertThat(jdbc.queryForObject("SELECT enemies -> 0 ->> 'triggerId' FROM game_map", String.class)).isEqualTo("door");
+        assertThat(jdbc.queryForObject("SELECT config ->> 'returns' FROM enemy_type WHERE id = ?", String.class, slime.id())).isNull();
+    }
+
+    @Test
     void storesEnemiesWithTheirMap() {
         var town = createMap("Town");
         assertThat(town.enemies()).isEmpty();
-        var enemies = List.of(new PlacedEnemyData(UUID.randomUUID(), slime.id(), 1, 2, Facing.LEFT, "door"), enemy(4, 3, Facing.UP));
+        var enemies = List.of(new PlacedEnemyData(UUID.randomUUID(), slime.id(), 1, 2, Facing.LEFT, "door", EnemyReturn.NEVER), enemy(4, 3, Facing.UP));
 
         var saved = save(town, enemies);
         assertThat(saved.version()).isGreaterThan(town.version());
@@ -163,7 +187,7 @@ class EnemyTypesPostgresTest {
         // As stored before enemies could send a trigger.
         jdbc.update("UPDATE game_map SET enemies = jsonb_build_array((enemies -> 0) - 'triggerId')");
         assertThat(maps.getMap(town.id(), "alex").enemies()).singleElement()
-                .isEqualTo(new PlacedEnemyData(enemies.getFirst().id(), slime.id(), 1, 2, Facing.LEFT, null));
+                .isEqualTo(new PlacedEnemyData(enemies.getFirst().id(), slime.id(), 1, 2, Facing.LEFT, null, EnemyReturn.NEVER));
     }
 
     @Test
@@ -208,11 +232,11 @@ class EnemyTypesPostgresTest {
 
     private static EnemyTypeRequest withAttacks(long sprite, EnemyAttackData... attacks) {
         return new EnemyTypeRequest("Slime", sprite, new EnemyConfigRequest(CONFIG.moveSpeed(), CONFIG.collisionBox(), CONFIG.movement(),
-                CONFIG.touchDamage(), CONFIG.hitPoints(), CONFIG.immuneTags(), CONFIG.returns(), CONFIG.senses(), List.of(attacks)));
+                CONFIG.touchDamage(), CONFIG.hitPoints(), CONFIG.immuneTags(), CONFIG.senses(), List.of(attacks)));
     }
 
     private PlacedEnemyData enemy(int x, int y, Facing facing) {
-        return new PlacedEnemyData(UUID.randomUUID(), slime.id(), x, y, facing, null);
+        return new PlacedEnemyData(UUID.randomUUID(), slime.id(), x, y, facing, null, EnemyReturn.ON_RESPAWN);
     }
 
     private long createTileset(long project, AssetType type) {
@@ -231,7 +255,7 @@ class EnemyTypesPostgresTest {
                         layer.visible(), layer.locked(), layer.order(), List.<TileCellRequest>of())).toList(),
                 null,
                 enemies == null ? null : enemies.stream().map(enemy -> new PlacedEnemyRequest(
-                        enemy.id(), enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing(), enemy.triggerId())).toList(),
+                        enemy.id(), enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing(), enemy.triggerId(), enemy.returns())).toList(),
                 null, null, map.version()));
     }
 

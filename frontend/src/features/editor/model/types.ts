@@ -143,6 +143,7 @@ export type MapObject = {
 export type PlacedEnemy = {
   id: string
   enemyTypeId: string
+  returns: EnemyReturn
   x: number
   y: number
   facing: Facing
@@ -219,7 +220,6 @@ export type EnemyConfig = {
   hitPoints: number | null
   /** Contact tags that do not hurt the enemy. All others take the damage of the item from the hit points. */
   immuneTags: string[] | null
-  returns: EnemyReturn | null
   /** Null if the enemy does not notice the player. */
   senses: EnemySenses | null
   /** The first one that is possible is used. Without senses, none is. */

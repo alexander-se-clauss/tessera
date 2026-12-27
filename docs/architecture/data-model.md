@@ -48,7 +48,7 @@ The database does not check references inside JSON:
 
 - A tile cell refers to `tilesetId` and `tileIndex`.
 - A placed object refers to `objectTypeId`.
-- A placed enemy refers to `enemyTypeId`. It has a cell and the direction that it faces at the start. A map that is saved without the list `enemies` keeps the stored ones.
+- A placed enemy refers to `enemyTypeId`. It stores its cell, start direction, optional trigger ID and when it returns after defeat (`returns`). A map that is saved without the list `enemies` keeps the stored ones.
 - An NPC (`npcs`) refers to `spriteId`, a character sprite of the project. It also has a UUID that is unique on its map and stays the same when the NPC changes, a cell on the map, and a direction (`facing`, down if it is missing). Several NPCs can use the same sprite. A map that is saved without the list keeps the stored ones. NPCs are independent of events with the type `npc`.
 - The project entry point refers to `mapId`, with a cell and an optional direction (`facing`), and the player configuration to `spriteId`.
 - The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. `PUT /api/projects/{id}` replaces all settings except the equipment and the HUD, and is not used by the frontend.

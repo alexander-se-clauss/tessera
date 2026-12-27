@@ -4,9 +4,11 @@ import { SettingRow, SettingSelect, WholeNumberField } from '../components/actor
 import { dialogSecondaryButtonSx } from '../components/dialogButtonStyles'
 import type { EnemyObstacle } from '../model/enemies'
 import { isSentByObject, MAX_ENEMY_TRIGGER_ID, unusedTriggerId } from '../model/triggerIds'
-import type { EnemyType, GameMap, MapEvent, PlacedEnemy } from '../model/types'
+import type { EnemyReturn, EnemyType, GameMap, MapEvent, PlacedEnemy } from '../model/types'
 import { SendsTriggerSection } from '../objects'
 import { DirectionPicker } from '../sprites/components/DirectionPicker'
+
+const RETURNS: Record<EnemyReturn, string> = { never: 'Never', on_room_exit: 'On leaving the map', on_respawn: 'On respawn' }
 
 const OBSTACLE_TEXT: Record<EnemyObstacle, string> = {
   solid: 'This enemy stands in something solid. Move it to a free place.',
@@ -45,6 +47,11 @@ export function EnemyInstanceEditor({ enemy, enemyTypes, map, mapEvents, obstacl
       </SettingRow>
       <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Start direction</Typography>
       <DirectionPicker selected={enemy.facing} onSelect={(facing) => onUpdate(enemy.id, { facing })} status={() => 'ready'} />
+      <SettingRow label="Returns">
+        <SettingSelect label="Returns" value={enemy.returns} onChange={(returns) => onUpdate(enemy.id, { returns: returns as EnemyReturn })}>
+          {Object.entries(RETURNS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+        </SettingSelect>
+      </SettingRow>
       <SendsTriggerSection
         triggerId={triggerId}
         isTaken={triggerId !== null && isSentByObject(triggerId, map.objects)}

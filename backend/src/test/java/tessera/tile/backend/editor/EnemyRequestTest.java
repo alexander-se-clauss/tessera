@@ -15,7 +15,6 @@ import tessera.tile.backend.editor.EditorDtos.PlacedEnemyRequest;
 import tessera.tile.backend.editor.EditorDtos.PlacedNpcRequest;
 import tessera.tile.backend.editor.model.EnemyMovementType;
 import tessera.tile.backend.editor.model.EnemyReaction;
-import tessera.tile.backend.editor.model.EnemyReturn;
 import tessera.tile.backend.editor.model.PatrolAxis;
 
 class EnemyRequestTest {
@@ -32,14 +31,14 @@ class EnemyRequestTest {
     @Test
     void rejectsMissingAndInvalidValues() {
         assertThat(invalidFields(new EnemyTypeRequest(" ", null, null))).containsExactlyInAnyOrder("name", "spriteId", "config");
-        assertThat(invalidFields(new EnemyTypeRequest("x".repeat(121), 1L, new EnemyConfigRequest(null, null, null, null, null, null, null, null, null))))
+        assertThat(invalidFields(new EnemyTypeRequest("x".repeat(121), 1L, new EnemyConfigRequest(null, null, null, null, null, null, null, null))))
                 .containsExactlyInAnyOrder("name", "config.moveSpeed", "config.collisionBox", "config.movement",
-                        "config.touchDamage", "config.hitPoints", "config.immuneTags", "config.returns", "config.attacks");
+                        "config.touchDamage", "config.hitPoints", "config.immuneTags", "config.attacks");
         for (double speed : new double[] {0, 20.1}) {
             assertThat(invalidFields(new EnemyTypeRequest("Slime", 1L, config(speed, new CollisionBoxRequest(0, 10, 0, 0)))))
                     .containsExactlyInAnyOrder("config.moveSpeed", "config.collisionBox.width");
         }
-        assertThat(invalidFields(new PlacedEnemyRequest(null, null, -1, -1, null, "x".repeat(121))))
+        assertThat(invalidFields(new PlacedEnemyRequest(null, null, -1, -1, null, "x".repeat(121), null)))
                 .containsExactlyInAnyOrder("enemyTypeId", "x", "y", "facing", "triggerId");
         assertThat(invalidFields(new PlacedNpcRequest(null, null, -1, -1, null))).containsExactlyInAnyOrder("spriteId", "x", "y");
     }
@@ -79,16 +78,16 @@ class EnemyRequestTest {
         assertThat(invalidFields(new EnemySensesRequest(5, 4, false, EnemyReaction.TURN, 20.0))).containsExactly("giveUpRangeLargeEnough");
         assertThat(invalidFields(new EnemySensesRequest(0, 21, false, EnemyReaction.TURN, 20.1)))
                 .containsExactlyInAnyOrder("range", "giveUpRange", "followSpeed");
-        var config = new EnemyConfigRequest(2.0, BOX, STAND, 1, 1, List.of(), EnemyReturn.NEVER, new EnemySensesRequest(0, 4, true, EnemyReaction.TURN, 1.0), List.of());
+        var config = new EnemyConfigRequest(2.0, BOX, STAND, 1, 1, List.of(), new EnemySensesRequest(0, 4, true, EnemyReaction.TURN, 1.0), List.of());
         assertThat(invalidFields(config)).containsExactly("senses.range");
     }
 
     private static EnemyConfigRequest config(double speed, CollisionBoxRequest box) {
-        return new EnemyConfigRequest(speed, box, STAND, 1, 1, List.of(), EnemyReturn.NEVER, null, List.of());
+        return new EnemyConfigRequest(speed, box, STAND, 1, 1, List.of(), null, List.of());
     }
 
     private static EnemyConfigRequest fight(int touchDamage, int hitPoints, List<String> immuneTags) {
-        return new EnemyConfigRequest(2.0, BOX, STAND, touchDamage, hitPoints, immuneTags, EnemyReturn.ON_RESPAWN, null, List.of());
+        return new EnemyConfigRequest(2.0, BOX, STAND, touchDamage, hitPoints, immuneTags, null, List.of());
     }
 
     private static List<String> invalidFields(Object request) {

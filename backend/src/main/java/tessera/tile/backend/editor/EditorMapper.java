@@ -215,7 +215,6 @@ public final class EditorMapper {
                 request.touchDamage(),
                 request.hitPoints(),
                 List.copyOf(request.immuneTags()),
-                request.returns(),
                 toEnemySensesData(request.senses()),
                 attacks
         );

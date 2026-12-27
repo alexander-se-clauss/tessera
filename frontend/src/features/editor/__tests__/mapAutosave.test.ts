@@ -12,7 +12,7 @@ const VILLAGE_TILES = ['0,0:10/0', '1,0:10/0']
 describe('autosave', () => {
   // The exact delay is tested in `useMapAutosave.test.ts`.
   it('saves the complete map once after several quick edits', async () => {
-    const enemies: PlacedEnemy[] = [{ id: 'slime-1', enemyTypeId: 'slime', x: 4, y: 0, facing: 'left' }]
+    const enemies: PlacedEnemy[] = [{ id: 'slime-1', enemyTypeId: 'slime', x: 4, y: 0, facing: 'left', returns: 'on_room_exit' }]
     const npcs: PlacedNpc[] = ([['a', 'up'], ['b', 'left']] as const).map(([id, facing], x) => ({ id, spriteId: 30, x, y: 1, facing }))
     const { api, editor } = await renderEditor({ data: (data) => { Object.assign(data.maps[0], { enemies, npcs }) } })
     const before = structuredClone(api.storedMap(VILLAGE_ID))

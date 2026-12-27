@@ -13,10 +13,10 @@ export const sprite: SpriteDefinition = {
 /** An enemy type as large as a cell. It does not hurt and has one hit point. */
 export const kind = (movement: EnemyMovement, changes: Partial<EnemyKind> = {}): EnemyKind => ({
   sprite, image: { name: 'slime' } as unknown as HTMLCanvasElement, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE }, moveSpeed: 2, movement,
-  touchDamage: 0, hitPoints: 1, immuneTags: [], returns: 'on_room_exit', senses: null, attacks: [], ...changes,
+  touchDamage: 0, hitPoints: 1, immuneTags: [], senses: null, attacks: [], ...changes,
 })
 
-export const enemy = (enemyTypeId: string, x: number, y: number, facing: PlacedEnemy['facing'] = 'right'): PlacedEnemy => ({ id: `${enemyTypeId}-${x}-${y}`, enemyTypeId, x, y, facing })
+export const enemy = (enemyTypeId: string, x: number, y: number, facing: PlacedEnemy['facing'] = 'right'): PlacedEnemy => ({ id: `${enemyTypeId}-${x}-${y}`, enemyTypeId, x, y, facing, returns: 'on_room_exit' })
 
 const SWING: SpriteAction = { id: 'swing', name: 'Swing', sequences: { right: { steps: [{ id: 'r1', duration: 100, body: null, held: null }] } } }
 const EQUIPMENT: Equipment = {

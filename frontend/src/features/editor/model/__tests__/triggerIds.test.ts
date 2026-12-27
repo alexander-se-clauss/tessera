@@ -7,7 +7,7 @@ const object = (properties: Record<string, unknown>) => {
   const base = makeObject('a', '100', 0, 0)
   return { ...base, properties: { ...base.properties, ...properties } }
 }
-const slime = (triggerId?: string | null): PlacedEnemy => ({ id: 'e', enemyTypeId: '7', x: 0, y: 0, facing: 'down', triggerId })
+const slime = (triggerId?: string | null): PlacedEnemy => ({ id: 'e', enemyTypeId: '7', x: 0, y: 0, facing: 'down', returns: 'on_room_exit', triggerId })
 const event = (properties: Record<string, unknown>) => makeEvent(1, 0, 0, { properties })
 
 it.each([

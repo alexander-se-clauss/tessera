@@ -3,7 +3,7 @@ import { makeEnemyType, makeMap, makeObject, makeObjectType, makeTileset, PROPS_
 import { changeEnemy, eraseEnemiesInArea, findBlockedEnemies, moveEnemy, placeEnemy } from '../enemies'
 import type { GameMap, LayerType, PlacedEnemy, TileCell, TileHitbox } from '../types'
 
-const enemy = (id: string, x: number, y: number): PlacedEnemy => ({ id, enemyTypeId: '7', x, y, facing: 'left' })
+const enemy = (id: string, x: number, y: number): PlacedEnemy => ({ id, enemyTypeId: '7', x, y, facing: 'left', returns: 'on_room_exit' })
 const mapWith = (...enemies: PlacedEnemy[]) => makeMap(1, 'Map', { width: 5, height: 4, enemies })
 const outside = [[-1, 0], [0, -1], [5, 0], [0, 4]]
 
@@ -48,7 +48,7 @@ it('deletes the enemies of an area, whatever the direction it was dragged in', (
 })
 
 describe('enemies that cannot stand at their place', () => {
-  const boxOf = (width: number, height: number) => [makeEnemyType('7', 'Slime', { config: { moveSpeed: 2, collisionBox: { width, height, offsetX: 2, offsetY: 6 }, movement: null, touchDamage: null, hitPoints: null, immuneTags: null, returns: null, senses: null, attacks: null } })]
+  const boxOf = (width: number, height: number) => [makeEnemyType('7', 'Slime', { config: { moveSpeed: 2, collisionBox: { width, height, offsetX: 2, offsetY: 6 }, movement: null, touchDamage: null, hitPoints: null, immuneTags: null, senses: null, attacks: null } })]
   const solidTileset = (hitbox?: TileHitbox) => {
     const tileset = makeTileset(TERRAIN_ID, 'Terrain', 1)
     return { ...tileset, tiles: tileset.tiles.map((tile) => ({ ...tile, metadata: { ...tile.metadata, solid: true, ...(hitbox && { hitbox }) } })) }

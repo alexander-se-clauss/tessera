@@ -7,5 +7,8 @@ import java.util.UUID;
  *
  * @param triggerId sent when all enemies of the map with this ID are defeated, or null
  */
-public record PlacedEnemyData(UUID id, UUID enemyTypeId, int x, int y, Facing facing, String triggerId) {
+public record PlacedEnemyData(UUID id, UUID enemyTypeId, int x, int y, Facing facing, String triggerId, EnemyReturn returns) {
+    public PlacedEnemyData {
+        if (returns == null) returns = EnemyReturn.ON_ROOM_EXIT;
+    }
 }

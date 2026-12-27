@@ -304,7 +304,7 @@ describe('listening for a trigger', () => {
 })
 
 describe('TESS-415: triggers of enemies', () => {
-  const enemies = ['e1', 'e2'].map((id, x) => ({ id, enemyTypeId: '7', x, y: 0, facing: 'down' as const, triggerId: 'cleared' }))
+  const enemies = ['e1', 'e2'].map((id, x) => ({ id, enemyTypeId: '7', x, y: 0, facing: 'down' as const, returns: 'on_room_exit' as const, triggerId: 'cleared' }))
 
   it('are offered to listeners once', async () => {
     const inspector = await renderObjectInspector({ config: STATEFUL, enemies })

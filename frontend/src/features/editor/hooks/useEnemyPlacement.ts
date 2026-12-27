@@ -15,7 +15,7 @@ export function useEnemyPlacement({ draftMap, setDraftMap, enemyTypes }: UseEnem
   return usePlacements<PlacedEnemy, string>({
     draftMap, setDraftMap, list: enemyList, setSelectedId: setSelectedEnemyId,
     create: (enemyTypeId, cell) => (
-      enemyTypes.some(({ id }) => id === enemyTypeId) ? { id: crypto.randomUUID(), enemyTypeId, ...cell, facing: 'down' } : null
+      enemyTypes.some(({ id }) => id === enemyTypeId) ? { id: crypto.randomUUID(), enemyTypeId, ...cell, facing: 'down', returns: 'on_room_exit' } : null
     ),
   })
 }

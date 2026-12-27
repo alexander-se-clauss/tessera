@@ -27,7 +27,6 @@ export type EnemyKind = {
   hitPoints: number
   /** Contact tags that do not hurt the enemy. */
   immuneTags: string[]
-  returns: EnemyReturn
   /** Null if the enemy does not notice the player. */
   senses: EnemySenses | null
   attacks: EnemyAttack[]
@@ -43,6 +42,7 @@ export type EnemyObstacles = { collision: CollisionMap; objects: ObjectCollision
 export class EnemyEntity extends Actor {
   readonly id: string
   /** Null also for an empty one. */
+  readonly returns: EnemyReturn
   readonly triggerId: string | null
   readonly image: SpriteImage
   readonly kind: EnemyKind
@@ -59,9 +59,10 @@ export class EnemyEntity extends Actor {
   /** Set at the defeat. Without frames, the enemy disappears at once. */
   private death: { frames: PlacedFrame[]; elapsed: number } | null = null
 
-  constructor({ id, x, y, facing, triggerId }: PlacedEnemy, kind: EnemyKind, map: Pick<LoadedMap, 'width' | 'height' | 'tileWidth' | 'tileHeight'>, random: Random, heldImages: ActorImages['held'] = new Map()) {
+  constructor({ id, x, y, facing, triggerId, returns }: PlacedEnemy, kind: EnemyKind, map: Pick<LoadedMap, 'width' | 'height' | 'tileWidth' | 'tileHeight'>, random: Random, heldImages: ActorImages['held'] = new Map()) {
     super({ sprite: kind.sprite, collisionBox: kind.collisionBox, tileW: map.tileWidth, tileH: map.tileHeight, heldImages })
     this.id = id
+    this.returns = returns
     this.triggerId = triggerId || null
     this.kind = kind
     this.hitPoints = kind.hitPoints

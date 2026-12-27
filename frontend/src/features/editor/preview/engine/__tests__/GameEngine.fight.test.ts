@@ -411,9 +411,13 @@ describe('defeat', () => {
   })
 })
 
-describe('returns', () => {
-  const kinds = { slime: { returns: 'on_room_exit' as const }, bat: { returns: 'never' as const }, ghost: { returns: 'on_respawn' as const } }
-  const enemies = [enemy('slime', 4, 6), enemy('bat', 5, 6), enemy('ghost', 6, 6)]
+describe('TESS-454: returns for placements of the same type', () => {
+  const kinds = { slime: {} }
+  const enemies = [
+    enemy('slime', 4, 6),
+    { ...enemy('slime', 5, 6), returns: 'never' as const },
+    { ...enemy('slime', 6, 6), returns: 'on_respawn' as const },
+  ]
   const defeatAll = (game: ReturnType<typeof setup>) => {
     for (const one of [...game.enemies()]) game.engine['hitEnemy']({ sourceId: null, target: one, facing: 'right', contactTag: 'blade', damage: 9, point: { x: 0, y: 0 } })
     game.advance(FRAME)
@@ -425,7 +429,7 @@ describe('returns', () => {
   }
 
   it('after leaving the map', async () => {
-    const maps = [groupMap(1, 0, 0, { ...SIZE, enemies }), groupMap(2, 1, 0, { ...SIZE, enemies: [enemy('ghost', 5, 5)] })]
+    const maps = [groupMap(1, 0, 0, { ...SIZE, enemies }), groupMap(2, 1, 0, { ...SIZE, enemies: [{ ...enemy('slime', 5, 5), returns: 'on_respawn' }] })]
     const game = setup({ enemies: [], maps, kinds, spawn: { x: 9, y: 0 } })
     const walk = async (key: string, mapId: number) => {
       game.press(key)
@@ -443,9 +447,9 @@ describe('returns', () => {
     expect(game.ids()).toEqual(['slime-4-6'])
     // The respawn counts for all maps, but the one that never returns stays away.
     die(game)
-    expect(game.ids()).toEqual(['slime-4-6', 'ghost-6-6'])
+    expect(game.ids()).toEqual(['slime-4-6', 'slime-6-6'])
     await walk('d', 2)
-    expect(game.ids()).toEqual(['ghost-5-5'])
+    expect(game.ids()).toEqual(['slime-5-5'])
   })
 
   it('after a respawn, and living ones have all hit points again', () => {
@@ -454,7 +458,7 @@ describe('returns', () => {
     ogre.takeHit({ contactTag: 'blade', damage: 4 })
     for (const one of game.enemies().slice(0, 3)) game.engine['hitEnemy']({ sourceId: null, target: one, facing: 'right', contactTag: 'blade', damage: 9, point: { x: 0, y: 0 } })
     die(game)
-    expect(game.ids()).toEqual(['ghost-6-6', 'ogre-1-6'])
+    expect(game.ids()).toEqual(['slime-6-6', 'ogre-1-6'])
     expect(game.enemies()[1]['hitPoints']).toBe(9)
   })
 })
