@@ -1,14 +1,16 @@
 import { Box, FormControlLabel, MenuItem, Switch, TextField, Typography } from '@mui/material'
 import { WarpEditor } from './WarpEditor'
 import type { WarpDestination } from '../model/warp'
+import { npcMessage } from '../model/npcs'
 import type { MapEvent, GameMap, MapGroup, Tileset } from '../model/types'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
-import { ResetBehaviorField } from '../components/ResetBehaviorField'
-import { type EventActivation, eventActivation, eventResetBehavior, eventTriggerIds, isOneTimeEvent } from '../model/eventActivation'
+import { type EventActivation, eventActivation, eventTriggerIds } from '../model/eventActivation'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
 import { firedTriggerIds, withTriggerIds } from '../model/triggerIds'
 import { TriggerIdsField } from '../objects'
 import { MessageFields } from './MessageFields'
+import { OneTimeFields } from './OneTimeFields'
+import { tileText } from './warpTexts'
 
 type EventInteractionKind = 'none' | 'item' | 'trigger'
 
@@ -29,6 +31,7 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
   const map = maps.find(({ id }) => id === event.mapId)
   const availableTriggerIds = firedTriggerIds(map?.objects ?? [], mapEvents.filter(({ id }) => id !== event.id), map?.enemies ?? [])
   const isMessage = event.type === 'message'
+  const speaker = map?.npcs?.find((npc) => npcMessage(npc, [event]))
   const interaction = draft.interaction
   const interactionKind: EventInteractionKind = interaction?.type ?? 'none'
   const itemType = String(interaction?.itemType ?? 'small_key')
@@ -85,15 +88,7 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
           onChange={setTriggerIds}
         />
       ) : null}
-      {event.type !== 'game_end' && <>
-        <FormControlLabel
-          control={<Switch checked={isOneTimeEvent(draft)} onChange={(event) => updateProperties({ ...draft, oneTime: event.target.checked })} />}
-          label="Only once"
-        />
-        {isOneTimeEvent(draft) ? (
-          <ResetBehaviorField value={eventResetBehavior(draft)} onChange={(resetBehavior) => updateProperties({ ...draft, resetBehavior })} />
-        ) : null}
-      </>}
+      {event.type !== 'game_end' && <OneTimeFields properties={draft} onChange={(properties) => updateProperties({ ...draft, ...properties })} />}
     </>
   )
 
@@ -129,6 +124,12 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
       {event.type === 'checkpoint' && interactionKind === 'none' && (
         <Typography variant="caption" color="text.secondary">
           Respawn here until another checkpoint is activated or the run ends.
+        </Typography>
+      )}
+
+      {speaker && (
+        <Typography variant="caption" color="text.secondary">
+          The NPC at {tileText(speaker)} says this message, so it cannot be read here.
         </Typography>
       )}
 

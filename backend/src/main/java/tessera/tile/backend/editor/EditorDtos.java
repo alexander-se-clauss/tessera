@@ -315,7 +315,9 @@ public final class EditorDtos {
             @Min(value = 0, message = "NPC y must be at least 0.")
             int y,
             /** Down without it. */
-            Facing facing
+            Facing facing,
+            /** A Message event of the map. */
+            Long messageId
     ) {
     }
 

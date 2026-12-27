@@ -1,3 +1,5 @@
+import { eventsWithoutSpeaker, npcMessage } from '../../model/npcs'
+import { findPlacementAt } from '../../model/placements'
 import type { Dialog } from '../../model/dialog'
 import { standingPosition } from '../../model/walkingArea'
 import { returnWarpsOn, type WarpDestination } from '../../model/warp'
@@ -1110,13 +1112,21 @@ export class GameEngine {
   private handleInteraction(): void {
     const delta = directionDelta(this.player.direction)
     const cell = { x: this.player.tileX + delta.x, y: this.player.tileY + delta.y }
+    const npcs = this.map.npcs ?? []
+    // The conversation goes first, so that one press never does two things.
+    const npc = findPlacementAt(npcs, cell)
+    const message = npc && npcMessage(npc, this.events)
+    if (message) {
+      this.eventActivations.talk(message)
+      return
+    }
     interact({
       objects: this.map.objects ?? [],
       objectTypes: this.objectTypeMap,
       cell,
     }, {
       triggers: this.triggers,
-      useEvent: () => this.eventActivations.interact(this.events, cell),
+      useEvent: () => this.eventActivations.interact(eventsWithoutSpeaker(this.events, npcs), cell),
       collect: (object) => this.collectObject(object),
       loot: (object) => this.lootObject(object),
       onObjectsChanged: () => this.rebuildObjectCollisionMap(),

@@ -74,7 +74,8 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
   const { currentData: loadedEnemyTypes, isError: hasEnemyTypesError, isFetching: isFetchingEnemyTypes, refetch: retryLoadEnemyTypes } = useListEnemyTypesQuery(activeProjectId as number, { skip: !activeProjectId })
   const { draftMap, saveState, retrySaves, loadState, retryLoad, setDraftMap, flushDraft, saveAndFindConflict, hasPendingMaps, discardMaps, resolveConflict, discardDraft, renameMap } = useMapAutosave(activeMapId)
   // Unlike `data`, this contains a change that was just stored while the list is reloaded.
-  const { currentData: serverEvents = NO_EVENTS } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
+  const { currentData: loadedEvents } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
+  const serverEvents = loadedEvents ?? NO_EVENTS
   const { events, withUnsavedChanges, gameStartEdit, saveGameStart, discardGameStart, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, hasPendingEvents, discardEvents, retryEventSaves } = useEventSaves(serverEvents, selectedEventId)
 
   const storedProject = projects.find((project) => project.id === activeProjectId) ?? null
@@ -213,6 +214,7 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
       discardDraft()
     },
     events,
+    areEventsLoaded: loadedEvents !== undefined,
     withUnsavedEventChanges: withUnsavedChanges,
     createEvent,
     updateEvent,

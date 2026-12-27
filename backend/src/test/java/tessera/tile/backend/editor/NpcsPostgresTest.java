@@ -70,7 +70,7 @@ class NpcsPostgresTest {
         assertThat(maps.getMap(town.id(), "alex").npcs()).containsExactly(left, up);
         assertThat(jdbc.queryForObject("SELECT npcs -> 0 ->> 'facing' FROM game_map", String.class)).isEqualTo("left");
 
-        var turned = new PlacedNpcData(left.id(), spriteId, 2, 2, Facing.RIGHT);
+        var turned = new PlacedNpcData(left.id(), spriteId, 2, 2, Facing.RIGHT, null);
         save(saved, List.of(turned, up));
         assertThat(maps.getMap(town.id(), "alex").npcs()).containsExactly(turned, up);
     }
@@ -91,7 +91,7 @@ class NpcsPostgresTest {
         for (long invalid : new long[] {
                 createTileset(otherProjectId, AssetType.CHARACTER), createTileset(projectId, AssetType.ENVIRONMENT), 999_999}) {
             assertThatIllegalArgumentException().isThrownBy(() ->
-                    save(town, List.of(guard, new PlacedNpcData(UUID.randomUUID(), invalid, 0, 0, Facing.DOWN))));
+                    save(town, List.of(guard, new PlacedNpcData(UUID.randomUUID(), invalid, 0, 0, Facing.DOWN, null))));
         }
         assertThatIllegalArgumentException().isThrownBy(() -> save(town, List.of(guard, npc(5, 0, Facing.DOWN))));
         assertThatIllegalArgumentException().isThrownBy(() -> save(town, List.of(guard, guard)));
@@ -108,6 +108,36 @@ class NpcsPostgresTest {
         var before = jdbc.queryForMap("SELECT * FROM map_event");
         save(save(town, List.of(npc(1, 2, Facing.LEFT))), List.of());
         assertThat(jdbc.queryForMap("SELECT * FROM map_event")).isEqualTo(before);
+    }
+
+    @Test
+    void anNpcSaysAMessageOfItsMap() {
+        var town = createMap("Town");
+        var cave = createMap("Cave");
+        long message = createEvent(town.id(), "MESSAGE");
+        var guard = new PlacedNpcData(UUID.randomUUID(), spriteId, 1, 2, Facing.LEFT, message);
+        var saved = save(town, List.of(guard));
+        assertThat(maps.getMap(town.id(), "alex").npcs()).containsExactly(guard);
+
+        for (long invalid : new long[] {createEvent(town.id(), "CHECKPOINT"), createEvent(cave.id(), "MESSAGE")}) {
+            assertThatIllegalArgumentException().isThrownBy(() ->
+                    save(saved, List.of(new PlacedNpcData(guard.id(), spriteId, 1, 2, Facing.LEFT, invalid))));
+        }
+        assertThat(maps.getMap(town.id(), "alex").npcs()).containsExactly(guard);
+
+        save(saved, List.of());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM map_event WHERE id = ?", Long.class, message)).isEqualTo(1);
+    }
+
+    @Test
+    void aMapWithADeletedMessageCanStillBeSaved() {
+        var town = createMap("Town");
+        long message = createEvent(town.id(), "MESSAGE");
+        var guard = new PlacedNpcData(UUID.randomUUID(), spriteId, 1, 2, Facing.LEFT, message);
+        var saved = save(town, List.of(guard));
+        jdbc.update("DELETE FROM map_event WHERE id = ?", message);
+        var moved = new PlacedNpcData(guard.id(), spriteId, 2, 2, Facing.LEFT, message);
+        assertThat(save(saved, List.of(moved)).npcs()).containsExactly(moved);
     }
 
     @Test
@@ -137,12 +167,16 @@ class NpcsPostgresTest {
     }
 
     private PlacedNpcData npc(int x, int y, Facing facing) {
-        return new PlacedNpcData(UUID.randomUUID(), spriteId, x, y, facing);
+        return new PlacedNpcData(UUID.randomUUID(), spriteId, x, y, facing, null);
     }
 
     private long createTileset(long project, AssetType type) {
         return tilesets.createTileset(project, "alex", new TilesetRequest(
                 "Sprite", "data:image/png;base64,AA==", type, null, null, null, null, null, null, null, null)).id();
+    }
+
+    private long createEvent(long mapId, String type) {
+        return insert("INSERT INTO map_event (map_id, name, x, y, type, properties) VALUES (?, 'Event', 0, 0, ?, '{}') RETURNING id", mapId, type);
     }
 
     private MapResponse createMap(String name) {
@@ -155,7 +189,7 @@ class NpcsPostgresTest {
                 map.layers().stream().map(layer -> new LayerRequest(layer.id(), layer.name(), layer.type(),
                         layer.visible(), layer.locked(), layer.order(), List.<TileCellRequest>of())).toList(),
                 null, null,
-                npcs.stream().map(npc -> new PlacedNpcRequest(npc.id(), npc.spriteId(), npc.x(), npc.y(), npc.facing())).toList(),
+                npcs.stream().map(npc -> new PlacedNpcRequest(npc.id(), npc.spriteId(), npc.x(), npc.y(), npc.facing(), npc.messageId())).toList(),
                 null, map.version()));
     }
 

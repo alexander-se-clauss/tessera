@@ -39,7 +39,7 @@ const enemies: EnemyEditing = {
   onChoose: noop, onUpdate: noop, onConfigure: noop, onRetryLoad: noop,
 }
 const npcs: NpcEditing = {
-  listState: 'ready', looks: new Map(), chosenSpriteId: null, selectedNpc: null, onChoose: noop, onUpdate: noop, onImportSprite: noop, onRetryLoad: noop,
+  listState: 'ready', looks: new Map(), chosenSpriteId: null, selectedNpc: null, areEventsLoaded: true, onCreateMessage: async () => null, onChoose: noop, onUpdate: noop, onImportSprite: noop, onRetryLoad: noop,
 }
 const props = {
   enemies,

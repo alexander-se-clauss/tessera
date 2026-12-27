@@ -40,7 +40,7 @@ class EnemyRequestTest {
         }
         assertThat(invalidFields(new PlacedEnemyRequest(null, null, -1, -1, null, "x".repeat(121), null)))
                 .containsExactlyInAnyOrder("enemyTypeId", "x", "y", "facing", "triggerId");
-        assertThat(invalidFields(new PlacedNpcRequest(null, null, -1, -1, null))).containsExactlyInAnyOrder("spriteId", "x", "y");
+        assertThat(invalidFields(new PlacedNpcRequest(null, null, -1, -1, null, null))).containsExactlyInAnyOrder("spriteId", "x", "y");
     }
 
     @Test
