@@ -14,9 +14,12 @@ type Editor = Awaited<ReturnType<typeof renderEditor>>['editor']
 
 const describeObjects = (objects: MapObject[]) => objects.map((object) => `${object.x},${object.y}:${object.objectTypeId}`).sort()
 
+/** Requests from opening the tab are not in `api.calls`: the Events tab loads the events of all maps. */
 async function openTab(tab: 'Objects' | 'Events', options?: Parameters<typeof renderEditor>[0]) {
   const app = await renderEditor(options)
   await app.editor.selectTab(tab)
+  await app.editor.wait(100)
+  app.api.calls.length = 0
   return app
 }
 

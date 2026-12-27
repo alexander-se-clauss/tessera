@@ -8,6 +8,7 @@ import { useCollapsedPanels } from '../hooks/useCollapsedPanels'
 import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { CenterEditor } from './CenterEditor'
+import type { GameFlowChecks } from './GameFlowSection'
 import { InspectorPanel } from './InspectorPanel'
 import type { PaletteActions } from './palette/PaletteHint'
 import { PlayMessage } from './PlayMessage'
@@ -69,6 +70,7 @@ type EditorBodyProps = {
   onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>) => void
   onDeleteEvent: (event: MapEvent) => void
   onUpdateGameStart: (gameStart: EntryPoint | null) => void
+  gameFlow: GameFlowChecks
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
   onEditObjectTile: (objectType: ObjectType) => void
   onCellMouseDown: (x: number, y: number) => void
@@ -267,6 +269,7 @@ export function EditorBody(props: EditorBodyProps) {
               onDeleteEvent={props.onDeleteEvent}
               gameStart={activeProject?.entryPoint ?? null}
               onUpdateGameStart={props.onUpdateGameStart}
+              gameFlow={props.gameFlow}
               onUpdateObject={props.onUpdateObject}
               onEditObjectTile={props.onEditObjectTile}
             />

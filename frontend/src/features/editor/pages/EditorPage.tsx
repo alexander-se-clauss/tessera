@@ -4,6 +4,7 @@ import { enemyLooks } from '../enemies'
 import { type EnemyObstacle, findBlockedEnemies } from '../model/enemies'
 import { emptyEquipment } from '../model/equipment'
 import { tilesetToSpriteDefinition } from '../model/sprite'
+import type { FlowProblem } from '../preview/gameFlow'
 import { GameOverlay } from '../preview/components/GameOverlay'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import { editorTokens } from '../../../app/theme'
@@ -19,7 +20,9 @@ import {
   selectSelectedTileIndex,
   setActiveTilesetId,
   setActiveTab,
+  setSelectedEventId,
   setSelectedEventTypeForPlacement,
+  setSelectedObjectId,
   setSelectedTileIndex,
 } from '../model/editorSlice'
 import type { DrawMode, EventTool } from '../model/types'
@@ -74,7 +77,7 @@ export function EditorPage() {
 
   const preview = usePreviewLauncher({
     mapListState: session.mapListState,
-    hasMaps: session.maps.length > 0,
+    maps: session.maps,
     activeMapId: session.activeMapId,
     mapLoadFailed: session.mapLoadState === 'failed',
     project: activeProject,
@@ -85,6 +88,13 @@ export function EditorPage() {
     onPlayerConfigMissing: () => dialogs.open('playerConfig', { startsPreview: true }),
     onTilesetMissing: () => dialogs.open('assetChooser', { assetType: 'environment' }),
   })
+
+  /** Opens the map and selects the event or object. Without one, it only shows the Events tab. */
+  const showProblem = ({ mapId, eventId, objectId }: NonNullable<FlowProblem['place']>) => {
+    if (mapId !== session.activeMapId) session.openMap(mapId)
+    painter.handleSelectTab(objectId ? 'objects' : 'events')
+    dispatch(objectId ? setSelectedObjectId(objectId) : setSelectedEventId(eventId ?? null))
+  }
 
   const hasBrokenItems = useHasBrokenItems(activeProject, playerConfig, sprites)
 
@@ -177,6 +187,11 @@ export function EditorPage() {
           }}
           onUpdateEvent={session.updateEvent}
           onUpdateGameStart={session.updateGameStart}
+          gameFlow={{
+            areMapsLoaded: session.mapListState === 'ready',
+            playerBox: playerConfig?.collisionBox ?? null,
+            onShow: showProblem,
+          }}
           onDeleteEvent={painter.handleDeleteEvent}
           onSelectMap={session.openMap}
           onSelectGroup={session.toggleGroup}
@@ -233,7 +248,7 @@ export function EditorPage() {
           equipment={activeProject?.equipment ?? emptyEquipment}
           hudSettings={activeProject?.hudSettings ?? null}
           spriteImageSrc={preview.game.sprite.imageUrl}
-          projectStart={activeProject?.entryPoint}
+          projectStart={preview.projectStart}
           spawnPoint={preview.game.spawnPoint}
           playerConfig={preview.game.playerConfig}
           paused={preview.paused}
