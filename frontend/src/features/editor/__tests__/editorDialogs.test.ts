@@ -52,11 +52,14 @@ describe('small dialogs', () => {
   it.each([
     ['Project', 'New Project…', 'Project name'],
     ['Maps', 'New Map…', 'Map name'],
+    ['Maps', 'Map Properties…', 'Map name'],
+    ['Project tree', 'Add group', 'Group name'],
     ['Assets', 'New Tileset…', 'Name'],
   ])('%s > %s starts with the focus in "%s"', async (menu, entry, field) => {
     const { editor } = await renderEditor({ strict: true })
     for (let round = 0; round < 2; round += 1) {
-      await editor.openMenu(menu, entry)
+      if (menu === 'Project tree') await editor.clickButton(entry)
+      else await editor.openMenu(menu, entry)
       await editor.wait(TRANSITION)
       expect((document.activeElement as HTMLInputElement).labels?.[0]?.textContent).toBe(field)
       await editor.clickButton('Cancel')

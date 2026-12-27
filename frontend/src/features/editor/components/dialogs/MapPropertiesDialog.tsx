@@ -1,5 +1,6 @@
 import { Box, Button, TextField } from '@mui/material'
 import { useEffect, useState } from 'react'
+import { useInitialFocus } from '../../hooks/useInitialFocus'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../dialogButtonStyles'
 import type { GameMap } from '../../model/types'
@@ -14,6 +15,7 @@ type MapPropertiesDialogProps = {
 }
 
 export function MapPropertiesDialog({ open, error, map, onClose, onSave, onDelete }: MapPropertiesDialogProps) {
+  const firstField = useInitialFocus(open)
   const [name, setName] = useState(map?.name ?? '')
 
   useEffect(() => {
@@ -38,7 +40,7 @@ export function MapPropertiesDialog({ open, error, map, onClose, onSave, onDelet
         </>
       }
     >
-      <TextField autoFocus margin="dense" fullWidth label="Map name" slotProps={{ htmlInput: { maxLength: 120 } }} value={name} onChange={(e) => setName(e.target.value)} />
+      <TextField inputRef={firstField} margin="dense" fullWidth label="Map name" slotProps={{ htmlInput: { maxLength: 120 } }} value={name} onChange={(e) => setName(e.target.value)} />
     </AppDialog>
   )
 }
