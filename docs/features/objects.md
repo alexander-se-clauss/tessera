@@ -19,7 +19,9 @@ An object that spawns is shown as usual in the editor. In the game, it is not th
 
 ## Transition rules
 
-Each placed object has its own rules for the transitions of its tile (`transitionRules` in its properties, by transition ID): the condition, and optionally an item of the current map group (`requirement`), which is used up once per run. Without it, nothing changes and no trigger is sent. An object or event reacts only once to the same cause (`TriggerChain`), so trigger cycles end.
+Each placed object has one rule for all transitions of its tile (`transitionRule` in its properties), also for those that the tile gets later: the condition, and optionally an item of the current map group (`requirement`), which is needed and, if chosen, used up once per run. If the player does not have it, nothing changes and no trigger is sent. The tile alone decides which state changes exist: a door that must not close again has no transition from Open to Closed. "On trigger" has no item, because the signal can arrive while the player is somewhere else. The object that sends the trigger can require it instead. An object or event reacts only once to the same cause (`TriggerChain`), so trigger cycles end.
+
+Older objects have a rule for each transition instead (`transitionRules`, by transition ID), and possibly an item for "On trigger". These work as before until the rule of the object is changed, which replaces them.
 
 ## Reset behavior
 
@@ -31,7 +33,7 @@ States and transitions (only from which state to which) are defined per tile in 
 
 ## Editing rules
 
-The object inspector (`ObjectInstanceEditor`) shows the states read-only, with a button that opens the tile in the tileset dialog (`tileIndex` of the dialog `tileset`), and edits the rules. A transition without a rule never starts (`ruledTransitions` in `editor:model/objectTransitions.ts`). It offers only options that have an effect in the preview: an object with states sends on every state change, other objects when they are touched, used or pushed. Saved values that are no longer offered are kept and shown until they are changed. Loot and required items of objects and events use the same field (`ItemIdField`): items of the project are chosen by name, and an ID that the project does not define is marked as missing. See [the kinds of items](items.md#stored-item-actions). Older objects use the properties `firesTriggerId` and `respondsToTriggerId`, which the engine still supports.
+The object inspector (`ObjectInstanceEditor`) shows the states read-only, with a button that opens the tile in the tileset dialog (`tileIndex` of the dialog `tileset`), and edits the rules. Without a rule, the transitions never start (`ruledTransitions` in `editor:model/objectTransitions.ts`). Equal rules of an older object are shown as its single rule. Different ones, also "Never" for only some transitions, are read-only until **Use a single rule** replaces them with the first one. A saved item for "On trigger" is shown until it is removed. It offers only options that have an effect in the preview: an object with states sends on every state change, other objects when they are touched, used or pushed. Saved values that are no longer offered are kept and shown until they are changed. Loot and required items of objects and events use the same field (`ItemIdField`): items of the project are chosen by name, and an ID that the project does not define is marked as missing. See [the kinds of items](items.md#stored-item-actions). Older objects use the properties `firesTriggerId` and `respondsToTriggerId`, which the engine still supports.
 
 ## Events
 
