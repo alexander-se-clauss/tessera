@@ -44,7 +44,7 @@ import { type ResetMoment, resetObjects } from './objectReset'
 import { ObjectTriggers } from './objectTriggers'
 import { type Direction, PlayerEntity } from './PlayerEntity'
 import { inventoryScopeId, tryUseInventoryItem } from './inventory'
-import { safePosition } from './respawn'
+import { findSafePosition, safePosition } from './respawn'
 import { PlayerState } from './PlayerState'
 import { advanceTransition, easeInOut, startTransition, transitionCamera, transitionPlayerPosition } from './screenTransition'
 import type { TriggerChain } from './stateRuns'
@@ -138,10 +138,17 @@ export class GameEngine {
   private contacts: Contacts = new Map()
   private readonly spawnAnimations: SpawnAnimation[] = []
   private readonly triggers: ObjectTriggers
+  private checkpoint: { map: LoadedMap; position: Point } | null = null
+  private checkpointNotice = 0
   private readonly eventActivations = new EventActivations({
     useItem: (requirement, amount) => this.useItem(requirement, amount),
     send: (triggerId) => this.fireTrigger(triggerId),
     warp: target => this.warp(target),
+    checkpoint: ({ x, y }) => {
+      const map = this.map
+      this.checkpoint = { map, position: { x: x * map.tileWidth, y: y * map.tileHeight } }
+      this.checkpointNotice = 1.5
+    },
   })
   /** Where the player came to the current map, in pixels. Used to respawn if the map has no spawn point. */
   private entrance: { x: number; y: number }
@@ -309,6 +316,7 @@ export class GameEngine {
 
     this.animatedTileTracker.update(dt * 1000)
     this.updateSpawnAnimations(dt)
+    this.checkpointNotice = Math.max(0, this.checkpointNotice - dt)
     this.cues.update(dt)
     this.overlay.update(dt)
     this.triggers.update(dt)
@@ -607,6 +615,18 @@ export class GameEngine {
     if (this.menu.isOpen) drawPauseMenu(ctx, this.menu, values, mapOverview(this.map, this.mapGroups, this.maps, this.playerState), this.hudIcons)
     this.dialogue.render()
     drawHud(ctx, values, this.hudIcons, this.hudOptions)
+
+    if (this.checkpointNotice > 0 && !this.menu.isOpen && !this.dialogue.isOpen && !this.activeTransition) {
+      ctx.save()
+      ctx.fillStyle = 'rgba(13,17,23,0.94)'
+      ctx.fillRect(22, 20, 116, 16)
+      ctx.font = '8px monospace'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillStyle = '#d6dee8'
+      ctx.fillText('Checkpoint activated', VIEWPORT_W / 2, 28)
+      ctx.restore()
+    }
 
     if (this.warpFade) {
       const opacity = 1 - Math.abs(1 - this.warpFade.elapsed / 0.2)
@@ -982,11 +1002,31 @@ export class GameEngine {
     this.defeatedEnemies.respawn()
     // One of them can be the reason, and the others can still have their turn in this tick.
     for (const enemy of this.enemies) enemy.cancelAttack()
-    this.setEnemies(this.createEnemies(this.map))
+    this.checkpointNotice = 0
     this.cancelCrossing()
     if (this.activeSlide) this.activeSlide.hasPlayer = false
     // After the reset, because it can close a door.
+    if (this.returnToCheckpoint()) return
+    this.setEnemies(this.createEnemies(this.map))
     this.placeAtRespawn()
+  }
+
+  private returnToCheckpoint(): boolean {
+    if (!this.checkpoint) return false
+    const { map, position } = this.checkpoint
+    const enemies = this.createEnemies(map)
+    const entry = findSafePosition(position, map, cell => this.safeForRespawn(cell, map, enemies))
+    if (!entry) return false
+    if (map === this.map) {
+      this.setEnemies(enemies)
+      this.player.setCollisionPosition(entry.x, entry.y)
+      this.updateCamera()
+    } else {
+      if (this.activeSlide) this.finishSlide(this.activeSlide)
+      this.enterMap(map, entry, enemies)
+    }
+    this.eventActivations.arrive(this.events, { x: this.player.tileX, y: this.player.tileY }, true)
+    return true
   }
 
   /** Objects and one-time events, without triggers. Everything that an object was doing ends. */
@@ -1029,19 +1069,21 @@ export class GameEngine {
   }
 
   private placeSafely(preferred: Point): void {
-    const { tileWidth, tileHeight } = this.map
-    const { x, y } = safePosition(preferred, this.map, (position) => (
-      canEnter(this.player, position, this.map, this.tileHitboxes, this.objectTypeMap)
-      && !hazardAt(this.map.objects ?? [], this.objectTypeMap, Math.floor(position.x / tileWidth), Math.floor(position.y / tileHeight))
-      && !this.isEnemyAt(position)
-    ))
+    const enemies = this.livingEnemies
+    const { x, y } = safePosition(preferred, this.map, cell => this.safeForRespawn(cell, this.map, enemies))
     this.player.setCollisionPosition(x, y)
   }
 
+  private safeForRespawn(position: Point, map: LoadedMap, enemies: EnemyEntity[]): boolean {
+    return canEnter(this.player, position, map, this.tileHitboxes, this.objectTypeMap)
+      && !hazardAt(map.objects ?? [], this.objectTypeMap, Math.floor(position.x / map.tileWidth), Math.floor(position.y / map.tileHeight))
+      && !this.isEnemyAt(position, enemies)
+  }
+
   /** Whether the player would be inside of an enemy at the position, or be hurt by it at once. */
-  private isEnemyAt(position: Point): boolean {
+  private isEnemyAt(position: Point, enemies = this.livingEnemies): boolean {
     const box = { ...this.player.collisionBox, ...position }
-    return this.livingEnemies.some(({ collisionBox, kind }) => (kind.touchDamage > 0 ? areTouching : areOverlapping)(box, collisionBox))
+    return enemies.some(({ collisionBox, kind }) => (kind.touchDamage > 0 ? areTouching : areOverlapping)(box, collisionBox))
   }
 
   private async warp(target: WarpDestination): Promise<boolean> {

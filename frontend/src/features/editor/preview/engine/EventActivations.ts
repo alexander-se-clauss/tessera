@@ -7,6 +7,7 @@ import { readStringProperty } from './readProperty'
 type Cell = { x: number; y: number }
 
 type EventEffects = {
+  checkpoint: (cell: Cell) => void
   warp: (target: WarpDestination) => Promise<boolean>
   /** Whether the player has the amount of the item. Uses it up if `consume` is set. */
   useItem: (requirement: ItemRequirement, amount: number) => boolean
@@ -40,9 +41,10 @@ export class EventActivations {
   }
 
   /** A paired return portal must wait for the player to leave its tile. */
-  arrive(events: MapEvent[], cell: Cell): void {
+  arrive(events: MapEvent[], cell: Cell, respawning = false): void {
     const event = topmostEvent(events, cell, 'on_enter')
-    this.enteredId = event?.type === 'warp' && warpDestination(event.properties.destination) ? event.id : null
+    const portal = event?.type === 'warp' && warpDestination(event.properties.destination)
+    this.enteredId = portal || (respawning && event?.type === 'checkpoint') ? event.id : null
   }
 
   /** Lets the used events run again that reset at this moment. */
@@ -62,8 +64,12 @@ export class EventActivations {
     if (this.perform(event) && isOneTimeEvent(event.properties)) this.used.add(event.id)
   }
 
-  /** Returns whether the action succeeded. Handles legacy item and trigger interactions. */
-  private perform({ properties }: MapEvent): boolean {
+  /** Returns whether the action succeeded. Legacy interactions on checkpoint placements retain their original effect. */
+  private perform({ type, x, y, properties }: MapEvent): boolean {
+    if (type === 'checkpoint' && !properties.interaction) {
+      this.effects.checkpoint({ x, y })
+      return true
+    }
     const interaction = properties.interaction as Record<string, unknown> | null | undefined
     if (interaction?.type !== 'item' && interaction?.type !== 'trigger') return false
 

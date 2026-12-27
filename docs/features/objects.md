@@ -41,7 +41,7 @@ Older maps can contain events of the types `door`, `item`, `npc`, `custom`, `tel
 
 ### When an event runs
 
-The inspector offers this for events with an interaction or a warp destination. It is stored in the properties of the event and read with `editor:model/eventActivation.ts`:
+The inspector offers this for checkpoints and events with an interaction or a warp destination. It is stored in the properties of the event and read with `editor:model/eventActivation.ts`:
 
 | Property | Meaning | Older events |
 |---|---|---|
@@ -53,6 +53,10 @@ The inspector offers this for events with an interaction or a warp destination. 
 
 **Gap:** Events cannot wait for a trigger yet.
 
+### Checkpoints
+
+See [respawning](player.md#respawning) for checkpoint behavior. Older checkpoint placements with an item or trigger interaction retain that behavior until the interaction is cleared.
+
 ### Warps
 
 Place a Warp and choose a destination map in the inspector. Click its preview to save the arrival tile. The map can be in any group of this project. A destination takes precedence over a legacy interaction. Clearing it restores that interaction. A newly configured warp defaults to activation on entry unless the event already has an activation setting.
@@ -63,5 +67,4 @@ The preview fades out and back in. Arriving on another automatic warp does not a
 
 **Gap:** The editor offers settings that the engine does not use:
 
-- Checkpoints have no effect without an interaction.
 - Movement patterns `patrol` and `bounce`, which are only shown if they were saved before
