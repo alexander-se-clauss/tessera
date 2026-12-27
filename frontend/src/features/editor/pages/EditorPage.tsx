@@ -257,6 +257,7 @@ export function EditorPage() {
           onMapLeave={painter.handleMapLeave}
           onCellMouseUp={painter.handleAreaSelectionEnd}
           onCellContextMenu={painter.handleCellContextMenu}
+          keyboard={{ onUseCell: painter.handleCellUse, onOpenCellMenu: painter.handleOpenCellMenu }}
           onPlayPause={preview.playPause}
           activeMapId={session.activeMapId}
           activeGroupId={session.activeGroupId}

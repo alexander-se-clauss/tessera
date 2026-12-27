@@ -36,6 +36,20 @@ While the selected map is loading or could not be loaded, `draftMap` is `null`. 
 
 The Collision tab only shows what is solid: tiles, hitboxes, solid objects and the marked cells of the `collision` layer. It has no drawing tools and changes nothing. Cells that were marked in older versions stay stored and solid in the preview.
 
+## Keyboard
+
+The whole map is one stop of the Tab key (`MapCursor`).
+
+| Key | Effect |
+|---|---|
+| Arrow keys | Move the cell cursor |
+| Enter, Space | Use the active tool in the cell. "Rect" selects this one cell. |
+| Context menu key, Shift+F10 | Open the menu of the cell. Unlike a right-click, this deletes nothing on any tab. |
+
+The cursor is only visible while the keyboard is used, and continues at the last clicked cell. It is a picture that moves in an overlay of the size of the map. An element that moves itself would make the browser sort the layers of all tile canvases again, which takes about 100 ms on a map with 64 × 48 cells.
+
+## What is saved separately
+
 Not everything goes through the draft:
 
 - **Events** are created, changed and deleted immediately through their own endpoints (`useEventSaves`). Property edits wait 500 ms. A pending edit is sent at once when the event is deselected or its map is left. Failed changes stay in their own `saveQueue`, and the top bar shows them together with the maps. A failed creation is repeated only with "Save again", because the server may have created the event although the response was lost.

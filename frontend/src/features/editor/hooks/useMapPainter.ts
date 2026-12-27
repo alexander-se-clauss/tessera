@@ -177,7 +177,7 @@ export function useMapPainter({
     return false
   }
 
-  const { selectedArea, isAreaDragging, resetArea, handleCellDown, handleCellHover, handleCellUp, handleMapLeave } = useCanvasGestures({
+  const { selectedArea, isAreaDragging, resetArea, handleCellDown, handleCellHover, handleCellUp, handleCellUse, handleMapLeave } = useCanvasGestures({
     drawMode,
     onSelectCell: handleSelectCell,
     onDragCell: handleDragCell,
@@ -233,6 +233,11 @@ export function useMapPainter({
     setContextMenu({ mouseX, mouseY, cellX, cellY })
   }
 
+  /** With the keyboard. Unlike a right-click, it deletes nothing on any tab. */
+  const handleOpenCellMenu = (mouseX: number, mouseY: number, cellX: number, cellY: number) => {
+    setContextMenu({ mouseX, mouseY, cellX, cellY })
+  }
+
   const handleCloseContextMenu = () => {
     setContextMenu(null)
   }
@@ -254,6 +259,8 @@ export function useMapPainter({
     handleMapLeave,
     handleEraseCell,
     handleCellContextMenu,
+    handleCellUse,
+    handleOpenCellMenu,
     handleCloseContextMenu,
     handleSetTemporaryEntryPoint: setSpawnPoint,
     handleClearTemporaryEntryPoint: clearSpawnPoint,

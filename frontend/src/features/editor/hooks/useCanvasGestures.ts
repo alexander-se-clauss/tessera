@@ -102,6 +102,18 @@ export function useCanvasGestures({ drawMode, onSelectCell, onDragCell, onBrushC
     else extendArea({ x, y })
   }
 
+  /** A click with the keyboard. The rectangle has the size of the cell. */
+  const handleCellUse = (x: number, y: number) => {
+    const cell = { x, y }
+    if (drawMode === 'select') onSelectCell(cell)
+    else if (drawMode === 'single') onBrushCell(cell, cell)
+    else {
+      const area = { start: cell, end: cell }
+      onAreaStart(cell)
+      setSelectedArea(onAreaEnd(area) ? area : null)
+    }
+  }
+
   /** Only sets the last cell. The `mouseup` listener of the window ends the drag, also outside the map. */
   const handleCellUp = (x: number, y: number) => extendArea({ x, y })
 
@@ -110,5 +122,5 @@ export function useCanvasGestures({ drawMode, onSelectCell, onDragCell, onBrushC
     lastPaintedCellRef.current = null
   }
 
-  return { selectedArea, isAreaDragging, resetArea, handleCellDown, handleCellHover, handleCellUp, handleMapLeave }
+  return { selectedArea, isAreaDragging, resetArea, handleCellDown, handleCellHover, handleCellUp, handleCellUse, handleMapLeave }
 }
