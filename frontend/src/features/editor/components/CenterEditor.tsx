@@ -7,6 +7,7 @@ import type { MapLoadState } from '../hooks/useMapAutosave'
 import { EnemiesPalette, type EnemyEditing, EnemyLayer } from '../enemies'
 import { ReturnRouteLayer } from '../events'
 import { type NpcEditing, NpcLayer, NpcsPalette } from '../npcs'
+import type { MapKeyboardActions } from './MapCursor'
 import { MapEditorArea } from './MapEditorArea'
 import { BackgroundPalette } from './palette/BackgroundPalette'
 import { ObjectsPalette } from './palette/ObjectsPalette'
@@ -59,6 +60,7 @@ type CenterEditorProps = {
   onMapLeave: () => void
   onCellMouseUp: (x: number, y: number) => void
   onCellContextMenu: (mouseX: number, mouseY: number, cellX: number, cellY: number) => void
+  keyboard: MapKeyboardActions
   onSelectMap?: (mapId: number) => void
 }
 
@@ -198,6 +200,7 @@ export function CenterEditor(props: CenterEditorProps) {
           onMapLeave={props.onMapLeave}
           onCellMouseUp={props.onCellMouseUp}
           onCellContextMenu={props.onCellContextMenu}
+          {...props.keyboard}
           onSelectMap={props.onSelectMap}
           overlay={activeMap && (
             <>

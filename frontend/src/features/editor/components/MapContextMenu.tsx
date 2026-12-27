@@ -1,4 +1,5 @@
 import { Box, Divider, MenuItem, MenuList, Paper } from '@mui/material'
+import { useState } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
 
 export type MapContextMenuState = {
@@ -27,17 +28,25 @@ export function MapContextMenu({
   onClearTemporaryEntryPoint,
   onEraseCell,
 }: MapContextMenuProps) {
+  const [focusedBefore] = useState(() => document.activeElement)
+  const close = () => {
+    // The menu has the focus. Without this, it would be lost.
+    if (focusedBefore instanceof HTMLElement) focusedBefore.focus({ preventScroll: true })
+    onClose()
+  }
+
   return (
     <>
       <Box
         sx={{ position: 'fixed', inset: 0, zIndex: 9998 }}
-        onClick={onClose}
+        onClick={close}
         onContextMenu={(event) => {
           event.preventDefault()
-          onClose()
+          close()
         }}
       />
       <Paper
+        onContextMenu={(event) => event.preventDefault()}
         sx={{
           position: 'fixed',
           top: menu.mouseY,
@@ -52,12 +61,20 @@ export function MapContextMenu({
           fontFamily: 'inherit',
         }}
       >
-        <MenuList dense sx={{ py: 0.5 }}>
+        <MenuList
+          autoFocusItem dense aria-label={`Column ${menu.cellX}, row ${menu.cellY}`}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' && event.key !== 'Tab') return
+            event.preventDefault()
+            close()
+          }}
+          sx={{ py: 0.5 }}
+        >
           <MenuItem
             dense
             onClick={() => {
               onSetTemporaryEntryPoint(menu.cellX, menu.cellY)
-              onClose()
+              close()
             }}
             sx={{ fontSize: 13, color: 'rgba(220,230,245,0.88)' }}
           >
@@ -68,7 +85,7 @@ export function MapContextMenu({
               dense
               onClick={() => {
                 onClearTemporaryEntryPoint()
-                onClose()
+                close()
               }}
               sx={{ fontSize: 13, color: 'rgba(220,230,245,0.88)' }}
             >
@@ -81,7 +98,7 @@ export function MapContextMenu({
               dense
               onClick={() => {
                 onEraseCell(menu.cellX, menu.cellY)
-                onClose()
+                close()
               }}
               sx={{
                 fontSize: 13,

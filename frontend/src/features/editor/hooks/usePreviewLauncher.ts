@@ -166,7 +166,8 @@ export function usePreviewLauncher({
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
-      if (event.key !== 'F10') return
+      // Shift+F10 opens a context menu.
+      if (event.key !== 'F10' || event.shiftKey) return
       event.preventDefault()
       // The running preview covers all dialogs, for example one about a map conflict, so it can still be paused.
       if (!running && isDialogOpen()) return

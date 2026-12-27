@@ -9,6 +9,7 @@ import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { CenterEditor } from './CenterEditor'
 import type { GameFlowChecks } from './GameFlowSection'
+import type { MapKeyboardActions } from './MapCursor'
 import { InspectorPanel } from './InspectorPanel'
 import type { PaletteActions } from './palette/PaletteHint'
 import { PlayMessage } from './PlayMessage'
@@ -84,6 +85,8 @@ type EditorBodyProps = {
   spawnPoint: SpawnPoint | null
   temporaryEntryPoint: EntryPoint | null
   onCellContextMenu: (mouseX: number, mouseY: number, cellX: number, cellY: number) => void
+  /** What the keyboard does in a cell of the map. */
+  keyboard: MapKeyboardActions
   onPlayPause: () => void
   activeMapId: number | null
   activeGroupId: number | null
@@ -249,6 +252,7 @@ export function EditorBody(props: EditorBodyProps) {
             onMapLeave={onMapLeave}
             onCellMouseUp={onCellMouseUp}
             onCellContextMenu={onCellContextMenu}
+            keyboard={props.keyboard}
             onSelectMap={onSelectMap}
           />
           <InspectorPanel

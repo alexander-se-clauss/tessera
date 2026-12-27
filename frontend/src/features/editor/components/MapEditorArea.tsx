@@ -8,6 +8,7 @@ import type { MapLoadState } from '../hooks/useMapAutosave'
 import { dialogPrimaryButtonSx } from './dialogButtonStyles'
 import { CANVAS_TOOLS_SPACE } from './EditorToolbar'
 import { MapCellGrid, type MapCellInputs } from './MapCellGrid'
+import { MapCursor, type MapKeyboardActions } from './MapCursor'
 import { NeighborMapPreview, NEIGHBOR_PREVIEW_TILES } from './NeighborMapPreview'
 import { MAP_CELL_DISPLAY_SIZE as MAP_CELL_SIZE } from '../model/mapConstants'
 import { rectangleCanvasPatternSx } from '../theme/canvasPattern'
@@ -16,7 +17,7 @@ const NEIGHBOR_PREVIEW_GAP = 16
 const titleSx = { fontSize: 14, fontWeight: 600, color: 'text.primary', mb: 0.75 }
 const textSx = { fontSize: 12, color: 'text.secondary' }
 
-type MapEditorAreaProps = MapCellInputs & {
+type MapEditorAreaProps = MapCellInputs & MapKeyboardActions & {
   activeMap: GameMap | null
   /** Why there is no `activeMap` although one is selected. */
   loadState: MapLoadState | null
@@ -34,7 +35,7 @@ type MapEditorAreaProps = MapCellInputs & {
 }
 
 export function MapEditorArea({
-  activeMap, loadState, onRetryLoad, maps, mapListState, onRetryLoadMaps, onCreateMap, selectedArea, onCellContextMenu, onMapLeave, onSelectMap, overlay, ...cellInputs
+  activeMap, loadState, onRetryLoad, maps, mapListState, onRetryLoadMaps, onCreateMap, selectedArea, onCellContextMenu, onMapLeave, onSelectMap, onUseCell, onOpenCellMenu, overlay, ...cellInputs
 }: MapEditorAreaProps) {
   const { tilesets } = cellInputs
   if (!activeMap) {
@@ -116,13 +117,15 @@ export function MapEditorArea({
               <NeighborMapPreview map={neighborMaps.south} tilesets={tilesets} side="south" sx={{ left: 0, top: centerHeight + NEIGHBOR_PREVIEW_GAP, width: centerWidth, height: previewSizePx }} onSelectMap={onSelectMap} />
             ) : null}
 
-            <MapCellGrid
-              {...cellInputs}
-              activeMap={activeMap}
-              normalizedArea={selectedArea ? normalizeSelectedArea(selectedArea) : null}
-              onMapLeave={onMapLeave}
-            />
-            {overlay}
+            <MapCursor map={activeMap} onUseCell={onUseCell} onOpenCellMenu={onOpenCellMenu}>
+              <MapCellGrid
+                {...cellInputs}
+                activeMap={activeMap}
+                normalizedArea={selectedArea ? normalizeSelectedArea(selectedArea) : null}
+                onMapLeave={onMapLeave}
+              />
+              {overlay}
+            </MapCursor>
           </Box>
         </Box>
       </Box>

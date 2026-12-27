@@ -33,7 +33,7 @@ test.each([
       activeMap={null} loadState={loadState} onRetryLoad={noop} maps={count ? [makeMap(1, 'Map')] : []}
       mapListState={mapListState} onRetryLoadMaps={noop} onCreateMap={noop} tilesets={[]} activeTab="background" drawMode="select" showGrid
       selectedCell={null} selectedArea={null} selectedObjectId={null} events={[]} objectTypes={[]} spawnPoint={null} temporaryEntryPoint={null}
-      onCellMouseDown={noop} onCellHover={noop} onMapLeave={noop} onCellMouseUp={noop} onCellContextMenu={noop}
+      onCellMouseDown={noop} onCellHover={noop} onMapLeave={noop} onCellMouseUp={noop} onCellContextMenu={noop} onUseCell={noop} onOpenCellMenu={noop}
     />,
   ))
   expect(host.querySelector('p')?.textContent).toBe(title)
@@ -54,7 +54,7 @@ test.each(['background', 'objects', 'events', 'collision'] as const)('%s tab ove
       selectedObjectId={null} events={[makeEvent(1, 4, 0)]}
       objectTypes={[makeObjectType('tree', 'Tree', 0)]}
       spawnPoint={{ x: 0, y: 0 }} temporaryEntryPoint={{ mapId: 1, x: 1, y: 0 }}
-      onCellMouseDown={noop} onCellHover={noop} onMapLeave={noop} onCellMouseUp={noop} onCellContextMenu={noop}
+      onCellMouseDown={noop} onCellHover={noop} onMapLeave={noop} onCellMouseUp={noop} onCellContextMenu={noop} onUseCell={noop} onOpenCellMenu={noop}
     />,
   ))
   const [selected, area, tree, solid, event] = host.querySelectorAll('[data-cx]')
