@@ -10,6 +10,8 @@ type Cell = { x: number; y: number }
 
 type EventEffects = {
   checkpoint: (cell: Cell) => void
+  /** Shows a text to the player. */
+  say: (text: string) => void
   warp: (target: WarpDestination) => Promise<boolean>
   /** Whether the player has the amount of the item. Uses it up if `consume` is set. */
   useItem: (requirement: ItemRequirement, amount: number) => boolean
@@ -85,6 +87,12 @@ export class EventActivations {
   private perform({ type, x, y, properties }: MapEvent, chain: TriggerChain): boolean {
     if (type === 'checkpoint' && !properties.interaction) {
       this.effects.checkpoint({ x, y })
+      return true
+    }
+    if (type === 'message') {
+      const text = readStringProperty(properties, 'text')
+      if (!text?.trim()) return false
+      this.effects.say(text)
       return true
     }
     const interaction = properties.interaction as Record<string, unknown> | null | undefined

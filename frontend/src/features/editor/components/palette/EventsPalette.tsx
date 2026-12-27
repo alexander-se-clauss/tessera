@@ -13,6 +13,7 @@ export function EventsPalette({ selectedEventTypeForPlacement, onSelectEventType
     { type: 'warp', label: 'Warp' },
     { type: 'trigger', label: 'Trigger' },
     { type: 'checkpoint', label: 'Checkpoint' },
+    { type: 'message', label: 'Message' },
   ]
   return (
     <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', gap: 1, px: 1.5 }}>

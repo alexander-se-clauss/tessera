@@ -4,7 +4,7 @@ const LINES_PER_PAGE = 3
 const LINE_HEIGHT = 10
 const TEXT_FONT = '8px monospace'
 
-/** The text of an object that talks, over the game. A long text has several pages. */
+/** The text of an object that talks or of a message event, over the game. A long text has several pages. */
 export class DialogueBox {
   private readonly ctx: CanvasRenderingContext2D
   /** The pages that are left, with their lines. The first one is visible. */
@@ -18,13 +18,11 @@ export class DialogueBox {
     return this.pages.length > 0
   }
 
-  /** Does nothing for a text without visible characters. */
+  /** Does nothing for a text without visible characters. While the box is open, the text follows after the others. */
   open(text: string): void {
     this.ctx.font = TEXT_FONT
     const lines = text.trim() ? wrapText(text.trim(), BOX.width - 2 * PADDING, (line) => this.ctx.measureText(line).width) : []
-    this.pages = Array.from({ length: Math.ceil(lines.length / LINES_PER_PAGE) }, (_, page) => (
-      lines.slice(page * LINES_PER_PAGE, (page + 1) * LINES_PER_PAGE)
-    ))
+    for (let start = 0; start < lines.length; start += LINES_PER_PAGE) this.pages.push(lines.slice(start, start + LINES_PER_PAGE))
   }
 
   /** Shows the next page, or closes the box after the last one. */

@@ -330,6 +330,7 @@ describe('Events tab', () => {
       ['Warp', {}],
       ['Checkpoint', { activation: 'on_enter' }],
       ['Trigger', { interaction: { type: 'trigger', triggerId: '' } }],
+      ['Message', { text: '' }],
     ] as const
     for (const [index, [label, properties]] of types.entries()) {
       const [x, y] = [index % 5, Math.floor(index / 5)]
@@ -410,8 +411,8 @@ describe('TESS-424: events that can no longer be placed', () => {
 
   it('are not offered in the palette', async () => {
     const { editor } = await openTab('Events', { data: (data) => { data.events = [] } })
-    const offered = ['Warp', 'Trigger', 'Checkpoint', 'Door', 'Item', 'NPC', 'Custom'].filter((label) => editor.hasText(label))
-    expect(offered).toEqual(['Warp', 'Trigger', 'Checkpoint'])
+    const offered = ['Warp', 'Trigger', 'Checkpoint', 'Message', 'Door', 'Item', 'NPC', 'Custom'].filter((label) => editor.hasText(label))
+    expect(offered).toEqual(['Warp', 'Trigger', 'Checkpoint', 'Message'])
   })
 
   it('stay as they are when something else is edited, saved and reloaded', async () => {

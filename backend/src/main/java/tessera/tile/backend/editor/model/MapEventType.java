@@ -10,6 +10,7 @@ public enum MapEventType {
     TELEPORT("teleport"),
     TRIGGER("trigger"),
     CHECKPOINT("checkpoint"),
+    MESSAGE("message"),
     ITEM("item"),
     SCRIPT("script"),
     CUSTOM("custom");

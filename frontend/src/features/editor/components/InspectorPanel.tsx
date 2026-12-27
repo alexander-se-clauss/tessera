@@ -5,6 +5,7 @@ import { editorTokens as tok } from '../../../app/theme'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
 import BoltIcon from '@mui/icons-material/Bolt'
+import MessageIcon from '@mui/icons-material/Message'
 import MeetingRoomIcon from '@mui/icons-material/MeetingRoom'
 import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff'
 import AdsClickIcon from '@mui/icons-material/AdsClick'
@@ -422,6 +423,7 @@ function eventIcon(type: MapEvent['type']) {
   if (type === 'door') return <MeetingRoomIcon sx={{ fontSize: 12, color: '#85B7EB' }} />
   if (type === 'teleport') return <FlightTakeoffIcon sx={{ fontSize: 12, color: '#B5D4F4' }} />
   if (type === 'trigger') return <AdsClickIcon sx={{ fontSize: 12, color: '#C0DD97' }} />
+  if (type === 'message') return <MessageIcon sx={{ fontSize: 12, color: '#B5D4F4' }} />
   if (type === 'item') return <Inventory2Icon sx={{ fontSize: 12, color: '#FAC775' }} />
   return <CodeIcon sx={{ fontSize: 12, color: '#97C459' }} />
 }
@@ -442,6 +444,7 @@ function eventSubtext(event: MapEvent, items: ProjectItems['items']) {
   if (event.type === 'door') return 'door event'
   if (event.type === 'teleport' || event.type === 'warp') return 'warp'
   if (event.type === 'trigger') return 'trigger'
+  if (event.type === 'message') return 'message'
   if (event.type === 'item') return 'item event'
   return 'script: custom handler'
 }
