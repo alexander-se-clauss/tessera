@@ -96,6 +96,7 @@ async function setup(properties: Record<string, unknown>) {
   }
 }
 
+// The whole workflow in one go. CI needs about ten times as long for it as a local run, which is over the default limit.
 it('TESS-462: a sign becomes a shop with two outcomes, and is the same after a reload', async () => {
   const game = await setup({ text: 'A potion?', activation: 'on_interact' })
   await game.click('Add answers…')
@@ -143,7 +144,7 @@ it('TESS-462: a sign becomes a shop with two outcomes, and is the same after a r
   expect([game.chosen('Answer leads to'), game.chosen('Failed answer leads to'), game.chosen('Required item')]).toEqual(['2. Thank you!', '3. Come back later.', 'Bottle'])
   await game.click('Cancel')
   expect(game.isOpen()).toBe(false)
-})
+}, 20_000)
 
 it('TESS-462: answers are reordered, renamed and deleted, and a price of zero is free', async () => {
   const game = await setup({ text: '', dialog: SHOP })
