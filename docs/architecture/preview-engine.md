@@ -6,7 +6,7 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 
 ## Start and data from the editor
 
-`usePreviewLauncher` starts the preview when there is an entry point, a player configuration with a sprite and at least one environment tileset. The spawn point of the open map ("Test from here") has priority over the project entry point until it is cleared in the context menu of the map. The preview does not start at an [invalid position](../features/objects.md#problems). Restart is not offered while the project entry point is invalid.
+`usePreviewLauncher` starts the preview when there is an entry point, a player configuration with a sprite and at least one environment tileset. The spawn point of the open map ("Test from here") has priority over the project entry point until it is cleared in the context menu of the map. Play decides this before it opens the map of the entry point, so a spawn point there does not count. The preview does not start at an [invalid position](../features/objects.md#problems). Restart is not offered while the project entry point is invalid.
 
 `GameOverlay` then loads the images and creates the `GameEngine`. `runtimeTiles.ts` decides where each tile image comes from and which tile size the map has, and `collisionMetadata.ts` creates the hitboxes. Both are pure functions. The engine uses only `editor:model` and its own files, nothing from the dialogs (`editor:assets`, `editor:sprites`). The sprite types and the reading of a sprite from its tileset are therefore in `model/sprite.ts`:
 

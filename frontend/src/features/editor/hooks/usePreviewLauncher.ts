@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useAppDispatch, useAppSelector } from '../../../app/hooks'
-import { selectTemporaryEntryPoint, setActiveGroupId, setActiveMapId } from '../model/editorSlice'
+import { useAppDispatch } from '../../../app/hooks'
+import { setActiveGroupId, setActiveMapId } from '../model/editorSlice'
 import { tilesetToSpriteDefinition } from '../model/sprite'
 import { buildTileHitboxMap } from '../preview/collisionMetadata'
 import { findStartProblem, type StartProblem } from '../preview/gameFlow'
@@ -52,25 +52,28 @@ export function usePreviewLauncher({
   onTilesetMissing,
 }: UsePreviewLauncherParams) {
   const dispatch = useAppDispatch()
-  const temporaryEntryPoint = useAppSelector(selectTemporaryEntryPoint)
   const [running, setRunning] = useState(false)
   const [paused, setPaused] = useState(false)
   // A new object for each attempt, so that the time starts again.
   const [notice, setNotice] = useState<{ text: string } | null>(null)
   const [pendingMapId, setPendingMapId] = useState<number | null>(null)
+  // Decided by Play. The map of Game Start, which Play may open, can have a test position of its own.
+  const [ignoresTestPosition, setIgnoresTestPosition] = useState(false)
 
   const mapEntryPoint = project?.entryPoint && draftMap && project.entryPoint.mapId === draftMap.id
     ? { x: project.entryPoint.x, y: project.entryPoint.y }
     : null
-  const mapTemporaryEntryPoint = useMemo(() => (draftMap?.spawnPoint
+  const mapTemporaryEntryPoint = useMemo<EntryPoint | null>(() => (draftMap?.spawnPoint
     ? { mapId: draftMap.id, x: draftMap.spawnPoint.x, y: draftMap.spawnPoint.y }
-    : temporaryEntryPoint && draftMap && temporaryEntryPoint.mapId === draftMap.id
-      ? temporaryEntryPoint
-      : null), [draftMap, temporaryEntryPoint])
-  const requestedEntryPoint = mapTemporaryEntryPoint ?? project?.entryPoint ?? null
-  const isEntryMapOpen = requestedEntryPoint !== null && draftMap?.id === requestedEntryPoint.mapId
-
+    : null), [draftMap])
   const projectStart = project?.entryPoint ?? null
+  /** Where Play would start now. */
+  const requestedEntryPoint = mapTemporaryEntryPoint ?? projectStart
+  /** The test position for the last use of Play. */
+  const launchTestPosition = ignoresTestPosition ? null : mapTemporaryEntryPoint
+  const launchEntryPoint = launchTestPosition ?? projectStart
+  const isLaunchMapOpen = launchEntryPoint !== null && draftMap?.id === launchEntryPoint.mapId
+
   const playerBox = playerConfig?.collisionBox ?? null
   const tileHitboxes = useMemo(() => buildTileHitboxMap(environmentTilesets), [environmentTilesets])
   const [testProblem, projectStartProblem] = useMemo(() => {
@@ -83,16 +86,16 @@ export function usePreviewLauncher({
     }
     return [check(mapTemporaryEntryPoint), check(projectStart)]
   }, [draftMap, environmentTilesets, mapListState, mapTemporaryEntryPoint, maps, playerBox, projectStart, tileHitboxes])
-  const startProblem = mapTemporaryEntryPoint ? testProblem : projectStartProblem
 
   const spriteTileset = playerConfig ? sprites.find((sprite) => sprite.id === playerConfig.spriteId) ?? null : null
   const sprite = spriteTileset ? tilesetToSpriteDefinition(spriteTileset) : null
 
   /** The first thing that is missing before the preview has a place to start, or null. */
-  const findBlockedReason = () => {
+  const findBlockedReason = (testPosition: EntryPoint | null) => {
     if (!project) return 'Open a project first.'
-    if (startProblem) return `${mapTemporaryEntryPoint ? 'The test position' : 'Game Start'} ${START_REASONS[startProblem]}`
-    if (requestedEntryPoint) return null
+    const startProblem = testPosition ? testProblem : projectStartProblem
+    if (startProblem) return `${testPosition ? 'The test position' : 'Game Start'} ${START_REASONS[startProblem]}`
+    if (testPosition ?? projectStart) return null
     if (mapListState === 'loading') return 'The maps are still loading.'
     if (mapListState === 'failed') return 'The maps could not be loaded.'
     if (maps.length === 0) return 'Create a map first.'
@@ -100,7 +103,7 @@ export function usePreviewLauncher({
     if (!draftMap) return mapLoadFailed ? 'The map could not be loaded.' : 'The map is still loading.'
     return 'Right-click a map cell and choose Test from here.'
   }
-  const blockedReason = running ? null : findBlockedReason()
+  const blockedReason = running ? null : findBlockedReason(mapTemporaryEntryPoint)
   const message = notice && notice.text === blockedReason ? notice.text : null
 
   const stop = () => {
@@ -109,11 +112,6 @@ export function usePreviewLauncher({
   }
 
   const start = () => {
-    // The map can have changed since the attempt, or the size of the player was not known.
-    if (blockedReason) {
-      setNotice({ text: blockedReason })
-      return
-    }
     if (!playerConfig || !sprite) {
       onPlayerConfigMissing()
       return
@@ -127,7 +125,7 @@ export function usePreviewLauncher({
   }
 
   /** Starts with the player configuration of the next render, for example right after it was saved. */
-  const startAfterRender = () => setPendingMapId(requestedEntryPoint?.mapId ?? null)
+  const startAfterRender = () => setPendingMapId(launchEntryPoint?.mapId ?? null)
 
   const playPause = () => {
     if (running) {
@@ -139,7 +137,8 @@ export function usePreviewLauncher({
       return
     }
     if (!requestedEntryPoint) return
-    if (!isEntryMapOpen) {
+    setIgnoresTestPosition(!mapTemporaryEntryPoint)
+    if (draftMap?.id !== requestedEntryPoint.mapId) {
       setPendingMapId(requestedEntryPoint.mapId)
       dispatch(setActiveGroupId(null))
       dispatch(setActiveMapId(requestedEntryPoint.mapId))
@@ -150,14 +149,20 @@ export function usePreviewLauncher({
 
   useEffect(() => {
     if (pendingMapId === null) return
-    if (mapLoadFailed || activeMapId !== pendingMapId || requestedEntryPoint?.mapId !== pendingMapId) {
+    if (mapLoadFailed || activeMapId !== pendingMapId || launchEntryPoint?.mapId !== pendingMapId) {
       setPendingMapId(null)
       return
     }
-    if (!isEntryMapOpen) return
+    if (!isLaunchMapOpen) return
     setPendingMapId(null)
+    // The map can have changed since the attempt, or the size of the player was not known.
+    const reason = findBlockedReason(launchTestPosition)
+    if (reason) {
+      setNotice({ text: reason })
+      return
+    }
     start()
-  }, [pendingMapId, activeMapId, mapLoadFailed, requestedEntryPoint?.mapId, isEntryMapOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pendingMapId, activeMapId, mapLoadFailed, launchEntryPoint?.mapId, isLaunchMapOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
@@ -201,8 +206,8 @@ export function usePreviewLauncher({
     /** "Test from here" cell of the open map. */
     mapTemporaryEntryPoint,
     /** Data for the overlay while the preview runs, otherwise null. */
-    game: running && isEntryMapOpen && draftMap && playerConfig && sprite && environmentTilesets.length > 0
-      ? { map: draftMap, playerConfig, sprite, spawnPoint: { x: requestedEntryPoint.x, y: requestedEntryPoint.y, facing: requestedEntryPoint.facing } }
+    game: running && isLaunchMapOpen && draftMap && playerConfig && sprite && environmentTilesets.length > 0
+      ? { map: draftMap, playerConfig, sprite, spawnPoint: { x: launchEntryPoint.x, y: launchEntryPoint.y, facing: launchEntryPoint.facing } }
       : null,
     playPause,
     startAfterRender,

@@ -3,7 +3,7 @@ import { act } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { editorApi } from '../api/editorApi'
 import type { EntryPoint, GameMap } from '../model/types'
-import { type EditorData, FOREST_ID, VILLAGE_ID } from './harness/fixtures'
+import { type EditorData, FOREST_ID, makeEvent, VILLAGE_ID } from './harness/fixtures'
 import { renderEditor } from './harness/renderEditor'
 
 type Launch = { map: GameMap; spawnPoint: Omit<EntryPoint, 'mapId'>; onClose: () => void }
@@ -145,5 +145,89 @@ describe('TESS-426: Game Start', () => {
     await editor.clickButton('Save')
     await editor.wait(500)
     expect([alert(), stored(), editor.cellText([4, 2])]).toEqual([null, { mapId: VILLAGE_ID, x: 4, y: 2, facing: 'down' }, 'S'])
+  })
+})
+
+describe('TESS-435: Play while another map than the one with Game Start is open', () => {
+  const start = { mapId: VILLAGE_ID, x: 3, y: 2, facing: 'left' as const }
+
+  /** The forest is open. Its only event is a warp. */
+  async function openForest(changeData?: (data: EditorData) => void) {
+    const app = await openEvents((data) => {
+      data.projects[0].entryPoint = start
+      data.events = [makeEvent(501, 2, 2, { mapId: FOREST_ID, properties: { destination: { mapId: VILLAGE_ID, x: 0, y: 1 } } })]
+      changeData?.(data)
+    })
+    const reopenForest = async () => {
+      await app.editor.clickText('Forest')
+      await app.editor.wait(500)
+    }
+    await reopenForest()
+    return { ...app, reopenForest }
+  }
+
+  it('starts at Game Start without a test position, and again after one was cleared', async () => {
+    const { editor, play, reopenForest } = await openForest()
+    expect(await play()).toEqual(start)
+
+    await reopenForest()
+    await editor.rightClick([4, 1])
+    await editor.clickMenuItem('Test from here')
+    expect(await play()).toEqual({ mapId: FOREST_ID, x: 4, y: 1, facing: undefined })
+
+    await editor.rightClick([4, 1])
+    await editor.clickMenuItem('Clear test position')
+    expect(await play()).toEqual(start)
+  })
+
+  it('ignores a test position that was cleared elsewhere', async () => {
+    const { api, editor, play, reopenForest } = await openForest()
+    await editor.rightClick([4, 1])
+    await editor.clickMenuItem('Test from here')
+    await editor.wait(500)
+    await editor.clickText('Village')
+    await editor.wait(500)
+    api.changeMapElsewhere(FOREST_ID, { spawnPoint: null })
+    // Until then, the loaded map is still in the cache.
+    await editor.wait(61_000)
+    await reopenForest()
+    expect(editor.cellText([4, 1])).toBe('')
+    expect(await play()).toEqual(start)
+  })
+
+  it('ignores a test position that was discarded in a conflict', async () => {
+    const { api, editor, play } = await openForest()
+    api.changeMapElsewhere(FOREST_ID, { name: 'Woods' })
+    await editor.rightClick([4, 1])
+    await editor.clickMenuItem('Test from here')
+    await editor.wait(500)
+    await editor.clickButton('Resolve')
+    await editor.clickButton('Discard my changes')
+    await editor.wait(2000)
+    expect(editor.cellText([4, 1])).toBe('')
+    expect(await play()).toEqual(start)
+  })
+
+  it('ignores the test position of the map with Game Start', async () => {
+    const { play } = await openForest((data) => { data.maps[0].spawnPoint = { x: 0, y: 1 } })
+    expect(await play()).toEqual(start)
+  })
+
+  it('still starts at Game Start after the missing player was configured', async () => {
+    const { editor } = await openForest((data) => {
+      data.maps[0].spawnPoint = { x: 0, y: 1 }
+      data.projects[0].playerConfig = null
+    })
+    await editor.clickButton('Play')
+    await editor.wait(500)
+    await editor.clickButton('Save and Play')
+    await editor.wait(500)
+    const { map, spawnPoint } = launches.at(-1)!
+    expect({ mapId: map.id, ...spawnPoint }).toEqual(start)
+  })
+
+  it('ignores an invalid test position of the map with Game Start', async () => {
+    const { play } = await openForest((data) => { data.maps[0].spawnPoint = { x: 4, y: 3 } })
+    expect(await play()).toEqual(start)
   })
 })

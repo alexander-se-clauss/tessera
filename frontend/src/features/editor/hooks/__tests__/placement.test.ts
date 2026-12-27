@@ -19,7 +19,6 @@ import {
   setSelectedEventTypeForPlacement,
   setSelectedObjectId,
   setSelectedTileIndex,
-  setTemporaryEntryPoint,
 } from '../../model/editorSlice'
 import type { DrawMode, EditorTab, ObjectTypeRequest, TileMetadata } from '../../model/types'
 import { useEventSaves } from '../useEventSaves'
@@ -354,13 +353,11 @@ describe('spawn point', () => {
     await app.run((painter) => painter.setSelectedObjectTypeId('100'))
     await app.click(1, 1)
     await app.run((painter) => painter.handleSetTemporaryEntryPoint(3, 2))
-    expect(app.state().temporaryEntryPoint).toEqual({ mapId: VILLAGE_ID, x: 3, y: 2 })
     expect(app.api.saves(VILLAGE_ID)).toEqual([expect.objectContaining({ spawnPoint: { x: 3, y: 2 }, objects: app.draft().objects })])
     expect(app.draft().objects).toHaveLength(3)
 
     await app.wait(1000)
     await app.run((painter) => painter.handleClearTemporaryEntryPoint())
-    expect(app.state().temporaryEntryPoint).toBeNull()
     expect(app.api.saves(VILLAGE_ID).map((save) => save.spawnPoint)).toEqual([{ x: 3, y: 2 }, null])
     await app.wait(1000)
     expect(app.api.saves(VILLAGE_ID)).toHaveLength(2)
@@ -368,11 +365,8 @@ describe('spawn point', () => {
 
   it('cannot be set or cleared without a map', async () => {
     const app = await renderPlacement({ mapId: null })
-    const entryPoint = { mapId: VILLAGE_ID, x: 1, y: 1 }
-    await app.dispatch(setTemporaryEntryPoint(entryPoint))
     await app.run((painter) => painter.handleSetTemporaryEntryPoint(3, 2))
     await app.run((painter) => painter.handleClearTemporaryEntryPoint())
-    expect(app.state().temporaryEntryPoint).toBe(entryPoint)
     expect(app.api.calls).toEqual([])
   })
 })
