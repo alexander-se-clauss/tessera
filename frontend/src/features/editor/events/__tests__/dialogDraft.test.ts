@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { type Dialog, type DialogNode, dialogProblems } from '../../model/dialog'
-import { addChoice, addNode, changeChoice, changeNode, deleteChoice, deleteNode, dialogFromText, moveChoice, setChoiceTarget, setCost, setNodeTarget, setRequirement, withDialog, withoutDialog } from '../dialogDraft'
+import { addChoice, addNode, changeChoice, changeNode, deleteChoice, deleteNode, dialogFromText, moveChoice, setCheckpoint, setChoiceTarget, setNodeTarget, setRequests, setRewards, withDialog, withoutDialog } from '../dialogDraft'
 
 const DIALOG: Dialog = {
   entryId: 'a',
@@ -47,13 +47,30 @@ describe('answers', () => {
 
   it('store only what is set', () => {
     const choice = { id: 'x', label: 'Go' }
-    expect(setCost(setCost(choice, 5), 0)).toEqual(choice)
     expect(setChoiceTarget(setChoiceTarget(choice, 'failureId', 'b'), 'failureId', null)).toEqual(choice)
-    const required = setRequirement(setRequirement(choice, { itemId: 'bow' }), { minRupees: 3 })
-    expect(required.requires).toEqual({ itemId: 'bow', minRupees: 3 })
-    expect(setRequirement(setRequirement(required, { itemId: '' }), { minRupees: 0 })).toEqual(choice)
+    const herb = { itemType: 'custom', itemId: 'herb', amount: 3 }
+    const required = setRequests(setCheckpoint(setRewards(choice, [herb]), 7), 'check', [herb])
+    expect(required).toEqual({ ...choice, rewards: [herb], requires: { checkpointId: 7 }, requests: [{ ...herb, action: 'check' }] })
+    expect(setRewards(setRequests(setCheckpoint(required, null), 'check', []), [])).toEqual(choice)
     expect(changeChoice(NODE, 'y', () => ({ id: 'y', label: 'Leave' })).choices![1].label).toBe('Leave')
   })
+})
+
+it('TESS-469 takes the fields of an older answer over when its items change, and only then', () => {
+  const old = { id: 'x', label: 'Buy', cost: 5, requires: { itemId: 'bow', checkpointId: 7, minRupees: 20 } }
+  const rupees = (amount: number, action: 'check' | 'handover') => ({ itemType: 'rupee', amount, action })
+  const bow = { itemType: 'equipment', itemId: 'bow', amount: 1, action: 'check' }
+  expect(setCheckpoint(old, 8)).toEqual({ ...old, requires: { ...old.requires, checkpointId: 8 } })
+  expect(setRequests(old, 'handover', [{ itemType: 'rupee', amount: 6 }]))
+    .toEqual({ id: 'x', label: 'Buy', requires: { checkpointId: 7 }, requests: [bow, rupees(20, 'check'), rupees(6, 'handover')] })
+  expect(setRequests(old, 'check', [])).toEqual({ id: 'x', label: 'Buy', requires: { checkpointId: 7 }, requests: [rupees(5, 'handover')] })
+})
+
+it('TESS-469 moves the gift of a step to its first answer, because only one of them can give it', () => {
+  const rewards = [{ itemType: 'rupee', amount: 5 }]
+  const { node } = addChoice({ id: 'a', text: 'Hi', rewards })
+  expect(node).toEqual({ id: 'a', text: 'Hi', choices: [{ id: expect.any(String), label: '', rewards }] })
+  expect(addChoice(node).node.choices![1].rewards).toBeUndefined()
 })
 
 describe('the message', () => {

@@ -64,7 +64,7 @@ See [respawning](player.md#respawning) for checkpoint behavior. Older checkpoint
 
 Place a Message for a sign, an instruction or an introduction, and write its plain text in the inspector (`properties.text`). A new message is a sign: the player reads it with the action key. For an introduction, let it run when the player enters the tile, for example the one of Game Start.
 
-See [Dialogs](dialogs.md) for answers, requirements and prices, for messages of NPCs and chests, and for what the player can do while one is open.
+See [Dialogs](dialogs.md) for answers, gifts and trades, for messages of NPCs and chests, and for what the player can do while one is open.
 
 ### Game End
 

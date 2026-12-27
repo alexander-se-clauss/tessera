@@ -15,10 +15,11 @@ import { DiscardChangesDialog } from '../components/dialogs/DiscardChangesDialog
 import type { ProjectItems } from '../components/ItemIdField'
 import { OptionsMenu } from '../components/OptionsMenu'
 import { ProblemMark } from '../components/ProblemMark'
-import { type Dialog, type DialogChoice, type DialogNode, dialogProblems, MAX_DIALOG_CHOICES, MAX_DIALOG_NODES, MAX_DIALOG_TEXT } from '../model/dialog'
+import { allRequests, type Dialog, type DialogChoice, type DialogNode, dialogProblems, MAX_DIALOG_CHOICES, MAX_DIALOG_NODES, MAX_DIALOG_TEXT } from '../model/dialog'
 import type { GameMap, MapEvent } from '../model/types'
 import { type ChoiceGroupId, ChoiceSettings } from './ChoiceSettings'
 import { addChoice, addNode, changeChoice, changeNode, deleteChoice, deleteNode, moveChoice, setChoiceTarget, setNodeTarget } from './dialogDraft'
+import { StepSettings } from './StepSettings'
 import { StepTargetField } from './StepTargetField'
 import { DialogPaths } from './DialogPathList'
 import { useCheckpoints } from './useCheckpoints'
@@ -30,6 +31,8 @@ type DialogEditorProps = {
   mapEvents: MapEvent[]
   maps: GameMap[]
   projectItems: ProjectItems
+  /** Whether the message runs only once. */
+  isOneTime: boolean
   onSave: (dialog: Dialog) => void
   onClose: () => void
 }
@@ -38,7 +41,7 @@ const listSx = { display: 'flex', flexDirection: 'column', gap: 0.5 }
 const ellipsisSx = { flex: 1, minWidth: 0, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
 
 /** Edits the steps and answers of a message. Nothing is stored before "Save dialog". */
-export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectItems, onSave, onClose }: DialogEditorProps) {
+export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectItems, isOneTime, onSave, onClose }: DialogEditorProps) {
   const [dialog, setDialog] = useState(stored)
   const [selectedId, setSelectedId] = useState(stored.entryId)
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null)
@@ -167,7 +170,7 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
                   {choices.map((item) => (
                     <ButtonBase key={item.id} aria-pressed={item === choice} onClick={() => setSelectedChoiceId(item.id)} sx={rowSx(item === choice)}>
                       <Box component="span" sx={ellipsisSx}>{item.label.trim() || 'Empty answer'}</Box>
-                      {!!item.cost && <Box component="span" sx={{ fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>{item.cost} rupees</Box>}
+                      {priceOf(item) > 0 && <Box component="span" sx={{ fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>{priceOf(item)} rupees</Box>}
                       {nodeProblems.some(({ choiceId }) => choiceId === item.id) && <ProblemMark problem="correction" />}
                     </ButtonBase>
                   ))}
@@ -181,15 +184,22 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
             // The number fields keep what is typed, so each answer needs its own ones.
             <ChoiceSettings
               key={choice.id} choice={choice} nodes={nodes} problems={nodeProblems.filter(({ choiceId }) => choiceId === choice.id)}
-              projectItems={projectItems} checkpoints={checkpoints} groups={groups} onChange={changeSelectedChoice}
+              projectItems={projectItems} checkpoints={checkpoints} isOneTime={isOneTime} groups={groups} onChange={changeSelectedChoice}
               onCreateTarget={(field) => createTarget((current, target) => changeChoice(current, choice.id, (item) => setChoiceTarget(item, field, target)))}
             />
-          ) : null}
+          ) : (
+            <StepSettings key={node.id} node={node} problems={ownProblems} projectItems={projectItems} isOneTime={isOneTime} groups={groups} onChange={(next) => changeSelected(() => next)} />
+          )}
         </Box>
       </Box>
       <DiscardChangesDialog open={isDiscarding} subject="dialog" onKeep={() => setIsDiscarding(false)} onDiscard={onClose} />
     </AppDialog>
   )
+}
+
+/** The rupees that the player pays. */
+function priceOf(choice: DialogChoice): number {
+  return allRequests(choice).reduce((sum, { itemType, action, amount }) => (itemType === 'rupee' && action === 'handover' ? sum + amount : sum), 0)
 }
 
 function PanelHeader({ title, children }: { title: string; children: ReactNode }) {

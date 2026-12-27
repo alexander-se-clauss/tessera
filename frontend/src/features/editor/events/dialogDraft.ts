@@ -1,4 +1,4 @@
-import type { Dialog, DialogChoice, DialogNode, DialogRequirements } from '../model/dialog'
+import { allRequests, type Dialog, type DialogChoice, type DialogItem, type DialogNode, type DialogRequest } from '../model/dialog'
 
 /** Steps that lead to the end are stored without a target. */
 export type StepTarget = string | null
@@ -38,10 +38,13 @@ export function changeNode(dialog: Dialog, nodeId: string, change: (node: Dialog
   return { ...dialog, nodes: dialog.nodes.map((node) => (node.id === nodeId ? change(node) : node)) }
 }
 
-/** The first choice takes over where the node led to. */
+/** The first choice takes over where the node led to and what it gave, because a node with choices gives nothing itself. */
 export function addChoice(node: DialogNode): { node: DialogNode; choiceId: string } {
-  const choice: DialogChoice = { id: crypto.randomUUID(), label: '', ...(!node.choices?.length && node.nextId != null && { nextId: node.nextId }) }
-  return { node: { ...without(node, 'nextId'), choices: [...(node.choices ?? []), choice] }, choiceId: choice.id }
+  const choice: DialogChoice = {
+    id: crypto.randomUUID(), label: '',
+    ...(!node.choices?.length && node.nextId != null && { nextId: node.nextId }), ...(node.rewards?.length && { rewards: node.rewards }),
+  }
+  return { node: { ...without(without(node, 'nextId'), 'rewards'), choices: [...(node.choices ?? []), choice] }, choiceId: choice.id }
 }
 
 /** Without its last choice, the node leads to where this one led. */
@@ -71,14 +74,29 @@ export function setChoiceTarget(choice: DialogChoice, field: 'nextId' | 'failure
   return { ...without(choice, field), ...targetValue(field, target) }
 }
 
-/** Zero costs nothing. */
-export function setCost(choice: DialogChoice, cost: number): DialogChoice {
-  return { ...without(choice, 'cost'), ...(cost > 0 && { cost }) }
+/** Replaces what the player must have, or what the player gives. The fields of older dialogs are taken over into the list. */
+export function setRequests(choice: DialogChoice, action: DialogRequest['action'], items: DialogItem[]): DialogChoice {
+  const others = allRequests(choice).filter((request) => request.action !== action)
+  const changed = items.map((item) => ({ ...item, action }))
+  const requests = action === 'check' ? [...changed, ...others] : [...others, ...changed]
+  const checkpointId = choice.requires?.checkpointId
+  return {
+    ...without(without(without(choice, 'requires'), 'cost'), 'requests'),
+    ...(checkpointId != null && { requires: { checkpointId } }), ...(requests.length > 0 && { requests }),
+  }
 }
 
-/** Null, an empty ID and zero remove a requirement. */
-export function setRequirement(choice: DialogChoice, change: DialogRequirements): DialogChoice {
-  const requires = Object.fromEntries(Object.entries({ ...choice.requires, ...change }).filter(([, value]) => value))
+/** For a step or an answer. */
+export function setRewards<T extends DialogNode | DialogChoice>(owner: T, rewards: DialogItem[]): T {
+  const rest = { ...owner }
+  delete rest.rewards
+  return rewards.length > 0 ? { ...rest, rewards } : rest
+}
+
+export function setCheckpoint(choice: DialogChoice, checkpointId: number | null): DialogChoice {
+  const requires = { ...choice.requires }
+  delete requires.checkpointId
+  if (checkpointId !== null) requires.checkpointId = checkpointId
   return { ...without(choice, 'requires'), ...(Object.keys(requires).length > 0 && { requires }) }
 }
 

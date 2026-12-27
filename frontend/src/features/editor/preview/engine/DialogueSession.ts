@@ -1,4 +1,4 @@
-import type { Dialog, DialogChoice, DialogItem, DialogNode } from '../../model/dialog'
+import { allRequests, type Dialog, type DialogChoice, type DialogItem, type DialogNode } from '../../model/dialog'
 import { CONTROLS } from './controls'
 
 export const LINES_PER_PAGE = 3
@@ -98,7 +98,7 @@ export class DialogueSession {
 
   /** Who pays again also gets the rewards again. */
   private attempt(choice: DialogChoice): boolean {
-    const isPaid = !!choice.cost || !!choice.requests?.some(({ action }) => action === 'handover')
+    const isPaid = allRequests(choice).some(({ action }) => action === 'handover')
     const success = this.effects.attempt(!isPaid && this.given.has(choice) ? { ...choice, rewards: null } : choice)
     if (success) this.given.add(choice)
     return success
