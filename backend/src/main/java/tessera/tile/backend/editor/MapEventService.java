@@ -8,6 +8,7 @@ import tessera.tile.backend.editor.EditorDtos.EventResponse;
 import tessera.tile.backend.editor.model.GameMapEntity;
 import tessera.tile.backend.editor.model.MapEventEntity;
 import tessera.tile.backend.editor.model.MapEventType;
+import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
 import java.util.List;
 import java.util.Map;
@@ -70,8 +71,31 @@ public class MapEventService {
         event.setY(request.y());
         event.setType(request.type() == null ? MapEventType.TRIGGER : request.type());
         event.setIconTile(EditorMapper.toIconTileData(request.iconTile()));
-        event.setProperties(request.properties() == null ? Map.of() : request.properties());
+        Map<String, Object> properties = request.properties() == null ? Map.of() : request.properties();
+        if (event.getType() == MapEventType.MESSAGE) validateDialog(event, properties);
+        event.setProperties(properties);
         validateIconTile(event, username);
+    }
+
+    /** A stored reference to an item or a checkpoint that was deleted later is accepted, so that other changes can be saved. */
+    private void validateDialog(MapEventEntity event, Map<String, Object> properties) {
+        DialogValidation.References references = DialogValidation.validate(properties);
+        DialogValidation.References stored = DialogValidation.stored(event.getProperties());
+        ProjectEntity project = event.getMap().getProject();
+        references.items().forEach((itemId, place) -> {
+            boolean exists = project.getEquipment().items().stream().anyMatch(item -> item.id().equals(itemId));
+            if (!exists && !stored.items().containsKey(itemId)) {
+                throw new IllegalArgumentException("%s requires an item that the project does not have.".formatted(place));
+            }
+        });
+        references.checkpoints().forEach((checkpointId, place) -> {
+            if (stored.checkpoints().containsKey(checkpointId)) return;
+            mapEventRepository.findById(checkpointId)
+                    .filter(checkpoint -> checkpoint.getType() == MapEventType.CHECKPOINT)
+                    .filter(checkpoint -> checkpoint.getMap().getProject().getId().equals(project.getId()))
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "%s requires a checkpoint that the project does not have.".formatted(place)));
+        });
     }
 
     private void validateIconTile(MapEventEntity event, String username) {

@@ -54,6 +54,8 @@ The database does not check references inside JSON:
 - The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. `PUT /api/projects/{id}` replaces all settings except the equipment and the HUD, and is not used by the frontend.
 - Items, action sets and the loadout of the player refer to each other and to sprites, see [Stored item actions](../features/items.md#stored-item-actions).
 
+- The dialog of a message event refers to items of the project and to checkpoint events, see [Dialogs](#dialogs).
+
 An object type cannot be deleted while a map contains such an object, neither directly nor together with its tileset. A state of a tile or of an object type cannot be removed while an object refers to it, neither directly nor together with the tile or its group. In all cases, the API answers 409 and names the maps (`ObjectTypeUsage`).
 
 An enemy type cannot be deleted while it is placed on a map, and a sprite cannot be deleted while an enemy type uses it. The API answers 409 and names the maps or the enemy types (`EnemyTypeUsage`). A sprite can also not be deleted while an NPC uses it. The answer is 409 with the names of the maps (`NpcUsage`).
@@ -61,6 +63,24 @@ An enemy type cannot be deleted while it is placed on a map, and a sprite cannot
 **Gap:** Deleting an environment tileset through the API leaves the references of tile cells behind. Every later save of a map that uses it then fails with 404. The UI only offers [sprite deletion](../features/sprites.md).
 
 `map_event.object_type_id` is no longer used, because objects are stored in the map. The API rejects a value with 400. Events from before that keep their stored value.
+
+## Dialogs
+
+A `message` event shows `properties.text`. With the optional `properties.dialog`, it shows this dialog instead. Older messages need no change.
+
+```text
+dialog  { entryId, nodes: [node] }
+node    { id, text, choices?: [choice], nextId? }
+choice  { id, label, nextId?, requires?: { itemId?, checkpointId?, minRupees? }, cost?, failureId? }
+```
+
+- A node has choices or a `nextId`, not both. Without a target (missing or `null`), the dialog ends.
+- Node IDs are unique in the dialog and choice IDs in their node. They stay the same when the text or the order changes. The order of nodes and choices is the one of the author.
+- `requires` only checks, and all of its values must be met. `cost` is the number of rupees that the player pays and must have. If something is not met, the choice leads to `failureId`.
+- `itemId` is the ID of an item of the project, and `checkpointId` the ID of a `checkpoint` event on any map of the project. Deleting the item or the checkpoint is allowed. The event can still be saved with the reference it already had, but the requirement is never met. A new reference must exist.
+- From every node, the player must be able to reach an end whatever the checks answer. A choice that can fail is only a way out if both of its targets are.
+
+`DialogValidation` checks this when an event is saved and answers 400 with the step and the answer. `editor:model/dialog.ts` has the same rules for the editor and the preview, except for the references. The preview ignores a stored dialog that breaks them and shows the text (`PreviewMapLoader`).
 
 ## Map layers
 

@@ -1,0 +1,123 @@
+package tessera.tile.backend.editor;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class DialogValidationTest {
+
+    static final String SHOP = """
+            {"entryId": "hello", "nodes": [
+              {"id": "thanks", "text": "Thank you!", "nextId": null},
+              {"id": "hello", "text": "A potion?", "choices": [
+                {"id": "buy", "label": "Buy", "nextId": "thanks", "failureId": "poor", "cost": 10,
+                 "requires": {"itemId": "bottle", "checkpointId": 7, "minRupees": 20}},
+                {"id": "leave", "label": "Leave"}]},
+              {"id": "poor", "text": "Come back later.", "nextId": "hello"}]}
+            """;
+
+    static Map<String, Object> properties(String dialog) {
+        try {
+            return new ObjectMapper().readValue("{\"dialog\": %s}".formatted(dialog), new TypeReference<>() {
+            });
+        } catch (Exception exception) {
+            throw new AssertionError(exception);
+        }
+    }
+
+    private static void rejects(String dialog, String message) {
+        assertThatIllegalArgumentException().isThrownBy(() -> DialogValidation.validate(properties(dialog))).withMessage(message);
+    }
+
+    /** One step with one answer that has these additional values. */
+    private static String withChoice(String values) {
+        return """
+                {"entryId": "a", "nodes": [{"id": "a", "text": "Hi", "choices": [{"id": "x", "label": "Go"%s}]}]}
+                """.formatted(values);
+    }
+
+    @Test
+    void acceptsMessagesWithoutDialog() {
+        DialogValidation.validate(Map.of());
+        DialogValidation.validate(Map.of("text", "Beware!"));
+        DialogValidation.validate(properties("null"));
+    }
+
+    @Test
+    void acceptsAShopAndReturnsItsReferences() {
+        var references = DialogValidation.validate(properties(SHOP));
+        assertThat(references.items()).containsExactly(Map.entry("bottle", "Dialog step 2, answer 1"));
+        assertThat(references.checkpoints()).containsExactly(Map.entry(7L, "Dialog step 2, answer 1"));
+    }
+
+    @Test
+    void namesTheStepWithABrokenLink() {
+        rejects("{\"entryId\": \"b\", \"nodes\": [{\"id\": \"a\", \"text\": \"Hi\"}]}",
+                "The start of the dialog leads to a step that does not exist.");
+        rejects("{\"entryId\": \"a\", \"nodes\": [{\"id\": \"a\", \"text\": \"Hi\", \"nextId\": \"b\"}]}",
+                "Dialog step 1 leads to a step that does not exist.");
+        rejects(withChoice(", \"nextId\": \"b\""), "Dialog step 1, answer 1 leads to a step that does not exist.");
+        rejects(withChoice(", \"cost\": 1, \"failureId\": \"b\""), "Dialog step 1, answer 1 leads to a step that does not exist.");
+    }
+
+    @Test
+    void rejectsDuplicateIds() {
+        rejects("{\"entryId\": \"a\", \"nodes\": [{\"id\": \"a\", \"text\": \"Hi\"}, {\"id\": \"a\", \"text\": \"Bye\"}]}",
+                "Dialog step 2 has the same ID as dialog step 1.");
+        rejects(withChoice("}, {\"id\": \"x\", \"label\": \"Stay\""), "Dialog step 1, answer 2 has the same ID as another answer.");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"-1", "10000", "1.5", "\"5\"", "true", "99999999999999999999"})
+    void rejectsInvalidAmounts(String amount) {
+        rejects(withChoice(", \"cost\": " + amount), "Dialog step 1, answer 1: The cost must be a whole number from 0 to 9999.");
+        rejects(withChoice(", \"requires\": {\"minRupees\": %s}".formatted(amount)),
+                "Dialog step 1, answer 1: The minimum of rupees must be a whole number from 0 to 9999.");
+    }
+
+    @Test
+    void acceptsAnswersWithoutCost() {
+        DialogValidation.validate(properties(withChoice(", \"cost\": 0, \"requires\": {}")));
+    }
+
+    @Test
+    void rejectsLoopsWithoutAnExit() {
+        rejects("{\"entryId\": \"a\", \"nodes\": [{\"id\": \"a\", \"text\": \"Hi\", \"nextId\": \"a\"}]}",
+                "Dialog step 1 never reaches an end. Add an answer or a next step that ends the dialog, also if a requirement is not met.");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "\"cost\": 5",
+            "\"requires\": {\"minRupees\": 5}",
+            "\"requires\": {\"itemId\": \"bottle\"}",
+            "\"requires\": {\"checkpointId\": 7}",
+    })
+    void rejectsAnExitThatARequirementCanClose(String gate) {
+        String gated = withChoice(", \"failureId\": \"a\", " + gate);
+        assertThatIllegalArgumentException().isThrownBy(() -> DialogValidation.validate(properties(gated)))
+                .withMessageStartingWith("Dialog step 1 never reaches an end.");
+        // Another answer always ends the dialog.
+        DialogValidation.validate(properties(withChoice(", \"failureId\": \"a\", " + gate + "}, {\"id\": \"y\", \"label\": \"Leave\"")));
+    }
+
+    @Test
+    void rejectsIncompleteSteps() {
+        rejects("[]", "The dialog must be an object.");
+        rejects("{\"entryId\": \"a\"}", "The dialog needs at least one step.");
+        rejects("{\"nodes\": [{\"id\": \"a\", \"text\": \"Hi\"}]}", "The dialog needs a first step.");
+        rejects("{\"entryId\": \"a\", \"nodes\": [null]}", "Dialog step 1 must be an object.");
+        rejects("{\"entryId\": \"a\", \"nodes\": [{\"id\": \"a\", \"text\": \" \"}]}", "Dialog step 1: The text is required.");
+        rejects("{\"entryId\": \"a\", \"nodes\": [{\"id\": \"a\", \"text\": \"Hi\", \"choices\": [{\"id\": \"x\"}]}]}",
+                "Dialog step 1, answer 1: The text is required.");
+        rejects("{\"entryId\": \"a\", \"nodes\": [{\"id\": \"a\", \"text\": \"Hi\", \"nextId\": \"a\", \"choices\": [{\"id\": \"x\", \"label\": \"Go\"}]}]}",
+                "Dialog step 1 can have answers or a next step, but not both.");
+    }
+}

@@ -3,7 +3,9 @@ package tessera.tile.backend.editor;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +26,7 @@ class MapEventServiceTest {
     void setup() {
         var project = mock(ProjectEntity.class);
         when(project.getId()).thenReturn(1L);
+        when(project.getEquipment()).thenReturn(EquipmentData.EMPTY);
         map.setProject(project);
         map.setWidth(5);
         map.setHeight(3);
@@ -130,5 +133,66 @@ class MapEventServiceTest {
         assertThatThrownBy(() -> service.updateEvent(3L, "other", request(0, 0, null))).isSameAs(denied);
         assertThatThrownBy(() -> service.deleteEvent(3L, "other")).isSameAs(denied);
         verifyNoInteractions(events);
+    }
+
+    private EventRequest shop() {
+        return new EventRequest("Shop", 0, 0, MapEventType.MESSAGE, null, DialogValidationTest.properties(DialogValidationTest.SHOP), null);
+    }
+
+    private void addItem() {
+        when(map.getProject().getEquipment()).thenReturn(new EquipmentData(1,
+                List.of(new EquipmentData.Item("bottle", "Bottle", null, null, null)), List.of()));
+    }
+
+    private void addCheckpoint(ProjectEntity project, MapEventType type) {
+        var otherMap = new GameMapEntity();
+        otherMap.setProject(project);
+        var checkpoint = new MapEventEntity();
+        checkpoint.setMap(otherMap);
+        checkpoint.setType(type);
+        when(events.findById(7L)).thenReturn(Optional.of(checkpoint));
+    }
+
+    @Test
+    void savesADialogWithAnItemAndACheckpointOfAnyMap() {
+        addItem();
+        addCheckpoint(map.getProject(), MapEventType.CHECKPOINT);
+        assertThat(service.createEvent(2L, "owner", shop()).properties()).isEqualTo(shop().properties());
+    }
+
+    @Test
+    void rejectsADialogWithAnUnknownItem() {
+        addCheckpoint(map.getProject(), MapEventType.CHECKPOINT);
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(2L, "owner", shop()))
+                .withMessage("Dialog step 2, answer 1 requires an item that the project does not have.");
+        verify(events, never()).save(any());
+    }
+
+    @Test
+    void rejectsADialogWithAnUnknownCheckpoint() {
+        addItem();
+        String message = "Dialog step 2, answer 1 requires a checkpoint that the project does not have.";
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(2L, "owner", shop())).withMessage(message);
+        addCheckpoint(map.getProject(), MapEventType.WARP);
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(2L, "owner", shop())).withMessage(message);
+        var other = mock(ProjectEntity.class);
+        when(other.getId()).thenReturn(9L);
+        addCheckpoint(other, MapEventType.CHECKPOINT);
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(2L, "owner", shop())).withMessage(message);
+    }
+
+    @Test
+    void keepsStoredReferencesThatWereDeleted() {
+        event.setProperties(shop().properties());
+        assertThat(service.updateEvent(3L, "owner", shop()).properties()).isEqualTo(shop().properties());
+    }
+
+    @Test
+    void checksDialogsOnlyInMessages() {
+        Map<String, Object> properties = Map.of("dialog", "old");
+        assertThat(service.updateEvent(3L, "owner", new EventRequest("Old", 0, 0, MapEventType.NPC, null, properties, null)).properties())
+                .isEqualTo(properties);
+        assertThatIllegalArgumentException().isThrownBy(() -> service.updateEvent(3L, "owner",
+                new EventRequest("Old", 0, 0, MapEventType.MESSAGE, null, properties, null)));
     }
 }

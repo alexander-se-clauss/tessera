@@ -114,3 +114,16 @@ it('returns the same map for loads at the same time', async () => {
   expect(second).toBe(first)
   expect(await load(2)).toBe(first)
 })
+
+it('TESS-459: keeps a valid dialog, and replaces a broken one with the text of the message', async () => {
+  const message = (id: number, mapId: number, dialog: unknown) => makeEvent(id, 0, 0, { mapId, type: 'message', properties: { text: 'Hi', dialog } })
+  const valid = { entryId: 'a', nodes: [{ id: 'a', text: 'Hello' }] }
+  const request = vi.fn()
+  vi.stubGlobal('fetch', request)
+  const loader = new PreviewMapLoader(makeMap(1, 'Start'), [message(1, 1, valid), message(2, 1, { entryId: 'b', nodes: valid.nodes })], null)
+  expect(loader.eventsFor(1).map(({ properties }) => properties)).toEqual([{ text: 'Hi', dialog: valid }, { text: 'Hi', dialog: null }])
+
+  request.mockImplementation(async (url: string) => ok(url.endsWith('/events') ? [message(3, 2, 'broken')] : makeMap(2, 'Next')))
+  await loader.loadMap(2)
+  expect(loader.eventsFor(2)[0].properties).toEqual({ text: 'Hi', dialog: null })
+})

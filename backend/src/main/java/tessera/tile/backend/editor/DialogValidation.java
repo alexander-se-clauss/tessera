@@ -1,0 +1,181 @@
+package tessera.tile.backend.editor;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Rules for the dialog of a message event, stored as {@code dialog} in its properties. The preview checks the same rules
+ * in {@code model/dialog.ts} before it plays a dialog.
+ */
+final class DialogValidation {
+
+    static final String PROPERTY = "dialog";
+    private static final int MAX_NODES = 100;
+    private static final int MAX_CHOICES = 20;
+    private static final int MAX_ID = 120;
+    private static final int MAX_TEXT = 5000;
+    private static final int MAX_LABEL = 200;
+    /** The player cannot carry more rupees. */
+    private static final int MAX_RUPEES = 9999;
+
+    private DialogValidation() {
+    }
+
+    /** What the choices of a dialog refer to outside of it: items of the project and events that are checkpoints. */
+    record References(Map<String, String> items, Map<Long, String> checkpoints) {
+    }
+
+    /** One way to leave a node. It is an exit only if every target leads to an end. Null ends the dialog. */
+    private record Way(List<String> targets) {
+    }
+
+    /** Returns the references, each with the place that uses it first. */
+    static References validate(Map<String, Object> properties) {
+        References references = new References(new HashMap<>(), new HashMap<>());
+        Object value = properties.get(PROPERTY);
+        if (value == null) return references;
+        Map<?, ?> dialog = object(value, "The dialog");
+        List<?> nodes = list(dialog.get("nodes"), "The dialog", "steps", MAX_NODES);
+        if (nodes.isEmpty()) throw new IllegalArgumentException("The dialog needs at least one step.");
+
+        Map<String, String> places = new HashMap<>();
+        for (int index = 0; index < nodes.size(); index++) {
+            String place = "Dialog step %d".formatted(index + 1);
+            String id = text(object(nodes.get(index), place).get("id"), place, "ID", MAX_ID);
+            String other = places.putIfAbsent(id, place);
+            if (other != null) throw new IllegalArgumentException("%s has the same ID as %s.".formatted(place, other.toLowerCase()));
+        }
+        String entryId = target(dialog.get("entryId"), "The start of the dialog", places.keySet());
+        if (entryId == null) throw new IllegalArgumentException("The dialog needs a first step.");
+
+        Map<String, List<Way>> ways = new HashMap<>();
+        for (Object entry : nodes) {
+            Map<?, ?> node = (Map<?, ?>) entry;
+            String id = (String) node.get("id");
+            ways.put(id, waysOut(node, places.get(id), places.keySet(), references));
+        }
+        requireExits(ways, places);
+        return references;
+    }
+
+    /** The references of a stored dialog, which can be of any form. */
+    static References stored(Map<String, Object> properties) {
+        try {
+            return validate(properties == null ? Map.of() : properties);
+        } catch (IllegalArgumentException exception) {
+            return new References(Map.of(), Map.of());
+        }
+    }
+
+    private static List<Way> waysOut(Map<?, ?> node, String place, Set<String> nodeIds, References references) {
+        text(node.get("text"), place, "text", MAX_TEXT);
+        List<?> choices = list(node.get("choices"), place, "answers", MAX_CHOICES);
+        String nextId = target(node.get("nextId"), place, nodeIds);
+        if (choices.isEmpty()) return List.of(way(nextId));
+        if (nextId != null) throw new IllegalArgumentException("%s can have answers or a next step, but not both.".formatted(place));
+
+        Set<String> choiceIds = new HashSet<>();
+        List<Way> ways = new ArrayList<>();
+        for (int index = 0; index < choices.size(); index++) {
+            String choicePlace = "%s, answer %d".formatted(place, index + 1);
+            Map<?, ?> choice = object(choices.get(index), choicePlace);
+            String id = text(choice.get("id"), choicePlace, "ID", MAX_ID);
+            if (!choiceIds.add(id)) throw new IllegalArgumentException("%s has the same ID as another answer.".formatted(choicePlace));
+            text(choice.get("label"), choicePlace, "text", MAX_LABEL);
+            String success = target(choice.get("nextId"), choicePlace, nodeIds);
+            String failure = target(choice.get("failureId"), choicePlace, nodeIds);
+            boolean canFail = checkRequirements(choice, choicePlace, references);
+            ways.add(canFail ? way(success, failure) : way(success));
+        }
+        return ways;
+    }
+
+    /** Returns whether the choice can fail. */
+    private static boolean checkRequirements(Map<?, ?> choice, String place, References references) {
+        long cost = rupees(choice.get("cost"), place, "cost");
+        if (choice.get("requires") == null) return cost > 0;
+        Map<?, ?> requires = object(choice.get("requires"), place + ": The requirements");
+        long minimum = rupees(requires.get("minRupees"), place, "minimum of rupees");
+        Object itemId = requires.get("itemId");
+        if (itemId != null) references.items().putIfAbsent(text(itemId, place, "item", MAX_ID), place);
+        Object checkpointId = requires.get("checkpointId");
+        if (checkpointId != null) {
+            if (!isWhole(checkpointId)) throw new IllegalArgumentException("%s: The checkpoint must be the ID of an event.".formatted(place));
+            references.checkpoints().putIfAbsent(((Number) checkpointId).longValue(), place);
+        }
+        return cost > 0 || minimum > 0 || itemId != null || checkpointId != null;
+    }
+
+    /** Whatever the checks answer, the player must be able to finish. Otherwise the game would never go on. */
+    private static void requireExits(Map<String, List<Way>> ways, Map<String, String> places) {
+        Set<String> leaving = new HashSet<>();
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (var node : ways.entrySet()) {
+                boolean leaves = node.getValue().stream()
+                        .anyMatch(way -> way.targets().stream().allMatch(id -> id == null || leaving.contains(id)));
+                if (leaves) changed |= leaving.add(node.getKey());
+            }
+        }
+        places.entrySet().stream().filter(place -> !leaving.contains(place.getKey())).map(Map.Entry::getValue)
+                .min((first, second) -> first.length() != second.length() ? first.length() - second.length() : first.compareTo(second))
+                .ifPresent(place -> {
+                    throw new IllegalArgumentException(
+                            "%s never reaches an end. Add an answer or a next step that ends the dialog, also if a requirement is not met."
+                                    .formatted(place));
+                });
+    }
+
+    /** List.of does not accept null. */
+    private static Way way(String... targets) {
+        return new Way(Arrays.asList(targets));
+    }
+
+    private static String target(Object value, String place, Set<String> nodeIds) {
+        if (value == null) return null;
+        if (!(value instanceof String id) || !nodeIds.contains(id)) {
+            throw new IllegalArgumentException("%s leads to a step that does not exist.".formatted(place));
+        }
+        return id;
+    }
+
+    private static Map<?, ?> object(Object value, String place) {
+        if (value instanceof Map<?, ?> map) return map;
+        throw new IllegalArgumentException("%s must be an object.".formatted(place));
+    }
+
+    private static List<?> list(Object value, String place, String label, int max) {
+        if (value == null) return List.of();
+        if (!(value instanceof List<?> list)) throw new IllegalArgumentException("%s: The %s must be a list.".formatted(place, label));
+        if (list.size() > max) throw new IllegalArgumentException("%s can have at most %d %s.".formatted(place, max, label));
+        return list;
+    }
+
+    private static String text(Object value, String place, String label, int max) {
+        if (!(value instanceof String text) || text.isBlank()) {
+            throw new IllegalArgumentException("%s: The %s is required.".formatted(place, label));
+        }
+        if (text.length() > max) {
+            throw new IllegalArgumentException("%s: The %s must be at most %d characters.".formatted(place, label, max));
+        }
+        return text;
+    }
+
+    private static long rupees(Object value, String place, String label) {
+        if (value == null) return 0;
+        if (!isWhole(value) || ((Number) value).longValue() < 0 || ((Number) value).longValue() > MAX_RUPEES) {
+            throw new IllegalArgumentException("%s: The %s must be a whole number from 0 to %d.".formatted(place, label, MAX_RUPEES));
+        }
+        return ((Number) value).longValue();
+    }
+
+    private static boolean isWhole(Object value) {
+        return value instanceof Integer || value instanceof Long;
+    }
+}
