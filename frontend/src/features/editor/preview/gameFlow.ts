@@ -5,7 +5,7 @@ import type { SpriteDefinition } from '../model/sprite'
 import { firedTriggerIds, listenedTriggerIds } from '../model/triggerIds'
 import type { EnemyType, EntryPoint, GameMap, MapEvent, MapObject, ObjectType, SelectedCell, Tileset } from '../model/types'
 import { type PlayerBoxes, standingPosition, walkingAreaOf } from '../model/walkingArea'
-import { warpDestination } from '../model/warp'
+import { eventsInCell, returnActivation, returnWarp, returnWarpsOn, warpDestination, type WarpDestination } from '../model/warp'
 import { Actor } from './engine/Actor'
 import { CollisionMap } from './engine/CollisionMap'
 import { canEnter } from './engine/mapCrossing'
@@ -63,6 +63,7 @@ export function findStartProblem(start: SelectedCell, map: GameMap | undefined, 
 export function findFlowProblems(content: ProjectContent): FlowProblem[] {
   const { maps, events } = content
   const problems = findGameStartProblems(content)
+  const allEvents = [...events.values()].flat()
   for (const map of maps) {
     const mapEvents = events.get(map.id)
     if (!mapEvents) continue
@@ -71,6 +72,8 @@ export function findFlowProblems(content: ProjectContent): FlowProblem[] {
       const title = titleAt(event.name, map, event)
       const warpText = event.type === 'warp' ? warpProblem(event, content) : null
       if (warpText) problems.push({ key: `warp:${event.id}`, severity: 'warning', title, text: warpText, place })
+      const returnText = returnProblem(event, allEvents, content)
+      if (returnText) problems.push({ key: `return:${event.id}`, severity: 'warning', title, text: `Return trip: ${returnText}`, place })
       if (eventActivation(event.properties) !== 'on_trigger') continue
       const sent = firedTriggerIds(map.objects, mapEvents.filter(({ id }) => id !== event.id), map.enemies)
       const triggerText = triggerProblem(eventTriggerIds(event.properties), sent)
@@ -112,6 +115,25 @@ function warpProblem({ properties }: MapEvent, content: ProjectContent): string 
   const target = warpDestination(properties.destination)
   // Without a destination, older warps run their interaction.
   if (!target) return properties.interaction ? null : 'It has no destination.'
+  return arrivalProblem(target, content)
+}
+
+/** Only for bidirectional warps. Without a place to return from, the destination itself is the problem. */
+function returnProblem(event: MapEvent, allEvents: MapEvent[], content: ProjectContent): string | null {
+  const back = returnWarp(event)
+  const map = back && content.maps.find(({ id }) => id === back.mapId)
+  if (!map || !isInMap(back, map)) return null
+  const source = { mapId: event.mapId, x: event.x, y: event.y }
+  const blocked = arrivalProblem(source, content)
+  if (blocked) return blocked
+  const onMap = [...returnWarpsOn(map.id, allEvents), ...(content.events.get(map.id) ?? [])]
+  const used = eventsInCell(onMap, back, returnActivation(event.properties))
+  const target = warpDestination((used.back ?? used.placed)?.properties.destination)
+  const leadsBack = target?.mapId === source.mapId && target.x === source.x && target.y === source.y
+  return leadsBack ? null : `Another warp on the arrival tile is used instead: ${map.name}, col ${back.x}, row ${back.y}.`
+}
+
+function arrivalProblem(target: WarpDestination, content: ProjectContent): string | null {
   const map = content.maps.find(({ id }) => id === target.mapId)
   if (!map) return 'The destination map no longer exists.'
   const cell = `${map.name}, col ${target.x}, row ${target.y}`

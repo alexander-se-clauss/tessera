@@ -20,6 +20,7 @@ import { hudIconImages, hudIconSpriteIds } from '../hudIconImages'
 import { enemyHeldSpriteIds, heldSpriteIds, iconSpriteIds, itemIcons, loadEnemyKinds, loadSpriteImages } from '../spriteImages'
 import { ImageLoadError, loadImage } from '../loadImage'
 import { mapWithTileSize, tileImageSources } from '../runtimeTiles'
+import { loadEventsOfMaps } from '../loadEventsOfMaps'
 
 /** Above everything of the editor, also its dialogs and tooltips. */
 const OVERLAY_Z_INDEX = 9999
@@ -108,6 +109,7 @@ export function GameOverlay(props: GameOverlayProps) {
     let cancelled = false
     let engine: GameEngine | null = null
     let loader: PreviewMapLoader | undefined
+    const loadingEvents = new AbortController()
     const focusedBefore = document.activeElement
 
     const run = async () => {
@@ -124,6 +126,13 @@ export function GameOverlay(props: GameOverlayProps) {
         }
         startMap = loaded
         startEvents = loader.eventsFor(loaded.id)
+      }
+      // The player can reach the destination of a bidirectional warp before the map of the warp is loaded.
+      const otherEvents = await loadEventsOfMaps(maps.map(({ id }) => id).filter((id) => id !== map.id), authToken, loadingEvents.signal).catch(() => null)
+      if (cancelled) return
+      if (!otherEvents) {
+        setFailure('The events of some maps could not be loaded.')
+        return
       }
       // Load sprite sheet and apply background color removal
       const spriteImg = await loadImage(spriteImageSrc, sprite.name)
@@ -168,7 +177,7 @@ export function GameOverlay(props: GameOverlayProps) {
         startEvents,
         {
           tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: buildTileHitboxMap(tilesets), waterTiles: findWaterTiles(tilesets),
-          mapGroups, maps,
+          mapGroups, maps, projectEvents: [...events, ...otherEvents],
           equipment, itemIcons: itemIcons(equipment.items, spriteImages),
           hudIcons: hudIconImages(hudSettings, spriteImages), hudOptions: hudOptions(hudSettings),
           enemyKinds,
@@ -209,6 +218,7 @@ export function GameOverlay(props: GameOverlayProps) {
     return () => {
       cancelled = true
       loader?.cancel()
+      loadingEvents.abort()
       engine?.stop()
       engineRef.current = null
       if (focusedBefore instanceof HTMLElement) focusedBefore.focus()

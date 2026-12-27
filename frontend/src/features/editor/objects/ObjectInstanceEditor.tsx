@@ -20,6 +20,7 @@ import { ObjectTypeThumbnail } from '../components/ObjectTypeThumbnail'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
 import { ResetBehaviorField } from '../components/ResetBehaviorField'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
+import { transitionRuleOf } from '../model/objectTransitions'
 import { ctrlSx, sectionLabelSx } from './objectInspectorStyles'
 import { ObjectStateSummary } from './ObjectStateSummary'
 import { ObjectTransitionRules } from './ObjectTransitionRules'
@@ -67,7 +68,6 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
   const isStateful = Boolean(objectType.config.isStateful)
   const stateDefs: ObjectStateDef[] = objectType.config.stateDefs ?? []
   const stateTransitions = objectType.config.stateTransitions ?? []
-  const transitionRules = draft.transitionRules ?? {}
   const hasStates = isStateful && stateDefs.length > 0
   const isPushable = movementKind === 'push_once' || movementKind === 'push_infinite'
   // Only these objects can change in the preview. A saved behavior is always shown.
@@ -139,11 +139,10 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         <ObjectTransitionRules
           stateDefs={stateDefs}
           transitions={stateTransitions}
-          rules={transitionRules}
+          draft={draft}
           isPushable={isPushable}
-          hasListener={Boolean(draft.listener)}
           projectItems={projectItems}
-          onChange={(rules) => updateProperties({ ...draft, transitionRules: rules })}
+          onChange={updateProperties}
         />
       ) : null}
 
@@ -155,7 +154,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         mapEnemies={mapEnemies}
         isPushable={isPushable}
         stateDefs={hasStates ? stateDefs : []}
-        hasTriggerTransitions={stateTransitions.some(({ id }) => transitionRules[id]?.condition === 'on_trigger')}
+        hasTriggerTransitions={stateTransitions.some(({ id }) => transitionRuleOf(draft, id)?.condition === 'on_trigger')}
         onChange={updateProperties}
       />
 

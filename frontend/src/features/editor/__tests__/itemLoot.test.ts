@@ -40,7 +40,7 @@ it('TESS-422: an item from Configure Player that is chosen as loot is in the inv
   await editor.selectTab('Objects')
   await editor.selectTool('Select')
   await editor.click(CRATE)
-  await choose('Closed → Open', 'On interact')
+  await choose('Condition', 'On interact')
   await choose('Type', 'Collect')
   await choose('Loot', 'Item')
   await choose('Item', 'Magic lamp')

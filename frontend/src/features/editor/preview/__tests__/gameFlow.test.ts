@@ -125,3 +125,22 @@ describe('TESS-432: triggers', () => {
     expect(check({ village: { objects: [placed('door', 2, 2, { listener: { triggerId: 'gone' } })] }, events: new Map() })).toEqual([])
   })
 })
+
+describe('TESS-439: return trips', () => {
+  const back = (id = 1, x = 1) => makeEvent(id, x, 1, { properties: { destination: { mapId: 2, x: 2, y: 2 }, bidirectional: true } })
+  const atArrival = (overrides: Partial<MapEvent>) => new Map([[1, [back()]], [2, [makeEvent(9, 2, 2, { mapId: 2, ...overrides })]]])
+  const replaced = 'warning: Return trip: Another warp on the arrival tile is used instead: Cave, col 2, row 2.'
+
+  it.each<[string, CheckOptions, string[]]>([
+    ['a free source', { events: [back()] }, []],
+    ['a source in a wall', { events: [back()], village: makeMap(1, 'Village', {}, wall(1, 1)) }, ['warning: Return trip: Solid terrain or the border blocks the arrival: Village, col 1, row 1.']],
+    ['a one-way source in a wall', { events: [warpTo(2, 2, 2)], village: makeMap(1, 'Village', {}, wall(1, 1)) }, []],
+    ['a missing destination', { events: [back()], cave: null }, ['warning: The destination map no longer exists.']],
+    ['a message at the arrival', { events: atArrival({ type: 'message' }) }, []],
+    ['a warp to another place at the arrival', { events: atArrival({ properties: { destination: { mapId: 2, x: 0, y: 0 } } }) }, [replaced]],
+    ['a warp to the source at the arrival', { events: atArrival({ properties: { destination: { mapId: 1, x: 1, y: 1 } } }) }, []],
+    ['two sources with the same arrival', { events: [back(1), back(2, 3)] }, [replaced]],
+  ])('to %s', (_name, options, expected) => {
+    expect(texts(options)).toEqual(expected)
+  })
+})

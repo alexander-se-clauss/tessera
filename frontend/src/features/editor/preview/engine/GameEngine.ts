@@ -1,5 +1,5 @@
 import { standingPosition } from '../../model/walkingArea'
-import type { WarpDestination } from '../../model/warp'
+import { returnWarpsOn, type WarpDestination } from '../../model/warp'
 import type { EntryPoint, GameMap, ItemRequirement, MapGroup, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
 import { currentStateDef } from '../../model/objectSolidity'
 import { canShowHeldArt } from '../../model/actionDrawing'
@@ -130,7 +130,10 @@ export class GameEngine {
   /** The enemies of the next map during a screen transition. */
   private nextEnemies: EnemyEntity[] = []
   private readonly defeatedEnemies = new DefeatedEnemies()
+  /** Of the current map, with the return routes of bidirectional warps. */
   private events: MapEvent[]
+  /** The events of all maps, for the return routes. */
+  private readonly projectEvents: MapEvent[]
   private collision: CollisionMap
   private objectCollision: ObjectCollisionMap
   private rafId = 0
@@ -154,6 +157,7 @@ export class GameEngine {
     send: (triggerId, chain) => this.fireTrigger(triggerId, chain),
     say: (text) => this.say(text),
     warp: target => this.warp(target),
+    isBusy: () => this.dialogue.isOpen || this.activeSlide !== null,
     victory: message => this.finishRun({ kind: 'victory', message }),
     checkpoint: ({ x, y }) => {
       const map = this.map
@@ -198,7 +202,8 @@ export class GameEngine {
     this.onMapChange = api.onMapChange
     this.ctx = ctx
     this.map = this.mapLoader.initialMap
-    this.events = this.mapLoader.eventsFor(this.map.id)
+    this.projectEvents = assets.projectEvents ?? events
+    this.events = this.eventsOn(this.map.id)
     this.animatedTileTracker = new AnimatedTileTracker(assets.tilesets)
     this.tileImages = assets.tileImages
     this.tileHitboxes = assets.tileHitboxes
@@ -247,6 +252,7 @@ export class GameEngine {
     this.entrance = this.positionOn(spawnPoint, map)
     this.setEnemies(this.createEnemies(this.map))
     this.placeAwayFromDanger(this.entrance)
+    this.holdReturn()
   }
 
   start(): void {
@@ -663,7 +669,7 @@ export class GameEngine {
     this.defeatedEnemies.leaveMap(this.map.id)
     this.map = map
     this.setEnemies(enemies)
-    this.events = this.mapLoader.eventsFor(this.map.id)
+    this.events = this.eventsOn(this.map.id)
     this.collision = new CollisionMap(this.map, this.tileHitboxes)
     this.rebuildObjectCollisionMap()
     this.entrance = this.dryPlace(entry)
@@ -1068,6 +1074,15 @@ export class GameEngine {
     this.eventActivations.stand(this.events, { x: this.player.tileX, y: this.player.tileY })
   }
 
+  private eventsOn(mapId: number): MapEvent[] {
+    return [...returnWarpsOn(mapId, this.projectEvents), ...this.mapLoader.eventsFor(mapId)]
+  }
+
+  /** A run or a respawn that begins on a return route must not leave the map at once. */
+  private holdReturn(): void {
+    this.eventActivations.holdReturn(this.events, { x: this.player.tileX, y: this.player.tileY })
+  }
+
   private handleInteraction(): void {
     const delta = directionDelta(this.player.direction)
     const cell = { x: this.player.tileX + delta.x, y: this.player.tileY + delta.y }
@@ -1184,6 +1199,7 @@ export class GameEngine {
     if (this.returnToCheckpoint()) return
     this.setEnemies(this.createEnemies(this.map))
     this.placeAtRespawn()
+    this.holdReturn()
     this.updateCamera()
   }
 
@@ -1208,7 +1224,7 @@ export class GameEngine {
   /** Objects and one-time events, without triggers. Everything that an object was doing ends. */
   private resetMaps(maps: LoadedMap[], moment: ResetMoment): void {
     for (const map of maps) {
-      this.eventActivations.reset(this.mapLoader.eventsFor(map.id), moment)
+      this.eventActivations.reset(this.eventsOn(map.id), moment)
       for (const object of resetObjects(map, this.mapLoader.initialObjects(map.id), this.objectTypeMap, moment)) {
         this.mapLoader.unmarkCollected(map.id, object.id)
         this.triggers.reset(object)

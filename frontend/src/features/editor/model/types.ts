@@ -347,7 +347,7 @@ export type ObjectStateTransition = {
   toStateId: string
 }
 
-/** What starts a transition of a placed object. */
+/** What starts the transitions of a placed object. */
 export type TransitionRule = {
   condition: ObjectStateTransitionCondition
   requirement?: ItemRequirement
@@ -376,7 +376,9 @@ export type ObjectInstanceProperties = {
   listener?: TriggerListener
   // Stateful instance config (only meaningful when objectType.config.isStateful).
   initialStateId?: string
-  /** By transition ID. A transition without a rule never starts. */
+  /** For all transitions of the tile. Without it, they never start. */
+  transitionRule?: TransitionRule
+  /** Only in older objects, by transition ID. Used until the object gets a `transitionRule`. */
   transitionRules?: Record<string, TransitionRule>
   /** When the object goes back to how it was placed: its position, state and loot. "Room" is the map. */
   resetBehavior?: ResetBehavior

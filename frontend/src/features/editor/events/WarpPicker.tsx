@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TextField, Typography } from '@mui/material'
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Switch, TextField, Typography } from '@mui/material'
 import { drawMapThumbnail } from '../groups/drawMapThumbnail'
 import { warpDestination, type WarpDestination } from '../model/warp'
+import type { EventActivation } from '../model/eventActivation'
 import type { GameMap, MapGroup, Tileset } from '../model/types'
 
 type Props = {
@@ -10,7 +11,10 @@ type Props = {
   maps: GameMap[]
   tilesets: Tileset[]
   value: unknown
-  onChange: (destination: WarpDestination | null) => void
+  bidirectional: boolean
+  returnActivation: EventActivation
+  /** Null clears the destination, and with it the return route. */
+  onChange: (destination: WarpDestination | null, bidirectional: boolean) => void
 }
 
 export function WarpPicker(props: Props) {
@@ -22,6 +26,9 @@ export function WarpPicker(props: Props) {
         ? `${props.maps.find(map => map.id === target.mapId)?.name ?? 'Missing map'} · col ${target.x}, row ${target.y}`
         : 'Not set'}
     </Typography>
+    {target && props.bidirectional && <Typography variant="caption" color="text.secondary">
+      Bidirectional: return {props.returnActivation === 'on_enter' ? 'by entering the arrival tile' : 'with the action key at the arrival tile'}.
+    </Typography>}
     <Button size="small" onClick={() => setOpen(true)}>Edit destination</Button>
     {open && <DestinationDialog {...props} onClose={() => setOpen(false)} />}
   </>
@@ -29,11 +36,12 @@ export function WarpPicker(props: Props) {
 
 const scale = 32
 
-function DestinationDialog({ maps, mapGroups, sourceId, tilesets, value, onChange, onClose }: Props & { onClose: () => void }) {
+function DestinationDialog({ maps, mapGroups, sourceId, tilesets, value, bidirectional, onChange, onClose }: Props & { onClose: () => void }) {
   const initial = warpDestination(value)
   const [mapId, setMapId] = useState(maps.find(option => option.id === initial?.mapId)?.id ?? sourceId)
   const [target, setTarget] = useState(initial?.mapId === mapId ? initial : null)
   const [clearing, setClearing] = useState(false)
+  const [returns, setReturns] = useState(bidirectional)
   const map = maps.find(candidate => candidate.id === mapId)
   const groupId = map?.mapGroupId ?? null
   const groups = [...new Set(maps.map(option => option.mapGroupId))]
@@ -98,6 +106,11 @@ function DestinationDialog({ maps, mapGroups, sourceId, tilesets, value, onChang
             boxShadow: 'inset 0 0 0 2px #4d9cff', bgcolor: 'rgba(77,156,255,0.3)' }} />}
         </Box>
       </Box>}
+      <FormControlLabel
+        control={<Switch size="small" checked={returns && !clearing} disabled={clearing} onChange={event => setReturns(event.target.checked)} />}
+        label="Bidirectional"
+        sx={{ mt: 1, '& .MuiFormControlLabel-label': { fontSize: 12, color: '#8f9baa' } }}
+      />
     </DialogContent>
     <DialogActions>
       <Button sx={{ mr: 'auto' }} disabled={clearing || (!initial && !target)} onClick={() => {
@@ -106,7 +119,7 @@ function DestinationDialog({ maps, mapGroups, sourceId, tilesets, value, onChang
       }}>Clear destination</Button>
       <Button onClick={onClose}>Cancel</Button>
       <Button variant="contained" disabled={!clearing && (!target || !map)} onClick={() => {
-        onChange(target)
+        onChange(target, returns)
         onClose()
       }}>Save destination</Button>
     </DialogActions>

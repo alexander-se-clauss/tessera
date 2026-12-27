@@ -6,7 +6,7 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 
 ## Start and data from the editor
 
-`usePreviewLauncher` starts the preview when there is an entry point, a player configuration with a sprite and at least one environment tileset. The spawn point of the open map ("Test from here") has priority over the project entry point until it is cleared in the context menu of the map. The preview does not start at an [invalid position](../features/objects.md#problems). Restart is not offered while the project entry point is invalid.
+`usePreviewLauncher` starts the preview when there is an entry point, a player configuration with a sprite and at least one environment tileset. The spawn point of the open map ("Test from here") has priority over the project entry point until it is cleared in the context menu of the map. Play decides this before it opens the map of the entry point, so a spawn point there does not count. The preview does not start at an [invalid position](../features/objects.md#problems). Restart is not offered while the project entry point is invalid.
 
 `GameOverlay` then loads the images and creates the `GameEngine`. `runtimeTiles.ts` decides where each tile image comes from and which tile size the map has, and `collisionMetadata.ts` creates the hitboxes and finds the water tiles. Both are pure functions. The engine uses only `editor:model` and its own files, nothing from the dialogs (`editor:assets`, `editor:sprites`). The sprite types and the reading of a sprite from its tileset are therefore in `model/sprite.ts`:
 
@@ -19,9 +19,10 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 | Player sprite | Sprite image after removing the blocked colors |
 | Player configuration | Speed, swim skill, collision box, walking area, invincible time, push duration for all blocks of the project |
 | Enemy types | Sprite image like the one of the player, speed, collision box, movement, senses, attacks and settings for the fight of all types of the project, because neighboring maps are loaded later |
+| Events of all other maps | Loaded with `fetch` before the start (`loadEventsOfMaps`), for the return routes of [bidirectional warps](../features/objects.md#bidirectional-warps). They exist even if the map of the warp was never loaded |
 | Token | For loading neighboring maps |
 
-If the sprite of the player or an enemy or the composed image of a tileset cannot be loaded, `GameOverlay` shows an error with "Try again" instead of the game. Single tile images that fail are not drawn.
+If the sprite of the player or an enemy or the composed image of a tileset cannot be loaded, `GameOverlay` shows an error with "Try again" instead of the game. Single tile images that fail are not drawn. It shows the same error if the events of the other maps cannot be loaded, because return routes would be missing.
 
 These values are read once. Later editor changes do not affect a running preview. The engine works on a copy of the map, so gameplay never changes editor data.
 
