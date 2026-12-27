@@ -27,6 +27,7 @@ export function EventInstanceEditor({ event, mapEvents, maps, tilesets, projectI
   const hasDestination = event.type === 'warp' && !!warpDestination(draft.destination)
   const map = maps.find(({ id }) => id === event.mapId)
   const availableTriggerIds = firedTriggerIds(map?.objects ?? [], mapEvents.filter(({ id }) => id !== event.id), map?.enemies ?? [])
+  const isMessage = event.type === 'message'
   const interaction = draft.interaction
   const interactionKind: EventInteractionKind = interaction?.type ?? 'none'
   const itemType = String(interaction?.itemType ?? 'small_key')
@@ -56,7 +57,19 @@ export function EventInstanceEditor({ event, mapEvents, maps, tilesets, projectI
         </Typography>
       )}
 
-      {event.type !== 'game_end' && !hasDestination && (event.type !== 'checkpoint' || interactionKind !== 'none') && <>
+      {isMessage && (
+        <TextField
+          size="small"
+          label="Text"
+          multiline
+          minRows={3}
+          maxRows={8}
+          value={typeof draft.text === 'string' ? draft.text : ''}
+          onChange={(event) => updateProperties({ ...draft, text: event.target.value })}
+        />
+      )}
+
+      {event.type !== 'game_end' && !hasDestination && !isMessage && (event.type !== 'checkpoint' || interactionKind !== 'none') && <>
         <FormControl size="small" fullWidth>
           <InputLabel>Interaction</InputLabel>
           <Select label="Interaction" value={interactionKind} onChange={(event) => setInteractionKind(event.target.value as EventInteractionKind)}>
@@ -100,7 +113,7 @@ export function EventInstanceEditor({ event, mapEvents, maps, tilesets, projectI
         ) : null}
       </>}
 
-      {event.type === 'game_end' || hasDestination || event.type === 'checkpoint' || interactionKind !== 'none' ? (
+      {event.type === 'game_end' || hasDestination || isMessage || event.type === 'checkpoint' || interactionKind !== 'none' ? (
         <>
           <FormControl size="small" fullWidth>
             <InputLabel>Runs</InputLabel>

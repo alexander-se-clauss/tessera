@@ -35,13 +35,13 @@ The object inspector (`ObjectInstanceEditor`) shows the states read-only, with a
 
 ## Events
 
-The Events tab places only what has no other home: [Game Start](player.md#game-start), `warp`, `trigger`, `checkpoint` and Game End (`EventsPalette`). Doors are objects with states, loot belongs to objects, and enemies have their own tab.
+The Events tab places only what has no other home: [Game Start](player.md#game-start), `warp`, `trigger`, `checkpoint`, `message` and Game End (`EventsPalette`). Doors are objects with states, loot belongs to objects, and enemies have their own tab.
 
 Older maps can contain events of the types `door`, `item`, `npc`, `custom`, `teleport` and `script`. They are still loaded, shown, edited and saved with their type. Without a warp destination, the inspector and the preview still use the saved `interaction`, so an old `door` or `item` event still checks its item and sends its trigger.
 
 ### When an event runs
 
-The inspector offers this for Game End, checkpoints and events with an interaction or a warp destination. It is stored in the properties of the event and read with `editor:model/eventActivation.ts`:
+The inspector offers this for Game End, checkpoints, messages and events with an interaction or a warp destination. It is stored in the properties of the event and read with `editor:model/eventActivation.ts`:
 
 | Property | Meaning | Older events |
 |---|---|---|
@@ -57,6 +57,12 @@ An event with `on_trigger` runs wherever the player is, but only on the current 
 ### Checkpoints
 
 See [respawning](player.md#respawning) for checkpoint behavior. Older checkpoint placements with an item or trigger interaction retain that behavior until the interaction is cleared.
+
+### Messages
+
+Place a Message for a sign, an instruction or an introduction, and write its plain text in the inspector (`properties.text`). A new message is a sign: the player reads it with the action key. For an introduction, let it run when the player enters the tile, for example the one of Game Start.
+
+The game stands still while the player reads. `K` shows the next page and closes the last one, and does nothing else. If several messages run at once, they follow one another. A message without visible text shows nothing and is not used up.
 
 ### Game End
 

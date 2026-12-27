@@ -103,6 +103,7 @@ function makeObjectProperties(objectType: ObjectType): ObjectInstanceProperties 
 
 export function defaultEventProperties(eventType: EventType): Record<string, unknown> {
   if (eventType === 'checkpoint') return { activation: 'on_enter' }
+  if (eventType === 'message') return { text: '' }
   if (eventType === 'game_end') return { activation: 'on_enter', victoryMessage: '' }
   if (eventType === 'trigger') {
     return { interaction: { type: 'trigger', triggerId: '' } }

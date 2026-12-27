@@ -53,7 +53,7 @@ class MapEventServiceTest {
 
     /** The editor no longer places all of these types, but saved events still have them. */
     @ParameterizedTest
-    @ValueSource(strings = {"npc", "door", "warp", "teleport", "trigger", "checkpoint", "item", "script", "custom"})
+    @ValueSource(strings = {"npc", "door", "warp", "teleport", "trigger", "checkpoint", "message", "item", "script", "custom"})
     void updateKeepsEverySavedType(String type) {
         Map<String, Object> properties = Map.of("note", "kept");
         var result = service.updateEvent(3L, "owner",

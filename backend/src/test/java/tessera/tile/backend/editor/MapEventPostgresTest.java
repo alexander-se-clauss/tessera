@@ -86,6 +86,16 @@ class MapEventPostgresTest {
     }
 
     @Test
+    void keepsTheTextOfAMessage() {
+        Map<String, Object> properties = Map.of("text", "Beware!\n\n  <b>\"Turn back\"</b> …", "activation", "on_enter");
+        service.createEvent(mapId, "alex", new EventRequest("message", 1, 2, MapEventType.MESSAGE, null, properties, null));
+        assertThat(service.listEvents(mapId, "alex")).singleElement().satisfies(event -> {
+            assertThat(event.type()).isEqualTo(MapEventType.MESSAGE);
+            assertThat(event.properties()).isEqualTo(properties);
+        });
+    }
+
+    @Test
     void reloadsGameEndWithVictoryMessageAndTrigger() {
         Map<String, Object> properties = Map.of("activation", "on_trigger",
                 "listener", Map.of("triggerId", "boss"), "victoryMessage", "Victory!\nVillage saved.");

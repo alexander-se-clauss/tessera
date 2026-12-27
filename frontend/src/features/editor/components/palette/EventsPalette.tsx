@@ -13,6 +13,7 @@ export function EventsPalette({ selectedEventTypeForPlacement, onSelectEventType
     { type: 'warp', label: 'Warp' },
     { type: 'trigger', label: 'Trigger' },
     { type: 'checkpoint', label: 'Checkpoint' },
+    { type: 'message', label: 'Message' },
     { type: 'game_end', label: 'Game End' },
   ]
   return (

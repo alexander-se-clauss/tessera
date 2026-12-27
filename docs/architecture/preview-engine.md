@@ -37,7 +37,7 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 
 `update` handles the first matching case:
 
-1. **Dialogue open:** `K` shows the next page or closes it. Everything else stands still.
+1. **Dialogue open:** `K` shows the next page or closes it. Everything else stands still. A text that opens during a tick ends this tick and drops its presses.
 2. **Menu open:** the menu gets all presses. Nothing moves, also no screen transition. Only a player who has not walked yet is animated.
 3. **Screen transition active:** advance it.
 4. **Pushed block sliding:** move the block and the player behind it by the same distance, also when the key is released. The player shows the push animation, or walks without one. The way is divided into steps of at most 20 ms. Enemies go on. In each step, collectibles, touched objects and hazards are checked. A player who respawns, or who meets something that became solid since the start, no longer follows. The block goes on to its target alone, unless it is reset.
@@ -87,7 +87,7 @@ See [item execution](../features/items.md), [player controls](../features/player
 | `planBlockSlide` | Decides where a pushed block slides to and how long it takes. The block moves only as many cells as the player can follow. The time per tile is `pushDuration` of the player configuration, or 0.15 s without it |
 | `TileRenderer`, `AnimatedTileTracker` | Draw tile layers and select animation frames |
 | HUD and menu modules | [Display and input responsibilities](../features/hud-and-menus.md#preview) |
-| `DialogueBox` | Text of an object with "Talk": breaks it into lines and pages and draws them |
+| `DialogueBox` | Text of an object with "Talk" or of a message event: breaks it into lines and pages and draws them |
 | `mapCrossing` | When the player leaves the map, and where and whether the next map can be entered |
 | `screenTransition` | Start, progress, camera and player position of the slide between two maps |
 

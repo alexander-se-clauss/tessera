@@ -164,6 +164,24 @@ describe('event settings', () => {
     expect([hasField('Runs'), hasField('Reset behavior')]).toEqual([false, false])
   })
 
+  it('TESS-429: have the text of a message and when it is shown, also after a reload', async () => {
+    const text = 'Beware of the slime!\n\n  <b>Turn back</b>, or bring a "sword" …'
+    const app = await setup('Events', [makeEvent(500, 2, 2, { type: 'message', properties: { text: '' } })])
+    const { api, choose, chosen, editor, hasField, store } = app
+    await editor.click([2, 2])
+    expect([editor.fieldValue('Text'), chosen('Runs'), hasField('Interaction')]).toEqual(['', 'With the action key', false])
+    await editor.typeInto('Text', text)
+    await choose('Runs', 'When the player enters the tile')
+    expect(await savedProperties(app)()).toEqual({ text, activation: 'on_enter' })
+    expect(api.data.events[0].type).toBe('message')
+
+    await editor.click(EMPTY)
+    await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
+    await editor.wait(1000)
+    await editor.click([2, 2])
+    expect([editor.fieldValue('Text'), chosen('Runs')]).toEqual([text, 'When the player enters the tile'])
+  })
+
   it('TESS-427: wait for triggers that something else on the map sends', async () => {
     const trigger = (id: number, x: number, triggerId: string) => makeEvent(id, x, 2, { properties: { interaction: { type: 'trigger', triggerId } } })
     const app = await setup('Events', [trigger(500, 2, 'own'), trigger(501, 3, 'plate')])

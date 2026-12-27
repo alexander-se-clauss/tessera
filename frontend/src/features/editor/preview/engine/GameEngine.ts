@@ -146,6 +146,7 @@ export class GameEngine {
   private readonly eventActivations = new EventActivations({
     useItem: (requirement, amount) => this.useItem(requirement, amount),
     send: (triggerId, chain) => this.fireTrigger(triggerId, chain),
+    say: (text) => this.say(text),
     warp: target => this.warp(target),
     victory: message => this.finishRun({ kind: 'victory', message }),
     checkpoint: ({ x, y }) => {
@@ -328,8 +329,8 @@ export class GameEngine {
     this.cues.update(dt)
     this.overlay.update(dt)
     this.triggers.update(dt)
-    // A trigger can end play or start travel before movement.
-    if (this.outcome || this.loadingWarp) return
+    // A trigger can end play, start a warp or show a message. Nothing else may happen to the player then.
+    if (this.isInterrupted) return
 
     // At a border without a neighbor, every tick starts a crossing that ends at once. That must not stop the enemies.
     const isLoadingMap = this.pendingTransition
@@ -337,7 +338,7 @@ export class GameEngine {
     if (this.activeSlide) {
       const { hasPlayer } = this.activeSlide
       this.updateSlide(dt)
-      if (this.outcome || this.loadingWarp) return
+      if (this.isInterrupted) return
       this.updateShift(dt)
       this.player.updateAnimation(dt, hasPlayer, hasPlayer)
       this.updateEnemies(dt, !isLoadingMap)
@@ -367,10 +368,10 @@ export class GameEngine {
       }
       this.checkCollectibleContact()
       this.checkContacts(blockedBy[0] ?? null)
-      if (this.outcome || this.loadingWarp) return
+      if (this.isInterrupted) return
       if (this.input.isActionJustPressed()) {
         this.handleInteraction()
-        if (this.outcome || this.loadingWarp) return
+        if (this.isInterrupted) return
       } else if (slotPress !== null && !this.pendingTransition && !this.activeTransition && !this.activeSlide) {
         this.useSlot(slotPress)
       }
@@ -378,9 +379,23 @@ export class GameEngine {
     } else {
       this.player.updateAnimation(dt, true)
     }
-    if (this.outcome || this.loadingWarp) return
+    if (this.isInterrupted) return
     this.updateEnemies(dt, !isLoadingMap)
 
+    this.updateCamera()
+  }
+
+  /** Whether a run has ended or a warp or a text has started in the current tick, so that the rest of it must not go on. */
+  private get isInterrupted(): boolean {
+    return !!this.outcome || this.loadingWarp || this.dialogue.isOpen
+  }
+
+  private say(text: string): void {
+    this.dialogue.open(text)
+    if (!this.dialogue.isOpen) return
+    // A press of the same tick would skip the first page.
+    this.input.discardPressed()
+    // The tick ends here, but the player has already moved.
     this.updateCamera()
   }
 
@@ -814,7 +829,7 @@ export class GameEngine {
     const start = slide.progress
     const steps = Math.ceil(dt / SLIDE_STEP_SECONDS)
     // The slide ends early when its block is reset because the player respawns.
-    for (let step = 1; step <= steps && !this.outcome && this.activeSlide === slide; step += 1) {
+    for (let step = 1; step <= steps && !this.isInterrupted && this.activeSlide === slide; step += 1) {
       slide.progress = Math.min(1, start + (dt / slide.duration) * (step / steps))
       this.player.hold(dt / steps)
       if (slide.hasPlayer) slide.hasPlayer = this.movePlayerWithBlock(slide)
@@ -920,7 +935,7 @@ export class GameEngine {
   }
 
   private checkHazardContact(): void {
-    if (this.outcome || this.loadingWarp) return
+    if (this.isInterrupted) return
     const damage = hazardDamage(this.map.objects ?? [], this.objectTypeMap, this.player)
     if (damage !== null) this.hurt(damage)
   }
@@ -964,7 +979,7 @@ export class GameEngine {
       loot: (object) => this.lootObject(object),
       onObjectsChanged: () => this.rebuildObjectCollisionMap(),
       send: (triggerId) => this.fireTrigger(triggerId),
-      say: (text) => this.dialogue.open(text),
+      say: (text) => this.say(text),
     })
   }
 
