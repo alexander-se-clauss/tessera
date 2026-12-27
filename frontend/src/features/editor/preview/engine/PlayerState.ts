@@ -13,6 +13,7 @@ export interface Inventory {
   customItems: Map<string, number>
 }
 
+export const MAX_RUPEES = 9999
 /** 20 hearts. The HUD has no space for more. */
 export const MAX_HALF_HEARTS = 40
 
@@ -39,11 +40,11 @@ export class PlayerState {
   }
 
   addRupees(amount: number): void {
-    this.inventory.rupees = Math.min(9999, this.inventory.rupees + amount)
+    this.inventory.rupees = Math.min(MAX_RUPEES, this.inventory.rupees + amount)
   }
 
-  addSmallKey(mapGroupId: number): void {
-    this.inventory.smallKeys[mapGroupId] = (this.inventory.smallKeys[mapGroupId] ?? 0) + 1
+  addSmallKey(mapGroupId: number, amount = 1): void {
+    this.inventory.smallKeys[mapGroupId] = (this.inventory.smallKeys[mapGroupId] ?? 0) + amount
   }
 
   useSmallKey(mapGroupId: number): boolean {

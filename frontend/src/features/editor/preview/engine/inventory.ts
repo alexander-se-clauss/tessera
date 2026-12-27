@@ -1,6 +1,6 @@
-import { itemKind } from '../../model/gameplayItems'
+import { type ItemRef, itemKind } from '../../model/gameplayItems'
 import { pickUpItem, removeItem } from './equipmentSlots'
-import { MAX_HALF_HEARTS, type PlayerState } from './PlayerState'
+import { MAX_HALF_HEARTS, MAX_RUPEES, type PlayerState } from './PlayerState'
 import type { LoadedMap } from './types'
 
 /** The items that the project defines. */
@@ -19,7 +19,36 @@ export function addInventoryItem(
   projectItems: ProjectItems = [],
 ): void {
   const normalizedType = itemKind({ itemType: normalizeItemType(itemType), itemId: itemId ?? undefined }, projectItems)
-  const normalizedAmount = Math.max(1, amount || 1)
+  // Legacy pickups count custom items individually, even with a stored amount.
+  applyGrant(state, scopeId, normalizedType, normalizedType === 'custom' ? 1 : Math.max(1, amount || 1), itemId)
+}
+
+/** Check the entire quantity against the current state without reserving it. */
+export function canGrantItem(state: PlayerState, scopeId: number, item: ItemRef, amount: number, items: ProjectItems): boolean {
+  if (!Number.isSafeInteger(amount) || amount < 1) return false
+  const kind = itemKind(item, items)
+  const { itemId } = item
+  const { health, inventory } = state
+  if (kind === 'equipment' || kind === 'custom') {
+    if (!itemId?.trim()) return false
+    if (kind === 'custom') return Number.isSafeInteger((inventory.customItems.get(itemId) ?? 0) + amount)
+    return amount === 1 && items.some(({ id }) => id === itemId) && !inventory.ownedItems.has(itemId)
+  }
+  if (itemId !== undefined) return false
+  if (isGroupItem(kind)) return amount === 1 && !ownedInGroups(state, kind)[scopeId]
+  if (kind === 'small_key') return Number.isSafeInteger((inventory.smallKeys[scopeId] ?? 0) + amount)
+  if (kind === 'rupee') return inventory.rupees + amount <= MAX_RUPEES
+  if (kind === 'heart') return health.currentHalfHearts + amount <= health.maxHalfHearts
+  return kind === 'heart_container' && health.maxHalfHearts + amount * 2 <= MAX_HALF_HEARTS
+}
+
+export function grantItem(state: PlayerState, scopeId: number, item: ItemRef, amount: number, items: ProjectItems): boolean {
+  if (!canGrantItem(state, scopeId, item, amount, items)) return false
+  applyGrant(state, scopeId, itemKind(item, items), amount, item.itemId ?? null)
+  return true
+}
+
+function applyGrant(state: PlayerState, scopeId: number, normalizedType: string, normalizedAmount: number, itemId: string | null) {
   if (normalizedType === 'rupee') {
     state.addRupees(normalizedAmount)
   } else if (normalizedType === 'heart') {
@@ -28,15 +57,14 @@ export function addInventoryItem(
     state.health.maxHalfHearts = Math.min(MAX_HALF_HEARTS, state.health.maxHalfHearts + normalizedAmount * 2)
     state.heal(normalizedAmount * 2)
   } else if (normalizedType === 'small_key') {
-    for (let index = 0; index < normalizedAmount; index += 1) state.addSmallKey(scopeId)
+    state.addSmallKey(scopeId, Math.ceil(normalizedAmount))
   } else if (isGroupItem(normalizedType)) {
     ownedInGroups(state, normalizedType)[scopeId] = true
   } else if (normalizedType === 'equipment') {
     pickUpItem(state.inventory, itemId || 'equipment')
   } else if (normalizedType === 'custom') {
-    // The editor offers no amount for these items, so one pickup is one item.
     const { customItems } = state.inventory
-    customItems.set(itemId || 'custom', (customItems.get(itemId || 'custom') ?? 0) + 1)
+    customItems.set(itemId || 'custom', (customItems.get(itemId || 'custom') ?? 0) + normalizedAmount)
   }
 }
 

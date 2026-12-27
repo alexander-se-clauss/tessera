@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PlayerState } from '../PlayerState'
-import { addInventoryItem, inventoryScopeId, tryUseInventoryItem } from '../inventory'
+import { canGrantItem, grantItem, addInventoryItem, inventoryScopeId, tryUseInventoryItem } from '../inventory'
 
 function inventory(mapGroupId: number | null = 7) {
   const state = new PlayerState()
@@ -140,5 +140,36 @@ describe('TESS-422: a project item that was saved as "custom"', () => {
     const state = new PlayerState()
     for (let count = 0; count < 2; count += 1) addInventoryItem(state, 7, 'custom', 1, 'gem', items)
     expect([state.inventory.ownedItems.size, state.inventory.customItems.get('gem')]).toEqual([0, 2])
+  })
+})
+
+describe('TESS-468: full grants', () => {
+  const items = [{ id: 'sword' }]
+  it.each(['rupee', 'heart', 'heart_container', 'small_key', 'boss_key', 'map', 'compass', 'equipment', 'custom'])('matches repeated pickups of %s', itemType => {
+    const itemId = itemType === 'equipment' ? 'sword' : itemType === 'custom' ? 'herb' : undefined
+    const amount = ['equipment', 'boss_key', 'map', 'compass'].includes(itemType) ? 1 : 2
+    const state = new PlayerState()
+    const expected = new PlayerState()
+    state.takeDamage(4)
+    expected.takeDamage(4)
+    const args = [state, 7, { itemType, itemId }, amount, items] as const
+    expect(canGrantItem(...args)).toBe(true)
+    expect(state).toEqual(expected)
+    for (let i = 0; i < amount; i++) addInventoryItem(expected, 7, itemType, 1, itemId, items)
+    expect(grantItem(...args)).toBe(true)
+    expect(state).toEqual(expected)
+    if (amount === 1) expect(grantItem(...args)).toBe(false)
+    if (itemType === 'map') expect(grantItem(state, 8, { itemType }, 1, items)).toBe(true)
+  })
+
+  it('rejects invalid and partial grants without mutation', () => {
+    const state = new PlayerState()
+    state.addRupees(9998)
+    const before = structuredClone(state)
+    for (const [itemType, amount, itemId] of [
+      ['unknown', 1], ['equipment', 1, 'missing'], ['custom', 1], ['heart', 1],
+      ['rupee', 2], ['heart_container', 18], ['map', 2], ['small_key', 0], ['rupee', 0.5],
+    ] as const) expect(grantItem(state, 7, { itemType, itemId }, amount, items)).toBe(false)
+    expect(structuredClone(state)).toEqual(before)
   })
 })
