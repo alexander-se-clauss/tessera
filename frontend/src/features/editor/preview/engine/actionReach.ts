@@ -166,7 +166,7 @@ function solidTiles(within: Rect, { map, collision }: ReachWorld): Rect[] {
   const rects: Rect[] = []
   for (let y = Math.floor(within.y / tileHeight); y < Math.ceil((within.y + within.height) / tileHeight); y += 1) {
     for (let x = Math.floor(within.x / tileWidth); x < Math.ceil((within.x + within.width) / tileWidth); x += 1) {
-      const hitbox = collision.isOutOfBounds(x, y) ? null : collision.getHitbox(x, y)
+      const hitbox = collision.isOutOfBounds(x, y) ? null : collision.getTerrain(x, y)
       if (hitbox) rects.push({ x: x * tileWidth + hitbox.offsetX, y: y * tileHeight + hitbox.offsetY, width: hitbox.width, height: hitbox.height })
     }
   }

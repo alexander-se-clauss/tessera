@@ -64,6 +64,12 @@ describe('enemies that cannot stand at their place', () => {
     expect(blocked({ collision: [cell(1, 1)] })).toBe('solid')
   })
 
+  it('TESS-452: finds an NPC in the cell', () => {
+    const npc = { id: 'npc', spriteId: 5, x: 1, y: 1, facing: 'down' as const }
+    expect(blocked({}, { map: { npcs: [npc] } })).toBe('solid')
+    expect(blocked({}, { map: { npcs: [{ ...npc, x: 2 }] } })).toBeNull()
+  })
+
   it('looks at the next cells only if the box reaches into them', () => {
     expect(blocked({ background: [cell(2, 1), cell(1, 2)] }, { box: [16, 16] })).toBeNull()
     expect(blocked({ background: [cell(2, 1)] }, { box: [17, 16] })).toBe('solid')

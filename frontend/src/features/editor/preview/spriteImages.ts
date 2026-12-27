@@ -2,7 +2,7 @@ import { withoutBlockedColors } from '../model/colorRemoval'
 import { completeEnemyConfig } from '../model/enemies'
 import type { Item } from '../model/equipment'
 import { getSpriteFrameSourceRect, type SpriteDefinition } from '../model/sprite'
-import type { EnemyType } from '../model/types'
+import type { EnemyType, GameMap } from '../model/types'
 import type { EnemyKind } from './engine/EnemyEntity'
 import type { ItemIcons } from './engine/types'
 
@@ -31,6 +31,8 @@ export async function loadEnemyKinds(enemyTypes: EnemyType[], sprites: SpriteDef
 }
 
 export const iconSpriteIds = (items: Item[]) => items.flatMap(({ icon }) => (icon ? [icon.spriteId] : []))
+
+export const npcSpriteIds = ({ npcs }: Partial<Pick<GameMap, 'npcs'>>) => (npcs ?? []).map(({ spriteId }) => spriteId)
 
 /** The other sprites whose art is held in these actions of a sprite. */
 export function heldSpriteIds({ actions }: Pick<SpriteDefinition, 'actions'>, spriteActionIds: Iterable<string>): number[] {

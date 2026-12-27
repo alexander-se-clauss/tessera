@@ -17,7 +17,7 @@ import { RunOutcomeDialog } from './RunOutcomeDialog'
 import { PreviewMapLoader } from '../engine/PreviewMapLoader'
 import type { RunOutcome, TileImageMap } from '../engine/types'
 import { hudIconImages, hudIconSpriteIds } from '../hudIconImages'
-import { enemyHeldSpriteIds, heldSpriteIds, iconSpriteIds, itemIcons, loadEnemyKinds, loadSpriteImages } from '../spriteImages'
+import { enemyHeldSpriteIds, heldSpriteIds, iconSpriteIds, itemIcons, loadEnemyKinds, loadSpriteImages, npcSpriteIds } from '../spriteImages'
 import { ImageLoadError, loadImage } from '../loadImage'
 import { mapWithTileSize, tileImageSources } from '../runtimeTiles'
 import { loadEventsOfMaps } from '../loadEventsOfMaps'
@@ -34,7 +34,7 @@ interface GameOverlayProps {
   /** All maps of the project, for the overview in the menu of the game. */
   maps: GameMap[]
   sprite: SpriteDefinition
-  /** All sprites of the project, for the images of items and the HUD. */
+  /** All sprites of the project, for the images of items, NPCs and the HUD. */
   sprites: SpriteDefinition[]
   /** All of the project, because the player can get to other maps. */
   enemyTypes: EnemyType[]
@@ -140,6 +140,8 @@ export function GameOverlay(props: GameOverlayProps) {
       const boundActionIds = (playerConfig.loadout?.actionBindings ?? []).map(({ spriteActionId }) => spriteActionId)
       const spriteImages = await loadSpriteImages([
         ...iconSpriteIds(equipment.items), ...heldSpriteIds(sprite, boundActionIds), ...enemyHeldSpriteIds(enemyTypes, sprites), ...hudIconSpriteIds(hudSettings),
+        // The player can get to other maps.
+        ...[map, startMap, ...maps].flatMap(npcSpriteIds),
       ], sprites, loadImage)
 
       const enemyKinds = await loadEnemyKinds(enemyTypes, sprites, loadImage)
@@ -181,6 +183,7 @@ export function GameOverlay(props: GameOverlayProps) {
           equipment, itemIcons: itemIcons(equipment.items, spriteImages),
           hudIcons: hudIconImages(hudSettings, spriteImages), hudOptions: hudOptions(hudSettings),
           enemyKinds,
+          npcSprites: spriteImages,
           heldImages: new Map([...spriteImages].map(([id, { image }]) => [id, image])),
         },
         {

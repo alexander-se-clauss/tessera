@@ -16,7 +16,7 @@ export function hasClearView(from: Point, to: Point, { collision, objects }: { c
     for (let x = columns.first; x <= columns.last; x += 1) {
       const left = x * tileWidth
       const top = y * tileHeight
-      const hitbox = collision.isOutOfBounds(x, y) ? null : collision.getHitbox(x, y)
+      const hitbox = collision.isOutOfBounds(x, y) ? null : collision.getTerrain(x, y)
       if (hitbox && hides({ x: left + hitbox.offsetX, y: top + hitbox.offsetY, width: hitbox.width, height: hitbox.height }, from, to)) return false
       if (objects.isSolid(x, y) && hides({ x: left, y: top, width: tileWidth, height: tileHeight }, from, to)) return false
     }

@@ -206,6 +206,28 @@ describe('TESS-410: enemies', () => {
   })
 })
 
+describe('TESS-452: NPCs', () => {
+  const villager = { ...sprite, id: '5', name: 'Villager', imageUrl: '/assets/villager.png' }
+  const elder = { ...sprite, id: '6', name: 'Elder', imageUrl: '/assets/elder.png' }
+  const unused = { ...sprite, id: '7', name: 'Unused', imageUrl: '/assets/unused.png' }
+  const npc = (id: string, spriteId: number) => ({ id, spriteId, x: 1, y: 1, facing: 'down' as const })
+  const map = makeMap(1, 'Village', { npcs: [npc('a', 5), npc('b', 5)] })
+  const maps = [map, makeMap(2, 'Cave', { npcs: [npc('c', 6)] })]
+  // The events of the other map.
+  beforeEach(() => { vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => [] })) })
+
+  it('load each sprite once, also of the other maps, and no others', async () => {
+    const { requested } = await openPreview({ map, maps, sprites: [villager, elder, unused] })
+    expect([...engines[0][3].npcSprites!.keys()]).toEqual([5, 6])
+    expect(requested.toSorted()).toEqual(['/assets/elder.png', '/assets/hero.png', '/assets/villager.png'])
+  })
+
+  it('do not keep the preview from starting if their image is damaged', async () => {
+    await openPreview({ map, maps, sprites: [villager, elder] }, { damaged: ['/assets/villager.png'] })
+    expect([...engines[0][3].npcSprites!.keys()]).toEqual([6])
+  })
+})
+
 describe('the icons of the HUD', () => {
   const icon = (spriteId: number, changes = {}) => ({ spriteId, frame: makeFrame(4, 8, { pixelW: 16, pixelH: 16, ...changes }) })
   const sprites = [{ ...sprite, id: '7', imageUrl: '/assets/icons.png' }, { ...sprite, id: '8', imageUrl: '/assets/broken.png' }]

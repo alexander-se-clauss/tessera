@@ -48,15 +48,17 @@ export const eraseEnemiesInArea = (map: GameMap, area: SelectedArea) => erasePla
 
 export type EnemyObstacle = 'solid' | 'border'
 
-/** The enemies whose collision box overlaps something solid or leaves the map. Uses the same rules as the Collision tab. */
+/** The enemies whose collision box overlaps something solid or an NPC, or leaves the map. For what is solid, it uses the rules of the Collision tab. */
 export function findBlockedEnemies(map: GameMap, enemyTypes: EnemyType[], objectTypes: ObjectType[], tilesets: Tileset[]): Map<string, EnemyObstacle> {
   const blocked = new Map<string, EnemyObstacle>()
   if (map.enemies.length === 0) return blocked
   const tiles = indexTiles(map.layers)
   const solidObjects = solidObjectCells(map.objects, objectTypes, tilesets)
+  const npcCells = new Set(map.npcs.map(({ x, y }) => cellKey(x, y)))
 
   const isSolidAt = (column: number, row: number, box: { left: number; top: number; right: number; bottom: number }) => {
     const key = cellKey(column, row)
+    if (npcCells.has(key)) return true
     const display = { background: tiles.background?.get(key) ?? null, foreground: tiles.foreground?.get(key) ?? null, collision: tiles.collision?.get(key) ?? null }
     const solid = cellSolidity(display, solidObjects.has(key), tilesets)
     if (!solid) return false
