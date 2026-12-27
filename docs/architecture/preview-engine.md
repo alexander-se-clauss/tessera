@@ -89,3 +89,5 @@ See [item execution](../features/items.md), [player controls](../features/player
 ## Changing maps
 
 When the player walks over a border, the engine asks `/api/map-groups/{id}/neighbors` for the next map. It loads that map and its events with `fetch`, not RTK Query, so it sees the last saved state. Loaded maps are cached with their runtime changes until the preview closes. The border blocks the player without a group, a grid position or a neighbor, and when the entry position on the next map is outside of it, solid or inside of an enemy. If the player dies or is shifted by an enemy while the next map is loading, the crossing is cancelled.
+
+A warp stores `properties.destination` as `{ mapId, x, y }` in tile coordinates. The preview loads the target map and events by ID and checks the arrival with the same collision rules as a border crossing. Simulation pauses during loading and the fade. At full black, travel to another map uses the same exit resets, inventory scope and respawn entrance as a border crossing. Travel within a map moves the player and camera without resetting the map or changing its entrance.

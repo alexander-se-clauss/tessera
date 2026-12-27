@@ -1,3 +1,4 @@
+import type { WarpDestination } from '../../model/warp'
 import type { GameMap, ItemRequirement, MapGroup, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
 import { currentStateDef } from '../../model/objectSolidity'
 import { canShowHeldArt } from '../../model/actionDrawing'
@@ -128,6 +129,8 @@ export class GameEngine {
   private running = false
   private paused = false
   private activeTransition: ScreenTransition | null = null
+  private loadingWarp = false
+  private warpFade: { elapsed: number; arrive?: () => void } | null = null
   private pendingTransition = false
   /** Changes when a crossing is cancelled, so that its answers are ignored. */
   private crossingId = 0
@@ -138,6 +141,7 @@ export class GameEngine {
   private readonly eventActivations = new EventActivations({
     useItem: (requirement, amount) => this.useItem(requirement, amount),
     send: (triggerId) => this.fireTrigger(triggerId),
+    warp: target => this.warp(target),
   })
   /** Where the player came to the current map, in pixels. Used to respawn if the map has no spawn point. */
   private entrance: { x: number; y: number }
@@ -265,6 +269,18 @@ export class GameEngine {
   }
 
   private update(dt: number): void {
+    if (this.loadingWarp || this.warpFade) {
+      this.input.discardPressed()
+      const fade = this.warpFade
+      if (!fade) return
+      fade.elapsed += dt
+      if (fade.elapsed >= 0.2 && fade.arrive) {
+        fade.arrive()
+        fade.arrive = undefined
+      }
+      if (fade.elapsed >= 0.4) this.warpFade = null
+      return
+    }
     if (this.dialogue.isOpen) {
       if (this.input.isActionJustPressed()) this.dialogue.next()
       this.input.discardPressed()
@@ -332,8 +348,10 @@ export class GameEngine {
       }
       this.checkCollectibleContact()
       this.checkContacts(blockedBy[0] ?? null)
+      if (this.loadingWarp) return
       if (this.input.isActionJustPressed()) {
         this.handleInteraction()
+        if (this.loadingWarp) return
       } else if (slotPress !== null && !this.pendingTransition && !this.activeTransition && !this.activeSlide) {
         this.useSlot(slotPress)
       }
@@ -548,24 +566,28 @@ export class GameEngine {
 
     if (!isComplete) return
 
+    this.enterMap(transition.toMap, { x: transition.playerEntryX, y: transition.playerEntryY }, this.nextEnemies)
+    this.nextEnemies = []
+    this.activeTransition = null
+    this.pendingTransition = false
+  }
+
+  private enterMap(map: LoadedMap, entry: Point, enemies: EnemyEntity[]): void {
     this.triggers.finish()
     this.resetMaps([this.map], 'on_room_exit')
     const leftScope = inventoryScopeId(this.map)
-    if (inventoryScopeId(transition.toMap) !== leftScope) {
+    if (inventoryScopeId(map) !== leftScope) {
       this.resetMaps(this.mapLoader.loadedMaps().filter((map) => inventoryScopeId(map) === leftScope), 'on_group_exit')
     }
     this.defeatedEnemies.leaveMap(this.map.id)
-    this.map = transition.toMap
-    this.setEnemies(this.nextEnemies)
-    this.nextEnemies = []
+    this.map = map
+    this.setEnemies(enemies)
     this.events = this.mapLoader.eventsFor(this.map.id)
     this.collision = new CollisionMap(this.map, this.tileHitboxes)
     this.rebuildObjectCollisionMap()
-    this.entrance = { x: transition.playerEntryX, y: transition.playerEntryY }
+    this.entrance = entry
     this.player.setCollisionPosition(this.entrance.x, this.entrance.y)
     this.updateCamera()
-    this.activeTransition = null
-    this.pendingTransition = false
     this.onMapChange?.(this.map)
   }
 
@@ -585,6 +607,12 @@ export class GameEngine {
     if (this.menu.isOpen) drawPauseMenu(ctx, this.menu, values, mapOverview(this.map, this.mapGroups, this.maps, this.playerState), this.hudIcons)
     this.dialogue.render()
     drawHud(ctx, values, this.hudIcons, this.hudOptions)
+
+    if (this.warpFade) {
+      const opacity = 1 - Math.abs(1 - this.warpFade.elapsed / 0.2)
+      ctx.fillStyle = `rgba(0,0,0,${Math.max(0, opacity)})`
+      ctx.fillRect(0, 0, VIEWPORT_W, VIEWPORT_H)
+    }
 
     if (this.paused) {
       ctx.fillStyle = 'rgba(0,0,0,0.55)'
@@ -1014,6 +1042,36 @@ export class GameEngine {
   private isEnemyAt(position: Point): boolean {
     const box = { ...this.player.collisionBox, ...position }
     return this.livingEnemies.some(({ collisionBox, kind }) => (kind.touchDamage > 0 ? areTouching : areOverlapping)(box, collisionBox))
+  }
+
+  private async warp(target: WarpDestination): Promise<boolean> {
+    if (this.loadingWarp || this.warpFade || this.activeTransition || this.activeSlide || this.player.isShifted) return false
+    if (target.mapId !== this.map.id && !this.maps.some(map => map.id === target.mapId)) return false
+    this.cancelCrossing()
+    this.loadingWarp = true
+    const map = await this.mapLoader.loadMap(target.mapId, true).catch(() => null)
+    this.loadingWarp = false
+    if (!map || map.projectId !== this.map.projectId) return false
+
+    const entry = { x: target.x * map.tileWidth, y: target.y * map.tileHeight }
+    const enemies = map === this.map ? this.livingEnemies : this.createEnemies(map)
+    if (!canEnter(this.player, entry, map, this.tileHitboxes, this.objectTypeMap, enemies)) return false
+    this.cancelAction()
+    this.warpFade = {
+      elapsed: 0,
+      arrive: () => {
+        if (map === this.map) {
+          this.player.setCollisionPosition(entry.x, entry.y)
+          this.updateCamera()
+        } else {
+          this.cues.clear()
+          this.overlay.clear()
+          this.enterMap(map, entry, enemies)
+        }
+        this.eventActivations.arrive(this.events, target)
+      },
+    }
+    return true
   }
 
   private async handleCrossing(direction: ScreenTransitionDirection): Promise<void> {

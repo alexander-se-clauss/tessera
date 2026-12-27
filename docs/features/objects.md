@@ -37,11 +37,11 @@ The object inspector (`ObjectInstanceEditor`) shows the states read-only, with a
 
 The Events tab places only what has no other home: `warp`, `trigger` and `checkpoint` (`EventsPalette`). Doors are objects with states, loot belongs to objects, and enemies have their own tab.
 
-Older maps can contain events of the types `door`, `item`, `npc`, `custom`, `teleport` and `script`. They are still loaded, shown, edited and saved with their type. The inspector and the preview decide by the `interaction` of an event and never by its type, so an old `door` or `item` event still checks its item and sends its trigger.
+Older maps can contain events of the types `door`, `item`, `npc`, `custom`, `teleport` and `script`. They are still loaded, shown, edited and saved with their type. Without a warp destination, the inspector and the preview still use the saved `interaction`, so an old `door` or `item` event still checks its item and sends its trigger.
 
 ### When an event runs
 
-The inspector offers this for events with an interaction. It is stored in the properties of the event and read with `editor:model/eventActivation.ts`:
+The inspector offers this for events with an interaction or a warp destination. It is stored in the properties of the event and read with `editor:model/eventActivation.ts`:
 
 | Property | Meaning | Older events |
 |---|---|---|
@@ -53,9 +53,15 @@ The inspector offers this for events with an interaction. It is stored in the pr
 
 **Gap:** Events cannot wait for a trigger yet.
 
+### Warps
+
+Place a Warp and choose a destination map in the inspector. Click its preview to save the arrival tile. The map can be in any group of this project. A destination takes precedence over a legacy interaction. Clearing it restores that interaction. A newly configured warp defaults to activation on entry unless the event already has an activation setting.
+
+The preview fades out and back in. Arriving on another automatic warp does not activate it until the player leaves the tile and comes back. Missing maps, failed loads and blocked destinations leave the player in place and allow another attempt.
+
 ## Preview limitations
 
 **Gap:** The editor offers settings that the engine does not use:
 
-- Event types: only the interactions `item` and `trigger` have an effect. For example, `warp` and `checkpoint` events do nothing without one.
+- Checkpoints have no effect without an interaction.
 - Movement patterns `patrol` and `bounce`, which are only shown if they were saved before

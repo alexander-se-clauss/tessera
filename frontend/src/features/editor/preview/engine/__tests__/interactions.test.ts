@@ -23,6 +23,7 @@ function run({ objects = [], events = [], transition = 'none', hasItem = true }:
   const log: string[] = []
   const placed = events.map((properties, index) => makeEvent(index, CELL.x, CELL.y, { properties }))
   const activations = new EventActivations({
+    warp: async () => false,
     useItem: ({ item, itemId, consume }, amount) => { log.push(`item ${amount} ${item} ${itemId} ${consume}`); return hasItem },
     send: (triggerId) => { log.push(`send ${triggerId}`) },
   })

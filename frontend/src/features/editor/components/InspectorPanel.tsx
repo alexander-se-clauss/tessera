@@ -46,6 +46,7 @@ function composedMetadata(tileset: Tileset, tileIndex: number) {
 }
 
 type InspectorPanelProps = {
+  maps: GameMap[]
   activeMap: GameMap | null
   tilesets: Tileset[]
   activeTileset: Tileset | null
@@ -66,6 +67,7 @@ type InspectorPanelProps = {
 }
 
 export function InspectorPanel({
+  maps,
   activeMap,
   activeTab,
   tilesets,
@@ -226,7 +228,14 @@ export function InspectorPanel({
           <>
             <InspectorAccordion label="Event Properties" defaultExpanded>
               {selectedEvent ? (
-                <EventInstanceEditor key={selectedEvent.id} event={selectedEvent} projectItems={projectItems} onUpdate={onUpdateEvent} />
+                <EventInstanceEditor
+                  key={selectedEvent.id}
+                  maps={maps.map(map => map.id === activeMap?.id ? activeMap : map)}
+                  tilesets={tilesets}
+                  event={selectedEvent}
+                  projectItems={projectItems}
+                  onUpdate={onUpdateEvent}
+                />
               ) : (
                 <Typography sx={{ fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>
                   Select an event to edit its properties.
