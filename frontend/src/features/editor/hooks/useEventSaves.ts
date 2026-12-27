@@ -178,15 +178,17 @@ export function useEventSaves(serverEvents: MapEvent[], selectedEventId: number 
     queue.dropAll(isDropped)
   }
 
-  const events = useMemo(() => serverEvents.map((event) => {
+  /** Adds the edits that are not stored yet to events of any map. */
+  const withUnsavedChanges = useCallback((stored: MapEvent[]) => stored.map((event) => {
     const edit = edits.get(event.id)
     return edit ? { ...event, properties: edit.properties } : event
-  }), [edits, serverEvents])
+  }), [edits])
+  const events = useMemo(() => withUnsavedChanges(serverEvents), [serverEvents, withUnsavedChanges])
 
   const eventSaveState: EventSaveState = {
     isSaving: queueState.isSaving || edits.size > 0 || gameStartEdit !== null,
     failedEventNames: queueState.failed.map((change) => (change.type === 'gameStart' ? 'Game Start' : change.event.name)),
   }
 
-  return { events, gameStartEdit, saveGameStart, discardGameStart, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, hasPendingEvents, discardEvents, retryEventSaves: queue.retry }
+  return { events, withUnsavedChanges, gameStartEdit, saveGameStart, discardGameStart, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, hasPendingEvents, discardEvents, retryEventSaves: queue.retry }
 }

@@ -34,6 +34,7 @@ import { useEditorDialogs } from '../hooks/useEditorDialogs'
 import { useEditorSession } from '../hooks/useEditorSession'
 import { useHasBrokenItems } from '../hooks/useHasBrokenItems'
 import { useMapPainter } from '../hooks/useMapPainter'
+import { useReturnWarps } from '../hooks/useReturnWarps'
 import { usePreviewLauncher } from '../hooks/usePreviewLauncher'
 
 const NO_OBSTACLES: ReadonlyMap<string, EnemyObstacle> = new Map()
@@ -54,11 +55,19 @@ export function EditorPage() {
   const session = useEditorSession({ onConflict: () => dialogs.open('mapConflict') })
   const { activeProject, activeProjectId, draftMap, enemyTypes, environmentTilesets, events, playerConfig, sprites } = session
 
+  const returnWarps = useReturnWarps({
+    mapId: activeTab === 'events' ? session.activeMapId : null,
+    maps: session.maps,
+    events,
+    withUnsavedChanges: session.withUnsavedEventChanges,
+  })
+
   const painter = useMapPainter({
     draftMap,
     onUpdateDraftMap: session.setDraftMap,
     flushDraft: session.flushDraft,
     events,
+    returnWarps,
     createEvent: session.createEvent,
     placeGameStart: (mapId, { x, y }) => session.updateGameStart({ mapId, x, y, facing: activeProject?.entryPoint?.facing ?? 'down' }),
     deleteEvent: session.deleteEvent,
@@ -165,6 +174,9 @@ export function EditorPage() {
           selectedEvent={events.find((event) => event.id === selectedEventId) ?? null}
           selectedObject={draftMap?.objects.find((object) => object.id === selectedObjectId) ?? null}
           events={events}
+          returnWarps={returnWarps}
+          selectedReturnWarp={returnWarps.find((route) => route.id === selectedEventId) ?? null}
+          onSelectEvent={(eventId) => dispatch(setSelectedEventId(eventId))}
           gameRunning={preview.running}
           gamePaused={preview.paused}
           playBlockedReason={preview.blockedReason}

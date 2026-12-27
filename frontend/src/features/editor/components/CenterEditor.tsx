@@ -5,6 +5,7 @@ import type { DrawMode, EditorTab, EntryPoint, EventTool, GameMap, MapEvent, Obj
 import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { EnemiesPalette, type EnemyEditing, EnemyLayer } from '../enemies'
+import { ReturnRouteLayer } from '../events'
 import { MapEditorArea } from './MapEditorArea'
 import { BackgroundPalette } from './palette/BackgroundPalette'
 import { ObjectsPalette } from './palette/ObjectsPalette'
@@ -39,6 +40,8 @@ type CenterEditorProps = {
   selectedCell: SelectedCell | null
   selectedArea: SelectedArea | null
   events: MapEvent[]
+  returnWarps: MapEvent[]
+  selectedReturnWarp: MapEvent | null
   objectTypes: ObjectType[]
   enemies: EnemyEditing
   selectedEventTypeForPlacement: EventTool | null
@@ -192,15 +195,22 @@ export function CenterEditor(props: CenterEditorProps) {
           onCellMouseUp={props.onCellMouseUp}
           onCellContextMenu={props.onCellContextMenu}
           onSelectMap={props.onSelectMap}
-          overlay={activeMap && enemies.listState !== 'loading' && (
-            <EnemyLayer
-              enemies={activeMap.enemies}
-              looks={enemies.looks}
-              map={activeMap}
-              activeTab={props.activeTab}
-              selectedEnemyId={enemies.selectedEnemy?.id ?? null}
-              obstacles={enemies.obstacles}
-            />
+          overlay={activeMap && (
+            <>
+              {enemies.listState !== 'loading' && (
+                <EnemyLayer
+                  enemies={activeMap.enemies}
+                  looks={enemies.looks}
+                  map={activeMap}
+                  activeTab={props.activeTab}
+                  selectedEnemyId={enemies.selectedEnemy?.id ?? null}
+                  obstacles={enemies.obstacles}
+                />
+              )}
+              {props.activeTab === 'events' && (
+                <ReturnRouteLayer routes={props.returnWarps} events={props.events} map={activeMap} selectedId={props.selectedReturnWarp?.id ?? null} />
+              )}
+            </>
           )}
         />
         {props.tools}

@@ -1,3 +1,6 @@
 export { EventInstanceEditor } from './EventInstanceEditor'
 export { GameStartEditor } from './GameStartEditor'
-export { ReturnRoutes } from './ReturnRoutes'
+export { ReturnRouteInspector } from './ReturnRouteInspector'
+export { ReturnRouteLayer } from './ReturnRouteLayer'
+export { ReturnRouteList } from './ReturnRouteList'
+export { SameTileLinks } from './SameTileLinks'

@@ -18,13 +18,15 @@ import { tileSection } from '../model/tilePixels'
 import { findTileInGroups } from '../model/tileSettings'
 import { positionOfTile, slotKey } from '../model/tileSlots'
 import { getCellDisplay } from '../model/utils'
+import { warpDestination } from '../model/warp'
 import { type EnemyEditing, EnemyInstanceEditor } from '../enemies'
-import { EventInstanceEditor, GameStartEditor, ReturnRoutes } from '../events'
+import { EventInstanceEditor, GameStartEditor, ReturnRouteInspector, ReturnRouteList, SameTileLinks } from '../events'
 import { ObjectInstanceEditor } from '../objects'
 import { type GameFlowChecks, GameFlowSection } from './GameFlowSection'
 import { InspectorAccordion } from './InspectorAccordion'
 import type { ProjectItems } from './ItemIdField'
 import { ObjectTypeThumbnail } from './ObjectTypeThumbnail'
+import { WarpIcon } from './WarpIcon'
 
 const INSPECTOR_LABEL_SIZE = 11
 const INSPECTOR_TEXT_SIZE = 13
@@ -60,6 +62,11 @@ type InspectorPanelProps = {
   selectedEvent: MapEvent | null
   selectedObject: MapObject | null
   events: MapEvent[]
+  /** The return routes on the open map. */
+  returnWarps: MapEvent[]
+  selectedReturnWarp: MapEvent | null
+  /** Also for a return route, by its negative ID. */
+  onSelectEvent: (eventId: number) => void
   objectTypes: ObjectType[]
   enemies: EnemyEditing
   projectItems: ProjectItems
@@ -85,6 +92,9 @@ export function InspectorPanel({
   selectedCell,
   selectedTileIndex,
   events,
+  returnWarps,
+  selectedReturnWarp,
+  onSelectEvent,
   objectTypes,
   enemies,
   projectItems,
@@ -105,6 +115,12 @@ export function InspectorPanel({
   const selectedObjectType = selectedObject
     ? objectTypes.find((objectType) => String(objectType.id) === String(selectedObject.objectTypeId)) ?? null
     : null
+
+  const eventOrRoute = selectedEvent ?? selectedReturnWarp
+  const openSource = (route: MapEvent) => {
+    const source = warpDestination(route.properties.destination)
+    if (source) gameFlow.onShow({ mapId: source.mapId, eventId: -route.id })
+  }
 
   const pickerTileInfo = (() => {
     if (activeTab !== 'background' || selectedTileIndex == null || !activeTileset) return null
@@ -249,11 +265,14 @@ export function InspectorPanel({
                   projectItems={projectItems}
                   onUpdate={onUpdateEvent}
                 />
+              ) : selectedReturnWarp ? (
+                <ReturnRouteInspector route={selectedReturnWarp} maps={maps} onOpenSource={() => openSource(selectedReturnWarp)} />
               ) : (
                 <Typography sx={{ fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>
                   Select an event to edit its properties.
                 </Typography>
               )}
+              {eventOrRoute && <SameTileLinks selected={eventOrRoute} events={events} returnRoutes={returnWarps} onSelect={onSelectEvent} />}
             </InspectorAccordion>
 
             <InspectorAccordion label="Game Start Properties" defaultExpanded>
@@ -313,7 +332,7 @@ export function InspectorPanel({
                     </Typography>
                   </Box>
                 ))}
-                {activeMap && <ReturnRoutes mapId={activeMap.id} events={events} maps={maps} onShow={gameFlow.onShow} />}
+                <ReturnRouteList routes={returnWarps} maps={maps} selectedId={selectedReturnWarp?.id ?? null} onSelect={onSelectEvent} />
               </Box>
             </InspectorAccordion>
           </>
@@ -380,6 +399,7 @@ function PropRow({ label, value, valueColor }: { label: string; value: string; v
 
 function eventIcon(type: MapEvent['type']) {
   if (type === 'npc') return <BoltIcon sx={{ fontSize: 12, color: '#EF9F27' }} />
+  if (type === 'warp') return <WarpIcon titleAccess="Warp" sx={{ fontSize: 14, color: '#B5D4F4' }} />
   if (type === 'game_end') return <EmojiEventsOutlinedIcon sx={{ fontSize: 12, color: '#FAC775' }} />
   if (type === 'door') return <MeetingRoomIcon sx={{ fontSize: 12, color: '#85B7EB' }} />
   if (type === 'teleport') return <FlightTakeoffIcon sx={{ fontSize: 12, color: '#B5D4F4' }} />

@@ -4,7 +4,6 @@ import { editorTokens as tok } from '../../../app/theme'
 import type { EnemyEditing } from '../enemies'
 import type { DrawMode, EditorTab, EntryPoint, EventTool, GameMap, MapEvent, MapGroup, MapObject, ObjectType, Project, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model'
 import { toSpriteOption } from './actor-settings/spriteOptions'
-import { useCollapsedPanels } from '../hooks/useCollapsedPanels'
 import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { CenterEditor } from './CenterEditor'
@@ -16,7 +15,6 @@ import { ProjectTreePanel } from './ProjectTreePanel'
 import { GroupEditor } from '../groups/GroupEditor'
 import { GroupDetailPanel } from '../groups/GroupDetailPanel'
 import { EditorTools } from './EditorTools'
-import { SidePanel } from './SidePanel'
 
 type EditorBodyProps = {
   activeProject: Project | null
@@ -49,6 +47,10 @@ type EditorBodyProps = {
   selectedEvent: MapEvent | null
   selectedObject: MapObject | null
   events: MapEvent[]
+  /** The return routes on the open map, only for the Events tab. They are selected by their negative ID. */
+  returnWarps: MapEvent[]
+  selectedReturnWarp: MapEvent | null
+  onSelectEvent: (eventId: number) => void
   gameRunning: boolean
   gamePaused: boolean
   playBlockedReason: string | null
@@ -128,7 +130,6 @@ export function EditorBody(props: EditorBodyProps) {
     activeMapId,
     activeGroupId,
   } = props
-  const panels = useCollapsedPanels()
   const items = activeProject?.equipment?.items
   const projectItems = useMemo(() => ({ items: items ?? [], sprites: props.sprites.map(toSpriteOption) }), [items, props.sprites])
   const [showGrid, setShowGrid] = useState(true)
@@ -145,8 +146,7 @@ export function EditorBody(props: EditorBodyProps) {
       sx={{
         position: 'relative',
         display: 'grid',
-        // The canvas is at least 640 px wide. The width of the panels is set by SidePanel.
-        gridTemplateColumns: 'auto minmax(640px, 1fr) auto',
+        gridTemplateColumns: '280px minmax(640px, 1fr) 280px',
         flex: 1,
         minHeight: 0,
         overflowX: 'auto',
@@ -155,25 +155,23 @@ export function EditorBody(props: EditorBodyProps) {
         background: tok.surface.body,
       }}
     >
-      <SidePanel side="left" name="maps" collapsed={panels.isCollapsed('left')} onToggle={() => panels.toggle('left')}>
-        <ProjectTreePanel
-          project={activeProject}
-          maps={maps}
-          mapListState={props.mapListState}
-          onRetryLoadMaps={props.onRetryLoadMaps}
-          mapGroups={mapGroups}
-          canCreateGroup={props.canCreateGroup}
-          groupsFailed={props.mapGroupsFailed}
-          onRetryLoadGroups={props.onRetryLoadMapGroups}
-          activeMapId={activeMapId}
-          activeGroupId={activeGroupId}
-          onSelectMap={onSelectMap}
-          onSelectGroup={onSelectGroup}
-          onAddMap={onAddMap}
-          onCreateGroup={onCreateGroup}
-          onAddMapToGroup={onAddMapToGroup}
-        />
-      </SidePanel>
+      <ProjectTreePanel
+        project={activeProject}
+        maps={maps}
+        mapListState={props.mapListState}
+        onRetryLoadMaps={props.onRetryLoadMaps}
+        mapGroups={mapGroups}
+        canCreateGroup={props.canCreateGroup}
+        groupsFailed={props.mapGroupsFailed}
+        onRetryLoadGroups={props.onRetryLoadMapGroups}
+        activeMapId={activeMapId}
+        activeGroupId={activeGroupId}
+        onSelectMap={onSelectMap}
+        onSelectGroup={onSelectGroup}
+        onAddMap={onAddMap}
+        onCreateGroup={onCreateGroup}
+        onAddMapToGroup={onAddMapToGroup}
+      />
       {isGroupMode ? (
         <>
           <PlayMessage text={props.playMessage} sx={{ bottom: 24, left: '50%', transform: 'translateX(-50%)' }} />
@@ -184,17 +182,15 @@ export function EditorBody(props: EditorBodyProps) {
             selectedCell={selectedGroupCell}
             onSelectCell={(col, row) => setSelectedGroupCell({ col, row })}
           />
-          <SidePanel side="right" name="details" collapsed={panels.isCollapsed('right')} onToggle={() => panels.toggle('right')}>
-            <GroupDetailPanel
-              key={activeGroup.id}
-              group={activeGroup}
-              projectId={activeProject.id}
-              maps={maps}
-              selectedCell={selectedGroupCell}
-              onOpenMap={onSelectMap}
-              onCellDeselect={() => setSelectedGroupCell(null)}
-            />
-          </SidePanel>
+          <GroupDetailPanel
+            key={activeGroup.id}
+            group={activeGroup}
+            projectId={activeProject.id}
+            maps={maps}
+            selectedCell={selectedGroupCell}
+            onOpenMap={onSelectMap}
+            onCellDeselect={() => setSelectedGroupCell(null)}
+          />
         </>
       ) : (
         <>
@@ -233,6 +229,8 @@ export function EditorBody(props: EditorBodyProps) {
             selectedCell={selectedCell}
             selectedArea={selectedArea}
             events={events}
+            returnWarps={props.returnWarps}
+            selectedReturnWarp={props.selectedReturnWarp}
             objectTypes={props.objectTypes}
             enemies={props.enemies}
             onSelectTileset={onSelectTileset}
@@ -250,31 +248,32 @@ export function EditorBody(props: EditorBodyProps) {
             onCellContextMenu={onCellContextMenu}
             onSelectMap={onSelectMap}
           />
-          <SidePanel side="right" name="details" collapsed={panels.isCollapsed('right')} onToggle={() => panels.toggle('right')}>
-            <InspectorPanel
-              mapGroups={mapGroups}
-              maps={maps}
-              activeMap={activeMap}
-              tilesets={tilesets}
-              activeTileset={activeTileset}
-              activeTab={activeTab}
-              selectedCell={selectedCell}
-              selectedTileIndex={drawMode === 'select' && selectedCell ? null : selectedTileIndex}
-              selectedEvent={selectedEvent}
-              selectedObject={selectedObject}
-              events={events}
-              objectTypes={props.objectTypes}
-              enemies={props.enemies}
-              projectItems={projectItems}
-              onUpdateEvent={props.onUpdateEvent}
-              onDeleteEvent={props.onDeleteEvent}
-              gameStart={activeProject?.entryPoint ?? null}
-              onUpdateGameStart={props.onUpdateGameStart}
-              gameFlow={props.gameFlow}
-              onUpdateObject={props.onUpdateObject}
-              onEditObjectTile={props.onEditObjectTile}
-            />
-          </SidePanel>
+          <InspectorPanel
+            mapGroups={mapGroups}
+            maps={maps}
+            activeMap={activeMap}
+            tilesets={tilesets}
+            activeTileset={activeTileset}
+            activeTab={activeTab}
+            selectedCell={selectedCell}
+            selectedTileIndex={drawMode === 'select' && selectedCell ? null : selectedTileIndex}
+            selectedEvent={selectedEvent}
+            selectedObject={selectedObject}
+            events={events}
+            returnWarps={props.returnWarps}
+            selectedReturnWarp={props.selectedReturnWarp}
+            onSelectEvent={props.onSelectEvent}
+            objectTypes={props.objectTypes}
+            enemies={props.enemies}
+            projectItems={projectItems}
+            onUpdateEvent={props.onUpdateEvent}
+            onDeleteEvent={props.onDeleteEvent}
+            gameStart={activeProject?.entryPoint ?? null}
+            onUpdateGameStart={props.onUpdateGameStart}
+            gameFlow={props.gameFlow}
+            onUpdateObject={props.onUpdateObject}
+            onEditObjectTile={props.onEditObjectTile}
+          />
         </>
       )}
     </Box>
