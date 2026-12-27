@@ -279,6 +279,19 @@ describe('states', () => {
     expect(dialog.states()).toEqual(['idle', 'walk_down', 'jump'])
   })
 
+  it('TESS-441: adds one drown state, saves and reloads it', async () => {
+    const { api, editor, dialog } = await openEdit([IDLE])
+    await editor.clickButton('Add state')
+    await editor.clickButton('drown')
+    await editor.clickButton('Add drown')
+    await editor.wait(500)
+    await dialog.clickSheet([48, 16])
+    await save({ editor })
+    expect(api.requests<TilesetRequest>(UPDATE)[0].metadata?.states).toEqual([
+      IDLE, { id: expect.any(String), name: 'drown', tag: 'drown', frames: [makeFrame(48, 16)] },
+    ])
+  })
+
   it('adds a state with a custom name and saves its tag', async () => {
     const { api, editor, dialog } = await openEdit([IDLE])
     await editor.clickButton('Add state')

@@ -8,7 +8,8 @@ public record EquipmentData(long revision, List<Item> items, List<ActionSet> act
 
     public static final EquipmentData EMPTY = new EquipmentData(0, List.of(), List.of());
 
-    public record Item(String id, String name, Icon icon, String actionSetId) {
+    /** The player can swim while it owns an item that grants it. Null means that the item does not. */
+    public record Item(String id, String name, Icon icon, String actionSetId, Boolean grantsSwimming) {
     }
 
     public record Icon(Long spriteId, SpriteFrameData frame) {

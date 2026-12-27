@@ -8,7 +8,7 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 
 `usePreviewLauncher` starts the preview when there is an entry point, a player configuration with a sprite and at least one environment tileset. The spawn point of the open map ("Test from here") has priority over the project entry point until it is cleared in the context menu of the map. Play decides this before it opens the map of the entry point, so a spawn point there does not count. The preview does not start at an [invalid position](../features/objects.md#problems). Restart is not offered while the project entry point is invalid.
 
-`GameOverlay` then loads the images and creates the `GameEngine`. `runtimeTiles.ts` decides where each tile image comes from and which tile size the map has, and `collisionMetadata.ts` creates the hitboxes. Both are pure functions. The engine uses only `editor:model` and its own files, nothing from the dialogs (`editor:assets`, `editor:sprites`). The sprite types and the reading of a sprite from its tileset are therefore in `model/sprite.ts`:
+`GameOverlay` then loads the images and creates the `GameEngine`. `runtimeTiles.ts` decides where each tile image comes from and which tile size the map has, and `collisionMetadata.ts` creates the hitboxes and finds the water tiles. Both are pure functions. The engine uses only `editor:model` and its own files, nothing from the dialogs (`editor:assets`, `editor:sprites`). The sprite types and the reading of a sprite from its tileset are therefore in `model/sprite.ts`:
 
 | Data | Source |
 |---|---|
@@ -17,7 +17,7 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 | Tile images | Cut out of the composed image without blocked colors and deleted pixels, or loaded per tile for asset imports |
 | Tile hitboxes | Group settings and tile overrides of each tileset (`buildTileHitboxMap`) |
 | Player sprite | Sprite image after removing the blocked colors |
-| Player configuration | Speed, collision box, walking area, invincible time, push duration for all blocks of the project |
+| Player configuration | Speed, swim skill, collision box, walking area, invincible time, push duration for all blocks of the project |
 | Enemy types | Sprite image like the one of the player, speed, collision box, movement, senses, attacks and settings for the fight of all types of the project, because neighboring maps are loaded later |
 | Events of all other maps | Loaded with `fetch` before the start (`loadEventsOfMaps`), for the return routes of [bidirectional warps](../features/objects.md#bidirectional-warps). They exist even if the map of the warp was never loaded |
 | Token | For loading neighboring maps |
@@ -32,7 +32,7 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 
 ## Ending a run
 
-`GameEngine.finishRun` freezes simulation, cancels pending travel and reports the first outcome to `GameOverlay`. After a death, only the `die` state of the player goes on (`PlayerEntity.die`), and the outcome is reported after its last frame. Without frames, it is reported at once. A `game_end` event passes its plain-text `properties.victoryMessage` to the victory outcome. After death, Respawn resumes the same engine and applies [respawn rules](../features/player.md#respawning). Restart after death or victory disposes the engine and creates a new one from the project entry, loading the start map and its events if the test began on a different map. The editor keeps its test override.
+`GameEngine.finishRun` freezes simulation, cancels pending travel and reports the first outcome to `GameOverlay`. After a death, only the `die` state of the player goes on (`PlayerEntity.playOnce`), and the outcome is reported after its last frame. Without frames, it is reported at once. A `game_end` event passes its plain-text `properties.victoryMessage` to the victory outcome. After death, Respawn resumes the same engine and applies [respawn rules](../features/player.md#respawning). Restart after death or victory disposes the engine and creates a new one from the project entry, loading the start map and its events if the test began on a different map. The editor keeps its test override.
 
 ## Main loop
 
@@ -69,7 +69,7 @@ See [item execution](../features/items.md), [player controls](../features/player
 | `touchContacts` | Which objects the player touches, and which of these contacts are new |
 | `mapObjects` | Type, presence and cells of placed objects, shared by the rules |
 | `Actor` | Something with a sprite that walks on the map: position, movement up to an obstacle, collision with the map, walk and idle animation (`editor:model/spriteAnimation.ts` finds the state) or the step of an action (`actionStep`). Its position is the upper left corner of its walking area, which stops at terrain, solid objects and the border. For enemies, it is the same as the collision box. `tileX` and `tileY` are the cell of its center. Its `blockers` are other actors that it cannot walk through, compared by the pixels of the collision boxes (`boxes`). It knows neither keys nor the player configuration. The idle animation plays only until the first movement. After that, a standing actor keeps the last frame |
-| `PlayerEntity` | The `Actor` that the keyboard moves, with invincibility and pushing. While the player walks against a solid object, a cell of the collision layer or a tile with a hitbox, the `push` state of the direction plays. Without one, the walk animation plays. A player who stops pushing stands on the first walk frame of the direction. The border of the map does not count as an obstacle |
+| `PlayerEntity` | The `Actor` that the keyboard moves, with invincibility, pushing and swimming. `playOnce` replaces every animation by `die` or `drown`. While the player walks against a solid object, a cell of the collision layer or a tile with a hitbox, the `push` state of the direction plays. Without one, the walk animation plays. A player who stops pushing stands on the first walk frame of the direction. The border of the map does not count as an obstacle |
 | `EnemyEntity` | An enemy on the current map, an `Actor` that the border of the map blocks, with its hit points and the end after the defeat. The engine creates it from the placed enemy with every visit and every respawn. Enemies and the player are drawn by the lower edge of their collision boxes |
 | `EnemyBehavior` | Decides between the own movement of an enemy, the reaction to the player and the way back. It knows the player only as a `Quarry`: distance, view and touch. `Approach` goes to a place in four directions, `clearView` finds out what hides the player |
 | `EnemyAttacks` | Chooses the attack of an enemy and runs its sequence of actions and pauses, with the cooldowns. It knows the player only as an `Attacker` sees them: side and distance. The engine decides in `strikePlayer` what a step reaches |
@@ -86,6 +86,7 @@ See [item execution](../features/items.md), [player controls](../features/player
 | `PreviewMapLoader` | Loads neighboring maps and caches them. Closing the preview cancels its requests |
 | `Camera` | Follows the player within the map borders |
 | `CollisionMap` | Hitboxes from tiles and the collision layer |
+| `WaterCells` | The cells of each loaded map with painted water. `GameEngine.checkWater` compares them with the current tile after every movement and starts the [drowning](../features/player.md#water). The enemies and objects go on meanwhile |
 | `ObjectCollisionMap` | Cells blocked by solid objects, rebuilt when objects change. An object that becomes solid where the player stands does not block until the player has left it (`Actor.move`). The Collision tab uses the same rules from `editor:model/objectSolidity.ts` |
 | `planBlockSlide` | Decides where a pushed block slides to and how long it takes. The block moves only as many cells as the player can follow. The time per tile is `pushDuration` of the player configuration, or 0.15 s without it |
 | `TileRenderer`, `AnimatedTileTracker` | Draw tile layers and select animation frames |

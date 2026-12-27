@@ -33,6 +33,12 @@ export function pushAnimation(sprite: AnimatedSprite, facing: Facing): ResolvedA
   return withFrames(sprite, resolveDirectionalState(sprite, 'push', facing))
 }
 
+/** Which state shows an actor in water, or null without frames for the direction. A still one keeps its first frame. */
+export function swimAnimation(sprite: AnimatedSprite, facing: Facing, moving: boolean): ResolvedAnimation | null {
+  const swim = withFrames(sprite, resolveDirectionalState(sprite, 'swim', facing))
+  return swim && { ...swim, isStill: !moving }
+}
+
 /** The first walk frame of the direction, or null if there is none. */
 export function stillWalkAnimation(sprite: AnimatedSprite, facing: Facing): ResolvedAnimation | null {
   const walk = withFrames(sprite, resolveDirectionalState(sprite, 'walk', facing))
@@ -57,10 +63,13 @@ export function walkFrames(sprite: AnimatedSprite, facing: Facing): PlacedFrame[
   return animationFrames(sprite, animation.name).map((frame) => placeFrame(frame, animation))
 }
 
-/** The frames of the state with the tag "die" for a defeated actor, or none. A state of the direction has priority. */
-export function dieFrames(sprite: AnimatedSprite, facing: Facing): PlacedFrame[] {
-  const tagged = sprite.states.filter(({ tag }) => tag === 'die')
-  const directional = resolveDirectionalState({ states: tagged }, 'die', facing)
+/** The frames for a defeated actor, or none. */
+export const dieFrames = (sprite: AnimatedSprite, facing: Facing): PlacedFrame[] => framesToPlayOnce(sprite, 'die', facing)
+
+/** The frames of the state with the tag, or none. A state of the direction has priority. */
+export function framesToPlayOnce(sprite: AnimatedSprite, tag: 'die' | 'drown', facing: Facing): PlacedFrame[] {
+  const tagged = sprite.states.filter((state) => state.tag === tag)
+  const directional = resolveDirectionalState({ states: tagged }, tag, facing)
   const animation = directional ?? { name: tagged.find(({ frames }) => frames.length > 0)?.name ?? '', mirrorX: false }
   return (findState({ states: tagged }, animation.name)?.frames ?? []).map((frame) => placeFrame(frame, animation))
 }

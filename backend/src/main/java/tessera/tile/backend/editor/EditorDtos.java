@@ -97,6 +97,8 @@ public final class EditorDtos {
             /** The area around the feet that walls stop, with the limits of the collision box. Null means the default of the editor. */
             @Valid
             CollisionBoxRequest walkingArea,
+            /** Null means that the player cannot swim without an item. */
+            Boolean canSwim,
             /** Without it, the stored loadout is kept. */
             LoadoutData loadout
     ) {

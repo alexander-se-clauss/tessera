@@ -34,6 +34,9 @@ export type TileImageMap = Map<TileImageKey, TileImageSource>
 export type TileHitboxKey = `${number}:${number}`
 export type TileHitboxMap = Map<TileHitboxKey, TileHitbox>
 
+/** The tiles that the player can swim in, and drown. */
+export type WaterTiles = ReadonlySet<TileHitboxKey>
+
 /** What the engine needs to know about a tileset. Its images and hitboxes are prepared before. */
 export type AnimatedTileset = Pick<Tileset, 'id' | 'columns' | 'tileMap'>
 
@@ -45,6 +48,8 @@ export type GameEngineAssets = {
   objectTypes: ObjectType[]
   tileImages: TileImageMap
   tileHitboxes: TileHitboxMap
+  /** Default: no water. */
+  waterTiles?: WaterTiles
   /** All groups of the project. They decide which maps belong to a dungeon. */
   mapGroups?: MapGroup[]
   /** The places of all maps of the project, for the page "Map" of the menu. */

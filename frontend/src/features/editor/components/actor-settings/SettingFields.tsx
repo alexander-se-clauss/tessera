@@ -1,4 +1,4 @@
-import { Box, TextField, Typography } from '@mui/material'
+import { Box, FormControlLabel, Switch, TextField, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { useDraftText } from '../../hooks/useDraftText'
 import { settingGridSx, settingLabelSx } from '../../sprites/components/action/actionStyles'
@@ -41,6 +41,17 @@ export function SettingSelect({ label, id, value, error, disabled, helperText, r
     >
       {children}
     </TextField>
+  )
+}
+
+/** An option that is on or off, with its label on the left. */
+export function SettingSwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <FormControlLabel
+      label={label} labelPlacement="start"
+      control={<Switch size="small" checked={checked} onChange={({ target }) => onChange(target.checked)} />}
+      sx={{ m: 0, minHeight: 36, justifyContent: 'space-between', '& .MuiFormControlLabel-label': { fontSize: 14 } }}
+    />
   )
 }
 

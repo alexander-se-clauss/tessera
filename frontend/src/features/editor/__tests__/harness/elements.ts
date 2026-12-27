@@ -18,6 +18,12 @@ export function inputWithCaption(root: Element, caption: string): HTMLInputEleme
   return required(input, `input "${caption}"`)
 }
 
+/** The checkbox or switch in a label with this text. */
+export function switchWithLabel(root: Element, text: string): HTMLInputElement {
+  const label = [...root.querySelectorAll('label')].find((element) => element.textContent === text)
+  return required(label?.querySelector<HTMLInputElement>('input'), `switch "${text}"`)
+}
+
 /** The smallest element that contains both. */
 export function commonParent(first: Element, second: Element): Element {
   let parent = first

@@ -22,6 +22,7 @@ export function defaultPlayerForm(spriteId: number | '' = '') {
     collisionOffsetY: '6',
     /** Null until it is changed. Until then, it follows the collision box. */
     walkingArea: null as CollisionForm | null,
+    canSwim: false,
   }
 }
 
@@ -36,6 +37,7 @@ export function configToForm(config: PlayerConfig): PlayerConfigForm {
     invincibleDuration: String(config.invincibleDuration ?? DEFAULT_INVINCIBLE_DURATION),
     ...storedBoxToForm(collisionBox),
     walkingArea: config.walkingArea ? storedBoxToForm(config.walkingArea) : null,
+    canSwim: config.canSwim ?? false,
   }
 }
 
@@ -65,5 +67,6 @@ export function formToConfig(form: PlayerConfigForm, spriteId: number) {
     invincibleDuration: invincibleDuration(form.invincibleDuration),
     collisionBox: formToCollisionBox(form),
     ...(form.walkingArea && { walkingArea: formToCollisionBox(form.walkingArea) }),
+    ...(form.canSwim && { canSwim: true }),
   } satisfies PlayerConfig
 }

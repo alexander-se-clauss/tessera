@@ -8,7 +8,7 @@ import type { SpriteState, SpriteStateTag } from '../types/sprite'
 import { choiceSx, sectionLabelSx } from './action/actionStyles'
 
 const directional: SpriteStateTag[] = ['walk', 'run', 'push', 'carry', 'climb', 'swim', 'hurt']
-const single: SpriteStateTag[] = ['idle', 'jump', 'fall', 'die', 'sit', 'sleep']
+const single: SpriteStateTag[] = ['idle', 'jump', 'fall', 'die', 'drown', 'sit', 'sleep']
 
 type Props = {
   kind: 'state' | 'action'

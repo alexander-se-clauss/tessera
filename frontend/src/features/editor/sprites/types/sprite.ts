@@ -12,6 +12,7 @@ export const TAG_COLORS: Record<SpriteStateTag, string> = {
   attack: '#e84b4a',
   hurt: '#e8a832',
   die: '#6a0000',
+  drown: '#2b7f8c',
   swim: '#1a5a9a',
   climb: '#5c3e1a',
   push: '#6e5628',

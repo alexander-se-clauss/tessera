@@ -50,6 +50,7 @@ import { PlayerState } from './PlayerState'
 import { advanceTransition, easeInOut, startTransition, transitionCamera, transitionPlayerPosition } from './screenTransition'
 import type { TriggerChain } from './stateRuns'
 import { type CameraView, TileRenderer } from './TileRenderer'
+import { WaterCells } from './WaterCells'
 import { type Contacts, updateContacts } from './touchContacts'
 import type {
   GameEngineApi,
@@ -95,6 +96,7 @@ export class GameEngine {
   private readonly animatedTileTracker: AnimatedTileTracker
   private readonly tileImages: GameEngineAssets['tileImages']
   private readonly tileHitboxes: GameEngineAssets['tileHitboxes']
+  private readonly water: WaterCells
   private readonly objectTypeMap: Map<string, ObjectType>
   private readonly spriteImage: HTMLCanvasElement | HTMLImageElement
   private readonly camera: Camera
@@ -165,6 +167,11 @@ export class GameEngine {
   })
   /** Where the player came to the current map, in pixels. Used to respawn if the map has no spawn point. */
   private entrance: { x: number; y: number }
+  /** The last position outside of water since the player came to its place. A drowned player returns there. */
+  private shore: Point | null = null
+  /** There is nowhere to return to. The player does not drown again until it has left the water. */
+  private isStranded = false
+  private readonly playerCanSwim: boolean
   /** With the item that was used, so that the action can end with it. */
   private readonly actions = new ActionRunner<ResolvedItemAction & { itemId: string }>()
   /** What the running action has reached so far. */
@@ -200,6 +207,8 @@ export class GameEngine {
     this.animatedTileTracker = new AnimatedTileTracker(assets.tilesets)
     this.tileImages = assets.tileImages
     this.tileHitboxes = assets.tileHitboxes
+    this.water = new WaterCells(assets.waterTiles)
+    this.playerCanSwim = playerConfig.canSwim ?? false
     this.objectTypeMap = new Map(assets.objectTypes.map((objectType) => [String(objectType.id), objectType]))
     this.responses = new ContactResponses(this.objectTypeMap, {
       switchState: (object, stateId) => this.triggers.switchState(object, stateId),
@@ -241,9 +250,8 @@ export class GameEngine {
     this.player = new PlayerEntity(map.tileWidth, map.tileHeight, playerConfig, sprite, this.heldImages)
     if (spawnPoint.facing) this.player.direction = spawnPoint.facing
     this.entrance = this.positionOn(spawnPoint, map)
-    this.player.setPosition(this.entrance.x, this.entrance.y)
     this.setEnemies(this.createEnemies(this.map))
-    this.placeAwayFromEnemies(this.entrance)
+    this.placeAwayFromDanger(this.entrance)
     this.holdReturn()
   }
 
@@ -296,7 +304,7 @@ export class GameEngine {
 
   private update(dt: number): void {
     if (this.outcome) {
-      if (this.isOutcomePending && this.player.updateDeath(dt)) this.reportOutcome(this.outcome)
+      if (this.isOutcomePending && this.player.updatePlayOnce(dt)) this.reportOutcome(this.outcome)
       return
     }
     if (this.loadingWarp || this.warpFade) {
@@ -319,6 +327,7 @@ export class GameEngine {
       return
     }
 
+    if (this.player.isDrowning) this.input.discardPressed()
     // The menu gets all presses, also the ones in the moment when it opens or closes. None of them reaches the game.
     if (this.menu.isOpen || this.input.isMenuPressed()) this.menu.press(this.input.takePressed())
     if (this.menu.isOpen) {
@@ -349,11 +358,17 @@ export class GameEngine {
     // At a border without a neighbor, every tick starts a crossing that ends at once. That must not stop the enemies.
     const isLoadingMap = this.pendingTransition
 
+    if (this.player.isDrowning) {
+      this.updateDrowning(dt)
+      return
+    }
+
     if (this.activeSlide) {
       const { hasPlayer } = this.activeSlide
       this.updateSlide(dt)
       if (this.isInterrupted) return
       this.updateShift(dt)
+      this.checkWater()
       this.player.updateAnimation(dt, hasPlayer, hasPlayer)
       this.updateEnemies(dt, !isLoadingMap)
       this.updateCamera()
@@ -366,6 +381,7 @@ export class GameEngine {
       this.updateShift(dt)
       this.player.updateAnimation(dt, false)
       this.checkCollectibleContact()
+      this.checkWater()
       this.checkContacts(null)
       this.checkHazardContact()
     } else if (this.actions.isRunning) {
@@ -381,6 +397,11 @@ export class GameEngine {
         this.handleCrossing(crossing)
       }
       this.checkCollectibleContact()
+      if (this.checkWater()) {
+        this.updateEnemies(dt, true)
+        this.updateCamera()
+        return
+      }
       this.checkContacts(blockedBy[0] ?? null)
       if (this.isInterrupted) return
       if (this.input.isActionJustPressed()) {
@@ -451,7 +472,7 @@ export class GameEngine {
   }
 
   private checkEnemyTouch(): void {
-    if (this.player.invincibleTimer > 0) return
+    if (!this.isVulnerable) return
     const enemy = this.enemies.find((candidate) => candidate.kind.touchDamage > 0 && candidate.isTouching(this.player))
     if (enemy) this.hurt(enemy.kind.touchDamage, directionAway(this.player.collisionBox, enemy.collisionBox))
   }
@@ -463,7 +484,7 @@ export class GameEngine {
     this.overlay.addReach(enemy, strike)
     if (!contact) return
     const { damage, facing, point } = contact
-    const hurts = damage > 0 && this.player.invincibleTimer <= 0
+    const hurts = damage > 0 && this.isVulnerable
     this.overlay.addOutcome(enemy, hurts ? 'hit' : 'blocked', point)
     if (hurts) this.hurt(damage, facing)
   }
@@ -479,8 +500,13 @@ export class GameEngine {
     this.player.updateShift(dt, size, this.collision, this.currentObjectCollision)
   }
 
+  private get isVulnerable(): boolean {
+    return this.player.invincibleTimer <= 0 && !this.player.isDrowning
+  }
+
   /** The reaction to all damage. Enemies also shift the player into a direction. */
   private hurt(damage: number, shift?: Direction): void {
+    if (this.player.isDrowning) return
     this.cancelAction()
     if (hurtPlayer(this.player, this.playerState, damage)) {
       this.handleGameOver()
@@ -532,6 +558,7 @@ export class GameEngine {
     if (this.outcome) return
     this.player.actionStep = this.actions.step
     this.checkCollectibleContact()
+    this.checkWater()
     this.checkContacts(null)
     this.checkHazardContact()
   }
@@ -645,8 +672,8 @@ export class GameEngine {
     this.events = this.eventsOn(this.map.id)
     this.collision = new CollisionMap(this.map, this.tileHitboxes)
     this.rebuildObjectCollisionMap()
-    this.entrance = entry
-    this.player.setPosition(this.entrance.x, this.entrance.y)
+    this.entrance = this.dryPlace(entry)
+    this.placePlayer(this.entrance)
     this.updateCamera()
     this.onMapChange?.(this.map)
   }
@@ -851,6 +878,7 @@ export class GameEngine {
       if (slide.hasPlayer) slide.hasPlayer = this.movePlayerWithBlock(slide)
       if (slide.progress === 1) this.finishSlide(slide)
       this.checkCollectibleContact()
+      this.checkWater()
       this.checkContacts(slide.hasPlayer ? slide.object : null)
       this.checkHazardContact()
     }
@@ -951,13 +979,77 @@ export class GameEngine {
     return true
   }
 
-  private checkHazardContact(): void {
+  // ── Water ──────────────────────────────────────────────────────────────────
+
+  /** An owned item is enough. It needs no slot. */
+  private get canSwim(): boolean {
+    const { ownedItems } = this.playerState.inventory
+    return this.playerCanSwim || this.equipment.items.some(({ id, grantsSwimming }) => grantsSwimming && ownedItems.has(id))
+  }
+
+  /** Whether the player would drown at the position. */
+  private isDangerousWater({ x, y }: Point, map: LoadedMap): boolean {
+    const { width, height } = this.player.walkingArea
+    return !this.canSwim && this.water.has(map, { x: Math.floor((x + width / 2) / map.tileWidth), y: Math.floor((y + height / 2) / map.tileHeight) })
+  }
+
+  /** After every movement of the player, and in case it has lost its skill. Returns whether it drowns. */
+  private checkWater(): boolean {
+    if (this.isInterrupted || this.player.isDrowning) return false
+    this.player.isInWater = this.water.has(this.map, { x: this.player.tileX, y: this.player.tileY })
+    if (!this.player.isInWater) {
+      const { x, y } = this.player.walkingArea
+      this.shore = { x, y }
+      this.isStranded = false
+      return false
+    }
+    if (this.isStranded || this.canSwim) return false
+    this.cancelAction()
+    this.cancelCrossing()
+    this.player.endShift()
+    this.input.discardPressed()
+    if (this.activeSlide) this.activeSlide.hasPlayer = false
+    if (!this.player.playOnce('drown')) this.returnToShore()
+    return true
+  }
+
+  /** The world goes on, but nothing can happen to the player. */
+  private updateDrowning(dt: number): void {
+    this.player.hold(dt)
+    this.updateSlide(dt)
     if (this.isInterrupted) return
+    if (this.player.updatePlayOnce(dt)) this.returnToShore()
+    this.updateEnemies(dt, true)
+    this.updateCamera()
+  }
+
+  private returnToShore(): void {
+    this.player.endPlayOnce()
+    const { x, y } = this.player.walkingArea
+    const place = this.safePlace(this.shore ?? { x, y })
+    this.placePlayer(place)
+    this.isStranded = this.isDangerousWater(place, this.map)
+    // A portal on the shore must wait like after an arrival.
+    this.eventActivations.arrive(this.events, { x: this.player.tileX, y: this.player.tileY })
+  }
+
+  /** For a place where the player has not walked to. */
+  private placePlayer({ x, y }: Point): void {
+    this.player.setPosition(x, y)
+    this.shore = null
+    this.isStranded = false
+    this.player.isInWater = this.water.has(this.map, { x: this.player.tileX, y: this.player.tileY })
+    this.player.updateAnimation(0, false)
+  }
+
+  private checkHazardContact(): void {
+    if (this.isInterrupted || this.player.isDrowning) return
     const damage = hazardDamage(this.map.objects ?? [], this.objectTypeMap, this.player)
     if (damage !== null) this.hurt(damage)
   }
 
   private checkCollectibleContact(): void {
+    if (this.player.isDrowning) return
     const target = findCollectible(this.map.objects ?? [], this.objectTypeMap, this.player.collisionBox, this.map)
     if (!target) return
 
@@ -968,7 +1060,7 @@ export class GameEngine {
 
   /** Every contact with an object or an event counts once, until it ends. */
   private checkContacts(blockedBy: MapObject | null): void {
-    if (this.outcome) return
+    if (this.outcome || this.player.isDrowning) return
     const { contacts, touched } = updateContacts({
       previous: this.contacts,
       objects: this.map.objects ?? [],
@@ -1077,7 +1169,7 @@ export class GameEngine {
     this.loadingWarp = false
     this.mapLoader.cancelTravel()
     this.input.clear()
-    this.isOutcomePending = outcome.kind === 'death' && this.player.die()
+    this.isOutcomePending = outcome.kind === 'death' && this.player.playOnce('die')
     if (!this.isOutcomePending) this.reportOutcome(outcome)
   }
 
@@ -1089,7 +1181,7 @@ export class GameEngine {
   respawn(): void {
     if (this.outcome?.kind !== 'death' || this.isOutcomePending) return
     this.outcome = null
-    this.player.revive()
+    this.player.endPlayOnce()
     this.input.clear()
     this.cancelAction()
     this.cues.clear()
@@ -1119,7 +1211,7 @@ export class GameEngine {
     if (!entry) return false
     if (map === this.map) {
       this.setEnemies(enemies)
-      this.player.setPosition(entry.x, entry.y)
+      this.placePlayer(entry)
       this.updateCamera()
     } else {
       if (this.activeSlide) this.finishSlide(this.activeSlide)
@@ -1154,24 +1246,27 @@ export class GameEngine {
   private placeAtRespawn(): void {
     const { spawnPoint } = this.map
     if (spawnPoint) {
-      const position = this.positionOn(spawnPoint, this.map)
-      this.player.setPosition(position.x, position.y)
-      this.placeAwayFromEnemies(position)
+      this.placeAwayFromDanger(this.positionOn(spawnPoint, this.map))
       return
     }
     // A hazard at the entrance would kill the player again and again.
-    this.placeSafely(this.entrance)
+    this.placePlayer(this.safePlace(this.entrance))
   }
 
-  /** The preferred position is only changed if an enemy is there. */
-  private placeAwayFromEnemies(preferred: Point): void {
-    if (this.isEnemyAt(preferred)) this.placeSafely(preferred)
+  /** The preferred position is only changed if an enemy or water is there. */
+  private placeAwayFromDanger(preferred: Point): void {
+    this.placePlayer(this.isEnemyAt(preferred) || this.isDangerousWater(preferred, this.map) ? this.safePlace(preferred) : preferred)
   }
 
-  private placeSafely(preferred: Point): void {
+  /** Where the player arrives on the current map: on the nearest safe cell instead of in water where it would drown. */
+  private dryPlace(entry: Point): Point {
+    return this.isDangerousWater(entry, this.map) ? this.safePlace(entry) : entry
+  }
+
+  /** The preferred position on the current map, or the nearest safe cell. */
+  private safePlace(preferred: Point): Point {
     const enemies = this.livingEnemies
-    const { x, y } = safePosition(preferred, this.map, (cell) => this.positionOn(cell, this.map), (place) => this.safeForRespawn(place, this.map, enemies))
-    this.player.setPosition(x, y)
+    return safePosition(preferred, this.map, (cell) => this.positionOn(cell, this.map), (place) => this.safeForRespawn(place, this.map, enemies))
   }
 
   /** Where the player stands on a cell of the map. */
@@ -1184,6 +1279,7 @@ export class GameEngine {
     return canEnter(this.player, position, map, this.tileHitboxes, this.objectTypeMap)
       && !hazardAt(map.objects ?? [], this.objectTypeMap, Math.floor((position.x + width / 2) / map.tileWidth), Math.floor((position.y + height / 2) / map.tileHeight))
       && !this.isEnemyAt(position, enemies)
+      && !this.isDangerousWater(position, map)
   }
 
   /** Whether the player would be inside of an enemy at the position, or be hurt by it at once. */
@@ -1193,7 +1289,7 @@ export class GameEngine {
   }
 
   private async warp(target: WarpDestination): Promise<boolean> {
-    if (this.loadingWarp || this.warpFade || this.activeTransition || this.activeSlide || this.player.isShifted) return false
+    if (this.loadingWarp || this.warpFade || this.activeTransition || this.activeSlide || this.player.isShifted || this.player.isDrowning) return false
     if (target.mapId !== this.map.id && !this.maps.some(map => map.id === target.mapId)) return false
     this.cancelCrossing()
     const crossingId = this.crossingId
@@ -1213,14 +1309,14 @@ export class GameEngine {
       elapsed: 0,
       arrive: () => {
         if (map === this.map) {
-          this.player.setPosition(entry.x, entry.y)
+          this.placePlayer(this.dryPlace(entry))
           this.updateCamera()
         } else {
           this.cues.clear()
           this.overlay.clear()
           this.enterMap(map, entry, enemies)
         }
-        this.eventActivations.arrive(this.events, target)
+        this.eventActivations.arrive(this.events, { x: this.player.tileX, y: this.player.tileY })
       },
     }
     return true

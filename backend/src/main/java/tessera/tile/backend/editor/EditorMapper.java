@@ -295,6 +295,7 @@ final class EditorMapper {
                 request.invincibleDuration(),
                 toCollisionBoxData(request.collisionBox()),
                 request.walkingArea() == null ? null : toCollisionBoxData(request.walkingArea()),
+                request.canSwim(),
                 loadout
         );
     }

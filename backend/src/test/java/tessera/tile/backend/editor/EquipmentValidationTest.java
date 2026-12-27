@@ -24,8 +24,8 @@ import tessera.tile.backend.editor.model.LoadoutData.Binding;
 
 class EquipmentValidationTest {
     private static final ActionSet STRIKE = actionSet("strike", 1, Map.of("step", new Area(-4, 3, 6, 11)));
-    private static final Item SWORD = new Item("sword", "Sword", null, "strike");
-    private static final Item HAMMER = new Item("hammer", "Hammer", null, "strike");
+    private static final Item SWORD = new Item("sword", "Sword", null, "strike", null);
+    private static final Item HAMMER = new Item("hammer", "Hammer", null, "strike", null);
     private static final EquipmentData EQUIPMENT = new EquipmentData(3, List.of(SWORD, HAMMER), List.of(STRIKE));
 
     private static ActionSet actionSet(String id, int damage, Map<String, Area> areas) {
@@ -54,11 +54,11 @@ class EquipmentValidationTest {
     static Stream<Arguments> invalidEquipment() {
         return Stream.of(
                 arguments(items(SWORD, SWORD), "Item ID 'sword' is used twice"),
-                arguments(items(new Item(" ", "Sword", null, null)), "Item ID is required"),
-                arguments(items(new Item("sword", "", null, null)), "Item name is required"),
-                arguments(items(new Item("sword", "x".repeat(121), null, null)), "at most 120 characters"),
-                arguments(items(new Item("sword", "Sword", null, "other")), "action set that does not exist"),
-                arguments(items(new Item("sword", "Sword", new Icon(1L, null), null)), "icon of item 'Sword'"),
+                arguments(items(new Item(" ", "Sword", null, null, null)), "Item ID is required"),
+                arguments(items(new Item("sword", "", null, null, null)), "Item name is required"),
+                arguments(items(new Item("sword", "x".repeat(121), null, null, null)), "at most 120 characters"),
+                arguments(items(new Item("sword", "Sword", null, "other", null)), "action set that does not exist"),
+                arguments(items(new Item("sword", "Sword", new Icon(1L, null), null, null)), "icon of item 'Sword'"),
                 arguments(sets(STRIKE, STRIKE), "Action set ID 'strike' is used twice"),
                 arguments(sets(new ActionSet("a", "A", null)), "unknown behavior"),
                 arguments(sets(new ActionSet("a", "A", new Behavior("hook", "x", 1, Map.of()))), "unknown behavior"),
