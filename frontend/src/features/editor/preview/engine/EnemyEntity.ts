@@ -1,7 +1,7 @@
 import { type ActorImages, drawPlacedFrame, type SpriteImage } from '../../model/actionDrawing'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { Facing, PlacedFrame } from '../../model/spriteActions'
-import { dieFrames } from '../../model/spriteAnimation'
+import { dieFrames, frameAt } from '../../model/spriteAnimation'
 import type { CollisionBox, EnemyAttack, EnemyMovement, EnemyReturn, EnemySenses, PlacedEnemy } from '../../model/types'
 import { Actor } from './Actor'
 import { areTouching, directionAway, distanceToBorder, gapInLine } from './boxes'
@@ -160,12 +160,7 @@ export class EnemyEntity extends Actor {
 
   /** The state is played once. */
   private dyingFrame(): PlacedFrame | null {
-    let rest = this.death?.elapsed ?? 0
-    for (const placed of this.death?.frames ?? []) {
-      rest -= placed.frame.duration
-      if (rest < 0) return placed
-    }
-    return null
+    return this.death && frameAt(this.death.frames, this.death.elapsed)
   }
 
   private quarry(player: Actor, obstacles: EnemyObstacles): Quarry {

@@ -1,7 +1,7 @@
-import type { ActorImages } from '../../model/actionDrawing'
+import { type ActorImages, drawPlacedFrame, type SpriteImage } from '../../model/actionDrawing'
 import type { SpriteDefinition } from '../../model/sprite'
-import type { Facing } from '../../model/spriteActions'
-import { pushAnimation } from '../../model/spriteAnimation'
+import type { Facing, PlacedFrame } from '../../model/spriteActions'
+import { dieFrames, frameAt, pushAnimation } from '../../model/spriteAnimation'
 import type { MapObject, PlayerConfig } from '../../model/types'
 import { Actor } from './Actor'
 import type { CollisionMap } from './CollisionMap'
@@ -19,6 +19,8 @@ export class PlayerEntity extends Actor {
 
   private isShowingPush = false
   private readonly moveSpeed: number
+  /** Replaces every other animation. The last frame stays until `revive`. */
+  private death: { frames: PlacedFrame[]; elapsed: number } | null = null
 
   constructor(
     spawnTileX: number,
@@ -33,6 +35,38 @@ export class PlayerEntity extends Actor {
     this.moveSpeed = playerConfig.moveSpeed
     this.invincibleDuration = playerConfig.invincibleDuration ?? DEFAULT_INVINCIBLE_DURATION
     this.placeOnTile(spawnTileX, spawnTileY, tileW, tileH)
+  }
+
+  /** Shows the "die" state in the current direction. Returns false if there is nothing to show. */
+  die(): boolean {
+    const frames = dieFrames(this.sprite, this.direction)
+    if (frameAt(frames, 0) === null) return false
+    this.death = { frames, elapsed: 0 }
+    return true
+  }
+
+  /** Returns whether the "die" state is over. */
+  updateDeath(dt: number): boolean {
+    if (!this.death) return true
+    this.death.elapsed += dt * 1000
+    return frameAt(this.death.frames, this.death.elapsed) === null
+  }
+
+  revive(): void {
+    this.death = null
+  }
+
+  get isDying(): boolean {
+    return this.death !== null
+  }
+
+  override drawAt(ctx: CanvasRenderingContext2D, spriteImage: SpriteImage, screenX: number, screenY: number): void {
+    const frame = this.death && (frameAt(this.death.frames, this.death.elapsed) ?? this.death.frames.at(-1))
+    if (!frame) {
+      super.drawAt(ctx, spriteImage, screenX, screenY)
+      return
+    }
+    drawPlacedFrame(ctx, spriteImage, frame, { width: this.sprite.baseFrameWidth, height: this.sprite.baseFrameHeight }, { x: screenX, y: screenY })
   }
 
   /** For a tick in which the player can neither move nor turn. */
