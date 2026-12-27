@@ -21,7 +21,7 @@ it('TESS-349: picking a tile updates the warp without dropping other saved prope
     destination: { mapId: 2, x: 0, y: 1 }, activation: 'on_enter', custom: 'kept',
   } })
   const update = vi.fn()
-  await act(() => root.render(<EventInstanceEditor event={event} projectItems={{ items: [], sprites: [] }}
+  await act(() => root.render(<EventInstanceEditor event={event} mapEvents={[event]} projectItems={{ items: [], sprites: [] }}
     maps={maps} tilesets={[]} onUpdate={update} />))
   expect(host.textContent).toContain('Dungeon · col 0, row 1')
   const canvas = host.querySelector('canvas')!

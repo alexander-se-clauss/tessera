@@ -4,13 +4,17 @@ import { warpDestination, type WarpDestination } from '../model/warp'
 import type { MapEvent, GameMap, Tileset } from '../model/types'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
 import { ResetBehaviorField } from '../components/ResetBehaviorField'
-import { type EventActivation, eventActivation, eventResetBehavior, isOneTimeEvent } from '../model/eventActivation'
+import { type EventActivation, eventActivation, eventResetBehavior, eventTriggerIds, isOneTimeEvent } from '../model/eventActivation'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
+import { firedTriggerIds, withTriggerIds } from '../model/triggerIds'
+import { TriggerIdsField } from '../objects'
 
 type EventInteractionKind = 'none' | 'item' | 'trigger'
 
 type EventInstanceEditorProps = {
   event: MapEvent
+  /** All events of the map. */
+  mapEvents: MapEvent[]
   maps: GameMap[]
   tilesets: Tileset[]
   projectItems: ProjectItems
@@ -18,9 +22,11 @@ type EventInstanceEditorProps = {
 }
 
 /** Edits the properties of one event. */
-export function EventInstanceEditor({ event, maps, tilesets, projectItems, onUpdate }: EventInstanceEditorProps) {
+export function EventInstanceEditor({ event, mapEvents, maps, tilesets, projectItems, onUpdate }: EventInstanceEditorProps) {
   const draft = normalizeProperties(event.properties)
   const hasDestination = event.type === 'warp' && !!warpDestination(draft.destination)
+  const map = maps.find(({ id }) => id === event.mapId)
+  const availableTriggerIds = firedTriggerIds(map?.objects ?? [], mapEvents.filter(({ id }) => id !== event.id), map?.enemies ?? [])
   const interaction = draft.interaction
   const interactionKind: EventInteractionKind = interaction?.type ?? 'none'
   const itemType = String(interaction?.itemType ?? 'small_key')
@@ -91,11 +97,19 @@ export function EventInstanceEditor({ event, maps, tilesets, projectItems, onUpd
         <>
           <FormControl size="small" fullWidth>
             <InputLabel>Runs</InputLabel>
-            <Select label="Runs" value={eventActivation(draft)} onChange={(event) => updateProperties({ ...draft, activation: event.target.value as EventActivation })}>
+            <Select label="Runs" value={eventActivation(draft)} onChange={(event) => setActivation(event.target.value as EventActivation)}>
               <MenuItem value="on_interact">With the action key</MenuItem>
               <MenuItem value="on_enter">When the player enters the tile</MenuItem>
+              <MenuItem value="on_trigger">When it receives a trigger</MenuItem>
             </Select>
           </FormControl>
+          {eventActivation(draft) === 'on_trigger' ? (
+            <TriggerIdsField
+              triggerIds={eventTriggerIds(draft)}
+              availableTriggerIds={availableTriggerIds}
+              onChange={(ids) => updateProperties({ ...draft, listener: withTriggerIds({ triggerId: '' }, ids) })}
+            />
+          ) : null}
           <FormControlLabel
             control={<Switch size="small" checked={isOneTimeEvent(draft)} onChange={(event) => updateProperties({ ...draft, oneTime: event.target.checked })} />}
             label="Only once"
@@ -117,6 +131,13 @@ export function EventInstanceEditor({ event, maps, tilesets, projectItems, onUpd
     } else {
       delete next.destination
     }
+    updateProperties(next)
+  }
+
+  function setActivation(activation: EventActivation) {
+    const next: EventPropertiesDraft = { ...draft, activation }
+    if (activation === 'on_trigger') next.listener = { triggerId: availableTriggerIds[0] ?? '' }
+    else delete next.listener
     updateProperties(next)
   }
 
