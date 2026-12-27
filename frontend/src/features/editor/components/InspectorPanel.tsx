@@ -4,6 +4,7 @@ import { Box, IconButton, Tooltip, Typography } from '@mui/material'
 import { editorTokens as tok } from '../../../app/theme'
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined'
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
+import FlagRoundedIcon from '@mui/icons-material/FlagRounded'
 import BoltIcon from '@mui/icons-material/Bolt'
 import MessageIcon from '@mui/icons-material/Message'
 import MeetingRoomIcon from '@mui/icons-material/MeetingRoom'
@@ -411,6 +412,7 @@ function PropRow({ label, value, valueColor }: { label: string; value: string; v
 function eventIcon(type: MapEvent['type']) {
   if (type === 'npc') return <BoltIcon sx={{ fontSize: 12, color: '#EF9F27' }} />
   if (type === 'warp') return <WarpIcon titleAccess="Warp" sx={{ fontSize: 14, color: '#B5D4F4' }} />
+  if (type === 'checkpoint') return <FlagRoundedIcon sx={{ fontSize: 12, color: '#C0DD97' }} />
   if (type === 'game_end') return <EmojiEventsOutlinedIcon sx={{ fontSize: 12, color: '#FAC775' }} />
   if (type === 'door') return <MeetingRoomIcon sx={{ fontSize: 12, color: '#85B7EB' }} />
   if (type === 'teleport') return <FlightTakeoffIcon sx={{ fontSize: 12, color: '#B5D4F4' }} />
@@ -433,6 +435,7 @@ function eventSubtext(event: MapEvent, items: ProjectItems['items']) {
   }
   if (interaction?.type === 'trigger') return `fires: ${String(interaction.triggerId ?? 'trigger')}`
   if (event.type === 'npc') return 'npc interaction'
+  if (event.type === 'checkpoint') return 'Sets the respawn point'
   if (event.type === 'game_end') return 'Victory'
   if (event.type === 'door') return 'door event'
   if (event.type === 'teleport' || event.type === 'warp') return 'warp'
