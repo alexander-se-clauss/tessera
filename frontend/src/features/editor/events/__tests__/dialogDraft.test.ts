@@ -68,3 +68,9 @@ describe('the message', () => {
     expect(withDialog({ text: 'Old', dialog: DIALOG }, dialogFromText('New'))).toEqual({ text: 'New' })
   })
 })
+
+it('TESS-466 keeps a single gift step when saving', () => {
+  const dialog = dialogFromText('Take this')
+  dialog.nodes[0].rewards = [{ itemType: 'equipment', itemId: 'sword', amount: 1 }]
+  expect(withDialog({}, dialog)).toEqual({ dialog })
+})

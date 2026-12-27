@@ -14,7 +14,7 @@ export function dialogFromText(text: string): Dialog {
 /** The properties of the message with the dialog. A single text needs none, so the message stays a simple sign. The old text is kept. */
 export function withDialog(properties: Record<string, unknown>, dialog: Dialog): Record<string, unknown> {
   const [node, ...others] = dialog.nodes
-  if (others.length === 0 && !node.choices?.length) return { ...withoutDialog(properties), text: node.text }
+  if (others.length === 0 && !node.choices?.length && !node.rewards?.length) return { ...withoutDialog(properties), text: node.text }
   return { ...properties, dialog }
 }
 

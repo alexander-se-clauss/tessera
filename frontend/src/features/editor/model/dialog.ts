@@ -1,3 +1,8 @@
+import { GAMEPLAY_ITEM_OPTIONS, type ItemRef } from './gameplayItems'
+
+export type DialogItem = ItemRef & { amount: number }
+export type DialogRequest = DialogItem & { action: 'check' | 'handover' }
+
 /** The dialog of a message event, stored as `dialog` in its properties. The order of the nodes and choices is the one of the author. */
 export type Dialog = {
   entryId: string
@@ -9,6 +14,7 @@ export type DialogNode = {
   /** Unique in the dialog. Stays the same when the node changes. */
   id: string
   text: string
+  rewards?: DialogItem[] | null
   choices?: DialogChoice[] | null
   /** Only without choices. Without a value, the dialog ends. */
   nextId?: string | null
@@ -18,6 +24,8 @@ export type DialogChoice = {
   /** Unique in its node. */
   id: string
   label: string
+  requests?: DialogRequest[] | null
+  rewards?: DialogItem[] | null
   /** Where the choice leads if it has no checks or all of them are met. Without a value, the dialog ends. */
   nextId?: string | null
   /** All of them must be met. Nothing of it is used up. */
@@ -65,8 +73,8 @@ export function readableDialog({ dialog }: Record<string, unknown>): Dialog | nu
 }
 
 /** Whether a choice can lead to its failure target. */
-export function canFail({ requires, cost }: DialogChoice): boolean {
-  return Boolean(cost || requires?.itemId || requires?.checkpointId != null || requires?.minRupees)
+export function canFail({ requires, cost, requests, rewards }: DialogChoice): boolean {
+  return Boolean(requests?.length || rewards?.length || cost || requires?.itemId || requires?.checkpointId != null || requires?.minRupees)
 }
 
 /** Everything that the server rejects, except for references to items and checkpoints. The server has the same rules in `DialogValidation`. */
@@ -82,6 +90,8 @@ export function dialogProblems({ entryId, nodes }: Dialog): DialogProblem[] {
   for (const node of nodes) {
     const add = (message: string, field?: DialogProblem['field'], choiceId?: string) => problems.push({ nodeId: node.id, choiceId, field, message })
     const choices = node.choices ?? []
+    if (node.rewards?.length && choices.length) add('Put rewards on the answers of this step.')
+    if (!validItems(node.rewards)) add('Invalid step reward.')
     if (!isId(node.id)) add('The ID is missing or too long.')
     if (!node.text.trim()) add('Enter a text.', 'text')
     if (node.text.length > MAX_DIALOG_TEXT) add(`The text can have at most ${MAX_DIALOG_TEXT} characters.`, 'text')
@@ -89,7 +99,11 @@ export function dialogProblems({ entryId, nodes }: Dialog): DialogProblem[] {
     if (choices.length > 0 && node.nextId != null) add('A step can have answers or a next step, but not both.')
     if (choices.length > MAX_DIALOG_CHOICES) add(`A step can have at most ${MAX_DIALOG_CHOICES} answers.`)
     if (new Set(choices.map(({ id }) => id)).size < choices.length) add('Two answers have the same ID.')
-    for (const { id, label, nextId, failureId, cost, requires } of choices) {
+    for (const { id, label, nextId, failureId, cost, requires, requests, rewards } of choices) {
+      if (!validItems(requests) || !validItems(rewards)) add('Invalid item request or reward.', undefined, id)
+      if (cost && requests?.some(item => item.itemType === 'rupee' && item.action === 'handover')) {
+        add('Use only one way to charge rupees.', 'rupees', id)
+      }
       if (!isId(id)) add('The ID is missing or too long.', undefined, id)
       if (!label.trim()) add('Enter the text of the answer.', 'text', id)
       if (label.length > MAX_DIALOG_LABEL) add(`The answer can have at most ${MAX_DIALOG_LABEL} characters.`, 'text', id)
@@ -137,8 +151,28 @@ function isDialog(value: unknown): value is Dialog {
   return isRecord(value) && typeof value.entryId === 'string' && Array.isArray(value.nodes) && value.nodes.every(isNode)
 }
 
+function isItemList(value: unknown, request = false): boolean {
+  return value == null || (Array.isArray(value) && value.every(item =>
+    isRecord(item) && typeof item.itemType === 'string' && typeof item.amount === 'number'
+    && (item.itemId === undefined || typeof item.itemId === 'string')
+    && (request ? item.action === 'check' || item.action === 'handover' : item.action === undefined)))
+}
+
+function validItems(items?: DialogItem[] | null): boolean {
+  if (!items) return true
+  return items.length <= 20 && items.every(item => {
+    const { itemType, itemId, amount } = item
+    const kind = GAMEPLAY_ITEM_OPTIONS.find(option => option.value === itemType)
+    if (!kind || !Number.isInteger(amount) || amount < 1 || amount > MAX_RUPEES) return false
+    if (!kind.hasAmount && itemType !== 'custom' && amount !== 1) return false
+    if ('action' in item && (itemType === 'heart' || itemType === 'heart_container')) return false
+    return itemType === 'equipment' || itemType === 'custom' ? itemId != null && isId(itemId) : itemId === undefined
+  })
+}
+
 function isNode(value: unknown): boolean {
   return isRecord(value) && typeof value.id === 'string' && typeof value.text === 'string' && isOptional(value.nextId, 'string')
+    && isItemList(value.rewards)
     && (value.choices == null || (Array.isArray(value.choices) && value.choices.every(isChoice)))
 }
 
@@ -146,6 +180,7 @@ function isChoice(value: unknown): boolean {
   if (!isRecord(value)) return false
   const { id, label, nextId, failureId, cost, requires } = value
   return typeof id === 'string' && typeof label === 'string' && isOptional(nextId, 'string') && isOptional(failureId, 'string') && isOptional(cost, 'number')
+    && isItemList(value.requests, true) && isItemList(value.rewards)
     && (requires == null || (isRecord(requires) && isOptional(requires.itemId, 'string') && isOptional(requires.checkpointId, 'number') && isOptional(requires.minRupees, 'number')))
 }
 
