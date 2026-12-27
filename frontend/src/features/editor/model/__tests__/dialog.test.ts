@@ -74,3 +74,19 @@ describe('playableDialog', () => {
     expect(playableDialog({ dialog })).toBeNull()
   })
 })
+
+it('TESS-466 preserves ordered exchanges and checks failure paths', () => {
+  const trade: DialogChoice = {
+    id: 'buy', label: 'Trade',
+    requests: [
+      { itemType: 'small_key', amount: 1, action: 'check' },
+      { itemType: 'custom', itemId: 'herb', amount: 3, action: 'handover' },
+    ],
+    rewards: [{ itemType: 'equipment', itemId: 'sword', amount: 1 }],
+  }
+  const read = (choice: DialogChoice) => playableDialog({ dialog: { entryId: 'a', nodes: [{ id: 'a', text: 'Trade?', choices: [choice] }] } })
+  expect(read(trade)?.nodes[0].choices).toEqual([trade])
+  expect(read({ ...trade, failureId: 'a' })).toBeNull()
+  expect(read({ ...trade, cost: 1, requests: [{ itemType: 'rupee', action: 'handover', amount: 1 }] })).toBeNull()
+  for (const amount of [0, -1, 0.5, 2]) expect(read({ ...trade, rewards: [{ itemType: 'map', amount }] })).toBeNull()
+})

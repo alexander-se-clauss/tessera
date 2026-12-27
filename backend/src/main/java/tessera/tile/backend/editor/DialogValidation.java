@@ -76,6 +76,9 @@ final class DialogValidation {
         text(node.get("text"), place, "text", MAX_TEXT);
         List<?> choices = list(node.get("choices"), place, "answers", MAX_CHOICES);
         String nextId = target(node.get("nextId"), place, nodeIds);
+        if (items(node, "rewards", place, references, 0) && !choices.isEmpty()) {
+            throw new IllegalArgumentException(place + ": Put rewards on the answers of this step.");
+        }
         if (choices.isEmpty()) return List.of(way(nextId));
         if (nextId != null) throw new IllegalArgumentException("%s can have answers or a next step, but not both.".formatted(place));
 
@@ -95,10 +98,49 @@ final class DialogValidation {
         return ways;
     }
 
+    private static boolean items(Map<?, ?> owner, String field, String place, References references, long cost) {
+        List<?> entries = list(owner.get(field), place, field, 20);
+        for (int i = 0; i < entries.size(); i++) {
+            String at = "%s, %s entry %d".formatted(place, field, i + 1);
+            Map<?, ?> item = object(entries.get(i), at);
+            String kind = text(item.get("itemType"), at, "item type", MAX_ID);
+            boolean counted = switch (kind) {
+                case "heart", "heart_container", "rupee", "small_key", "custom" -> true;
+                case "equipment", "boss_key", "map", "compass" -> false;
+                default -> throw new IllegalArgumentException(at + ": Unknown item type.");
+            };
+            Object amount = item.get("amount");
+            if (!isWhole(amount) || ((Number) amount).longValue() < 1 || ((Number) amount).longValue() > (counted ? MAX_RUPEES : 1)) {
+                throw new IllegalArgumentException(at + ": Invalid item amount.");
+            }
+            if (kind.equals("equipment") || kind.equals("custom")) {
+                String id = text(item.get("itemId"), at, "item ID", MAX_ID);
+                if (kind.equals("equipment")) references.items().putIfAbsent(id, at);
+            } else if (item.containsKey("itemId")) {
+                throw new IllegalArgumentException(at + ": Unexpected item ID.");
+            }
+            if (field.equals("requests")) {
+                Object action = item.get("action");
+                if (kind.equals("heart") || kind.equals("heart_container") || !("check".equals(action) || "handover".equals(action))) {
+                    throw new IllegalArgumentException(at + ": Invalid item request.");
+                }
+                if (cost > 0 && kind.equals("rupee") && "handover".equals(action)) {
+                    throw new IllegalArgumentException(at + ": Use only one way to charge rupees.");
+                }
+            } else if (item.containsKey("action")) {
+                throw new IllegalArgumentException(at + ": Unexpected reward action.");
+            }
+        }
+        return !entries.isEmpty();
+    }
+
     /** Returns whether the choice can fail. */
     private static boolean checkRequirements(Map<?, ?> choice, String place, References references) {
         long cost = rupees(choice.get("cost"), place, "cost");
-        if (choice.get("requires") == null) return cost > 0;
+        boolean requests = items(choice, "requests", place, references, cost);
+        boolean rewards = items(choice, "rewards", place, references, 0);
+        boolean canFail = cost > 0 || requests || rewards;
+        if (choice.get("requires") == null) return canFail;
         Map<?, ?> requires = object(choice.get("requires"), place + ": The requirements");
         long minimum = rupees(requires.get("minRupees"), place, "minimum of rupees");
         Object itemId = requires.get("itemId");
@@ -108,7 +150,7 @@ final class DialogValidation {
             if (!isWhole(checkpointId)) throw new IllegalArgumentException("%s: The checkpoint must be the ID of an event.".formatted(place));
             references.checkpoints().putIfAbsent(((Number) checkpointId).longValue(), place);
         }
-        return cost > 0 || minimum > 0 || itemId != null || checkpointId != null;
+        return canFail || minimum > 0 || itemId != null || checkpointId != null;
     }
 
     /** Whatever the checks answer, the player must be able to finish. Otherwise the game would never go on. */

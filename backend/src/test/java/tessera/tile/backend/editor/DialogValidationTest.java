@@ -120,4 +120,27 @@ class DialogValidationTest {
         rejects("{\"entryId\": \"a\", \"nodes\": [{\"id\": \"a\", \"text\": \"Hi\", \"nextId\": \"a\", \"choices\": [{\"id\": \"x\", \"label\": \"Go\"}]}]}",
                 "Dialog step 1 can have answers or a next step, but not both.");
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            """
+            "rewards":[{"itemType":"small_key","amount":0}]
+            """,
+            """
+            "rewards":[{"itemType":"map","amount":2}]
+            """,
+            """
+            "requests":[{"itemType":"heart","amount":1,"action":"check"}]
+            """,
+            """
+            "requests":[{"itemType":"rupee","amount":1,"action":"handover"}],"cost":1
+            """,
+            """
+            "requests":[{"itemType":"small_key","amount":1,"action":"check"}],"failureId":"a"
+            """
+    })
+    void rejectsInvalidTrades(String fields) {
+        var input = properties(withChoice("," + fields));
+        assertThatIllegalArgumentException().isThrownBy(() -> DialogValidation.validate(input));
+    }
 }

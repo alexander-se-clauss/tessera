@@ -119,6 +119,26 @@ class MapEventPostgresTest {
     }
 
     @Test
+    void reloadsGiftsAndOrderedTrades() {
+        jdbc.update("""
+                UPDATE project SET equipment = '{"revision": 1, "items": [{"id": "sword", "name": "Sword"}], "actionSets": []}'
+                WHERE id = (SELECT project_id FROM game_map WHERE id = ?)
+                """, mapId);
+        var properties = DialogValidationTest.properties("""
+                {"entryId":"a","nodes":[
+                  {"id":"a","text":"Gift","rewards":[{"itemType":"equipment","itemId":"sword","amount":1}]},
+                  {"id":"b","text":"Trade","choices":[{"id":"x","label":"Yes","failureId":"a",
+                    "requests":[{"action":"check","itemType":"small_key","amount":1},
+                                {"action":"handover","itemType":"custom","itemId":"herb","amount":3}],
+                    "rewards":[{"itemType":"equipment","itemId":"sword","amount":1},{"itemType":"heart","amount":2}]}]}]}
+                """);
+        var request = new EventRequest("Gift", 1, 2, MapEventType.MESSAGE, null, properties, null);
+        service.createEvent(mapId, "alex", request);
+        assertThat(service.listEvents(mapId, "alex")).singleElement()
+                .satisfies(event -> assertThat(event.properties()).isEqualTo(properties));
+    }
+
+    @Test
     void reloadsGameEndWithVictoryMessageAndTrigger() {
         Map<String, Object> properties = Map.of("activation", "on_trigger",
                 "listener", Map.of("triggerId", "boss"), "victoryMessage", "Victory!\nVillage saved.");

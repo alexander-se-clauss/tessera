@@ -195,4 +195,14 @@ class MapEventServiceTest {
         assertThatIllegalArgumentException().isThrownBy(() -> service.updateEvent(3L, "owner",
                 new EventRequest("Old", 0, 0, MapEventType.MESSAGE, null, properties, null)));
     }
+
+    @Test
+    void rejectsUnknownGiftEquipment() {
+        var properties = DialogValidationTest.properties("""
+                {"entryId":"a","nodes":[{"id":"a","text":"Gift","rewards":[{"itemType":"equipment","itemId":"missing","amount":1}]}]}
+                """);
+        var request = new EventRequest("Gift", 0, 0, MapEventType.MESSAGE, null, properties, null);
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(2L, "owner", request))
+                .withMessageContaining("item that the project does not have");
+    }
 }
