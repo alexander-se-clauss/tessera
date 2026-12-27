@@ -133,7 +133,7 @@ export function withTestRules(map: GameMap, objectTypes: ObjectType[]): GameMap 
 
 function respond(url: string, maps: GameMap[]) {
   const { pathname, searchParams } = new URL(url, 'http://localhost')
-  if (pathname.endsWith('/events')) return []
+  if (pathname.endsWith('/events')) return [] as MapEvent[]
   if (pathname.startsWith('/api/maps/')) return maps.find((map) => pathname === `/api/maps/${map.id}`)
   const col = Number(searchParams.get('col'))
   const row = Number(searchParams.get('row'))

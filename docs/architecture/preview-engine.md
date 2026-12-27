@@ -53,7 +53,8 @@ See [item execution](../features/items.md), [player controls](../features/player
 | Class | Responsibility |
 |---|---|
 | `GameEngine` | Loop and order of the steps in a tick, owner of the current map and its objects, sends triggers to the current map, loads the next map and changes to it |
-| `interactions` | What the action key does with the object or event in front of the player |
+| `interactions` | What the action key does with the object in front of the player, or else that it uses the event there |
+| `EventActivations` | Which event runs with the action key or when the player enters its cell, its effect, and which one-time events are used up |
 | `ObjectTriggers`, `StateRuns` | How objects react to triggers and to being touched, used or pushed: state changes, spawning, resets and the triggers that they send. Keeps which triggers a listener has received while it waits for others |
 | `hurtReaction` | Default invincible time and shared shift settings after damage. `GameEngine.hurt` is the only way to hurt the player, with a direction for a shift |
 | `hazards`, `collectibles` | Which hazard hurts the player or which object is collected in a tick, and the effect on health and inventory |
@@ -88,3 +89,5 @@ See [item execution](../features/items.md), [player controls](../features/player
 ## Changing maps
 
 When the player walks over a border, the engine asks `/api/map-groups/{id}/neighbors` for the next map. It loads that map and its events with `fetch`, not RTK Query, so it sees the last saved state. Loaded maps are cached with their runtime changes until the preview closes. The border blocks the player without a group, a grid position or a neighbor, and when the entry position on the next map is outside of it, solid or inside of an enemy. If the player dies or is shifted by an enemy while the next map is loading, the crossing is cancelled.
+
+A warp stores `properties.destination` as `{ mapId, x, y }` in tile coordinates. The preview loads the target map and events by ID and checks the arrival with the same collision rules as a border crossing. Simulation pauses during loading and the fade. At full black, travel to another map uses the same exit resets, inventory scope and respawn entrance as a border crossing. Travel within a map moves the player and camera without resetting the map or changing its entrance.

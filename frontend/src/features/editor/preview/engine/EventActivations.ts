@@ -1,0 +1,88 @@
+import { warpDestination, type WarpDestination } from '../../model/warp'
+import { type EventActivation, eventActivation, eventResetBehavior, isOneTimeEvent } from '../../model/eventActivation'
+import type { ItemRequirement, MapEvent } from '../../model/types'
+import type { ResetMoment } from './objectReset'
+import { readStringProperty } from './readProperty'
+
+type Cell = { x: number; y: number }
+
+type EventEffects = {
+  warp: (target: WarpDestination) => Promise<boolean>
+  /** Whether the player has the amount of the item. Uses it up if `consume` is set. */
+  useItem: (requirement: ItemRequirement, amount: number) => boolean
+  send: (triggerId: string) => void
+}
+
+/** Decides when the events of a map run. Every activation goes through `run`, which also knows the used one-time events. */
+export class EventActivations {
+  private readonly effects: EventEffects
+  /** One-time events that have succeeded, by ID. */
+  private readonly used = new Set<number>()
+  /** The event that the player stands on. It runs again only after the player has left it. */
+  private enteredId: number | null = null
+
+  constructor(effects: EventEffects) {
+    this.effects = effects
+  }
+
+  /** For one press of the action key. */
+  interact(events: MapEvent[], cell: Cell): void {
+    const event = topmostEvent(events, cell, 'on_interact')
+    if (event) this.run(event)
+  }
+
+  /** For the cell of the player, in every step. */
+  stand(events: MapEvent[], cell: Cell): void {
+    const event = topmostEvent(events, cell, 'on_enter')
+    const isNew = event !== undefined && event.id !== this.enteredId
+    this.enteredId = event?.id ?? null
+    if (isNew) this.run(event)
+  }
+
+  /** A paired return portal must wait for the player to leave its tile. */
+  arrive(events: MapEvent[], cell: Cell): void {
+    const event = topmostEvent(events, cell, 'on_enter')
+    this.enteredId = event?.type === 'warp' && warpDestination(event.properties.destination) ? event.id : null
+  }
+
+  /** Lets the used events run again that reset at this moment. */
+  reset(events: MapEvent[], moment: ResetMoment): void {
+    for (const { id, properties } of events) if (eventResetBehavior(properties) === moment) this.used.delete(id)
+  }
+
+  private run(event: MapEvent): void {
+    if (this.used.has(event.id)) return
+    const target = event.type === 'warp' && warpDestination(event.properties.destination)
+    if (target) {
+      void this.effects.warp(target).then(success => {
+        if (success && isOneTimeEvent(event.properties)) this.used.add(event.id)
+      })
+      return
+    }
+    if (this.perform(event) && isOneTimeEvent(event.properties)) this.used.add(event.id)
+  }
+
+  /** Returns whether the action succeeded. Handles legacy item and trigger interactions. */
+  private perform({ properties }: MapEvent): boolean {
+    const interaction = properties.interaction as Record<string, unknown> | null | undefined
+    if (interaction?.type !== 'item' && interaction?.type !== 'trigger') return false
+
+    if (interaction.type === 'item') {
+      const requirement = {
+        item: typeof interaction.itemType === 'string' ? interaction.itemType : '',
+        itemId: readStringProperty(interaction, 'itemId') ?? undefined,
+        consume: interaction.consume !== false,
+      }
+      if (!this.effects.useItem(requirement, typeof interaction.amount === 'number' ? interaction.amount : 1)) return false
+    }
+    const triggerId = readStringProperty(interaction, 'triggerId') ?? readStringProperty(properties, 'firesTriggerId')
+    if (triggerId) this.effects.send(triggerId)
+    // Without an ID, the event has still taken the item.
+    return triggerId !== null || interaction.type === 'item'
+  }
+}
+
+/** The last event of the list is on top. */
+function topmostEvent(events: MapEvent[], cell: Cell, activation: EventActivation): MapEvent | undefined {
+  return events.findLast(({ x, y, properties }) => x === cell.x && y === cell.y && eventActivation(properties) === activation)
+}

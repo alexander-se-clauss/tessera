@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { makeEvent, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
 import type { MapObject } from '../../../model/types'
+import { EventActivations } from '../EventActivations'
 import { interact } from '../interactions'
 import type { StartResult } from '../stateRuns'
 
@@ -20,12 +21,18 @@ function run({ objects = [], events = [], transition = 'none', hasItem = true }:
   objects?: MapObject[]; events?: Array<Record<string, unknown>>; transition?: StartResult | 'running'; hasItem?: boolean
 }) {
   const log: string[] = []
-  interact({ objects, objectTypes: TYPES, events: events.map((properties, index) => makeEvent(index, CELL.x, CELL.y, { properties })), cell: CELL }, {
+  const placed = events.map((properties, index) => makeEvent(index, CELL.x, CELL.y, { properties }))
+  const activations = new EventActivations({
+    warp: async () => false,
+    useItem: ({ item, itemId, consume }, amount) => { log.push(`item ${amount} ${item} ${itemId} ${consume}`); return hasItem },
+    send: (triggerId) => { log.push(`send ${triggerId}`) },
+  })
+  interact({ objects, objectTypes: TYPES, cell: CELL }, {
     triggers: {
       runTransition: ({ id }) => { log.push(`transition ${id}`); return transition },
       sendFromEmitter: ({ id }, condition) => { log.push(`emitter ${id} ${condition}`) },
     },
-    useItem: ({ item, itemId, consume }, amount) => { log.push(`item ${amount} ${item} ${itemId} ${consume}`); return hasItem },
+    useEvent: () => activations.interact(placed, CELL),
     collect: ({ id }) => { log.push(`collect ${id}`) },
     loot: ({ id }) => { log.push(`loot ${id}`) },
     onObjectsChanged: () => { log.push(`changed ${objects.map(({ properties }) => properties.currentState)}`) },

@@ -249,6 +249,7 @@ export function EditorBody(props: EditorBodyProps) {
           />
           <SidePanel side="right" name="details" collapsed={panels.isCollapsed('right')} onToggle={() => panels.toggle('right')}>
             <InspectorPanel
+              maps={maps}
               activeMap={activeMap}
               tilesets={tilesets}
               activeTileset={activeTileset}

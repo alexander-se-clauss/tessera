@@ -68,7 +68,7 @@ export class PreviewMapLoader {
     return neighbors[direction]?.mapId ?? null
   }
 
-  async loadMap(mapId: number): Promise<LoadedMap | null> {
+  async loadMap(mapId: number, requireEvents = false): Promise<LoadedMap | null> {
     const cached = this.mapCache.get(mapId)
     if (cached) return cached
 
@@ -79,6 +79,7 @@ export class PreviewMapLoader {
         map.objects = (map.objects ?? []).filter((object) => !collectedIds.has(object.id))
       }
       const events = await this.fetchJson<MapEvent[]>(`/api/maps/${map.id}/events`)
+      if (requireEvents && !events) return null
       // A cancelled crossing can load the same map at the same time. The player may already be on the first copy.
       const loadedMeanwhile = this.mapCache.get(mapId)
       if (loadedMeanwhile) return loadedMeanwhile
