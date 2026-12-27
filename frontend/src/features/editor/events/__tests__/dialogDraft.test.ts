@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+import { type Dialog, type DialogNode, dialogProblems } from '../../model/dialog'
+import { addChoice, addNode, changeChoice, changeNode, deleteChoice, deleteNode, dialogFromText, moveChoice, setChoiceTarget, setCost, setNodeTarget, setRequirement, withDialog, withoutDialog } from '../dialogDraft'
+
+const DIALOG: Dialog = {
+  entryId: 'a',
+  nodes: [{ id: 'a', text: 'Hi', choices: [{ id: 'x', label: 'Go', nextId: 'b' }, { id: 'y', label: 'Stay' }, { id: 'z', label: 'Wait' }] }, { id: 'b', text: 'Bye' }],
+}
+const [NODE] = DIALOG.nodes
+const order = ({ choices }: DialogNode) => choices?.map(({ id }) => id)
+
+describe('steps', () => {
+  it('get their own ID and stay in order', () => {
+    const { dialog, nodeId } = addNode(DIALOG)
+    expect(dialog.nodes.map(({ id }) => id)).toEqual(['a', 'b', nodeId])
+    expect(new Set([nodeId, addNode(dialog).nodeId, 'a', 'b']).size).toBe(4)
+  })
+
+  it('leave broken links behind when they are deleted, and the next one becomes the start', () => {
+    const withoutTarget = deleteNode(DIALOG, 'b')
+    expect(dialogProblems(withoutTarget)).toMatchObject([{ nodeId: 'a', choiceId: 'x', field: 'nextId' }])
+    expect(deleteNode(DIALOG, 'a')).toEqual({ entryId: 'b', nodes: [DIALOG.nodes[1]] })
+    expect(deleteNode(withoutTarget, 'a')).toBe(withoutTarget)
+  })
+
+  it('keep their links when the text changes', () => {
+    const changed = changeNode(DIALOG, 'b', (node) => ({ ...node, text: 'Farewell' }))
+    expect([changed.nodes[0], changed.nodes[1]]).toEqual([NODE, { id: 'b', text: 'Farewell' }])
+  })
+})
+
+describe('answers', () => {
+  it('take over the next step of the text, and give it back', () => {
+    const node = setNodeTarget({ id: 'c', text: 'Hm' }, 'b')
+    const { node: first, choiceId } = addChoice(node)
+    expect(first).toEqual({ id: 'c', text: 'Hm', choices: [{ id: choiceId, label: '', nextId: 'b' }] })
+    expect(addChoice(first).node.choices![1].nextId).toBeUndefined()
+    expect(deleteChoice(first, choiceId)).toEqual(node)
+  })
+
+  it('move within the list', () => {
+    expect(order(moveChoice(NODE, 'x', 1))).toEqual(['y', 'x', 'z'])
+    expect(order(moveChoice(NODE, 'z', -1))).toEqual(['x', 'z', 'y'])
+    expect([moveChoice(NODE, 'x', -1), moveChoice(NODE, 'z', 1)]).toEqual([NODE, NODE])
+    expect(order(deleteChoice(NODE, 'y'))).toEqual(['x', 'z'])
+  })
+
+  it('store only what is set', () => {
+    const choice = { id: 'x', label: 'Go' }
+    expect(setCost(setCost(choice, 5), 0)).toEqual(choice)
+    expect(setChoiceTarget(setChoiceTarget(choice, 'failureId', 'b'), 'failureId', null)).toEqual(choice)
+    const required = setRequirement(setRequirement(choice, { itemId: 'bow' }), { minRupees: 3 })
+    expect(required.requires).toEqual({ itemId: 'bow', minRupees: 3 })
+    expect(setRequirement(setRequirement(required, { itemId: '' }), { minRupees: 0 })).toEqual(choice)
+    expect(changeChoice(NODE, 'y', () => ({ id: 'y', label: 'Leave' })).choices![1].label).toBe('Leave')
+  })
+})
+
+describe('the message', () => {
+  it('keeps its text and other settings with a dialog, and has them again without it', () => {
+    const properties = { text: 'Old', activation: 'on_enter' }
+    const saved = withDialog(properties, DIALOG)
+    expect(saved).toEqual({ ...properties, dialog: DIALOG })
+    expect(withoutDialog(saved)).toEqual(properties)
+  })
+
+  it('stays a plain text with a single step', () => {
+    expect(withDialog({ text: 'Old', dialog: DIALOG }, dialogFromText('New'))).toEqual({ text: 'New' })
+  })
+})

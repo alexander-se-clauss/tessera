@@ -40,6 +40,8 @@ export type DialogRequirements = {
 export type DialogProblem = {
   nodeId?: string
   choiceId?: string
+  /** The value that is wrong, if it is a single one. */
+  field?: 'text' | 'nextId' | 'failureId' | 'rupees'
   message: string
 }
 
@@ -53,8 +55,13 @@ const MAX_ID = 120
 
 /** The dialog of a message, or null if it has only a text. A broken dialog also counts as none, so nothing half-readable is played. */
 export function playableDialog(properties: Record<string, unknown>): Dialog | null {
-  const { dialog } = properties
-  return isDialog(dialog) && dialogProblems(dialog).length === 0 ? dialog : null
+  const dialog = readableDialog(properties)
+  return dialog && dialogProblems(dialog).length === 0 ? dialog : null
+}
+
+/** The dialog of a message, also with problems that the editor can repair. Null if there is none or it has another form. */
+export function readableDialog({ dialog }: Record<string, unknown>): Dialog | null {
+  return isDialog(dialog) ? dialog : null
 }
 
 /** Whether a choice can lead to its failure target. */
@@ -73,22 +80,22 @@ export function dialogProblems({ entryId, nodes }: Dialog): DialogProblem[] {
 
   const isBrokenLink = (id: string | null | undefined) => id != null && !nodeIds.has(id)
   for (const node of nodes) {
-    const add = (message: string, choiceId?: string) => problems.push({ nodeId: node.id, choiceId, message })
+    const add = (message: string, field?: DialogProblem['field'], choiceId?: string) => problems.push({ nodeId: node.id, choiceId, field, message })
     const choices = node.choices ?? []
     if (!isId(node.id)) add('The ID is missing or too long.')
-    if (!node.text.trim()) add('Enter a text.')
-    if (node.text.length > MAX_DIALOG_TEXT) add(`The text can have at most ${MAX_DIALOG_TEXT} characters.`)
-    if (isBrokenLink(node.nextId)) add('The next step does not exist.')
+    if (!node.text.trim()) add('Enter a text.', 'text')
+    if (node.text.length > MAX_DIALOG_TEXT) add(`The text can have at most ${MAX_DIALOG_TEXT} characters.`, 'text')
+    if (isBrokenLink(node.nextId)) add('The next step does not exist.', 'nextId')
     if (choices.length > 0 && node.nextId != null) add('A step can have answers or a next step, but not both.')
     if (choices.length > MAX_DIALOG_CHOICES) add(`A step can have at most ${MAX_DIALOG_CHOICES} answers.`)
     if (new Set(choices.map(({ id }) => id)).size < choices.length) add('Two answers have the same ID.')
     for (const { id, label, nextId, failureId, cost, requires } of choices) {
-      if (!isId(id)) add('The ID is missing or too long.', id)
-      if (!label.trim()) add('Enter the text of the answer.', id)
-      if (label.length > MAX_DIALOG_LABEL) add(`The answer can have at most ${MAX_DIALOG_LABEL} characters.`, id)
-      if (isBrokenLink(nextId)) add('The next step does not exist.', id)
-      if (isBrokenLink(failureId)) add('The step for a failed check does not exist.', id)
-      if (!isAmount(cost) || !isAmount(requires?.minRupees)) add(`Rupees must be a whole number from 0 to ${MAX_RUPEES}.`, id)
+      if (!isId(id)) add('The ID is missing or too long.', undefined, id)
+      if (!label.trim()) add('Enter the text of the answer.', 'text', id)
+      if (label.length > MAX_DIALOG_LABEL) add(`The answer can have at most ${MAX_DIALOG_LABEL} characters.`, 'text', id)
+      if (isBrokenLink(nextId)) add('The next step does not exist.', 'nextId', id)
+      if (isBrokenLink(failureId)) add('The step for a failed check does not exist.', 'failureId', id)
+      if (!isAmount(cost) || !isAmount(requires?.minRupees)) add(`Rupees must be a whole number from 0 to ${MAX_RUPEES}.`, 'rupees', id)
     }
   }
 

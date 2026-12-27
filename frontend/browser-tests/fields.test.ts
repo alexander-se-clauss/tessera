@@ -69,6 +69,15 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'dialog of a message', kinds: ['multiline', 'text', 'select', 'number'],
+    show: async (page) => {
+      await page.click('tab', 'Events')
+      await page.click('button', 'Select')
+      await page.clickElement('[data-cx="4"][data-cy="0"]')
+      await page.click('button', 'Edit dialog…')
+    },
+  },
+  {
     name: 'tile group', kinds: ['select', 'text', 'number'], hasRows: true,
     show: async (page) => {
       await openMenu(page, 'Assets', 'Edit Tileset…')

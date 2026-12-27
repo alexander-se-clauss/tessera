@@ -5,7 +5,7 @@ import '../../src/index.css'
 import { appRoutes } from '../../src/app/routes'
 import { store } from '../../src/app/store'
 import { setCredentials } from '../../src/features/auth/model/authSlice'
-import { HERO_ID, makeComposedTileset, makeEditorData, makeEnemyType, makeSourceImage, makeTileGroup, PROJECT_ID } from '../../src/features/editor/__tests__/harness/fixtures'
+import { HERO_ID, makeComposedTileset, makeEditorData, makeEnemyType, makeEvent, makeSourceImage, makeTileGroup, PROJECT_ID } from '../../src/features/editor/__tests__/harness/fixtures'
 import { createMockApi, TEST_TOKEN, TEST_USER } from '../../src/features/editor/__tests__/harness/mockApi'
 import { setActiveProjectId } from '../../src/features/editor/model/editorSlice'
 
@@ -55,6 +55,20 @@ crate.properties = {
   interaction: { type: 'collect', lootType: 'rupee', lootAmount: 5 },
   listener: { triggerId: 'lost lever', spawns: true },
 }
+
+// A shop with two outcomes.
+data.events.push(makeEvent(600, 4, 0, { type: 'message', name: 'Seller', properties: { dialog: {
+  entryId: 'offer',
+  nodes: [
+    {
+      id: 'offer', text: 'Would you like to buy a potion?', choices: [
+        { id: 'buy', label: 'Buy', nextId: 'thanks', failureId: 'poor', cost: 10 }, { id: 'leave', label: 'Leave' },
+      ],
+    },
+    { id: 'thanks', text: 'Thank you!' },
+    { id: 'poor', text: 'Come back later.', nextId: 'offer' },
+  ],
+} } }))
 
 const api = createMockApi(data)
 window.fetch = api.fetch

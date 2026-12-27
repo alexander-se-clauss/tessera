@@ -8,6 +8,7 @@ import { type EventActivation, eventActivation, eventResetBehavior, eventTrigger
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
 import { firedTriggerIds, withTriggerIds } from '../model/triggerIds'
 import { TriggerIdsField } from '../objects'
+import { MessageFields } from './MessageFields'
 
 type EventInteractionKind = 'none' | 'item' | 'trigger'
 
@@ -131,16 +132,7 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
         </Typography>
       )}
 
-      {isMessage && (
-        <TextField
-          label="Text"
-          multiline
-          minRows={3}
-          maxRows={8}
-          value={typeof draft.text === 'string' ? draft.text : ''}
-          onChange={(event) => updateProperties({ ...draft, text: event.target.value })}
-        />
-      )}
+      {isMessage && <MessageFields event={event} mapEvents={mapEvents} maps={maps} projectItems={projectItems} onChange={(properties) => onUpdate(event, properties)} />}
 
       {hasInteraction && interactionFields}
       {(event.type === 'game_end' || isMessage || event.type === 'checkpoint' || interactionKind !== 'none') && activationFields}
