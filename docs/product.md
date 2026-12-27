@@ -20,6 +20,7 @@ A sprite supplies frames for an actor. An item gives the player an action, and a
 The HUD shows information during play. The item menu changes equipment during a preview.
 
 The [practice room](practice-room/README.md) walks through a complete example with items and enemies.
+The [village adventure](adventure/README.md) is a small game with portals, a checkpoint, a key, a boss and a victory.
 See [architecture](architecture.md) for how saved project data reaches the preview.
 
 ## Features

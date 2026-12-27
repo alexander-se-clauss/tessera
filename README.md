@@ -8,7 +8,7 @@ Follow the [local setup guide](docs/development/setup.md) to configure the envir
 start PostgreSQL and the backend, then launch the editor with Vite.
 Open [localhost:5173](http://localhost:5173) and register or sign in.
 
-Try the [practice room](docs/practice-room/README.md) to build a playable example.
+Try the [practice room](docs/practice-room/README.md) to build a playable example, or the [village adventure](docs/adventure/README.md) for a small game from start to victory.
 See [items and controls](docs/features/items.md#items-and-controls) for the keyboard layout.
 
 ## Documentation
