@@ -1,4 +1,4 @@
-import { GAMEPLAY_ITEM_OPTIONS, type ItemRef } from './gameplayItems'
+import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, type ItemRef } from './gameplayItems'
 
 export type DialogItem = ItemRef & { amount: number }
 export type DialogRequest = DialogItem & { action: 'check' | 'handover' }
@@ -49,7 +49,7 @@ export type DialogProblem = {
   nodeId?: string
   choiceId?: string
   /** The value that is wrong, if it is a single one. */
-  field?: 'text' | 'nextId' | 'failureId' | 'rupees'
+  field?: 'text' | 'nextId' | 'failureId' | 'rupees' | 'items'
   message: string
 }
 
@@ -59,6 +59,7 @@ export const MAX_DIALOG_TEXT = 5000
 export const MAX_DIALOG_LABEL = 200
 /** The player cannot carry more. */
 export const MAX_RUPEES = 9999
+const MAX_ITEMS = 20
 const MAX_ID = 120
 
 /** The dialog of a message, or null if it has only a text. A broken dialog also counts as none, so nothing half-readable is played. */
@@ -72,9 +73,20 @@ export function readableDialog({ dialog }: Record<string, unknown>): Dialog | nu
   return isDialog(dialog) ? dialog : null
 }
 
+/** What the player must have and hands over, with the single item and the rupees that older dialogs store in their own fields. */
+export function allRequests({ requires, cost, requests }: DialogChoice): DialogRequest[] {
+  const { itemId, minRupees } = requires ?? {}
+  return [
+    ...(itemId ? [{ itemType: 'equipment', itemId, amount: 1, action: 'check' as const }] : []),
+    ...(minRupees ? [{ itemType: 'rupee', amount: minRupees, action: 'check' as const }] : []),
+    ...(cost ? [{ itemType: 'rupee', amount: cost, action: 'handover' as const }] : []),
+    ...(requests ?? []),
+  ]
+}
+
 /** Whether a choice can lead to its failure target. */
-export function canFail({ requires, cost, requests, rewards }: DialogChoice): boolean {
-  return Boolean(requests?.length || rewards?.length || cost || requires?.itemId || requires?.checkpointId != null || requires?.minRupees)
+export function canFail(choice: DialogChoice): boolean {
+  return allRequests(choice).length > 0 || !!choice.rewards?.length || choice.requires?.checkpointId != null
 }
 
 /** Everything that the server rejects, except for references to items and checkpoints. The server has the same rules in `DialogValidation`. */
@@ -91,7 +103,8 @@ export function dialogProblems({ entryId, nodes }: Dialog): DialogProblem[] {
     const add = (message: string, field?: DialogProblem['field'], choiceId?: string) => problems.push({ nodeId: node.id, choiceId, field, message })
     const choices = node.choices ?? []
     if (node.rewards?.length && choices.length) add('Put rewards on the answers of this step.')
-    if (!validItems(node.rewards)) add('Invalid step reward.')
+    const rewardProblem = itemsProblem(node.rewards)
+    if (rewardProblem) add(rewardProblem, 'items')
     if (!isId(node.id)) add('The ID is missing or too long.')
     if (!node.text.trim()) add('Enter a text.', 'text')
     if (node.text.length > MAX_DIALOG_TEXT) add(`The text can have at most ${MAX_DIALOG_TEXT} characters.`, 'text')
@@ -100,7 +113,8 @@ export function dialogProblems({ entryId, nodes }: Dialog): DialogProblem[] {
     if (choices.length > MAX_DIALOG_CHOICES) add(`A step can have at most ${MAX_DIALOG_CHOICES} answers.`)
     if (new Set(choices.map(({ id }) => id)).size < choices.length) add('Two answers have the same ID.')
     for (const { id, label, nextId, failureId, cost, requires, requests, rewards } of choices) {
-      if (!validItems(requests) || !validItems(rewards)) add('Invalid item request or reward.', undefined, id)
+      const itemProblem = itemsProblem(requests) ?? itemsProblem(rewards)
+      if (itemProblem) add(itemProblem, 'items', id)
       if (cost && requests?.some(item => item.itemType === 'rupee' && item.action === 'handover')) {
         add('Use only one way to charge rupees.', 'rupees', id)
       }
@@ -158,16 +172,30 @@ function isItemList(value: unknown, request = false): boolean {
     && (request ? item.action === 'check' || item.action === 'handover' : item.action === undefined)))
 }
 
-function validItems(items?: DialogItem[] | null): boolean {
-  if (!items) return true
-  return items.length <= 20 && items.every(item => {
+/** Whether a dialog counts this kind. The player has every other one only once. */
+export function isCounted(itemType: string): boolean {
+  return itemType === 'custom' || itemHasAmount(itemType)
+}
+
+/** Whether the player can show or hand over this kind. */
+export function canRequest(itemType: string): boolean {
+  return itemType !== 'heart' && itemType !== 'heart_container'
+}
+
+function itemsProblem(items?: DialogItem[] | null): string | null {
+  if (!items) return null
+  if (items.length > MAX_ITEMS) return `A list can have at most ${MAX_ITEMS} items.`
+  for (const item of items) {
     const { itemType, itemId, amount } = item
-    const kind = GAMEPLAY_ITEM_OPTIONS.find(option => option.value === itemType)
-    if (!kind || !Number.isInteger(amount) || amount < 1 || amount > MAX_RUPEES) return false
-    if (!kind.hasAmount && itemType !== 'custom' && amount !== 1) return false
-    if ('action' in item && (itemType === 'heart' || itemType === 'heart_container')) return false
-    return itemType === 'equipment' || itemType === 'custom' ? itemId != null && isId(itemId) : itemId === undefined
-  })
+    const needsId = itemType === 'equipment' || itemType === 'custom'
+    if (needsId && !itemId?.trim()) return itemType === 'custom' ? 'Enter the ID of the quest item.' : 'Choose an item.'
+    const isValid = GAMEPLAY_ITEM_OPTIONS.some(({ value }) => value === itemType)
+      && Number.isInteger(amount) && amount >= 1 && amount <= (isCounted(itemType) ? MAX_RUPEES : 1)
+      && (!('action' in item) || canRequest(itemType))
+      && (needsId ? isId(itemId!) : itemId === undefined)
+    if (!isValid) return 'An item or its amount is not valid.'
+  }
+  return null
 }
 
 function isNode(value: unknown): boolean {

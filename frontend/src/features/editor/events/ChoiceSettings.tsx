@@ -1,17 +1,18 @@
 import { Box, Button, MenuItem, TextField, Typography } from '@mui/material'
 import { hintSx } from '../components/actor-settings/panelStyles'
-import { SettingRow, SettingSelect, WholeNumberField } from '../components/actor-settings/SettingFields'
-import { ItemIcon } from '../components/configure-player/ItemIcon'
+import { SettingRow, SettingSelect } from '../components/actor-settings/SettingFields'
 import { dialogSecondaryButtonSx } from '../components/dialogButtonStyles'
 import { InspectorGroup } from '../components/InspectorGroup'
 import type { ProjectItems } from '../components/ItemIdField'
 import type { GroupState } from '../components/actor-settings/useGroups'
-import { canFail, type DialogChoice, type DialogNode, type DialogProblem, MAX_DIALOG_LABEL, MAX_RUPEES } from '../model/dialog'
-import { setChoiceTarget, setCost, setRequirement } from './dialogDraft'
+import { allRequests, canFail, type DialogChoice, type DialogItem, type DialogNode, type DialogProblem, type DialogRequest, MAX_DIALOG_LABEL } from '../model/dialog'
+import { setCheckpoint, setChoiceTarget, setRequests, setRewards } from './dialogDraft'
+import { REPEATED_GIFT } from './dialogHints'
+import { DialogItemList } from './DialogItemList'
 import { StepTargetField } from './StepTargetField'
 import type { Checkpoints } from './useCheckpoints'
 
-export type ChoiceGroupId = 'answer' | 'requirements' | 'failure'
+export type ChoiceGroupId = 'answer' | 'items' | 'failure'
 
 type ChoiceSettingsProps = {
   choice: DialogChoice
@@ -20,24 +21,31 @@ type ChoiceSettingsProps = {
   problems: DialogProblem[]
   projectItems: ProjectItems
   checkpoints: Checkpoints
+  /** Whether the message runs only once. */
+  isOneTime: boolean
   groups: GroupState<ChoiceGroupId>
   onChange: (choice: DialogChoice) => void
   /** Adds a step and makes it the target. */
   onCreateTarget: (field: 'nextId' | 'failureId') => void
 }
 
-/** The text of an answer, where it leads, and what it needs. */
-export function ChoiceSettings({ choice, nodes, problems, projectItems: { items, sprites }, checkpoints, groups, onChange, onCreateTarget }: ChoiceSettingsProps) {
-  const { requires } = choice
+/** The text of an answer, where it leads, and what it checks, takes and gives. */
+export function ChoiceSettings({ choice, nodes, problems, projectItems, checkpoints, isOneTime, groups, onChange, onCreateTarget }: ChoiceSettingsProps) {
+  const requests = allRequests(choice)
+  const rewards = choice.rewards ?? []
+  const requested = (action: DialogRequest['action']) => ({
+    items: requests.filter((request) => request.action === action).map(({ itemType, itemId, amount }) => ({ itemType, itemId, amount })),
+    isRequest: true, projectItems,
+    onChange: (next: DialogItem[]) => onChange(setRequests(choice, action, next)),
+  })
+  const itemProblems = problems.filter(({ field }) => field === 'items' || field === 'rupees')
   const textProblem = problems.find(({ field }) => field === 'text')?.message
   const target = (field: 'nextId' | 'failureId') => ({
     nodes, value: choice[field],
     onChange: (next: string | null) => onChange(setChoiceTarget(choice, field, next)),
     onCreate: () => onCreateTarget(field),
   })
-  const itemId = requires?.itemId ?? ''
-  const isItemMissing = itemId !== '' && !items.some(({ id }) => id === itemId)
-  const checkpointId = requires?.checkpointId ?? ''
+  const checkpointId = choice.requires?.checkpointId ?? ''
   const hasNoOption = checkpointId !== '' && !checkpoints.options.some(({ id }) => id === checkpointId)
   const isCheckpointMissing = hasNoOption && checkpoints.isComplete
 
@@ -54,30 +62,13 @@ export function ChoiceSettings({ choice, nodes, problems, projectItems: { items,
         <StepTargetField shortLabel="Leads to" label="Answer leads to" {...target('nextId')} />
       </InspectorGroup>
 
-      <InspectorGroup title="Requirements" summary={canFail(choice) ? 'Set' : 'None'} {...groups('requirements')}>
-        <SettingRow label="Item">
-          <SettingSelect
-            label="Required item" value={itemId} error={isItemMissing}
-            helperText={isItemMissing ? 'This item does not exist in the project, so the answer always fails.' : items.length === 0 ? 'Create items in Player → Configure player….' : undefined}
-            onChange={(value) => onChange(setRequirement(choice, { itemId: value }))}
-          >
-            <MenuItem value="">None</MenuItem>
-            {isItemMissing && <MenuItem value={itemId}>{`Missing: ${itemId}`}</MenuItem>}
-            {items.map((item) => (
-              <MenuItem key={item.id} value={item.id}>
-                <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-                  <ItemIcon item={item} sprites={sprites} size={20} />
-                  <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.name}</Box>
-                </Box>
-              </MenuItem>
-            ))}
-          </SettingSelect>
-        </SettingRow>
+      <InspectorGroup title="Conditions and rewards" summary={canFail(choice) ? 'Set' : 'None'} problem={itemProblems.length > 0 ? 'correction' : null} {...groups('items')}>
+        <DialogItemList label="Player must have" {...requested('check')} />
         <SettingRow label="Checkpoint">
           <SettingSelect
             label="Required checkpoint" value={checkpointId} error={isCheckpointMissing}
             helperText={isCheckpointMissing ? 'This checkpoint was deleted, so the answer always fails.' : undefined}
-            onChange={(value) => onChange(setRequirement(choice, { checkpointId: value ? Number(value) : null }))}
+            onChange={(value) => onChange(setCheckpoint(choice, value ? Number(value) : null))}
           >
             <MenuItem value="">None</MenuItem>
             {hasNoOption && <MenuItem value={checkpointId}>{checkpoints.isComplete ? 'Missing checkpoint' : 'Loading…'}</MenuItem>}
@@ -90,17 +81,16 @@ export function ChoiceSettings({ choice, nodes, problems, projectItems: { items,
             <Button onClick={checkpoints.retry} sx={dialogSecondaryButtonSx}>Try again</Button>
           </Box>
         )}
-        <SettingRow label="Rupees">
-          <WholeNumberField label="Minimum of rupees" shortLabel="At least" value={requires?.minRupees ?? 0} min={0} max={MAX_RUPEES} onChange={(minRupees) => onChange(setRequirement(choice, { minRupees }))} />
-        </SettingRow>
-        <SettingRow label="Price">
-          <WholeNumberField label="Price in rupees" shortLabel="Pays" value={choice.cost ?? 0} min={0} max={MAX_RUPEES} onChange={(cost) => onChange(setCost(choice, cost))} />
-        </SettingRow>
+        <DialogItemList label="Player gives" {...requested('handover')} />
+        <DialogItemList label="Player receives" items={rewards} projectItems={projectItems} onChange={(next) => onChange(setRewards(choice, next))} />
+        {itemProblems.map(({ message }) => <Typography key={message} role="alert" sx={{ ...hintSx, color: 'error.main' }}>{message}</Typography>)}
+        {!isOneTime && rewards.length > 0 && !requests.some(({ action }) => action === 'handover') && <Typography sx={hintSx}>{REPEATED_GIFT}</Typography>}
       </InspectorGroup>
 
       {canFail(choice) && (
-        <InspectorGroup title="If a requirement is not met" {...groups('failure')}>
+        <InspectorGroup title="If the answer fails" {...groups('failure')}>
           <StepTargetField shortLabel="Leads to" label="Failed answer leads to" {...target('failureId')} />
+          {isOneTime && <Typography sx={hintSx}>“Only once” also uses up the message if the answer fails.</Typography>}
         </InspectorGroup>
       )}
     </>

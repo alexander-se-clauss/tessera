@@ -90,3 +90,14 @@ it('TESS-466 preserves ordered exchanges and checks failure paths', () => {
   expect(read({ ...trade, cost: 1, requests: [{ itemType: 'rupee', action: 'handover', amount: 1 }] })).toBeNull()
   for (const amount of [0, -1, 0.5, 2]) expect(read({ ...trade, rewards: [{ itemType: 'map', amount }] })).toBeNull()
 })
+
+it.each([
+  ['equipment without an item', { itemType: 'equipment', amount: 1 }, 'Choose an item.'],
+  ['a quest item without an ID', { itemType: 'custom', itemId: ' ', amount: 1 }, 'Enter the ID of the quest item.'],
+  ['an unknown kind', { itemType: 'gem', amount: 1 }, 'An item or its amount is not valid.'],
+])('TESS-469 tells what is wrong with %s', (_name, item, message) => {
+  const node = { id: 'a', text: 'Hi' }
+  expect(dialogProblems({ entryId: 'a', nodes: [{ ...node, rewards: [item] }] })).toMatchObject([{ nodeId: 'a', field: 'items', message }])
+  expect(dialogProblems({ entryId: 'a', nodes: [{ ...node, choices: [{ id: 'x', label: 'Go', requests: [{ ...item, action: 'check' }] }] }] }))
+    .toMatchObject([{ nodeId: 'a', choiceId: 'x', field: 'items', message }])
+})

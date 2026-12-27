@@ -17,13 +17,15 @@ With **Only once**, the message is used up as soon as it was shown, whatever the
 
 ## Writing a dialog
 
-A simple message needs only its text. **Add answers…** turns it into a dialog of steps. A step has a text, and then its answers, another step or the end.
+A simple message needs only its text. **Add answers or gifts…** turns it into a dialog of steps. A step has a text, and then its answers, another step or the end.
 
 - **Steps** follows the dialog from **Start**. Expand or collapse a step with its arrow. **Go to** and **Back to** open a shared or earlier step. Steps outside the conversation remain editable under **Unreachable steps**.
 - `DialogEditor` edits a draft. **Save dialog** needs a text in every step, links that exist, and a way out of every step. Closing with changes asks first.
 - Deleting a step does not change the links to it. They are marked until they lead elsewhere.
 - A deleted item or checkpoint is also marked, but does not prevent saving. Its requirement is never met.
-- A dialog with a single step and no answers is stored as a text.
+- **Conditions and rewards** has the items of an answer, or of a step without answers. See [below](#gifts-and-trades).
+- The first answer of a step takes over its gift, because a step with answers gives nothing itself.
+- A dialog with a single step, no answers and no gift is stored as a text.
 - The text of before stays stored with a dialog. **Use only a text** returns to it.
 
 ## In the game
@@ -34,25 +36,24 @@ A simple message needs only its text. **Add answers…** turns it into a dialog 
 - Dialogs that open at the same time follow one another.
 - A message without visible text shows nothing and is not used up.
 
-### Requirements and price
-
-An answer can require an item, a checkpoint and a minimum of rupees, and it can have a price.
-
-- All of it is checked when the player confirms. Answers are never hidden, and there is no hint before that.
-- If everything is met, only the price is taken, once. The item stays with the player.
-- Otherwise nothing is taken, and the dialog goes on with the step for a failed check. The player can try again.
-- An item has to be one of the [items of the project](items.md). A checkpoint can be on any map. It counts if it was activated in this run, also if another one was activated later.
-
 ### Gifts and trades
 
-A step without answers can give items. An answer can check items, take them and give others. The [data model](../architecture/data-model.md#dialogs) lists the kinds. Keys, dungeon maps and compasses count for the map group where the player talks.
+| List | Effect | Available for |
+|---|---|---|
+| **Player must have** | Is only checked, and stays with the player. Also a checkpoint | Answers |
+| **Player gives** | Is checked and taken | Answers |
+| **Player receives** | Is given | Answers, and steps without answers |
+
+An entry is rupees, keys, an [item of the project](items.md) or a counted quest item, with an amount if the player can have several. Hearts and heart containers can only be received. Keys, dungeon maps and compasses count for the map group where the player talks. A checkpoint can be on any map. It counts if it was activated in this run, also if another one was activated later.
 
 - **Gift of a step:** given when the step opens, by the rules of pickups. Hearts and rupees stop at the maximum, and an item that the player already owns is left out.
-- **Answer:** everything happens at once or not at all. It fails if something is missing, if a reward is already owned or if a reward does not fit completely, such as hearts at full health. Then nothing is taken, and the dialog goes on with the step for a failed check.
+- **Answer:** everything happens at once when the player confirms, or not at all. Answers are never hidden, and there is no hint before that. An answer fails if something is missing, if a reward is already owned or if a reward does not fit completely, such as hearts at full health. Then nothing is taken, and the dialog goes on with the step under **If the answer fails**.
 - Several costs of the same item add up. What is handed over makes room for the rewards.
 - An item that is handed over also leaves its slot. A new one goes into the first free slot.
 - If a dialog leads back to an earlier step, its gift is not given again. The same is true for an answer that takes nothing. An answer that takes something can be repeated, because the player pays again.
 - Each time the message runs, it gives its gifts again. **Only once** prevents that. It also uses the message up if a trade fails.
+
+Older dialogs store a required item, a minimum of rupees and a price in their own fields. The editor shows them in the same lists, and stores them as entries when one of the lists is changed.
 
 ### Resets
 
@@ -61,11 +62,13 @@ A dialog has no memory: it starts with its first step each time. Rupees and item
 ## Example: an NPC that sells something
 
 1. In the tab **NPCs**, choose a sprite and click a cell. Under **Says**, choose **New message**.
-2. Write "A potion for 5 rupees?" and choose **Add answers…**.
-3. Add an answer "Buy" with the price 5. For **Leads to**, choose **New step**. Do the same under **If a requirement is not met**.
+2. Write "A potion for 5 rupees?" and choose **Add answers or gifts…**.
+3. Add an answer "Buy". Under **Player gives**, add 5 rupees. For **Leads to**, choose **New step**. Do the same under **If the answer fails**.
 4. Add an answer "Leave". It leads to the end of the dialog.
 5. Select step 2 and write "Enjoy it!". Select step 3 and write "Too expensive for you.". Then choose **Save dialog**.
 6. Play, stand next to the NPC, look at it and press `K`.
+
+To trade items instead, add three quest items with the ID `herb` under **Player gives**, and the sword of the project under **Player receives**. For a free gift, leave out the answers and add the item to the step.
 
 ## Example: a chest with a dialog
 
@@ -77,4 +80,4 @@ A dialog has no memory: it starts with its first step each time. Rupees and item
 
 The trigger is sent once, right after the loot was added, so an answer can already require the item. The opening of the chest stands still during the dialog and finishes afterwards. "On state change" is different: it is sent at the end of every change, also when the chest closes or when something else opens it without giving loot. If the chest [resets](objects.md#reset-behavior), it gives its loot and sends its trigger again. A message with **Only once** is shown again only after its own reset.
 
-`browser-tests/dialogs.test.ts` builds and plays both examples.
+`browser-tests/dialogs.test.ts` builds and plays both examples, and a trade of herbs for a sword.

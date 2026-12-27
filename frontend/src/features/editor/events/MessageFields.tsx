@@ -6,6 +6,7 @@ import { dialogSecondaryButtonSx } from '../components/dialogButtonStyles'
 import type { ProjectItems } from '../components/ItemIdField'
 import { OptionsMenu } from '../components/OptionsMenu'
 import { type Dialog, dialogProblems, readableDialog } from '../model/dialog'
+import { isOneTimeEvent } from '../model/eventActivation'
 import type { GameMap, MapEvent } from '../model/types'
 import { DialogEditor } from './DialogEditor'
 import { dialogFromText, withDialog, withoutDialog } from './dialogDraft'
@@ -66,12 +67,12 @@ export function MessageFields({ event, mapEvents, maps, projectItems, onChange }
       )}
       {(dialog || !hasDialog) && (
         <Button startIcon={<EditIcon sx={{ fontSize: 16 }} />} onClick={() => setEdited(dialog ?? dialogFromText(text))} sx={{ ...dialogSecondaryButtonSx, alignSelf: 'flex-start' }}>
-          {hasDialog ? 'Edit dialog…' : 'Add answers…'}
+          {hasDialog ? 'Edit dialog…' : 'Add answers or gifts…'}
         </Button>
       )}
       {edited && (
         <DialogEditor
-          dialog={edited} mapId={event.mapId} mapEvents={mapEvents} maps={maps} projectItems={projectItems}
+          dialog={edited} mapId={event.mapId} mapEvents={mapEvents} maps={maps} projectItems={projectItems} isOneTime={isOneTimeEvent(properties)}
           onSave={(saved) => onChange(withDialog(properties, saved))} onClose={() => setEdited(null)}
         />
       )}

@@ -32,10 +32,11 @@ async function buildSeller(page: Page) {
   await page.clickElement(cell(0, 1))
   await choose(page, 'Says', 'New message')
   await page.fill('textbox', 'Text', 'A potion for 5 rupees?')
-  await page.click('button', 'Add answers…')
+  await page.click('button', 'Add answers or gifts…')
   await page.click('button', 'New answer')
   await page.fill('textbox', 'Answer text', 'Buy')
-  await page.fill('spinbutton', 'Price in rupees', '5')
+  await page.click('button', 'Player gives: add item')
+  await page.fill('spinbutton', 'Player gives, item 1, amount', '5')
   await choose(page, 'Answer leads to', 'New step')
   await choose(page, 'Failed answer leads to', 'New step')
   await page.click('button', 'New answer')
@@ -120,6 +121,74 @@ async function play(page: Page) {
   }
 }
 
+async function saveAndReload(page: Page) {
+  await new Promise((resolve) => { setTimeout(resolve, 1500) })
+  await page.waitFor('the end of all saves', () => page.evaluate(() => [...document.querySelectorAll('*')].some(({ textContent }) => textContent === 'Saved')))
+  await page.evaluate(() => { Object.assign(window, { isOldPage: true }) })
+  await page.send('Page.reload')
+  await page.waitFor('the reloaded page', () => page.evaluate(() => !('isOldPage' in window) && document.querySelector('[data-cx="0"]') !== null))
+  await page.settle()
+}
+
+/** The pixels of the slots J and L in the HUD. */
+const readSlots = (page: Page) => page.evaluate(() => {
+  const game = document.querySelector<HTMLCanvasElement>('canvas:focus')!
+  return [...game.getContext('2d')!.getImageData(0, 0, 47, 16).data].join()
+})
+
+/** In the list of steps, because the fields for the targets show the same titles. */
+async function selectStep(page: Page, number: number) {
+  await page.evaluate((number) => {
+    document.querySelector('[data-step]')?.removeAttribute('data-step')
+    const rows = [...document.querySelectorAll('[aria-label="Steps"] button[aria-pressed]')]
+    rows.find(({ textContent }) => textContent?.startsWith(`${number}. `))?.setAttribute('data-step', '')
+  }, number)
+  await page.clickElement('[data-step]')
+}
+
+/** An NPC to the left of the start gives two herbs, wants three of them for a sword and asks to see it. */
+async function buildHerbalist(page: Page) {
+  const addItem = async (list: string, kind: string) => {
+    await page.click('button', `${list}: add item`)
+    await choose(page, `${list}, item 1`, kind)
+  }
+  await page.click('tab', 'NPCs')
+  await page.clickText('Hero')
+  await page.clickElement(cell(0, 1))
+  await choose(page, 'Says', 'New message')
+  await page.fill('textbox', 'Text', 'Two herbs for you.')
+  await page.click('button', 'Add answers or gifts…')
+  await addItem('Player receives', 'Quest item (counted)')
+  await page.fill('textbox', 'Item ID', 'herb')
+  await page.fill('spinbutton', 'Player receives, item 1, amount', '2')
+  await choose(page, 'Step leads to', 'New step')
+
+  await selectStep(page, 2)
+  await page.fill('textbox', 'Text', 'Three herbs for a sword?')
+  await page.click('button', 'New answer')
+  await page.fill('textbox', 'Answer text', 'Trade')
+  await addItem('Player gives', 'Quest item (counted)')
+  await page.fill('textbox', 'Item ID', 'herb')
+  await page.fill('spinbutton', 'Player gives, item 1, amount', '3')
+  await addItem('Player receives', 'Item')
+  await choose(page, 'Item', 'Sword')
+  await savePicture(page, 'dialog trade')
+  await choose(page, 'Answer leads to', 'New step')
+  await choose(page, 'Failed answer leads to', 'New step')
+
+  await page.click('button', 'New answer')
+  await page.fill('textbox', 'Answer text', 'Show sword')
+  await addItem('Player must have', 'Item')
+  await choose(page, 'Item', 'Sword')
+  await choose(page, 'Answer leads to', 'New step')
+  await choose(page, 'Failed answer leads to', '4. Empty step')
+  for (const [step, text] of [[3, 'Use it well.'], [4, 'No deal.'], [5, 'What a blade!']] as const) {
+    await selectStep(page, step)
+    await page.fill('textbox', 'Text', text)
+  }
+  await page.click('button', 'Save dialog')
+}
+
 async function savePicture(page: Page, name: string) {
   if (!SCREENSHOTS) return
   await mkdir(SCREENSHOTS, { recursive: true })
@@ -133,13 +202,7 @@ test('TESS-465: a purchase and a chest are built in the inspectors, survive a re
   await page.settle()
   await buildSeller(page)
   await buildChest(page)
-  await new Promise((resolve) => { setTimeout(resolve, 1500) })
-  await page.waitFor('the end of all saves', () => page.evaluate(() => [...document.querySelectorAll('*')].some(({ textContent }) => textContent === 'Saved')))
-
-  await page.evaluate(() => { Object.assign(window, { isOldPage: true }) })
-  await page.send('Page.reload')
-  await page.waitFor('the reloaded page', () => page.evaluate(() => !('isOldPage' in window) && document.querySelector('[data-cx="0"]') !== null))
-  await page.settle()
+  await saveAndReload(page)
 
   const game = await play(page)
   await game.turn('a')
@@ -210,3 +273,36 @@ test('TESS-471: change a route, follow a join and reopen the saved paths at narr
   await page.press('Enter')
   await page.waitFor('expanded paths', async () => !!(await paths())?.includes('Shared reply'))
 })
+
+test('TESS-469: a gift, a trade and showing an item are built in the inspector, survive a reload and work in the game', async () => {
+  const page = await chrome.openPage(server.url('/dashboard?items=sword'), { width: 1440, height: 900 })
+  onTestFinished(async () => { await page.close() })
+  await page.findElement(cell(0, 0))
+  await page.settle()
+  await buildHerbalist(page)
+  await saveAndReload(page)
+
+  const game = await play(page)
+  await game.turn('a')
+  const talk = async (answer: 'Trade' | 'Show sword', result: string) => {
+    await game.act('Two herbs')
+    await game.act('Three herbs')
+    await game.act('Trade')
+    if (answer === 'Show sword') await page.press('s')
+    await game.act(result)
+    await game.close(result)
+  }
+  const empty = await readSlots(page)
+  // Two herbs are too few, and none of them is taken.
+  await talk('Trade', 'No deal.')
+  await talk('Show sword', 'No deal.')
+  expect(await readSlots(page)).toBe(empty)
+  await talk('Trade', 'Use it well.')
+  const equipped = await readSlots(page)
+  expect(equipped).not.toBe(empty)
+  await talk('Show sword', 'What a blade!')
+  // There are enough herbs again, but the player already has the sword.
+  await talk('Trade', 'No deal.')
+  expect(await readSlots(page)).toBe(equipped)
+  await savePicture(page, 'game after a trade')
+}, 120_000)

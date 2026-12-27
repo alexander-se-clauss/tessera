@@ -39,7 +39,7 @@ See [architecture](architecture.md) for how saved project data reaches the previ
 - Items with their own actions, contact areas and damage, and objects that react to them
 - Enemy types with movement, senses, hit points and attack sequences, placed on maps. Their defeat can send a trigger
 - NPCs from any sprite, each with its own place, direction and conversation
-- Dialogs with answers that can need an item, a checkpoint or rupees
+- Dialogs with answers that can check, take and give items, and with gifts
 
 **In-browser game preview** (canvas, 160×144 viewport)
 - Camera tracking, tile renderer, animated tile support
