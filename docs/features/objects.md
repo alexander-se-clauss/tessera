@@ -35,13 +35,13 @@ The object inspector (`ObjectInstanceEditor`) shows the states read-only, with a
 
 ## Events
 
-The Events tab places only what has no other home: [Game Start](player.md#game-start), `warp`, `trigger` and `checkpoint` (`EventsPalette`). Doors are objects with states, loot belongs to objects, and enemies have their own tab.
+The Events tab places only what has no other home: [Game Start](player.md#game-start), `warp`, `trigger`, `checkpoint` and Game End (`EventsPalette`). Doors are objects with states, loot belongs to objects, and enemies have their own tab.
 
 Older maps can contain events of the types `door`, `item`, `npc`, `custom`, `teleport` and `script`. They are still loaded, shown, edited and saved with their type. Without a warp destination, the inspector and the preview still use the saved `interaction`, so an old `door` or `item` event still checks its item and sends its trigger.
 
 ### When an event runs
 
-The inspector offers this for checkpoints and events with an interaction or a warp destination. It is stored in the properties of the event and read with `editor:model/eventActivation.ts`:
+The inspector offers this for Game End, checkpoints and events with an interaction or a warp destination. It is stored in the properties of the event and read with `editor:model/eventActivation.ts`:
 
 | Property | Meaning | Older events |
 |---|---|---|
@@ -57,6 +57,12 @@ An event with `on_trigger` runs wherever the player is, but only on the current 
 ### Checkpoints
 
 See [respawning](player.md#respawning) for checkpoint behavior. Older checkpoint placements with an item or trigger interaction retain that behavior until the interaction is cleared.
+
+### Game End
+
+Place Game End on the goal tile and enter a victory message. An empty message shows “You won!” The event runs when the player enters the tile by default. To end the adventure after a boss fight, select “When it receives a trigger” and choose the enemy group's trigger ID on the same map.
+
+The first victory stops play and shows the message. Restart begins a fresh run at [Game Start](player.md#game-start). Return to editor closes the preview.
 
 ### Warps
 

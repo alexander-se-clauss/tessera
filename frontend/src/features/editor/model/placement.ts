@@ -24,5 +24,5 @@ export function objectTypeRequestForTile(tileset: Tileset | undefined, tilesetId
 }
 
 export function newEventRequest(type: EventType, { x, y }: SelectedCell): EventRequest {
-  return { name: type, x, y, type, iconTile: null, properties: defaultEventProperties(type) }
+  return { name: type === 'game_end' ? 'Game End' : type, x, y, type, iconTile: null, properties: defaultEventProperties(type) }
 }

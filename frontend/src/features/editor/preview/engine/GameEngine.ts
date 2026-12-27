@@ -147,6 +147,7 @@ export class GameEngine {
     useItem: (requirement, amount) => this.useItem(requirement, amount),
     send: (triggerId, chain) => this.fireTrigger(triggerId, chain),
     warp: target => this.warp(target),
+    victory: message => this.finishRun({ kind: 'victory', message }),
     checkpoint: ({ x, y }) => {
       const map = this.map
       this.checkpoint = { map, position: { x: x * map.tileWidth, y: y * map.tileHeight } }
@@ -327,8 +328,8 @@ export class GameEngine {
     this.cues.update(dt)
     this.overlay.update(dt)
     this.triggers.update(dt)
-    // Every trigger can start a warp. Nothing else may happen to the player then.
-    if (this.loadingWarp) return
+    // A trigger can end play or start travel before movement.
+    if (this.outcome || this.loadingWarp) return
 
     // At a border without a neighbor, every tick starts a crossing that ends at once. That must not stop the enemies.
     const isLoadingMap = this.pendingTransition
@@ -366,10 +367,10 @@ export class GameEngine {
       }
       this.checkCollectibleContact()
       this.checkContacts(blockedBy[0] ?? null)
-      if (this.loadingWarp) return
+      if (this.outcome || this.loadingWarp) return
       if (this.input.isActionJustPressed()) {
         this.handleInteraction()
-        if (this.loadingWarp) return
+        if (this.outcome || this.loadingWarp) return
       } else if (slotPress !== null && !this.pendingTransition && !this.activeTransition && !this.activeSlide) {
         this.useSlot(slotPress)
       }
@@ -377,7 +378,7 @@ export class GameEngine {
     } else {
       this.player.updateAnimation(dt, true)
     }
-    if (this.loadingWarp) return
+    if (this.outcome || this.loadingWarp) return
     this.updateEnemies(dt, !isLoadingMap)
 
     this.updateCamera()
@@ -499,6 +500,7 @@ export class GameEngine {
     this.player.hold(dt)
     if (!this.playerState.inventory.ownedItems.has(this.actions.action!.itemId)) this.actions.cancel()
     this.actions.update(dt, (step, action) => this.activateStep(step, action))
+    if (this.outcome) return
     this.player.actionStep = this.actions.step
     this.checkCollectibleContact()
     this.checkContacts(null)
@@ -507,13 +509,20 @@ export class GameEngine {
 
   /** Each type of behavior has its own effect here. */
   private activateStep(step: ResolvedActionStep, action: ResolvedItemAction): void {
+    if (this.outcome) return
     switch (action.behavior.type) {
       case 'directional_contact': {
         const source = { id: null, box: this.player.collisionBox, origin: { x: this.player.pixelX, y: this.player.pixelY } }
         const { objects, actors } = this.strike.activate(step, action, source, this.reachWorld)
         this.overlay.addReach(this.player, this.strike)
-        for (const contact of objects) this.respondToContact(contact)
-        for (const contact of actors) this.hitEnemy(contact)
+        for (const contact of objects) {
+          this.respondToContact(contact)
+          if (this.outcome) return
+        }
+        for (const contact of actors) {
+          this.hitEnemy(contact)
+          if (this.outcome) return
+        }
         this.showBlockingTerrain()
       }
     }
@@ -595,6 +604,7 @@ export class GameEngine {
 
   private enterMap(map: LoadedMap, entry: Point, enemies: EnemyEntity[]): void {
     this.triggers.finish()
+    if (this.outcome) return
     this.resetMaps([this.map], 'on_room_exit')
     const leftScope = inventoryScopeId(this.map)
     if (inventoryScopeId(map) !== leftScope) {
@@ -910,7 +920,7 @@ export class GameEngine {
   }
 
   private checkHazardContact(): void {
-    if (this.loadingWarp) return
+    if (this.outcome || this.loadingWarp) return
     const damage = hazardDamage(this.map.objects ?? [], this.objectTypeMap, this.player)
     if (damage !== null) this.hurt(damage)
   }
@@ -926,6 +936,7 @@ export class GameEngine {
 
   /** Every contact with an object or an event counts once, until it ends. */
   private checkContacts(blockedBy: MapObject | null): void {
+    if (this.outcome) return
     const { contacts, touched } = updateContacts({
       previous: this.contacts,
       objects: this.map.objects ?? [],
@@ -988,7 +999,7 @@ export class GameEngine {
 
   /** Every trigger goes through here, to the objects and then to the events of the current map. */
   private fireTrigger(triggerId: string | null | undefined, chain: TriggerChain = new Set()): void {
-    if (!triggerId) return
+    if (!triggerId || this.outcome) return
     this.triggers.receive(triggerId, this.map.objects ?? [], chain)
     this.eventActivations.receive(triggerId, this.events, chain)
   }

@@ -29,7 +29,7 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 
 ## Ending a run
 
-`GameEngine.finishRun` freezes simulation, cancels pending travel and reports the first outcome to `GameOverlay`. After death, Respawn resumes the same engine and applies [respawn rules](../features/player.md#respawning). Restart after death or victory disposes the engine and creates a new one from the project entry, loading the start map and its events if the test began on a different map. The editor keeps its test override.
+`GameEngine.finishRun` freezes simulation, cancels pending travel and reports the first outcome to `GameOverlay`. A `game_end` event passes its plain-text `properties.victoryMessage` to the victory outcome. After death, Respawn resumes the same engine and applies [respawn rules](../features/player.md#respawning). Restart after death or victory disposes the engine and creates a new one from the project entry, loading the start map and its events if the test began on a different map. The editor keeps its test override.
 
 ## Main loop
 

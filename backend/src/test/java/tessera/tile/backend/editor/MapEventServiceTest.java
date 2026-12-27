@@ -63,6 +63,15 @@ class MapEventServiceTest {
     }
 
     @Test
+    void savesGameEndWithVictoryMessage() {
+        Map<String, Object> properties = Map.of("activation", "on_enter", "victoryMessage", "Village saved!");
+        var result = service.createEvent(2L, "owner",
+                new EventRequest("Game End", 1, 2, MapEventType.fromValue("game_end"), null, properties, null));
+        assertThat(result.type().getValue()).isEqualTo("game_end");
+        assertThat(result.properties()).isEqualTo(properties);
+    }
+
+    @Test
     void createAppliesDefaults() {
         var result = service.createEvent(2L, "owner", request(4, 2, null));
         assertThat(result.name()).isEqualTo("Door");

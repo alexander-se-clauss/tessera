@@ -26,7 +26,10 @@ async function open(startMap: number | null = 1) {
   })
   const map = makeMap(1, 'Village', { objects: [makeObject('box', 'crate', 3, 0)] })
   const other = makeMap(2, 'Forest')
-  const events = [makeEvent(1, 0, 0, { type: 'checkpoint', properties: { activation: 'on_enter', oneTime: true } })]
+  const events = [
+    makeEvent(1, 0, 0, { type: 'checkpoint', properties: { activation: 'on_enter', oneTime: true } }),
+    makeEvent(2, 1, 1, { type: 'game_end', properties: { activation: 'on_enter', victoryMessage: 'The gate is sealed.' } }),
+  ]
   const request = vi.fn(async (url: string) => ({ ok: true, json: async () => url.endsWith('/events') ? [] : structuredClone(other) }))
   vi.stubGlobal('fetch', request)
   const onClose = vi.fn()
@@ -90,4 +93,15 @@ it('TESS-431: Respawn retains progress when only a test start exists', async () 
   expect(engines).toHaveLength(1)
   expect(engine['playerState'].inventory.rupees).toBe(8)
   expect(engine['playerState'].health.currentHalfHearts).toBe(6)
+})
+
+it.each(['Restart', 'Return to editor'])('TESS-430: entering the goal tile offers %s', async choice => {
+  const { engine, engines, button, onClose } = await open()
+  engine['player'].setCollisionPosition(16, 16)
+  await act(async () => engine['update'](0.02))
+  expect(document.body.textContent).toContain('The gate is sealed.')
+  expect(button('Respawn')).toBeUndefined()
+  await act(async () => button(choice).click())
+  expect(engines).toHaveLength(choice === 'Restart' ? 2 : 1)
+  expect(onClose).toHaveBeenCalledTimes(choice === 'Restart' ? 0 : 1)
 })

@@ -39,6 +39,13 @@ export function EventInstanceEditor({ event, mapEvents, maps, tilesets, projectI
         <Typography sx={{ fontSize: 11, color: '#667383' }}>col {event.x}, row {event.y}</Typography>
       </Box>
 
+      {event.type === 'game_end' && (
+        <TextField size="small" label="Victory message" multiline minRows={2} maxRows={6}
+          value={typeof draft.victoryMessage === 'string' ? draft.victoryMessage : ''}
+          placeholder="You won!"
+          onChange={event => updateProperties({ ...draft, victoryMessage: event.target.value })} />
+      )}
+
       {event.type === 'warp' && (
         <WarpPicker maps={maps} tilesets={tilesets} value={draft.destination} onChange={setDestination} />
       )}
@@ -49,7 +56,7 @@ export function EventInstanceEditor({ event, mapEvents, maps, tilesets, projectI
         </Typography>
       )}
 
-      {!hasDestination && (event.type !== 'checkpoint' || interactionKind !== 'none') && <>
+      {event.type !== 'game_end' && !hasDestination && (event.type !== 'checkpoint' || interactionKind !== 'none') && <>
         <FormControl size="small" fullWidth>
           <InputLabel>Interaction</InputLabel>
           <Select label="Interaction" value={interactionKind} onChange={(event) => setInteractionKind(event.target.value as EventInteractionKind)}>
@@ -93,7 +100,7 @@ export function EventInstanceEditor({ event, mapEvents, maps, tilesets, projectI
         ) : null}
       </>}
 
-      {hasDestination || event.type === 'checkpoint' || interactionKind !== 'none' ? (
+      {event.type === 'game_end' || hasDestination || event.type === 'checkpoint' || interactionKind !== 'none' ? (
         <>
           <FormControl size="small" fullWidth>
             <InputLabel>Runs</InputLabel>
@@ -110,14 +117,16 @@ export function EventInstanceEditor({ event, mapEvents, maps, tilesets, projectI
               onChange={(ids) => updateProperties({ ...draft, listener: withTriggerIds({ triggerId: '' }, ids) })}
             />
           ) : null}
-          <FormControlLabel
-            control={<Switch size="small" checked={isOneTimeEvent(draft)} onChange={(event) => updateProperties({ ...draft, oneTime: event.target.checked })} />}
-            label="Only once"
-            sx={{ '& .MuiFormControlLabel-label': { fontSize: 12, color: '#8f9baa' } }}
-          />
-          {isOneTimeEvent(draft) ? (
-            <ResetBehaviorField value={eventResetBehavior(draft)} onChange={(resetBehavior) => updateProperties({ ...draft, resetBehavior })} />
-          ) : null}
+          {event.type !== 'game_end' && <>
+            <FormControlLabel
+              control={<Switch size="small" checked={isOneTimeEvent(draft)} onChange={(event) => updateProperties({ ...draft, oneTime: event.target.checked })} />}
+              label="Only once"
+              sx={{ '& .MuiFormControlLabel-label': { fontSize: 12, color: '#8f9baa' } }}
+            />
+            {isOneTimeEvent(draft) ? (
+              <ResetBehaviorField value={eventResetBehavior(draft)} onChange={(resetBehavior) => updateProperties({ ...draft, resetBehavior })} />
+            ) : null}
+          </>}
         </>
       ) : null}
     </Box>
