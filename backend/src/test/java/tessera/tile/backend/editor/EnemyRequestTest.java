@@ -12,6 +12,7 @@ import tessera.tile.backend.editor.EditorDtos.EnemyMovementRequest;
 import tessera.tile.backend.editor.EditorDtos.EnemySensesRequest;
 import tessera.tile.backend.editor.EditorDtos.EnemyTypeRequest;
 import tessera.tile.backend.editor.EditorDtos.PlacedEnemyRequest;
+import tessera.tile.backend.editor.EditorDtos.PlacedNpcRequest;
 import tessera.tile.backend.editor.model.EnemyMovementType;
 import tessera.tile.backend.editor.model.EnemyReaction;
 import tessera.tile.backend.editor.model.EnemyReturn;
@@ -40,6 +41,7 @@ class EnemyRequestTest {
         }
         assertThat(invalidFields(new PlacedEnemyRequest(null, null, -1, -1, null, "x".repeat(121))))
                 .containsExactlyInAnyOrder("enemyTypeId", "x", "y", "facing", "triggerId");
+        assertThat(invalidFields(new PlacedNpcRequest(null, null, -1, -1, null))).containsExactlyInAnyOrder("spriteId", "x", "y");
     }
 
     @Test

@@ -8,12 +8,14 @@ import tessera.tile.backend.editor.EditorDtos.MapCreateRequest;
 import tessera.tile.backend.editor.EditorDtos.MapResponse;
 import tessera.tile.backend.editor.EditorDtos.MapUpdateRequest;
 import tessera.tile.backend.editor.EditorDtos.PlacedEnemyRequest;
+import tessera.tile.backend.editor.EditorDtos.PlacedNpcRequest;
 import tessera.tile.backend.editor.model.GameMapEntity;
 import tessera.tile.backend.editor.model.MapLayerData;
 import tessera.tile.backend.editor.model.MapLayerType;
 import tessera.tile.backend.editor.model.MapObjectData;
 import tessera.tile.backend.editor.model.ObjectTypeEntity;
 import tessera.tile.backend.editor.model.PlacedEnemyData;
+import tessera.tile.backend.editor.model.PlacedNpcData;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.SpawnPointData;
 import tessera.tile.backend.editor.model.TileCellData;
@@ -37,17 +39,20 @@ public class MapService {
     private final MapGroupRepository mapGroupRepository;
     private final MapEventRepository events;
     private final EditorAccessService editorAccessService;
+    private final SpriteReferences spriteReferences;
 
     public MapService(
             GameMapRepository gameMapRepository,
             MapGroupRepository mapGroupRepository,
             MapEventRepository events,
-            EditorAccessService editorAccessService
+            EditorAccessService editorAccessService,
+            SpriteReferences spriteReferences
     ) {
         this.gameMapRepository = gameMapRepository;
         this.mapGroupRepository = mapGroupRepository;
         this.events = events;
         this.editorAccessService = editorAccessService;
+        this.spriteReferences = spriteReferences;
     }
 
     @Transactional(readOnly = true)
@@ -109,6 +114,7 @@ public class MapService {
         map.setLayers(validateAndMapLayers(request.layers(), request.width(), request.height(), map.getProject().getId(), username));
         map.setObjects(validateAndMapObjects(request.objects(), request.width(), request.height(), map.getProject().getId(), username));
         map.setEnemies(validateAndMapEnemies(map, request.enemies(), username));
+        map.setNpcs(validateAndMapNpcs(map, request.npcs()));
         if (request.spawnPoint() != null) {
             int sx = request.spawnPoint().x();
             int sy = request.spawnPoint().y();
@@ -218,6 +224,22 @@ public class MapService {
             }
         }
         return enemies;
+    }
+
+    /** Call it after the size of the map was changed. NPCs that are kept have to fit into it, too. */
+    private List<PlacedNpcData> validateAndMapNpcs(GameMapEntity map, List<PlacedNpcRequest> requested) {
+        List<PlacedNpcData> npcs = requested == null ? map.getNpcs() : requested.stream()
+                .map(npc -> new PlacedNpcData(npc.id() == null ? UUID.randomUUID() : npc.id(), npc.spriteId(), npc.x(), npc.y(), npc.facing()))
+                .toList();
+        Set<UUID> ids = new HashSet<>();
+        Set<Long> spriteIds = new HashSet<>();
+        for (PlacedNpcData npc : npcs) {
+            validateCoordinates(npc.x(), npc.y(), map.getWidth(), map.getHeight(), "NPC");
+            if (!ids.add(npc.id())) throw new IllegalArgumentException("NPCs must have unique IDs.");
+            spriteIds.add(npc.spriteId());
+        }
+        spriteReferences.requireValid(map.getProject(), spriteIds, Set.of());
+        return npcs;
     }
 
     private void validateLayerTileset(Long tilesetId, Long projectId, String username) {

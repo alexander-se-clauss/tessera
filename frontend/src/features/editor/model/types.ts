@@ -120,6 +120,7 @@ export type GameMap = {
   layers: MapLayer[]
   objects: MapObject[]
   enemies: PlacedEnemy[]
+  npcs: PlacedNpc[]
   spawnPoint: SpawnPoint | null
   mapGroupId: number | null
   gridCol: number | null
@@ -147,6 +148,16 @@ export type PlacedEnemy = {
   facing: Facing
   /** Sent when all enemies of the map with this ID are defeated. Nothing is sent without it. */
   triggerId?: string | null
+}
+
+/** A character that stands on a map. Its ID stays the same when it is moved or changed. */
+export type PlacedNpc = {
+  id: string
+  /** A character sprite of the project. */
+  spriteId: number
+  x: number
+  y: number
+  facing: Facing
 }
 
 /** What an enemy does on its own. Lengths are in tiles, from its start. */
@@ -453,6 +464,8 @@ export type MapUpdateRequest = {
   objects: MapObject[]
   /** The server keeps the stored ones if they are not sent. */
   enemies?: PlacedEnemy[]
+  /** The server keeps the stored ones if they are not sent. */
+  npcs?: PlacedNpc[]
   spawnPoint: SpawnPoint | null
   /** The version that the changes are based on. */
   version: number

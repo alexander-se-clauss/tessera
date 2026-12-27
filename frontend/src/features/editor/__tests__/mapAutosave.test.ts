@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { describe, expect, it } from 'vitest'
-import type { PlacedEnemy } from '../model/types'
+import type { PlacedEnemy, PlacedNpc } from '../model/types'
 import { FOREST_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 
@@ -13,7 +13,8 @@ describe('autosave', () => {
   // The exact delay is tested in `useMapAutosave.test.ts`.
   it('saves the complete map once after several quick edits', async () => {
     const enemies: PlacedEnemy[] = [{ id: 'slime-1', enemyTypeId: 'slime', x: 4, y: 0, facing: 'left' }]
-    const { api, editor } = await renderEditor({ data: (data) => { data.maps[0].enemies = enemies } })
+    const npcs: PlacedNpc[] = ([['a', 'up'], ['b', 'left']] as const).map(([id, facing], x) => ({ id, spriteId: 30, x, y: 1, facing }))
+    const { api, editor } = await renderEditor({ data: (data) => { Object.assign(data.maps[0], { enemies, npcs }) } })
     const before = structuredClone(api.storedMap(VILLAGE_ID))
     await editor.selectTile(1)
     await editor.click([2, 0])
@@ -36,6 +37,7 @@ describe('autosave', () => {
       )),
       objects: before.objects,
       enemies,
+      npcs,
       spawnPoint: null,
       version: 0,
     }])

@@ -7,7 +7,7 @@ import tessera.tile.backend.editor.model.AssetType;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
 
-/** Checks references to sprites: icons of items and the HUD, held art, and enemy types. */
+/** Checks references to sprites: icons of items and the HUD, held art, enemy types and NPCs. */
 @Component
 class SpriteReferences {
 

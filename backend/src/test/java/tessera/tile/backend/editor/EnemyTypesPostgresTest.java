@@ -231,7 +231,7 @@ class EnemyTypesPostgresTest {
                 null,
                 enemies == null ? null : enemies.stream().map(enemy -> new PlacedEnemyRequest(
                         enemy.id(), enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing(), enemy.triggerId())).toList(),
-                null, map.version()));
+                null, null, map.version()));
     }
 
     private long insert(String sql, Object... values) {

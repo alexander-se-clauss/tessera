@@ -41,6 +41,7 @@ public class TilesetService {
     private final SourceImageService sourceImageService;
     private final SpriteReferences spriteReferences;
     private final EnemyTypeUsage enemyTypeUsage;
+    private final NpcUsage npcUsage;
 
     public TilesetService(
             TilesetRepository tilesetRepository,
@@ -53,7 +54,8 @@ public class TilesetService {
             ObjectTypeUsage objectTypeUsage,
             SourceImageService sourceImageService,
             SpriteReferences spriteReferences,
-            EnemyTypeUsage enemyTypeUsage
+            EnemyTypeUsage enemyTypeUsage,
+            NpcUsage npcUsage
     ) {
         this.tilesetRepository = tilesetRepository;
         this.tilesetTileRepository = tilesetTileRepository;
@@ -66,6 +68,7 @@ public class TilesetService {
         this.sourceImageService = sourceImageService;
         this.spriteReferences = spriteReferences;
         this.enemyTypeUsage = enemyTypeUsage;
+        this.npcUsage = npcUsage;
     }
 
     // ── Tilesets ─────────────────────────────────────────────────────────────
@@ -120,6 +123,7 @@ public class TilesetService {
         // The database deletes the object types of a tileset together with it.
         objectTypeRepository.findByTilesetIdOrderByCreatedAtAsc(tilesetId).forEach(objectTypeUsage::requireUnused);
         enemyTypeUsage.requireSpriteUnused(tileset);
+        npcUsage.requireSpriteUnused(tileset);
         ProjectEntity project = tileset.getProject();
         if (project.getPlayerConfig() != null && tilesetId.equals(project.getPlayerConfig().spriteId())) {
             project.setPlayerConfig(null);
