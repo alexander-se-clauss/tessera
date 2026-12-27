@@ -16,7 +16,7 @@ import tessera.tile.backend.editor.model.TilesetEntity;
 
 /** Protects placed objects. They are stored as JSON in the maps, so the database does not check their type. */
 @Component
-class ObjectTypeUsage {
+public class ObjectTypeUsage {
     private final GameMapRepository maps;
     private final ObjectTypeRepository types;
 
@@ -26,14 +26,14 @@ class ObjectTypeUsage {
     }
 
     /** A map with an object of a missing type could not be saved anymore. */
-    void requireUnused(ObjectTypeEntity type) {
+    public void requireUnused(ObjectTypeEntity type) {
         requireNoObject(type.getProject().getId(), object -> type.getId().equals(object.objectTypeId()),
                 "Object type \"%s\" is still used".formatted(type.getName()),
                 "Remove these objects first.");
     }
 
     /** The states of a tile apply to all objects of its type, so a change of the groups must not remove a used one. */
-    void requireNoRemovedTileStateInUse(TilesetEntity tileset, List<Map<String, Object>> newGroups) {
+    public void requireNoRemovedTileStateInUse(TilesetEntity tileset, List<Map<String, Object>> newGroups) {
         Map<String, Set<String>> before = stateKeysBySlot(tileset.getEditorGroups(), tileset.getColumns());
         if (before.isEmpty()) return;
         Map<String, Set<String>> after = stateKeysBySlot(newGroups, tileset.getColumns());

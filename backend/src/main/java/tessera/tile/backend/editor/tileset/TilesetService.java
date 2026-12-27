@@ -1,7 +1,20 @@
-package tessera.tile.backend.editor;
+package tessera.tile.backend.editor.tileset;
 
 import static tessera.tile.backend.editor.EditorValidation.normalizeName;
 
+import tessera.tile.backend.editor.AfterCommit;
+import tessera.tile.backend.editor.AssetAccessService;
+import tessera.tile.backend.editor.EditorAccessService;
+import tessera.tile.backend.editor.EditorMapper;
+import tessera.tile.backend.editor.EnemyTypeUsage;
+import tessera.tile.backend.editor.ObjectTypeRepository;
+import tessera.tile.backend.editor.ObjectTypeUsage;
+import tessera.tile.backend.editor.SourceImageService;
+import tessera.tile.backend.editor.SpriteReferences;
+import tessera.tile.backend.editor.TileGroupRepository;
+import tessera.tile.backend.editor.TilesetImageStorage;
+import tessera.tile.backend.editor.TilesetRepository;
+import tessera.tile.backend.editor.TilesetTileRepository;
 import tessera.tile.backend.common.NotFoundException;
 import tessera.tile.backend.editor.tileset.TilesetDtos.AddTilesResponse;
 import tessera.tile.backend.editor.tileset.TilesetDtos.AddedTileResponse;

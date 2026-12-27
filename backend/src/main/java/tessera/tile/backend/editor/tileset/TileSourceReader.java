@@ -1,10 +1,12 @@
-package tessera.tile.backend.editor;
+package tessera.tile.backend.editor.tileset;
 
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.web.multipart.MultipartFile;
+import tessera.tile.backend.editor.PngReader;
+import tessera.tile.backend.editor.SourceImageService;
 import tessera.tile.backend.editor.tileset.TilesetDtos.SourceRegion;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TileFrameRequest;
 
@@ -12,12 +14,12 @@ import tessera.tile.backend.editor.tileset.TilesetDtos.TileFrameRequest;
  * Finds the pixels of tiles. They come from a stored source image, or from the uploaded image if their original is
  * unknown. The slot of a tile with a known source remembers the region, so that it can be moved later.
  */
-final class TileSourceReader {
+public final class TileSourceReader {
 
     /** Key of the region in the slot of a tile. */
     private static final String KEY = "source";
 
-    record Region(BufferedImage image, int x, int y) {
+    public record Region(BufferedImage image, int x, int y) {
     }
 
     private final SourceImageService sourceImages;

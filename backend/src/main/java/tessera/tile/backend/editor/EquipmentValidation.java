@@ -16,7 +16,7 @@ import tessera.tile.backend.editor.model.LoadoutData;
 import tessera.tile.backend.editor.model.LoadoutData.Binding;
 
 /** Rules for items, action sets and the loadout that need no database. */
-final class EquipmentValidation {
+public final class EquipmentValidation {
 
     static final int SLOTS = 2;
     private static final int MAX_ENTRIES = 200;
@@ -117,16 +117,16 @@ final class EquipmentValidation {
         }
     }
 
-    static void requireId(String id, String label, Set<String> used) {
+    public static void requireId(String id, String label, Set<String> used) {
         requireText(id, MAX_ID, label + " ID");
         if (!used.add(id)) throw new IllegalArgumentException("%s ID '%s' is used twice.".formatted(label, id));
     }
 
-    static void requireName(String name, String label) {
+    public static void requireName(String name, String label) {
         requireText(name, MAX_NAME, label + " name");
     }
 
-    static void requireRange(int value, int min, int max, String label) {
+    public static void requireRange(int value, int min, int max, String label) {
         if (value < min || value > max) {
             throw new IllegalArgumentException("%s must be from %d to %d.".formatted(label, min, max));
         }

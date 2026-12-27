@@ -1,11 +1,11 @@
 package tessera.tile.backend.editor;
 
-final class EditorValidation {
+public final class EditorValidation {
 
     private EditorValidation() {
     }
 
-    static String normalizeName(String value) {
+    public static String normalizeName(String value) {
         String normalized = value == null ? "" : value.trim();
         if (normalized.isBlank()) throw new IllegalArgumentException("Name is required.");
         return normalized;

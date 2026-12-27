@@ -25,6 +25,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import tessera.tile.backend.editor.tileset.NpcUsage;
+import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.assets.AssetStorageConfig;
 import tessera.tile.backend.assets.AssetStorageProperties;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;

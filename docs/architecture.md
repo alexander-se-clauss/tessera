@@ -19,6 +19,10 @@ The editor owns drafts and editing tools. RTK Query coordinates requests and cac
 The API checks ownership and validates writes. PostgreSQL holds project records, JSON settings
 and some image data. The asset service also manages files on disk.
 
+The backend package `editor.tileset` owns the tileset endpoints, service and helpers.
+It imports shared repositories, access checks and mapping from `editor`.
+The parent package has no dependency on `editor.tileset`.
+
 The preview launcher assembles the starting map, player and related resources.
 The engine owns simulation state for the session and requests neighboring maps as needed.
 Shared editor models resolve tile settings for both editing and play.

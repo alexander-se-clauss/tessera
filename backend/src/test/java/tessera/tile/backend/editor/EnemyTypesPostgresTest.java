@@ -21,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.editor.EditorDtos.*;
 import tessera.tile.backend.editor.model.*;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetRequest;

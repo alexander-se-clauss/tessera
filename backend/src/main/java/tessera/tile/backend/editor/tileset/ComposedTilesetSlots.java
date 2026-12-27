@@ -1,4 +1,4 @@
-package tessera.tile.backend.editor;
+package tessera.tile.backend.editor.tileset;
 
 import java.util.ArrayList;
 import java.util.List;

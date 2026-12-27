@@ -8,7 +8,7 @@ import tessera.tile.backend.editor.model.TilesetEntity;
 
 /** Protects placed enemies, which are stored as JSON in the maps, and the sprites of enemy types. */
 @Component
-class EnemyTypeUsage {
+public class EnemyTypeUsage {
     private final GameMapRepository maps;
     private final EnemyTypeRepository types;
 
@@ -27,7 +27,7 @@ class EnemyTypeUsage {
                 "Remove these enemies first.");
     }
 
-    void requireSpriteUnused(TilesetEntity sprite) {
+    public void requireSpriteUnused(TilesetEntity sprite) {
         List<String> names = types.findBySpriteId(sprite.getId()).stream().map(EnemyTypeEntity::getName).toList();
         UsageConflict.requireNoUser(names, "Sprite \"%s\" is still used by these enemy types".formatted(sprite.getName()),
                 "Choose another sprite for them first.");

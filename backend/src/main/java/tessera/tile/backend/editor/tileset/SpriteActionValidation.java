@@ -1,4 +1,4 @@
-package tessera.tile.backend.editor;
+package tessera.tile.backend.editor.tileset;
 
 import static tessera.tile.backend.editor.EquipmentValidation.requireId;
 import static tessera.tile.backend.editor.EquipmentValidation.requireName;
@@ -16,7 +16,7 @@ import tessera.tile.backend.editor.model.SpriteActionData.Sequence;
 import tessera.tile.backend.editor.model.SpriteActionData.Step;
 
 /** Rules for the {@code actions} in the metadata of a sprite. */
-final class SpriteActionValidation {
+public final class SpriteActionValidation {
 
     private static final Map<String, String> OPPOSITE = Map.of("left", "right", "right", "left", "up", "down", "down", "up");
     private static final Set<String> FACINGS = Set.of("up", "down", "left", "right");
@@ -26,7 +26,7 @@ final class SpriteActionValidation {
     private SpriteActionValidation() {
     }
 
-    static void validate(List<SpriteActionData> actions) {
+    public static void validate(List<SpriteActionData> actions) {
         Set<String> actionIds = new HashSet<>();
         // Contact areas refer only to the step, so no two actions of a sprite can share one.
         Set<String> stepIds = new HashSet<>();
@@ -40,7 +40,7 @@ final class SpriteActionValidation {
     }
 
     /** IDs of the other sprites that held art is cut from. */
-    static Set<Long> heldSpriteIds(List<SpriteActionData> actions) {
+    public static Set<Long> heldSpriteIds(List<SpriteActionData> actions) {
         return actions.stream()
                 .filter(action -> action.sequences() != null)
                 .flatMap(action -> action.sequences().values().stream())
