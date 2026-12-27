@@ -1,13 +1,19 @@
-import type { ResetBehavior } from './types'
+import { listenedTriggerIds } from './triggerIds'
+import type { ResetBehavior, TriggerListener } from './types'
 
-/** What runs an event: the action key in front of it, or the player who enters its cell. */
-export type EventActivation = 'on_interact' | 'on_enter'
+/** What runs an event: the action key in front of it, the player who enters its cell, or the triggers of its `listener`. */
+export type EventActivation = 'on_interact' | 'on_enter' | 'on_trigger'
 
 type EventProperties = Record<string, unknown>
 
 /** Older events have no activation. They run with the action key. */
 export function eventActivation({ activation }: EventProperties): EventActivation {
-  return activation === 'on_enter' ? 'on_enter' : 'on_interact'
+  return activation === 'on_enter' || activation === 'on_trigger' ? activation : 'on_interact'
+}
+
+/** The trigger IDs that an event waits for, like an object. Empty for events that something else runs. */
+export function eventTriggerIds(properties: EventProperties): string[] {
+  return eventActivation(properties) === 'on_trigger' ? listenedTriggerIds(properties.listener as TriggerListener | null | undefined) : []
 }
 
 /** Whether the event runs only once, until it is reset. */

@@ -11,3 +11,5 @@ export const sectionLabelSx = {
   letterSpacing: '0.08em',
   textTransform: 'uppercase',
 } as const
+
+export const hintSx = { fontSize: 12, color: '#8f9baa' }

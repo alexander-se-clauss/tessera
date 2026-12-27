@@ -1,9 +1,9 @@
 import { currentStateDef } from '../../model/objectSolidity'
 import { listenedTriggerIds } from '../../model/triggerIds'
 import type { ItemRequirement, MapObject, ObjectStateTransitionCondition, TriggerCondition, TriggerListener } from '../../model/types'
-import { isComplete } from './completion'
 import { type ObjectTypes, typeOfObject } from './mapObjects'
 import { readStringProperty } from './readProperty'
+import { ReceivedTriggers } from './ReceivedTriggers'
 import { type StartResult, StateRuns, type TriggerChain } from './stateRuns'
 
 type TriggerEffects = {
@@ -13,7 +13,7 @@ type TriggerEffects = {
   onObjectsChanged: () => void
   /** A hidden object is visible now. */
   onAppear: (object: MapObject) => void
-  /** Sends a trigger to the objects of the current map, which means that `receive` is called with them. */
+  /** Sends a trigger to the current map, which means that `receive` is called with its objects. */
   send: (triggerId: string | null | undefined, chain?: TriggerChain) => void
 }
 
@@ -22,8 +22,7 @@ export class ObjectTriggers {
   private readonly objectTypes: ObjectTypes
   private readonly effects: TriggerEffects
   private readonly runs: StateRuns
-  /** The triggers that listeners have received while they wait for others. */
-  private readonly received = new WeakMap<MapObject, Set<string>>()
+  private readonly received = new ReceivedTriggers<MapObject>()
 
   constructor(objectTypes: ObjectTypes, effects: TriggerEffects) {
     this.objectTypes = objectTypes
@@ -53,7 +52,7 @@ export class ObjectTriggers {
   /** For an object that is back to how it was placed. It also waits for all of its triggers again. */
   reset(object: MapObject): void {
     this.cancel(object)
-    this.received.delete(object)
+    this.received.forget(object)
   }
 
   touch(object: MapObject): void {
@@ -86,18 +85,9 @@ export class ObjectTriggers {
     for (const object of objects) {
       const { listener } = object.properties
       if (listener && listenedTriggerIds(listener).includes(triggerId)) {
-        if (this.hasReceivedAll(object, listener, triggerId)) this.reactAsListener(object, listener, chain)
+        if (this.received.receive(object, listenedTriggerIds(listener), triggerId)) this.reactAsListener(object, listener, chain)
       } else if (readStringProperty(object.properties, 'respondsToTriggerId') === triggerId) this.reactWithoutStates(object)
     }
-  }
-
-  /** A complete set is used up at once, whatever the reaction is. The next one needs all triggers again. */
-  private hasReceivedAll(object: MapObject, listener: TriggerListener, triggerId: string): boolean {
-    const received = (this.received.get(object) ?? new Set()).add(triggerId)
-    const isReady = isComplete(listenedTriggerIds(listener), (id) => received.has(id))
-    if (isReady) this.received.delete(object)
-    else this.received.set(object, received)
-    return isReady
   }
 
   /** The object spawns, or an object with states goes to the target state or follows its transitions. */

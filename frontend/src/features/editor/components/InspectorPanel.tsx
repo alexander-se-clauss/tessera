@@ -237,6 +237,7 @@ export function InspectorPanel({
                   maps={maps.map(map => map.id === activeMap?.id ? activeMap : map)}
                   tilesets={tilesets}
                   event={selectedEvent}
+                  mapEvents={events}
                   projectItems={projectItems}
                   onUpdate={onUpdateEvent}
                 />

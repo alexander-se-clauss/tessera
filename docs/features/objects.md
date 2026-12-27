@@ -2,7 +2,7 @@
 
 [Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
 
-An action can fire a trigger ID. Objects send theirs from the `emitter` when they are touched, used, pushed or change their state. Enemies send theirs when they are [defeated](enemies.md#triggers). The player touches an object by standing on it or by walking against a solid one. This counts once until the contact ends (`touchContacts.ts`). An object that is touched, used, pushed or triggered runs through its transitions with this condition, one step every 150 ms, until no new state follows (`StateRuns`). An object with "Collect" that starts a transition because of the action key, such as a chest, gives its loot once and stays on the map. Other collectibles disappear. The engine finds the listeners on the current map.
+An action can fire a trigger ID. Objects send theirs from the `emitter` when they are touched, used, pushed or change their state. Enemies send theirs when they are [defeated](enemies.md#triggers). The player touches an object by standing on it or by walking against a solid one. This counts once until the contact ends (`touchContacts.ts`). An object that is touched, used, pushed or triggered runs through its transitions with this condition, one step every 150 ms, until no new state follows (`StateRuns`). An object with "Collect" that starts a transition because of the action key, such as a chest, gives its loot once and stays on the map. Other collectibles disappear. The engine finds the listeners, which are objects and [events](#when-an-event-runs), on the current map.
 
 ## Listeners
 
@@ -19,7 +19,7 @@ An object that spawns is shown as usual in the editor. In the game, it is not th
 
 ## Transition rules
 
-Each placed object has its own rules for the transitions of its tile (`transitionRules` in its properties, by transition ID): the condition, and optionally an item of the current map group (`requirement`), which is used up once per run. Without it, nothing changes and no trigger is sent. An object changes only once because of the same event, so trigger cycles end.
+Each placed object has its own rules for the transitions of its tile (`transitionRules` in its properties, by transition ID): the condition, and optionally an item of the current map group (`requirement`), which is used up once per run. Without it, nothing changes and no trigger is sent. An object or event reacts only once to the same cause (`TriggerChain`), so trigger cycles end.
 
 ## Reset behavior
 
@@ -45,13 +45,14 @@ The inspector offers this for checkpoints and events with an interaction or a wa
 
 | Property | Meaning | Older events |
 |---|---|---|
-| `activation` | `on_interact`: one press of the action key in front of the event. `on_enter`: the player enters its cell, which counts once until the player leaves it | `on_interact` |
+| `activation` | `on_interact`: one press of the action key in front of the event. `on_enter`: the player enters its cell, which counts once until the player leaves it. `on_trigger`: the event receives its triggers | `on_interact` |
+| `listener` | The trigger IDs for `on_trigger`, in the same fields as for [objects](#listeners). With several IDs, the event waits for all of them | None |
 | `oneTime` | The event runs only once | Every time |
 | `resetBehavior` | When a used one-time event can run again, at the same moments as [objects](#reset-behavior) | `never` |
 
 `EventActivations` runs all events of the preview and remembers the used ones. Only an action that succeeds uses up a one-time event. If the item is missing, the player can try again with the next press or after coming back. If several events are in a cell, the topmost one with this activation runs. The saved event never changes, so a new preview starts fresh.
 
-**Gap:** Events cannot wait for a trigger yet.
+An event with `on_trigger` runs wherever the player is, but only on the current map. Objects receive a trigger first, then the events. Every signal runs it again unless it runs only once. A warp that cannot start at this moment needs another signal.
 
 ### Checkpoints
 

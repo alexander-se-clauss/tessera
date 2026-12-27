@@ -164,6 +164,30 @@ describe('event settings', () => {
     expect([hasField('Runs'), hasField('Reset behavior')]).toEqual([false, false])
   })
 
+  it('TESS-427: wait for triggers that something else on the map sends', async () => {
+    const trigger = (id: number, x: number, triggerId: string) => makeEvent(id, x, 2, { properties: { interaction: { type: 'trigger', triggerId } } })
+    const app = await setup('Events', [trigger(500, 2, 'own'), trigger(501, 3, 'plate')])
+    const { api, choose, chosen, editor, hasField } = app
+    const saved = savedProperties(app)
+    const interaction = { type: 'trigger', triggerId: 'own' }
+    await editor.click([2, 2])
+    expect(hasField('Trigger IDs')).toBe(false)
+    await choose('Runs', 'When it receives a trigger')
+    expect(chosen('Trigger IDs')).toBe('plate')
+    expect(await saved()).toEqual({ interaction, activation: 'on_trigger', listener: { triggerId: 'plate' } })
+
+    await editor.click([3, 2])
+    await editor.typeInto('Fire trigger ID', 'lever')
+    await editor.click([2, 2])
+    expect(editor.hasText('Trigger no longer exists')).toBe(true)
+    await choose('Trigger IDs', 'lever')
+    expect(await saved()).toEqual({ interaction, activation: 'on_trigger', listener: { triggerId: 'plate', furtherTriggerIds: ['lever'] } })
+
+    await choose('Runs', 'With the action key')
+    expect(await saved()).toEqual({ interaction, activation: 'on_interact' })
+    expect(api.data.events).toHaveLength(2)
+  })
+
   it('belong to the selected event', async () => {
     const trigger = (id: number, x: number, triggerId: string) => makeEvent(id, x, 2, { properties: { interaction: { type: 'trigger', triggerId } } })
     const { editor } = await setup('Events', [trigger(500, 2, 'a'), trigger(501, 3, 'b')])
