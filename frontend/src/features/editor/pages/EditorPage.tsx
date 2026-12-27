@@ -189,7 +189,7 @@ export function EditorPage() {
           onUpdateGameStart={session.updateGameStart}
           gameFlow={{
             areMapsLoaded: session.mapListState === 'ready',
-            playerBox: playerConfig?.collisionBox ?? null,
+            playerBoxes: playerConfig ?? null,
             onShow: showProblem,
           }}
           onDeleteEvent={painter.handleDeleteEvent}

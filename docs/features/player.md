@@ -2,7 +2,7 @@
 
 [Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
 
-Choose a sprite, movement speed, invincible time and collision box in **Configure player…**. Set the [Game Start](#game-start) on a map. See [items and controls](items.md#items-and-controls) for equipment and key assignments.
+Choose a sprite, movement speed, invincible time, collision box and walking area in **Configure player…**. Set the [Game Start](#game-start) on a map. See [items and controls](items.md#items-and-controls) for equipment and key assignments.
 
 ## Game Start
 
@@ -12,6 +12,20 @@ A project has one Game Start, on any of its maps: the tile where the player star
 - `useEventSaves` saves it like an event. **Project Properties…** edits the same tile by its coordinates and keeps the direction.
 - An entry point without a direction, for example from an older project, looks down.
 - **Test from here** (marker "T") does not change it. This position has priority on its map until it is cleared, and always looks down.
+
+## Collision box and walking area
+
+The player has two boxes, both measured from the upper left corner of the sprite. **Show contacts** in the preview shows them.
+
+| Box | Decides |
+|---|---|
+| Collision box: the body | Hits, damage by touch, blocking between player and enemies, collectibles |
+| Walking area: the feet | Solid tiles, solid objects, pushing, the border of the map, the current tile |
+
+- So the upper body can be in front of a wall, and the player fits through a path of one tile.
+- Without its own value, the walking area is the lower half of the collision box and follows its changes (`model/walkingArea.ts`). As soon as it is changed in the dialog, it is saved as `walkingArea`.
+- **Placement:** after a start, warp or respawn, the walking area is in the middle of the tile, with its lower edge on the lower edge of the tile. A sprite of 16×16 px with its feet at the bottom then covers a tile of the same size exactly, and a taller one reaches over the tile above. An area that is larger than the tile stays within the map.
+- **Current tile:** the cell with the center of the walking area. It counts for touched objects, events, hazards, checkpoints and the target of the action key.
 
 ## Starting play
 

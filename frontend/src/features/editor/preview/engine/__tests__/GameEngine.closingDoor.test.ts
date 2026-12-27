@@ -33,7 +33,7 @@ function closeOnPlayer({ type = door({}), crates = [], walls = [] }: { type?: Ob
   }, { collision: walls.map(([x, y]) => ({ x, y, tilesetId: null, tileIndex: 0 })) })
   const game = createEngine({ map, objectTypes: [type, crate], player: { collisionBox: { offsetX: 0, offsetY: 0, width: 12, height: 12 } } })
   const start = 3 * TILE + 2
-  game.player.setCollisionPosition(start, start)
+  game.player.setPosition(start, start)
   game.engine['fireTrigger']('close')
   // An object that appears drops in first and is solid afterwards.
   game.advance(0.5)

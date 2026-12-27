@@ -15,16 +15,18 @@ TYPES.get('rock')!.config = { ...TYPES.get('rock')!.config, defaultSolid: true }
 
 type Cell = [x: number, y: number]
 /** The actor fills the cell 4,4 of a map with 9x9 cells of 16 px. */
-function reach(facing: Facing, area: Rect, { objects = {}, walls = [], box = { x: 64, y: 64, width: 16, height: 16 }, id = null }: {
+function reach(facing: Facing, area: Rect, { objects = {}, walls = [], box = { x: 64, y: 64, width: 16, height: 16 }, ground = box, id = null }: {
   objects?: Record<string, [type: string, ...cell: Cell]>
   walls?: Cell[]
   box?: Rect
+  /** By default, the whole box. */
+  ground?: Rect
   id?: string | null
 }) {
   const map = makeMap(1, 'Test', { width: 9, height: 9, objects: Object.entries(objects).map(([name, [type, x, y]]) => makeObject(name, type, x, y)) }, {
     collision: walls.map(([x, y]) => ({ x, y, tilesetId: null, tileIndex: 0 })),
   })
-  const result = resolveReach({ id, box, facing }, area, { map, objectTypes: TYPES, collision: new CollisionMap(map, new Map()) })
+  const result = resolveReach({ id, box, ground, facing }, area, { map, objectTypes: TYPES, collision: new CollisionMap(map, new Map()) })
   return { ...result, names: result.objects.map(({ target }) => target.id) }
 }
 const rect = (x: number, y: number, width: number, height: number): Rect => ({ x, y, width, height })
@@ -101,7 +103,31 @@ it('ignores absent and unknown objects and the actor itself', () => {
   const open = makeObjectType('open', 'Open door', 0)
   open.config = { ...open.config, isStateful: true, stateDefs: [{ id: 'o', name: 'open', frame: null, collision: 'solid', absent: true }] as never }
   const world = { map, objectTypes: new Map([['open', open]]), collision: new CollisionMap(map, new Map()) }
-  expect(resolveReach({ id: null, box: rect(64, 64, 16, 16), facing: 'right' }, rect(80, 70, 8, 4), world)).toMatchObject({ objects: [], covered: [] })
+  expect(resolveReach({ id: null, box: rect(64, 64, 16, 16), ground: rect(64, 64, 16, 16), facing: 'right' }, rect(80, 70, 8, 4), world)).toMatchObject({ objects: [], covered: [] })
+})
+
+describe('TESS-443: a box that overlaps a wall in front of its ground', () => {
+  // The actor stands in the cell 4,4. Its body reaches 6 px into the cell 4,3 above.
+  const box = rect(66, 58, 12, 22)
+  const ground = rect(66, 72, 12, 8)
+  const objects = { target: ['grass', 4, 2] } as never
+
+  it('does not strike through this wall', () => {
+    const above = rect(66, 40, 12, 18)
+    expect(reach('up', above, { box, ground, objects }).names).toEqual(['target'])
+    expect(reach('up', above, { box, ground, objects, walls: [[4, 3]] })).toMatchObject({ names: [], open: [], covered: [above] })
+  })
+
+  it('does not strike through a thin wall behind the front edge of the body', () => {
+    const map = makeMap(1, 'Test', { width: 9, height: 9, objects: [makeObject('target', 'grass', 4, 2)] }, { background: [{ x: 4, y: 3, tilesetId: 1, tileIndex: 0 }] })
+    const collision = new CollisionMap(map, new Map([['1:0', { offsetX: 0, offsetY: 12, width: 16, height: 4 }]]))
+    expect(resolveReach({ id: null, box, ground, facing: 'up' }, rect(66, 40, 12, 18), { map, objectTypes: TYPES, collision }).objects).toEqual([])
+  })
+
+  it('still strikes sideways along the path', () => {
+    const { names } = reach('right', rect(78, 66, 10, 10), { box, ground, objects: { next: ['grass', 5, 4] } as never, walls: [[4, 3], [5, 3]] })
+    expect(names).toEqual(['next'])
+  })
 })
 
 it('ends at the border of the map', () => {

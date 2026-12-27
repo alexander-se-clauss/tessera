@@ -17,7 +17,7 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 | Tile images | Cut out of the composed image without blocked colors and deleted pixels, or loaded per tile for asset imports |
 | Tile hitboxes | Group settings and tile overrides of each tileset (`buildTileHitboxMap`) |
 | Player sprite | Sprite image after removing the blocked colors |
-| Player configuration | Speed, collision box, invincible time, push duration for all blocks of the project |
+| Player configuration | Speed, collision box, walking area, invincible time, push duration for all blocks of the project |
 | Enemy types | Sprite image like the one of the player, speed, collision box, movement, senses, attacks and settings for the fight of all types of the project, because neighboring maps are loaded later |
 | Token | For loading neighboring maps |
 
@@ -26,6 +26,8 @@ If the sprite of the player or an enemy or the composed image of a tileset canno
 These values are read once. Later editor changes do not affect a running preview. The engine works on a copy of the map, so gameplay never changes editor data.
 
 If the first tileset has a different tile size than the map, `GameOverlay` uses the tileset's size. **Gap:** Neighboring maps loaded later keep their own size.
+
+`standingPosition` in `editor:model/walkingArea.ts` decides where the player stands on a cell. Start, warps, checkpoints, respawns and the check of `gameFlow.ts` all use it. See [collision box and walking area](../features/player.md#collision-box-and-walking-area).
 
 ## Ending a run
 
@@ -65,7 +67,7 @@ See [item execution](../features/items.md), [player controls](../features/player
 | `hazards`, `collectibles` | Which hazard hurts the player or which object is collected in a tick, and the effect on health and inventory |
 | `touchContacts` | Which objects the player touches, and which of these contacts are new |
 | `mapObjects` | Type, presence and cells of placed objects, shared by the rules |
-| `Actor` | Something with a sprite that walks on the map: position, movement up to an obstacle, collision with the map, walk and idle animation (`editor:model/spriteAnimation.ts` finds the state) or the step of an action (`actionStep`). Its `blockers` are other actors that it cannot walk through, compared by pixels (`boxes`). It knows neither keys nor the player configuration. The idle animation plays only until the first movement. After that, a standing actor keeps the last frame |
+| `Actor` | Something with a sprite that walks on the map: position, movement up to an obstacle, collision with the map, walk and idle animation (`editor:model/spriteAnimation.ts` finds the state) or the step of an action (`actionStep`). Its position is the upper left corner of its walking area, which stops at terrain, solid objects and the border. For enemies, it is the same as the collision box. `tileX` and `tileY` are the cell of its center. Its `blockers` are other actors that it cannot walk through, compared by the pixels of the collision boxes (`boxes`). It knows neither keys nor the player configuration. The idle animation plays only until the first movement. After that, a standing actor keeps the last frame |
 | `PlayerEntity` | The `Actor` that the keyboard moves, with invincibility and pushing. While the player walks against a solid object, a cell of the collision layer or a tile with a hitbox, the `push` state of the direction plays. Without one, the walk animation plays. A player who stops pushing stands on the first walk frame of the direction. The border of the map does not count as an obstacle |
 | `EnemyEntity` | An enemy on the current map, an `Actor` that the border of the map blocks, with its hit points and the end after the defeat. The engine creates it from the placed enemy with every visit and every respawn. Enemies and the player are drawn by the lower edge of their collision boxes |
 | `EnemyBehavior` | Decides between the own movement of an enemy, the reaction to the player and the way back. It knows the player only as a `Quarry`: distance, view and touch. `Approach` goes to a place in four directions, `clearView` finds out what hides the player |
@@ -77,7 +79,7 @@ See [item execution](../features/items.md), [player controls](../features/player
 | `Strike`, `actionReach` | What a running action reaches, and each target only once. Objects stand on cells and can cover, actors have a box in pixels and never cover |
 | `ContactResponses` | What an object does when it is reached, found by contact tag. Keeps the hit points of the placed objects, which start with those of the tile and exist only while the preview runs. A reset restores them. An object in its defeat state takes no damage |
 | `ContactCues` | Short pictures for a hit with an effect and for something solid that does not react, and object blinking and timed color inversion for damaged actors. Without influence on the game |
-| `CombatOverlay` | Optional view for creators ("Show contacts" in the preview): boxes, the ranges of enemies, the authored area of the last strike of the player and of each enemy with its reachable and covered parts, and its outcome. Only reads `Strike` and the outcomes, and is not saved |
+| `CombatOverlay` | Optional view for creators ("Show contacts" in the preview): both boxes of the player, the boxes of objects and enemies, the ranges of enemies, the authored area of the last strike of the player and of each enemy with its reachable and covered parts, and its outcome. Only reads `Strike` and the outcomes, and is not saved |
 | `equipmentSlots`, `ItemMenu` | Owned items and the two slots: start, pickup, assignment, use, and what the button of a slot does right now. `ItemMenu` has the selection in the menu, without drawing. In a project without items, it shows demo items (`demoItems`) with slots of their own until the player picks up a real one. They never get into the inventory |
 | `InputHandler`, `controls` | Keyboard state, and all keys |
 | `PreviewMapLoader` | Loads neighboring maps and caches them. Closing the preview cancels its requests |

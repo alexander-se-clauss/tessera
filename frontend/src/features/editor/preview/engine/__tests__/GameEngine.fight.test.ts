@@ -92,7 +92,7 @@ describe('blocking', () => {
 
   it('does not hold actors that overlap, and blocks again when they are apart', () => {
     const game = setup({ enemies: [enemy('wall', 5, 3)] })
-    game.player.setCollisionPosition(4.5 * TILE, 3 * TILE)
+    game.player.setPosition(4.5 * TILE, 3 * TILE)
     game.press('a')
     game.advance(0.5)
     game.release('a')
@@ -113,7 +113,7 @@ describe('touch', () => {
   it('hurts once per invincible time, and again as long as the contact goes on', () => {
     const game = setup({ enemies: [enemy('slime', 4, 3)], player: { invincibleDuration: 1 }, collision: solid([2, 3]) })
     // The start is moved away from the enemy.
-    game.player.setCollisionPosition(3 * TILE, 3 * TILE)
+    game.player.setPosition(3 * TILE, 3 * TILE)
     game.advance(FRAME)
     expect(game.health()).toBe(5)
     game.advance(0.9)
@@ -124,7 +124,7 @@ describe('touch', () => {
 
   it('counts when the enemy walks against a standing player, also in a long frame', () => {
     const game = setup({ enemies: [enemy('bat', 0, 3, 'right')], kinds: { bat: { touchDamage: 3, movement: patrol('horizontal'), moveSpeed: 20 } }, spawn: { x: 1, y: 6 } })
-    game.player.setCollisionPosition(1.5 * TILE, 3 * TILE)
+    game.player.setPosition(1.5 * TILE, 3 * TILE)
     game.engine['update'](0.1)
     expect(game.health()).toBe(3)
     // It was already on its way back.
@@ -174,7 +174,7 @@ describe('shift', () => {
     const game = setup({ enemies: [], ...options, spawn: { x: 8, y: 7 } })
     const x = options.spawn?.x ?? 3
     game.engine['setEnemies'](game.engine['createEnemies']({ ...game.engine['map'], enemies: [enemy('slime', x + 1, 3), ...(options.enemies ?? [])] }))
-    game.player.setCollisionPosition(x * TILE, 3 * TILE)
+    game.player.setPosition(x * TILE, 3 * TILE)
     return game
   }
 
@@ -246,7 +246,7 @@ describe('shift', () => {
 
   it('does not happen with a hazard', () => {
     const game = setup({ enemies: [], map: { objects: [makeObject('s', 'spikes', 4, 3)] } })
-    game.player.setCollisionPosition(4 * TILE, 3 * TILE)
+    game.player.setPosition(4 * TILE, 3 * TILE)
     game.advance(0.2)
     expect([game.health(), game.at()]).toEqual([5, [4, 3]])
   })
@@ -255,10 +255,10 @@ describe('shift', () => {
 describe('invincible time and flashes', () => {
   it.each([[undefined, 0.8], [null, 0.8], [2, 2], [0.2, 0.2], [5, 5]])('with %s lasts %s s with three fixed flashes', (invincibleDuration, seconds) => {
     const game = setup({ enemies: [], map: { objects: [makeObject('s', 'spikes', 4, 3)] }, player: { invincibleDuration } })
-    game.player.setCollisionPosition(4 * TILE, 3 * TILE)
+    game.player.setPosition(4 * TILE, 3 * TILE)
     game.advance(0.001)
     expect(game.player.invincibleTimer).toBe(seconds)
-    game.player.setCollisionPosition(3 * TILE, 3 * TILE)
+    game.player.setPosition(3 * TILE, 3 * TILE)
     expect(game.player.isShifted).toBe(false)
     for (let frame = 0; frame <= 30; frame++) {
       const player = game.drawn().find(({ name }) => name === 'player')
@@ -273,10 +273,10 @@ describe('invincible time and flashes', () => {
 
   it('also protects against a hazard directly after an enemy', () => {
     const game = setup({ enemies: [enemy('slime', 5, 3)], map: { objects: [makeObject('s', 'spikes', 3, 3)] }, spawn: { x: 1, y: 1 } })
-    game.player.setCollisionPosition(4 * TILE, 3 * TILE)
+    game.player.setPosition(4 * TILE, 3 * TILE)
     game.advance(0.7)
     expect(game.health()).toBe(5)
-    game.player.setCollisionPosition(3 * TILE, 3 * TILE)
+    game.player.setPosition(3 * TILE, 3 * TILE)
     game.advance(0.2)
     expect(game.health()).toBe(4)
   })
@@ -379,7 +379,7 @@ describe('defeat', () => {
     const [slime] = game.enemies()
     expect(slime.isDefeated).toBe(true)
     expect(game.drawn().some(({ name }) => name === 'slime')).toBe(true)
-    game.player.setCollisionPosition(4 * TILE, 3 * TILE)
+    game.player.setPosition(4 * TILE, 3 * TILE)
     game.advance(0.24)
     expect([game.health(), game.ids()]).toEqual([6, [slime.id]])
     game.press('d')
@@ -404,7 +404,7 @@ describe('defeat', () => {
     // The press starts the action at the end of this tick.
     game.player.invincibleTimer = 0.02
     game.advance(0.02)
-    game.player.setCollisionPosition(4 * TILE, 3 * TILE)
+    game.player.setPosition(4 * TILE, 3 * TILE)
     game.player.invincibleTimer = 0
     game.advance(0.02)
     expect([game.ids(), game.health()]).toEqual([[], 6])

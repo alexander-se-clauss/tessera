@@ -3,7 +3,8 @@ import { eventActivation, eventTriggerIds } from '../model/eventActivation'
 import { objectIsPresent } from '../model/objectSolidity'
 import type { SpriteDefinition } from '../model/sprite'
 import { firedTriggerIds, listenedTriggerIds } from '../model/triggerIds'
-import type { CollisionBox, EnemyType, EntryPoint, GameMap, MapEvent, MapObject, ObjectType, SelectedCell, Tileset } from '../model/types'
+import type { EnemyType, EntryPoint, GameMap, MapEvent, MapObject, ObjectType, SelectedCell, Tileset } from '../model/types'
+import { type PlayerBoxes, standingPosition, walkingAreaOf } from '../model/walkingArea'
 import { warpDestination } from '../model/warp'
 import { Actor } from './engine/Actor'
 import { CollisionMap } from './engine/CollisionMap'
@@ -18,7 +19,7 @@ type PlayerSpace = {
   tilesets: Tileset[]
   tileHitboxes: TileHitboxMap
   /** Null without a player configuration. Then nothing counts as blocked, because the size of the player is unknown. */
-  playerBox: CollisionBox | null
+  playerBoxes: PlayerBoxes | null
 }
 
 /** Something that the creator should repair. A blocker keeps the preview from starting at Game Start. */
@@ -48,12 +49,13 @@ const START_PROBLEMS: Record<StartProblem, string> = {
 }
 
 /** Why the game cannot start at the position, with the collision rules of the preview. */
-export function findStartProblem(start: SelectedCell, map: GameMap | undefined, { tilesets, tileHitboxes, playerBox }: PlayerSpace): StartProblem | null {
+export function findStartProblem(start: SelectedCell, map: GameMap | undefined, { tilesets, tileHitboxes, playerBoxes }: PlayerSpace): StartProblem | null {
   if (!map) return 'missing_map'
   if (!isInMap(start, map)) return 'outside'
-  if (!playerBox) return null
+  if (!playerBoxes) return null
   const sized = mapWithTileSize(map, tilesets)
-  const isStuck = playerOn(sized, playerBox).isBlockedAt(start.x * sized.tileWidth, start.y * sized.tileHeight, new CollisionMap(sized, tileHitboxes), NO_OBJECTS)
+  const { player, position } = playerOn(start, sized, playerBoxes)
+  const isStuck = player.isBlockedAt(position.x, position.y, new CollisionMap(sized, tileHitboxes), NO_OBJECTS)
   return isStuck ? 'stuck' : null
 }
 
@@ -94,11 +96,12 @@ function findGameStartProblems(content: ProjectContent): FlowProblem[] {
   const title = map ? titleAt('Game Start', map, gameStart) : 'Game Start'
   const reason = findStartProblem(gameStart, map, content)
   if (reason) return [{ ...problem, title, text: START_PROBLEMS[reason], place }]
-  if (!map || !content.playerBox) return []
+  if (!map || !content.playerBoxes) return []
   const sized = mapWithTileSize(map, content.tilesets)
   // Without terrain, which was checked before.
-  const isOnObject = playerOn(sized, content.playerBox).isBlockedAt(
-    gameStart.x * sized.tileWidth, gameStart.y * sized.tileHeight, new CollisionMap({ ...sized, layers: [] }, content.tileHitboxes), objectsAtStart(sized, objectTypes),
+  const { player, position } = playerOn(gameStart, sized, content.playerBoxes)
+  const isOnObject = player.isBlockedAt(
+    position.x, position.y, new CollisionMap({ ...sized, layers: [] }, content.tileHitboxes), objectsAtStart(sized, objectTypes),
   )
   return isOnObject
     ? [{ key: 'start', severity: 'warning', title, text: 'A solid object is in the same place.', place }]
@@ -113,9 +116,8 @@ function warpProblem({ properties }: MapEvent, content: ProjectContent): string 
   if (!map) return 'The destination map no longer exists.'
   const cell = `${map.name}, col ${target.x}, row ${target.y}`
   if (!isInMap(target, map)) return `The arrival is outside of the map: ${cell}.`
-  if (!content.playerBox) return null
-  const player = playerOn(map, content.playerBox)
-  const position = { x: target.x * map.tileWidth, y: target.y * map.tileHeight }
+  if (!content.playerBoxes) return null
+  const { player, position } = playerOn(target, map, content.playerBoxes)
   if (!canEnter(player, position, { ...map, objects: [] }, content.tileHitboxes, new Map())) return `Solid terrain or the border blocks the arrival: ${cell}.`
   const enemies = map.enemies.flatMap(({ enemyTypeId, x, y }) => {
     const type = content.enemyTypes.find(({ id }) => id === enemyTypeId)
@@ -156,10 +158,15 @@ const objectsAtStart = (map: GameMap, objectTypes: ObjectType[]) => (
 
 const NO_OBJECTS = new ObjectCollisionMap([], new Map())
 
-/** Only for collisions, so the sprite does not matter. */
+/** Only for collisions. */
 const NO_SPRITE: SpriteDefinition = {
   id: '', projectId: '', name: '', imageUrl: '', blockedColors: [], actions: [], states: [], baseFrameWidth: 0, baseFrameHeight: 0, columns: 0, rows: 0, createdAt: '', updatedAt: '',
 }
-const playerOn = ({ tileWidth, tileHeight }: GameMap, collisionBox: CollisionBox) => (
-  new Actor({ sprite: NO_SPRITE, collisionBox, tileW: tileWidth, tileH: tileHeight })
-)
+/** The player and its position on a cell. */
+function playerOn(cell: SelectedCell, map: GameMap, boxes: PlayerBoxes) {
+  const walkingArea = walkingAreaOf(boxes)
+  return {
+    player: new Actor({ sprite: NO_SPRITE, collisionBox: boxes.collisionBox, walkingArea, tileW: map.tileWidth, tileH: map.tileHeight }),
+    position: standingPosition(cell, walkingArea, map),
+  }
+}

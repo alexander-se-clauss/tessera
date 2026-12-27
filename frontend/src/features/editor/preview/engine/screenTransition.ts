@@ -15,9 +15,9 @@ type TransitionStart = {
   direction: ScreenTransitionDirection
   fromMap: LoadedMap
   toMap: LoadedMap
-  /** Position of the collision box on the new map. */
+  /** Position of the walking area on the new map. */
   entry: Position
-  player: Pick<PlayerEntity, 'centerX' | 'centerY' | 'collisionX' | 'collisionY'>
+  player: Pick<PlayerEntity, 'centerX' | 'centerY' | 'walkingArea'>
   /** The last view of the old map. */
   camera: Pick<Camera, 'x' | 'y' | 'viewportW' | 'viewportH'>
 }
@@ -26,8 +26,9 @@ type TransitionStart = {
 export function startTransition({ direction, fromMap, toMap, entry, player, camera }: TransitionStart): ScreenTransition {
   const origin = newMapOrigin(direction, fromMap, toMap, { w: camera.viewportW, h: camera.viewportH })
   const mapSize = pixelSize(toMap)
+  const position = player.walkingArea
   const entryCamera = new Camera(camera.viewportW, camera.viewportH)
-  entryCamera.follow(player.centerX - player.collisionX + entry.x, player.centerY - player.collisionY + entry.y, mapSize.w, mapSize.h)
+  entryCamera.follow(player.centerX - position.x + entry.x, player.centerY - position.y + entry.y, mapSize.w, mapSize.h)
   return {
     direction,
     fromMap,
@@ -37,8 +38,8 @@ export function startTransition({ direction, fromMap, toMap, entry, player, came
     cameraTo: { x: origin.x + entryCamera.x, y: origin.y + entryCamera.y },
     playerEntryX: entry.x,
     playerEntryY: entry.y,
-    playerStartX: player.collisionX,
-    playerStartY: player.collisionY,
+    playerStartX: position.x,
+    playerStartY: position.y,
     progress: 0,
     duration: DURATION_MS,
     elapsed: 0,
@@ -57,7 +58,7 @@ export function transitionCamera({ cameraFrom, cameraTo, progress }: ScreenTrans
   return between(cameraFrom, cameraTo, progress)
 }
 
-/** Where the collision box of the player is now, in the pixel coordinates of the old map. */
+/** Where the walking area of the player is now, in the pixel coordinates of the old map. */
 export function transitionPlayerPosition({ playerStartX, playerStartY, playerEntryX, playerEntryY, origin, progress }: ScreenTransition): Position {
   return between({ x: playerStartX, y: playerStartY }, { x: playerEntryX + origin.x, y: playerEntryY + origin.y }, progress)
 }

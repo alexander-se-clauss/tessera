@@ -1,3 +1,4 @@
+import { standingPosition } from '../../model/walkingArea'
 import type { WarpDestination } from '../../model/warp'
 import type { EntryPoint, GameMap, ItemRequirement, MapGroup, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
 import { currentStateDef } from '../../model/objectSolidity'
@@ -154,7 +155,7 @@ export class GameEngine {
     victory: message => this.finishRun({ kind: 'victory', message }),
     checkpoint: ({ x, y }) => {
       const map = this.map
-      this.checkpoint = { map, position: { x: x * map.tileWidth, y: y * map.tileHeight } }
+      this.checkpoint = { map, position: this.positionOn({ x, y }, map) }
       this.checkpointNotice = 1.5
     },
   })
@@ -232,9 +233,10 @@ export class GameEngine {
     this.maps = assets.maps ?? []
     this.hudIcons = assets.hudIcons ?? {}
     this.hudOptions = assets.hudOptions
-    this.player = new PlayerEntity(spawnPoint.x, spawnPoint.y, map.tileWidth, map.tileHeight, playerConfig, sprite, this.heldImages)
+    this.player = new PlayerEntity(map.tileWidth, map.tileHeight, playerConfig, sprite, this.heldImages)
     if (spawnPoint.facing) this.player.direction = spawnPoint.facing
-    this.entrance = { x: spawnPoint.x * map.tileWidth, y: spawnPoint.y * map.tileHeight }
+    this.entrance = this.positionOn(spawnPoint, map)
+    this.player.setPosition(this.entrance.x, this.entrance.y)
     this.setEnemies(this.createEnemies(this.map))
     this.placeAwayFromEnemies(this.entrance)
   }
@@ -368,7 +370,7 @@ export class GameEngine {
         blockedBy.push(object)
         return this.tryPushBlock(object, direction)
       })
-      const crossing = crossingDirection(this.input, this.player.collisionBox, this.map)
+      const crossing = crossingDirection(this.input, this.player.walkingArea, this.map)
       if (crossing) {
         this.handleCrossing(crossing)
       }
@@ -450,7 +452,7 @@ export class GameEngine {
 
   /** One step of an attack. An invincible player uses up the strike without damage. */
   private strikePlayer(enemy: EnemyEntity, step: ResolvedActionStep, action: ResolvedAction, strike: Strike<Actor>): void {
-    const source = { id: enemy.id, box: enemy.collisionBox, origin: { x: enemy.pixelX, y: enemy.pixelY } }
+    const source = { id: enemy.id, box: enemy.collisionBox, ground: enemy.walkingArea, origin: { x: enemy.pixelX, y: enemy.pixelY } }
     const [contact] = strike.activate(step, action, source, { ...this.reachWorld, actors: [this.player] }).actors
     this.overlay.addReach(enemy, strike)
     if (!contact) return
@@ -533,7 +535,7 @@ export class GameEngine {
     if (this.outcome) return
     switch (action.behavior.type) {
       case 'directional_contact': {
-        const source = { id: null, box: this.player.collisionBox, origin: { x: this.player.pixelX, y: this.player.pixelY } }
+        const source = { id: null, box: this.player.collisionBox, ground: this.player.walkingArea, origin: { x: this.player.pixelX, y: this.player.pixelY } }
         const { objects, actors } = this.strike.activate(step, action, source, this.reachWorld)
         this.overlay.addReach(this.player, this.strike)
         for (const contact of objects) {
@@ -638,7 +640,7 @@ export class GameEngine {
     this.collision = new CollisionMap(this.map, this.tileHitboxes)
     this.rebuildObjectCollisionMap()
     this.entrance = entry
-    this.player.setCollisionPosition(this.entrance.x, this.entrance.y)
+    this.player.setPosition(this.entrance.x, this.entrance.y)
     this.updateCamera()
     this.onMapChange?.(this.map)
   }
@@ -694,7 +696,7 @@ export class GameEngine {
   private renderOverlay(): void {
     this.ctx.save()
     this.ctx.translate(0, HUD_H)
-    this.clipToPlayfield(() => this.overlay.draw(this.ctx, this.camera, this.player.collisionBox, this.reachWorld, this.enemyRanges()))
+    this.clipToPlayfield(() => this.overlay.draw(this.ctx, this.camera, this.player, this.reachWorld, this.enemyRanges()))
     this.ctx.restore()
   }
 
@@ -730,11 +732,12 @@ export class GameEngine {
     this.ctx.translate(0, HUD_H)
     this.renderBelowPlayer(transition.fromMap, fromView)
     this.renderBelowPlayer(transition.toMap, toView)
-    const box = transitionPlayerPosition(transition)
+    const position = transitionPlayerPosition(transition)
+    const sprite = this.player.originAt(position.x, position.y)
     this.clipToPlayfield(() => this.drawActors([
       ...this.enemies.map((enemy) => ({ actor: enemy, image: enemy.image, x: enemy.pixelX, y: enemy.pixelY })),
       ...this.nextEnemies.map((enemy) => ({ actor: enemy, image: enemy.image, x: enemy.pixelX + origin.x, y: enemy.pixelY + origin.y })),
-      { actor: this.player, image: this.spriteImage, x: box.x - this.player.collisionOffsetX, y: box.y - this.player.collisionOffsetY },
+      { actor: this.player, image: this.spriteImage, x: sprite.x, y: sprite.y },
     ], camera))
     this.renderAbovePlayer(transition.fromMap, fromView)
     this.renderAbovePlayer(transition.toMap, toView)
@@ -850,31 +853,31 @@ export class GameEngine {
   /** Returns false if something became solid in the way since the start. The player then stays in front of it. */
   private movePlayerWithBlock(slide: ActiveSlide): boolean {
     const target = this.positionBehind(slide, slideOffset(slide, this.map))
-    const { collisionX, collisionY } = this.player
-    const distance = Math.abs(target.x - collisionX) + Math.abs(target.y - collisionY)
+    const { x, y } = this.player.walkingArea
+    const distance = Math.abs(target.x - x) + Math.abs(target.y - y)
     const free = this.player.freeDistance(slide.direction, distance, this.collision, this.buildObjectCollisionMap(new Set([slide.object.id])))
     if (free === distance) {
-      this.player.setCollisionPosition(target.x, target.y)
+      this.player.setPosition(target.x, target.y)
       return true
     }
     const delta = directionDelta(slide.direction)
-    this.player.setCollisionPosition(collisionX + delta.x * free, collisionY + delta.y * free)
+    this.player.setPosition(x + delta.x * free, y + delta.y * free)
     return false
   }
 
-  /** Where the collision box of the player touches the block. The position across the push does not change. */
+  /** Where the walking area of the player touches the block. The position across the push does not change. */
   private positionBehind({ object, direction }: Pick<ActiveSlide, 'object' | 'direction'>, offset: Point = { x: 0, y: 0 }): Point {
     const { tileWidth, tileHeight } = this.map
     const objectType = this.objectTypeMap.get(String(object.objectTypeId))
     const span = objectType ? objectSpan(objectType) : { x: 1, y: 1 }
     const left = object.x * tileWidth + offset.x
     const top = object.y * tileHeight + offset.y
-    const { collisionX, collisionY, collisionWidth, collisionHeight } = this.player
+    const { x, y, width, height } = this.player.walkingArea
     switch (direction) {
-      case 'right': return { x: left - collisionWidth, y: collisionY }
-      case 'left': return { x: left + span.x * tileWidth, y: collisionY }
-      case 'down': return { x: collisionX, y: top - collisionHeight }
-      case 'up': return { x: collisionX, y: top + span.y * tileHeight }
+      case 'right': return { x: left - width, y }
+      case 'left': return { x: left + span.x * tileWidth, y }
+      case 'down': return { x, y: top - height }
+      case 'up': return { x, y: top + span.y * tileHeight }
     }
   }
 
@@ -911,7 +914,8 @@ export class GameEngine {
     const start = this.positionBehind({ object: blockedObj, direction })
     const delta = directionDelta(direction)
     // Between -1 and 1 px, because the player does not stop exactly at the block.
-    const gap = (start.x - this.player.collisionX) * delta.x + (start.y - this.player.collisionY) * delta.y
+    const { x, y } = this.player.walkingArea
+    const gap = (start.x - x) * delta.x + (start.y - y) * delta.y
     const cellSize = delta.x === 0 ? this.map.tileHeight : this.map.tileWidth
     const others = this.buildObjectCollisionMap(new Set([blockedObj.id]))
     const slide = planBlockSlide(blockedObj, objectSpan(objectType), direction, {
@@ -925,7 +929,7 @@ export class GameEngine {
     }, this.pushDuration)
     if (!slide) return false
 
-    this.player.setCollisionPosition(start.x, start.y)
+    this.player.setPosition(start.x, start.y)
     this.activeSlide = {
       object: blockedObj,
       direction,
@@ -1095,11 +1099,11 @@ export class GameEngine {
     if (!this.checkpoint) return false
     const { map, position } = this.checkpoint
     const enemies = this.createEnemies(map)
-    const entry = findSafePosition(position, map, cell => this.safeForRespawn(cell, map, enemies))
+    const entry = findSafePosition(position, map, (cell) => this.positionOn(cell, map), (place) => this.safeForRespawn(place, map, enemies))
     if (!entry) return false
     if (map === this.map) {
       this.setEnemies(enemies)
-      this.player.setCollisionPosition(entry.x, entry.y)
+      this.player.setPosition(entry.x, entry.y)
       this.updateCamera()
     } else {
       if (this.activeSlide) this.finishSlide(this.activeSlide)
@@ -1132,10 +1136,10 @@ export class GameEngine {
   }
 
   private placeAtRespawn(): void {
-    const { spawnPoint, tileWidth, tileHeight } = this.map
+    const { spawnPoint } = this.map
     if (spawnPoint) {
-      const position = { x: spawnPoint.x * tileWidth, y: spawnPoint.y * tileHeight }
-      this.player.setCollisionPosition(position.x, position.y)
+      const position = this.positionOn(spawnPoint, this.map)
+      this.player.setPosition(position.x, position.y)
       this.placeAwayFromEnemies(position)
       return
     }
@@ -1150,19 +1154,25 @@ export class GameEngine {
 
   private placeSafely(preferred: Point): void {
     const enemies = this.livingEnemies
-    const { x, y } = safePosition(preferred, this.map, cell => this.safeForRespawn(cell, this.map, enemies))
-    this.player.setCollisionPosition(x, y)
+    const { x, y } = safePosition(preferred, this.map, (cell) => this.positionOn(cell, this.map), (place) => this.safeForRespawn(place, this.map, enemies))
+    this.player.setPosition(x, y)
+  }
+
+  /** Where the player stands on a cell of the map. */
+  private positionOn(cell: Point, map: LoadedMap): Point {
+    return standingPosition(cell, this.player.walkingArea, map)
   }
 
   private safeForRespawn(position: Point, map: LoadedMap, enemies: EnemyEntity[]): boolean {
+    const { width, height } = this.player.walkingArea
     return canEnter(this.player, position, map, this.tileHitboxes, this.objectTypeMap)
-      && !hazardAt(map.objects ?? [], this.objectTypeMap, Math.floor(position.x / map.tileWidth), Math.floor(position.y / map.tileHeight))
+      && !hazardAt(map.objects ?? [], this.objectTypeMap, Math.floor((position.x + width / 2) / map.tileWidth), Math.floor((position.y + height / 2) / map.tileHeight))
       && !this.isEnemyAt(position, enemies)
   }
 
   /** Whether the player would be inside of an enemy at the position, or be hurt by it at once. */
   private isEnemyAt(position: Point, enemies = this.livingEnemies): boolean {
-    const box = { ...this.player.collisionBox, ...position }
+    const box = this.player.collisionBoxAt(position.x, position.y)
     return enemies.some(({ collisionBox, kind }) => (kind.touchDamage > 0 ? areTouching : areOverlapping)(box, collisionBox))
   }
 
@@ -1179,7 +1189,7 @@ export class GameEngine {
     // A respawn on another map finishes the runs of this one, and these can send the trigger of a warp.
     if (!map || map.projectId !== this.map.projectId || this.map !== from) return false
 
-    const entry = { x: target.x * map.tileWidth, y: target.y * map.tileHeight }
+    const entry = this.positionOn(target, map)
     const enemies = map === this.map ? this.livingEnemies : this.createEnemies(map)
     if (!canEnter(this.player, entry, map, this.tileHitboxes, this.objectTypeMap, enemies)) return false
     this.cancelAction()
@@ -1187,7 +1197,7 @@ export class GameEngine {
       elapsed: 0,
       arrive: () => {
         if (map === this.map) {
-          this.player.setCollisionPosition(entry.x, entry.y)
+          this.player.setPosition(entry.x, entry.y)
           this.updateCamera()
         } else {
           this.cues.clear()
@@ -1207,12 +1217,12 @@ export class GameEngine {
 
     const mapPixelW = this.map.width * this.map.tileWidth
     const mapPixelH = this.map.height * this.map.tileHeight
-    this.player.clampCollisionWithin(mapPixelW, mapPixelH)
+    this.player.clampWithin(mapPixelW, mapPixelH)
 
     const neighborMap = await this.loadNeighbor(direction)
     if (crossingId !== this.crossingId) return
 
-    const entry = neighborMap && entryPosition(direction, this.player.collisionBox, neighborMap)
+    const entry = neighborMap && entryPosition(direction, this.player.walkingArea, neighborMap)
     const nextEnemies = neighborMap ? this.createEnemies(neighborMap) : []
     if (!entry || !canEnter(this.player, entry, neighborMap, this.tileHitboxes, this.objectTypeMap, nextEnemies)) {
       this.pendingTransition = false

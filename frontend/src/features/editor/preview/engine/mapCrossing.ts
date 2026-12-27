@@ -11,13 +11,13 @@ import type { LoadedMap, ScreenTransitionDirection, TileHitboxMap } from './type
 type Position = { x: number; y: number }
 type MapSize = Pick<LoadedMap, 'width' | 'height' | 'tileWidth' | 'tileHeight'>
 
-/** Where the player leaves the map now, or null. The player must be at the border and walk towards it. */
+/** Where the player leaves the map now, or null. The walking area must be at the border and walk towards it. */
 export function crossingDirection(input: Pick<InputHandler, 'isDown'>, playerBox: Box, map: MapSize): ScreenTransitionDirection | null {
   const direction = requestedDirection(input)
   return direction && isAtBorder(direction, playerBox, map) ? direction : null
 }
 
-/** Position of the collision box on the next map: at the opposite border, in the same row or column of pixels. */
+/** Position of the walking area on the next map: at the opposite border, in the same row or column of pixels. */
 export function entryPosition(direction: ScreenTransitionDirection, playerBox: Box, toMap: MapSize): Position {
   switch (direction) {
     case 'east':
@@ -31,18 +31,19 @@ export function entryPosition(direction: ScreenTransitionDirection, playerBox: B
   }
 }
 
-/** Whether the player fits on the map at the position, without overlapping a solid tile, an object or another actor. */
+/** Whether the player can stand on the map at the position, without overlapping a solid tile, an object or another actor. */
 export function canEnter(
-  player: Pick<PlayerEntity, 'collisionWidth' | 'collisionHeight' | 'isBlockedAt'>,
+  player: Pick<PlayerEntity, 'walkingArea' | 'collisionBoxAt' | 'isBlockedAt'>,
   { x, y }: Position,
   map: LoadedMap,
   tileHitboxes: TileHitboxMap,
   objectTypes: Map<string, ObjectType>,
   others: ReadonlyArray<{ collisionBox: Rect }> = [],
 ): boolean {
-  if (x < 0 || x + player.collisionWidth > map.width * map.tileWidth) return false
-  if (y < 0 || y + player.collisionHeight > map.height * map.tileHeight) return false
-  const box = { x, y, width: player.collisionWidth, height: player.collisionHeight }
+  const { width, height } = player.walkingArea
+  if (x < 0 || x + width > map.width * map.tileWidth) return false
+  if (y < 0 || y + height > map.height * map.tileHeight) return false
+  const box = player.collisionBoxAt(x, y)
   if (others.some(({ collisionBox }) => areOverlapping(box, collisionBox))) return false
   return !player.isBlockedAt(x, y, new CollisionMap(map, tileHitboxes), new ObjectCollisionMap(map.objects ?? [], objectTypes))
 }

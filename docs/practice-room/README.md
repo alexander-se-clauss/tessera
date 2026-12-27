@@ -66,7 +66,7 @@ Positions are written as (column, row) and start with 0 in the upper left corner
 
 ## 4. Items
 
-**Player → Configure player…** with the sprite `hero`. The collision box is 12×10 at the offset 2, 6.
+**Player → Configure player…** with the sprite `hero`. The collision box is 12×10 at the offset 2, 6, and the walking area 12×5 at 2, 11.
 
 In **Items & Actions**, create two items. Each one needs a new action, a menu icon from the sheet `items`, and contact areas in step 2 of **Down**, **Up** and **Right**. The left side follows the right side.
 

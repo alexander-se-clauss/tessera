@@ -19,6 +19,7 @@ import tessera.tile.backend.editor.EditorDtos.CollisionBoxRequest;
 import tessera.tile.backend.editor.EditorDtos.EntryPointRequest;
 import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
+import tessera.tile.backend.editor.model.CollisionBoxData;
 import tessera.tile.backend.editor.model.EntryPointData;
 import tessera.tile.backend.editor.model.Facing;
 
@@ -176,9 +177,22 @@ class ProjectSettingsPostgresTest {
     void storesThePushDuration() {
         assertThat(service.getProject(projectId, "alex").playerConfig().pushDuration()).isNull();
 
-        var request = new PlayerConfigRequest(spriteId, 2, 0.4, 1.5, new CollisionBoxRequest(8, 6, 1, 2), null);
+        var request = new PlayerConfigRequest(spriteId, 2, 0.4, 1.5, new CollisionBoxRequest(8, 6, 1, 2), null, null);
         service.updatePlayerConfig(projectId, "alex", request);
         assertThat(service.getProject(projectId, "alex").playerConfig().pushDuration()).isEqualTo(0.4);
+    }
+
+    @Test
+    void storesTheWalkingArea() {
+        assertThat(service.getProject(projectId, "alex").playerConfig().walkingArea()).isNull();
+
+        var request = new PlayerConfigRequest(spriteId, 2, null, null, new CollisionBoxRequest(8, 6, 1, 2), new CollisionBoxRequest(6, 3, 2, 5), null);
+        service.updatePlayerConfig(projectId, "alex", request);
+        assertThat(service.getProject(projectId, "alex").playerConfig().walkingArea()).isEqualTo(new CollisionBoxData(6, 3, 2, 5));
+
+        // Stored before the setting existed.
+        jdbc.update("UPDATE project SET player_config = (player_config::jsonb - 'walkingArea') WHERE id = ?", projectId);
+        assertThat(service.getProject(projectId, "alex").playerConfig().walkingArea()).isNull();
     }
 
     private void assertStored(int entryPointX, double moveSpeed) {
@@ -192,7 +206,7 @@ class ProjectSettingsPostgresTest {
     }
 
     private PlayerConfigRequest player(double moveSpeed) {
-        return new PlayerConfigRequest(spriteId, moveSpeed, null, null, new CollisionBoxRequest(8, 6, 1, 2), null);
+        return new PlayerConfigRequest(spriteId, moveSpeed, null, null, new CollisionBoxRequest(8, 6, 1, 2), null, null);
     }
 
     private long insert(String sql, Object... values) {

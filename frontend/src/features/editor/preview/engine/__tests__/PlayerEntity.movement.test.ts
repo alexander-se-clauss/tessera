@@ -17,7 +17,7 @@ function setup({ box, at, solid, hitbox = FULL_TILE }: { box: Box; at: [number, 
   const { player, press, release, advance } = createEngine({
     map, hitboxes: new Map([['1:0', hitbox]]), player: { collisionBox: { ...box, offsetX: 2, offsetY: 6 } },
   })
-  player.setCollisionPosition(...at)
+  player.setPosition(...at)
   return {
     walk: (direction: Direction, seconds: number) => {
       press(KEYS[direction])
@@ -85,7 +85,7 @@ describe.each([3.5, 20])('at a speed of %s tiles per second', (moveSpeed) => {
         player: { moveSpeed, collisionBox: { width: TILE, height: TILE, offsetX: 0, offsetY: 0 } },
       })
       const from: Record<Direction, [number, number]> = { right: [2.3, 7], left: [11.7, 7], down: [7, 2.3], up: [7, 11.7] }
-      player.setCollisionPosition(from[direction][0] * TILE, from[direction][1] * TILE)
+      player.setPosition(from[direction][0] * TILE, from[direction][1] * TILE)
 
       press(KEYS[direction])
       for (let time = 0; time < 3; time += frameSeconds) engine['update'](frameSeconds)
@@ -106,10 +106,11 @@ describe.each([[16, 16], [32, 16], [16, 32]])('with tiles of %s x %s px', (tileW
   ] as const)('walks %s at the configured number of tiles per second', (direction, tilesX, tilesY) => {
     const map = makeMap(1, 'Test', { width: 15, height: 15, tileWidth, tileHeight })
     const { engine, player, press } = createEngine({ map, spawn: { x: 7, y: 7 }, player: { moveSpeed: 3.5 } })
+    const start = { x: player.collisionX, y: player.collisionY }
     press(KEYS[direction])
     for (let frame = 0; frame < 60; frame += 1) engine['update'](1 / 60)
-    expect(player.collisionX / tileWidth).toBeCloseTo(7 + tilesX)
-    expect(player.collisionY / tileHeight).toBeCloseTo(7 + tilesY)
+    expect((player.collisionX - start.x) / tileWidth).toBeCloseTo(tilesX)
+    expect((player.collisionY - start.y) / tileHeight).toBeCloseTo(tilesY)
   })
 })
 

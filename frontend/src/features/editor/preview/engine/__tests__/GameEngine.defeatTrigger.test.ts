@@ -45,13 +45,13 @@ function setup(enemies: PlacedEnemy[], { returns = 'on_room_exit' as EnemyReturn
     door: () => game.find('door').properties.currentState ?? 'closed',
     /** Strikes from the cell to the right. */
     strikeFrom(x: number, y: number) {
-      game.player.setCollisionPosition(x * TILE, y * TILE)
+      game.player.setPosition(x * TILE, y * TILE)
       game.player.direction = 'right'
       game.tap('j')
       game.advance(0.3)
     },
     async leaveAndReturn() {
-      game.player.setCollisionPosition(4 * TILE, 3 * TILE)
+      game.player.setPosition(4 * TILE, 3 * TILE)
       await walkTo('d', 2)
       await walkTo('a', 1)
     },

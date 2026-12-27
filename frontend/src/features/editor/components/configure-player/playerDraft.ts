@@ -2,7 +2,7 @@ import { emptyEquipment, emptyLoadout, type Equipment, type Loadout } from '../.
 import type { ActionBinding } from '../../model/itemActions'
 import type { SpriteAction } from '../../model/spriteActions'
 import type { PlayerConfig } from '../../model/types'
-import { collisionErrors } from '../actor-settings/actorForm'
+import { type CollisionField, collisionErrors } from '../actor-settings/actorForm'
 import type { GroupState } from '../actor-settings/useGroups'
 import { formToConfig, type PlayerConfigForm } from './playerConfigForm'
 
@@ -25,7 +25,7 @@ export type PlayerSetup = {
 export type PlayerSection = 'character' | 'items' | 'equipment'
 
 /** The groups of the inspectors that can be closed. */
-export type InspectorGroupId = 'movement' | 'damage' | 'collision' | 'item' | 'action' | 'contact'
+export type InspectorGroupId = 'movement' | 'damage' | 'collision' | 'walking' | 'item' | 'action' | 'contact'
 
 export type PlayerGroups = GroupState<InspectorGroupId>
 
@@ -39,7 +39,7 @@ export type DraftProblem = {
   itemId?: string
 }
 
-export function fieldId(name: keyof PlayerConfigForm | 'animation') {
+export function fieldId(name: keyof PlayerConfigForm | `walking-${CollisionField}` | 'animation') {
   return `player-field-${name}`
 }
 
@@ -72,6 +72,9 @@ export function draftProblems({ form, equipment, loadout }: PlayerDraft, stored:
   if (!sprite) problems.push({ section: 'character', fieldId: fieldId('spriteId') })
   for (const field of Object.keys(collisionErrors(form)) as Array<keyof PlayerConfigForm>) {
     problems.push({ section: 'character', group: 'collision', fieldId: fieldId(field) })
+  }
+  for (const field of form.walkingArea ? Object.keys(collisionErrors(form.walkingArea)) as CollisionField[] : []) {
+    problems.push({ section: 'character', group: 'walking', fieldId: fieldId(`walking-${field}`) })
   }
   if (!sprite) return problems
   const broken = new Set(loadout.actionBindings.filter((binding) => isNewAndBroken(binding, stored, sprite.actions)).map(({ actionSetId }) => actionSetId))

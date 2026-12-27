@@ -30,7 +30,7 @@ function setup(objects: MapObject[], options: Parameters<typeof createEngine>[0]
   return {
     ...game,
     /** Puts the upper left corner of the collision box on the pixel and runs one frame. */
-    standAt: (x: number, y: number) => { game.player.setCollisionPosition(x, y); game.advance(FRAME) },
+    standAt: (x: number, y: number) => { game.player.setPosition(x, y); game.advance(FRAME) },
     sent: () => fire.mock.calls.flatMap(([id]) => id ?? []),
     ids: () => game.engine['map'].objects.map(({ id }) => id),
     rupees: () => game.state.inventory.rupees,
@@ -89,11 +89,11 @@ describe('collectibles', () => {
     const { sent, standAt } = setup([rupees('a', 5, 5, 1, {
       emitter: { triggerId: 'touched', condition: 'on_touched' }, firesTriggerId: 'old',
       interaction: { type: 'collect', lootType: 'rupee', triggerId: 'collected' },
-    })])
-    // The corner of the box is in the cell, but the box is right of the hitbox.
+    })], { player: { collisionBox: { offsetX: 0, offsetY: 0, width: 4, height: 4 } } })
+    // The player stands in the cell, but right of the hitbox.
     standAt(92, 84)
     expect(sent()).toEqual(['touched'])
-    standAt(80, 80)
+    standAt(84, 84)
     expect(sent()).toEqual(['touched', 'old'])
   })
 
@@ -138,15 +138,15 @@ describe('collectibles', () => {
 })
 
 describe('hazards', () => {
-  it('hurt only in the cell of the upper left corner of the box', () => {
+  it('TESS-443: hurt only in the cell of the center of the walking area', () => {
     const { health, standAt } = setup([object('a', 'spikes', 5, 5)])
-    // The box overlaps the hazard, but its corner is in another cell.
-    standAt(79.5, 80)
-    standAt(80, 79.5)
-    standAt(96, 80)
-    standAt(80, 96)
+    // The box of 12x10 px overlaps the hazard, but its center is in another cell.
+    standAt(73.5, 80)
+    standAt(80, 74.5)
+    standAt(90, 80)
+    standAt(80, 91)
     expect(health()).toBe(6)
-    standAt(95.5, 95.5)
+    standAt(89.5, 90.5)
     expect(health()).toBe(5)
   })
 
@@ -192,8 +192,8 @@ describe('hazards', () => {
   })
 
   it.each([
-    ['the spawn point of the map', { spawnPoint: { x: 7, y: 2 } }, [7 * TILE, 2 * TILE]],
-    ['the start of the preview', {}, [TILE, TILE]],
+    ['the spawn point of the map', { spawnPoint: { x: 7, y: 2 } }, [7 * TILE + 2, 2 * TILE + 6]],
+    ['the start of the preview', {}, [TILE + 2, TILE + 6]],
   ])('send the player with full health to %s after lethal damage', (_name, map, expected) => {
     const { health, player, standAt } = setup([object('a', 'spikes', 5, 5, { damageHalfHearts: 9 })], { spawn: { x: 1, y: 1 } }, map)
     standAt(80, 80)

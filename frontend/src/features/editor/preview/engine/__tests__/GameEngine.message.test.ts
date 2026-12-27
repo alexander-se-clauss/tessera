@@ -24,7 +24,7 @@ function setup(events: MapEvent[], objects: MapObject[] = []) {
     ...game,
     act: () => { game.tap('k'); game.advance(FRAME) },
     standAt: (x: number, y: number) => {
-      player.setCollisionPosition(x * TILE, y * TILE)
+      player.setPosition(x * TILE, y * TILE)
       game.advance(FRAME)
     },
     fire: (id: string) => engine['fireTrigger'](id),

@@ -33,7 +33,7 @@ See [architecture](architecture.md) for how saved project data reaches the previ
 - Tileset group organizer for categorizing tiles
 - Object types with custom sprites and collision data
 - Map events placed on tiles (triggers, transitions)
-- Player configurator: sprite selection, collision box, movement speed
+- Player configurator: sprite selection, collision box, walking area, movement speed
 - Player menu configurator: own icons and display options for the HUD
 - Items with their own actions, contact areas and damage, and objects that react to them
 - Enemy types with movement, senses, hit points and attack sequences, placed on maps. Their defeat can send a trigger

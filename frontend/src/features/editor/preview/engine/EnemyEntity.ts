@@ -72,7 +72,7 @@ export class EnemyEntity extends Actor {
     this.behavior = new EnemyBehavior({ movement: kind.movement, senses: kind.senses, moveSpeed: kind.moveSpeed, facing, random })
     this.attacks = new EnemyAttacks(kind.attacks, kind.sprite, { sprite: kind.image, held: heldImages })
     this.shownDirection = facing
-    this.placeOnTile(x, y, map.tileWidth, map.tileHeight)
+    this.setPosition(this.start.x, this.start.y)
   }
 
   /** A defeated enemy neither moves nor blocks nor hurts. */
@@ -173,7 +173,8 @@ export class EnemyEntity extends Actor {
       },
       isTouching: () => areTouching(this.collisionBox, player.collisionBox),
       side: () => directionAway(player.collisionBox, this.collisionBox),
-      isInClearView: () => hasClearView(centerOf(this.collisionBox), centerOf(player.collisionBox), obstacles, { tileWidth: this.tileW, tileHeight: this.tileH }),
+      // To the feet, because the body can be in front of a wall.
+      isInClearView: () => hasClearView(centerOf(this.collisionBox), centerOf(player.walkingArea), obstacles, { tileWidth: this.tileW, tileHeight: this.tileH }),
     }
   }
 

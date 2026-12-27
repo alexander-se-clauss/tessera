@@ -87,7 +87,7 @@ The inspector of the Events tab lists what is broken in the whole project (`Game
 | Prevents Play | [Game Start](player.md#game-start) is missing, on a missing map, outside of its map, or in solid terrain |
 | Warnings | A warp without a destination, or with one that is missing, outside of the map or blocked. A Game Start on a solid object. An event or object that waits for a trigger that nothing on its map sends |
 
-An arrival is reported as "depending on the game" if only an object or enemy is in the way, because they can move or disappear during play. `preview/gameFlow.ts` uses the collision code of the engine with the collision box of the player. Without a player configuration, it does not report blocked cells. It does not check whether the player can reach a sender or solve a puzzle.
+An arrival is reported as "depending on the game" if only an object or enemy is in the way, because they can move or disappear during play. `preview/gameFlow.ts` uses the collision code of the engine with the [placement and walking area](player.md#collision-box-and-walking-area) of the player. Without a player configuration, it does not report blocked cells. It does not check whether the player can reach a sender or solve a puzzle.
 
 Play checks only the place where it would start. A valid "Test from here" position works although Game Start is broken, and an invalid one does not start.
 

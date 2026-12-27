@@ -6,9 +6,9 @@ import type { ScreenTransitionDirection } from '../types'
 const LARGE = { width: 20, height: 16 }
 const SMALL = { width: 5, height: 4 }
 
-/** The player leaves a map of 320x256 px. The collision box is 2 px right of the sprite and 6 px below its top. */
+/** The player leaves a map of 320x256 px. The walking area is 2 px right of the sprite and 6 px below its top. */
 function start(direction: ScreenTransitionDirection, size = LARGE) {
-  const player = { collisionX: 300, collisionY: 200, centerX: 306, centerY: 202 }
+  const player = { walkingArea: { x: 300, y: 200, width: 12, height: 10 }, centerX: 306, centerY: 202 }
   const camera = { x: 160, y: 128, viewportW: 160, viewportH: 128 }
   return startTransition({ direction, fromMap: makeMap(1, 'From', LARGE), toMap: makeMap(2, 'To', size), entry: { x: 100, y: 90 }, player, camera })
 }

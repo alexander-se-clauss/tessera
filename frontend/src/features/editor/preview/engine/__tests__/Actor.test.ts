@@ -19,7 +19,7 @@ function setup({ wall, crate }: { wall?: [number, number]; crate?: [number, numb
   const map = makeMap(1, 'Test', { width: 7, height: 3 }, { collision: wall ? [{ x: wall[0], y: wall[1], tilesetId: null, tileIndex: 0 }] : [] })
   const object = crate ? makeObject('crate', 'crate', ...crate) : null
   const actor = new Actor({ sprite: SPRITE, collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 }, tileW: TILE, tileH: TILE })
-  actor.placeOnTile(1, 1, TILE, TILE)
+  actor.setPosition(TILE, TILE)
   actor.direction = 'right'
   const collision = new CollisionMap(map, new Map())
   const objects = new ObjectCollisionMap(object ? [object] : [], TYPES)
@@ -56,7 +56,7 @@ it('TESS-423: alternates one crop every 150 ms without moving the off-center col
   const frame = makeFrame(0, 0, { pixelW: 13, duration: 150 })
   const sprite = { ...SPRITE, states: [makeState('idle', [frame, { ...frame, flipX: true }])] }
   const actor = new Actor({ sprite, collisionBox: { width: 4, height: 6, offsetX: 1, offsetY: 9 }, tileW: TILE, tileH: TILE })
-  actor.placeOnTile(1, 1, TILE, TILE)
+  actor.setPosition(TILE, TILE)
   const anchor = { ...actor.collisionBox }
   const ctx = { save: vi.fn(), restore: vi.fn(), scale: vi.fn(), translate: vi.fn(), drawImage: vi.fn() }
   const image = {} as HTMLImageElement

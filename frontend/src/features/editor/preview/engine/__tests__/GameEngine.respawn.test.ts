@@ -15,7 +15,7 @@ it.each([
     objectTypes: [spikes], spawn: { x: 3, y: 3 }, player: { collisionBox }, frame,
   })
   const start = [player.collisionX, player.collisionY]
-  expect(start).toEqual([3 * TILE, 3 * TILE])
+  expect(start).toEqual([3 * TILE + 2, 3 * TILE + 6])
   expect([player.tileX, player.tileY]).toEqual([3, 3])
 
   state.health.currentHalfHearts = 1
@@ -47,7 +47,7 @@ describe('on a neighboring map', () => {
       player: { collisionBox: { offsetX: 0, offsetY: 0, width: 12, height: 10 } },
     })
     const position = () => [game.player.collisionX, game.player.collisionY]
-    game.player.setCollisionPosition(SIZE.width * TILE - 12, 20)
+    game.player.setPosition(SIZE.width * TILE - 12, 20)
     game.press('d')
     game.advance(0.02)
     await game.settle()
@@ -71,10 +71,10 @@ describe('on a neighboring map', () => {
   ])('respawns where the player entered a map %s', async (_name, size) => {
     const { player, position, walkIntoSpikes, engine } = await enter({ ...size, objects: [lethal('a', 3, 1)] })
     expect(position()).toEqual([0, 20])
-    player.setCollisionPosition(30, 20)
+    player.setPosition(30, 20)
     engine['handleGameOver']()
     expect(position()).toEqual([0, 20])
-    player.setCollisionPosition(30, 20)
+    player.setPosition(30, 20)
     walkIntoSpikes()
     expect(player.collisionX).toBeLessThan(3 * TILE)
   })
@@ -82,16 +82,16 @@ describe('on a neighboring map', () => {
   it('respawns at the spawn point of the map', async () => {
     const { engine, position } = await enter({ spawnPoint: { x: 4, y: 5 } })
     engine['handleGameOver']()
-    expect(position()).toEqual([4 * TILE, 5 * TILE])
+    expect(position()).toEqual([4 * TILE + 2, 5 * TILE + 6])
   })
 
   it('respawns in the nearest safe cell when a hazard is at the entrance', async () => {
     const { advance, position, state } = await enter({ objects: [lethal('a', 0, 1)] }, [[1, 1], [0, 0]])
     advance(0.02)
     // 0,1 is lethal, 1,1 and 0,0 are solid.
-    expect(position()).toEqual([0, 2 * TILE])
+    expect(position()).toEqual([2, 2 * TILE + 6])
     advance(1)
-    expect([position(), state.health.currentHalfHearts]).toEqual([[0, 2 * TILE], 6])
+    expect([position(), state.health.currentHalfHearts]).toEqual([[2, 2 * TILE + 6], 6])
   })
 
   it('uses the last entrance after returning to the first map', async () => {

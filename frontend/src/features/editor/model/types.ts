@@ -60,6 +60,8 @@ export type PlayerConfig = {
   /** Seconds after every damage. Projects from before this setting have none. */
   invincibleDuration?: number | null
   collisionBox: CollisionBox
+  /** Around the feet, for walls and solid objects. Projects from before this setting have none, see `walkingAreaOf`. */
+  walkingArea?: CollisionBox | null
   /** The server keeps the stored one if it is not sent. */
   loadout?: Loadout | null
 }

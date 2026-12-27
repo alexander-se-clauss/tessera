@@ -119,7 +119,7 @@ describe('TESS-399: a wall that stops the player', () => {
   /** The player stands half beside the block, so the lower half of the box is in the next row. */
   const beside = (pattern: MovementPattern, wallX: number) => {
     const game = setup({ objects: [crate(3, 4, pattern)], walls: [[wallX, 5]], spawn: { x: 1, y: 4 } })
-    game.player.setCollisionPosition(16, 4 * 16 + 8)
+    game.player.setPosition(16, 4 * 16 + 8)
     return game
   }
 
@@ -141,7 +141,7 @@ describe('TESS-399: a wall that stops the player', () => {
 
   it('counts solid objects too', () => {
     const game = setup({ objects: [crate(3, 4, 'push_infinite'), object('stone', 'crate', 5, 5)], spawn: { x: 1, y: 4 } })
-    game.player.setCollisionPosition(16, 72)
+    game.player.setPosition(16, 72)
     game.startPush('right')
     game.finish()
     expect(game.cell()).toEqual([5, 4])
@@ -153,7 +153,7 @@ describe('TESS-399: on the way', () => {
   /** The player reaches the lower row, but the block does not. */
   const push = (item: MapObject, dt: number) => {
     const game = setup({ objects: [crate(2, 4, 'push_infinite'), item], spawn: { x: 1, y: 4 } })
-    game.player.setCollisionPosition(16, 72)
+    game.player.setPosition(16, 72)
     game.startPush('right')
     while (game.isSliding()) game.engine['update'](dt)
     return game

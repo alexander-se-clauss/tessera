@@ -5,7 +5,7 @@ import { findFlowProblems, findStartProblem } from '../gameFlow'
 
 const BOX = { offsetX: 2, offsetY: 6, width: 12, height: 10 }
 const START = { mapId: 1, x: 0, y: 0 }
-const SPACE = { tilesets: [], tileHitboxes: new Map(), playerBox: BOX }
+const SPACE = { tilesets: [], tileHitboxes: new Map(), playerBoxes: { collisionBox: BOX } }
 const SOLID = makeObjectType('solid', 'Rock', 0)
 SOLID.config.defaultSolid = true
 
@@ -44,8 +44,17 @@ describe('TESS-432: Game Start', () => {
     expect(findStartProblem(cell, map, SPACE)).toBe(problem)
   })
 
+  it('TESS-443: is only blocked by terrain at the feet', () => {
+    const tall = { ...SPACE, playerBoxes: { collisionBox: { offsetX: 0, offsetY: 0, width: 12, height: 28 }, walkingArea: { offsetX: 0, offsetY: 20, width: 12, height: 8 } } }
+    const map = makeMap(1, 'Village', {}, wall(1, 1))
+    expect(findStartProblem({ x: 1, y: 2 }, map, tall)).toBeNull()
+    expect(findStartProblem({ x: 1, y: 1 }, map, tall)).toBe('stuck')
+    // Without its own walking area, the lower half of 14 px still fits below the wall.
+    expect(findStartProblem({ x: 1, y: 2 }, map, { ...tall, playerBoxes: { collisionBox: tall.playerBoxes.collisionBox } })).toBeNull()
+  })
+
   it('is not blocked while the size of the player is unknown', () => {
-    expect(findStartProblem({ x: 1, y: 1 }, makeMap(1, 'Village', {}, wall(1, 1)), { ...SPACE, playerBox: null })).toBeNull()
+    expect(findStartProblem({ x: 1, y: 1 }, makeMap(1, 'Village', {}, wall(1, 1)), { ...SPACE, playerBoxes: null })).toBeNull()
   })
 
   it('is a blocker if it is missing or invalid, but only a warning on a solid object', () => {

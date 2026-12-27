@@ -14,7 +14,7 @@ function update({ x, y = 16, previous, blocked = false, object = crate }: { x: n
     objects: [object],
     objectTypes: TYPES,
     tileSize: { tileWidth: 16, tileHeight: 16 },
-    player: { tileX: Math.floor(x / 16), tileY: Math.floor(y / 16), collisionBox: { x, y, width: 16, height: 16 } },
+    player: { tileX: Math.floor(x / 16), tileY: Math.floor(y / 16), walkingArea: { x, y, width: 16, height: 16 } },
     blockedBy: blocked ? object : null,
   })
   return [contacts.get('crate'), touched.map(({ id }) => id)]

@@ -41,7 +41,7 @@ function setup(objects: MapObject[], { enemies = [] as PlacedEnemy[] } = {}) {
     enemyKinds: new Map([['slime', kind({ type: 'stand' }, { returns: 'never' })], ['boss', kind({ type: 'stand' }, { returns: 'on_room_exit' })]]),
   })
   const stand = (x: number, y: number) => {
-    game.player.setCollisionPosition(x * TILE, y * TILE)
+    game.player.setPosition(x * TILE, y * TILE)
     game.player.direction = 'right'
   }
   const walkTo = async (key: string, mapId: number) => {

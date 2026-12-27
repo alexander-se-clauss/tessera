@@ -54,7 +54,7 @@ function setup({ placed = [enemy('bat', 3, 3, 'left')], attacks = [attackOf()], 
     ...game, bat,
     health: () => game.state.health.currentHalfHearts,
     pose: () => bat().actionStep?.id ?? null,
-    putPlayer: (x: number, y: number) => game.player.setCollisionPosition(x * TILE, y * TILE),
+    putPlayer: (x: number, y: number) => game.player.setPosition(x * TILE, y * TILE),
     playerAt: () => [game.player.collisionX, game.player.collisionY].map((pixels) => Number((pixels / TILE).toFixed(6))),
   }
 }

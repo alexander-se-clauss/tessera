@@ -1,6 +1,7 @@
 import { Box } from '@mui/material'
 import { type MouseEvent as ReactMouseEvent, useEffect, useEffectEvent, useState } from 'react'
 import { type CollisionArea, type Handle, resizeCollisionBox } from './actorForm'
+import { boxColors } from './boxColors'
 
 const EDGES = [-1, 0, 1] as const
 const HANDLES: Handle[] = EDGES.flatMap((y) => EDGES.map((x) => ({ x, y }))).filter(({ x, y }) => x !== 0 || y !== 0)
@@ -13,11 +14,13 @@ type CollisionBoxHandlesProps = {
   box: CollisionArea
   /** Size of a pixel of the sprite on the screen. */
   scale: number
+  /** The color of the box. */
+  color?: string
   onChange: (box: CollisionArea) => void
 }
 
 /** Resizes the box around it with the mouse. The number fields do the same with the keyboard. */
-export function CollisionBoxHandles({ box, scale, onChange }: CollisionBoxHandlesProps) {
+export function CollisionBoxHandles({ box, scale, color = boxColors.collisionBox, onChange }: CollisionBoxHandlesProps) {
   const [drag, setDrag] = useState<{ x: number; y: number; box: CollisionArea; handle: Handle } | null>(null)
 
   const handleMove = useEffectEvent((event: MouseEvent) => {
@@ -48,7 +51,7 @@ export function CollisionBoxHandles({ box, scale, onChange }: CollisionBoxHandle
       sx={{
         position: 'absolute', width: SIZE, height: SIZE, transform: 'translate(-50%, -50%)',
         left: `${(handle.x + 1) * 50}%`, top: `${(handle.y + 1) * 50}%`,
-        borderRadius: '2px', background: '#eef4ff', border: '2px solid #5d9eff', boxSizing: 'border-box', cursor: cursorOf(handle),
+        borderRadius: '2px', background: '#eef4ff', border: `2px solid ${color}`, boxSizing: 'border-box', cursor: cursorOf(handle),
       }}
     />
   ))

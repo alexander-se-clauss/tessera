@@ -7,9 +7,9 @@ it('TESS-431: death freezes play until one Respawn and discards input held acros
   const game = createEngine({ api: { onOutcome }, events: [
     makeEvent(1, 1, 1, { type: 'checkpoint', properties: { activation: 'on_enter' } }),
   ] })
-  game.player.setCollisionPosition(16, 16)
+  game.player.setPosition(16, 16)
   game.advance(0.02)
-  game.player.setCollisionPosition(32, 16)
+  game.player.setPosition(32, 16)
   game.engine['hurt'](6)
   game.engine.finishRun({ kind: 'victory', message: 'Too late' })
   game.press('d')

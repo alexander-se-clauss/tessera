@@ -13,7 +13,7 @@ type ContactInput = {
   objects: MapObject[]
   objectTypes: ObjectTypes
   tileSize: TileSize
-  player: Pick<PlayerEntity, 'tileX' | 'tileY' | 'collisionBox'>
+  player: Pick<PlayerEntity, 'tileX' | 'tileY' | 'walkingArea'>
   /** The object that stopped the player in this step. */
   blockedBy: MapObject | null
 }
@@ -27,7 +27,7 @@ export function updateContacts({ previous, objects, objectTypes, tileSize, playe
   const present = objects.filter((object) => isPresent(object, objectTypes))
   for (const object of present) {
     if (occupiesCell(object, objectTypes, player.tileX, player.tileY)) contacts.set(object.id, 'on')
-    else if (object === blockedBy || (previous.get(object.id) === 'against' && isBeside(player.collisionBox, object, objectTypes, tileSize))) {
+    else if (object === blockedBy || (previous.get(object.id) === 'against' && isBeside(player.walkingArea, object, objectTypes, tileSize))) {
       contacts.set(object.id, 'against')
     }
   }

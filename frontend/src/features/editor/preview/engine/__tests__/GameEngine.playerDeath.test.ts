@@ -96,7 +96,7 @@ describe('TESS-440: death of the player', () => {
     game.press('d')
     game.engine.finishRun({ kind: 'victory', message: 'Too late' })
     game.engine.respawn()
-    game.player.setCollisionPosition(4 * TILE, 3 * TILE)
+    game.player.setPosition(4 * TILE, 3 * TILE)
     game.advance(0.2)
     expect([game.player.collisionX, slime.pixelY, game.state.health.currentHalfHearts]).toEqual([4 * TILE, before, 0])
     game.advance(0.2)
@@ -108,7 +108,7 @@ describe('TESS-440: death of the player', () => {
     ['an enemy', { enemies: [enemy('slime', START.x + 1, START.y)] }],
   ])('plays after damage by %s', (_name, options) => {
     const game = setup(options)
-    game.player.setCollisionPosition(START.x * TILE, START.y * TILE)
+    game.player.setPosition(START.x * TILE, START.y * TILE)
     game.player.invincibleTimer = 0
     game.state.takeDamage(5)
     game.advance(0.02)
