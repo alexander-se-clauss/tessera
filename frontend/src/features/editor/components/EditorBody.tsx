@@ -2,7 +2,7 @@ import { Box } from '@mui/material'
 import { useEffect, useMemo, useState } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
 import type { EnemyEditing } from '../enemies'
-import type { DrawMode, EditorTab, EntryPoint, EventType, GameMap, MapEvent, MapGroup, MapObject, ObjectType, Project, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model'
+import type { DrawMode, EditorTab, EntryPoint, EventTool, GameMap, MapEvent, MapGroup, MapObject, ObjectType, Project, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model'
 import { toSpriteOption } from './actor-settings/spriteOptions'
 import { useCollapsedPanels } from '../hooks/useCollapsedPanels'
 import type { ListState } from '../hooks/useEditorSession'
@@ -64,10 +64,11 @@ type EditorBodyProps = {
   onSelectDrawMode: (drawMode: DrawMode) => void
   onSelectTile: (tileIndex: number | null) => void
   onSelectObjectType: (objectTypeId: string | null) => void
-  selectedEventTypeForPlacement: EventType | null
-  onSelectEventType: (eventType: EventType | null) => void
+  selectedEventTypeForPlacement: EventTool | null
+  onSelectEventType: (eventType: EventTool | null) => void
   onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>) => void
   onDeleteEvent: (event: MapEvent) => void
+  onUpdateGameStart: (gameStart: EntryPoint | null) => void
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
   onEditObjectTile: (objectType: ObjectType) => void
   onCellMouseDown: (x: number, y: number) => void
@@ -264,6 +265,8 @@ export function EditorBody(props: EditorBodyProps) {
               projectItems={projectItems}
               onUpdateEvent={props.onUpdateEvent}
               onDeleteEvent={props.onDeleteEvent}
+              gameStart={activeProject?.entryPoint ?? null}
+              onUpdateGameStart={props.onUpdateGameStart}
               onUpdateObject={props.onUpdateObject}
               onEditObjectTile={props.onEditObjectTile}
             />

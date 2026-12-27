@@ -10,7 +10,7 @@ import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff'
 import AdsClickIcon from '@mui/icons-material/AdsClick'
 import Inventory2Icon from '@mui/icons-material/Inventory2'
 import CodeIcon from '@mui/icons-material/Code'
-import type { EditorTab, GameMap, MapEvent, MapObject, ObjectType, SelectedCell, Tileset } from '../model'
+import type { EditorTab, EntryPoint, GameMap, MapEvent, MapObject, ObjectType, SelectedCell, Tileset } from '../model'
 import { itemKind } from '../model/gameplayItems'
 import { composedTileDefaultSolid } from '../model/tileCollision'
 import { tileSection } from '../model/tilePixels'
@@ -18,7 +18,7 @@ import { findTileInGroups } from '../model/tileSettings'
 import { positionOfTile, slotKey } from '../model/tileSlots'
 import { getCellDisplay } from '../model/utils'
 import { type EnemyEditing, EnemyInstanceEditor } from '../enemies'
-import { EventInstanceEditor } from '../events'
+import { EventInstanceEditor, GameStartEditor } from '../events'
 import { ObjectInstanceEditor } from '../objects'
 import type { ProjectItems } from './ItemIdField'
 import { ObjectTypeThumbnail } from './ObjectTypeThumbnail'
@@ -61,6 +61,8 @@ type InspectorPanelProps = {
   projectItems: ProjectItems
   onUpdateEvent: (event: MapEvent, properties: Record<string, unknown>) => void
   onDeleteEvent: (event: MapEvent) => void
+  gameStart: EntryPoint | null
+  onUpdateGameStart: (gameStart: EntryPoint | null) => void
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
   /** Opens the tile of an object in the tileset dialog. */
   onEditObjectTile: (objectType: ObjectType) => void
@@ -82,6 +84,8 @@ export function InspectorPanel({
   projectItems,
   onUpdateEvent,
   onDeleteEvent,
+  gameStart,
+  onUpdateGameStart,
   onUpdateObject,
   onEditObjectTile,
 }: InspectorPanelProps) {
@@ -241,6 +245,10 @@ export function InspectorPanel({
                   Select an event to edit its properties.
                 </Typography>
               )}
+            </InspectorAccordion>
+
+            <InspectorAccordion label="Game Start Properties" defaultExpanded>
+              <GameStartEditor gameStart={gameStart} maps={maps} onUpdate={onUpdateGameStart} />
             </InspectorAccordion>
 
             <InspectorAccordion label="Events" defaultExpanded>

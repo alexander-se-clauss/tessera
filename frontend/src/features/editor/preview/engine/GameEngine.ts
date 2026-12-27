@@ -1,5 +1,5 @@
 import type { WarpDestination } from '../../model/warp'
-import type { GameMap, ItemRequirement, MapGroup, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
+import type { EntryPoint, GameMap, ItemRequirement, MapGroup, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
 import { currentStateDef } from '../../model/objectSolidity'
 import { canShowHeldArt } from '../../model/actionDrawing'
 import { type ActionActor, type Rect, resolveItemAction, type ResolvedAction, type ResolvedActionStep, type ResolvedItemAction } from '../../model/itemActions'
@@ -165,7 +165,7 @@ export class GameEngine {
     api: GameEngineApi,
     sprite: SpriteDefinition,
     spriteImage: HTMLCanvasElement | HTMLImageElement,
-    spawnPoint: { x: number; y: number },
+    spawnPoint: Omit<EntryPoint, 'mapId'>,
     playerConfig: PlayerConfig,
   ) {
     const ctx = canvas.getContext('2d')
@@ -217,6 +217,7 @@ export class GameEngine {
     this.hudIcons = assets.hudIcons ?? {}
     this.hudOptions = assets.hudOptions
     this.player = new PlayerEntity(spawnPoint.x, spawnPoint.y, map.tileWidth, map.tileHeight, playerConfig, sprite, this.heldImages)
+    if (spawnPoint.facing) this.player.direction = spawnPoint.facing
     this.entrance = { x: spawnPoint.x * map.tileWidth, y: spawnPoint.y * map.tileHeight }
     this.setEnemies(this.createEnemies(this.map))
     this.placeAwayFromEnemies(this.entrance)

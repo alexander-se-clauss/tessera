@@ -56,7 +56,8 @@ public final class EditorDtos {
             @Min(value = 0, message = "Entry point x must be at least 0.")
             int x,
             @Min(value = 0, message = "Entry point y must be at least 0.")
-            int y
+            int y,
+            Facing facing
     ) {
     }
 

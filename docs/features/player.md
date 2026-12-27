@@ -2,7 +2,16 @@
 
 [Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
 
-Choose a sprite, movement speed, invincible time and collision box in **Configure player…**. Set the entry point on a map. See [items and controls](items.md#items-and-controls) for equipment and key assignments.
+Choose a sprite, movement speed, invincible time and collision box in **Configure player…**. Set the [Game Start](#game-start) on a map. See [items and controls](items.md#items-and-controls) for equipment and key assignments.
+
+## Game Start
+
+A project has one Game Start, on any of its maps: the tile where the player starts, and the direction in which the player looks. It is the entry point of the project (`entry_point`) and not an event of a map, so placing it again moves it.
+
+- Choose **Game Start** in the Events tab and click a tile. The inspector shows its map and tile, sets the direction and removes it. The marker "S" shows it in all tabs. The eraser does not remove it.
+- `useEventSaves` saves it like an event. **Project Properties…** edits the same tile by its coordinates and keeps the direction.
+- An entry point without a direction, for example from an older project, looks down.
+- **Test from here** (marker "T") does not change it. This position has priority on its map until it is cleared, and always looks down.
 
 ## Starting play
 

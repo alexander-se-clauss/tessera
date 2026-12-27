@@ -1,14 +1,15 @@
 import { Box } from '@mui/material'
-import type { EventType } from '../../model/types'
+import type { EventTool } from '../../model/types'
 
 
 type EventsPaletteProps = {
-  selectedEventTypeForPlacement: EventType | null
-  onSelectEventType: (eventType: EventType | null) => void
+  selectedEventTypeForPlacement: EventTool | null
+  onSelectEventType: (eventType: EventTool | null) => void
 }
 
 export function EventsPalette({ selectedEventTypeForPlacement, onSelectEventType }: EventsPaletteProps) {
-  const events: Array<{ type: EventType; label: string }> = [
+  const events: Array<{ type: EventTool; label: string }> = [
+    { type: 'game_start', label: 'Game Start' },
     { type: 'warp', label: 'Warp' },
     { type: 'trigger', label: 'Trigger' },
     { type: 'checkpoint', label: 'Checkpoint' },

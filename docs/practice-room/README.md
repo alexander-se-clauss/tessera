@@ -62,7 +62,7 @@ Positions are written as (column, row) and start with 0 in the upper left corner
 1. Create the map "Practice room" with 10×8 tiles. Fill it with floor: with **Rect**, drag over the whole map first and then click the tile. Then paint walls with the brush around the border and at (7, 1), (7, 3) and (8, 3), and the fence at (5, 5).
 2. Place the objects: straw (3, 1), door (7, 2), targets (1, 3) and (6, 5), bush (5, 3), switch (3, 5).
 3. Select the switch and turn on **Sends trigger**. Then select the door, set Closed → Open to **On trigger**, turn on **Listens to trigger** and choose the ID of the switch.
-4. **Project → Project Properties…**: the entry point is this map, X 3, Y 3.
+4. **Events** tab: choose **Game Start** and click the tile (3, 3).
 
 ## 4. Items
 

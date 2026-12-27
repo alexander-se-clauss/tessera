@@ -9,6 +9,8 @@ export * from './tileset'
 export type LayerType = 'background' | 'foreground' | 'object' | 'collision' | 'event'
 export type EditorTab = 'background' | 'objects' | 'enemies' | 'events' | 'collision'
 export type EventType = 'npc' | 'door' | 'teleport' | 'trigger' | 'item' | 'script' | 'warp' | 'checkpoint' | 'custom'
+/** What the brush of the Events tab places. Game Start is the entry point of the project and no event of a map. */
+export type EventTool = EventType | 'game_start'
 export type MapGroupType = 'world' | 'dungeon' | 'area'
 export type DrawMode = 'select' | 'single' | 'area' | 'erase'
 
@@ -34,10 +36,13 @@ export type SpawnPoint = {
   y: number
 }
 
+/** Where the player starts: the Game Start of the project, or temporarily the "Test from here" cell of a map. */
 export type EntryPoint = {
   mapId: number
   x: number
   y: number
+  /** Older projects and test positions have none. The player then looks down. */
+  facing?: Facing | null
 }
 
 export type CollisionBox = {

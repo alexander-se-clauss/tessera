@@ -16,7 +16,7 @@ import {
   setActiveProjectId,
 } from '../model/editorSlice'
 import { recordRecentProject } from '../model/recentProjectsSlice'
-import type { EnemyType, GameMap, MapEvent, PlayerConfig, Tileset } from '../model/types'
+import type { EnemyType, EntryPoint, GameMap, MapEvent, PlayerConfig, Tileset } from '../model/types'
 import { useActiveTileset } from './useActiveTileset'
 import { useEventSaves } from './useEventSaves'
 import { useLeaveRequest } from './useLeaveRequest'
@@ -75,9 +75,14 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
   const { draftMap, saveState, retrySaves, loadState, retryLoad, setDraftMap, flushDraft, saveAndFindConflict, hasPendingMaps, discardMaps, resolveConflict, discardDraft, renameMap } = useMapAutosave(activeMapId)
   // Unlike `data`, this contains a change that was just stored while the list is reloaded.
   const { currentData: serverEvents = NO_EVENTS } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
-  const { events, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, hasPendingEvents, discardEvents, retryEventSaves } = useEventSaves(serverEvents, selectedEventId)
+  const { events, gameStartEdit, saveGameStart, discardGameStart, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, hasPendingEvents, discardEvents, retryEventSaves } = useEventSaves(serverEvents, selectedEventId)
 
-  const activeProject = projects.find((project) => project.id === activeProjectId) ?? null
+  const storedProject = projects.find((project) => project.id === activeProjectId) ?? null
+  /** With a Game Start that is not stored yet. */
+  const activeProject = useMemo(
+    () => (storedProject && gameStartEdit?.projectId === storedProject.id ? { ...storedProject, entryPoint: gameStartEdit.entryPoint } : storedProject),
+    [gameStartEdit, storedProject],
+  )
   // Every cell of the map gets this list, so it must stay the same while painting.
   const environmentTilesets = useMemo(() => tilesets.filter((tileset) => tileset.assetType === 'environment'), [tilesets])
   const sprites = useMemo(() => tilesets.filter((tileset) => tileset.assetType === 'character'), [tilesets])
@@ -211,6 +216,9 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
     createEvent,
     updateEvent,
     deleteEvent,
+    /** Null removes it. */
+    updateGameStart: (entryPoint: EntryPoint | null) => { if (activeProject) saveGameStart(activeProject.id, entryPoint) },
+    discardGameStart,
 
     // Saving
     /** Null while there is nothing to report. */

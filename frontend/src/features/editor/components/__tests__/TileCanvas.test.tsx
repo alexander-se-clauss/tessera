@@ -44,7 +44,7 @@ const props = {
   activeTab: 'background' as const, drawMode: 'single' as const, showGrid: true, selectedTileIndex: 9,
   events: [], objectTypes: [], selectedObject: null, selectedEvent: null, selectedObjectId: null,
   selectedObjectTypeId: null, selectedCell: null, selectedArea: null,
-  selectedEventTypeForPlacement: null, spawnPoint: null, temporaryEntryPoint: null,
+  selectedEventTypeForPlacement: null, spawnPoint: null, temporaryEntryPoint: null, gameStart: null, onUpdateGameStart: vi.fn(),
   onSelectTileset: noop, onSelectTab: noop, onSelectTile: noop, onSelectObjectType: noop,
   onSelectEventType: noop, onCellMouseDown: noop, onCellHover: noop, onMapLeave: noop,
   onCellMouseUp: noop, onCellContextMenu: noop, onUpdateObject: noop, onEditObjectTile: noop,

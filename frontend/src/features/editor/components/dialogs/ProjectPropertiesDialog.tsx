@@ -2,7 +2,7 @@ import { Box, Button, FormControl, InputLabel, MenuItem, Select, TextField, Typo
 import { useEffect, useState } from 'react'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../dialogButtonStyles'
-import type { GameMap, Project } from '../../model/types'
+import type { EntryPoint, GameMap, Project } from '../../model/types'
 
 type ProjectPropertiesDialogProps = {
   open: boolean
@@ -10,7 +10,7 @@ type ProjectPropertiesDialogProps = {
   activeProject: Project | null
   maps: GameMap[]
   onClose: () => void
-  onSave: (entryPoint: { mapId: number; x: number; y: number } | null) => Promise<void>
+  onSave: (entryPoint: EntryPoint | null) => Promise<void>
 }
 
 export function ProjectPropertiesDialog({ open, error, activeProject, maps, onClose, onSave }: ProjectPropertiesDialogProps) {
@@ -51,7 +51,9 @@ export function ProjectPropertiesDialog({ open, error, activeProject, maps, onCl
               disabled={!validX || !validY}
               onClick={() => {
                 if (!map || !validX || !validY) return
-                void onSave({ mapId: map.id, x, y })
+                // The direction is edited in the Events tab.
+                const facing = activeProject?.entryPoint?.facing
+                void onSave({ mapId: map.id, x, y, ...(facing && { facing }) })
               }}
               sx={dialogPrimaryButtonSx}
             >

@@ -33,7 +33,7 @@ async function renderPainter({ tool = 'single', tab = 'background', tile = null,
   function Probe() {
     const [draft, setDraft] = useState<GameMap | null>(() => changeMap?.(maps[0]) ?? maps[0])
     const painter = useMapPainter({
-      draftMap: draft, onUpdateDraftMap: setDraft, flushDraft, events, createEvent, deleteEvent,
+      draftMap: draft, onUpdateDraftMap: setDraft, flushDraft, events, createEvent, placeGameStart: () => {}, deleteEvent,
       serverObjectTypes: objectTypes, enemyTypes: ENEMY_TYPES, environmentTilesets, activeProjectId: 1,
     })
     // Hands the latest result to the test.

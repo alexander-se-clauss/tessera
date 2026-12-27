@@ -22,7 +22,7 @@ import {
   setSelectedEventTypeForPlacement,
   setSelectedTileIndex,
 } from '../model/editorSlice'
-import type { DrawMode, EventType } from '../model/types'
+import type { DrawMode, EventTool } from '../model/types'
 import { EditorBody } from '../components/EditorBody'
 import { EditorDialogs } from '../components/EditorDialogs'
 import { EditorTopBar } from '../components/EditorTopBar'
@@ -57,6 +57,7 @@ export function EditorPage() {
     flushDraft: session.flushDraft,
     events,
     createEvent: session.createEvent,
+    placeGameStart: (mapId, { x, y }) => session.updateGameStart({ mapId, x, y, facing: activeProject?.entryPoint?.facing ?? 'down' }),
     deleteEvent: session.deleteEvent,
     serverObjectTypes: session.serverObjectTypes,
     enemyTypes,
@@ -175,6 +176,7 @@ export function EditorPage() {
             onRetryLoad: () => void session.retryLoadEnemyTypes(),
           }}
           onUpdateEvent={session.updateEvent}
+          onUpdateGameStart={session.updateGameStart}
           onDeleteEvent={painter.handleDeleteEvent}
           onSelectMap={session.openMap}
           onSelectGroup={session.toggleGroup}
@@ -197,7 +199,7 @@ export function EditorPage() {
             dispatch(setActiveTab('objects'))
           }}
           selectedEventTypeForPlacement={selectedEventTypeForPlacement}
-          onSelectEventType={(eventType: EventType | null) => dispatch(setSelectedEventTypeForPlacement(eventType))}
+          onSelectEventType={(eventType: EventTool | null) => dispatch(setSelectedEventTypeForPlacement(eventType))}
           onUpdateObject={painter.handleUpdateObject}
           onEditObjectTile={({ tilesetId, config }) => {
             const tileset = environmentTilesets.find((candidate) => candidate.id === tilesetId)
@@ -271,6 +273,7 @@ export function EditorPage() {
         onOpenProject={session.openProject}
         onSelectTab={painter.handleSelectTab}
         onMapDeleted={session.discardOpenMap}
+        onEntryPointSaved={session.discardGameStart}
         onPlayerConfigSaved={(config, startsPreview) => {
           session.setSavedPlayerConfig(config)
           preview.stop()

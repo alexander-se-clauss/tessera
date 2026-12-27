@@ -63,7 +63,7 @@ class MapServiceTest {
     @ParameterizedTest
     @CsvSource({"7, true", "8, false"})
     void clearsOnlyAnEntryPointOnTheDeletedMap(long entryMapId, boolean cleared) {
-        var entry = new EntryPointData(entryMapId, 1, 2);
+        var entry = new EntryPointData(entryMapId, 1, 2, null);
         project.setEntryPoint(entry);
         service.deleteMap(7L, "alex");
         assertThat(project.getEntryPoint()).isEqualTo(cleared ? null : entry);
@@ -204,7 +204,7 @@ class MapServiceTest {
 
     @Test
     void rejectsShrinkingPastTheEntryPoint() {
-        project.setEntryPoint(new EntryPointData(7L, 4, 2));
+        project.setEntryPoint(new EntryPointData(7L, 4, 2, null));
         reject(update(layers(), null, null), "Entry point coordinates are outside the map bounds.");
     }
 
@@ -219,7 +219,7 @@ class MapServiceTest {
     @ParameterizedTest
     @CsvSource({"7,3,2", "8,19,15"})
     void allowsAnEntryInsideOrOnAnotherMapAndAnEventOnTheEdge(long id, int x, int y) {
-        project.setEntryPoint(new EntryPointData(id, x, y));
+        project.setEntryPoint(new EntryPointData(id, x, y, null));
         var event = new MapEventEntity();
         event.setX(3);
         event.setY(2);
@@ -232,7 +232,7 @@ class MapServiceTest {
     void unchangedSizeSkipsExistingReferences() {
         map.setWidth(4);
         map.setHeight(3);
-        project.setEntryPoint(new EntryPointData(7L, 19, 15));
+        project.setEntryPoint(new EntryPointData(7L, 19, 15, null));
         service.updateMap(7L, "alex", update(layers(), null, null));
         verifyNoInteractions(events);
     }

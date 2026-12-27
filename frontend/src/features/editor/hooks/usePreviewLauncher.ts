@@ -171,7 +171,7 @@ export function usePreviewLauncher({
     mapTemporaryEntryPoint,
     /** Data for the overlay while the preview runs, otherwise null. */
     game: running && isEntryMapOpen && draftMap && playerConfig && sprite && environmentTilesets.length > 0
-      ? { map: draftMap, playerConfig, sprite, spawnPoint: { x: requestedEntryPoint.x, y: requestedEntryPoint.y } }
+      ? { map: draftMap, playerConfig, sprite, spawnPoint: { x: requestedEntryPoint.x, y: requestedEntryPoint.y, facing: requestedEntryPoint.facing } }
       : null,
     playPause,
     startAfterRender,
