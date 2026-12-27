@@ -75,6 +75,7 @@ final class EditorMapper {
                 map.getLayers(),
                 map.getObjects(),
                 map.getEnemies(),
+                map.getNpcs(),
                 map.getSpawnPoint(),
                 map.getMapGroupId(),
                 map.getGridCol(),

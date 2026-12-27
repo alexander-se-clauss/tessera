@@ -45,6 +45,7 @@ export function makeMap(id: number, name: string, overrides: Partial<GameMap> = 
     })),
     objects: [],
     enemies: [],
+    npcs: [],
     spawnPoint: null,
     mapGroupId: null,
     gridCol: null,

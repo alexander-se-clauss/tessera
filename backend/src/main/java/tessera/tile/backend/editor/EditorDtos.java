@@ -18,6 +18,7 @@ import tessera.tile.backend.editor.model.MapLayerData;
 import tessera.tile.backend.editor.model.MapLayerType;
 import tessera.tile.backend.editor.model.LoadoutData;
 import tessera.tile.backend.editor.model.PlacedEnemyData;
+import tessera.tile.backend.editor.model.PlacedNpcData;
 import tessera.tile.backend.editor.model.PlayerConfigData;
 import tessera.tile.backend.editor.model.SourceOccurrenceData;
 import tessera.tile.backend.editor.model.SpawnPointData;
@@ -243,6 +244,8 @@ public final class EditorDtos {
             List<@Valid MapObjectRequest> objects,
             /** Without it, the stored enemies are kept. */
             List<@NotNull(message = "Enemies must not be empty.") @Valid PlacedEnemyRequest> enemies,
+            /** Without it, the stored NPCs are kept. */
+            List<@NotNull(message = "NPCs must not be empty.") @Valid PlacedNpcRequest> npcs,
             @Valid
             SpawnPointRequest spawnPoint,
             @NotNull(message = "Map version is required.")
@@ -302,6 +305,19 @@ public final class EditorDtos {
     ) {
     }
 
+    public record PlacedNpcRequest(
+            UUID id,
+            @NotNull(message = "NPC sprite id is required.")
+            Long spriteId,
+            @Min(value = 0, message = "NPC x must be at least 0.")
+            int x,
+            @Min(value = 0, message = "NPC y must be at least 0.")
+            int y,
+            /** Down without it. */
+            Facing facing
+    ) {
+    }
+
     public record MapResponse(
             Long id,
             Long projectId,
@@ -313,6 +329,7 @@ public final class EditorDtos {
             List<MapLayerData> layers,
             List<tessera.tile.backend.editor.model.MapObjectData> objects,
             List<PlacedEnemyData> enemies,
+            List<PlacedNpcData> npcs,
             SpawnPointData spawnPoint,
             Long mapGroupId,
             Integer gridCol,

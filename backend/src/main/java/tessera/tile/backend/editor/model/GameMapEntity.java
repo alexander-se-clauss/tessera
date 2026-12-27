@@ -68,6 +68,11 @@ public class GameMapEntity extends TimestampedEntity {
     @ColumnTransformer(write = "?::jsonb")
     private List<PlacedEnemyData> enemies = List.of();
 
+    @Convert(converter = PlacedNpcListJsonConverter.class)
+    @Column(nullable = false, columnDefinition = "jsonb")
+    @ColumnTransformer(write = "?::jsonb")
+    private List<PlacedNpcData> npcs = List.of();
+
     @Convert(converter = SpawnPointJsonConverter.class)
     @Column(name = "spawn_point", nullable = true, columnDefinition = "jsonb")
     @ColumnTransformer(write = "?::jsonb")
@@ -115,6 +120,9 @@ public class GameMapEntity extends TimestampedEntity {
 
     public List<PlacedEnemyData> getEnemies() { return enemies; }
     public void setEnemies(List<PlacedEnemyData> enemies) { this.enemies = enemies; }
+
+    public List<PlacedNpcData> getNpcs() { return npcs; }
+    public void setNpcs(List<PlacedNpcData> npcs) { this.npcs = npcs; }
 
     public SpawnPointData getSpawnPoint() { return spawnPoint; }
     public void setSpawnPoint(SpawnPointData spawnPoint) { this.spawnPoint = spawnPoint; }
