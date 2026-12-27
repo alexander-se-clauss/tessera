@@ -1,4 +1,4 @@
-import { Box, Tab, Tabs, Typography } from '@mui/material'
+import { Box, Tab, Tabs } from '@mui/material'
 import type { ReactNode } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
 import type { DrawMode, EditorTab, EntryPoint, EventTool, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model/types'
@@ -107,67 +107,65 @@ export function CenterEditor(props: CenterEditorProps) {
         ) : null}
       </Box>
 
-      <Box
-        sx={{
-          height: submenuHeight,
-          flexShrink: 0,
-          borderBottom: '1px solid rgba(255,255,255,0.07)',
-          background: tok.surface.canvas,
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
-        {props.activeTab === 'background' || props.activeTab === 'objects' ? (
-          <PaletteOrHint
-            {...props.paletteActions}
-            tab={props.activeTab}
-            tilesetListState={props.tilesetListState}
-            tilesets={tilesetOptions ?? []}
-            activeTileset={props.activeTileset}
-            objectTypes={props.objectTypes}
-          >
-            {props.activeTab === 'background' ? (
-              <BackgroundPalette
-                activeTileset={props.activeTileset}
-                selectedTileIndex={props.selectedTileIndex}
-                onSelectTile={props.onSelectTile}
-              />
-            ) : (
-              <ObjectsPalette
-                activeTileset={props.activeTileset}
-                selectedTileIndex={props.selectedTileIndex}
-                selectedObjectTypeId={props.selectedObjectTypeId}
-                objectTypes={props.objectTypes}
-                onSelectTile={props.onSelectTile}
-                onSelectObjectType={props.onSelectObjectType}
-              />
-            )}
-          </PaletteOrHint>
-        ) : null}
-        {props.activeTab === 'enemies' ? (
-          <EnemiesPalette
-            enemyTypes={enemies.enemyTypes}
-            listState={enemies.listState}
-            looks={enemies.looks}
-            chosenEnemyTypeId={enemies.chosenEnemyTypeId}
-            onChoose={enemies.onChoose}
-            onConfigure={() => enemies.onConfigure()}
-            onRetryLoad={enemies.onRetryLoad}
-          />
-        ) : null}
-        {props.activeTab === 'events' ? (
-          <EventsPalette
-            selectedEventTypeForPlacement={props.selectedEventTypeForPlacement}
-            onSelectEventType={props.onSelectEventType}
-          />
-        ) : null}
-        {props.activeTab === 'collision' ? (
-          <Box sx={{ px: 1.5, py: 1, display: 'flex', alignItems: 'center' }}>
-            <Typography sx={{ fontSize: 11, color: 'text.disabled' }}>Click or drag to mark solid · Right-click and choose “Erase tile” to clear</Typography>
-          </Box>
-        ) : null}
-      </Box>
+      {/* The Collision tab only shows what is solid, so it has nothing to choose. */}
+      {props.activeTab !== 'collision' && (
+        <Box
+          sx={{
+            height: submenuHeight,
+            flexShrink: 0,
+            borderBottom: '1px solid rgba(255,255,255,0.07)',
+            background: tok.surface.canvas,
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
+          {props.activeTab === 'background' || props.activeTab === 'objects' ? (
+            <PaletteOrHint
+              {...props.paletteActions}
+              tab={props.activeTab}
+              tilesetListState={props.tilesetListState}
+              tilesets={tilesetOptions ?? []}
+              activeTileset={props.activeTileset}
+              objectTypes={props.objectTypes}
+            >
+              {props.activeTab === 'background' ? (
+                <BackgroundPalette
+                  activeTileset={props.activeTileset}
+                  selectedTileIndex={props.selectedTileIndex}
+                  onSelectTile={props.onSelectTile}
+                />
+              ) : (
+                <ObjectsPalette
+                  activeTileset={props.activeTileset}
+                  selectedTileIndex={props.selectedTileIndex}
+                  selectedObjectTypeId={props.selectedObjectTypeId}
+                  objectTypes={props.objectTypes}
+                  onSelectTile={props.onSelectTile}
+                  onSelectObjectType={props.onSelectObjectType}
+                />
+              )}
+            </PaletteOrHint>
+          ) : null}
+          {props.activeTab === 'enemies' ? (
+            <EnemiesPalette
+              enemyTypes={enemies.enemyTypes}
+              listState={enemies.listState}
+              looks={enemies.looks}
+              chosenEnemyTypeId={enemies.chosenEnemyTypeId}
+              onChoose={enemies.onChoose}
+              onConfigure={() => enemies.onConfigure()}
+              onRetryLoad={enemies.onRetryLoad}
+            />
+          ) : null}
+          {props.activeTab === 'events' ? (
+            <EventsPalette
+              selectedEventTypeForPlacement={props.selectedEventTypeForPlacement}
+              onSelectEventType={props.onSelectEventType}
+            />
+          ) : null}
+        </Box>
+      )}
 
       <Box sx={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: tok.surface.deep, overflow: 'hidden' }}>
         <MapEditorArea

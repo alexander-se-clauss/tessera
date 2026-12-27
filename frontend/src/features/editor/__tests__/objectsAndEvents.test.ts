@@ -703,7 +703,8 @@ describe('TESS-424: events that can no longer be placed', () => {
 
   it('stay as they are when something else is edited, saved and reloaded', async () => {
     const { api, editor, store } = await openLegacy()
-    await editor.selectTab('Collision')
+    await editor.selectTab('Background')
+    await editor.selectTile(1)
     await editor.click([1, 2])
     await editor.wait(AUTOSAVE_DELAY + 100)
     expect(api.saves(VILLAGE_ID)).toHaveLength(1)
@@ -990,7 +991,8 @@ describe('TESS-243: event changes that are not stored', () => {
     await editor.selectTool('Brush')
     await editor.clickButton('Checkpoint')
     await editor.click([1, 1])
-    await editor.selectTab('Collision')
+    await editor.selectTab('Background')
+    await editor.selectTile(1)
     await editor.click([0, 0])
     await editor.wait(AUTOSAVE_DELAY + 100)
     expect(alert()).toContain('Changes to "Village" and 2 events are not saved')

@@ -107,14 +107,14 @@ describe('brush', () => {
     expect(app.tiles()).toEqual([...VILLAGE_TILES, '4,1:10/1'])
   })
 
-  it('continues a running stroke on the layer of another tab', async () => {
+  it('TESS-448: ends the painting of a running stroke on the Collision tab', async () => {
     const app = await renderPainter({ tile: 1 })
     await app.press(1, 1)
     await app.run((painter) => painter.handleSelectTab('collision'))
     await app.hover(3, 1)
 
     expect(app.tiles()).toEqual([...VILLAGE_TILES, '1,1:10/1'])
-    expect(app.tiles('collision')).toEqual(['1,1:null/0', '2,1:null/0', '3,1:null/0', '4,3:null/0'])
+    expect(app.tiles('collision')).toEqual(['4,3:null/0'])
   })
 
   it('does nothing while the mouse only hovers', async () => {
@@ -159,14 +159,14 @@ describe('dragging an area', () => {
   })
 
   it('keeps the last cell when the mouse leaves the map and the button is released outside', async () => {
-    const app = await renderPainter({ tool: 'area', tab: 'collision' })
-    await app.press(3, 2)
-    await app.hover(2, 1)
+    const app = await renderPainter({ tool: 'erase' })
+    await app.press(1, 1)
+    await app.hover(0, 0)
     await app.leave()
-    expect(app.painter().selectedArea).toEqual({ start: { x: 3, y: 2 }, end: { x: 2, y: 1 } })
+    expect(app.painter().selectedArea).toEqual({ start: { x: 1, y: 1 }, end: { x: 0, y: 0 } })
 
     await app.releaseOutside()
-    expect(app.tiles('collision')).toEqual(['2,1:null/0', '2,2:null/0', '3,1:null/0', '3,2:null/0', '4,3:null/0'])
+    expect(app.tiles()).toEqual([])
     expect(app.painter().selectedArea).toBeNull()
   })
 
@@ -216,6 +216,24 @@ describe('dragging an area', () => {
     await app.release(2, 2)
     expect(app.painter().selectedArea).toBeNull()
     expect(app.draft()).toBe(before)
+  })
+})
+
+describe('TESS-448: Collision tab', () => {
+  it.each(['select', 'single', 'erase', 'area'] as const)('only selects the pressed cell with the tool "%s", which is kept for the other tabs', async (tool) => {
+    const app = await renderPainter({ tool, tab: 'collision' })
+    const before = app.draft()
+    expect(app.painter().drawMode).toBe('select')
+    await app.press(4, 3)
+    await app.hover(1, 1)
+    await app.release(1, 1)
+    await app.run((painter) => painter.handleEraseCell(4, 3))
+
+    expect(app.draft()).toBe(before)
+    expect(app.painter().selectedArea).toBeNull()
+    expect(app.editorState().selectedCell).toEqual({ x: 4, y: 3 })
+    await app.run((painter) => painter.handleSelectTab('background'))
+    expect(app.painter().drawMode).toBe(tool)
   })
 })
 

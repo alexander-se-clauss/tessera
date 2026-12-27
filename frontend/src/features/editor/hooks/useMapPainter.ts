@@ -14,8 +14,8 @@ import {
   setSelectedTileIndex,
 } from '../model/editorSlice'
 import type { DrawMode, EditorTab, EnemyType, EventRequest, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, Tileset } from '../model/types'
-import { cellArea, eraseObjectAt, eraseTiles, paintTileLine, paintTiles, SOLID_CELL } from '../model/mapEdits'
-import { brushTile, eraseAreaOnTab, isTileTab } from '../model/mapTools'
+import { cellArea, eraseObjectAt, eraseTiles, paintTileLine, paintTiles } from '../model/mapEdits'
+import { eraseAreaOnTab } from '../model/mapTools'
 import { findObjectAtCell, getLayerByType } from '../model/utils'
 import { useCanvasGestures } from './useCanvasGestures'
 import { useEnemyPlacement } from './useEnemyPlacement'
@@ -63,7 +63,9 @@ export function useMapPainter({
   const activeMapId = useAppSelector(selectActiveMapId)
   const selectedTileIndex = useAppSelector(selectSelectedTileIndex)
 
-  const [drawMode, setDrawMode] = useState<DrawMode>('single')
+  const [chosenDrawMode, setDrawMode] = useState<DrawMode>('single')
+  /** The Collision tab only shows what is solid. The chosen tool is used again on the other tabs. */
+  const drawMode = activeTab === 'collision' ? 'select' : chosenDrawMode
   const [contextMenu, setContextMenu] = useState<{ mouseX: number; mouseY: number; cellX: number; cellY: number } | null>(null)
 
   const { objectTypes, ensureObjectType } = useObjectTypes({ serverObjectTypes, environmentTilesets, activeProjectId })
@@ -79,6 +81,7 @@ export function useMapPainter({
   }
 
   const handleEraseCell = (x: number, y: number) => {
+    if (activeTab === 'collision') return
     if (activeTab === 'events') {
       eraseEventAt({ x, y })
       return
@@ -141,20 +144,18 @@ export function useMapPainter({
       brushEvent(draftMap.id, cell)
       return false
     }
+    if (activeTab === 'collision') return false
     dispatch(setSelectedCell(cell))
-    const tile = brushTile(activeTab, activeTilesetId, selectedTileIndex)
-    if (!tile) return false
+    if (selectedTileIndex === null || !activeTilesetId) return false
+    const tile = { tilesetId: activeTilesetId, tileIndex: selectedTileIndex }
     setDraftMap((current) => (current ? paintTileLine(current, activeTab, from, cell, tile) : current))
     return true
   }
 
-  /** The eraser and, on the Collision tab, the rectangle change the map at once. Otherwise, the rectangle waits for a tile. */
+  /** The eraser changes the map at once. The rectangle waits for a tile. */
   const handleAreaEnd = (area: SelectedArea): boolean => {
-    if (drawMode === 'area') {
-      if (activeTab !== 'collision') return true
-      setDraftMap((current) => (current ? paintTiles(current, 'collision', area, SOLID_CELL) : current))
-      return false
-    }
+    if (drawMode === 'area') return true
+    if (activeTab === 'collision') return false
     if (activeTab === 'events') {
       eraseEventsInArea(area)
       return false
@@ -173,7 +174,7 @@ export function useMapPainter({
     onSelectCell: handleSelectCell,
     onDragCell: handleDragCell,
     onBrushCell: handleBrushCell,
-    onAreaStart: (cell) => dispatch(setSelectedCell(isTileTab(activeTab) ? cell : null)),
+    onAreaStart: (cell) => dispatch(setSelectedCell(activeTab === 'background' ? cell : null)),
     onAreaEnd: handleAreaEnd,
   })
 
@@ -201,7 +202,7 @@ export function useMapPainter({
   }
 
   const handlePaintSelectedArea = (tileIndex: number) => {
-    if (!selectedArea || !draftMap || !activeTilesetId || !isTileTab(activeTab)) { resetArea(); return }
+    if (!selectedArea || !draftMap || !activeTilesetId || activeTab !== 'background') { resetArea(); return }
     if (!getLayerByType(draftMap, activeTab)) return
     setDraftMap(paintTiles(draftMap, activeTab, selectedArea, { tilesetId: activeTilesetId, tileIndex }))
     resetArea()

@@ -12,7 +12,8 @@ import { EditorToolbar, EditorToolbarButton } from './EditorToolbar'
 import { PlayMessage } from './PlayMessage'
 
 type EditorToolsProps = {
-  drawMode: DrawMode
+  /** Null where nothing can be drawn. The drawing tools are hidden then. */
+  drawMode: DrawMode | null
   showGrid: boolean
   gameRunning: boolean
   gamePaused: boolean
@@ -40,12 +41,12 @@ export function EditorTools({
   const playTitle = playing ? 'Pause (F10)' : playBlockedReason ? `Play (F10): ${playBlockedReason}` : 'Play (F10)'
   return (
     <EditorToolbar sx={{ position: 'absolute', zIndex: 3, bottom: 16, left: '50%', transform: 'translateX(-50%)' }}>
-      {drawTools.map(({ mode, label, icon }) => (
+      {drawMode !== null && drawTools.map(({ mode, label, icon }) => (
         <Tool key={mode} title={label}>
           <EditorToolbarButton icon={icon} label={label} active={drawMode === mode} pressed={drawMode === mode} onClick={() => onSelectDrawMode(mode)} />
         </Tool>
       ))}
-      <Tool title={showGrid ? 'Hide grid' : 'Show grid'} spaceBefore>
+      <Tool title={showGrid ? 'Hide grid' : 'Show grid'} spaceBefore={drawMode !== null}>
         <EditorToolbarButton icon={<GridOnRoundedIcon />} label="Grid" active={showGrid} pressed={showGrid} onClick={onToggleGrid} />
       </Tool>
       <Tool title={playMessage ? '' : playTitle} spaceBefore>

@@ -275,7 +275,7 @@ export function EditorPage() {
           hasTemporaryEntryPoint={preview.mapTemporaryEntryPoint !== null}
           onSetTemporaryEntryPoint={painter.handleSetTemporaryEntryPoint}
           onClearTemporaryEntryPoint={painter.handleClearTemporaryEntryPoint}
-          onEraseCell={painter.handleEraseCell}
+          onEraseCell={activeTab === 'collision' ? null : painter.handleEraseCell}
         />
       ) : null}
 

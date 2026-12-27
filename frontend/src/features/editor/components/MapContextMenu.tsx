@@ -15,7 +15,8 @@ type MapContextMenuProps = {
   hasTemporaryEntryPoint: boolean
   onSetTemporaryEntryPoint: (x: number, y: number) => void
   onClearTemporaryEntryPoint: () => void
-  onEraseCell: (x: number, y: number) => void
+  /** Null where nothing can be erased. */
+  onEraseCell: ((x: number, y: number) => void) | null
 }
 
 export function MapContextMenu({
@@ -74,21 +75,23 @@ export function MapContextMenu({
               Clear test position
             </MenuItem>
           ) : null}
-          <Divider sx={{ my: 0.5 }} />
-          <MenuItem
-            dense
-            onClick={() => {
-              onEraseCell(menu.cellX, menu.cellY)
-              onClose()
-            }}
-            sx={{
-              fontSize: 13,
-              color: '#E24B4A',
-              '&:hover': { background: 'rgba(220,50,50,0.10)' },
-            }}
-          >
-            Erase tile
-          </MenuItem>
+          {onEraseCell ? <Divider sx={{ my: 0.5 }} /> : null}
+          {onEraseCell ? (
+            <MenuItem
+              dense
+              onClick={() => {
+                onEraseCell(menu.cellX, menu.cellY)
+                onClose()
+              }}
+              sx={{
+                fontSize: 13,
+                color: '#E24B4A',
+                '&:hover': { background: 'rgba(220,50,50,0.10)' },
+              }}
+            >
+              Erase tile
+            </MenuItem>
+          ) : null}
         </MenuList>
       </Paper>
     </>

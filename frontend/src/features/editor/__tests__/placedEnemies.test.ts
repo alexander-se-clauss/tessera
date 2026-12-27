@@ -141,12 +141,12 @@ describe('TESS-409: enemy types', () => {
   })
 
   it('warns while the enemy stands in something solid', async () => {
-    const { editor } = await openTab(withSlime)
+    const { editor } = await openTab((data) => {
+      withSlime(data)
+      const village = data.maps.find(({ id }) => id === VILLAGE_ID)!
+      village.layers.find(({ type }) => type === 'collision')!.tiles.push({ x: 2, y: 0, tilesetId: null, tileIndex: 0 })
+    })
     const warning = 'This enemy stands in something solid. Move it to a free place.'
-    await editor.selectTab('Collision')
-    await editor.selectTool('Brush')
-    await editor.click([2, 0])
-    await editor.selectTab('Enemies')
     await editor.selectTool('Select')
     await editor.click([2, 0])
     expect(editor.hasText(warning)).toBe(true)
