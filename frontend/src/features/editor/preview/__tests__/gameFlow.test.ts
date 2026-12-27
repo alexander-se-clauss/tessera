@@ -144,3 +144,20 @@ describe('TESS-439: return trips', () => {
     expect(texts(options)).toEqual(expected)
   })
 })
+
+describe('TESS-452: NPCs', () => {
+  const npcs = [{ id: 'npc', spriteId: 5, x: 1, y: 1, facing: 'down' as const }]
+
+  it('block Game Start in their cell only', () => {
+    const map = makeMap(1, 'Village', { npcs })
+    expect(findStartProblem({ x: 1, y: 1 }, map, SPACE)).toBe('npc')
+    expect(findStartProblem({ x: 1, y: 2 }, map, SPACE)).toBeNull()
+    expect(findStartProblem({ x: 1, y: 1 }, { ...map, ...makeMap(1, 'Village', { npcs }, wall(1, 1)) }, SPACE)).toBe('stuck')
+    expect(texts({ village: { npcs }, gameStart: { mapId: 1, x: 1, y: 1 } })).toEqual(['blocker: An NPC is in the same place, so the player would be stuck.'])
+  })
+
+  it('block the arrival of a warp', () => {
+    expect(texts({ events: [warpTo(2, 1, 1)], cave: makeMap(2, 'Cave', { npcs }) })).toEqual(['warning: An NPC blocks the arrival: Cave, col 1, row 1.'])
+    expect(texts({ events: [warpTo(2, 2, 1)], cave: makeMap(2, 'Cave', { npcs }) })).toEqual([])
+  })
+})

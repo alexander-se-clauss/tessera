@@ -30,6 +30,7 @@ const START_REASONS: Record<StartProblem, string> = {
   missing_map: 'is on a map that no longer exists.',
   outside: 'is outside of its map.',
   stuck: 'is in solid terrain, so the player would be stuck.',
+  npc: 'is on an NPC, so the player would be stuck.',
 }
 
 /** Any dialog, also one that does not belong to `useEditorDialogs`, such as the ones of the group editor. */

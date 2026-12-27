@@ -26,7 +26,7 @@ All lengths are measured from the place of the enemy on the map, in tiles.
 | Wander | Pauses for 0.5 to 2 seconds, then walks 1 to 3 tiles in a random direction. Stays within the radius |
 | Patrol | Walks the distance and back without pauses, first in the start direction if it fits, otherwise to the right or down. Turns around at an obstacle, and stands while there is no room on either side |
 
-- Terrain, solid objects and the border of the map block enemies. An enemy never changes the map.
+- Terrain, solid objects, NPCs and the border of the map block enemies. An enemy never changes the map.
 - A pushed block does not slide into a cell that an enemy covers, and enemies stay out of the way of a sliding block.
 - Enemies stand still while a dialogue or the menu is open, and while the next map is loaded or shown. They go on during an action of the player and while a block slides.
 - They start again at their place when the player enters the map or respawns, with all hit points.
@@ -118,7 +118,7 @@ The tab **Enemies** shows the enemy types of the project. The brush places the c
 - The upper left corner of the collision box is in the upper left corner of the cell. The [player](player.md#collision-box-and-walking-area) stands in the middle instead. So the sprite can reach over the cell.
 - A cell has at most one enemy. Placing another one replaces it. An enemy cannot be moved to the cell of another one.
 - Drag an enemy with the select tool to move it, or enter its position in the inspector.
-- The map and the inspector warn about an enemy whose collision box overlaps something solid or leaves the map. It is stored anyway. Solid is what the Collision tab shows.
+- The map and the inspector warn about an enemy whose collision box overlaps something solid or an NPC, or leaves the map. It is stored anyway. Solid is what the Collision tab shows.
 - A map cannot be stored with a size that leaves an enemy outside.
 
 Enemies are part of the map and are saved with it, see [Map editing and autosave](maps.md). `model/enemies.ts` holds the changes and the check for solid places, `enemies` the palette, the map layer and the inspector.

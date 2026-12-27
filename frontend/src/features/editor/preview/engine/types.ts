@@ -2,6 +2,7 @@ import type { HudOptions } from '../../model/hudSettings'
 import type { HudIconImages } from './hudIcons'
 import type { ActorImages } from '../../model/actionDrawing'
 import type { Equipment } from '../../model/equipment'
+import type { NpcSprites } from './NpcFigure'
 import type { EnemyKind } from './EnemyEntity'
 import type { Random } from './enemyMovement'
 import type { MapPlace } from './mapOverview'
@@ -64,6 +65,8 @@ export type GameEngineAssets = {
   hudOptions?: HudOptions
   /** The enemy types of the project by ID. Placed enemies of another type are left out. */
   enemyKinds?: ReadonlyMap<string, EnemyKind>
+  /** The sprites of NPCs by ID. An NPC whose sprite is missing is not drawn. */
+  npcSprites?: NpcSprites
   /** Decides where enemies wander. Default: `Math.random`. */
   random?: Random
   /** Images of other sprites that held art is cut from, by sprite ID. */

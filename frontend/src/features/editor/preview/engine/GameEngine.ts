@@ -38,6 +38,7 @@ import { ItemMenu } from './ItemMenu'
 import { canEnter, crossingDirection, entryPosition } from './mapCrossing'
 import { isPresent, objectSpan, type TileSize } from './mapObjects'
 import { mapOverview, type MapPlace } from './mapOverview'
+import { NpcFigure, npcFigures, type NpcSprites } from './NpcFigure'
 import { drawPauseMenu } from './pauseMenuDrawing'
 import { PauseMenu } from './PauseMenu'
 import { ObjectCollisionMap } from './ObjectCollisionMap'
@@ -83,7 +84,7 @@ interface ActiveSlide {
 }
 
 /** An actor at a position in the pixels of the map, which can differ from its own one during a screen transition. */
-type DrawnActor = { actor: Actor; image: HTMLCanvasElement | HTMLImageElement; x: number; y: number }
+type DrawnActor = { actor: Actor | NpcFigure; image: HTMLCanvasElement | HTMLImageElement; x: number; y: number }
 
 interface SpawnAnimation {
   object: MapObject
@@ -122,6 +123,9 @@ export class GameEngine {
   private readonly onMapChange: GameEngineApi['onMapChange']
 
   private readonly enemyKinds: NonNullable<GameEngineAssets['enemyKinds']>
+  private readonly npcSprites: NpcSprites
+  /** They never change while the preview runs. */
+  private readonly npcsByMap = new WeakMap<LoadedMap, NpcFigure[]>()
   private readonly random: Random
 
   private map: LoadedMap
@@ -230,6 +234,7 @@ export class GameEngine {
     }
 
     this.enemyKinds = assets.enemyKinds ?? new Map()
+    this.npcSprites = assets.npcSprites ?? new Map()
     this.random = assets.random ?? Math.random
 
     this.camera = new Camera(VIEWPORT_W, GAME_VIEWPORT_H)
@@ -439,6 +444,12 @@ export class GameEngine {
       const kind = this.enemyKinds.get(enemy.enemyTypeId)
       return kind && !this.defeatedEnemies.has(map.id, enemy.id) ? [new EnemyEntity(enemy, kind, map, this.random, this.heldImages)] : []
     })
+  }
+
+  private npcsOn(map: LoadedMap): NpcFigure[] {
+    const npcs = this.npcsByMap.get(map) ?? npcFigures(map, this.npcSprites)
+    this.npcsByMap.set(map, npcs)
+    return npcs
   }
 
   /** The player and the enemies block each other. The enemies do not block one another. */
@@ -745,6 +756,7 @@ export class GameEngine {
     this.ctx.translate(0, HUD_H)
     this.renderBelowPlayer(this.map, this.camera)
     this.clipToPlayfield(() => this.drawActors([
+      ...this.npcsOn(this.map).map((npc) => ({ actor: npc, image: npc.image, x: npc.pixelX, y: npc.pixelY })),
       ...this.enemies.map((enemy) => ({ actor: enemy, image: enemy.image, x: enemy.pixelX, y: enemy.pixelY })),
       { actor: this.player, image: this.spriteImage, x: this.player.pixelX, y: this.player.pixelY },
     ], this.camera))
@@ -768,6 +780,8 @@ export class GameEngine {
     const position = transitionPlayerPosition(transition)
     const sprite = this.player.originAt(position.x, position.y)
     this.clipToPlayfield(() => this.drawActors([
+      ...this.npcsOn(transition.fromMap).map((npc) => ({ actor: npc, image: npc.image, x: npc.pixelX, y: npc.pixelY })),
+      ...this.npcsOn(transition.toMap).map((npc) => ({ actor: npc, image: npc.image, x: npc.pixelX + origin.x, y: npc.pixelY + origin.y })),
       ...this.enemies.map((enemy) => ({ actor: enemy, image: enemy.image, x: enemy.pixelX, y: enemy.pixelY })),
       ...this.nextEnemies.map((enemy) => ({ actor: enemy, image: enemy.image, x: enemy.pixelX + origin.x, y: enemy.pixelY + origin.y })),
       { actor: this.player, image: this.spriteImage, x: sprite.x, y: sprite.y },
@@ -782,7 +796,7 @@ export class GameEngine {
     const lowerEdge = ({ actor, y }: DrawnActor) => y + actor.collisionOffsetY + actor.collisionHeight
     for (const { actor, image, x, y } of actors.sort((a, b) => lowerEdge(a) - lowerEdge(b))) {
       const isDying = (actor instanceof EnemyEntity && actor.isDefeated) || (actor === this.player && this.player.isDying)
-      const inverted = this.cues.isInverted(actor) && !isDying
+      const inverted = !(actor instanceof NpcFigure) && this.cues.isInverted(actor) && !isDying
       if (inverted) {
         this.ctx.save()
         this.ctx.filter = 'invert(100%)'
@@ -1253,9 +1267,9 @@ export class GameEngine {
     this.placePlayer(this.safePlace(this.entrance))
   }
 
-  /** The preferred position is only changed if an enemy or water is there. */
+  /** The preferred position is only changed if an enemy, an NPC or water is there. */
   private placeAwayFromDanger(preferred: Point): void {
-    this.placePlayer(this.isEnemyAt(preferred) || this.isDangerousWater(preferred, this.map) ? this.safePlace(preferred) : preferred)
+    this.placePlayer(this.isEnemyAt(preferred) || this.isNpcAt(preferred) || this.isDangerousWater(preferred, this.map) ? this.safePlace(preferred) : preferred)
   }
 
   /** Where the player arrives on the current map: on the nearest safe cell instead of in water where it would drown. */
@@ -1286,6 +1300,13 @@ export class GameEngine {
   private isEnemyAt(position: Point, enemies = this.livingEnemies): boolean {
     const box = this.player.collisionBoxAt(position.x, position.y)
     return enemies.some(({ collisionBox, kind }) => (kind.touchDamage > 0 ? areTouching : areOverlapping)(box, collisionBox))
+  }
+
+  /** Whether the player would be stuck in an NPC at the position. */
+  private isNpcAt({ x, y }: Point): boolean {
+    const { width, height } = this.player.walkingArea
+    const { tileWidth, tileHeight } = this.map
+    return (this.map.npcs ?? []).some((npc) => areOverlapping({ x, y, width, height }, { x: npc.x * tileWidth, y: npc.y * tileHeight, width: tileWidth, height: tileHeight }))
   }
 
   private async warp(target: WarpDestination): Promise<boolean> {

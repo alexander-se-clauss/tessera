@@ -13,7 +13,7 @@ import { ObjectCollisionMap } from './engine/ObjectCollisionMap'
 import type { TileHitboxMap } from './engine/types'
 import { mapWithTileSize } from './runtimeTiles'
 
-export type StartProblem = 'missing_map' | 'outside' | 'stuck'
+export type StartProblem = 'missing_map' | 'outside' | 'stuck' | 'npc'
 
 type PlayerSpace = {
   tilesets: Tileset[]
@@ -46,6 +46,7 @@ const START_PROBLEMS: Record<StartProblem, string> = {
   missing_map: 'Its map no longer exists.',
   outside: 'It is outside of its map.',
   stuck: 'The player would be stuck in solid terrain.',
+  npc: 'An NPC is in the same place, so the player would be stuck.',
 }
 
 /** Why the game cannot start at the position, with the collision rules of the preview. */
@@ -55,8 +56,9 @@ export function findStartProblem(start: SelectedCell, map: GameMap | undefined, 
   if (!playerBoxes) return null
   const sized = mapWithTileSize(map, tilesets)
   const { player, position } = playerOn(start, sized, playerBoxes)
-  const isStuck = player.isBlockedAt(position.x, position.y, new CollisionMap(sized, tileHitboxes), NO_OBJECTS)
-  return isStuck ? 'stuck' : null
+  const isStuck = (map: GameMap) => player.isBlockedAt(position.x, position.y, new CollisionMap(map, tileHitboxes), NO_OBJECTS)
+  if (isStuck({ ...sized, npcs: [] })) return 'stuck'
+  return isStuck(sized) ? 'npc' : null
 }
 
 /** Everything in the project that breaks the way through the game, blockers first. */
@@ -101,10 +103,10 @@ function findGameStartProblems(content: ProjectContent): FlowProblem[] {
   if (reason) return [{ ...problem, title, text: START_PROBLEMS[reason], place }]
   if (!map || !content.playerBoxes) return []
   const sized = mapWithTileSize(map, content.tilesets)
-  // Without terrain, which was checked before.
+  // Without terrain and NPCs, which were checked before.
   const { player, position } = playerOn(gameStart, sized, content.playerBoxes)
   const isOnObject = player.isBlockedAt(
-    position.x, position.y, new CollisionMap({ ...sized, layers: [] }, content.tileHitboxes), objectsAtStart(sized, objectTypes),
+    position.x, position.y, new CollisionMap({ ...sized, layers: [], npcs: [] }, content.tileHitboxes), objectsAtStart(sized, objectTypes),
   )
   return isOnObject
     ? [{ key: 'start', severity: 'warning', title, text: 'A solid object is in the same place.', place }]
@@ -140,7 +142,9 @@ function arrivalProblem(target: WarpDestination, content: ProjectContent): strin
   if (!isInMap(target, map)) return `The arrival is outside of the map: ${cell}.`
   if (!content.playerBoxes) return null
   const { player, position } = playerOn(target, map, content.playerBoxes)
-  if (!canEnter(player, position, { ...map, objects: [] }, content.tileHitboxes, new Map())) return `Solid terrain or the border blocks the arrival: ${cell}.`
+  const canArriveOn = (changes: Partial<GameMap>) => canEnter(player, position, { ...map, objects: [], ...changes }, content.tileHitboxes, new Map())
+  if (!canArriveOn({ npcs: [] })) return `Solid terrain or the border blocks the arrival: ${cell}.`
+  if (!canArriveOn({})) return `An NPC blocks the arrival: ${cell}.`
   const enemies = map.enemies.flatMap(({ enemyTypeId, x, y }) => {
     const type = content.enemyTypes.find(({ id }) => id === enemyTypeId)
     if (!type) return []
