@@ -1,0 +1,35 @@
+# NPCs
+
+[Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
+
+An NPC is a character on a map that uses a [sprite](sprites.md) of the project. It needs no further configuration. Several NPCs can share a sprite, and each has its own cell and direction.
+
+## Placing NPCs
+
+1. Import a character with **Assets → Import Sprite…**. The tab **NPCs** offers the same while the project has no sprite.
+2. Open the tab **NPCs**, choose a sprite and click a cell.
+3. Set the direction in the inspector. Sprite and position can be changed there too.
+4. Move an NPC by dragging it with the select tool. Remove it with the eraser or a right-click.
+5. Play the project.
+
+- A cell has at most one NPC. Placing another one replaces it. An NPC cannot be moved to the cell of another one.
+- The feet stand on the lower edge of the cell, in the middle. A sprite that is larger than a tile reaches over the cells above and next to it.
+- The map and the game show the idle pose of the direction (`idlePose`). A sprite without one falls back as described under [drawing](sprites.md).
+- A sprite cannot be deleted while an NPC uses it. The API names the maps.
+- A map cannot be stored with a size that leaves an NPC outside.
+
+NPCs are part of the map and are saved with it, see [Map editing and autosave](maps.md). `model/npcs.ts` holds their place on the map, `model/placements.ts` the changes that they share with enemies, and `npcs` the palette, the map layer and the inspector.
+
+## In the game
+
+- An NPC is stationary. It does not move, turn or play an animation.
+- It blocks the player on its whole cell, whatever the size of the sprite. The cells around it are free. Enemies and pushed blocks stop at it too.
+- It takes no part in fights and triggers. Strikes pass it without an effect, and it does not hide the player from enemies.
+- The game does not start with the player on an NPC. The editor also warns about a warp that arrives on one. A border or a warp does not let the player in there.
+- If its image cannot be loaded, the game starts without the picture, but the cell stays blocked.
+
+## Limitations
+
+- NPCs have no dialogue and do not react to the action key. For a text, place a **Message** event in the same cell. It can be used from the next cell.
+- Older projects can contain `npc` events. They work as before and have nothing to do with placed NPCs.
+- The Collision tab does not mark the cells of NPCs, although they block.
