@@ -53,7 +53,7 @@ In cases 4, 6, 7 and 8, the enemies move after the player. A touch is checked be
 
 `render` draws the background, objects, player with enemies and foreground, followed by the menu, the dialogue, the HUD and the pause overlay. During a screen transition, it draws both maps in the same way. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers.
 
-See [item execution](../features/items.md), [player controls](../features/player.md) and [object triggers](../features/objects.md).
+See [dialogs](../features/dialogs.md), [item execution](../features/items.md), [player controls](../features/player.md) and [object triggers](../features/objects.md).
 
 ## Classes
 

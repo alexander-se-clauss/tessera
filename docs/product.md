@@ -10,7 +10,7 @@ The editor defines the world and its rules. The preview lets creators try those 
 3. Place [objects](features/objects.md). A tile defines the available states. Each placement can have its own rules for moving between them.
 4. Import a [sprite](features/sprites.md), configure the [player](features/player.md) and choose an entry point.
 5. Define [enemy types](features/enemies.md): how they move, notice the player and attack. Place them on the maps.
-   Place [NPCs](features/npcs.md), characters that stand on the map, straight from a sprite.
+   Place [NPCs](features/npcs.md), characters that stand on the map, straight from a sprite. Signs, NPCs and chests can open [dialogs](features/dialogs.md).
 6. Define [items and actions](features/items.md), then configure the [HUD and menus](features/hud-and-menus.md).
 7. Play the project, check movement and interactions, then return to the editor to adjust the configuration.
 
@@ -39,6 +39,7 @@ See [architecture](architecture.md) for how saved project data reaches the previ
 - Items with their own actions, contact areas and damage, and objects that react to them
 - Enemy types with movement, senses, hit points and attack sequences, placed on maps. Their defeat can send a trigger
 - NPCs from any sprite, each with its own place, direction and conversation
+- Dialogs with answers that can need an item, a checkpoint or rupees
 
 **In-browser game preview** (canvas, 160×144 viewport)
 - Camera tracking, tile renderer, animated tile support

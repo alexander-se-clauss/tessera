@@ -64,20 +64,7 @@ See [respawning](player.md#respawning) for checkpoint behavior. Older checkpoint
 
 Place a Message for a sign, an instruction or an introduction, and write its plain text in the inspector (`properties.text`). A new message is a sign: the player reads it with the action key. For an introduction, let it run when the player enters the tile, for example the one of Game Start.
 
-**Add answers…** turns the text into a dialog. It has steps, and each step leads to its answers, to another step or to the end. `DialogEditor` edits a draft, and **Save dialog** needs every link to lead somewhere and a way out of every step. Deleting a step does not change the links to it. They are marked until they lead elsewhere. A deleted item or checkpoint is also marked, but does not prevent saving. A dialog with a single step and no answers is stored as text. The text of before stays stored with a dialog, and **Use only a text** returns to it.
-
-The game stands still while the player reads. `K` shows the next page and closes the last one, and does nothing else. If several messages run at once, they follow one another. The answers of a [dialog](../architecture/data-model.md#dialogs) follow after the last page of a step: `W` and `S` or the arrow keys select one, and `K` confirms it. An answer can require an item, a checkpoint that was reached in this run and a minimum of rupees, and it can cost rupees. All of it is checked when the player confirms. Only a successful answer takes the cost, once. Items stay with the player. A failed answer leads to its own step and can be tried again. A message without visible text shows nothing and is not used up.
-
-An [NPC](npcs.md#conversations) can say a message, too. It is then not read at its own cell.
-
-#### A chest with a dialog
-
-1. Place an object with states, such as a closed and an open chest, and set its transition to "On interact".
-2. Choose the interaction **Collect** and the loot.
-3. Turn on **Sends trigger** and choose the condition **On loot collected**.
-4. Place a Message anywhere on the map and let it run **When it receives a trigger**, with the ID of the chest.
-
-The trigger is sent once, right after the loot was added, so an answer can already require the item. The opening of the chest stands still during the dialog and finishes afterwards. "On state change" is different: it is sent at the end of every change, also when the chest closes or when something else opens it without giving loot. If the chest [resets](#reset-behavior), it gives its loot and sends its trigger again. A message with **Only once** is shown again only after its own reset.
+See [Dialogs](dialogs.md) for answers, requirements and prices, for messages of NPCs and chests, and for what the player can do while one is open.
 
 ### Game End
 
