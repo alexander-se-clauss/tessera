@@ -15,6 +15,9 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'happy-dom',
+    // Only for tests that hang. One that goes on after its limit disturbs `act` of React, and with it all later files of its
+    // shared worker. CI is several times slower than a local run.
+    testTimeout: 20_000,
     projects: [
       {
         extends: true,

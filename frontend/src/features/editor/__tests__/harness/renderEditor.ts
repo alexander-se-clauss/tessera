@@ -1,3 +1,4 @@
+import { __unsafe_useEmotionCache as useEmotionCache } from '@emotion/react'
 import { configureStore } from '@reduxjs/toolkit'
 import { act, createElement, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -46,6 +47,23 @@ export function createTestStore() {
   })
 }
 
+type StyleCache = ReturnType<typeof useEmotionCache>
+
+/** Hands over the cache that holds the styles of all MUI components. */
+function StyleCacheReader({ onRead }: { onRead: (cache: StyleCache) => void }) {
+  onRead(useEmotionCache())
+  return null
+}
+
+/**
+ * Removes the styles of the test. They would stay in the document for all later files of the worker, and every tooltip
+ * and menu searches all of them.
+ */
+function removeStyles(cache: StyleCache) {
+  cache?.sheet.flush()
+  if (cache) Object.assign(cache, { inserted: {}, registered: {} })
+}
+
 /**
  * Opens the app on the editor with a project loaded. Uses fake timers, and cleans up when the test ends.
  * The editor is idle afterwards. Requests from loading are not in `api.calls`.
@@ -71,6 +89,7 @@ export async function renderEditor({ data: changeData, api: configureApi, knownE
   document.body.append(container)
   const root = createRoot(container)
 
+  let styleCache: StyleCache = null
   onTestFinished(async () => {
     // Unmounting saves the map. That request must not reach the next test.
     await act(async () => root.unmount())
@@ -81,6 +100,7 @@ export async function renderEditor({ data: changeData, api: configureApi, knownE
     const errors = consoleError.mock.calls.map((call) => call.map(String).join(' '))
     consoleError.mockRestore()
     document.body.replaceChildren()
+    removeStyles(styleCache)
     localStorage.clear()
     expect(api.unhandled, 'requests without a mock').toEqual([])
     expect(errors.filter((error) => !knownError || !error.startsWith(knownError)), 'console errors').toEqual([])
@@ -88,7 +108,13 @@ export async function renderEditor({ data: changeData, api: configureApi, knownE
   })
 
   await act(async () => {
-    const app = createElement(Provider, { store, children: createElement(RouterProvider, { router }) })
+    const app = createElement(Provider, {
+      store,
+      children: [
+        createElement(StyleCacheReader, { key: 'styles', onRead: (cache) => { styleCache = cache } }),
+        createElement(RouterProvider, { key: 'app', router }),
+      ],
+    })
     root.render(strict ? createElement(StrictMode, null, app) : app)
   })
 

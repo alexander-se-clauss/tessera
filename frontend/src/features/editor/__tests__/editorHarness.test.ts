@@ -86,3 +86,10 @@ describe('editor harness', () => {
     expect(editor.property('No such property')).toBeNull()
   })
 })
+
+it.each(['first', 'second'])('TESS-457: starts without the styles of earlier tests (%s)', async () => {
+  const countStyles = () => document.querySelectorAll('style[data-emotion]').length
+  const before = countStyles()
+  await renderEditor()
+  expect(before).toBeLessThan(countStyles() / 2)
+})
