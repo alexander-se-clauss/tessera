@@ -55,6 +55,7 @@ function computeScale(): number {
 export function GameOverlay(props: GameOverlayProps) {
   const { map, events, tilesets, objectTypes, mapGroups, maps, sprite, sprites, enemyTypes, equipment, hudSettings, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
 
+  const textRef = useRef<HTMLCanvasElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<GameEngine | null>(null)
   const pausedRef = useRef(paused)
@@ -199,6 +200,7 @@ export function GameOverlay(props: GameOverlayProps) {
         processedSprite,
         start ?? spawnPoint,
         playerConfig,
+        textRef.current?.getContext('2d'),
       )
       setMapName(startMap.name)
       engineRef.current = engine
@@ -344,20 +346,27 @@ export function GameOverlay(props: GameOverlayProps) {
             <Typography sx={{ fontSize: 12, color: 'text.secondary', mb: 2 }}>{failure}</Typography>
             <Button variant="contained" onClick={retry} sx={dialogPrimaryButtonSx}>Try again</Button>
           </Box>
-        ) : <canvas
-          ref={canvasRef}
-          width={160}
-          height={144}
-          tabIndex={0}
-          autoFocus
-          style={{
-            display: 'block',
-            imageRendering: 'pixelated',
-            width: 160 * scale,
-            height: 144 * scale,
-            outline: 'none',
-          }}
-        />}
+        ) : <div style={{ position: 'relative', flexShrink: 0 }}>
+          <canvas
+            ref={canvasRef}
+            width={160}
+            height={144}
+            tabIndex={0}
+            autoFocus
+            style={{
+              display: 'block',
+              imageRendering: 'pixelated',
+              width: 160 * scale,
+              height: 144 * scale,
+              outline: 'none',
+            }}
+          />
+          <canvas
+            ref={textRef}
+            aria-hidden="true"
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+          />
+        </div>}
       </div>
     </div>
   )

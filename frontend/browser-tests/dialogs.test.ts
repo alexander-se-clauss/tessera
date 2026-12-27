@@ -146,6 +146,22 @@ test('TESS-465: a purchase and a chest are built in the inspectors, survive a re
   await game.act('A potion for')
   await game.act('Buy')
   await savePicture(page, 'game dialog answers')
+
+  // TESS-470. Keep the same choice page and align the text with the game through a resize.
+  for (const [width, height, deviceScaleFactor] of [[640, 400, 2], [1440, 900, 1]]) {
+    await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile: false })
+    await page.waitFor('dialog text at device resolution', () => page.evaluate((width, ratio) => {
+      const game = document.querySelector<HTMLCanvasElement>('canvas:focus')
+      const layer = game?.parentElement?.querySelector<HTMLCanvasElement>('canvas[aria-hidden="true"]')
+      if (!game || !layer || window.innerWidth !== width || window.devicePixelRatio !== ratio) return false
+      const frame = game.getBoundingClientRect()
+      const text = layer.getBoundingClientRect()
+      return frame.x === text.x && frame.y === text.y && frame.width === text.width && frame.height === text.height
+        && layer.width === frame.width * ratio && layer.height === frame.height * ratio
+        && layer.getContext('2d')!.getImageData(0, 0, layer.width, layer.height).data.some(value => value > 0)
+    }, width, deviceScaleFactor))
+    expect(await game.visible()).toContain('Buy')
+  }
   await game.act('Too expensive')
   await game.close('Too expensive')
 

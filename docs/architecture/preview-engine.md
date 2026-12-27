@@ -51,7 +51,7 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 
 In cases 4, 6, 7 and 8, the enemies move after the player. A touch is checked before and after that, because both can walk against each other. A shift also goes on in case 4.
 
-`render` draws the background, objects, player with enemies and foreground, followed by the menu, the dialogue, the HUD and the pause overlay. During a screen transition, it draws both maps in the same way. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers.
+`render` draws the background, objects, player with enemies and foreground, followed by the menu, the dialogue, the HUD and the pause overlay. During a screen transition, it draws both maps in the same way. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers. The dialog frame stays on this canvas. `DialogueBox` measures and draws the text on a transparent canvas at device resolution, using the same logical coordinates at every scale. Resizing leaves the session and its page boundaries intact.
 
 See [dialogs](../features/dialogs.md), [item execution](../features/items.md), [player controls](../features/player.md) and [object triggers](../features/objects.md).
 
