@@ -315,7 +315,7 @@ export type PushDirections = {
 }
 
 // Condition under which an object broadcasts its trigger ID.
-export type TriggerCondition = 'on_pushed' | 'on_touched' | 'on_interact' | 'on_state_change'
+export type TriggerCondition = 'on_pushed' | 'on_touched' | 'on_interact' | 'on_state_change' | 'on_collected'
 
 export type TriggerEmitter = {
   triggerId: string       // unique per map, only enemies can share one

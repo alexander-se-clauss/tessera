@@ -1153,6 +1153,7 @@ export class GameEngine {
 
     this.removeObject(target)
     this.fireTrigger(reward.triggerId)
+    this.triggers.sendFromEmitter(target, 'on_collected')
   }
 
   /** The object stays on the map, but has no loot any more. */
@@ -1162,6 +1163,7 @@ export class GameEngine {
 
     target.properties = { ...target.properties, interaction: null }
     this.fireTrigger(reward.triggerId)
+    this.triggers.sendFromEmitter(target, 'on_collected')
   }
 
   /** Every trigger goes through here, to the objects and then to the events of the current map. */

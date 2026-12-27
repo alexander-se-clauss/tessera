@@ -2,7 +2,7 @@
 
 [Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
 
-An action can fire a trigger ID. Objects send theirs from the `emitter` when they are touched, used, pushed or change their state. Enemies send theirs when they are [defeated](enemies.md#triggers). The player touches an object by standing on it or by walking against a solid one. This counts once until the contact ends (`touchContacts.ts`). An object that is touched, used, pushed or triggered runs through its transitions with this condition, one step every 150 ms, until no new state follows (`StateRuns`). An object with "Collect" that starts a transition because of the action key, such as a chest, gives its loot once and stays on the map. Other collectibles disappear. The engine finds the listeners, which are objects and [events](#when-an-event-runs), on the current map.
+An action can fire a trigger ID. Objects send theirs from the `emitter` when they are touched, used, pushed, change their state or give their loot. Enemies send theirs when they are [defeated](enemies.md#triggers). The player touches an object by standing on it or by walking against a solid one. This counts once until the contact ends (`touchContacts.ts`). An object that is touched, used, pushed or triggered runs through its transitions with this condition, one step every 150 ms, until no new state follows (`StateRuns`). An object with "Collect" that starts a transition because of the action key, such as a chest, gives its loot once and stays on the map. Other collectibles disappear. The engine finds the listeners, which are objects and [events](#when-an-event-runs), on the current map.
 
 ## Listeners
 
@@ -33,7 +33,7 @@ States and transitions (only from which state to which) are defined per tile in 
 
 ## Editing rules
 
-The object inspector (`ObjectInstanceEditor`) shows the states read-only, with a button that opens the tile in the tileset dialog (`tileIndex` of the dialog `tileset`), and edits the rules. Without a rule, the transitions never start (`ruledTransitions` in `editor:model/objectTransitions.ts`). Equal rules of an older object are shown as its single rule. Different ones, also "Never" for only some transitions, are read-only until **Use a single rule** replaces them with the first one. A saved item for "On trigger" is shown until it is removed. It offers only options that have an effect in the preview: an object with states sends on every state change, other objects when they are touched, used or pushed. Saved values that are no longer offered are kept and shown until they are changed. Loot and required items of objects and events use the same field (`ItemIdField`): items of the project are chosen by name, and an ID that the project does not define is marked as missing. See [the kinds of items](items.md#stored-item-actions). Older objects use the properties `firesTriggerId` and `respondsToTriggerId`, which the engine still supports.
+The object inspector (`ObjectInstanceEditor`) shows the states read-only, with a button that opens the tile in the tileset dialog (`tileIndex` of the dialog `tileset`), and edits the rules. Without a rule, the transitions never start (`ruledTransitions` in `editor:model/objectTransitions.ts`). Equal rules of an older object are shown as its single rule. Different ones, also "Never" for only some transitions, are read-only until **Use a single rule** replaces them with the first one. A saved item for "On trigger" is shown until it is removed. It offers only options that have an effect in the preview: an object with states sends on every state change, other objects when they are touched, used or pushed, and objects with "Collect" also when their loot is collected. Saved values that are no longer offered are kept and shown until they are changed. Loot and required items of objects and events use the same field (`ItemIdField`): items of the project are chosen by name, and an ID that the project does not define is marked as missing. See [the kinds of items](items.md#stored-item-actions). Older objects use the properties `firesTriggerId` and `respondsToTriggerId`, which the engine still supports.
 
 ## Events
 
@@ -69,6 +69,15 @@ Place a Message for a sign, an instruction or an introduction, and write its pla
 The game stands still while the player reads. `K` shows the next page and closes the last one, and does nothing else. If several messages run at once, they follow one another. The answers of a [dialog](../architecture/data-model.md#dialogs) follow after the last page of a step: `W` and `S` or the arrow keys select one, and `K` confirms it. An answer can require an item, a checkpoint that was reached in this run and a minimum of rupees, and it can cost rupees. All of it is checked when the player confirms. Only a successful answer takes the cost, once. Items stay with the player. A failed answer leads to its own step and can be tried again. A message without visible text shows nothing and is not used up.
 
 An [NPC](npcs.md#conversations) can say a message, too. It is then not read at its own cell.
+
+#### A chest with a dialog
+
+1. Place an object with states, such as a closed and an open chest, and set its transition to "On interact".
+2. Choose the interaction **Collect** and the loot.
+3. Turn on **Sends trigger** and choose the condition **On loot collected**.
+4. Place a Message anywhere on the map and let it run **When it receives a trigger**, with the ID of the chest.
+
+The trigger is sent once, right after the loot was added, so an answer can already require the item. The opening of the chest stands still during the dialog and finishes afterwards. "On state change" is different: it is sent at the end of every change, also when the chest closes or when something else opens it without giving loot. If the chest [resets](#reset-behavior), it gives its loot and sends its trigger again. A message with **Only once** is shown again only after its own reset.
 
 ### Game End
 
