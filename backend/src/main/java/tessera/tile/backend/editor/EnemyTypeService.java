@@ -2,6 +2,7 @@ package tessera.tile.backend.editor;
 
 import static tessera.tile.backend.editor.EditorValidation.normalizeName;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -21,19 +22,22 @@ public class EnemyTypeService {
     private final EditorAccessService access;
     private final SpriteReferences spriteReferences;
     private final EnemyTypeUsage usage;
+    private final SoundReferences soundReferences;
 
     EnemyTypeService(
             EnemyTypeRepository enemyTypes,
             TilesetRepository tilesets,
             EditorAccessService access,
             SpriteReferences spriteReferences,
-            EnemyTypeUsage usage
+            EnemyTypeUsage usage,
+            SoundReferences soundReferences
     ) {
         this.enemyTypes = enemyTypes;
         this.tilesets = tilesets;
         this.access = access;
         this.spriteReferences = spriteReferences;
         this.usage = usage;
+        this.soundReferences = soundReferences;
     }
 
     @Transactional(readOnly = true)
@@ -72,6 +76,7 @@ public class EnemyTypeService {
         spriteReferences.requireValid(type.getProject(), Set.of(request.spriteId()), Set.of());
         List<EnemyAttackData> attacks = EnemyAttackValidation.normalize(request.config().attacks());
         EnemyAttackValidation.requireLinks(attacks, storedAttacks(type), spriteActions(request.spriteId()));
+        soundReferences.requireValidCues(type.getProject().getId(), request.config().sounds(), storedSounds(type));
         type.setName(normalizeName(request.name()));
         type.setSpriteId(request.spriteId());
         type.setConfig(EditorMapper.toEnemyConfigData(request.config(), attacks));
@@ -80,6 +85,10 @@ public class EnemyTypeService {
 
     private static List<EnemyAttackData> storedAttacks(EnemyTypeEntity type) {
         return type.getConfig() == null || type.getConfig().attacks() == null ? List.of() : type.getConfig().attacks();
+    }
+
+    private static Collection<String> storedSounds(EnemyTypeEntity type) {
+        return type.getConfig() == null || type.getConfig().sounds() == null ? List.of() : type.getConfig().sounds().values();
     }
 
     private List<SpriteActionData> spriteActions(Long spriteId) {

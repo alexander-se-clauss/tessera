@@ -2,6 +2,7 @@ package tessera.tile.backend.editor;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
@@ -13,11 +14,22 @@ public class SoundReferences {
     private static final String CUSTOM = "custom:";
     private static final Pattern CHOICE = Pattern.compile(
             "off|bundled:[a-z0-9-]{1,60}|custom:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");
+    private static final Pattern CUE = Pattern.compile("[a-z][A-Za-z]{0,39}");
+    private static final int MAX_CUES = 100;
 
     private final AudioClipRepository clips;
 
     SoundReferences(AudioClipRepository clips) {
         this.clips = clips;
+    }
+
+    /** The sounds of one place by cue. Null is none. The names of the cues are only known to the frontend. */
+    public void requireValidCues(Long projectId, Map<String, String> sounds, Collection<String> storedChoices) {
+        if (sounds == null) return;
+        if (sounds.size() > MAX_CUES || !sounds.keySet().stream().allMatch(cue -> CUE.matcher(cue).matches())) {
+            throw new IllegalArgumentException("The names of the cues are not valid.");
+        }
+        requireValid(projectId, sounds.values(), storedChoices);
     }
 
     /** Null is no choice. */

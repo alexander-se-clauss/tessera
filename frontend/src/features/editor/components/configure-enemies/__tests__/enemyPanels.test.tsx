@@ -13,7 +13,7 @@ import { EnemyList } from '../EnemyList'
 import { EnemyPreviewPanel } from '../EnemyPreviewPanel'
 
 const BOX = { width: 12, height: 10, offsetX: 2, offsetY: 6 }
-const FORM: EnemyForm = { name: 'Slime', spriteId: 30, moveSpeed: '2', collisionWidth: '12', collisionHeight: '10', collisionOffsetX: '2', collisionOffsetY: '6', movement: 'wander', wanderRadius: 3, patrolAxis: 'horizontal', patrolDistance: 3, touchDamage: 1, hitPoints: 1, immuneTags: [], noticesPlayer: false, range: 4, giveUpRange: 6, needsClearView: true, reaction: 'follow', followSpeed: 2.5, attacks: [] }
+const FORM: EnemyForm = { name: 'Slime', spriteId: 30, moveSpeed: '2', collisionWidth: '12', collisionHeight: '10', collisionOffsetX: '2', collisionOffsetY: '6', movement: 'wander', wanderRadius: 3, patrolAxis: 'horizontal', patrolDistance: 3, touchDamage: 1, hitPoints: 1, immuneTags: [], sounds: {}, noticesPlayer: false, range: 4, giveUpRange: 6, needsClearView: true, reaction: 'follow', followSpeed: 2.5, attacks: [] }
 
 async function render(element: ReactElement) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
@@ -67,9 +67,9 @@ describe('list', () => {
 
 describe('settings', () => {
   it('shows which values of the collision box are invalid', async () => {
-    const groups = () => ({ isOpen: true, onToggle: vi.fn() })
+    const groups = (id: string) => ({ isOpen: id === 'collision', onToggle: vi.fn() })
     const { host } = await render(
-      <EnemyInspectorPanel sprites={[]} contactTags={[]} form={{ ...FORM, collisionWidth: '0', collisionOffsetY: '' }} groups={groups} onChange={vi.fn()} onDuplicate={vi.fn()} onDelete={vi.fn()} />,
+      <EnemyInspectorPanel project={{ id: 1, sounds: {} }} sprites={[]} contactTags={[]} form={{ ...FORM, collisionWidth: '0', collisionOffsetY: '' }} groups={groups} onChange={vi.fn()} onDuplicate={vi.fn()} onDelete={vi.fn()} />,
     )
     const invalid = ['Width (px)', 'Height (px)', 'Offset X (px)', 'Offset Y (px)'].filter((label) => inputWithCaption(host, label).getAttribute('aria-invalid') === 'true')
     expect(invalid).toEqual(['Width (px)', 'Offset Y (px)'])

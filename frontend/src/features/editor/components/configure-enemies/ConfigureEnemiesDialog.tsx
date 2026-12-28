@@ -3,6 +3,7 @@ import SaveRoundedIcon from '@mui/icons-material/SaveRounded'
 import { Box, Button, Typography } from '@mui/material'
 import { useEffect, useMemo, useState } from 'react'
 import { useCreateEnemyTypeMutation, useDeleteEnemyTypeMutation, useListEnemyTypesQuery, useUpdateEnemyTypeMutation } from '../../api/editorApi'
+import type { SoundProject } from '../../audio'
 import { useDialogAction } from '../../hooks/useDialogAction'
 import { attackProblem } from '../../model/enemyAttacks'
 import type { EnemyAttack, Tileset } from '../../model/types'
@@ -24,7 +25,7 @@ import { EnemyPreviewPanel } from './EnemyPreviewPanel'
 
 type ConfigureEnemiesDialogProps = {
   open: boolean
-  projectId: number
+  project: SoundProject
   sprites: Tileset[]
   /** Whether the sprites are loaded, so that an empty list means that there are none. */
   areSpritesLoaded: boolean
@@ -40,6 +41,7 @@ type ConfigureEnemiesDialogProps = {
   onClose: () => void
 }
 
+const CLOSED_AT_FIRST: EnemyGroupId[] = ['sounds']
 const NO_TAGS: string[] = []
 
 const SECTIONS: ReadonlyArray<{ id: EnemySection; label: string }> = [
@@ -49,7 +51,8 @@ const SECTIONS: ReadonlyArray<{ id: EnemySection; label: string }> = [
 const FIRST_ATTACK: AttackSelection = { attackId: null, entryIndex: 0 }
 
 /** Creates and changes the enemy types of the project. One of them is edited at a time, until it is saved. */
-export function ConfigureEnemiesDialog({ open, projectId, sprites, areSpritesLoaded, enemyTypeId, importedSpriteId, contactTags = NO_TAGS, onImportSprite, onEditSprite, onClose }: ConfigureEnemiesDialogProps) {
+export function ConfigureEnemiesDialog({ open, project, sprites, areSpritesLoaded, enemyTypeId, importedSpriteId, contactTags = NO_TAGS, onImportSprite, onEditSprite, onClose }: ConfigureEnemiesDialogProps) {
+  const projectId = project.id
   const query = useListEnemyTypesQuery(projectId, { skip: !open })
   const [createEnemyType] = useCreateEnemyTypeMutation()
   const [updateEnemyType] = useUpdateEnemyTypeMutation()
@@ -64,7 +67,7 @@ export function ConfigureEnemiesDialog({ open, projectId, sprites, areSpritesLoa
   const [interrupted, setInterrupted] = useState<{ proceed: () => void } | null>(null)
   const [isBusy, setIsBusy] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const { groups, openGroup, openAll } = useGroups<EnemyGroupId>()
+  const { groups, openGroup, reset: resetGroups } = useGroups<EnemyGroupId>(CLOSED_AT_FIRST)
   const [section, setSection] = useState<EnemySection>('character')
   const [attackSelection, setAttackSelection] = useState(FIRST_ATTACK)
   /** A new object for each attempt, so that the same field gets the focus again. */
@@ -80,7 +83,7 @@ export function ConfigureEnemiesDialog({ open, projectId, sprites, areSpritesLoa
       setInitialId(enemyTypeId)
       setSection('character')
       setAttackSelection(FIRST_ATTACK)
-      openAll()
+      resetGroups()
     }
   }
 
@@ -232,6 +235,7 @@ export function ConfigureEnemiesDialog({ open, projectId, sprites, areSpritesLoa
                       <EnemyInspectorPanel
                         key={`inspector-${draft.key}`}
                         sprites={spriteOptions}
+                        project={project}
                         contactTags={contactTags}
                         form={draft.form}
                         groups={groups}

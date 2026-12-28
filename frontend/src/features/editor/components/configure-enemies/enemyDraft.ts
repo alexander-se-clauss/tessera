@@ -1,5 +1,6 @@
 import { completeEnemyConfig, NEW_ENEMY_CONFIG } from '../../model/enemies'
 import { nextName } from '../../model/nextName'
+import type { ProjectSounds } from '../../model/soundCues'
 import type { SpriteAction } from '../../model/spriteActions'
 import { MAX_HALF_HEARTS } from '../../preview/engine/PlayerState'
 import { MAX_HIT_POINTS } from '../../model/contactReactions'
@@ -39,6 +40,7 @@ export type EnemyForm = CollisionForm & EnemySenses & {
   immuneTags: string[]
   noticesPlayer: boolean
   attacks: EnemyAttack[]
+  sounds: ProjectSounds
 }
 
 /** The enemy type that is being edited. */
@@ -53,7 +55,7 @@ export type EnemyDraft = {
 }
 
 /** The groups of the inspector that can be closed. */
-export type EnemyGroupId = 'movement' | 'senses' | 'fight' | 'collision' | 'attack' | 'entry' | 'contact'
+export type EnemyGroupId = 'movement' | 'senses' | 'fight' | 'sounds' | 'collision' | 'attack' | 'entry' | 'contact'
 
 export type EnemySection = 'character' | 'attacks'
 
@@ -132,10 +134,10 @@ function formToSenses({ noticesPlayer, range, giveUpRange, needsClearView, react
 
 /** Only for a form without problems. */
 export function formToRequest(form: EnemyForm): EnemyTypeRequest {
-  const { touchDamage, hitPoints, immuneTags, attacks } = form
+  const { touchDamage, hitPoints, immuneTags, attacks, sounds } = form
   return {
     name: form.name,
     spriteId: Number(form.spriteId),
-    config: { moveSpeed: clampSpeed(form.moveSpeed), collisionBox: formToCollisionBox(form), movement: formToMovement(form), touchDamage, hitPoints, immuneTags, senses: formToSenses(form), attacks },
+    config: { moveSpeed: clampSpeed(form.moveSpeed), collisionBox: formToCollisionBox(form), movement: formToMovement(form), touchDamage, hitPoints, immuneTags, senses: formToSenses(form), attacks, sounds },
   }
 }

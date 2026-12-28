@@ -15,7 +15,12 @@ public record EquipmentData(long revision, List<Item> items, List<ActionSet> act
     public record Icon(Long spriteId, SpriteFrameData frame) {
     }
 
-    public record ActionSet(String id, String name, Behavior behavior) {
+    /** @param sounds sounds that replace the ones of the project, by cue. Null without any */
+    public record ActionSet(String id, String name, Behavior behavior, Map<String, String> sounds) {
+
+        public ActionSet(String id, String name, Behavior behavior) {
+            this(id, name, behavior, null);
+        }
     }
 
     /** The settings of {@code directional_contact}, the only type. The areas belong to steps of a sprite action. */

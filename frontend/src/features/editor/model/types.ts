@@ -236,6 +236,8 @@ export type EnemyConfig = {
   senses: EnemySenses | null
   /** The first one that is possible is used. Without senses, none is. */
   attacks: EnemyAttack[] | null
+  /** Replaces sounds of the project. */
+  sounds?: ProjectSounds | null
 }
 
 /** Template for the enemies on the maps of a project. */

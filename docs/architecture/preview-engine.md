@@ -102,8 +102,8 @@ See [dialogs](../features/dialogs.md), [item execution](../features/items.md), [
 `GameAudio` in `editor:preview/audio` plays the sound of one run with Web Audio. `GameOverlay` creates it with each start and disposes it with the engine. It gets references of clips and knows neither React nor the rules of the game. None of its methods waits or throws, and without Web Audio it does nothing.
 
 - There is one `AudioContext` per run, with one volume for the music and one for the effects. Pause and hidden tabs suspend it, so everything goes on where it was. Every key and click tries to resume it, because browsers block sound before the first one.
-- The engine only reports what happens (`GameSounds` in `engine/types.ts`): which enemies fight, which sound event runs, and when a run ends or begins again. `GameSoundtrack` decides [what plays](../features/audio.md#fights-and-sound-events).
-- `GameOverlay` tells it the music of the area at the start and in `onMapChange`, and loads the effects of the sound events on that map.
+- The engine only reports what happens (`GameSounds` in `engine/types.ts`): what can have a sound (`play` with a cue), which enemies fight, which sound event runs, and when a run ends or begins again. `GameSoundtrack` decides [what plays](../features/audio.md#fights-and-sound-events).
+- `GameOverlay` tells it the music of the area at the start and in `onMapChange`, and loads the effects of the sound events on that map. All other effects are loaded at the start, because an effect that is not ready within `MAX_EFFECT_DELAY` is dropped.
 - `playMusic` does nothing for the song that is already requested. Another one fades out for `MUSIC_FADE` and continues if it is requested again before it ends. A song that is loaded after another one was requested is dropped.
 - `playEffect` drops an effect that takes longer than `MAX_EFFECT_DELAY` to load. `preloadEffects` avoids this. At most `MAX_EFFECTS` play at once.
 - Files are loaded with `fetch` and the asset cookie. A failed one is not requested again in this run. Only the last few songs stay decoded, because they need much memory.

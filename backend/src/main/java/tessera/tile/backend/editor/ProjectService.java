@@ -8,7 +8,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,8 +43,6 @@ public class ProjectService {
     private static final Logger log = LoggerFactory.getLogger(ProjectService.class);
 
     /** The frontend decides which cues exist. */
-    private static final Pattern CUE = Pattern.compile("[a-z][A-Za-z]{0,39}");
-    private static final int MAX_CUES = 100;
 
     private final AssetStorageConfig storage;
     private final ProjectRepository projectRepository;
@@ -132,6 +129,8 @@ public class ProjectService {
         }
         EquipmentData equipment = EquipmentValidation.normalize(request.equipment());
         spriteReferences.requireValid(project, EquipmentValidation.iconSpriteIds(equipment), EquipmentValidation.iconSpriteIds(stored));
+        Set<String> storedSounds = EquipmentValidation.sounds(stored);
+        equipment.actionSets().forEach(set -> soundReferences.requireValidCues(projectId, set.sounds(), storedSounds));
 
         project.setEquipment(new EquipmentData(stored.revision() + 1, equipment.items(), equipment.actionSets()));
         project.setPlayerConfig(validateAndMapPlayerConfig(project, request.playerConfig()));
@@ -158,10 +157,7 @@ public class ProjectService {
     @Transactional
     public ProjectResponse updateSounds(Long projectId, String username, Map<String, String> sounds) {
         ProjectEntity project = editorAccessService.requireOwnedProject(projectId, username);
-        if (sounds.size() > MAX_CUES || !sounds.keySet().stream().allMatch(cue -> CUE.matcher(cue).matches())) {
-            throw new IllegalArgumentException("The names of the cues are not valid.");
-        }
-        soundReferences.requireValid(projectId, sounds.values(), project.getSounds().values());
+        soundReferences.requireValidCues(projectId, sounds, project.getSounds().values());
         project.setSounds(sounds);
         return EditorMapper.toProjectResponse(projectRepository.save(project));
     }

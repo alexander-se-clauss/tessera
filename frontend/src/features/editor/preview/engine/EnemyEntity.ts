@@ -1,4 +1,5 @@
 import { type ActorImages, drawPlacedFrame, type SpriteImage } from '../../model/actionDrawing'
+import type { ProjectSounds } from '../../model/soundCues'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { Facing, PlacedFrame } from '../../model/spriteActions'
 import { dieFrames, frameAt } from '../../model/spriteAnimation'
@@ -30,6 +31,8 @@ export type EnemyKind = {
   /** Null if the enemy does not notice the player. */
   senses: EnemySenses | null
   attacks: EnemyAttack[]
+  /** Replaces sounds of the project. */
+  sounds?: ProjectSounds
 }
 
 /** In seconds. How long a fight goes on after the last damage if the enemy has not noticed the player. */
@@ -136,8 +139,8 @@ export class EnemyEntity extends Actor {
     return senses && (this.behavior.hasNoticedPlayer ? senses.giveUpRange : senses.range)
   }
 
-  /** `onAttackStep` decides what a strike does. */
-  update(dt: number, obstacles: EnemyObstacles, player: Actor, onAttackStep: OnAttackStep): void {
+  /** `onAttackStep` decides what a strike does. `onAttackStart` is called for each action of an attack. */
+  update(dt: number, obstacles: EnemyObstacles, player: Actor, onAttackStep: OnAttackStep, onAttackStart?: () => void): void {
     this.endContact()
     if (this.death) {
       this.death.elapsed += dt * 1000
@@ -146,7 +149,7 @@ export class EnemyEntity extends Actor {
     this.fightTime = Math.max(0, this.fightTime - dt)
     const shifted = this.isShifted
     if (shifted) this.updateShift(dt, this.mapSize, obstacles.collision, obstacles.objects)
-    const attacker = this.attacker(player)
+    const attacker = { ...this.attacker(player), onActionStart: onAttackStart }
     const rest = this.attacks.update(dt, attacker, onAttackStep)
     const isWalking = !shifted && !this.attacks.isRunning && this.moveOrAttack(rest, obstacles, player, attacker)
     this.actionStep = this.attacks.step

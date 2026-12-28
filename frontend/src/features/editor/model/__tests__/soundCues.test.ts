@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyPreset, customCues, hasSameSounds, resolveSound, SOUND_CUES, type SoundPreset, withSound } from '../soundCues'
+import { applyPreset, customCues, effectClips, hasSameSounds, resolveSound, SOUND_CUES, type SoundPreset, withSound } from '../soundCues'
 
 const CALM: SoundPreset = { id: 'calm', name: 'Calm', sounds: { swing: 'bundled:soft-swing', rupee: 'bundled:soft-coin', bump: 'bundled:soft-bump' } }
 const LOUD: SoundPreset = { id: 'loud', name: 'Loud', sounds: { swing: 'bundled:loud-swing', rupee: 'bundled:loud-coin' } }
@@ -55,4 +55,9 @@ it('TESS-480: every cue has a unique name that the backend accepts', () => {
   const ids = SOUND_CUES.map(({ id }) => id)
   expect(new Set(ids).size).toBe(ids.length)
   expect(ids.filter((id) => !/^[a-z][A-Za-z]{0,39}$/.test(id))).toEqual([])
+})
+
+it('TESS-483: finds the clips of all effects once', () => {
+  expect(effectClips([{ areaMusic: 'custom:song', swing: 'custom:swing', block: 'off' }, null, { swing: 'custom:swing', enemyHurt: 'bundled:hurt' }]))
+    .toEqual(['custom:swing', 'bundled:hurt'])
 })

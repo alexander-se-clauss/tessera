@@ -368,6 +368,7 @@ export function EditorDialogs({
 
       <ConfigurePlayerDialog
         open={dialogs.isOpen('playerConfig')}
+        project={{ id: activeProjectId ?? 0, sounds: activeProject?.sounds ?? {} }}
         error={playerAction.error}
         sprites={sprites}
         areSpritesLoaded={areSpritesLoaded}
@@ -419,7 +420,7 @@ export function EditorDialogs({
         <ConfigureEnemiesDialog
           key={activeProjectId}
           open={dialogs.isOpen('enemies')}
-          projectId={activeProjectId}
+          project={{ id: activeProjectId, sounds: activeProject?.sounds ?? {} }}
           sprites={sprites}
           areSpritesLoaded={areSpritesLoaded}
           enemyTypeId={enemiesDialog?.enemyTypeId}

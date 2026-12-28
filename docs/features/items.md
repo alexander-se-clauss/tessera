@@ -44,7 +44,7 @@ ActionSet ── binding of the actor ──▶ SpriteAction ── facing ─�
 | Part | Owner | Content |
 |---|---|---|
 | `SpriteAction` (`spriteActions.ts`) | Sprite | Name and one sequence per facing. A step has a stable ID, a duration, an optional body pose and an optional held frame, each with its offset and draw order |
-| `ActionSet` (`itemActions.ts`) | Project | The behavior with its settings. Several items can share a set |
+| `ActionSet` (`itemActions.ts`) | Project | The behavior with its settings, and optionally its own [sounds](audio.md#combat-sounds). Several items can share a set |
 | `ActionBinding` | Actor | Which animation of its sprite an actor uses for an action set |
 
 `resolveItemAction` combines them for a facing. The part without the action set is `resolveAction`, which the [attacks of enemies](enemies.md#attacks) share. Rules:

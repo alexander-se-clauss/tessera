@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { EnemyTypeRequest } from '../model/types'
 import { makePng, stubCanvas } from './harness/canvasStub'
 import { inputWithCaption, required } from './harness/elements'
-import { type EditorData, HERO_ID, makeEnemyType } from './harness/fixtures'
+import { type EditorData, HERO_ID, makeAudioClip, makeEnemyType } from './harness/fixtures'
 import { renderEditor } from './harness/renderEditor'
 import { createSpriteDialogDriver, makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
 
@@ -77,7 +77,7 @@ describe('TESS-408: saving', () => {
     await enemies.click('Save Changes')
 
     expect(enemies.api.requests<EnemyTypeRequest>(CREATE)).toEqual([
-      { name: 'Slime', spriteId: VILLAIN_ID, config: { moveSpeed: 1.5, collisionBox: { width: 8, height: 10, offsetX: 2, offsetY: 0 }, movement: { type: 'wander', radius: 3 }, touchDamage: 1, hitPoints: 1, immuneTags: [], senses: null, attacks: [] } },
+      { name: 'Slime', spriteId: VILLAIN_ID, config: { moveSpeed: 1.5, collisionBox: { width: 8, height: 10, offsetX: 2, offsetY: 0 }, movement: { type: 'wander', radius: 3 }, touchDamage: 1, hitPoints: 1, immuneTags: [], senses: null, attacks: [], sounds: {} } },
     ])
     expect(enemies.rows()).toEqual(['Slime'])
     const saved = enemies.settings()
@@ -280,4 +280,20 @@ it('TESS-408: leads to the sprite import and starts a new enemy with the importe
   await enemies.click('Save Changes')
   const imported = enemies.api.data.tilesets.find(({ name }) => name === 'Slime')!
   expect(enemies.api.data.enemyTypes).toMatchObject([{ name: 'Enemy 1', spriteId: imported.id }])
+})
+
+it('TESS-483: an enemy has its own sounds, which start with the ones of the project', async () => {
+  const enemies = await openEnemies((data) => {
+    withSlime(data)
+    data.audioClips.push(makeAudioClip('squeak', 'Squeak', 'effect'), makeAudioClip('roar', 'Roar', 'effect'))
+    data.projects[0].sounds = { enemyHurt: 'custom:squeak' }
+  })
+  const field = () => required([...document.querySelectorAll<HTMLElement>('[role="dialog"] [role="combobox"]')].find(({ textContent }) => /Squeak|Roar/.test(textContent ?? '')), 'sound')
+  expect(document.querySelector('[role="group"][aria-label="Sounds"]')!.textContent).toContain('Project defaults')
+  await act(async () => document.querySelector<HTMLElement>('[role="group"][aria-label="Sounds"] button')!.click())
+  expect(field().textContent).toBe('Project default (Squeak)')
+  await act(async () => { field().dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })) })
+  await act(async () => required([...document.querySelectorAll<HTMLElement>('[role="option"]')].find(({ textContent }) => textContent === 'Roar'), 'Roar').click())
+  await enemies.click('Save Changes')
+  expect(enemies.api.requests<EnemyTypeRequest>(UPDATE).at(-1)!.config.sounds).toEqual({ enemyHurt: 'custom:roar' })
 })

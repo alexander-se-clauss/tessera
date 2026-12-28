@@ -22,18 +22,30 @@ import org.springframework.web.server.ResponseStatusException;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import tessera.tile.backend.editor.EditorDtos.CollisionBoxRequest;
+import tessera.tile.backend.editor.EditorDtos.EnemyConfigRequest;
+import tessera.tile.backend.editor.EditorDtos.EnemyMovementRequest;
+import tessera.tile.backend.editor.EditorDtos.EnemyTypeRequest;
 import tessera.tile.backend.editor.EditorDtos.EventRequest;
 import tessera.tile.backend.editor.EditorDtos.MapCreateRequest;
 import tessera.tile.backend.editor.EditorDtos.MapGroupRequest;
 import tessera.tile.backend.editor.EditorDtos.MapGroupResponse;
 import tessera.tile.backend.editor.EditorDtos.MapResponse;
+import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
+import tessera.tile.backend.editor.EditorDtos.PlayerSetupRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetRequest;
+import tessera.tile.backend.editor.EnemyTypeService;
 import tessera.tile.backend.editor.MapEventService;
 import tessera.tile.backend.editor.MapGroupService;
 import tessera.tile.backend.editor.MapService;
 import tessera.tile.backend.editor.ProjectService;
+import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.editor.audio.AudioDtos.AudioClipResponse;
+import tessera.tile.backend.editor.model.AssetType;
 import tessera.tile.backend.editor.model.AudioKind;
+import tessera.tile.backend.editor.model.EnemyMovementType;
+import tessera.tile.backend.editor.model.EquipmentData;
 import tessera.tile.backend.editor.model.MapEventType;
 
 /** The sounds of the cues of a project. Skipped when Docker is not available. */
@@ -53,6 +65,8 @@ class ProjectSoundsPostgresTest {
     @Autowired private MapService maps;
     @Autowired private MapGroupService groups;
     @Autowired private MapEventService events;
+    @Autowired private EnemyTypeService enemyTypes;
+    @Autowired private TilesetService tilesets;
     @Autowired private JdbcTemplate jdbc;
 
     private long projectId;
@@ -192,6 +206,47 @@ class ProjectSoundsPostgresTest {
         assertThatExceptionOfType(ResponseStatusException.class)
                 .isThrownBy(() -> clips.deleteClip(song.id(), "alex"))
                 .satisfies(exception -> assertThat(exception.getReason()).contains("An enemy or event on the map \"Cave\""));
+    }
+
+    @Test
+    void anEnemyTypeAndAnItemActionKeepTheirClips() {
+        long sprite = tilesets.createTileset(projectId, "alex", new TilesetRequest(
+                "Sprite", "data:image/png;base64,AA==", AssetType.CHARACTER, null, null, null, null, null, null, null, null)).id();
+        String foreign = clip(otherProjectId).reference();
+        AudioClipResponse roar = clip(projectId);
+        AudioClipResponse swing = clip(projectId);
+        assertThatIllegalArgumentException().isThrownBy(() -> enemyTypes.createEnemyType(projectId, "alex", slime(sprite, Map.of("enemyHurt", foreign))));
+        assertThatIllegalArgumentException().isThrownBy(() -> enemyTypes.createEnemyType(projectId, "alex", slime(sprite, Map.of("Not a cue", "off"))));
+        assertThatIllegalArgumentException().isThrownBy(() -> projects.updatePlayerSetup(projectId, "alex", sword(sprite, 0, Map.of("swing", foreign))));
+
+        var slime = enemyTypes.createEnemyType(projectId, "alex", slime(sprite, Map.of("enemyHurt", roar.reference())));
+        assertThat(enemyTypes.getEnemyType(slime.id(), "alex").config().sounds()).containsExactly(Map.entry("enemyHurt", roar.reference()));
+        projects.updatePlayerSetup(projectId, "alex", sword(sprite, 0, Map.of("swing", swing.reference())));
+        assertInUse(roar, "Enemy \"Slime\"");
+        assertInUse(swing, "Item action \"Slash\"");
+
+        enemyTypes.updateEnemyType(slime.id(), "alex", slime(sprite, null));
+        projects.updatePlayerSetup(projectId, "alex", sword(sprite, 1, null));
+        clips.deleteClip(roar.id(), "alex");
+        clips.deleteClip(swing.id(), "alex");
+    }
+
+    private void assertInUse(AudioClipResponse clip, String user) {
+        assertThatExceptionOfType(ResponseStatusException.class)
+                .isThrownBy(() -> clips.deleteClip(clip.id(), "alex"))
+                .satisfies(exception -> assertThat(exception.getReason()).contains(user));
+    }
+
+    private static EnemyTypeRequest slime(long sprite, Map<String, String> sounds) {
+        return new EnemyTypeRequest("Slime", sprite, new EnemyConfigRequest(2.0, new CollisionBoxRequest(8, 8, 0, 0),
+                new EnemyMovementRequest(EnemyMovementType.STAND, null, null, null), 1, 1, List.of(), null, List.of(), sounds));
+    }
+
+    private static PlayerSetupRequest sword(long sprite, long revision, Map<String, String> sounds) {
+        var behavior = new EquipmentData.Behavior("directional_contact", "blade", 1, Map.of());
+        return new PlayerSetupRequest(
+                new PlayerConfigRequest(sprite, 4, null, null, new CollisionBoxRequest(8, 8, 0, 0), null, null, null),
+                new EquipmentData(revision, List.of(), List.of(new EquipmentData.ActionSet("slash", "Slash", behavior, sounds))));
     }
 
     private static EventRequest soundEvent(Object clip) {

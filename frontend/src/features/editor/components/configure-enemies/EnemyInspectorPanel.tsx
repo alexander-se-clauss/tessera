@@ -1,4 +1,5 @@
 import { Box, MenuItem, Typography } from '@mui/material'
+import { OwnSoundFields, ownSoundsSummary, type SoundProject } from '../../audio'
 import { clampSpeed, collisionErrors, speedText } from '../actor-settings/actorForm'
 import { CollisionBoxControls } from '../actor-settings/CollisionBoxControls'
 import { MovementSpeedControl } from '../actor-settings/MovementSpeedControl'
@@ -19,6 +20,7 @@ const MOVEMENTS: Record<EnemyForm['movement'], string> = { stand: 'Stand', wande
 
 type EnemyInspectorPanelProps = {
   sprites: SpriteOption[]
+  project: SoundProject
   /** The tags of the items of the project. */
   contactTags: string[]
   form: EnemyForm
@@ -29,7 +31,7 @@ type EnemyInspectorPanelProps = {
 }
 
 /** The settings of one enemy type. */
-export function EnemyInspectorPanel({ sprites, contactTags, form, groups, onChange, onDuplicate, onDelete }: EnemyInspectorPanelProps) {
+export function EnemyInspectorPanel({ sprites, project, contactTags, form, groups, onChange, onDuplicate, onDelete }: EnemyInspectorPanelProps) {
   const speed = clampSpeed(form.moveSpeed)
   const errors = collisionErrors(form)
   return (
@@ -85,6 +87,9 @@ export function EnemyInspectorPanel({ sprites, contactTags, form, groups, onChan
         <SettingRow label="Immune to">
           <ImmuneTagsField value={form.immuneTags} projectTags={contactTags} onChange={(immuneTags) => onChange({ immuneTags })} />
         </SettingRow>
+      </InspectorGroup>
+      <InspectorGroup title="Sounds" summary={ownSoundsSummary(form.sounds)} {...groups('sounds')}>
+        <OwnSoundFields project={project} cues={['enemyAttack', 'enemyHurt', 'enemyDefeat']} value={form.sounds} onChange={(sounds) => onChange({ sounds })} />
       </InspectorGroup>
       <InspectorGroup
         title="Collision box" summary={`${form.collisionWidth || '–'} × ${form.collisionHeight || '–'} px`}

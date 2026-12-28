@@ -61,6 +61,12 @@ public final class EquipmentValidation {
         return equipment.items().stream().map(Item::icon).filter(Objects::nonNull).map(Icon::spriteId).collect(Collectors.toSet());
     }
 
+    /** The sounds of all action sets, without their cues. */
+    static Set<String> sounds(EquipmentData equipment) {
+        return equipment.actionSets().stream().map(ActionSet::sounds).filter(Objects::nonNull)
+                .flatMap(sounds -> sounds.values().stream()).collect(Collectors.toSet());
+    }
+
     /** Checks everything but the sprite actions. */
     static void validateLoadout(LoadoutData loadout, EquipmentData equipment) {
         Set<String> setIds = equipment.actionSets().stream().map(ActionSet::id).collect(Collectors.toSet());

@@ -1,3 +1,4 @@
+import type { ProjectSounds } from './soundCues'
 import {
   type Facing,
   type MirrorAxis,
@@ -32,6 +33,8 @@ export type ActionSet = {
   id: string
   name: string
   behavior: ActionBehavior
+  /** Replaces sounds of the project. */
+  sounds?: ProjectSounds | null
 }
 
 /** Tells which animation of its sprite an actor uses for an action set. */

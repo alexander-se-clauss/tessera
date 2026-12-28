@@ -175,3 +175,11 @@ it('TESS-482: a fight and a sound event change the music, and another map ends b
   await enter(maps[1])
   await vi.waitFor(() => expect(audible().filter((name) => name !== 'bell')).toEqual(['cave']))
 })
+
+it('TESS-483: effects are loaded at the start and play when something happens', async () => {
+  const { sources, engineSounds } = await open({ sounds: { swing: 'custom:bell' } })
+  await act(async () => engineSounds().play('swing'))
+  await vi.waitFor(() => expect(sources().map(({ buffer }) => buffer?.name)).toEqual(['bell']))
+  await act(async () => engineSounds().play('swing', { swing: 'off' }))
+  expect(sources()).toHaveLength(1)
+})

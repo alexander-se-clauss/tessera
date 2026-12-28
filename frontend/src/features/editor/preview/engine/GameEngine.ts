@@ -6,6 +6,7 @@ import { returnWarpsOn, type WarpDestination } from '../../model/warp'
 import type { EntryPoint, GameMap, ItemRequirement, MapGroup, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
 import { currentStateDef } from '../../model/objectSolidity'
 import { canShowHeldArt } from '../../model/actionDrawing'
+import type { ProjectSounds } from '../../model/soundCues'
 import { type ActionActor, type Rect, resolveItemAction, type ResolvedAction, type ResolvedActionStep, type ResolvedItemAction } from '../../model/itemActions'
 import type { SpriteDefinition } from '../../model/sprite'
 import { ActionRunner } from './ActionRunner'
@@ -31,7 +32,7 @@ import { hazardAt, hazardDamage, hurtPlayer } from './hazards'
 import type { Actor } from './Actor'
 import { areOverlapping, areTouching, directionAway } from './boxes'
 import { DefeatedEnemies } from './DefeatedEnemies'
-import { EnemyEntity } from './EnemyEntity'
+import { EnemyEntity, type HitResult } from './EnemyEntity'
 import { EventActivations } from './EventActivations'
 import type { Random } from './enemyMovement'
 import type { HudOptions } from '../../model/hudSettings'
@@ -194,6 +195,10 @@ export class GameEngine {
   /** What the running action has reached so far. */
   private strike = new Strike<EnemyEntity>()
   private strikeHadEffect = false
+  /** Own sounds of the running action. */
+  private strikeSounds: ProjectSounds = {}
+  /** Whether a wall or an immune enemy already had a sound in this action. */
+  private hasStrikeSounded = false
   private strikeHitTerrain = false
   private readonly responses: ContactResponses
   private readonly cues = new ContactCues()
@@ -496,7 +501,8 @@ export class GameEngine {
     if (this.outcome) return
     const obstacles = { collision: this.collision, objects: this.currentObjectCollision }
     for (const enemy of this.enemies) {
-      enemy.update(dt, obstacles, this.player, (step, action, strike) => this.strikePlayer(enemy, step, action, strike))
+      enemy.update(dt, obstacles, this.player, (step, action, strike) => this.strikePlayer(enemy, step, action, strike),
+        () => this.sounds?.play('enemyAttack', enemy.kind.sounds))
       if (this.outcome) return
     }
     if (this.enemies.some(({ isGone }) => isGone)) this.setEnemies(this.enemies.filter(({ isGone }) => !isGone))
@@ -563,7 +569,10 @@ export class GameEngine {
       this.handleGameOver()
       return
     }
-    if (damage > 0) this.cues.flashActor(this.player)
+    if (damage > 0) {
+      this.cues.flashActor(this.player)
+      this.sounds?.play('playerHurt')
+    }
     if (!shift) return
     this.player.startShift(shift)
     this.cancelCrossing()
@@ -591,7 +600,10 @@ export class GameEngine {
     const resolved = resolveItemAction(used.actionSet, this.actor, this.player.direction)
     if (!resolved.ok) return
     if (!canShowHeldArt(resolved.action.steps, { sprite: this.spriteImage, held: this.heldImages }, this.actor.baseFrame)) return
-    this.actions.start({ ...resolved.action, itemId: used.item.id })
+    if (!this.actions.start({ ...resolved.action, itemId: used.item.id })) return
+    this.sounds?.play('swing', used.actionSet.sounds)
+    this.strikeSounds = used.actionSet.sounds ?? {}
+    this.hasStrikeSounded = false
     this.strike = new Strike<EnemyEntity>()
     this.strikeHadEffect = false
     this.strikeHitTerrain = false
@@ -622,37 +634,53 @@ export class GameEngine {
         const source = { id: null, box: this.player.collisionBox, ground: this.player.walkingArea, origin: { x: this.player.pixelX, y: this.player.pixelY } }
         const { objects, actors } = this.strike.activate(step, action, source, this.reachWorld)
         this.overlay.addReach(this.player, this.strike)
+        let isStopped = false
+        let isBlocked = false
         for (const contact of objects) {
-          this.respondToContact(contact)
+          if (this.respondToContact(contact) === 'blocked') isStopped = true
           if (this.outcome) return
         }
         for (const contact of actors) {
-          this.hitEnemy(contact)
+          if (this.hitEnemy(contact) === 'none') isBlocked = true
           if (this.outcome) return
         }
         this.showBlockingTerrain()
+        if (isBlocked) this.soundBlockedStrike('block')
+        else if (isStopped || this.strikeHitTerrain) this.soundBlockedStrike('wallStrike')
       }
     }
   }
 
-  private respondToContact(contact: ActionContact): void {
+  private respondToContact(contact: ActionContact): 'hit' | 'blocked' | 'none' {
     const result = this.responses.respond(contact)
     if (result === 'damaged') this.cues.flash(contact.target)
     if (result !== 'none') {
       this.strikeHadEffect = true
       this.showOutcome('hit', contact.point)
-    } else if (contact.isSolid) this.showOutcome('blocked', contact.point)
+      return 'hit'
+    }
+    if (!contact.isSolid) return 'none'
+    this.showOutcome('blocked', contact.point)
+    return 'blocked'
   }
 
-  private hitEnemy(contact: ActorContact<EnemyEntity>): void {
+  /** At most once per action, and not when it also had an effect. */
+  private soundBlockedStrike(cue: 'wallStrike' | 'block'): void {
+    if (this.strikeHadEffect || this.hasStrikeSounded) return
+    this.hasStrikeSounded = true
+    this.sounds?.play(cue, this.strikeSounds)
+  }
+
+  private hitEnemy(contact: ActorContact<EnemyEntity>): HitResult {
     const { target, point } = contact
     const result = target.takeHit(contact)
     if (result === 'none') {
       this.showOutcome('blocked', point)
-      return
+      return result
     }
     this.strikeHadEffect = true
     this.showOutcome('hit', point)
+    this.sounds?.play(result === 'damaged' ? 'enemyHurt' : 'enemyDefeat', target.kind.sounds)
     if (result === 'damaged') {
       this.cues.flashActor(target)
       target.startShift(directionAway(target.collisionBox, this.player.collisionBox))
@@ -661,6 +689,7 @@ export class GameEngine {
       this.player.blockers = this.livingEnemies
       if (target.triggerId && this.isGroupDefeated(target.triggerId)) this.fireTrigger(target.triggerId)
     }
+    return result
   }
 
   /** Placed enemies with the same ID are a group that sends it together. Who comes back must be defeated again. */

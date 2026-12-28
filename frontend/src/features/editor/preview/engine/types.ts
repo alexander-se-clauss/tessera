@@ -6,7 +6,7 @@ import type { NpcSprites } from './NpcFigure'
 import type { EnemyKind } from './EnemyEntity'
 import type { Random } from './enemyMovement'
 import type { MapPlace } from './mapOverview'
-import type { SoundChoice } from '../../model/soundCues'
+import type { ProjectSounds, SoundChoice, SoundCue } from '../../model/soundCues'
 import type { SoundAction } from '../../model/soundEvent'
 import type { GameMap, GroupNeighbors, MapEvent, MapGroup, ObjectType, TileHitbox, Tileset } from '../../model/types'
 
@@ -84,6 +84,8 @@ export type Fight = { isBoss: boolean; music: SoundChoice | null }
 export interface GameSounds {
   /** All enemies that fight at the moment, from the first to the last one. */
   changeFights(fights: readonly Fight[]): void
+  /** Something has happened that can have a sound. `own` replaces the ones of the project. */
+  play(cue: SoundCue, own?: ProjectSounds | null): void
   /** For a sound event. */
   run(action: SoundAction): void
   /** The run has ended or begins again on the same map. */

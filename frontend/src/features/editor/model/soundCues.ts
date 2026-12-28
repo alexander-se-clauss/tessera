@@ -76,6 +76,13 @@ export function resolveSound(sounds: ProjectSounds, cue: SoundCue, ...local: Arr
   return choice === SOUND_OFF ? null : choice
 }
 
+/** The clips of all effects, for example to load them before they are needed. */
+export function effectClips(places: Array<ProjectSounds | null | undefined>): AudioReference[] {
+  const effects = SOUND_CUES.filter(({ kind }) => kind === 'effect')
+  const clips = places.flatMap((sounds) => effects.flatMap(({ id }) => sounds?.[id] ?? []))
+  return [...new Set(clips)].filter((clip) => clip !== SOUND_OFF)
+}
+
 /** Null removes the choice. */
 export function withSound(sounds: ProjectSounds, cue: SoundCue, choice: SoundChoice | null): ProjectSounds {
   const next = { ...sounds }
