@@ -88,12 +88,6 @@ export function ExchangeSettings<T extends DialogNode | DialogChoice>({
         )}
         <DialogItemList label="Player gives" {...requested('handover')} />
         {showsRewards && <DialogItemList label="Player receives" items={rewards} projectItems={projectItems} onChange={(next) => onChange(setRewards(value, next))} />}
-        {!showsChecks && <Typography sx={hintSx}>This step gives a reward, so it cannot check anything. Use an earlier step for the check.</Typography>}
-        {!showsRewards && (
-          <Typography sx={hintSx}>
-            {effects.checks ? 'This step checks something, so it cannot give a reward. Let the check lead to a last step that gives it.' : `Only the end of a dialog can give a reward. This ${subject} leads to another step.`}
-          </Typography>
-        )}
         {isPaidBefore && <Typography sx={hintSx}>The player pays here even if the reward of the next step does not fit. To exchange both at once, let one {subject} take and give, and end the dialog.</Typography>}
         {itemProblems.map(({ message }) => <Typography key={message} role="alert" sx={{ ...hintSx, color: 'error.main' }}>{message}</Typography>)}
         {!isOneTime && rewards.length > 0 && !isPaying && <Typography sx={hintSx}>Given each time the message runs. “Only once” changes that.</Typography>}
