@@ -1,5 +1,6 @@
 import AddIcon from '@mui/icons-material/Add'
 import { Box, Button, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material'
+import type { SoundProject } from '../../audio'
 import type { Item } from '../../model/equipment'
 import { type ContactAreas, setContactArea } from '../../model/contactAreas'
 import type { Rect } from '../../model/itemActions'
@@ -21,6 +22,7 @@ import type { SpriteOption } from '../actor-settings/types'
 import { useItemPreview } from './useItemPreview'
 
 type ItemsPanelProps = {
+  project: SoundProject
   draft: PlayerDraft
   selectedItem: Item | null
   sprite: SpriteOption
@@ -76,7 +78,7 @@ export function ItemsPanel({ selectedItem, onSelectItem, ...props }: ItemsPanelP
 }
 
 /** Preview and inspector. They share the shown direction and step, which start again for each item. */
-function ItemWorkspace({ item, draft, sprite, sprites, collisionBox, isAnimationInvalid, groups, onChange, onEditSprite, onCreate }: Omit<ItemsPanelProps, 'selectedItem' | 'onSelectItem'> & { item: Item | null; onCreate: () => void }) {
+function ItemWorkspace({ project, item, draft, sprite, sprites, collisionBox, isAnimationInvalid, groups, onChange, onEditSprite, onCreate }: Omit<ItemsPanelProps, 'selectedItem' | 'onSelectItem'> & { item: Item | null; onCreate: () => void }) {
   const preview = useItemPreview({ item, draft, sprite, sprites })
   const { actionSet, step, mirroredSide } = preview
   const changeAreas = (change: (areas: ContactAreas) => ContactAreas) => {
@@ -101,7 +103,7 @@ function ItemWorkspace({ item, draft, sprite, sprites, collisionBox, isAnimation
               onChange={(changes) => onChange((current) => changeItem(current, item.id, changes))}
               onRemove={() => onChange((current) => removeItem(current, item.id))}
             />
-            <ActionSettings key={item.actionSetId} item={item} draft={draft} sprite={sprite} isAnimationInvalid={isAnimationInvalid} groups={groups} onChange={onChange} />
+            <ActionSettings key={item.actionSetId} project={project} item={item} draft={draft} sprite={sprite} isAnimationInvalid={isAnimationInvalid} groups={groups} onChange={onChange} />
             <ContactAreaControls preview={preview} groups={groups} onChangeAreas={changeAreas} onChangeArea={changeArea} />
           </>
         ) : (

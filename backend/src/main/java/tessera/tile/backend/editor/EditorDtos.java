@@ -561,8 +561,15 @@ public final class EditorDtos {
             EnemySensesRequest senses,
             /** Checked by {@link EnemyAttackValidation}. */
             @NotNull(message = "Attacks are required.")
-            List<EnemyAttackData> attacks
+            List<EnemyAttackData> attacks,
+            /** Checked by {@link SoundReferences}. Null in older clients. */
+            Map<String, String> sounds
     ) {
+
+        public EnemyConfigRequest(Double moveSpeed, CollisionBoxRequest collisionBox, EnemyMovementRequest movement, Integer touchDamage,
+                Integer hitPoints, List<String> immuneTags, EnemySensesRequest senses, List<EnemyAttackData> attacks) {
+            this(moveSpeed, collisionBox, movement, touchDamage, hitPoints, immuneTags, senses, attacks, null);
+        }
     }
 
     public record EnemySensesRequest(

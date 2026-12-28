@@ -5,7 +5,7 @@ import { BUNDLED_CLIPS, type AudioClip } from '../../model/audioClips'
 import { withoutBlockedColors } from '../../model/colorRemoval'
 import type { Equipment } from '../../model/equipment'
 import { hudOptions, type HudSettings } from '../../model/hudSettings'
-import type { ProjectSounds } from '../../model/soundCues'
+import { effectClips, type ProjectSounds } from '../../model/soundCues'
 import { soundAction } from '../../model/soundEvent'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { EnemyType, EntryPoint, GameMap, MapEvent, MapGroup, ObjectType, PlayerConfig, Tileset } from '../../model/types'
@@ -137,6 +137,8 @@ export function GameOverlay(props: GameOverlayProps) {
     audioRef.current = audio
     if (pausedRef.current) audio.pause()
     const soundtrack = new GameSoundtrack({ sounds, audio })
+    // The first swing would otherwise be too late to be heard.
+    audio.preloadEffects(effectClips([sounds, ...equipment.actionSets.map((set) => set.sounds), ...enemyTypes.map(({ config }) => config.sounds)]))
     const enterMap = (entered: GameMap, projectEvents: MapEvent[]) => {
       // The list has the latest music. An open map with unsaved changes can have an older one.
       const listed = maps.find(({ id }) => id === entered.id) ?? entered

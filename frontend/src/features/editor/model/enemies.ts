@@ -13,6 +13,7 @@ export const NEW_ENEMY_CONFIG: EnemyTypeRequest['config'] = {
   immuneTags: [],
   senses: null,
   attacks: [],
+  sounds: {},
 }
 
 /** Fills in what an enemy type does not have because it was stored earlier. Such an enemy stands and does not hurt, as before. */
@@ -26,6 +27,7 @@ export function completeEnemyConfig(config?: EnemyConfig): EnemyTypeRequest['con
     immuneTags: config?.immuneTags ?? NEW_ENEMY_CONFIG.immuneTags,
     senses: config?.senses ?? null,
     attacks: config?.attacks ?? [],
+    sounds: config?.sounds ?? {},
   }
 }
 

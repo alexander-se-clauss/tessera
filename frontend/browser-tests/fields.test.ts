@@ -135,6 +135,13 @@ const screens: Screen[] = [
     show: (page) => openMenu(page, 'Enemies', 'Configure Enemies…'),
   },
   {
+    name: 'enemy sounds', kinds: ['select'],
+    show: async (page) => {
+      await openMenu(page, 'Enemies', 'Configure Enemies…')
+      await page.clickElement('[role="group"][aria-label="Sounds"] button')
+    },
+  },
+  {
     name: 'enemy attack', kinds: ['text', 'number'],
     show: async (page) => {
       await openMenu(page, 'Enemies', 'Configure Enemies…')

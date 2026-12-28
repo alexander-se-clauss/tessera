@@ -14,12 +14,12 @@ const change = (changes: Partial<EnemyForm>) => {
 }
 
 it('saves a loaded enemy type unchanged', () => {
-  expect(formToRequest(enemyToDraft(SLIME).form)).toEqual({ name: 'Slime', spriteId: 30, config: SLIME.config })
+  expect(formToRequest(enemyToDraft(SLIME).form)).toEqual({ name: 'Slime', spriteId: 30, config: { ...SLIME.config, sounds: {} } })
 })
 
 it('shows the defaults for settings that were never stored', () => {
   const draft = enemyToDraft({ ...SLIME, config: { moveSpeed: null, collisionBox: null, movement: null, touchDamage: null, hitPoints: null, immuneTags: null, senses: null, attacks: null } })
-  expect(formToRequest(draft.form).config).toEqual({ moveSpeed: 2, collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 }, movement: { type: 'stand' }, touchDamage: 0, hitPoints: 1, immuneTags: [], senses: null, attacks: [] })
+  expect(formToRequest(draft.form).config).toEqual({ moveSpeed: 2, collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 }, movement: { type: 'stand' }, touchDamage: 0, hitPoints: 1, immuneTags: [], senses: null, attacks: [], sounds: {} })
   expect(hasUnsavedChanges(draft)).toBe(false)
 })
 

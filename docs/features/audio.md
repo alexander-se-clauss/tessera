@@ -59,6 +59,21 @@ A song belongs to a region, so that it goes on while the player walks through it
 - **Sound event.** The event "Sound" of the Events tab plays an effect, changes the music (also to silence) or goes back to the usual music. It [runs](objects.md#when-an-event-runs) like other events, for example when it receives a trigger. Going back plays what fits at that moment, which can be a fight.
 - Fights and the music of sound events end when the player leaves the map, when the run ends and with a respawn. A warp on the same map keeps them.
 
+## Combat sounds
+
+| Cue | When | Can be replaced by |
+|---|---|---|
+| Player attacks | An item action starts, once per use | The item action |
+| Attack hits a wall | A strike meets terrain or a solid object | The item action |
+| Attack is blocked | A strike meets only immune enemies | The item action |
+| Enemy attacks | Each action of an [attack](enemies.md#attacks) starts. Pauses are silent | The enemy type |
+| Enemy is hurt, enemy is defeated | Once for each enemy, and never both for one strike | The enemy type |
+| Player is hurt | Damage by enemies and hazards that the player survives | – |
+
+- Wall and blocked: at most one of them per action, and only if the action had no effect before.
+- A strike that meets an invincible player has no sound of its own.
+- "Action sounds" in **Configure Player… → Items & Actions** and "Sounds" in **Configure Enemies…** hold the own sounds. They are stored as `sounds` of the action set and of the enemy configuration, in the same form as `project.sounds`.
+
 ## Preview
 
 The bar above the game has the volume of the music, the volume of the effects and **Mute**. They work at once and are stored in the browser, not in the project.

@@ -15,6 +15,8 @@ export interface Attacker {
   /** The free distance to the player in tiles, or null if both are not lined up horizontally or vertically. */
   gap(): number | null
   face(direction: Facing): void
+  /** An action of the sequence starts. */
+  onActionStart?(): void
 }
 
 /** Called for every step that was active, with everything that its action has reached so far. */
@@ -114,7 +116,7 @@ export class EnemyAttacks {
     }
     attacker.face(action.facing)
     this.strike = new Strike()
-    this.runner.start(action)
+    if (this.runner.start(action)) attacker.onActionStart?.()
   }
 
   private coolDown(attackId: string, seconds: number): void {

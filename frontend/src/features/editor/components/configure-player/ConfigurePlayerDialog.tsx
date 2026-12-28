@@ -2,6 +2,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded'
 import { Box, Button } from '@mui/material'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
+import type { SoundProject } from '../../audio'
 import type { Equipment } from '../../model/equipment'
 import { isBroken, itemProblem } from '../../model/itemLinks'
 import type { PlayerConfig, Tileset } from '../../model/types'
@@ -35,8 +36,11 @@ type View = { section: PlayerSection; itemId: string | null; slot: SlotIndex }
 const COLUMNS = { left: 'clamp(176px, 18vw, 232px)', right: 'clamp(288px, 28vw, 340px)' }
 const initialView: View = { section: 'character', itemId: null, slot: 0 }
 
+const CLOSED_AT_FIRST: InspectorGroupId[] = ['sounds']
+
 type ConfigurePlayerDialogProps = {
   open: boolean
+  project: SoundProject
   error: string | null
   sprites: Tileset[]
   /** Whether the sprites are loaded, so that an empty list means that there are none. */
@@ -56,6 +60,7 @@ type ConfigurePlayerDialogProps = {
 
 export function ConfigurePlayerDialog({
   open,
+  project,
   error,
   sprites,
   areSpritesLoaded,
@@ -74,13 +79,13 @@ export function ConfigurePlayerDialog({
   const { items } = draft.equipment
   const [showGrid, setShowGrid] = useState(true)
   const [view, setView] = useState(initialView)
-  const { groups, openGroup, openAll } = useGroups<InspectorGroupId>()
+  const { groups, openGroup, reset: resetGroups } = useGroups<InspectorGroupId>(CLOSED_AT_FIRST)
   /** A new object for each attempt, so that the same field gets the focus again. */
   const [focusRequest, setFocusRequest] = useState<{ fieldId: string } | null>(null)
 
   const reset = useEffectEvent(() => {
     setView(initialView)
-    openAll()
+    resetGroups()
   })
   useEffect(() => {
     if (open) reset()
@@ -178,6 +183,7 @@ export function ConfigurePlayerDialog({
               </Box>
             ) : view.section === 'items' ? (
               <ItemsPanel
+                project={project}
                 draft={draft}
                 selectedItem={selectedItem}
                 sprite={selectedSprite}

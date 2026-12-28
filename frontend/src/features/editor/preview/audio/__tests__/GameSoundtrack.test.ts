@@ -68,6 +68,15 @@ it('TESS-482: another map and the end of a run clear fights and scripted music',
   expect(song()).toBe('custom:cave')
 })
 
+it('TESS-483: a cue plays the own sound, then the one of the project, and "off" is silent', () => {
+  const { soundtrack, playEffect } = create({ swing: 'custom:swing' })
+  soundtrack.play('swing')
+  soundtrack.play('swing', { swing: 'custom:axe' })
+  soundtrack.play('swing', { swing: 'off' })
+  soundtrack.play('block', { swing: 'custom:axe' })
+  expect(playEffect.mock.calls).toEqual([['custom:swing'], ['custom:axe']])
+})
+
 it('TESS-482: an effect does not touch the music', () => {
   const { soundtrack, playEffect, song } = create()
   soundtrack.run({ action: 'effect', clip: 'custom:bell' })

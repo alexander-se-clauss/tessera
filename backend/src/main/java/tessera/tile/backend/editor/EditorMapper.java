@@ -219,7 +219,8 @@ public final class EditorMapper {
                 request.hitPoints(),
                 List.copyOf(request.immuneTags()),
                 toEnemySensesData(request.senses()),
-                attacks
+                attacks,
+                request.sounds()
         );
     }
 

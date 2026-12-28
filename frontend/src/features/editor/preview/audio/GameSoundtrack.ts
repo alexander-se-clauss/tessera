@@ -1,5 +1,5 @@
 import type { AudioReference } from '../../model/audioClips'
-import { type ProjectSounds, resolveSound, SOUND_OFF, type SoundChoice } from '../../model/soundCues'
+import { type ProjectSounds, resolveSound, SOUND_OFF, type SoundChoice, type SoundCue } from '../../model/soundCues'
 import type { SoundAction } from '../../model/soundEvent'
 import type { Fight, GameSounds } from '../engine/types'
 
@@ -32,12 +32,17 @@ export class GameSoundtrack implements GameSounds {
   reset(): void {
     this.fights = []
     this.scripted = null
-    this.play()
+    this.playMusic()
   }
 
   changeFights(fights: readonly Fight[]): void {
     this.fights = fights
-    this.play()
+    this.playMusic()
+  }
+
+  play(cue: SoundCue, own?: ProjectSounds | null): void {
+    const clip = resolveSound(this.options.sounds, cue, own?.[cue])
+    if (clip) this.options.audio.playEffect(clip)
   }
 
   run(action: SoundAction): void {
@@ -46,10 +51,10 @@ export class GameSoundtrack implements GameSounds {
       return
     }
     this.scripted = action.action === 'music' ? action.clip : null
-    this.play()
+    this.playMusic()
   }
 
-  private play(): void {
+  private playMusic(): void {
     this.options.audio.playMusic(this.current())
   }
 
