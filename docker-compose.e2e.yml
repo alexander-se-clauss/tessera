@@ -1,0 +1,37 @@
+# The environment of the end-to-end tests, started by `npm run test:e2e` in `frontend/`. It has no volumes and no fixed
+# names or ports, so it never touches the normal local data. The database and the assets are only in memory.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: tessera_e2e
+      POSTGRES_USER: tessera_e2e
+      POSTGRES_PASSWORD: only-for-e2e-tests
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      # Not through the socket, which already answers while the database is being created.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 1s
+      timeout: 5s
+      retries: 60
+
+  backend:
+    build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tessera_e2e
+      SPRING_DATASOURCE_USERNAME: tessera_e2e
+      SPRING_DATASOURCE_PASSWORD: only-for-e2e-tests
+      ASSET_STORAGE_BASE_PATH: /assets
+      # Valid only here. The environment exists only during a run, on a port of this computer.
+      APP_JWT_SECRET: only-for-e2e-tests-only-for-e2e-tests-only-for-e2e-tests
+      APP_BOOTSTRAP_USERNAME: ${E2E_USERNAME:?}
+      APP_BOOTSTRAP_PASSWORD: ${E2E_PASSWORD:?}
+    tmpfs:
+      - /assets
+    ports:
+      # Docker chooses a free port.
+      - "127.0.0.1::8080"

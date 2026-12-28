@@ -6,7 +6,7 @@ import { join } from 'node:path'
 
 /**
  * Controls an installed Chrome through its DevTools protocol, so the tests need no other package.
- * To be replaced by Playwright (TESS-86).
+ * To be replaced by Playwright (TESS-476).
  */
 
 const INSTALLED = [

@@ -46,6 +46,17 @@ Test a rule at the lowest layer that can show it. Add a test at a higher layer o
 - **Many failures at once in CI**: look for a test that timed out first. It goes on in the background and breaks React's `act` for all later files of the same shared worker, so the other failures are only its consequences.
 - **Measuring**: run `npm test` three times on an otherwise idle machine and compare the median with `main` on the same machine. For times per test, add `-- --reporter=json --outputFile=<file>`.
 
+## End-to-end tests
+
+`npm run test:e2e`, in `frontend/`, runs [Playwright](https://playwright.dev) tests of the whole application: frontend, backend and database. It needs Docker and installs Chromium on the first run. The first build of the backend takes a few minutes.
+
+- The tests are in `frontend/e2e`. Import `test` and `expect` from `./test.ts`, which adds the errors of the console to a failed test.
+- Each run starts with an empty database and without assets, and with the account in `user.ts`. `environment.ts` starts `docker-compose.e2e.yml` and the frontend, and removes everything afterwards.
+- The environment has its own containers and free ports, and keeps its data only in memory. It can run next to the normal local environment and in several checkouts at once, but only once per checkout.
+- Run some of the tests with `npm run test:e2e -- login`.
+- A failed test leaves its trace, screenshot and console errors in `frontend/e2e-results`. The output names the command that opens the trace.
+- Never use `scripts/reset_editor_data.sh` for tests. It deletes the normal local data.
+
 ## Browser tests
 
 `npm run test:browser`, in `frontend/`, checks what only a browser can show: rendered sizes, alignment, clipping, focus and states. It needs an installed Chrome. Set `CHROME_PATH` if it is not in the usual place.

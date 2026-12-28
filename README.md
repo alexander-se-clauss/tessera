@@ -11,6 +11,18 @@ Open [localhost:5173](http://localhost:5173) and register or sign in.
 Try the [practice room](docs/practice-room/README.md) to build a playable example, or the [village adventure](docs/adventure/README.md) for a small game from start to victory.
 See [items and controls](docs/features/items.md#items-and-controls) for the keyboard layout.
 
+## End-to-end tests
+
+With Docker running, start an isolated copy of Tessera and test it in a browser. Your local projects are not used.
+
+```bash
+cd frontend
+npm ci
+npm run test:e2e
+```
+
+See [end-to-end tests](docs/development/testing.md#end-to-end-tests) for details.
+
 ## Documentation
 
 - [Product, workflow and features](docs/product.md)
@@ -29,4 +41,4 @@ See [items and controls](docs/features/items.md#items-and-controls) for the keyb
 - MUI 9 for UI components
 - Redux Toolkit + RTK Query for state and API
 - React Router 7
-- Vitest for unit tests
+- Vitest for unit tests, Playwright for end-to-end tests

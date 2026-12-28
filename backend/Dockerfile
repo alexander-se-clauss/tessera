@@ -4,7 +4,8 @@ WORKDIR /app
 COPY pom.xml .
 COPY src ./src
 
-RUN mvn -q -DskipTests package
+# The cache keeps the dependencies when only the sources have changed.
+RUN --mount=type=cache,target=/root/.m2 mvn -q -DskipTests package
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app

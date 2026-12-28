@@ -18,6 +18,7 @@ Run the [required checks](docs/development/testing.md) before handoff.
 | Editor or game runtime | [Frontend](docs/architecture/frontend.md), [preview engine](docs/architecture/preview-engine.md) |
 | Local services and environment | [Setup](docs/development/setup.md) |
 | Writing tests or measuring performance | [Testing](docs/development/testing.md) |
+| Testing the whole application in a browser (`npm run test:e2e`) | [End-to-end tests](docs/development/testing.md#end-to-end-tests) |
 
 Read the relevant feature or subsystem guide before changing its behavior.
 
