@@ -1,32 +1,44 @@
 import { Box, MenuItem, TextField } from '@mui/material'
 import { BUNDLED_CLIPS, type AudioKind, type AudioReference, type PlayableClip } from '../model/audioClips'
+import { SOUND_OFF, type SoundChoice } from '../model/soundCues'
 import { useListAudioClipsQuery } from './audioApi'
 import { AuditionButton } from './AuditionButton'
 import { useAudition } from './useAudition'
 
-type AudioClipPickerProps = {
+type AudioClipPickerProps<Choice extends SoundChoice> = {
   projectId: number
   kind: AudioKind
   label: string
-  /** Null is no clip. */
-  value: AudioReference | null
-  /** The option for no clip. */
+  /** Null is no choice. */
+  value: Choice | null
+  /** The option for no choice. */
   emptyLabel?: string
+  /** Offers to turn the sound off explicitly. */
+  hasOff?: boolean
+  /** What plays without a choice. Its name is shown with the empty option. */
+  inherited?: AudioReference | null
   bundledClips?: PlayableClip[]
-  onChange: (reference: AudioReference | null) => void
+  onChange: (choice: Choice | null) => void
 }
 
 /** Chooses a clip of the project or a bundled one, and plays it. */
-export function AudioClipPicker({ projectId, kind, label, value, emptyLabel = 'None', bundledClips = BUNDLED_CLIPS, onChange }: AudioClipPickerProps) {
+export function AudioClipPicker<Choice extends SoundChoice>({
+  projectId, kind, label, value, emptyLabel = 'None', hasOff = false, inherited, bundledClips = BUNDLED_CLIPS, onChange,
+}: AudioClipPickerProps<Choice>) {
   const { data: projectClips, isError } = useListAudioClipsQuery(projectId)
   const audition = useAudition()
   const custom = (projectClips ?? []).filter((clip) => clip.kind === kind)
   const bundled = bundledClips.filter((clip) => clip.kind === kind)
-  const selected = [...custom, ...bundled].find(({ reference }) => reference === value) ?? null
-  const isMissing = value !== null && !selected && (projectClips !== undefined || value.startsWith('bundled:'))
+  const find = (reference: string | null | undefined) => [...custom, ...bundled].find((clip) => clip.reference === reference) ?? null
+  const isOff = value === SOUND_OFF
+  const selected = find(value)
+  const inheritedClip = find(inherited)
+  const audible = value === null ? inheritedClip : selected
+  const isMissing = value !== null && !isOff && !selected && (projectClips !== undefined || value.startsWith('bundled:'))
   const problem = isMissing ? 'This sound no longer exists. Choose another one.'
     : isError ? 'Could not load the sounds of the project.'
-      : selected && audition.failed === selected.reference ? 'This browser cannot play the sound.' : undefined
+      : audible && audition.failed === audible.reference ? 'This browser cannot play the sound.' : undefined
+  const emptyText = inherited === undefined ? emptyLabel : `${emptyLabel} (${inheritedClip?.name ?? (inherited === null ? 'silent' : 'missing sound')})`
 
   // The origin is part of each option, because a select makes every child selectable, also a heading.
   const option = ({ reference, name }: PlayableClip, origin?: string) => (
@@ -36,18 +48,25 @@ export function AudioClipPicker({ projectId, kind, label, value, emptyLabel = 'N
     </MenuItem>
   )
   return (
-    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, minWidth: 0 }}>
       <TextField
         select label={label} value={value ?? ''} error={problem !== undefined} helperText={problem} sx={{ flex: 1, minWidth: 0 }}
-        slotProps={{ select: { displayEmpty: true, renderValue: () => (value === null ? emptyLabel : selected?.name ?? (isMissing ? 'Missing sound' : 'Loading…')) }, inputLabel: { shrink: true } }}
-        onChange={({ target }) => { audition.stop(); onChange(target.value || null) }}
+        slotProps={{
+          select: {
+            displayEmpty: true,
+            renderValue: () => (value === null ? emptyText : isOff ? 'Off' : selected?.name ?? (isMissing ? 'Missing sound' : 'Loading…')),
+          },
+          inputLabel: { shrink: true },
+        }}
+        onChange={({ target }) => { audition.stop(); onChange((target.value || null) as Choice | null) }}
       >
-        <MenuItem value="">{emptyLabel}</MenuItem>
-        {value !== null && !selected && <MenuItem value={value}>{isMissing ? 'Missing sound' : 'Loading…'}</MenuItem>}
+        <MenuItem value="">{emptyText}</MenuItem>
+        {(hasOff || isOff) && <MenuItem value={SOUND_OFF}>Off</MenuItem>}
+        {value !== null && !isOff && !selected && <MenuItem value={value}>{isMissing ? 'Missing sound' : 'Loading…'}</MenuItem>}
         {custom.map((clip) => option(clip))}
         {bundled.map((clip) => option(clip, 'Included'))}
       </TextField>
-      <AuditionButton clip={selected} audition={audition} />
+      <AuditionButton clip={audible} audition={audition} />
     </Box>
   )
 }

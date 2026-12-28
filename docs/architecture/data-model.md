@@ -35,7 +35,7 @@ These columns are `jsonb`. The converters in `backend:editor/model` read and wri
 
 | Table | Columns |
 |---|---|
-| `project` | `entry_point`, `player_config`, `equipment`, `hud_settings` |
+| `project` | `entry_point`, `player_config`, `equipment`, `hud_settings`, `sounds` |
 | `game_map` | `layers` (with all tile cells), `objects`, `enemies`, `npcs`, `spawn_point` |
 | `map_event` | `icon_tile`, `properties` |
 | `object_type` | `config` |

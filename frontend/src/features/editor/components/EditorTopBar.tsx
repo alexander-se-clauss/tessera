@@ -30,6 +30,7 @@ type EditorTopBarProps = {
   onOpenCreateProject?: () => void
   onOpenLoadProject?: () => void
   onOpenProjectProperties?: () => void
+  onOpenSounds?: () => void
   onCloseProject?: () => void
   onOpenCreateMap?: () => void
   onOpenMapProperties?: () => void
@@ -64,6 +65,7 @@ export function EditorTopBar({
   onOpenCreateProject,
   onOpenLoadProject,
   onOpenProjectProperties,
+  onOpenSounds,
   onCloseProject,
   onOpenCreateMap,
   onOpenMapProperties,
@@ -118,6 +120,7 @@ export function EditorTopBar({
                 onOpenCreateProject={onOpenCreateProject ?? (() => {})}
                 onOpenLoadProject={onOpenLoadProject ?? (() => {})}
                 onOpenProjectProperties={onOpenProjectProperties ?? (() => {})}
+                onOpenSounds={onOpenSounds ?? (() => {})}
                 onCloseProject={onCloseProject ?? (() => {})}
                 onOpenCreateMap={onOpenCreateMap ?? (() => {})}
                 onOpenMapProperties={onOpenMapProperties ?? (() => {})}

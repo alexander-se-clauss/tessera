@@ -2,6 +2,7 @@ import type { ContactReactions } from './contactReactions'
 import type { Equipment, Loadout } from './equipment'
 import type { HudSettings } from './hudSettings'
 import type { Rect } from './itemActions'
+import type { ProjectSounds } from './soundCues'
 import type { Facing } from './spriteActions'
 
 export * from './tileset'
@@ -104,6 +105,7 @@ export type Project = {
   equipment: Equipment
   /** Null for the built-in HUD. */
   hudSettings: HudSettings | null
+  sounds: ProjectSounds
   overworldGroupId: number | null
   createdAt: string
   updatedAt: string

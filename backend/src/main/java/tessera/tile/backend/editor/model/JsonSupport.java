@@ -20,6 +20,8 @@ final class JsonSupport {
     };
     static final TypeReference<Map<String, Object>> PROPERTIES_MAP = new TypeReference<>() {
     };
+    static final TypeReference<Map<String, String>> SOUNDS_MAP = new TypeReference<>() {
+    };
     static final TypeReference<List<Map<String, Object>>> PROPERTIES_LIST = new TypeReference<>() {
     };
 

@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.util.Map;
 import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.Formula;
@@ -55,6 +56,11 @@ public class ProjectEntity extends TimestampedEntity {
     @ColumnTransformer(write = "?::jsonb")
     private HudSettingsData hudSettings;
 
+    @Convert(converter = SoundsJsonConverter.class)
+    @Column(name = "sounds", nullable = false, columnDefinition = "jsonb")
+    @ColumnTransformer(write = "?::jsonb")
+    private Map<String, String> sounds = Map.of();
+
     @Formula("(select min(g.id) from map_groups g where g.project_id = id and g.is_overworld)")
     private Long overworldGroupId;
 
@@ -82,6 +88,10 @@ public class ProjectEntity extends TimestampedEntity {
     /** Null if the project uses the built-in HUD. */
     public HudSettingsData getHudSettings() { return hudSettings; }
     public void setHudSettings(HudSettingsData hudSettings) { this.hudSettings = hudSettings; }
+
+    /** The sound of each cue, see {@code SoundReferences}. A cue without an entry is not set. */
+    public Map<String, String> getSounds() { return sounds; }
+    public void setSounds(Map<String, String> sounds) { this.sounds = sounds; }
 
     public Long getOverworldGroupId() { return overworldGroupId; }
 }

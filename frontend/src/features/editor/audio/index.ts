@@ -1,3 +1,5 @@
 export { AudioClipPicker } from './AudioClipPicker'
 export { AudioLibraryDialog } from './AudioLibraryDialog'
+export { ConfigureSoundsDialog } from './ConfigureSoundsDialog'
+export { SoundChoiceField } from './SoundChoiceField'
 export { useListAudioClipsQuery } from './audioApi'

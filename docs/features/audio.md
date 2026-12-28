@@ -18,6 +18,22 @@
 
 Settings with a sound use `AudioClipPicker` (`editor:audio`). It offers the clips of the project and the included ones of the matching kind, and plays the selected one. A setting whose clip no longer exists shows "Missing sound" and keeps its value until another one is chosen.
 
+## Sounds of the project
+
+**Project → Configure Sounds…** chooses one sound per cue: music, combat, items, world, menus and outcomes. `project.sounds` stores the choices, and `PUT /api/projects/{id}/sounds` replaces them all. No other endpoint changes them.
+
+| Choice | Stored as | Effect |
+|---|---|---|
+| Not set | Nothing | Silent. A preset fills it. Projects from before have no sounds |
+| Off | `off` | Silent. A preset asks before it changes it |
+| A clip | `custom:<id>` or `bundled:<id>` | Plays the clip |
+
+- `SOUND_CUES` in `editor:model/soundCues.ts` is the list of cues. The backend checks only the form of their names. Their IDs are stored, so they must not change.
+- **Order.** `resolveSound` decides everywhere: the first local choice that is set wins, then the project, then silence. Off is a choice, too. A clip that no longer exists stays silent and nothing takes its place, so that the mistake can be noticed.
+- **Local choices** use `SoundChoiceField`: project default, off or a clip. The project default shows the name of its clip. Choosing it removes the local choice.
+- **Presets** (`SOUND_PRESETS`) fill what is not set and replace sounds of other presets. If they would change something that the creator has chosen, the dialog asks whether to keep or replace it.
+- A clip that no longer exists marks its section and does not prevent saving.
+
 ## Preview
 
 The bar above the game has the volume of the music, the volume of the effects and **Mute**. They work at once and are stored in the browser, not in the project.
