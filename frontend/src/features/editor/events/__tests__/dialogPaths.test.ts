@@ -42,3 +42,16 @@ it('TESS-473 has the routes of a checked step, and the rewards on the way that g
     ['Continue · Failure', 'step', 0], ['Continue', 'end', 0],
   ])
 })
+
+it('TESS-474 has the conditions of an answer on its way of success, apart from the reward of the last step', () => {
+  const requests = [{ itemType: 'small_key', amount: 1, action: 'check' as const }]
+  const show = { id: 'x', label: 'Show', requests, nextId: 'gift', failureId: 'no' }
+  const { rows } = dialogPaths({
+    entryId: 'check',
+    nodes: [
+      { id: 'check', text: 'Key?', requests, nextId: 'ask' }, { id: 'ask', text: 'Again?', choices: [show] },
+      { id: 'gift', text: 'Here', rewards: [{ itemType: 'rupee', amount: 5 }] }, { id: 'no', text: 'No' },
+    ],
+  })
+  expect(rows.filter(({ conditions }) => conditions).map(({ label, conditions, rewards }) => [label, conditions, rewards])).toEqual([['Show · Success', show, []]])
+})

@@ -181,4 +181,42 @@ class DialogValidationTest {
         rejects(withStep(", %s, \"choices\": [{\"id\": \"x\", \"label\": \"Go\"}]".formatted(values)),
                 "Dialog step 1: Put conditions and rewards on the answers of this step.");
     }
+
+    private static final String KEY = "\"requests\": [{\"itemType\": \"small_key\", \"amount\": 1, \"action\": \"check\"}]";
+    private static final String PRICE = "\"requests\": [{\"itemType\": \"small_key\", \"amount\": 1, \"action\": \"handover\"}]";
+    private static final String GIFT = "\"rewards\": [{\"itemType\": \"rupee\", \"amount\": 5}]";
+
+    private static void rejectsRewards(String dialog, String message) {
+        var properties = properties(dialog);
+        // It is still a dialog that can be played.
+        DialogValidation.validate(properties);
+        assertThatIllegalArgumentException().isThrownBy(() -> DialogValidation.requireSeparateRewards(properties)).withMessage(message);
+    }
+
+    @Test
+    void acceptsChecksAndRewardsAtTheirPlaces() {
+        DialogValidation.requireSeparateRewards(Map.of("text", "Beware!"));
+        for (String dialog : new String[] {SHOP, withStep(", \"nextId\": \"b\""), withStep(", \"nextId\": \"b\", " + KEY), withStep(", " + GIFT),
+                withStep(", \"failureId\": \"b\", " + PRICE + ", " + GIFT), withChoice(", \"cost\": 5, " + GIFT),
+                withChoice(", " + GIFT + "}, {\"id\": \"y\", \"label\": \"Leave\"")}) {
+            DialogValidation.validate(properties(dialog));
+            DialogValidation.requireSeparateRewards(properties(dialog));
+        }
+    }
+
+    @Test
+    void rejectsChecksNextToRewards() {
+        String message = "Dialog step 1: A step and its answers can check something or give a reward, but not both.";
+        rejectsRewards(withStep(", " + KEY + ", " + GIFT), message);
+        rejectsRewards(withChoice(", \"requires\": {\"checkpointId\": 7}, " + GIFT), message);
+        rejectsRewards(withChoice(", " + GIFT + "}, {\"id\": \"y\", \"label\": \"Show\", \"requires\": {\"minRupees\": 5}"), message);
+    }
+
+    @Test
+    void rejectsRewardsBeforeAnotherStep() {
+        rejectsRewards(withStep(", \"nextId\": \"b\", " + GIFT), "Dialog step 1: A reward can only be given where the dialog ends.");
+        rejectsRewards("""
+                {"entryId": "a", "nodes": [{"id": "a", "text": "Hi", "choices": [{"id": "x", "label": "Go", "nextId": "b", %s, %s}]}, {"id": "b", "text": "Bye"}]}
+                """.formatted(PRICE, GIFT), "Dialog step 1, answer 1: A reward can only be given where the dialog ends.");
+    }
 }

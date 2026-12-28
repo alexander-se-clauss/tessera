@@ -15,7 +15,7 @@ import { DiscardChangesDialog } from '../components/dialogs/DiscardChangesDialog
 import type { ProjectItems } from '../components/ItemIdField'
 import { OptionsMenu } from '../components/OptionsMenu'
 import { ProblemMark } from '../components/ProblemMark'
-import { allRequests, type Dialog, type DialogChoice, type DialogNode, dialogProblems, hasConditions, MAX_DIALOG_CHOICES, MAX_DIALOG_NODES, MAX_DIALOG_TEXT } from '../model/dialog'
+import { allRequests, type Dialog, type DialogChoice, type DialogNode, draftProblems, hasConditions, MAX_DIALOG_CHOICES, MAX_DIALOG_NODES, MAX_DIALOG_TEXT } from '../model/dialog'
 import type { GameMap, MapEvent } from '../model/types'
 import { ChoiceSettings } from './ChoiceSettings'
 import { addChoice, addNode, changeChoice, changeNode, deleteChoice, deleteNode, moveChoice, setTarget } from './dialogDraft'
@@ -54,11 +54,11 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
   const choices = node.choices ?? []
   const choice = choices.find(({ id }) => id === selectedChoiceId) ?? choices[0] ?? null
   const choiceIndex = choices.findIndex(({ id }) => id === choice?.id)
-  const problems = dialogProblems(dialog)
+  const problems = draftProblems(dialog)
   const nodeProblems = problems.filter(({ nodeId }) => nodeId === node.id)
   const ownProblems = nodeProblems.filter(({ choiceId }) => choiceId === undefined)
   const textProblem = ownProblems.find(({ field }) => field === 'text')?.message
-  const generalProblems = [...problems.filter(({ nodeId }) => nodeId === undefined), ...nodeProblems.filter(({ field }) => field === undefined)]
+  const generalProblems = [...problems.filter(({ nodeId }) => nodeId === undefined), ...nodeProblems.filter(({ field }) => field === undefined)].map(({ message }) => message)
 
   const changeSelected = (change: (node: DialogNode) => DialogNode) => setDialog((current) => changeNode(current, node.id, change))
   const changeSelectedChoice = (next: DialogChoice) => changeSelected((current) => changeChoice(current, next.id, () => next))
@@ -90,7 +90,7 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
     onClose()
   }
 
-  const shared = { nodes, projectItems, checkpoints, isOneTime, groups }
+  const shared = { node, nodes, projectItems, checkpoints, isOneTime, groups }
 
   return (
     <AppDialog
@@ -136,7 +136,7 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
               ]}
             />
           </PanelHeader>
-          {generalProblems.map(({ message }) => <Typography key={message} role="alert" sx={{ ...hintSx, color: 'error.main' }}>{message}</Typography>)}
+          {[...new Set(generalProblems)].map((message) => <Typography key={message} role="alert" sx={{ ...hintSx, color: 'error.main' }}>{message}</Typography>)}
           <TextField
             label="Text" multiline minRows={4} maxRows={10} value={node.text} error={!!textProblem} helperText={textProblem}
             onChange={({ target }) => changeSelected((current) => ({ ...current, text: target.value }))}

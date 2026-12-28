@@ -99,7 +99,35 @@ export function canFail(choice: DialogChoice): boolean {
   return hasConditions(choice) || !!choice.rewards?.length
 }
 
-/** Everything that the server rejects, except for references to items and checkpoints. The server has the same rules in `DialogValidation`. */
+/** Whether it checks something that stays with the player. A payment is none, because a trade takes and gives at once. */
+export function hasChecks(exchange: DialogExchange): boolean {
+  return exchange.requires?.checkpointId != null || allRequests(exchange).some(({ action }) => action === 'check')
+}
+
+/** What a node and its choices do together. Only one of both is allowed. */
+export function nodeEffects({ choices, ...node }: DialogNode): { checks: boolean; rewards: boolean } {
+  const exchanges: DialogExchange[] = [node, ...(choices ?? [])]
+  return { checks: exchanges.some(hasChecks), rewards: exchanges.some(({ rewards }) => !!rewards?.length) }
+}
+
+/**
+ * What has to be corrected before a dialog can be saved: what keeps it from being played, and effects at a place where
+ * they are no longer allowed. Older dialogs can have such effects, and are still played with all of them.
+ */
+export function draftProblems(dialog: Dialog): DialogProblem[] {
+  const problems = dialogProblems(dialog)
+  for (const node of dialog.nodes) {
+    const { checks, rewards } = nodeEffects(node)
+    if (checks && rewards) problems.push({ nodeId: node.id, message: 'A step and its answers can check something or give a reward, but not both. Let the check lead to a last step that gives the reward.' })
+    if (node.rewards?.length && node.nextId != null) problems.push({ nodeId: node.id, message: 'This step gives a reward, so the dialog has to end after it. Move the reward to the last step, or end the dialog here.' })
+    for (const choice of node.choices ?? []) {
+      if (choice.rewards?.length && choice.nextId != null) problems.push({ nodeId: node.id, choiceId: choice.id, message: 'An answer that gives a reward has to end the dialog. Move the reward to the last step, or end the dialog with the answer.' })
+    }
+  }
+  return problems
+}
+
+/** Everything that keeps a dialog from being played, except for references to items and checkpoints. The server has the same rules, and the ones of `draftProblems`, in `DialogValidation`. */
 export function dialogProblems({ entryId, nodes }: Dialog): DialogProblem[] {
   const problems: DialogProblem[] = []
   const nodeIds = new Set(nodes.map(({ id }) => id))

@@ -12,6 +12,7 @@ import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -77,9 +78,14 @@ public class MapEventService {
         validateIconTile(event, username);
     }
 
-    /** A stored reference to an item or a checkpoint that was deleted later is accepted, so that other changes can be saved. */
+    /**
+     * A stored reference to an item or a checkpoint that was deleted later is accepted, so that other changes can be saved.
+     * So is an older dialog with rewards at a place where they are no longer allowed, as long as it does not change.
+     */
     private void validateDialog(MapEventEntity event, Map<String, Object> properties) {
         DialogValidation.References references = DialogValidation.validate(properties);
+        Object storedDialog = event.getProperties() == null ? null : event.getProperties().get(DialogValidation.PROPERTY);
+        if (!Objects.equals(properties.get(DialogValidation.PROPERTY), storedDialog)) DialogValidation.requireSeparateRewards(properties);
         DialogValidation.References stored = DialogValidation.stored(event.getProperties());
         ProjectEntity project = event.getMap().getProject();
         references.items().forEach((itemId, place) -> {

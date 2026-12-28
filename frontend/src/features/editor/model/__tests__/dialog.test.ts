@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dialogProblems, playableDialog, type Dialog, type DialogChoice } from '../dialog'
+import { dialogProblems, draftProblems, playableDialog, type Dialog, type DialogChoice, type DialogNode } from '../dialog'
 
 const shop: Dialog = {
   entryId: 'hello',
@@ -114,4 +114,38 @@ it('TESS-473 checks a step without answers like an answer, but a gift alone cann
     expect(step({ ...values, choices: [{ id: 'x', label: 'Go' }] })).toMatchObject([{ message: 'Put conditions and rewards on the answers of this step.' }])
   }
   expect(playableDialog({ dialog: { entryId: 'a', nodes: [{ id: 'a', text: 'Key?', requests: 'key' }] } })).toBeNull()
+})
+
+describe('TESS-474: checks and rewards', () => {
+  const KEY = { requests: [{ itemType: 'small_key', amount: 1, action: 'check' as const }] }
+  const PRICE = { requests: [{ itemType: 'small_key', amount: 1, action: 'handover' as const }] }
+  const GIFT = { rewards: [{ itemType: 'rupee', amount: 5 }] }
+  const SEPARATE = expect.stringContaining('but not both')
+  const dialog = (values: Partial<DialogNode>): Dialog => ({ entryId: 'a', nodes: [{ id: 'a', text: 'Hi', ...values }, { id: 'b', text: 'Bye' }] })
+  const answers = (...choices: Partial<DialogChoice>[]) => dialog({ choices: choices.map((choice, index) => ({ id: `c${index}`, label: 'Go', ...choice })) })
+
+  it.each<[string, Dialog]>([
+    ['a plain conversation', dialog({ nextId: 'b' })],
+    ['a check with two routes', dialog({ ...KEY, nextId: 'b', failureId: 'b' })],
+    ['a check before the end', dialog(KEY)],
+    ['a single gift', dialog(GIFT)],
+    ['a gift at only one ending', answers({ ...GIFT, failureId: 'b' }, { nextId: 'b' })],
+    ['a trade as an ending', answers({ ...PRICE, ...GIFT, failureId: 'b' }, {})],
+    ['a trade of a step', dialog({ cost: 5, ...GIFT, failureId: 'b' })],
+    ['a price before a text', answers({ ...PRICE, nextId: 'b' })],
+    ['a check next to a price', answers({ ...PRICE, nextId: 'b' }, KEY)],
+  ])('allows %s', (_name, allowed) => {
+    expect(draftProblems(allowed)).toEqual([])
+  })
+
+  it.each<[string, Dialog, object[]]>([
+    ['a step that does both', dialog({ ...KEY, ...GIFT }), [{ nodeId: 'a', message: SEPARATE }]],
+    ['an answer that does both', answers({ requires: { checkpointId: 7 }, ...GIFT }), [{ nodeId: 'a', message: SEPARATE }]],
+    ['answers that do one each', answers(GIFT, { requires: { minRupees: 5 } }), [{ nodeId: 'a', message: SEPARATE }]],
+    ['a gift before another step', dialog({ ...GIFT, nextId: 'b' }), [{ nodeId: 'a', message: expect.stringContaining('has to end after it') }]],
+    ['a trade before another step', answers({}, { ...PRICE, ...GIFT, nextId: 'b' }), [{ nodeId: 'a', choiceId: 'c1', message: expect.stringContaining('has to end the dialog') }]],
+  ])('reports %s, but still plays it', (_name, older, expected) => {
+    expect(draftProblems(older)).toEqual(expected)
+    expect(playableDialog({ dialog: older })).toBe(older)
+  })
 })

@@ -127,10 +127,10 @@ class MapEventPostgresTest {
         var properties = DialogValidationTest.properties("""
                 {"entryId":"a","nodes":[
                   {"id":"a","text":"Gift","rewards":[{"itemType":"equipment","itemId":"sword","amount":1}]},
-                  {"id":"c","text":"Your key?","nextId":"b","failureId":"a","rewards":[{"itemType":"rupee","amount":5}],
+                  {"id":"c","text":"Your key?","nextId":"b","failureId":"a",
                     "requests":[{"action":"check","itemType":"small_key","amount":1}]},
                   {"id":"b","text":"Trade","choices":[{"id":"x","label":"Yes","failureId":"a",
-                    "requests":[{"action":"check","itemType":"small_key","amount":1},
+                    "requests":[{"action":"handover","itemType":"rupee","amount":2},
                                 {"action":"handover","itemType":"custom","itemId":"herb","amount":3}],
                     "rewards":[{"itemType":"equipment","itemId":"sword","amount":1},{"itemType":"heart","amount":2}]}]}]}
                 """);
@@ -138,6 +138,23 @@ class MapEventPostgresTest {
         service.createEvent(mapId, "alex", request);
         assertThat(service.listEvents(mapId, "alex")).singleElement()
                 .satisfies(event -> assertThat(event.properties()).isEqualTo(properties));
+    }
+
+    /** Stored before checks and rewards were separated. */
+    @Test
+    void movesAnOlderDialogWithoutChangingItsEffects() {
+        String older = """
+                {"entryId": "a", "nodes": [{"id": "a", "text": "Key?", "nextId": "b", "rewards": [{"itemType": "rupee", "amount": 5}],
+                  "requests": [{"itemType": "small_key", "amount": 1, "action": "check"}]}, {"id": "b", "text": "Welcome"}]}
+                """;
+        long eventId = service.createEvent(mapId, "alex", new EventRequest("Old", 1, 2, MapEventType.MESSAGE, null, Map.of(), null)).id();
+        jdbc.update("UPDATE map_event SET properties = ?::jsonb WHERE id = ?", "{\"dialog\": %s}".formatted(older), eventId);
+        var properties = DialogValidationTest.properties(older);
+        service.updateEvent(eventId, "alex", new EventRequest("Old", 2, 2, MapEventType.MESSAGE, null, properties, null));
+        assertThat(service.listEvents(mapId, "alex")).singleElement().satisfies(event -> {
+            assertThat(event.x()).isEqualTo(2);
+            assertThat(event.properties()).isEqualTo(properties);
+        });
     }
 
     @Test

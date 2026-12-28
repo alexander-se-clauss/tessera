@@ -151,46 +151,50 @@ async function selectStep(page: Page, number: number) {
   await page.clickElement('[data-step]')
 }
 
-/** An NPC to the left of the start gives two herbs, wants three of them for a sword and asks to see it. */
+/** An NPC to the left of the start gives two herbs, wants three of them for a sword or asks to see it. */
 async function buildHerbalist(page: Page) {
   const addItem = async (list: string, kind: string) => {
     await page.click('button', `${list}: add item`)
     await choose(page, `${list}, item 1`, kind)
   }
+  const addAnswer = async (text: string) => {
+    await page.click('button', 'New answer')
+    await page.fill('textbox', 'Answer text', text)
+  }
   await page.click('tab', 'NPCs')
   await page.clickText('Hero')
   await page.clickElement(cell(0, 1))
   await choose(page, 'Says', 'New message')
-  await page.fill('textbox', 'Text', 'Two herbs for you.')
-  await page.click('button', 'Add answers or gifts…')
-  await addItem('Player receives', 'Quest item (counted)')
-  await page.fill('textbox', 'Item ID', 'herb')
-  await page.fill('spinbutton', 'Player receives, item 1, amount', '2')
-  await choose(page, 'Step leads to', 'New step')
-
-  await selectStep(page, 2)
   await page.fill('textbox', 'Text', 'Three herbs for a sword?')
-  await page.click('button', 'New answer')
-  await page.fill('textbox', 'Answer text', 'Trade')
+  await page.click('button', 'Add answers or gifts…')
+  await addAnswer('Trade')
   await addItem('Player gives', 'Quest item (counted)')
   await page.fill('textbox', 'Item ID', 'herb')
   await page.fill('spinbutton', 'Player gives, item 1, amount', '3')
   await addItem('Player receives', 'Item')
   await choose(page, 'Item', 'Sword')
-  await savePicture(page, 'dialog trade')
-  await choose(page, 'Answer leads to', 'New step')
   await choose(page, 'Failed answer leads to', 'New step')
+  await savePicture(page, 'dialog trade')
+  await addAnswer('Show sword')
+  await choose(page, 'Answer leads to', 'New step')
+  await addAnswer('Find herbs')
+  await choose(page, 'Answer leads to', 'New step')
 
-  await page.click('button', 'New answer')
-  await page.fill('textbox', 'Answer text', 'Show sword')
+  await selectStep(page, 2)
+  await page.fill('textbox', 'Text', 'No deal.')
+  await selectStep(page, 3)
+  await page.fill('textbox', 'Text', 'Let me see.')
   await addItem('Player must have', 'Item')
   await choose(page, 'Item', 'Sword')
-  await choose(page, 'Answer leads to', 'New step')
-  await choose(page, 'Failed answer leads to', '4. Empty step')
-  for (const [step, text] of [[3, 'Use it well.'], [4, 'No deal.'], [5, 'What a blade!']] as const) {
-    await selectStep(page, step)
-    await page.fill('textbox', 'Text', text)
-  }
+  await choose(page, 'Step leads to', 'New step')
+  await choose(page, 'Failed step leads to', '2. No deal.')
+  await selectStep(page, 5)
+  await page.fill('textbox', 'Text', 'What a blade!')
+  await selectStep(page, 4)
+  await page.fill('textbox', 'Text', 'Two herbs for you.')
+  await addItem('Player receives', 'Quest item (counted)')
+  await page.fill('textbox', 'Item ID', 'herb')
+  await page.fill('spinbutton', 'Player receives, item 1, amount', '2')
   await page.click('button', 'Save dialog')
 }
 
@@ -289,56 +293,72 @@ test('TESS-469: a gift, a trade and showing an item are built in the inspector, 
 
   const game = await play(page)
   await game.turn('a')
-  const talk = async (answer: 'Trade' | 'Show sword', result: string) => {
-    await game.act('Two herbs')
+  /** Without a text, the answer ends the dialog. */
+  const talk = async (answer: 'Trade' | 'Show sword' | 'Find herbs', ...texts: string[]) => {
     await game.act('Three herbs')
     await game.act('Trade')
-    if (answer === 'Show sword') await page.press('s')
-    await game.act(result)
-    await game.close(result)
+    for (let step = 0; step < ['Trade', 'Show sword', 'Find herbs'].indexOf(answer); step += 1) await page.press('s')
+    for (const text of texts) await game.act(text)
+    await game.close(texts.at(-1) ?? 'Trade')
   }
   const empty = await readSlots(page)
+  await talk('Find herbs', 'Two herbs')
   // Two herbs are too few, and none of them is taken.
   await talk('Trade', 'No deal.')
-  await talk('Show sword', 'No deal.')
+  await talk('Show sword', 'Let me see.', 'No deal.')
   expect(await readSlots(page)).toBe(empty)
-  await talk('Trade', 'Use it well.')
+  await talk('Find herbs', 'Two herbs')
+  await talk('Trade')
   const equipped = await readSlots(page)
   expect(equipped).not.toBe(empty)
-  await talk('Show sword', 'What a blade!')
+  await talk('Show sword', 'Let me see.', 'What a blade!')
   // There are enough herbs again, but the player already has the sword.
+  await talk('Find herbs', 'Two herbs')
   await talk('Trade', 'No deal.')
   expect(await readSlots(page)).toBe(equipped)
   await savePicture(page, 'game after a trade')
 }, 120_000)
 
-/** An NPC to the left of the start wants to see a small key, pays for it and later offers a heart. The chest to the right has the key. */
+/**
+ * An NPC to the left of the start asks a question only if the player has a small key. One answer gives a heart, and one
+ * leads to another check and then to five rupees. The chest to the right has the key.
+ */
 async function buildKeeper(page: Page) {
+  const checkKey = async () => {
+    await page.click('button', 'Player must have: add item')
+    await choose(page, 'Player must have, item 1', 'Small key')
+  }
   await page.click('tab', 'NPCs')
   await page.clickText('Hero')
   await page.clickElement(cell(0, 1))
   await choose(page, 'Says', 'New message')
-  await page.fill('textbox', 'Text', 'Show me the key.')
+  await page.fill('textbox', 'Text', 'Who is there?')
   await page.click('button', 'Add answers or gifts…')
-  await page.click('button', 'Player must have: add item')
-  await choose(page, 'Player must have, item 1', 'Small key')
-  await page.click('button', 'Player receives: add item')
-  await page.fill('spinbutton', 'Player receives, item 1, amount', '5')
+  await checkKey()
   await choose(page, 'Step leads to', 'New step')
   await choose(page, 'Failed step leads to', 'New step')
   await selectStep(page, 3)
   await page.fill('textbox', 'Text', 'No key, no entry.')
   await selectStep(page, 2)
-  await page.fill('textbox', 'Text', 'Welcome!')
-  await choose(page, 'Step leads to', 'New step')
-  await selectStep(page, 4)
-  await page.fill('textbox', 'Text', 'A stronger heart?')
+  await page.fill('textbox', 'Text', 'What do you want?')
   await page.click('button', 'New answer')
-  await page.fill('textbox', 'Answer text', 'Not today')
+  await page.fill('textbox', 'Answer text', 'Nothing')
   await page.click('button', 'New answer')
-  await page.fill('textbox', 'Answer text', 'Gladly')
+  await page.fill('textbox', 'Answer text', 'A heart')
   await page.click('button', 'Player receives: add item')
   await choose(page, 'Player receives, item 1', 'Heart container')
+  await page.click('button', 'New answer')
+  await page.fill('textbox', 'Answer text', 'My pay')
+  await choose(page, 'Answer leads to', 'New step')
+  await selectStep(page, 4)
+  await page.fill('textbox', 'Text', 'Show me the key.')
+  await checkKey()
+  await choose(page, 'Step leads to', 'New step')
+  await choose(page, 'Failed step leads to', '3. No key, no entry.')
+  await selectStep(page, 5)
+  await page.fill('textbox', 'Text', 'Here is your reward.')
+  await page.click('button', 'Player receives: add item')
+  await page.fill('spinbutton', 'Player receives, item 1, amount', '5')
   await page.click('button', 'Save dialog')
 
   await page.click('tab', 'Objects')
@@ -348,7 +368,7 @@ async function buildKeeper(page: Page) {
   await choose(page, 'Loot', 'Small key')
 }
 
-test('TESS-473: a check pays only with the key, and only one ending gives a heart', async () => {
+test('TESS-474: a check opens a question, only one ending gives a heart, and a second check leads to the reward', async () => {
   const page = await chrome.openPage(server.url('/dashboard'), { width: 1440, height: 900 })
   onTestFinished(async () => { await page.close() })
   await page.findElement(cell(0, 0))
@@ -356,42 +376,49 @@ test('TESS-473: a check pays only with the key, and only one ending gives a hear
   await buildKeeper(page)
   await saveAndReload(page)
 
-  // The path names each reward where it is given.
+  // The path names each check and each reward where it takes place.
   await page.click('tab', 'NPCs')
   await page.click('button', 'Select')
   await page.clickElement(cell(0, 1))
   await page.click('button', 'Edit dialog…')
   expect(await page.evaluate(() => document.querySelector('[aria-label="Steps"]')?.textContent)).toMatch(
-    /Show me the key\..*Continue · SuccessReceives 5 × Rupee.*Welcome!.*Not today → End.*Gladly · Success → EndReceives Heart container.*Continue · Failure.*No key/,
+    /Who is there\?StartMust have Small key.*Continue · Success.*What do you want\?.*Nothing → End.*A heart · Success → EndReceives Heart container.*My pay.*Show me the key\.Must have Small key.*Continue · Success.*Here is your reward\.Receives 5 × Rupee.*Continue · Failure.*No key/,
   )
   await savePicture(page, 'dialog check')
+  await selectStep(page, 5)
+  await savePicture(page, 'dialog reward')
   await page.click('button', 'Cancel')
 
   const game = await play(page)
   const [noRupees, threeHearts] = [await readRupees(page), await readHearts(page)]
-  const enter = async () => {
-    await game.act('Show me')
-    await game.act('Welcome!')
-    await game.act('A stronger')
-    await game.act('Gladly')
+  const ask = async (answer: number) => {
+    await game.act('Who is')
+    await game.act('What do you')
+    await game.act('Nothing')
+    for (let step = 0; step < answer; step += 1) await page.press('s')
   }
   await game.turn('a')
-  await game.act('Show me')
+  await game.act('Who is')
   await game.act('No key')
   await game.close('No key')
-  expect(await readRupees(page)).toBe(noRupees)
 
   await game.turn('d')
   await page.press('k')
   await game.turn('a')
+  await ask(0)
+  await game.close('Nothing')
+  expect([await readRupees(page), await readHearts(page)]).toEqual([noRupees, threeHearts])
+  await ask(1)
+  await game.close('Nothing')
   expect(await readRupees(page)).toBe(noRupees)
-  await enter()
-  expect(await readRupees(page)).not.toBe(noRupees)
-  await game.close('Gladly')
-  expect(await readHearts(page)).toBe(threeHearts)
-  // The key is still there.
-  await enter()
-  await page.press('s')
-  await game.close('Gladly')
   expect(await readHearts(page)).not.toBe(threeHearts)
+  // The key is still there.
+  await ask(2)
+  await game.act('Show me')
+  expect(await readRupees(page)).toBe(noRupees)
+  await game.act('Here is your')
+  const paid = await readRupees(page)
+  expect(paid).not.toBe(noRupees)
+  await game.close('Here is your')
+  expect(await readRupees(page)).toBe(paid)
 }, 120_000)
