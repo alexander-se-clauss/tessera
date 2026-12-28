@@ -77,7 +77,7 @@ if (path.includes('items=sword')) data.projects[0].equipment = { revision: 1, it
 const statue = makeEnemyType('8', 'Statue')
 data.enemyTypes.push({ ...statue, config: { ...statue.config, movement: { type: 'stand' }, touchDamage: 0 } })
 data.maps[0].enemies = [{ id: 'statue', enemyTypeId: '8', x: 4, y: 2, facing: 'down', returns: 'never', isBoss: true }]
-data.events.push(makeEvent(601, 4, 3, { type: 'sound', name: 'sound', properties: { activation: 'on_enter', sound: { action: 'music' } } }))
+data.events.push(makeEvent(601, 4, 3, { type: 'sound', name: 'sound', properties: { sound: { action: 'music' } } }))
 
 data.maps[0].npcs = [{ id: 'seller', spriteId: HERO_ID, x: 0, y: 2, facing: 'down', messageId: 600 }]
 
