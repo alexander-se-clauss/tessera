@@ -51,7 +51,7 @@ async function openPreview(props: Partial<Props>, { hold, damaged }: { hold?: st
   const render = (changes: Partial<Props> = {}) => act(async () => root.render(
     <Provider store={store}>
       <GameOverlay
-        map={makeMap(1, 'Village')} events={[]} tilesets={[]} objectTypes={[]} mapGroups={[]} maps={[]} sprite={sprite} sprites={[]} enemyTypes={[]} equipment={emptyEquipment} hudSettings={null} spriteImageSrc="/assets/hero.png"
+        map={makeMap(1, 'Village')} events={[]} tilesets={[]} objectTypes={[]} mapGroups={[]} maps={[]} sprite={sprite} sprites={[]} enemyTypes={[]} equipment={emptyEquipment} hudSettings={null} audioClips={[]} spriteImageSrc="/assets/hero.png"
         spawnPoint={{ x: 0, y: 0 }} playerConfig={{ spriteId: 1, moveSpeed: 3, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 } }}
         paused={false} onClose={() => {}} {...props} {...changes}
       />

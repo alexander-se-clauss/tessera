@@ -1,5 +1,6 @@
 import { Box, Button, Tooltip, Typography } from '@mui/material'
 import { type MouseEvent, useEffect, useRef, useState } from 'react'
+import { BUNDLED_CLIPS, type AudioClip } from '../../model/audioClips'
 import { withoutBlockedColors } from '../../model/colorRemoval'
 import type { Equipment } from '../../model/equipment'
 import { hudOptions, type HudSettings } from '../../model/hudSettings'
@@ -11,8 +12,11 @@ import { dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
 import { resolveObjectTypes } from '../../model/objectSolidity'
 import { drawFilteredTile } from '../../model/tilePixels'
 import { buildTileHitboxMap, findWaterTiles } from '../collisionMetadata'
+import { GameAudio } from '../audio/GameAudio'
+import { readSoundSettings, type SoundSettings, writeSoundSettings } from '../audio/soundSettings'
 import { GameEngine } from '../engine/GameEngine'
 import { ContactLegend } from './ContactLegend'
+import { SoundControls } from './SoundControls'
 import { RunOutcomeDialog } from './RunOutcomeDialog'
 import { PreviewMapLoader } from '../engine/PreviewMapLoader'
 import type { RunOutcome, TileImageMap } from '../engine/types'
@@ -40,6 +44,8 @@ interface GameOverlayProps {
   enemyTypes: EnemyType[]
   equipment: Equipment
   hudSettings: HudSettings | null
+  /** The uploaded music and effects of the project. */
+  audioClips: AudioClip[]
   spriteImageSrc: string
   projectStart?: EntryPoint | null
   spawnPoint: Omit<EntryPoint, 'mapId'>
@@ -53,11 +59,12 @@ function computeScale(): number {
 }
 
 export function GameOverlay(props: GameOverlayProps) {
-  const { map, events, tilesets, objectTypes, mapGroups, maps, sprite, sprites, enemyTypes, equipment, hudSettings, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
+  const { map, events, tilesets, objectTypes, mapGroups, maps, sprite, sprites, enemyTypes, equipment, hudSettings, audioClips, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
 
   const textRef = useRef<HTMLCanvasElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<GameEngine | null>(null)
+  const audioRef = useRef<GameAudio | null>(null)
   const pausedRef = useRef(paused)
   const showsContactsRef = useRef(false)
   const authToken = useAppSelector(selectAuthToken)
@@ -66,6 +73,7 @@ export function GameOverlay(props: GameOverlayProps) {
   const [attempt, setAttempt] = useState(0)
   const [mapName, setMapName] = useState(map.name)
   const [showsContacts, setShowsContacts] = useState(false)
+  const [sound, setSound] = useState(readSoundSettings)
 
   const [outcome, setOutcome] = useState<RunOutcome | null>(null)
   const restarting = useRef(false)
@@ -91,6 +99,12 @@ export function GameOverlay(props: GameOverlayProps) {
     }
   }
 
+  const changeSound = (settings: SoundSettings) => {
+    setSound(settings)
+    writeSoundSettings(settings)
+    audioRef.current?.setSettings(settings)
+  }
+
   const toggleContacts = (event: MouseEvent) => {
     const next = !showsContacts
     setShowsContacts(next)
@@ -112,6 +126,11 @@ export function GameOverlay(props: GameOverlayProps) {
     let loader: PreviewMapLoader | undefined
     const loadingEvents = new AbortController()
     const focusedBefore = document.activeElement
+    const clipUrls = new Map([...audioClips, ...BUNDLED_CLIPS].map(({ reference, audioUrl }) => [reference, audioUrl]))
+    // Read again, because they can have changed since the last start.
+    const audio = new GameAudio({ settings: readSoundSettings(), urlOf: (reference) => clipUrls.get(reference) ?? null })
+    audioRef.current = audio
+    if (pausedRef.current) audio.pause()
 
     const run = async () => {
       const start = restarting.current ? projectStart : null
@@ -226,6 +245,8 @@ export function GameOverlay(props: GameOverlayProps) {
       loadingEvents.abort()
       engine?.stop()
       engineRef.current = null
+      audio.dispose()
+      audioRef.current = null
       if (focusedBefore instanceof HTMLElement) focusedBefore.focus()
     }
     // Props are captured at mount time or on a retry — engine is not rebuilt on prop changes
@@ -234,6 +255,8 @@ export function GameOverlay(props: GameOverlayProps) {
 
   useEffect(() => {
     pausedRef.current = paused
+    if (paused) audioRef.current?.pause()
+    else audioRef.current?.resume()
     const engine = engineRef.current
     if (!engine) return
     if (paused) {
@@ -299,7 +322,7 @@ export function GameOverlay(props: GameOverlayProps) {
           style={{
             flexShrink: 0,
             marginLeft: 'auto',
-            marginRight: 8,
+            marginRight: 12,
             height: 24,
             padding: '0 8px',
             borderRadius: 8,
@@ -312,6 +335,7 @@ export function GameOverlay(props: GameOverlayProps) {
         >
           Show contacts
         </button>
+        <SoundControls settings={sound} onChange={changeSound} onDone={() => canvasRef.current?.focus()} />
         <Tooltip title="Close preview (Esc)" describeChild slotProps={{ popper: { sx: { zIndex: OVERLAY_Z_INDEX + 1 } } }}>
           <button
             onClick={onClose}

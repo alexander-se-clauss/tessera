@@ -40,7 +40,7 @@ async function open(startMap: number | null = 1, otherEvents: { status: number; 
     <GameOverlay map={map} maps={[map, other]} events={events} mapGroups={[]} tilesets={[]} objectTypes={[]}
       sprite={{ id: '1', projectId: '1', name: 'Hero', imageUrl: '/hero.png', blockedColors: [], actions: [],
         baseFrameWidth: 16, baseFrameHeight: 16, columns: 1, rows: 1, states: [], createdAt: '', updatedAt: '' }}
-      sprites={[]} enemyTypes={[]} equipment={emptyEquipment} hudSettings={null} spriteImageSrc="/hero.png"
+      sprites={[]} enemyTypes={[]} equipment={emptyEquipment} hudSettings={null} audioClips={[]} spriteImageSrc="/hero.png"
       spawnPoint={{ x: 0, y: 0 }} projectStart={startMap ? { mapId: startMap, x: 2, y: 1, facing: 'left' } : null}
       playerConfig={{ spriteId: 1, moveSpeed: 3, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 } }}
       paused={false} onClose={onClose} />
