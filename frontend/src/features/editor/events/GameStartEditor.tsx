@@ -1,5 +1,7 @@
+import MapIcon from '@mui/icons-material/Map'
 import { Box, Button, Typography } from '@mui/material'
 import { dialogSecondaryButtonSx } from '../components/dialogButtonStyles'
+import { InlineIcon } from '../components/IconLabel'
 import type { EntryPoint, GameMap } from '../model/types'
 import { DirectionPicker } from '../sprites/components/DirectionPicker'
 
@@ -18,7 +20,7 @@ export function GameStartEditor({ gameStart, maps, onUpdate }: GameStartEditorPr
   const map = maps.find(({ id }) => id === gameStart.mapId)
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-      <Typography sx={{ fontSize: 12, color: '#d6dee8' }}>{map?.name ?? 'Missing map'} · col {gameStart.x}, row {gameStart.y}</Typography>
+      <Typography sx={{ fontSize: 12, color: '#d6dee8' }}><InlineIcon><MapIcon /></InlineIcon>{map?.name ?? 'Missing map'} · col {gameStart.x}, row {gameStart.y}</Typography>
       <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Start direction</Typography>
       <DirectionPicker selected={gameStart.facing ?? 'down'} onSelect={(facing) => onUpdate({ ...gameStart, facing })} status={() => 'ready'} />
       <Button onClick={() => onUpdate(null)} sx={{ ...dialogSecondaryButtonSx, alignSelf: 'flex-start', mt: 0.5 }}>Remove Game Start</Button>

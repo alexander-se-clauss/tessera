@@ -3,6 +3,8 @@ import { hintSx } from '../components/actor-settings/panelStyles'
 import { SettingRow, SettingSelect } from '../components/actor-settings/SettingFields'
 import type { GroupState } from '../components/actor-settings/useGroups'
 import { dialogSecondaryButtonSx } from '../components/dialogButtonStyles'
+import { EventTypeIcon } from '../components/EventTypeIcon'
+import { IconLabel } from '../components/IconLabel'
 import { InspectorGroup } from '../components/InspectorGroup'
 import type { ProjectItems } from '../components/ItemIdField'
 import { allRequests, type DialogChoice, type DialogItem, type DialogNode, type DialogProblem, type DialogRequest, hasChecks, hasConditions, nodeEffects } from '../model/dialog'
@@ -75,7 +77,7 @@ export function ExchangeSettings<T extends DialogNode | DialogChoice>({
               >
                 <MenuItem value="">None</MenuItem>
                 {hasNoOption && <MenuItem value={checkpointId}>{checkpoints.isComplete ? 'Missing checkpoint' : 'Loading…'}</MenuItem>}
-                {checkpoints.options.map(({ id, label }) => <MenuItem key={id} value={id}>{label}</MenuItem>)}
+                {checkpoints.options.map(({ id, label }) => <MenuItem key={id} value={id}><IconLabel icon={<EventTypeIcon type="checkpoint" />}>{label}</IconLabel></MenuItem>)}
               </SettingSelect>
             </SettingRow>
             {checkpoints.hasFailed && (

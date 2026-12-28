@@ -1,7 +1,10 @@
 import { Box, Button, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material'
-import type { ItemRequirement, ObjectInstanceProperties, ObjectStateDef, ObjectStateTransition, ObjectStateTransitionCondition, TransitionRule } from '../model/types'
+import type { ItemRequirement, ObjectInstanceProperties, ObjectStateDef, ObjectStateTransition, ObjectStateTransitionCondition, Tileset, TransitionRule } from '../model/types'
+import { GameItemIcon, ItemTypeLabel } from '../components/GameItemIcon'
+import { InlineIcon } from '../components/IconLabel'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
 import { miniActionSx } from '../components/miniActionSx'
+import { StatePicture } from '../components/TilePicture'
 import { GAMEPLAY_ITEM_OPTIONS, itemKind } from '../model/gameplayItems'
 import { hasDifferentRules, ruleFor, transitionRuleOf, withTransitionRule } from '../model/objectTransitions'
 import { hintSx, sectionLabelSx } from './objectInspectorStyles'
@@ -18,6 +21,8 @@ const actionSx = { ...miniActionSx, alignSelf: 'flex-start' }
 
 type ObjectTransitionRulesProps = {
   stateDefs: ObjectStateDef[]
+  /** The one with the tiles of the states. */
+  tileset: Tileset | undefined
   /** The transitions of the tile. At least one. */
   transitions: ObjectStateTransition[]
   draft: ObjectInstanceProperties
@@ -28,8 +33,11 @@ type ObjectTransitionRulesProps = {
 }
 
 /** What starts the transitions of a placed object, and which item the player needs. */
-export function ObjectTransitionRules({ stateDefs, transitions, draft, isPushable, projectItems, onChange }: ObjectTransitionRulesProps) {
-  const nameOf = (stateId: string) => stateDefs.find((state) => state.id === stateId)?.name ?? 'Unknown state'
+export function ObjectTransitionRules({ stateDefs, tileset, transitions, draft, isPushable, projectItems, onChange }: ObjectTransitionRulesProps) {
+  const stateText = (stateId: string) => {
+    const state = stateDefs.find(({ id }) => id === stateId)
+    return <>{state && !state.absent && <InlineIcon><StatePicture state={state} tileset={tileset} size={16} /></InlineIcon>}{state?.name ?? 'Unknown state'}</>
+  }
   const rules = transitions.map(({ id }) => transitionRuleOf(draft, id))
   const isMixed = hasDifferentRules(draft, transitions)
   const setRule = (rule: TransitionRule | undefined) => onChange(withTransitionRule(draft, rule))
@@ -40,8 +48,8 @@ export function ObjectTransitionRules({ stateDefs, transitions, draft, isPushabl
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: isMixed ? 1 : 0.5 }}>
         {transitions.map(({ id, fromStateId, toStateId }, index) => (
           <Box key={id}>
-            <Typography sx={{ fontSize: 12, color: '#d6dee8' }}>{`${nameOf(fromStateId)} → ${nameOf(toStateId)}`}</Typography>
-            {isMixed ? <Typography sx={hintSx}>{ruleText(rules[index], projectItems)}</Typography> : null}
+            <Typography sx={{ fontSize: 12, color: '#d6dee8' }}>{stateText(fromStateId)} → {stateText(toStateId)}</Typography>
+            {isMixed ? <Typography sx={hintSx}><RuleText rule={rules[index]} projectItems={projectItems} /></Typography> : null}
           </Box>
         ))}
       </Box>
@@ -63,7 +71,7 @@ function MixedRules({ rules, projectItems, onReplace }: { rules: Array<Transitio
   const replacement = ruleFor(first.condition, first.requirement)
   return (
     <>
-      <Typography sx={hintSx}>{`These transitions were saved with different rules. A single rule replaces them and starts with: ${ruleText(replacement, projectItems)}.`}</Typography>
+      <Typography sx={hintSx}>These transitions were saved with different rules. A single rule replaces them and starts with: <RuleText rule={replacement} projectItems={projectItems} />.</Typography>
       <Button onClick={() => onReplace(replacement)} sx={actionSx}>Use a single rule</Button>
     </>
   )
@@ -91,7 +99,7 @@ function RuleFields({ rule, isPushable, projectItems, onChange }: { rule: Transi
       {/* No longer offered for a trigger. A saved item still has its effect until it is removed. */}
       {rule?.condition === 'on_trigger' && rule.requirement ? (
         <>
-          <Typography sx={hintSx}>{`Required item: ${requirementText(rule.requirement, projectItems)}`}</Typography>
+          <Typography sx={hintSx}>Required item: <RequirementText requirement={rule.requirement} projectItems={projectItems} /></Typography>
           <Button onClick={() => onChange(ruleFor(rule.condition, undefined))} sx={actionSx}>Remove required item</Button>
         </>
       ) : null}
@@ -99,19 +107,20 @@ function RuleFields({ rule, isPushable, projectItems, onChange }: { rule: Transi
   )
 }
 
-function ruleText(rule: TransitionRule | undefined, projectItems: ProjectItems): string {
+function RuleText({ rule, projectItems }: { rule: TransitionRule | undefined; projectItems: ProjectItems }) {
   if (!rule) return 'Never'
   const condition = CONDITIONS.find(({ value }) => value === rule.condition)?.label ?? rule.condition
-  return rule.requirement ? `${condition}, needs ${requirementText(rule.requirement, projectItems)}` : condition
+  return rule.requirement ? <>{condition}, needs <RequirementText requirement={rule.requirement} projectItems={projectItems} /></> : condition
 }
 
-function requirementText({ item, itemId, consume }: ItemRequirement, { items }: ProjectItems): string {
+function RequirementText({ requirement: { item, itemId, consume }, projectItems }: { requirement: ItemRequirement; projectItems: ProjectItems }) {
+  const { items } = projectItems
   const kind = itemKind({ itemType: item, itemId }, items)
   const label = GAMEPLAY_ITEM_OPTIONS.find(({ value }) => value === kind)?.label ?? kind
   const name = kind === 'equipment' ? items.find(({ id }) => id === itemId)?.name ?? `Missing: ${itemId ?? ''}`
     : kind === 'custom' ? `Quest item ${itemId ?? ''}`.trim()
       : label
-  return consume ? `${name} (used up)` : name
+  return <><InlineIcon><GameItemIcon item={{ itemType: item, itemId }} projectItems={projectItems} size={16} /></InlineIcon>{consume ? `${name} (used up)` : name}</>
 }
 
 function RequirementFields({ value, projectItems, onChange }: { value: ItemRequirement | undefined; projectItems: ProjectItems; onChange: (value: ItemRequirement | undefined) => void }) {
@@ -124,7 +133,7 @@ function RequirementFields({ value, projectItems, onChange }: { value: ItemRequi
         onChange={({ target }) => onChange(target.value === NO_ITEM ? undefined : { item: target.value, consume: value?.consume ?? true })}
       >
         <MenuItem value={NO_ITEM}>None</MenuItem>
-        {GAMEPLAY_ITEM_OPTIONS.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
+        {GAMEPLAY_ITEM_OPTIONS.map((option) => <MenuItem key={option.value} value={option.value}><ItemTypeLabel option={option} /></MenuItem>)}
       </TextField>
       {value && saved ? (
         <ItemIdField value={saved} projectItems={projectItems} onChange={({ itemType, itemId }) => onChange({ ...value, item: itemType, itemId })} />

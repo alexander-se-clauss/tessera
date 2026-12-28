@@ -1,4 +1,5 @@
 import EditIcon from '@mui/icons-material/Edit'
+import MapIcon from '@mui/icons-material/Map'
 import { Box, Button, MenuItem } from '@mui/material'
 import { type ReactNode, useState } from 'react'
 import { SettingRow, SettingSelect, SettingSwitch } from '../components/actor-settings/SettingFields'
@@ -46,9 +47,9 @@ export function WarpEditor({
       <WarpIdentity name={event.name} text={tileText(event)} />
 
       <InspectorGroup title="Route" summary={destination ? mapName(maps, destination.mapId) : 'Not set'} {...groups('route')}>
-        <InfoRow label="From" value={mapName(maps, event.mapId)} detail={tileText(event)} />
+        <InfoRow label="From" icon={<MapIcon />} value={mapName(maps, event.mapId)} detail={tileText(event)} />
         {destination
-          ? <InfoRow label="To" value={mapName(maps, destination.mapId)} detail={tileText(destination)} />
+          ? <InfoRow label="To" icon={<MapIcon />} value={mapName(maps, destination.mapId)} detail={tileText(destination)} />
           : <InfoRow label="To" value="Not set" detail="Choose where the player arrives." />}
         {destination && (
           <InfoRow

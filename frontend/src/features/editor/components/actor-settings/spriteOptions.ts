@@ -1,5 +1,6 @@
 import { getSpriteFrameSourceRect, tilesetToSpriteDefinition, type SpriteDefinition, type SpriteFrame } from '../../model/sprite'
 import type { PlacedFrame } from '../../model/spriteActions'
+import { idlePose } from '../../model/spriteAnimation'
 import type { Tileset } from '../../model/types'
 import type { SpriteFrameSource, SpriteOption } from './types'
 
@@ -53,14 +54,10 @@ export function placedFrameSource(sprite: SpriteDefinition, { frame, mirrorX, mi
 /** A mirrored state only repeats another one. */
 const ownStates = ({ states }: SpriteDefinition) => states.filter(({ mirrorOf }) => mirrorOf === undefined)
 
-function pickPreviewFrame(sprite: SpriteDefinition) {
-  const states = ownStates(sprite)
-  const preferredState =
-    states.find((state) => state.tag === 'idle') ??
-    states.find((state) => state.tag === 'walk') ??
-    states[0]
-
-  return resolveFrameSource(sprite, preferredState?.frames[0])
+/** The front-facing idle pose, or the first frame of a sprite without one. */
+export function pickPreviewFrame(sprite: SpriteDefinition): SpriteFrameSource {
+  const placed = idlePose(sprite, 'down')
+  return placed ? placedFrameSource(sprite, placed) : resolveFrameSource(sprite, ownStates(sprite).find(({ frames }) => frames.length > 0)?.frames[0])
 }
 
 function pickMovementFrames(sprite: SpriteDefinition) {

@@ -58,7 +58,7 @@ const props = {
   onUpdateEvent: async () => {}, gameFlow: { areMapsLoaded: false, playerBoxes: null, onShow: noop }, onDeleteEvent: async () => {},
 }
 
-test('composed palette, map, neighbor, inspector and object draw the same sheet section', async () => {
+test('composed palette, tileset selector, map, neighbor, inspector and object draw the same sheet section', async () => {
   const { host, root, drawnOn } = setup()
   await act(() => root.render(<>
     <CenterEditor {...props} />
@@ -66,7 +66,7 @@ test('composed palette, map, neighbor, inspector and object draw the same sheet 
     <ObjectTypeThumbnail tilesets={[sheet]} objectType={makeObjectType('1', 'Tree', 9)} />
   </>))
   const canvases = Array.from(host.querySelectorAll('canvas'))
-  expect(canvases.map(canvas => canvas.width).sort()).toEqual([32, 42, 44, 44, 72])
+  expect(canvases.map(canvas => canvas.width).sort()).toEqual([20, 32, 42, 44, 44, 72])
   for (const canvas of canvases) {
     expect(canvas.height).toBe(canvas.width)
     expect(drawnOn(canvas)).toEqual([{
@@ -84,13 +84,13 @@ test('every view hides deleted pixels, and shows them again', async () => {
   </>))
   await render({ ...sheet, tileMap: { '1,2': { deletedPixels: ['3,2'] } } })
   const canvases = Array.from(host.querySelectorAll('canvas'))
-  expect(canvases).toHaveLength(5)
+  expect(canvases).toHaveLength(6)
   for (const canvas of canvases) {
     expect(transparentOn(canvas)).toEqual(['3,2'])
     expect(drawnOn(canvas)).toEqual([{ image: sheet.imageUrl, source: [12, 32, 12, 16], target: [0, 0, canvas.width, canvas.height] }])
   }
   await render(sheet)
-  expect(canvases.map(transparentOn)).toEqual([[], [], [], [], []])
+  expect(canvases.map(transparentOn)).toEqual([[], [], [], [], [], []])
 })
 
 test('regular palette uses the entire image', async () => {

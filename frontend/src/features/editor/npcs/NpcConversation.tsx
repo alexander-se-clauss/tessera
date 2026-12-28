@@ -1,5 +1,7 @@
 import { Box, MenuItem, TextField } from '@mui/material'
 import { useState } from 'react'
+import { EventTypeIcon } from '../components/EventTypeIcon'
+import { IconLabel } from '../components/IconLabel'
 import type { ProjectItems } from '../components/ItemIdField'
 import { MessageFields, messageLabel, OneTimeFields } from '../events'
 import { canBeSpoken, npcMessage } from '../model/npcs'
@@ -58,8 +60,8 @@ export function NpcConversation({ npc, npcs, events, maps, projectItems, areEven
         onChange={({ target }) => void choose(String(target.value))}
       >
         <MenuItem value={NONE}>Nothing</MenuItem>
-        {messageId != null && !message && <MenuItem value={messageId}>{isLoading ? 'Loading…' : linked ? messageLabel(linked) : 'Missing message'}</MenuItem>}
-        {events.filter(canBeSpoken).map((event) => <MenuItem key={event.id} value={event.id}>{messageLabel(event)}</MenuItem>)}
+        {messageId != null && !message && <MenuItem value={messageId}>{isLoading ? 'Loading…' : linked ? <MessageOption message={linked} /> : 'Missing message'}</MenuItem>}
+        {events.filter(canBeSpoken).map((event) => <MenuItem key={event.id} value={event.id}><MessageOption message={event} /></MenuItem>)}
         <MenuItem value={NEW}>New message</MenuItem>
       </TextField>
       {message && (
@@ -71,3 +73,5 @@ export function NpcConversation({ npc, npcs, events, maps, projectItems, areEven
     </Box>
   )
 }
+
+const MessageOption = ({ message }: { message: MapEvent }) => <IconLabel icon={<EventTypeIcon type={message.type} />}>{messageLabel(message)}</IconLabel>

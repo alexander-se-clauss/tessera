@@ -17,7 +17,7 @@ Apply the following rules to every UI change. Read the relevant sections before 
 
 - [Layout](design/layout.md) covers workspace proportions and panel behavior.
 - [Design tokens](design/tokens.md) covers spacing, radii, typography, colors, borders and shadows.
-- [Components](design/components.md) covers toolbars, tooltips, sidebars, inspectors, canvas, inputs, animation editing, scrollbars and dialogs.
+- [Components](design/components.md) covers toolbars, tooltips, sidebars, inspectors, canvas, inputs, pictures beside labels, animation editing, scrollbars and dialogs.
 
 # CORE DESIGN RULES
 

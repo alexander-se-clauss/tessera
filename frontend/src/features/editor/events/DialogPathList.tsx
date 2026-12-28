@@ -1,25 +1,28 @@
 import ChevronRight from '@mui/icons-material/ChevronRight'
 import { Box, ButtonBase, IconButton, Typography } from '@mui/material'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { rowSx } from '../components/actor-settings/rowStyles'
 import { sectionLabelSx } from '../components/assetDialogStyles'
+import { EventTypeIcon } from '../components/EventTypeIcon'
+import { GameItemIcon } from '../components/GameItemIcon'
+import { InlineIcon } from '../components/IconLabel'
+import type { ProjectItems } from '../components/ItemIdField'
 import { ProblemMark } from '../components/ProblemMark'
 import { type Dialog, type DialogProblem, hasConditions } from '../model/dialog'
-import type { Item } from '../model/equipment'
 import { dialogPaths } from './dialogPaths'
-import { conditionText, rewardText } from './itemTexts'
+import { conditionText, rewardText, type TextPart } from './itemTexts'
 import { stepTitle } from './stepTitle'
 
 type Props = {
   dialog: Dialog
   selected: string
   problems: DialogProblem[]
-  /** The items of the project. */
-  items: Item[]
+  projectItems: ProjectItems
   onSelect: (id: string) => void
 }
 
-export function DialogPaths({ dialog, selected, problems, items, onSelect }: Props) {
+export function DialogPaths({ dialog, selected, problems, projectItems, onSelect }: Props) {
+  const { items } = projectItems
   const { rows, detached } = dialogPaths(dialog)
   const [folded, setFolded] = useState<string[]>([])
 
@@ -54,8 +57,8 @@ export function DialogPaths({ dialog, selected, problems, items, onSelect }: Pro
                   ↳ {label}{kind === 'end' && ' → End'}{kind === 'missing' && ' → Missing step'}
                 </Typography>
               )}
-              {conditions && <Effect color="text.secondary" text={conditionText(conditions, items)} />}
-              {rewards.length > 0 && <Effect color="primary.main" text={rewardText(rewards, items)} />}
+              {conditions && <Effect color="text.secondary" parts={conditionText(conditions, items)} projectItems={projectItems} />}
+              {rewards.length > 0 && <Effect color="primary.main" parts={rewardText(rewards, items)} projectItems={projectItems} />}
               {position === 0 && !node && <Typography color="error">Missing start step</Typography>}
               {node && (
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
@@ -74,8 +77,8 @@ export function DialogPaths({ dialog, selected, problems, items, onSelect }: Pro
                   </ButtonBase>
                 </Box>
               )}
-              {isChecked && <Effect color="text.secondary" text={conditionText(own, items)} />}
-              {gift.length > 0 && <Effect color="primary.main" text={rewardText(gift, items)} />}
+              {isChecked && <Effect color="text.secondary" parts={conditionText(own, items)} projectItems={projectItems} />}
+              {gift.length > 0 && <Effect color="primary.main" parts={rewardText(gift, items)} projectItems={projectItems} />}
             </Box>
           </Box>
         )
@@ -84,6 +87,16 @@ export function DialogPaths({ dialog, selected, problems, items, onSelect }: Pro
   )
 }
 
-function Effect({ text, color }: { text: string; color: string }) {
-  return <Typography sx={{ fontSize: 12, color, pl: 1.5, overflowWrap: 'anywhere' }}>{text}</Typography>
+function Effect({ parts, color, projectItems }: { parts: TextPart[]; color: string; projectItems: ProjectItems }) {
+  return (
+    <Typography sx={{ fontSize: 12, color, pl: 1.5, overflowWrap: 'anywhere' }}>
+      {parts.map(({ text, item, isCheckpoint }, index) => (
+        <Fragment key={index}>
+          {item && <InlineIcon><GameItemIcon item={item} projectItems={projectItems} size={16} /></InlineIcon>}
+          {isCheckpoint && <InlineIcon><EventTypeIcon type="checkpoint" /></InlineIcon>}
+          {text}
+        </Fragment>
+      ))}
+    </Typography>
+  )
 }

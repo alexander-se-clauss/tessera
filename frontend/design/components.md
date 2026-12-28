@@ -232,6 +232,20 @@ A different look is justified only if the shared one does not work at that place
 
 ---
 
+## PICTURE AND LABEL RULES
+
+A name or an amount of something that has a picture in the game is shown with that picture: in lists, in open and closed selects, in summaries and inside of texts.
+
+- Use the graphics of the project first: its HUD icons, item icons, sprites and tiles. Without one, use the icon of the type. Without that, show only the text.
+- `components/IconLabel.tsx` puts the picture in front of the name. `InlineIcon` does it inside of a text. Both hide the picture from screen readers, because the name says the same.
+- The picture comes from `GameItemIcon`, `HudIcon`, `TilePicture`, `EventTypeIcon` or `actor-settings/SpriteLabel.tsx`. Do not draw a second version of it.
+- A sprite is shown with its front-facing idle frame (`previewFrame` of `toSpriteOption`), not animated.
+- Sizes: `24px` in rows and fields, `20px` for tiles in a field with a label on the border, `16px` in small text, `40px` in the lists that open an asset.
+- The space of a missing picture stays free in lists, so that the names are aligned. A long name is shortened, the picture is not.
+- No pictures for menu commands, for settings without a visual (conditions, movement, reset), beside a large preview of the same thing, and in texts that the user writes.
+
+---
+
 ## ANIMATION EDITOR RULES
 
 Animations are sequences.

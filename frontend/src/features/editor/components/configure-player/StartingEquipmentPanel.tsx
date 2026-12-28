@@ -6,6 +6,7 @@ import { CONTROLS, type SlotIndex, SLOTS } from '../../preview/engine/controls'
 import { settingLabelSx } from '../../sprites/components/action/actionStyles'
 import { sectionLabelSx } from '../assetDialogStyles'
 import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
+import { IconLabel } from '../IconLabel'
 import { ItemIcon } from './ItemIcon'
 import { ItemPreviewPanel } from './ItemPreviewPanel'
 import { hintSx, panelSx } from '../actor-settings/panelStyles'
@@ -67,7 +68,7 @@ export function StartingEquipmentPanel({ slot, onSelectSlot, onSetOwned, onShowI
                 key={item.id}
                 title={item.name}
                 control={<Checkbox checked={ownedItemIds.includes(item.id)} onChange={({ target }) => onSetOwned(item.id, target.checked)} />}
-                label={<Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><ItemIcon item={item} sprites={sprites} size={24} /><Box component="span" sx={textSx}>{item.name}</Box></Box>}
+                label={<IconLabel icon={<ItemIcon item={item} sprites={sprites} size={24} />}>{item.name}</IconLabel>}
               />
             ))}
           </Box>
@@ -100,7 +101,7 @@ function SlotWorkspace({ slot, item, draft, sprite, sprites, collisionBox, onSet
             onChange={(id) => onSetSlot(slot, id || null)}
           >
             <MenuItem value="">Empty</MenuItem>
-            {ownedItems.map(({ id, name }) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
+            {ownedItems.map((owned) => <MenuItem key={owned.id} value={owned.id}><IconLabel icon={<ItemIcon item={owned} sprites={sprites} size={24} />}>{owned.name}</IconLabel></MenuItem>)}
           </SettingSelect>
         </SettingRow>
         {item && (

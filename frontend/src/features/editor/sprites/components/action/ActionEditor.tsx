@@ -1,5 +1,7 @@
 import { Box, Tab, Tabs, MenuItem, TextField, Typography } from '@mui/material'
 import { useMemo, useState } from 'react'
+import { SpriteLabel } from '../../../components/actor-settings/SpriteLabel'
+import { pickPreviewFrame } from '../../../components/actor-settings/spriteOptions'
 import { heldArtProblem, imageSize } from '../../../model/actionDrawing'
 import { type Facing, resolveSpriteAction, type SpriteAction, type SpriteActionStep } from '../../../model/spriteActions'
 import { idlePose } from '../../../model/spriteAnimation'
@@ -52,6 +54,7 @@ export function ActionEditor({
 
   const baseFrame = useMemo(() => ({ width: baseFrameWidth, height: baseFrameHeight }), [baseFrameWidth, baseFrameHeight])
   const usedActions = useMemo(() => [action], [action])
+  const heldFrames = useMemo(() => heldSprites.map(pickPreviewFrame), [heldSprites])
   const images = useActorImages(imageUrl, blockedColors, usedActions, heldSprites)
   const idle = useMemo(() => idlePose({ states }, facing), [facing, states])
   const steps = useMemo(() => {
@@ -195,7 +198,7 @@ export function ActionEditor({
                     slotProps={{ select: { 'aria-label': 'Sheet of the held art' } }}
                   >
                     <MenuItem value={OWN_SHEET}>This sprite</MenuItem>
-                    {heldSprites.map(({ id, name }) => <MenuItem key={id} value={Number(id)}>{name}</MenuItem>)}
+                    {heldSprites.map(({ id, name }, index) => <MenuItem key={id} value={Number(id)}><SpriteLabel name={name} frame={heldFrames[index]} /></MenuItem>)}
                     {sheetId !== null && !heldSprites.some(({ id }) => Number(id) === sheetId) && <MenuItem value={sheetId} disabled>Deleted sprite</MenuItem>}
                   </TextField>
                 </Box>

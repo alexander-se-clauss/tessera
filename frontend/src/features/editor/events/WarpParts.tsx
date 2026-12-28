@@ -1,4 +1,6 @@
 import { Box, Typography } from '@mui/material'
+import type { ReactNode } from 'react'
+import { InlineIcon } from '../components/IconLabel'
 import { WarpIcon } from '../components/WarpIcon'
 import { settingGridSx, settingLabelSx } from '../sprites/components/action/actionStyles'
 
@@ -18,12 +20,12 @@ export function WarpIdentity({ name, text }: { name: string; text: string }) {
 }
 
 /** A value that cannot be changed here, with its label on the left like the settings. */
-export function InfoRow({ label, value, detail }: { label: string; value: string; detail?: string }) {
+export function InfoRow({ label, icon, value, detail }: { label: string; icon?: ReactNode; value: string; detail?: string }) {
   return (
     <Box sx={{ ...settingGridSx(), alignItems: 'start', py: 0.5 }}>
       <Typography sx={{ ...settingLabelSx, lineHeight: '20px' }}>{label}</Typography>
       <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-        <Typography sx={{ fontSize: 13, lineHeight: '20px', color: 'rgba(240,245,255,0.92)' }}>{value}</Typography>
+        <Typography sx={{ fontSize: 13, lineHeight: '20px', color: 'rgba(240,245,255,0.92)' }}>{icon && <InlineIcon>{icon}</InlineIcon>}{value}</Typography>
         {detail && <Typography sx={{ fontSize: 12, lineHeight: '16px', color: 'rgba(220,230,245,0.45)' }}>{detail}</Typography>}
       </Box>
     </Box>

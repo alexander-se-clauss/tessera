@@ -4,6 +4,9 @@ import { DeleteSpriteButton } from './DeleteSpriteButton'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx } from '../dialogButtonStyles'
 import type { Tileset } from '../../model/types'
+import { FittedSpriteFrame } from '../actor-settings/SpriteFrameCanvas'
+import { toSpriteOption } from '../actor-settings/spriteOptions'
+import { TilesetPicture } from '../TilePicture'
 
 type TilesetTypeFilter = 'all' | 'background' | 'object'
 
@@ -29,6 +32,7 @@ export function AssetChooserDialog({
     if (tilesetFilter === 'all') return environmentTilesets
     return environmentTilesets.filter((tileset) => tilesetType(tileset) === tilesetFilter)
   }, [assetType, environmentTilesets, sprites, tilesetFilter])
+  const frames = useMemo(() => new Map(sprites.map((sprite) => [sprite.id, toSpriteOption(sprite).previewFrame])), [sprites])
   const showTilesetType = assetType === 'environment' && tilesetFilter === 'all'
 
   return (
@@ -61,7 +65,7 @@ export function AssetChooserDialog({
             <ListItem key={asset.id} disablePadding sx={{ gap: 1 }}>
               <ListItemButton
                 selected={asset.id === activeTilesetId}
-                sx={{ px: 1.5, py: 1.25, borderRadius: 1.5, border: '1px solid', borderColor: asset.id === activeTilesetId ? 'primary.main' : 'divider', alignItems: 'flex-start' }}
+                sx={{ px: 1.5, py: 1.25, borderRadius: 1.5, border: '1px solid', borderColor: asset.id === activeTilesetId ? 'primary.main' : 'divider', alignItems: 'center', gap: 1.5 }}
                 onClick={() => {
                   if (assetType === 'environment') {
                     onEditTileset(asset)
@@ -71,8 +75,13 @@ export function AssetChooserDialog({
                   onClose()
                 }}
               >
-                <Box sx={{ minWidth: 0, width: '100%' }}>
-                  <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.primary' }}>{asset.name}</Typography>
+                <Box aria-hidden sx={{ width: 40, height: 40, flexShrink: 0, display: 'grid', placeItems: 'center' }}>
+                  {asset.assetType === 'environment'
+                    ? <TilesetPicture tileset={asset} size={40} />
+                    : <FittedSpriteFrame frame={frames.get(asset.id) ?? null} size={40} />}
+                </Box>
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.primary', overflowWrap: 'anywhere' }}>{asset.name}</Typography>
                   <Typography sx={{ mt: 0.25, fontSize: 12, color: 'text.secondary' }}>
                     {asset.assetType === 'environment'
                       ? showTilesetType ? `${formatTilesetType(asset)} tileset` : 'Tileset'

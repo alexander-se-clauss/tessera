@@ -8,6 +8,7 @@ import { sectionLabelSx } from '../assetDialogStyles'
 import { toSpriteOption } from '../actor-settings/spriteOptions'
 import { SpriteIconDialog } from '../configure-player/SpriteIconDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } from '../dialogButtonStyles'
+import { HudArtContext } from '../hudArt'
 import { HudIconRow } from './HudIconRow'
 import { HudOptionSwitches } from './HudOptionSwitches'
 import { HudSample } from './HudSample'
@@ -69,7 +70,10 @@ export function ConfigurePlayerMenuDialog({ open, error, isSaving, settings, spr
       <HudSample icons={images} options={options} />
 
       <Typography component="h3" sx={{ ...sectionLabelSx, mt: 4, mb: 1 }}>Display</Typography>
-      <HudOptionSwitches options={options} onChange={(name, value) => setDraft((current) => ({ ...current, [name]: value }))} />
+      {/* The icons of the draft, not the stored ones. */}
+      <HudArtContext value={images}>
+        <HudOptionSwitches options={options} onChange={(name, value) => setDraft((current) => ({ ...current, [name]: value }))} />
+      </HudArtContext>
 
       <Typography component="h3" sx={{ ...sectionLabelSx, mt: 4, mb: 1.5 }}>Icons</Typography>
       {areSpritesLoaded && sprites.length === 0 && (
