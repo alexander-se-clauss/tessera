@@ -205,4 +205,17 @@ class MapEventServiceTest {
         assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(2L, "owner", request))
                 .withMessageContaining("item that the project does not have");
     }
+
+    @Test
+    void keepsAnOlderDialogWithACheckAndARewardOnlyWhileItIsUnchanged() {
+        String older = """
+                {"entryId":"a","nodes":[{"id":"a","text":"Key?","requests":[{"itemType":"small_key","amount":1,"action":"check"}],"rewards":[{"itemType":"rupee","amount":5}]}]}
+                """;
+        var request = new EventRequest("Moved", 1, 1, MapEventType.MESSAGE, null, DialogValidationTest.properties(older), null);
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(2L, "owner", request));
+        event.setProperties(DialogValidationTest.properties(older));
+        assertThat(service.updateEvent(3L, "owner", request).properties()).isEqualTo(request.properties());
+        var changed = new EventRequest("Moved", 1, 1, MapEventType.MESSAGE, null, DialogValidationTest.properties(older.replace("Key?", "The key?")), null);
+        assertThatIllegalArgumentException().isThrownBy(() -> service.updateEvent(3L, "owner", changed)).withMessageContaining("but not both");
+    }
 }

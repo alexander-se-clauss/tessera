@@ -103,3 +103,29 @@ it('TESS-473: gives a reward only at the final answer that has it, also if it en
   tap('s')
   expect([act(), outcome()]).toEqual([undefined, [5, 1]])
 })
+
+it('TESS-474: a check leads to a last step that gives the reward once, and its failure gives nothing', () => {
+  const { act, inventory } = setup({
+    entryId: 'a', nodes: [
+      { id: 'a', text: 'Key?', requests: [{ itemType: 'small_key', amount: 1, action: 'check' }], nextId: 'yes', failureId: 'no' },
+      { id: 'yes', text: 'Reward', rewards: [SWORD, { itemType: 'rupee', amount: 5 }] }, { id: 'no', text: 'No' },
+    ],
+  })
+  const outcome = () => [inventory.equipment[0], inventory.rupees]
+  expect([act(), act(), act(), outcome()]).toEqual(['Key?', 'No', undefined, [null, 0]])
+  inventory.smallKeys[1] = 1
+  expect([act(), outcome(), act(), outcome(), act(), outcome()]).toEqual(['Key?', [null, 0], 'Reward', ['sword', 5], undefined, ['sword', 5]])
+  expect(inventory.smallKeys[1]).toBe(1)
+})
+
+it('TESS-474: a trade that ends the dialog costs nothing if its reward is already owned', () => {
+  const { act, inventory } = setup({
+    entryId: 'a', nodes: [
+      { id: 'a', text: 'Sword?', choices: [{ id: 'x', label: 'Buy', failureId: 'no', requests: [{ itemType: 'rupee', amount: 5, action: 'handover' }], rewards: [SWORD] }] },
+      { id: 'no', text: 'No' },
+    ],
+  })
+  inventory.rupees = 12
+  expect([act(), act(), act(), inventory.rupees, inventory.equipment[0]]).toEqual(['Sword?', 'choices', undefined, 7, 'sword'])
+  expect([act(), act(), act(), inventory.rupees]).toEqual(['Sword?', 'choices', 'No', 7])
+})

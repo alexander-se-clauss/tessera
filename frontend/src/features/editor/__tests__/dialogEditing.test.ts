@@ -52,6 +52,7 @@ async function setup(properties: Record<string, unknown>) {
     ...app,
     click: (name: string) => click(button(name)),
     isDisabled: (name: string) => button(name).disabled,
+    has: (name: string) => dialog().querySelector(`button[aria-label="${name}"]`) !== null,
     isOpen: () => dialogs().length > 0,
     text: () => dialog().textContent,
     steps: () => rows('Steps').map(({ textContent }) => textContent),
@@ -246,35 +247,72 @@ it('TESS-469: an older shop stays as it is until its conditions change', async (
   expect(choices![0]).toEqual({ ...SHOP.nodes[0].choices![0], label: 'Purchase' })
 })
 
-it('TESS-473: a step checks a key and gives rupees, and the steps show where', async () => {
-  const game = await setup({ text: 'The key?' })
+it('TESS-474: a check leads to a last step with the reward, and both are the same after a reload', async () => {
+  const game = await setup({ text: 'Show me the key.' })
   await game.click('Add answers or gifts…')
   expect(game.text()).not.toContain('If the step fails')
-  await game.click('Player receives: add item')
-  await game.type('Player receives, item 1, amount', '5')
-  expect(game.steps()).toEqual(['1. The key?Start'])
-  expect(game.text()).toMatch(/StartReceives 5 × Rupee.*Continue → End/)
   await game.click('Player must have: add item')
   await game.choose('Player must have, item 1', 'Small key')
+  expect(game.has('Player receives: add item')).toBe(false)
   await game.choose('Step leads to', 'New step')
   await game.choose('Failed step leads to', 'New step')
   await game.selectStep(1)
-  await game.type('Text', 'Welcome!')
+  await game.type('Text', 'Here is your reward.')
+  await game.click('Player receives: add item')
+  await game.type('Player receives, item 1, amount', '5')
+  expect(game.has('Player must have: add item')).toBe(false)
   await game.selectStep(2)
   await game.type('Text', 'Come back.')
-  expect(game.text()).toMatch(/Start.*Continue · SuccessReceives 5 × Rupee.*Welcome!.*Continue · Failure.*Come back\./)
+  expect(game.text()).toMatch(/Show me the key\.StartMust have Small key.*Continue · Success.*Here is your reward\.Receives 5 × Rupee.*Continue · Failure.*Come back\./)
   await game.click('Save dialog')
 
   const { dialog } = await game.stored() as { dialog: Dialog }
   const [check, success, failure] = dialog.nodes
   expect(dialog.nodes).toEqual([
-    {
-      id: check.id, text: 'The key?', nextId: success.id, failureId: failure.id,
-      requests: [{ itemType: 'small_key', amount: 1, action: 'check' }], rewards: [{ itemType: 'rupee', amount: 5 }],
-    },
-    { id: success.id, text: 'Welcome!' }, { id: failure.id, text: 'Come back.' },
+    { id: check.id, text: 'Show me the key.', nextId: success.id, failureId: failure.id, requests: [{ itemType: 'small_key', amount: 1, action: 'check' }] },
+    { id: success.id, text: 'Here is your reward.', rewards: [{ itemType: 'rupee', amount: 5 }] }, { id: failure.id, text: 'Come back.' },
   ])
   await game.reload()
   await game.click('Edit dialog…')
   expect([game.chosen('Player must have, item 1'), game.chosen('Failed step leads to')]).toEqual(['Small key', '3. Come back.'])
 }, 20_000)
+
+it('TESS-474: explains why an ending with a reward cannot go on, and keeps the reward', async () => {
+  const game = await setup({ text: '', dialog: { entryId: 'a', nodes: [{ id: 'a', text: 'Hello', choices: [{ id: 'x', label: 'Take', rewards: [{ itemType: 'rupee', amount: 5 }] }, { id: 'y', label: 'Leave' }] }, { id: 'b', text: 'Bye' }] } })
+  await game.click('Edit dialog…')
+  await game.choose('Answer leads to', '2. Bye')
+  expect([game.text().includes('An answer that gives a reward has to end the dialog.'), game.isDisabled('Save dialog'), game.value('Player receives, item 1, amount')]).toEqual([true, true, '5'])
+  await game.choose('Answer leads to', 'End of the dialog')
+  expect([game.text().includes('has to end the dialog'), game.isDisabled('Save dialog')]).toEqual([false, false])
+  // The other answer goes on, so it is not offered a reward.
+  await game.selectAnswer(1)
+  expect(game.has('Player receives: add item')).toBe(true)
+  await game.choose('Answer leads to', '2. Bye')
+  expect([game.has('Player receives: add item'), game.isDisabled('Save dialog')]).toEqual([false, false])
+}, 20_000)
+
+it('TESS-474: an older step that checks and gives stays complete, and is saved only after a correction', async () => {
+  const older: Dialog = { entryId: 'a', nodes: [
+    { id: 'a', text: 'Key?', requests: [{ itemType: 'small_key', amount: 1, action: 'check' }], rewards: [{ itemType: 'rupee', amount: 5 }], nextId: 'b' }, { id: 'b', text: 'Welcome' },
+  ] }
+  const game = await setup({ text: 'Hi', dialog: older })
+  expect(document.querySelector('[role="group"][aria-label="Dialog"] [role="alert"]')).toBeNull()
+  await game.click('Edit dialog…')
+  expect([game.chosen('Player must have, item 1'), game.value('Player receives, item 1, amount')]).toEqual(['Small key', '5'])
+  expect([game.text().includes('but not both'), game.isDisabled('Save dialog')]).toEqual([true, true])
+  await game.click('Player receives, item 1: remove')
+  await game.selectStep(1)
+  await game.click('Player receives: add item')
+  await game.click('Save dialog')
+  expect((await game.stored()).dialog).toEqual({ entryId: 'a', nodes: [
+    { id: 'a', text: 'Key?', requests: older.nodes[0].requests, nextId: 'b' }, { id: 'b', text: 'Welcome', rewards: [{ itemType: 'rupee', amount: 1 }] },
+  ] })
+}, 20_000)
+
+it('TESS-474: warns about a price before a reward that may not fit', async () => {
+  const game = await setup({ text: '', dialog: { entryId: 'a', nodes: [{ id: 'a', text: 'A sword?', cost: 5, nextId: 'b' }, { id: 'b', text: 'Here', rewards: [{ itemType: 'rupee', amount: 1 }] }] } })
+  await game.click('Edit dialog…')
+  expect([game.text().includes('The player pays here even if'), game.isDisabled('Save dialog')]).toEqual([true, false])
+  await game.choose('Step leads to', 'End of the dialog')
+  expect(game.text()).not.toContain('The player pays here even if')
+})

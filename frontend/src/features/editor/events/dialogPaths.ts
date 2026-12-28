@@ -1,10 +1,12 @@
-import { canFail, type Dialog, type DialogChoice, type DialogItem, type DialogNode, hasConditions } from '../model/dialog'
+import { canFail, type Dialog, type DialogChoice, type DialogExchange, type DialogItem, type DialogNode, hasConditions } from '../model/dialog'
 
 export type PathRow = {
   label: string
   ancestors: string[]
   kind: 'step' | 'join' | 'loop' | 'missing' | 'end'
   index: number
+  /** The answer whose conditions have to be met on the way there. The ones of a step belong to the step itself. */
+  conditions: DialogExchange | null
   /** What the player receives on the way there. */
   rewards: DialogItem[]
 }
@@ -15,9 +17,9 @@ export function dialogPaths({ entryId, nodes }: Dialog) {
   const seen = new Set<string>()
   const rows: PathRow[] = []
 
-  function visit(id: string | null | undefined, label: string, ancestors: string[], rewards: DialogItem[] = []) {
+  function visit(id: string | null | undefined, label: string, ancestors: string[], rewards: DialogItem[] = [], conditions: DialogExchange | null = null) {
     const index = id == null ? -1 : indices.get(id) ?? -1
-    const row = { index, label, ancestors, rewards }
+    const row = { index, label, ancestors, rewards, conditions }
     if (id == null || index < 0) {
       rows.push({ ...row, kind: id == null ? 'end' : 'missing' })
       return
@@ -41,7 +43,7 @@ export function dialogPaths({ entryId, nodes }: Dialog) {
   /** The rewards of a step without conditions belong to the step itself. */
   function leave(from: DialogNode | DialogChoice, label: string, ancestors: string[], isChecked: boolean) {
     if (!isChecked) return visit(from.nextId, label, ancestors)
-    visit(from.nextId, label + ' · Success', ancestors, from.rewards ?? [])
+    visit(from.nextId, label + ' · Success', ancestors, from.rewards ?? [], 'label' in from && hasConditions(from) ? from : null)
     visit(from.failureId, label + ' · Failure', ancestors)
   }
 

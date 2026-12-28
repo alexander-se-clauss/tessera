@@ -63,6 +63,49 @@ final class DialogValidation {
         return references;
     }
 
+    /**
+     * A step and its answers either check something or give a reward, and a reward is only given where the dialog ends.
+     * Only for a valid dialog. Older dialogs can break these rules, and are still played.
+     */
+    static void requireSeparateRewards(Map<String, Object> properties) {
+        if (!(properties.get(PROPERTY) instanceof Map<?, ?> dialog)) return;
+        List<?> nodes = (List<?>) dialog.get("nodes");
+        for (int index = 0; index < nodes.size(); index++) {
+            Map<?, ?> node = (Map<?, ?>) nodes.get(index);
+            String place = "Dialog step %d".formatted(index + 1);
+            boolean checks = hasChecks(node);
+            boolean rewards = requireEndingForRewards(node, place);
+            List<?> choices = entries(node, "choices");
+            for (int choice = 0; choice < choices.size(); choice++) {
+                Map<?, ?> answer = (Map<?, ?>) choices.get(choice);
+                checks |= hasChecks(answer);
+                rewards |= requireEndingForRewards(answer, "%s, answer %d".formatted(place, choice + 1));
+            }
+            if (checks && rewards) {
+                throw new IllegalArgumentException(
+                        place + ": A step and its answers can check something or give a reward, but not both.");
+            }
+        }
+    }
+
+    /** Returns whether there are rewards. */
+    private static boolean requireEndingForRewards(Map<?, ?> owner, String place) {
+        if (entries(owner, "rewards").isEmpty()) return false;
+        if (owner.get("nextId") != null) throw new IllegalArgumentException(place + ": A reward can only be given where the dialog ends.");
+        return true;
+    }
+
+    /** Whether it checks something that stays with the player. A payment is none, because a trade takes and gives at once. */
+    private static boolean hasChecks(Map<?, ?> owner) {
+        if (owner.get("requires") instanceof Map<?, ?> requires && (requires.get("itemId") != null || requires.get("checkpointId") != null
+                || requires.get("minRupees") instanceof Number minimum && minimum.longValue() > 0)) return true;
+        return entries(owner, "requests").stream().anyMatch(request -> "check".equals(((Map<?, ?>) request).get("action")));
+    }
+
+    private static List<?> entries(Map<?, ?> owner, String field) {
+        return owner.get(field) instanceof List<?> list ? list : List.of();
+    }
+
     /** The references of a stored dialog, which can be of any form. */
     static References stored(Map<String, Object> properties) {
         try {

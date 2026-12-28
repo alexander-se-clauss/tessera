@@ -4,10 +4,10 @@ import { useState } from 'react'
 import { rowSx } from '../components/actor-settings/rowStyles'
 import { sectionLabelSx } from '../components/assetDialogStyles'
 import { ProblemMark } from '../components/ProblemMark'
-import { type Dialog, type DialogItem, type DialogProblem, hasConditions } from '../model/dialog'
+import { type Dialog, type DialogProblem, hasConditions } from '../model/dialog'
 import type { Item } from '../model/equipment'
 import { dialogPaths } from './dialogPaths'
-import { rewardText } from './itemTexts'
+import { conditionText, rewardText } from './itemTexts'
 import { stepTitle } from './stepTitle'
 
 type Props = {
@@ -34,12 +34,14 @@ export function DialogPaths({ dialog, selected, problems, items, onSelect }: Pro
 
   return (
     <Box role="group" aria-label="Steps">
-      {rows.map(({ ancestors, label, index, kind, rewards }, position) => {
+      {rows.map(({ ancestors, label, index, kind, conditions, rewards }, position) => {
         if (ancestors.some(id => folded.includes(id))) return null
         const node = dialog.nodes[index]
         const title = node && stepTitle(node, index)
         const open = node && !folded.includes(node.id)
-        const gift = kind === 'step' && !node.choices?.length && !hasConditions(node) ? node.rewards ?? [] : []
+        const own = kind === 'step' && !node.choices?.length ? node : null
+        const isChecked = own !== null && hasConditions(own)
+        const gift = own && !isChecked ? own.rewards ?? [] : []
         const reference = kind === 'loop' || kind === 'join'
         return (
           <Box key={position}>
@@ -52,7 +54,8 @@ export function DialogPaths({ dialog, selected, problems, items, onSelect }: Pro
                   ↳ {label}{kind === 'end' && ' → End'}{kind === 'missing' && ' → Missing step'}
                 </Typography>
               )}
-              {rewards.length > 0 && <Rewards rewards={rewards} items={items} />}
+              {conditions && <Effect color="text.secondary" text={conditionText(conditions, items)} />}
+              {rewards.length > 0 && <Effect color="primary.main" text={rewardText(rewards, items)} />}
               {position === 0 && !node && <Typography color="error">Missing start step</Typography>}
               {node && (
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
@@ -71,7 +74,8 @@ export function DialogPaths({ dialog, selected, problems, items, onSelect }: Pro
                   </ButtonBase>
                 </Box>
               )}
-              {gift.length > 0 && <Rewards rewards={gift} items={items} />}
+              {isChecked && <Effect color="text.secondary" text={conditionText(own, items)} />}
+              {gift.length > 0 && <Effect color="primary.main" text={rewardText(gift, items)} />}
             </Box>
           </Box>
         )
@@ -80,6 +84,6 @@ export function DialogPaths({ dialog, selected, problems, items, onSelect }: Pro
   )
 }
 
-function Rewards({ rewards, items }: { rewards: DialogItem[]; items: Item[] }) {
-  return <Typography sx={{ fontSize: 12, color: 'primary.main', pl: 1.5, overflowWrap: 'anywhere' }}>{rewardText(rewards, items)}</Typography>
+function Effect({ text, color }: { text: string; color: string }) {
+  return <Typography sx={{ fontSize: 12, color, pl: 1.5, overflowWrap: 'anywhere' }}>{text}</Typography>
 }
