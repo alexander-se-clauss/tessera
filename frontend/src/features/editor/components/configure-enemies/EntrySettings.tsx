@@ -2,6 +2,7 @@ import { MenuItem } from '@mui/material'
 import { SettingRow, SettingSelect, WholeNumberField } from '../actor-settings/SettingFields'
 import type { SpriteOption } from '../actor-settings/types'
 import type { GroupState } from '../actor-settings/useGroups'
+import { HudIcon } from '../HudIcon'
 import { InspectorGroup } from '../InspectorGroup'
 import { type AttackEntry, attackLimits } from './attackDraft'
 import { fieldId } from './enemyDraft'
@@ -41,7 +42,7 @@ export function EntrySettings({ entry, sprite, isInvalid, groups, onChange }: En
         </SettingSelect>
       </SettingRow>
       <SettingRow label="Damage">
-        <WholeNumberField label="Damage (half hearts)" shortLabel="Half hearts" value={entry.damage} {...attackLimits.damage} onChange={(damage) => onChange({ ...entry, damage })} />
+        <WholeNumberField label="Damage (half hearts)" shortLabel="Half hearts" icon={<HudIcon name="halfHeart" size={16} />} value={entry.damage} {...attackLimits.damage} onChange={(damage) => onChange({ ...entry, damage })} />
       </SettingRow>
     </InspectorGroup>
   )

@@ -2,6 +2,7 @@ import { Box, FormControlLabel, Switch, TextField, Typography } from '@mui/mater
 import type { ReactNode } from 'react'
 import { editorTokens } from '../../../../app/theme'
 import { useDraftText } from '../../hooks/useDraftText'
+import { InlineIcon } from '../IconLabel'
 import { settingGridSx, settingLabelSx } from '../../sprites/components/action/actionStyles'
 
 /** A setting with its label on the left. Several short values share the row. */
@@ -86,6 +87,8 @@ export function RequiredTextField({ label, shortLabel, value, maxLength, onChang
 type NumberFieldProps = {
   label: string
   shortLabel?: string
+  /** In front of the short label. */
+  icon?: ReactNode
   value: number
   min: number
   max: number
@@ -98,7 +101,7 @@ export const WholeNumberField = (props: NumberFieldProps) => <NumberField {...pr
 /** A number that can have decimals. An invalid one is not taken over. */
 export const DecimalField = (props: NumberFieldProps) => <NumberField {...props} pattern={/^-?\d*\.?\d+$/} step="any" />
 
-function NumberField({ label, shortLabel, value, min, max, pattern, step, onChange }: NumberFieldProps & { pattern: RegExp; step?: 'any' }) {
+function NumberField({ label, shortLabel, icon, value, min, max, pattern, step, onChange }: NumberFieldProps & { pattern: RegExp; step?: 'any' }) {
   const draft = useDraftText(String(value))
   const isValid = (text: string) => pattern.test(text) && Number(text) >= min && Number(text) <= max
   const hasError = !isValid(draft.text)
@@ -114,7 +117,7 @@ function NumberField({ label, shortLabel, value, min, max, pattern, step, onChan
         if (number !== null) onChange(number)
       }}
       onBlur={draft.reset}
-      slotProps={{ input: { startAdornment: shortLabel && <ShortLabel>{shortLabel}</ShortLabel> }, htmlInput: { min, max, step, 'aria-label': label } }}
+      slotProps={{ input: { startAdornment: shortLabel && <>{icon && <InlineIcon>{icon}</InlineIcon>}<ShortLabel>{shortLabel}</ShortLabel></> }, htmlInput: { min, max, step, 'aria-label': label } }}
       fullWidth
     />
   )

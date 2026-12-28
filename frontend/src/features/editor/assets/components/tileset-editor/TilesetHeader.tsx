@@ -1,6 +1,8 @@
 import SettingsIcon from '@mui/icons-material/SettingsOutlined'
 import { Box, Button, MenuItem, Popover, Select, TextField } from '@mui/material'
 import { useState } from 'react'
+import { IconLabel } from '../../../components/IconLabel'
+import { TilesetPicture } from '../../../components/TilePicture'
 import type { Tileset } from '../../../model/types'
 import type { TilesetKind } from '../groupEdits'
 import type { TilesetDetails } from '../useTilesetDetails'
@@ -32,7 +34,7 @@ export function TilesetHeader({ tileset, tilesets, details, onSelectTileset }: T
         sx={{ ml: 2, mr: 1, minWidth: 160, maxWidth: 280, flexShrink: 0 }}
       >
         <MenuItem value="">Select tileset</MenuItem>
-        {tilesets.map(({ id, name }) => <MenuItem key={id} value={String(id)}>{name}</MenuItem>)}
+        {tilesets.map((option) => <MenuItem key={option.id} value={String(option.id)}><IconLabel icon={<TilesetPicture tileset={option} />}>{option.name}</IconLabel></MenuItem>)}
       </Select>
       {tileset && (
         <Button

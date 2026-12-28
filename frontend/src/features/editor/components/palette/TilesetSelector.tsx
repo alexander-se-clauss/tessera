@@ -1,5 +1,7 @@
 import { MenuItem, Select } from '@mui/material'
 import type { Tileset } from '../../model/types'
+import { IconLabel } from '../IconLabel'
+import { TilesetPicture } from '../TilePicture'
 
 /**
  * An exception from the shared field style: the select is part of the tab bar, which is only as high as a field.
@@ -42,7 +44,7 @@ export function TilesetSelector({
       <MenuItem value="">No tileset</MenuItem>
       {tilesets.map((tileset) => (
         <MenuItem key={tileset.id} value={tileset.id}>
-          {tileset.name}
+          <IconLabel icon={<TilesetPicture tileset={tileset} size={20} />} size={20}>{tileset.name}</IconLabel>
         </MenuItem>
       ))}
     </Select>

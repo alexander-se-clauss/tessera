@@ -3,6 +3,7 @@ import DeleteIcon from '@mui/icons-material/DeleteOutlined'
 import { Box, MenuItem, Typography } from '@mui/material'
 import { SettingSelect, WholeNumberField } from '../components/actor-settings/SettingFields'
 import { HeaderButton } from '../components/configure-enemies/HeaderButton'
+import { ItemTypeLabel } from '../components/GameItemIcon'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
 import { canRequest, type DialogItem, isCounted, MAX_RUPEES } from '../model/dialog'
 import { GAMEPLAY_ITEM_OPTIONS, itemKind } from '../model/gameplayItems'
@@ -38,7 +39,7 @@ export function DialogItemList({ label, items, isRequest = false, projectItems, 
                 label={name} value={kind}
                 onChange={(next) => change(index, { itemType: next, amount: isCounted(next) ? amount : 1 })}
               >
-                {options.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
+                {options.map((option) => <MenuItem key={option.value} value={option.value}><ItemTypeLabel option={option} /></MenuItem>)}
               </SettingSelect>
               {isCounted(kind) && <WholeNumberField label={`${name}, amount`} value={amount} min={1} max={MAX_RUPEES} onChange={(next) => change(index, { ...item, amount: next })} />}
               <Box sx={{ py: '6px' }}>

@@ -1,5 +1,7 @@
-import { expect, it } from 'vitest'
-import { previewArea } from '../spriteOptions'
+import { describe, expect, it } from 'vitest'
+import { makeFrame, makeSprite, makeState } from '../../../__tests__/harness/spriteDialog'
+import type { SpriteState } from '../../../model/sprite'
+import { previewArea, toSpriteOption } from '../spriteOptions'
 
 function source(srcW: number, srcH: number, frameW = 16, frameH = 16) {
   return { imageUrl: '', blockedColors: [], srcX: 0, srcY: 0, srcW, srcH, frameW, frameH }
@@ -28,4 +30,25 @@ it('has the default frame size without a sprite', () => {
 
 it('has one scale for all frames of an animation', () => {
   expect(previewArea([source(16, 16), source(16, 32)])).toEqual({ width: 64, height: 128, scale: 4 })
+})
+
+describe('TESS-475: the picture of a sprite', () => {
+  const pictureOf = (states: SpriteState[]) => {
+    const { srcX, srcY, mirrorX } = toSpriteOption(makeSprite(30, 'Hero', states)).previewFrame
+    return `${srcX},${srcY}${mirrorX ? ' mirrored' : ''}`
+  }
+
+  it('faces the front, although another idle state is the first one', () => {
+    expect(pictureOf([makeState('idle_up', [makeFrame(0, 0)]), makeState('idle_down', [makeFrame(16, 0)])])).toBe('16,0')
+  })
+
+  it('is mirrored like the game shows it', () => {
+    expect(pictureOf([makeState('idle_down', [makeFrame(16, 0, { flipX: true })])])).toBe('16,0 mirrored')
+  })
+
+  it('falls back to walking, then to the first frame that exists', () => {
+    expect(pictureOf([makeState('attack', [makeFrame(0, 0)]), makeState('walk_down', [makeFrame(32, 0)])])).toBe('32,0')
+    expect(pictureOf([makeState('attack', []), makeState('hurt', [makeFrame(48, 0)])])).toBe('48,0')
+    expect(pictureOf([])).toBe('0,0')
+  })
 })

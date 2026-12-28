@@ -2,16 +2,7 @@ import { TileCanvas } from './TileCanvas'
 import type { ReactNode } from 'react'
 import { Box, IconButton, Tooltip, Typography } from '@mui/material'
 import { editorTokens as tok } from '../../../app/theme'
-import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined'
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import FlagRoundedIcon from '@mui/icons-material/FlagRounded'
-import BoltIcon from '@mui/icons-material/Bolt'
-import MessageIcon from '@mui/icons-material/Message'
-import MeetingRoomIcon from '@mui/icons-material/MeetingRoom'
-import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff'
-import AdsClickIcon from '@mui/icons-material/AdsClick'
-import Inventory2Icon from '@mui/icons-material/Inventory2'
-import CodeIcon from '@mui/icons-material/Code'
 import type { EditorTab, EntryPoint, GameMap, MapGroup, MapEvent, MapObject, ObjectType, SelectedCell, Tileset } from '../model'
 import { itemKind } from '../model/gameplayItems'
 import { composedTileDefaultSolid } from '../model/tileCollision'
@@ -24,11 +15,13 @@ import { type EnemyEditing, EnemyInstanceEditor } from '../enemies'
 import { NpcConversation, type NpcEditing, NpcInstanceEditor } from '../npcs'
 import { EventInstanceEditor, GameStartEditor, ReturnRouteInspector, ReturnRouteList, SameTileLinks } from '../events'
 import { ObjectInstanceEditor } from '../objects'
+import { EventTypeIcon } from './EventTypeIcon'
 import { type GameFlowChecks, GameFlowSection } from './GameFlowSection'
+import { GameItemIcon } from './GameItemIcon'
+import { InlineIcon } from './IconLabel'
 import { InspectorAccordion } from './InspectorAccordion'
 import type { ProjectItems } from './ItemIdField'
 import { ObjectTypeThumbnail } from './ObjectTypeThumbnail'
-import { WarpIcon } from './WarpIcon'
 
 const INSPECTOR_LABEL_SIZE = 11
 const INSPECTOR_TEXT_SIZE = 13
@@ -225,6 +218,7 @@ export function InspectorPanel({
                 key={enemies.selectedEnemy.id}
                 enemy={enemies.selectedEnemy}
                 enemyTypes={enemies.enemyTypes}
+                looks={enemies.looks}
                 map={activeMap}
                 mapEvents={events.filter((event) => event.mapId === activeMap.id)}
                 obstacle={enemies.obstacles.get(enemies.selectedEnemy.id) ?? null}
@@ -294,7 +288,7 @@ export function InspectorPanel({
                 ) : events.map((event) => (
                   <Box key={event.id} sx={{ px: 1, py: INSPECTOR_ROW_Y, borderRadius: '6px', bgcolor: selectedEvent?.id === event.id ? 'rgba(93,158,255,0.12)' : 'transparent', '&:hover': { bgcolor: selectedEvent?.id === event.id ? 'rgba(93,158,255,0.14)' : 'rgba(255,255,255,0.035)' } }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      {eventIcon(event.type)}
+                      <EventTypeIcon type={event.type} />
                       <Typography sx={{ fontSize: INSPECTOR_TEXT_SIZE, fontWeight: selectedEvent?.id === event.id ? 600 : 500 }}>
                         {event.name}
                       </Typography>
@@ -325,6 +319,7 @@ export function InspectorPanel({
                       </Tooltip>
                     </Box>
                     <Typography sx={{ pl: 2.5, pt: 0.35, fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>
+                      <RequiredItemIcon event={event} projectItems={projectItems} />
                       {eventSubtext(event, projectItems.items)}
                     </Typography>
                   </Box>
@@ -394,17 +389,11 @@ function PropRow({ label, value, valueColor }: { label: string; value: string; v
   )
 }
 
-function eventIcon(type: MapEvent['type']) {
-  if (type === 'npc') return <BoltIcon sx={{ fontSize: 12, color: '#EF9F27' }} />
-  if (type === 'warp') return <WarpIcon titleAccess="Warp" sx={{ fontSize: 14, color: '#B5D4F4' }} />
-  if (type === 'checkpoint') return <FlagRoundedIcon sx={{ fontSize: 12, color: '#C0DD97' }} />
-  if (type === 'game_end') return <EmojiEventsOutlinedIcon sx={{ fontSize: 12, color: '#FAC775' }} />
-  if (type === 'door') return <MeetingRoomIcon sx={{ fontSize: 12, color: '#85B7EB' }} />
-  if (type === 'teleport') return <FlightTakeoffIcon sx={{ fontSize: 12, color: '#B5D4F4' }} />
-  if (type === 'trigger') return <AdsClickIcon sx={{ fontSize: 12, color: '#C0DD97' }} />
-  if (type === 'message') return <MessageIcon sx={{ fontSize: 12, color: '#B5D4F4' }} />
-  if (type === 'item') return <Inventory2Icon sx={{ fontSize: 12, color: '#FAC775' }} />
-  return <CodeIcon sx={{ fontSize: 12, color: '#97C459' }} />
+function RequiredItemIcon({ event, projectItems }: { event: MapEvent; projectItems: ProjectItems }) {
+  const interaction = event.properties.interaction as Record<string, unknown> | undefined
+  if (interaction?.type !== 'item') return null
+  const item = { itemType: String(interaction.itemType ?? 'item'), itemId: String(interaction.itemId ?? '') }
+  return <InlineIcon><GameItemIcon item={item} projectItems={projectItems} size={16} /></InlineIcon>
 }
 
 function eventSubtext(event: MapEvent, items: ProjectItems['items']) {

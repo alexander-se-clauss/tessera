@@ -1,6 +1,8 @@
+import MapIcon from '@mui/icons-material/Map'
 import { Box, Button, MenuItem, TextField, Typography } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { AppDialog } from '../AppDialog'
+import { IconLabel } from '../IconLabel'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../dialogButtonStyles'
 import type { EntryPoint, GameMap, Project } from '../../model/types'
 
@@ -70,7 +72,7 @@ export function ProjectPropertiesDialog({ open, error, activeProject, maps, onCl
       <TextField select label="Map" fullWidth margin="dense" value={entryPointMapId} onChange={(e) => setEntryPointMapId(e.target.value === '' ? '' : Number(e.target.value))}>
         <MenuItem value=""><em>None</em></MenuItem>
         {maps.map((map) => (
-          <MenuItem key={map.id} value={map.id}>{map.name}</MenuItem>
+          <MenuItem key={map.id} value={map.id}><IconLabel icon={<MapIcon />}>{map.name}</IconLabel></MenuItem>
         ))}
       </TextField>
       <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>

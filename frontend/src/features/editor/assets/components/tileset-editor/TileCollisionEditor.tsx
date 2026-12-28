@@ -4,6 +4,7 @@ import type { ExtractedTile, TileType } from '../../../model/types'
 import type { GroupDraft, RenderRegion, TileOverride } from '../types'
 import { AnimationTab } from './AnimationTab'
 import { CollisionTab } from './CollisionTab'
+import { DraftStatePicture } from './DraftStatePicture'
 import type { PixelEditMode } from './PixelEditorCanvas'
 import { PixelsTab } from './PixelsTab'
 import { ReactionsTab } from './ReactionsTab'
@@ -168,6 +169,7 @@ export function TileCollisionEditor({
           key={selectedTileId}
           settings={activeOverride}
           contactTags={contactTags}
+          pictureOf={(state) => <DraftStatePicture state={state} group={activeGroup} tiles={allTiles} tileWidth={tileWidth} tileHeight={tileHeight} />}
           onChange={(contactReactions) => onUpdateTileOverride(selectedTileId, activeGroup.id, { contactReactions })}
         />
       ) : null}

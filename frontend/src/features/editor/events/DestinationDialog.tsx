@@ -1,3 +1,4 @@
+import MapIcon from '@mui/icons-material/Map'
 import { Box, Button, MenuItem, Typography } from '@mui/material'
 import { type ReactNode, useState } from 'react'
 import { hintSx, panelSx } from '../components/actor-settings/panelStyles'
@@ -5,6 +6,8 @@ import { SettingRow, SettingSelect, SettingSwitch } from '../components/actor-se
 import { AppDialog } from '../components/AppDialog'
 import { sectionLabelSx } from '../components/assetDialogStyles'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } from '../components/dialogButtonStyles'
+import { GroupTypeIcon } from '../components/GroupTypeIcon'
+import { IconLabel } from '../components/IconLabel'
 import type { GameMap, MapGroup, SelectedCell, Tileset } from '../model/types'
 import type { WarpDestination } from '../model/warp'
 import { ArrivalTilePicker } from './ArrivalTilePicker'
@@ -86,14 +89,14 @@ export function DestinationDialog({ sourceId, mapGroups, maps, tilesets, destina
               <SettingSelect label="Map group" value={groupId ?? UNGROUPED} onChange={selectGroup}>
                 {groupIds.map((id) => (
                   <MenuItem key={id ?? UNGROUPED} value={id ?? UNGROUPED}>
-                    {id === null ? 'Ungrouped' : mapGroups.find((group) => group.id === id)?.name ?? `Group #${id}`}
+                    <GroupLabel id={id} group={mapGroups.find((group) => group.id === id)} />
                   </MenuItem>
                 ))}
               </SettingSelect>
             </SettingRow>
             <SettingRow label="Map">
               <SettingSelect label="Destination map" value={map?.id ?? ''} onChange={(value) => selectMap(Number(value))}>
-                {maps.filter(({ mapGroupId }) => mapGroupId === groupId).map(({ id, name }) => <MenuItem key={id} value={id}>{name} (#{id})</MenuItem>)}
+                {maps.filter(({ mapGroupId }) => mapGroupId === groupId).map(({ id, name }) => <MenuItem key={id} value={id}><IconLabel icon={<MapIcon />}>{name} (#{id})</IconLabel></MenuItem>)}
               </SettingSelect>
             </SettingRow>
           </Step>
@@ -111,6 +114,10 @@ export function DestinationDialog({ sourceId, mapGroups, maps, tilesets, destina
       </Box>
     </AppDialog>
   )
+}
+
+function GroupLabel({ id, group }: { id: number | null; group: MapGroup | undefined }) {
+  return <IconLabel icon={group && <GroupTypeIcon type={group.type} size={20} />}>{id === null ? 'Ungrouped' : group?.name ?? `Group #${id}`}</IconLabel>
 }
 
 function Step({ title, children }: { title: string; children: ReactNode }) {

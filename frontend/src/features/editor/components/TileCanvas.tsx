@@ -8,7 +8,8 @@ export type TileCanvasProps = {
   /** Omit to draw the entire image. Null preserves a blank map canvas for missing dimensions. */
   section?: { col: number; row: number; tileWidth: number; tileHeight: number; pixels?: PixelSettings } | null
   size: number
-  label: string
+  /** Leave it out if the name is next to the picture. */
+  label?: string
   sx?: SxProps<Theme>
   onClick?: () => void
 }
@@ -38,6 +39,7 @@ export function TileCanvas({ imageUrl, section, size, label, sx, onClick }: Tile
       width={size}
       height={size}
       aria-label={label}
+      aria-hidden={label === undefined || undefined}
       onClick={onClick}
       sx={[{ imageRendering: 'pixelated' }, ...(Array.isArray(sx) ? sx : [sx ?? {}])]}
     />

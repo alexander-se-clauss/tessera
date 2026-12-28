@@ -9,7 +9,7 @@ const NAME_Y = MENU_BODY.y + MENU_BODY.height - 7
 /** The space for the layout, without the arrows around it. */
 const LAYOUT = { x: MENU_BODY.x + 5, y: MENU_BODY.y + 23, width: MENU_BODY.width - 11, height: 45 }
 
-const DUNGEON_MAP_ART: PixelArt = [
+export const DUNGEON_MAP_ART: PixelArt = [
   'ooooooooo',
   'owwaowwao',
   'owrwowwwo',
@@ -19,7 +19,7 @@ const DUNGEON_MAP_ART: PixelArt = [
   'ooooooooo',
 ]
 
-const COMPASS_ART: PixelArt = [
+export const COMPASS_ART: PixelArt = [
   '..ooooo..',
   '.oywwryo.',
   'oywwrrwyo',

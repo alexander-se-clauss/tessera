@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material'
-import { TileCanvas } from './TileCanvas'
-import { tileSection } from '../model/tilePixels'
+import { slotOfTile } from '../model/tileSlots'
 import type { ObjectType, Tileset } from '../model/types'
+import { TilePicture } from './TilePicture'
 
 type ObjectTypeThumbnailProps = {
   objectType: ObjectType
@@ -11,11 +11,8 @@ type ObjectTypeThumbnailProps = {
 
 export function ObjectTypeThumbnail({ objectType, tilesets, size = 32 }: ObjectTypeThumbnailProps) {
   const tileset = tilesets.find((candidate) => candidate.id === objectType.tilesetId)
-  const tile = tileset?.tiles.find((candidate) => candidate.index === objectType.config.visual.tileIndex)
-  const composedColumns = tileset ? Math.max(1, tileset.columns) : 1
-  const composedCol = objectType.config.visual.tileIndex % composedColumns
-  const composedRow = Math.floor(objectType.config.visual.tileIndex / composedColumns)
-  const hasComposedTile = Boolean(tileset?.tileMap?.[`${composedCol},${composedRow}`])
+  const { tileIndex } = objectType.config.visual
+  const hasPicture = tileset && (tileset.tiles.some(({ index }) => index === tileIndex) || slotOfTile(tileIndex, tileset.columns) in (tileset.tileMap ?? {}))
 
   return (
     <Box
@@ -31,24 +28,9 @@ export function ObjectTypeThumbnail({ objectType, tilesets, size = 32 }: ObjectT
         flexShrink: 0,
       }}
     >
-      {tile ? (
-        <Box
-          component="img"
-          src={tile.imageUrl}
-          alt={objectType.name}
-          sx={{ width: '100%', height: '100%', display: 'block', imageRendering: 'pixelated' }}
-        />
-      ) : tileset && hasComposedTile ? (
-        <TileCanvas
-          imageUrl={tileset.imageUrl}
-          section={tileSection(tileset, composedCol, composedRow)}
-          size={size}
-          label={objectType.name}
-          sx={{ width: '100%', height: '100%', display: 'block' }}
-        />
-      ) : (
-        <Typography sx={{ fontSize: 10, color: 'rgba(220,230,245,0.44)' }}>?</Typography>
-      )}
+      {hasPicture
+        ? <TilePicture tileset={tileset} tileIndex={tileIndex} size={size} label={objectType.name} />
+        : <Typography sx={{ fontSize: 10, color: 'rgba(220,230,245,0.44)' }}>?</Typography>}
     </Box>
   )
 }

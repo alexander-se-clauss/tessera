@@ -271,7 +271,7 @@ it('TESS-420: limits both axes at sheet edges and resets selection and colors on
   await act(async () => { [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => option.textContent === 'Villain')!.click() })
   await player.editor.wait(500)
   expect(sheet.selection()).toBeNull()
-  expect(dialog.querySelector('canvas')).toBeNull()
+  expect(dialog.querySelector('[data-testid="icon-preview"] canvas')).toBeNull()
   expect(dialog.textContent).not.toContain('#123456')
   expect(dialog.textContent).toContain('None')
   await sheet.clickSheet([16, 16])

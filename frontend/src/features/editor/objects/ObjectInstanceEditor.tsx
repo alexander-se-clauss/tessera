@@ -17,8 +17,11 @@ import type {
   Tileset,
 } from '../model/types'
 import { ObjectTypeThumbnail } from '../components/ObjectTypeThumbnail'
+import { ItemTypeLabel } from '../components/GameItemIcon'
+import { IconLabel } from '../components/IconLabel'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
 import { ResetBehaviorField } from '../components/ResetBehaviorField'
+import { StatePicture, TilePicture } from '../components/TilePicture'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
 import { transitionRuleOf } from '../model/objectTransitions'
 import { sectionLabelSx } from './objectInspectorStyles'
@@ -58,7 +61,11 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
     return <DisabledShell />
   }
 
+  const tileset = tilesets.find(({ id }) => id === objectType.tilesetId)
   const states = objectType.config.states ?? []
+  const visualStateOptions = states.map(({ name, tileIndex }) => (
+    <MenuItem key={name} value={name}><IconLabel icon={<TilePicture tileset={tileset} tileIndex={tileIndex} size={20} />} size={20}>{name}</IconLabel></MenuItem>
+  ))
   const solidValue = draft.solidOverride ?? objectType.config.defaultSolid
   const movementKind: MovementKind = draft.movement?.pattern ?? 'fixed'
   const interactionKind: InteractionKind = draft.interaction?.type ?? 'none'
@@ -96,7 +103,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
           value={draft.currentState ?? ''}
           onChange={(event) => updateProperties({ ...draft, currentState: event.target.value || null })}
         >
-          {states.map((state) => <MenuItem key={state.name} value={state.name}>{state.name}</MenuItem>)}
+          {visualStateOptions}
         </TextField>
       ) : null}
 
@@ -123,15 +130,16 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
             value={draft.initialStateId ?? stateDefs[0]?.id ?? ''}
             onChange={(event) => updateProperties({ ...draft, initialStateId: event.target.value, currentState: event.target.value })}
           >
-            {stateDefs.map((s) => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
+            {stateDefs.map((state) => <MenuItem key={state.id} value={state.id}><IconLabel icon={<StatePicture state={state} tileset={tileset} />} size={20}>{state.name}</IconLabel></MenuItem>)}
           </TextField>
-          <ObjectStateSummary stateDefs={stateDefs} hasTransitions={stateTransitions.length > 0} onEdit={() => onEditTile(objectType)} />
+          <ObjectStateSummary stateDefs={stateDefs} tileset={tileset} hasTransitions={stateTransitions.length > 0} onEdit={() => onEditTile(objectType)} />
         </Box>
       ) : null}
 
       {hasStates && stateTransitions.length > 0 ? (
         <ObjectTransitionRules
           stateDefs={stateDefs}
+          tileset={tileset}
           transitions={stateTransitions}
           draft={draft}
           isPushable={isPushable}
@@ -148,6 +156,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         mapEnemies={mapEnemies}
         isPushable={isPushable}
         stateDefs={hasStates ? stateDefs : []}
+        tileset={tileset}
         hasTriggerTransitions={stateTransitions.some(({ id }) => transitionRuleOf(draft, id)?.condition === 'on_trigger')}
         onChange={updateProperties}
       />
@@ -230,7 +239,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         </TextField>
         {draft.interaction?.type === 'toggle_state' && states.length > 0 ? (
           <TextField select label="Transitions to" fullWidth value={draft.interaction.targetState ?? ''} onChange={(event) => updateInteraction({ targetState: event.target.value })}>
-            {states.map((state) => <MenuItem key={state.name} value={state.name}>{state.name}</MenuItem>)}
+            {visualStateOptions}
           </TextField>
         ) : null}
         {draft.interaction?.type === 'toggle_state' && states.length === 0 ? (
@@ -241,7 +250,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
               <TextField select label="Loot" sx={{ flex: 1 }} value={itemKind(loot, projectItems.items)} onChange={(event) => updateInteraction({ lootType: event.target.value, itemId: undefined })}>
                 {GAMEPLAY_ITEM_OPTIONS.map((option) => (
-                  <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
+                  <MenuItem key={option.value} value={option.value}><ItemTypeLabel option={option} /></MenuItem>
                 ))}
               </TextField>
               {itemHasAmount(loot.itemType) ? (

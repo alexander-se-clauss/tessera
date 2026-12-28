@@ -8,6 +8,8 @@ import {
 } from '@mui/material'
 import { UploadImageButton } from '../../components/SourceImageInput'
 import { SettingSelect, ShortLabel } from '../../components/actor-settings/SettingFields'
+import { SpriteLabel } from '../../components/actor-settings/SpriteLabel'
+import { toSpriteOption } from '../../components/actor-settings/spriteOptions'
 import { AppDialog } from '../../components/AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
 import { useEffect, useMemo, useReducer, useState } from 'react'
@@ -73,9 +75,9 @@ export function ImportSpriteDialog({
       if (!imageUrl || seen.has(imageUrl)) return false
       seen.add(imageUrl)
       return true
-    })
+    }).map(toSpriteOption)
   }, [sprites])
-  const sheet = sheets.find(sprite => sprite.imageUrl === imageUrl)
+  const sheet = sheets.find(({ tileset }) => tileset.imageUrl === imageUrl)
   const problem = imageUrl ? imageProblem(spriteName, draft, imageSize, file ? dataUrlLength(file) : imageUrl.length) : null
   const [selectionMode, setSelectionMode] = useState<SelectionMode>('single')
   const [createTileset] = useCreateTilesetMutation()
@@ -177,11 +179,11 @@ export function ImportSpriteDialog({
                   label="Saved sheet" value={sheet?.id ?? ''}
                   onChange={id => {
                     const selected = sheets.find(sprite => sprite.id === Number(id))
-                    if (selected) chooseImage(selected.imageUrl)
+                    if (selected) chooseImage(selected.tileset.imageUrl)
                   }}
                 >
                   <MenuItem value="" disabled>Reuse sheet…</MenuItem>
-                  {sheets.map(sprite => <MenuItem key={sprite.id} value={sprite.id}>{sprite.name}</MenuItem>)}
+                  {sheets.map(sprite => <MenuItem key={sprite.id} value={sprite.id}><SpriteLabel name={sprite.name} frame={sprite.previewFrame} /></MenuItem>)}
                 </SettingSelect>
               )}
               {!isEditing && (

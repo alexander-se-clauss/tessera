@@ -10,6 +10,7 @@ import { SpriteFramePicker } from '../../sprites/components/SingleFramePicker'
 import type { SelectionMode } from '../../sprites/hooks/useFrameSelection'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../dialogButtonStyles'
+import { SpriteLabel } from '../actor-settings/SpriteLabel'
 import type { SpriteOption } from '../actor-settings/types'
 
 type SpriteIconDialogProps = {
@@ -54,7 +55,7 @@ export function SpriteIconDialog({ title, emptyLabel, icon, sprites, onClose, on
         setSpriteId(Number(target.value))
         setPicked(null)
       }} sx={{ alignSelf: 'flex-start', minWidth: 220, mt: 1 }}>
-        {sprites.map(({ id, name }) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
+        {sprites.map(({ id, name, previewFrame }) => <MenuItem key={id} value={id}><SpriteLabel name={name} frame={previewFrame} /></MenuItem>)}
       </TextField>
       <Box sx={{ flex: 1, minHeight: 0, mt: 1.5, display: 'flex', gap: 2 }}>
         <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>

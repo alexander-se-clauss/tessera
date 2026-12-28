@@ -1,6 +1,6 @@
 import { Box, MenuItem, Typography } from '@mui/material'
 import { SettingRow, SettingSelect } from './SettingFields'
-import { FittedSpriteFrame } from './SpriteFrameCanvas'
+import { SpriteLabel } from './SpriteLabel'
 import type { SpriteOption } from './types'
 
 type SpriteSelectControlProps = {
@@ -21,10 +21,10 @@ export function SpriteSelectControl({ label, id, sprites, value, onChange }: Spr
         <SettingSelect
           label={label} id={id} value={selectedSprite ? value : ''} error={isMissing}
           onChange={(spriteId) => onChange(spriteId ? Number(spriteId) : '')}
-          renderValue={() => (selectedSprite ? <SpriteName sprite={selectedSprite} /> : sprites.length > 0 ? 'Choose a sprite' : 'No sprites imported yet')}
+          renderValue={() => (selectedSprite ? <SpriteLabel name={selectedSprite.name} frame={selectedSprite.previewFrame} /> : sprites.length > 0 ? 'Choose a sprite' : 'No sprites imported yet')}
         >
           {sprites.length === 0 && <MenuItem value="" disabled>No sprites imported yet</MenuItem>}
-          {sprites.map((sprite) => <MenuItem key={sprite.id} value={sprite.id}><SpriteName sprite={sprite} /></MenuItem>)}
+          {sprites.map((sprite) => <MenuItem key={sprite.id} value={sprite.id}><SpriteLabel name={sprite.name} frame={sprite.previewFrame} /></MenuItem>)}
         </SettingSelect>
       </SettingRow>
       {isMissing && (
@@ -32,15 +32,6 @@ export function SpriteSelectControl({ label, id, sprites, value, onChange }: Spr
           The configured sprite no longer exists. {sprites.length > 0 ? 'Choose another one.' : 'Import a new one first.'}
         </Typography>
       )}
-    </Box>
-  )
-}
-
-function SpriteName({ sprite }: { sprite: SpriteOption }) {
-  return (
-    <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-      <Box component="span" sx={{ width: 24, height: 24, flexShrink: 0, display: 'grid', placeItems: 'center' }}><FittedSpriteFrame frame={sprite.previewFrame} size={24} /></Box>
-      <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sprite.name}</Box>
     </Box>
   )
 }

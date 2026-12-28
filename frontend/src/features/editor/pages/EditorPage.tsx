@@ -5,6 +5,7 @@ import { newEventRequest } from '../model/placement'
 import { npcLooks } from '../npcs'
 import { type EnemyObstacle, findBlockedEnemies } from '../model/enemies'
 import { emptyEquipment } from '../model/equipment'
+import type { HudSettings } from '../model/hudSettings'
 import { tilesetToSpriteDefinition } from '../model/sprite'
 import type { FlowProblem } from '../preview/gameFlow'
 import { GameOverlay } from '../preview/components/GameOverlay'
@@ -32,7 +33,9 @@ import type { DrawMode, EventTool } from '../model/types'
 import { EditorBody } from '../components/EditorBody'
 import { EditorDialogs } from '../components/EditorDialogs'
 import { EditorTopBar } from '../components/EditorTopBar'
+import { HudArtContext } from '../components/hudArt'
 import { MapContextMenu } from '../components/MapContextMenu'
+import { useHudIconImages } from '../components/player-menu/useHudIconImages'
 import { useEditorDialogs } from '../hooks/useEditorDialogs'
 import { useEditorSession } from '../hooks/useEditorSession'
 import { useHasBrokenItems } from '../hooks/useHasBrokenItems'
@@ -40,6 +43,7 @@ import { useMapPainter } from '../hooks/useMapPainter'
 import { useReturnWarps } from '../hooks/useReturnWarps'
 import { usePreviewLauncher } from '../hooks/usePreviewLauncher'
 
+const NO_HUD_SETTINGS: HudSettings = {}
 const NO_OBSTACLES: ReadonlyMap<string, EnemyObstacle> = new Map()
 
 /** Connects the session, the map painter, the preview and the dialogs. */
@@ -111,10 +115,13 @@ export function EditorPage() {
     dispatch(objectId ? setSelectedObjectId(objectId) : setSelectedEventId(eventId ?? null))
   }
 
+  const spriteDefinitions = useMemo(() => sprites.map(tilesetToSpriteDefinition), [sprites])
+  const hudArt = useHudIconImages(activeProject?.hudSettings ?? NO_HUD_SETTINGS, spriteDefinitions)
+
   const hasBrokenItems = useHasBrokenItems(activeProject, playerConfig, sprites)
 
   return (
-    <>
+    <HudArtContext value={hudArt}>
       <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden', background: editorTokens.background.app, fontFamily: 'inherit' }}>
         <EditorTopBar
           user={user}
@@ -277,7 +284,7 @@ export function EditorPage() {
           mapGroups={session.mapGroups}
           maps={session.maps}
           sprite={preview.game.sprite}
-          sprites={sprites.map(tilesetToSpriteDefinition)}
+          sprites={spriteDefinitions}
           enemyTypes={enemyTypes}
           equipment={activeProject?.equipment ?? emptyEquipment}
           hudSettings={activeProject?.hudSettings ?? null}
@@ -330,6 +337,6 @@ export function EditorPage() {
           if (startsPreview) preview.startAfterRender()
         }}
       />
-    </>
+    </HudArtContext>
   )
 }

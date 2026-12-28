@@ -13,11 +13,13 @@ import {
   Typography,
 } from '@mui/material'
 import { useEffect, useEffectEvent } from 'react'
+import { IconLabel } from '../../../components/IconLabel'
 import { withoutState } from '../../../model/contactReactions'
 import type { ExtractedTile } from '../../../model/types'
 import { tileOverridesOf } from '../tileOverrideEdits'
-import { isUploaded } from '../uploadedTile'
+import { isUploaded, tileOfState } from '../uploadedTile'
 import type { GroupDraft, ObjectStateDraftDef, ObjectStateTransitionDraft, RenderRegion, TileOverride } from '../types'
+import { DraftStatePicture } from './DraftStatePicture'
 import { UnknownSourceHint } from './RegionFields'
 import { TilePreviewImage } from './TilePreviewImage'
 import { sectionLabelSx } from './tilesetEditorStyles'
@@ -56,7 +58,12 @@ export function StatesTabContent({
   const stateDefs = settings?.stateDefs ?? []
   const stateTransitions = settings?.stateTransitions ?? []
   const update = (updates: Partial<TileOverride>) => onUpdateTileOverride(selectedTile.id, activeGroup.id, updates)
-  const spriteOf = (state: ObjectStateDraftDef) => allTiles.find((tile) => isUploaded(tile) && tile.index === state.sprite.tileIndex) ?? null
+  const spriteOf = (state: ObjectStateDraftDef) => tileOfState(state, allTiles)
+  const stateOptions = stateDefs.map((state) => (
+    <MenuItem key={state.id} value={state.id}>
+      <IconLabel icon={<DraftStatePicture state={state} group={activeGroup} tiles={allTiles} tileWidth={tileWidth} tileHeight={tileHeight} />} size={20}>{state.name}</IconLabel>
+    </MenuItem>
+  ))
   const defaultStateName = objectKind === 'door' ? 'Closed' : 'Default'
 
   const createDefaultState = (): ObjectStateDraftDef | null => {
@@ -234,10 +241,10 @@ export function StatesTabContent({
                 </IconButton>
                 <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1, alignItems: 'end' }}>
                   <TextField select label="From" fullWidth value={tr.fromStateId} onChange={(e) => updateTransition(idx, { fromStateId: e.target.value })}>
-                    {stateDefs.map(s => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
+                    {stateOptions}
                   </TextField>
                   <TextField select label="To" fullWidth value={tr.toStateId} onChange={(e) => updateTransition(idx, { toStateId: e.target.value })}>
-                    {stateDefs.map(s => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}
+                    {stateOptions}
                   </TextField>
                 </Box>
               </Box>

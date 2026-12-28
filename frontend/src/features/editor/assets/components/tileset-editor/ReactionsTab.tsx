@@ -1,22 +1,26 @@
 import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
 import { Autocomplete, Box, Button, IconButton, MenuItem, TextField, Tooltip, Typography } from '@mui/material'
+import type { ReactNode } from 'react'
+import { IconLabel } from '../../../components/IconLabel'
 import { useDraftText } from '../../../hooks/useDraftText'
 import { type ContactReactions, type ContactResponse, MAX_HIT_POINTS, MAX_TAG_LENGTH, nextContactTag, noReactions } from '../../../model/contactReactions'
-import type { TileOverride } from '../types'
+import type { ObjectStateDraftDef, TileOverride } from '../types'
 import { hintSx, sectionLabelSx } from './tilesetEditorStyles'
 
-type State = { id: string; name: string }
+type PictureOf = (state: ObjectStateDraftDef) => ReactNode
 
 /** How objects of the tile react when an item action reaches them. */
-export function ReactionsTab({ settings, contactTags, onChange }: {
+export function ReactionsTab({ settings, contactTags, pictureOf, onChange }: {
   settings: TileOverride
   contactTags: string[]
+  /** What the object looks like in a state. */
+  pictureOf: PictureOf
   onChange: (reactions: ContactReactions) => void
 }) {
   const reactions = settings.contactReactions ?? noReactions
   const { responses, hitPoints, defeatStateId } = reactions
-  const states: State[] = settings.isStateful ? settings.stateDefs ?? [] : []
+  const states: ObjectStateDraftDef[] = settings.isStateful ? settings.stateDefs ?? [] : []
   const update = (changes: Partial<ContactReactions>) => onChange({ ...reactions, ...changes })
   const setResponse = (index: number, response: ContactResponse) => update({ responses: responses.map((current, i) => (i === index ? response : current)) })
   const usesStates = defeatStateId !== null || responses.some(({ type }) => type === 'switch_state')
@@ -45,6 +49,7 @@ export function ReactionsTab({ settings, contactTags, onChange }: {
           otherTags={responses.flatMap(({ contactTag }, i) => (i === index ? [] : [contactTag]))}
           contactTags={contactTags}
           states={states}
+          pictureOf={pictureOf}
           onChange={(next) => setResponse(index, next)}
           onRemove={() => update({ responses: responses.filter((_, i) => i !== index) })}
         />
@@ -53,7 +58,7 @@ export function ReactionsTab({ settings, contactTags, onChange }: {
       {responses.some(({ type }) => type === 'damage') && (
         <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1, alignItems: 'start' }}>
           <HitPointsField value={hitPoints} onChange={(value) => update({ hitPoints: value })} />
-          <StateSelect label="When defeated" value={defeatStateId} states={states} emptyLabel="Remove object" onChange={(stateId) => update({ defeatStateId: stateId })} />
+          <StateSelect label="When defeated" value={defeatStateId} states={states} pictureOf={pictureOf} emptyLabel="Remove object" onChange={(stateId) => update({ defeatStateId: stateId })} />
         </Box>
       )}
       {responses.length > 0 && states.length === 0 && (
@@ -65,11 +70,12 @@ export function ReactionsTab({ settings, contactTags, onChange }: {
   )
 }
 
-function ResponseRow({ response, otherTags, contactTags, states, onChange, onRemove }: {
+function ResponseRow({ response, otherTags, contactTags, states, pictureOf, onChange, onRemove }: {
   response: ContactResponse
   otherTags: string[]
   contactTags: string[]
-  states: State[]
+  states: ObjectStateDraftDef[]
+  pictureOf: PictureOf
   onChange: (response: ContactResponse) => void
   onRemove: () => void
 }) {
@@ -94,7 +100,7 @@ function ResponseRow({ response, otherTags, contactTags, states, onChange, onRem
           <MenuItem value="switch_state" disabled={states.length === 0}>Switch state</MenuItem>
         </TextField>
         {response.type === 'switch_state' && (
-          <StateSelect label="State" value={response.stateId} states={states} onChange={(stateId) => { if (stateId) onChange({ ...response, stateId }) }} />
+          <StateSelect label="State" value={response.stateId} states={states} pictureOf={pictureOf} onChange={(stateId) => { if (stateId) onChange({ ...response, stateId }) }} />
         )}
       </Box>
     </Box>
@@ -155,10 +161,11 @@ function HitPointsField({ value, onChange }: { value: number; onChange: (value: 
   )
 }
 
-function StateSelect({ label, value, states, emptyLabel, onChange }: {
+function StateSelect({ label, value, states, pictureOf, emptyLabel, onChange }: {
   label: string
   value: string | null
-  states: State[]
+  states: ObjectStateDraftDef[]
+  pictureOf: PictureOf
   /** Offers to choose no state. */
   emptyLabel?: string
   onChange: (stateId: string | null) => void
@@ -166,7 +173,7 @@ function StateSelect({ label, value, states, emptyLabel, onChange }: {
   return (
     <TextField select label={label} fullWidth value={value ?? ''} onChange={(event) => onChange(event.target.value || null)} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
       {emptyLabel && <MenuItem value="">{emptyLabel}</MenuItem>}
-      {states.map(({ id, name }) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
+      {states.map((state) => <MenuItem key={state.id} value={state.id}><IconLabel icon={pictureOf(state)} size={20}>{state.name}</IconLabel></MenuItem>)}
       {value && !states.some(({ id }) => id === value) && <MenuItem value={value}>State is off</MenuItem>}
     </TextField>
   )

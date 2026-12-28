@@ -1,6 +1,8 @@
 import { Box, MenuItem, Switch, TextField, Typography } from '@mui/material'
-import type { MapEvent, MapObject, ObjectInstanceProperties, ObjectStateDef, PlacedEnemy, TriggerCondition, TriggerListener } from '../model/types'
+import type { MapEvent, MapObject, ObjectInstanceProperties, ObjectStateDef, PlacedEnemy, Tileset, TriggerCondition, TriggerListener } from '../model/types'
 import { firedTriggerIds, isSentByEnemy, isSentByObject, listenedTriggerIds, unusedTriggerId, withTriggerIds } from '../model/triggerIds'
+import { IconLabel } from '../components/IconLabel'
+import { StatePicture } from '../components/TilePicture'
 import { hintSx, sectionLabelSx } from './objectInspectorStyles'
 import { SendsTriggerSection } from './SendsTriggerSection'
 import { TriggerIdsField } from './TriggerIdsField'
@@ -22,6 +24,8 @@ type ObjectTriggerControlsProps = {
   isPushable: boolean
   /** Empty for an object without states. */
   stateDefs: ObjectStateDef[]
+  /** The one with the tiles of the states. */
+  tileset: Tileset | undefined
   /** Whether a transition of the object starts "On trigger". */
   hasTriggerTransitions: boolean
   /** Receives the complete next draft. */
@@ -29,7 +33,7 @@ type ObjectTriggerControlsProps = {
 }
 
 /** The sections "Sends trigger" and "Listens to trigger" of the object inspector. */
-export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, mapEnemies, isPushable, stateDefs, hasTriggerTransitions, onChange }: ObjectTriggerControlsProps) {
+export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, mapEnemies, isPushable, stateDefs, tileset, hasTriggerTransitions, onChange }: ObjectTriggerControlsProps) {
   const hasStates = stateDefs.length > 0
   // An object with states sends when its state changes. A condition saved before is shown until it is changed.
   const offeredConditions: TriggerCondition[] = [
@@ -76,6 +80,7 @@ export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, 
         listener={draft.listener}
         availableTriggerIds={firedTriggerIds(mapObjects.filter((object) => object.id !== objectId), mapEvents, mapEnemies)}
         stateDefs={stateDefs}
+        tileset={tileset}
         hasTriggerTransitions={hasTriggerTransitions}
         onChange={(listener) => {
           const next = { ...draft, listener }
@@ -91,13 +96,13 @@ export function ObjectTriggerControls({ objectId, draft, mapObjects, mapEvents, 
 const NO_TARGET = ''
 const SPAWN = '$spawn'
 
-type ListenerSectionProps = Pick<ObjectTriggerControlsProps, 'stateDefs' | 'hasTriggerTransitions'> & {
+type ListenerSectionProps = Pick<ObjectTriggerControlsProps, 'stateDefs' | 'tileset' | 'hasTriggerTransitions'> & {
   listener: TriggerListener | undefined
   availableTriggerIds: string[]
   onChange: (listener: TriggerListener | undefined) => void
 }
 
-function ListenerSection({ listener, availableTriggerIds, stateDefs, hasTriggerTransitions, onChange }: ListenerSectionProps) {
+function ListenerSection({ listener, availableTriggerIds, stateDefs, tileset, hasTriggerTransitions, onChange }: ListenerSectionProps) {
   const hasStates = stateDefs.length > 0
 
   return (
@@ -126,7 +131,7 @@ function ListenerSection({ listener, availableTriggerIds, stateDefs, hasTriggerT
             {hasStates ? <MenuItem value={NO_TARGET}>Follow the transitions</MenuItem> : null}
             {/* Before objects could spawn, this was the effect without states. It is shown until it is changed. */}
             {!hasStates && !listener.spawns ? <MenuItem value={listener.targetStateId ?? NO_TARGET}>Become passable</MenuItem> : null}
-            {stateDefs.map(({ id, name }) => <MenuItem key={id} value={id}>{`Change to ${name}`}</MenuItem>)}
+            {stateDefs.map((state) => <MenuItem key={state.id} value={state.id}><IconLabel icon={<StatePicture state={state} tileset={tileset} />} size={20}>{`Change to ${state.name}`}</IconLabel></MenuItem>)}
             <MenuItem value={SPAWN}>Spawn</MenuItem>
           </TextField>
           {listener.spawns ? <Typography sx={hintSx}>The object is not in the game before that.</Typography> : null}

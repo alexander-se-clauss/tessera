@@ -3,6 +3,7 @@ import { WarpEditor } from './WarpEditor'
 import type { WarpDestination } from '../model/warp'
 import { npcMessage } from '../model/npcs'
 import type { MapEvent, GameMap, MapGroup, Tileset } from '../model/types'
+import { ItemTypeLabel } from '../components/GameItemIcon'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
 import { type EventActivation, eventActivation, eventTriggerIds } from '../model/eventActivation'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
@@ -49,7 +50,7 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
         <>
           <TextField select label="Required item" fullWidth value={itemKind(required, projectItems.items)} onChange={(event) => updateInteraction({ itemType: event.target.value, itemId: undefined })}>
             {GAMEPLAY_ITEM_OPTIONS.map((option) => (
-              <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
+              <MenuItem key={option.value} value={option.value}><ItemTypeLabel option={option} /></MenuItem>
             ))}
           </TextField>
           {itemHasAmount(itemType) ? (

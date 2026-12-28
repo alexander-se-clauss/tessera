@@ -15,6 +15,11 @@ export function isUploaded(tile: ExtractedTile): boolean {
   return tile.hash.startsWith('existing-')
 }
 
+/** The tile that shows a state. A new state has none yet. */
+export function tileOfState(state: { sprite: { tileIndex: number } }, tiles: ExtractedTile[]): ExtractedTile | null {
+  return tiles.find((tile) => isUploaded(tile) && tile.index === state.sprite.tileIndex) ?? null
+}
+
 /** Whether it is known where the tile was cut from. Otherwise its pixels exist only on the tileset. */
 export function hasKnownSource(tile: ExtractedTile): boolean {
   return Boolean(tile.source)

@@ -214,3 +214,36 @@ describe('states', () => {
     expect(disabled.text).not.toBe(enabled.text)
   })
 })
+
+describe('TESS-475: pictures beside labels', () => {
+  /** The picture and the name in the closed select "Loot". */
+  const readLoot = (page: Page) => page.evaluate(() => {
+    const select = [...document.querySelectorAll('.MuiInputLabel-root')].find(({ textContent }) => textContent === 'Loot')!.parentElement!.querySelector('[role="combobox"]')!
+    const [picture, name] = select.firstElementChild!.children
+    return {
+      text: select.textContent, height: (select.parentElement as HTMLElement).offsetHeight, isShortened: name.scrollWidth > name.clientWidth,
+      picture: picture.getBoundingClientRect().width, hasGraphic: picture.querySelector('canvas, svg') !== null,
+    }
+  })
+
+  test('are kept while an option is chosen with the keyboard', async () => {
+    const page = await open('/dashboard')
+    await screens.find(({ name }) => name === 'object inspector')!.show(page)
+    const shown = { height: editorTokens.input.height, isShortened: false, picture: 24, hasGraphic: true }
+    expect(await readLoot(page)).toEqual({ text: 'Rupee', ...shown })
+    await page.click('combobox', 'Loot')
+    await page.press('ArrowDown')
+    await page.press('Enter')
+    await page.settle()
+    expect(await readLoot(page)).toEqual({ text: 'Heart', ...shown })
+  })
+
+  test('keep their size in a narrow field, where the name is shortened', async () => {
+    const page = await open('/dashboard')
+    await screens.find(({ name }) => name === 'object inspector')!.show(page)
+    await page.click('combobox', 'Loot')
+    await page.click('option', 'Quest item (counted)')
+    await page.evaluate(() => { [...document.querySelectorAll<HTMLElement>('.MuiInputLabel-root')].find(({ textContent }) => textContent === 'Loot')!.parentElement!.style.cssText = 'flex: none; width: 120px; min-width: 0' })
+    expect(await readLoot(page)).toEqual({ text: 'Quest item (counted)', height: editorTokens.input.height, isShortened: true, picture: 24, hasGraphic: true })
+  })
+})

@@ -8,6 +8,7 @@ import { SpriteSelectControl } from '../actor-settings/SpriteSelectControl'
 import type { SpriteOption } from '../actor-settings/types'
 import type { GroupState } from '../actor-settings/useGroups'
 import { sectionLabelSx } from '../assetDialogStyles'
+import { HudIcon } from '../HudIcon'
 import { InspectorGroup } from '../InspectorGroup'
 import { OptionsMenu } from '../OptionsMenu'
 import { type EnemyForm, type EnemyGroupId, fieldId, hitPointLimits, MAX_NAME_LENGTH, type PatrolAxis, touchDamageLimits, wayLimits } from './enemyDraft'
@@ -76,7 +77,7 @@ export function EnemyInspectorPanel({ sprites, contactTags, form, groups, onChan
       </InspectorGroup>
       <InspectorGroup title="Fight" summary={`${form.hitPoints} ${form.hitPoints === 1 ? 'hit point' : 'hit points'}`} {...groups('fight')}>
         <SettingRow label="Touch">
-          <WholeNumberField label="Damage on touch (half hearts)" shortLabel="Half hearts" value={form.touchDamage} {...touchDamageLimits} onChange={(touchDamage) => onChange({ touchDamage })} />
+          <WholeNumberField label="Damage on touch (half hearts)" shortLabel="Half hearts" icon={<HudIcon name="halfHeart" size={16} />} value={form.touchDamage} {...touchDamageLimits} onChange={(touchDamage) => onChange({ touchDamage })} />
         </SettingRow>
         <SettingRow label="Hit points">
           <WholeNumberField label="Hit points" value={form.hitPoints} {...hitPointLimits} onChange={(hitPoints) => onChange({ hitPoints })} />

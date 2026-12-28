@@ -12,6 +12,8 @@ import { sectionLabelSx } from '../components/assetDialogStyles'
 import { HeaderButton } from '../components/configure-enemies/HeaderButton'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../components/dialogButtonStyles'
 import { DiscardChangesDialog } from '../components/dialogs/DiscardChangesDialog'
+import { HudIcon } from '../components/HudIcon'
+import { InlineIcon } from '../components/IconLabel'
 import type { ProjectItems } from '../components/ItemIdField'
 import { OptionsMenu } from '../components/OptionsMenu'
 import { ProblemMark } from '../components/ProblemMark'
@@ -120,7 +122,7 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
           <PanelHeader title="Steps">
             <HeaderButton label="New step" disabled={nodes.length >= MAX_DIALOG_NODES} onClick={createNode}><AddIcon sx={{ fontSize: 18 }} /></HeaderButton>
           </PanelHeader>
-          <DialogPaths dialog={dialog} items={projectItems.items} selected={node.id} problems={problems} onSelect={selectNode} />
+          <DialogPaths dialog={dialog} projectItems={projectItems} selected={node.id} problems={problems} onSelect={selectNode} />
         </Box>
 
         <Box sx={panelSx}>
@@ -172,7 +174,7 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
                   {choices.map((item) => (
                     <ButtonBase key={item.id} aria-pressed={item === choice} onClick={() => setSelectedChoiceId(item.id)} sx={rowSx(item === choice)}>
                       <Box component="span" sx={ellipsisSx}>{item.label.trim() || 'Empty answer'}</Box>
-                      {priceOf(item) > 0 && <Box component="span" sx={{ fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>{priceOf(item)} rupees</Box>}
+                      {priceOf(item) > 0 && <Box component="span" sx={{ fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}><InlineIcon><HudIcon name="rupee" size={16} /></InlineIcon>{priceOf(item)} rupees</Box>}
                       {nodeProblems.some(({ choiceId }) => choiceId === item.id) && <ProblemMark problem="correction" />}
                     </ButtonBase>
                   ))}

@@ -1,12 +1,14 @@
 import EditIcon from '@mui/icons-material/Edit'
 import { Box, Button, MenuItem, Typography } from '@mui/material'
 import { SettingRow, SettingSelect, WholeNumberField } from '../components/actor-settings/SettingFields'
+import { SpriteLabel } from '../components/actor-settings/SpriteLabel'
 import { dialogSecondaryButtonSx } from '../components/dialogButtonStyles'
 import type { EnemyObstacle } from '../model/enemies'
 import { isSentByObject, MAX_ENEMY_TRIGGER_ID, unusedTriggerId } from '../model/triggerIds'
 import type { EnemyReturn, EnemyType, GameMap, MapEvent, PlacedEnemy } from '../model/types'
 import { SendsTriggerSection } from '../objects'
 import { DirectionPicker } from '../sprites/components/DirectionPicker'
+import type { EnemyLook } from './enemyLooks'
 
 const RETURNS: Record<EnemyReturn, string> = { never: 'Never', on_room_exit: 'On leaving the map', on_respawn: 'On respawn' }
 
@@ -18,6 +20,7 @@ const OBSTACLE_TEXT: Record<EnemyObstacle, string> = {
 type EnemyInstanceEditorProps = {
   enemy: PlacedEnemy
   enemyTypes: EnemyType[]
+  looks: ReadonlyMap<string, EnemyLook>
   map: Pick<GameMap, 'width' | 'height' | 'objects' | 'enemies'>
   mapEvents: MapEvent[]
   obstacle: EnemyObstacle | null
@@ -26,19 +29,20 @@ type EnemyInstanceEditorProps = {
 }
 
 /** Edits an enemy on the map. All other settings belong to its type. */
-export function EnemyInstanceEditor({ enemy, enemyTypes, map, mapEvents, obstacle, onUpdate, onEditType }: EnemyInstanceEditorProps) {
+export function EnemyInstanceEditor({ enemy, enemyTypes, looks, map, mapEvents, obstacle, onUpdate, onEditType }: EnemyInstanceEditorProps) {
   const enemyType = enemyTypes.find(({ id }) => id === enemy.enemyTypeId)
   const triggerId = enemy.triggerId ?? null
   const senders = triggerId ? map.enemies.filter((other) => other.triggerId === triggerId).length : 0
+  const labelOf = ({ id, name }: EnemyType) => <SpriteLabel name={name} frame={looks.get(id)?.frames.down ?? null} />
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
       {obstacle && <Typography role="status" sx={{ fontSize: 12, lineHeight: 1.5, color: 'warning.main' }}>{OBSTACLE_TEXT[obstacle]}</Typography>}
       <SettingRow label="Type">
         <SettingSelect
-          label="Enemy type" value={enemyType?.id ?? ''} error={!enemyType} renderValue={() => enemyType?.name ?? 'Choose an enemy'}
+          label="Enemy type" value={enemyType?.id ?? ''} error={!enemyType} renderValue={() => enemyType ? labelOf(enemyType) : 'Choose an enemy'}
           onChange={(enemyTypeId) => onUpdate(enemy.id, { enemyTypeId })}
         >
-          {enemyTypes.map(({ id, name }) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
+          {enemyTypes.map((type) => <MenuItem key={type.id} value={type.id}>{labelOf(type)}</MenuItem>)}
         </SettingSelect>
       </SettingRow>
       <SettingRow label="Position" columns="1fr 1fr">

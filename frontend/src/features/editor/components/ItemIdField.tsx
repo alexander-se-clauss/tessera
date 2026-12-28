@@ -1,9 +1,10 @@
-import { Box, MenuItem, TextField } from '@mui/material'
+import { MenuItem, TextField } from '@mui/material'
 import { useId } from 'react'
 import { itemKind, type ItemRef } from '../model/gameplayItems'
 import type { Item } from '../model/equipment'
 import type { SpriteOption } from './actor-settings/types'
 import { ItemIcon } from './configure-player/ItemIcon'
+import { IconLabel } from './IconLabel'
 
 /** The items that a creator can choose, and the sprites for their icons. */
 export type ProjectItems = { items: Item[]; sprites: SpriteOption[] }
@@ -49,10 +50,7 @@ export function ItemIdField({ value, projectItems: { items, sprites }, onChange 
       {isMissing && <MenuItem value={itemId}>{`Missing: ${itemId}`}</MenuItem>}
       {items.map((item) => (
         <MenuItem key={item.id} value={item.id}>
-          <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-            <ItemIcon item={item} sprites={sprites} size={24} />
-            <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</Box>
-          </Box>
+          <IconLabel icon={<ItemIcon item={item} sprites={sprites} size={24} />}>{item.name}</IconLabel>
         </MenuItem>
       ))}
     </TextField>

@@ -1,4 +1,5 @@
 import OpenIcon from '@mui/icons-material/ArrowForwardRounded'
+import MapIcon from '@mui/icons-material/Map'
 import { Box, Button, Typography } from '@mui/material'
 import { dialogSecondaryButtonSx } from '../components/dialogButtonStyles'
 import { sectionLabelSx } from '../components/assetDialogStyles'
@@ -25,7 +26,7 @@ export function ReturnRouteInspector({ route, maps, onOpenSource }: ReturnRouteI
       <WarpIdentity name="Return route" text={tileText(route)} />
       <Box>
         <Typography sx={{ ...sectionLabelSx, lineHeight: '32px' }}>Route</Typography>
-        {source && <InfoRow label="Leads to" value={mapName(maps, source.mapId)} detail={tileText(source)} />}
+        {source && <InfoRow label="Leads to" icon={<MapIcon />} value={mapName(maps, source.mapId)} detail={tileText(source)} />}
         <InfoRow label="Runs" value={ACTIVATIONS.find(({ value }) => value === activation)!.label} detail={isOneTimeEvent(route.properties) ? 'Only once' : undefined} />
       </Box>
       <Typography sx={{ fontSize: 12, lineHeight: 1.5, color: 'text.secondary' }}>
