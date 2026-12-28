@@ -4,20 +4,21 @@ import { Provider } from 'react-redux'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { stubCanvas } from '../../../__tests__/harness/canvasStub'
 import { required } from '../../../__tests__/harness/elements'
-import { makeAudioClip, makeGroup, makeMap } from '../../../__tests__/harness/fixtures'
+import { makeAudioClip, makeEvent, makeGroup, makeMap } from '../../../__tests__/harness/fixtures'
 import { createTestStore } from '../../../__tests__/harness/renderEditor'
 import { emptyEquipment } from '../../../model/equipment'
 import type { ProjectSounds } from '../../../model/soundCues'
-import type { GameMap, MapGroup } from '../../../model/types'
+import type { GameMap, MapEvent, MapGroup } from '../../../model/types'
 import { FakeAudioContext } from '../../audio/__tests__/fakeAudioContext'
 import { GameEngine } from '../../engine/GameEngine'
+import type { GameSounds } from '../../engine/types'
 import { GameOverlay } from '../GameOverlay'
 
-const CLIPS = ['village', 'cave', 'field'].map((name) => makeAudioClip(name, name, 'music'))
+const CLIPS = [...['village', 'cave', 'field'].map((name) => makeAudioClip(name, name, 'music')), makeAudioClip('bell', 'bell', 'effect')]
 
-type World = { damaged?: string[]; maps?: GameMap[]; mapGroups?: MapGroup[]; sounds?: ProjectSounds }
+type World = { damaged?: string[]; maps?: GameMap[]; mapGroups?: MapGroup[]; sounds?: ProjectSounds; events?: MapEvent[] }
 
-async function open({ damaged = [], maps = [makeMap(1, 'Village')], mapGroups = [], sounds = {} }: World = {}) {
+async function open({ damaged = [], maps = [makeMap(1, 'Village')], mapGroups = [], sounds = {}, events = [] }: World = {}) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   stubCanvas({ damaged })
   const start = vi.spyOn(GameEngine.prototype, 'start').mockImplementation(() => {})
@@ -41,7 +42,7 @@ async function open({ damaged = [], maps = [makeMap(1, 'Village')], mapGroups = 
     localStorage.clear()
   })
   const render = (paused = false) => act(async () => root.render(<Provider store={store}>
-    <GameOverlay map={maps[0]} maps={maps} events={[]} mapGroups={mapGroups} tilesets={[]} objectTypes={[]}
+    <GameOverlay map={maps[0]} maps={maps} events={events} mapGroups={mapGroups} tilesets={[]} objectTypes={[]}
       sprite={{ id: '1', projectId: '1', name: 'Hero', imageUrl: '/hero.png', blockedColors: [], actions: [],
         baseFrameWidth: 16, baseFrameHeight: 16, columns: 1, rows: 1, states: [], createdAt: '', updatedAt: '' }}
       sprites={[]} enemyTypes={[]} equipment={emptyEquipment} hudSettings={null} audioClips={CLIPS} sounds={sounds} spriteImageSrc="/hero.png"
@@ -60,6 +61,8 @@ async function open({ damaged = [], maps = [makeMap(1, 'Village')], mapGroups = 
       const engine = start.mock.contexts.at(-1) as unknown as { onMapChange: (map: GameMap) => void }
       engine.onMapChange(map)
     }),
+    /** What the engine reports. */
+    engineSounds: () => (start.mock.contexts.at(-1) as unknown as { sounds: GameSounds }).sounds,
     states: () => contexts.map(({ state }) => state),
     volumes: () => contexts.at(-1)!.gains.slice(0, 2).map(({ gain }) => gain.value),
     mute: () => control('button[aria-label="Mute"]'),
@@ -155,4 +158,20 @@ it('TESS-481: a project without music stays silent', async () => {
   const { sources, enter } = await open()
   await enter(makeMap(2, 'Cave'))
   expect(sources()).toEqual([])
+})
+
+it('TESS-482: a fight and a sound event change the music, and another map ends both', async () => {
+  const maps = [inGroup(1, 5), inGroup(2, 6)]
+  const bell = makeEvent(1, 0, 0, { mapId: 1, type: 'sound', properties: { sound: { action: 'effect', clip: 'custom:bell' } } })
+  const { songs, sources, enter, engineSounds } = await open({ maps, mapGroups: GROUPS, sounds: { battleMusic: 'custom:field' }, events: [bell] })
+  const audible = () => songs().filter(({ volume }) => volume > 0).map(({ name }) => name)
+  await vi.waitFor(() => expect(audible()).toEqual(['village']))
+  await act(async () => engineSounds().changeFights([{ isBoss: false, music: null }]))
+  await vi.waitFor(() => expect(audible()).toEqual(['field']))
+  await act(async () => engineSounds().run({ action: 'music', clip: 'off' }))
+  expect(audible()).toEqual([])
+  await act(async () => engineSounds().run({ action: 'effect', clip: 'custom:bell' }))
+  await vi.waitFor(() => expect(sources().map(({ buffer }) => buffer?.name)).toContain('bell'))
+  await enter(maps[1])
+  await vi.waitFor(() => expect(audible().filter((name) => name !== 'bell')).toEqual(['cave']))
 })

@@ -1,6 +1,7 @@
 import BoltRoundedIcon from '@mui/icons-material/BoltRounded'
 import ChatBubbleRoundedIcon from '@mui/icons-material/ChatBubbleRounded'
 import FlagRoundedIcon from '@mui/icons-material/FlagRounded'
+import MusicNoteRoundedIcon from '@mui/icons-material/MusicNoteRounded'
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded'
 import SportsScoreRoundedIcon from '@mui/icons-material/SportsScoreRounded'
 import { Box } from '@mui/material'
@@ -20,6 +21,7 @@ const eventTools: Array<{ type: EventTool; label: string; icon: ReactNode }> = [
   { type: 'trigger', label: 'Trigger', icon: <BoltRoundedIcon /> },
   { type: 'checkpoint', label: 'Checkpoint', icon: <FlagRoundedIcon /> },
   { type: 'message', label: 'Message', icon: <ChatBubbleRoundedIcon /> },
+  { type: 'sound', label: 'Sound', icon: <MusicNoteRoundedIcon /> },
   { type: 'game_end', label: 'Game End', icon: <SportsScoreRoundedIcon /> },
 ]
 

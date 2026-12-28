@@ -384,7 +384,7 @@ class MapServiceTest {
     }
 
     private PlacedEnemyRequest enemy(UUID id, int x, int y) {
-        return new PlacedEnemyRequest(id, TYPE_ID, x, y, Facing.LEFT, "door", null);
+        return new PlacedEnemyRequest(id, TYPE_ID, x, y, Facing.LEFT, "door", null, null, false);
     }
 
     // ── NPCs ────────────────────────────────────────────────────────────────

@@ -210,6 +210,7 @@ export function EditorPage() {
             obstacles,
             chosenEnemyTypeId: painter.chosenEnemyTypeId,
             selectedEnemy: draftMap?.enemies.find((enemy) => enemy.id === selectedEnemyId) ?? null,
+            projectSounds: activeProject?.sounds ?? {},
             onChoose: (enemyTypeId) => {
               painter.setChosenEnemyTypeId(enemyTypeId)
               painter.setDrawMode('single')

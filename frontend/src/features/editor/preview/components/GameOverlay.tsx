@@ -6,6 +6,7 @@ import { withoutBlockedColors } from '../../model/colorRemoval'
 import type { Equipment } from '../../model/equipment'
 import { hudOptions, type HudSettings } from '../../model/hudSettings'
 import type { ProjectSounds } from '../../model/soundCues'
+import { soundAction } from '../../model/soundEvent'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { EnemyType, EntryPoint, GameMap, MapEvent, MapGroup, ObjectType, PlayerConfig, Tileset } from '../../model/types'
 import { useAppSelector } from '../../../../app/hooks'
@@ -15,6 +16,7 @@ import { resolveObjectTypes } from '../../model/objectSolidity'
 import { drawFilteredTile } from '../../model/tilePixels'
 import { buildTileHitboxMap, findWaterTiles } from '../collisionMetadata'
 import { GameAudio } from '../audio/GameAudio'
+import { GameSoundtrack } from '../audio/GameSoundtrack'
 import { readSoundSettings, type SoundSettings, writeSoundSettings } from '../audio/soundSettings'
 import { GameEngine } from '../engine/GameEngine'
 import { ContactLegend } from './ContactLegend'
@@ -134,10 +136,15 @@ export function GameOverlay(props: GameOverlayProps) {
     const audio = new GameAudio({ settings: readSoundSettings(), urlOf: (reference) => clipUrls.get(reference) ?? null })
     audioRef.current = audio
     if (pausedRef.current) audio.pause()
-    const playAreaMusic = (entered: GameMap) => {
+    const soundtrack = new GameSoundtrack({ sounds, audio })
+    const enterMap = (entered: GameMap, projectEvents: MapEvent[]) => {
       // The list has the latest music. An open map with unsaved changes can have an older one.
       const listed = maps.find(({ id }) => id === entered.id) ?? entered
-      audio.playMusic(areaMusic(listed, mapGroups, sounds))
+      soundtrack.enterMap(areaMusic(listed, mapGroups, sounds))
+      audio.preloadEffects(projectEvents.flatMap(({ mapId, type, properties }) => {
+        const action = mapId === entered.id && type === 'sound' ? soundAction(properties) : null
+        return action?.action === 'effect' ? [action.clip] : []
+      }))
     }
 
     const run = async () => {
@@ -162,6 +169,7 @@ export function GameOverlay(props: GameOverlayProps) {
         setFailure('The events of some maps could not be loaded.')
         return
       }
+      const projectEvents = [...events, ...otherEvents]
       // Load sprite sheet and apply background color removal
       const spriteImg = await loadImage(spriteImageSrc, sprite.name)
       const processedSprite = withoutBlockedColors(spriteImg, sprite.blockedColors)
@@ -207,7 +215,7 @@ export function GameOverlay(props: GameOverlayProps) {
         startEvents,
         {
           tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: buildTileHitboxMap(tilesets), waterTiles: findWaterTiles(tilesets),
-          mapGroups, maps, projectEvents: [...events, ...otherEvents],
+          mapGroups, maps, projectEvents,
           equipment, itemIcons: itemIcons(equipment.items, spriteImages),
           hudIcons: hudIconImages(hudSettings, spriteImages), hudOptions: hudOptions(hudSettings),
           enemyKinds,
@@ -216,9 +224,10 @@ export function GameOverlay(props: GameOverlayProps) {
         },
         {
           authToken,
+          sounds: soundtrack,
           onMapChange: (nextMap) => {
             setMapName(nextMap.name)
-            playAreaMusic(nextMap)
+            enterMap(nextMap, projectEvents)
           },
           onOutcome: result => {
             if (cancelled || choosing.current) return
@@ -237,7 +246,7 @@ export function GameOverlay(props: GameOverlayProps) {
       // The button can be used while the images load.
       if (showsContactsRef.current) engine.showContacts(true)
       engine.start()
-      playAreaMusic(startMap)
+      enterMap(startMap, projectEvents)
       // Otherwise, Enter in the menu of the game would press the button that started the preview.
       canvasRef.current.focus()
       // The preview can be paused while the images load.

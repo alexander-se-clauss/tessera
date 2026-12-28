@@ -28,4 +28,15 @@ public interface GameMapRepository extends JpaRepository<GameMapEntity, Long> {
 
     @Query("SELECT m.name FROM GameMapEntity m WHERE m.project.id = :projectId AND m.music = :music ORDER BY m.name")
     List<String> findNamesByMusic(Long projectId, String music);
+
+    /** Maps where the clip is the music of a fight or belongs to a sound event. */
+    @Query(nativeQuery = true, value = """
+            SELECT m.name
+            FROM game_map m
+            WHERE m.project_id = :projectId
+              AND (m.enemies @> jsonb_build_array(jsonb_build_object('music', CAST(:clip AS text)))
+                OR EXISTS (SELECT 1 FROM map_event e WHERE e.map_id = m.id AND e.type = 'SOUND' AND e.properties -> 'sound' ->> 'clip' = :clip))
+            ORDER BY m.name
+            """)
+    List<String> findNamesByPlacedSound(Long projectId, String clip);
 }

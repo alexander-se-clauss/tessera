@@ -69,6 +69,22 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'sound event inspector', kinds: ['select'],
+    show: async (page) => {
+      await page.click('tab', 'Events')
+      await page.click('button', 'Select')
+      await page.clickElement('[data-cx="4"][data-cy="3"]')
+    },
+  },
+  {
+    name: 'enemy inspector', kinds: ['select', 'number'], hasRows: true,
+    show: async (page) => {
+      await page.click('tab', 'Enemies')
+      await page.click('button', 'Select')
+      await page.clickElement('[data-cx="4"][data-cy="2"]')
+    },
+  },
+  {
     name: 'npc inspector', kinds: ['select', 'number'], hasRows: true,
     show: async (page) => {
       await page.click('tab', 'NPCs')

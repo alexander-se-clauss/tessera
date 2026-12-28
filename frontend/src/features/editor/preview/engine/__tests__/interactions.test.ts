@@ -27,6 +27,7 @@ function run({ objects = [], events = [], transition = 'none', hasItem = true }:
     checkpoint: () => {}, isBusy: () => false,
     warp: async () => false,
     victory: () => {},
+    playSound: () => {},
     useItem: ({ item, itemId, consume }, amount) => { log.push(`item ${amount} ${item} ${itemId} ${consume}`); return hasItem },
     send: (triggerId) => { log.push(`send ${triggerId}`) },
   })

@@ -45,6 +45,20 @@ A song belongs to a region, so that it goes on while the player walks through it
 - In the game, the music changes when the player has arrived, not at the start of a crossing. A warp that fails changes nothing.
 - The same song is never started again. Different songs fade into each other within a second. If the player goes back during the fade, the earlier song continues where it is.
 
+## Fights and sound events
+
+`GameSoundtrack` in `editor:preview/audio` decides what plays. The first one that has a song wins:
+
+1. The music of a sound event
+2. A boss that fights with the player
+3. Another enemy that fights with the player
+4. The [area](#area-music)
+
+- **Fight.** A placed enemy fights while it has noticed the player, and for 5 s after damage in either direction, because an enemy without [senses](enemies.md#senses) never notices the player. The defeat ends its fight at once.
+- **Fight music** and **Boss** are settings of the placed enemy. By default it uses "Battle" or "Boss battle" of the project. Among several enemies, the one that has fought the longest decides. An enemy without a song, also with "Off", does not change the music.
+- **Sound event.** The event "Sound" of the Events tab plays an effect, changes the music (also to silence) or goes back to the usual music. It [runs](objects.md#when-an-event-runs) like other events, for example when it receives a trigger. Going back plays what fits at that moment, which can be a fight.
+- Fights and the music of sound events end when the player leaves the map, when the run ends and with a respawn. A warp on the same map keeps them.
+
 ## Preview
 
 The bar above the game has the volume of the music, the volume of the effects and **Mute**. They work at once and are stored in the browser, not in the project.

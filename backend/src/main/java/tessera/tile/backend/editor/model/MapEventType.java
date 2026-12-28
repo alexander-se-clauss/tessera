@@ -12,6 +12,7 @@ public enum MapEventType {
     TRIGGER("trigger"),
     CHECKPOINT("checkpoint"),
     MESSAGE("message"),
+    SOUND("sound"),
     ITEM("item"),
     SCRIPT("script"),
     CUSTOM("custom");

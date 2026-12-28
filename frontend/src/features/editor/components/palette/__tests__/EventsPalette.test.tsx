@@ -7,7 +7,7 @@ import { EventsPalette } from '../EventsPalette'
 
 const TOOLS: Array<[string, EventTool]> = [
   ['Game Start', 'game_start'], ['Warp', 'warp'], ['Trigger', 'trigger'],
-  ['Checkpoint', 'checkpoint'], ['Message', 'message'], ['Game End', 'game_end'],
+  ['Checkpoint', 'checkpoint'], ['Message', 'message'], ['Sound', 'sound'], ['Game End', 'game_end'],
 ]
 const onSelect = vi.fn()
 

@@ -11,6 +11,7 @@ import { firedTriggerIds, withTriggerIds } from '../model/triggerIds'
 import { TriggerIdsField } from '../objects'
 import { MessageFields } from './MessageFields'
 import { OneTimeFields } from './OneTimeFields'
+import { SoundEventFields } from './SoundEventFields'
 import { tileText } from './warpTexts'
 
 type EventInteractionKind = 'none' | 'item' | 'trigger'
@@ -32,12 +33,13 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
   const map = maps.find(({ id }) => id === event.mapId)
   const availableTriggerIds = firedTriggerIds(map?.objects ?? [], mapEvents.filter(({ id }) => id !== event.id), map?.enemies ?? [])
   const isMessage = event.type === 'message'
+  const isSound = event.type === 'sound'
   const speaker = map?.npcs?.find((npc) => npcMessage(npc, [event]))
   const interaction = draft.interaction
   const interactionKind: EventInteractionKind = interaction?.type ?? 'none'
   const itemType = String(interaction?.itemType ?? 'small_key')
   const required = { itemType, itemId: interaction?.itemId ? String(interaction.itemId) : undefined }
-  const hasInteraction = event.type !== 'game_end' && !isMessage && (event.type !== 'checkpoint' || interactionKind !== 'none')
+  const hasInteraction = event.type !== 'game_end' && !isMessage && !isSound && (event.type !== 'checkpoint' || interactionKind !== 'none')
   const interactionFields = (
     <>
       <TextField select label="Interaction" fullWidth value={interactionKind} onChange={(event) => setInteractionKind(event.target.value as EventInteractionKind)}>
@@ -136,8 +138,10 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
 
       {isMessage && <MessageFields event={event} mapEvents={mapEvents} maps={maps} projectItems={projectItems} onChange={(properties) => onUpdate(event, properties)} />}
 
+      {isSound && map && <SoundEventFields projectId={map.projectId} properties={draft} onChange={(sound) => updateProperties({ ...draft, sound })} />}
+
       {hasInteraction && interactionFields}
-      {(event.type === 'game_end' || isMessage || event.type === 'checkpoint' || interactionKind !== 'none') && activationFields}
+      {(event.type === 'game_end' || isMessage || isSound || event.type === 'checkpoint' || interactionKind !== 'none') && activationFields}
     </Box>
   )
 

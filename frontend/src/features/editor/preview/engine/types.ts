@@ -6,6 +6,8 @@ import type { NpcSprites } from './NpcFigure'
 import type { EnemyKind } from './EnemyEntity'
 import type { Random } from './enemyMovement'
 import type { MapPlace } from './mapOverview'
+import type { SoundChoice } from '../../model/soundCues'
+import type { SoundAction } from '../../model/soundEvent'
 import type { GameMap, GroupNeighbors, MapEvent, MapGroup, ObjectType, TileHitbox, Tileset } from '../../model/types'
 
 export type LoadedMap = GameMap
@@ -75,7 +77,21 @@ export type GameEngineAssets = {
 
 export type RunOutcome = { kind: 'death' } | { kind: 'victory'; message: string }
 
+/** An enemy that fights with the player, for its music. */
+export type Fight = { isBoss: boolean; music: SoundChoice | null }
+
+/** What the engine tells the sound of the game. It only reports what happens and does not know what plays. */
+export interface GameSounds {
+  /** All enemies that fight at the moment, from the first to the last one. */
+  changeFights(fights: readonly Fight[]): void
+  /** For a sound event. */
+  run(action: SoundAction): void
+  /** The run has ended or begins again on the same map. */
+  reset(): void
+}
+
 export type GameEngineApi = {
+  sounds?: GameSounds
   onOutcome?: (outcome: RunOutcome) => void
   authToken: string | null
   /** Called after the player has arrived on another map. */

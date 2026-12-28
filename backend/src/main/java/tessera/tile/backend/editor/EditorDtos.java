@@ -310,7 +310,10 @@ public final class EditorDtos {
             Facing facing,
             @Size(max = 120, message = "Trigger ID must be at most 120 characters.")
             String triggerId,
-            EnemyReturn returns
+            EnemyReturn returns,
+            String music,
+            /** Missing in older clients. */
+            Boolean isBoss
     ) {
     }
 

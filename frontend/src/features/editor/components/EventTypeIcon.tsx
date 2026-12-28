@@ -7,6 +7,7 @@ import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff'
 import Inventory2Icon from '@mui/icons-material/Inventory2'
 import MeetingRoomIcon from '@mui/icons-material/MeetingRoom'
 import MessageIcon from '@mui/icons-material/Message'
+import MusicNoteRoundedIcon from '@mui/icons-material/MusicNoteRounded'
 import type { MapEvent } from '../model/types'
 import { WarpIcon } from './WarpIcon'
 
@@ -20,6 +21,7 @@ export function EventTypeIcon({ type }: { type: MapEvent['type'] }) {
   if (type === 'teleport') return <FlightTakeoffIcon sx={{ fontSize: 12, color: '#B5D4F4' }} />
   if (type === 'trigger') return <AdsClickIcon sx={{ fontSize: 12, color: '#C0DD97' }} />
   if (type === 'message') return <MessageIcon sx={{ fontSize: 12, color: '#B5D4F4' }} />
+  if (type === 'sound') return <MusicNoteRoundedIcon sx={{ fontSize: 12, color: '#FAC775' }} />
   if (type === 'item') return <Inventory2Icon sx={{ fontSize: 12, color: '#FAC775' }} />
   return <CodeIcon sx={{ fontSize: 12, color: '#97C459' }} />
 }

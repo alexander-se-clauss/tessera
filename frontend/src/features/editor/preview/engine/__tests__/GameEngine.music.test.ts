@@ -1,0 +1,134 @@
+// @vitest-environment happy-dom
+import { expect, it } from 'vitest'
+import { makeEvent } from '../../../__tests__/harness/fixtures'
+import type { EnemySenses, MapEvent, PlacedEnemy } from '../../../model/types'
+import { GameSoundtrack } from '../../audio/GameSoundtrack'
+import type { EnemyKind } from '../EnemyEntity'
+import { createEngine, groupMap, TILE } from './harness/createEngine'
+import { enemy, kind, SWORD } from './harness/enemies'
+
+const SENSES: EnemySenses = { range: 3, giveUpRange: 4, needsClearView: false, reaction: 'turn', followSpeed: 1 }
+const music = (clip: string) => ({ sound: { action: 'music', clip: `custom:${clip}` } })
+const onTrigger = (triggerId: string) => ({ activation: 'on_trigger', listener: { triggerId } })
+
+type Options = { enemies?: PlacedEnemy[]; changes?: Partial<EnemyKind>; events?: Array<[x: number, y: number, properties: Record<string, unknown>]>; onOutcome?: () => void }
+
+/** The map 1 with its song "area-1" and, to the right, the map 2. The player is far away from all enemies. */
+function setup({ enemies = [], changes = {}, events = [], onOutcome }: Options) {
+  const size = { width: 20, height: 10 }
+  const maps = [groupMap(1, 0, 0, { ...size, enemies }), groupMap(2, 1, 0, size)]
+  const heard: Array<string | null> = []
+  const effects: string[] = []
+  const soundtrack = new GameSoundtrack({
+    sounds: { battleMusic: 'custom:battle', bossMusic: 'custom:boss' },
+    audio: { playMusic: (song) => { if (song !== heard.at(-1)) heard.push(song) }, playEffect: (clip) => { effects.push(clip) } },
+  })
+  soundtrack.enterMap('custom:area-1')
+  const placed: MapEvent[] = events.map(([x, y, properties], index) => makeEvent(index + 1, x, y, { mapId: 1, type: properties.destination ? 'warp' : 'sound', properties }))
+  const game = createEngine({
+    map: maps[0], maps, events: placed, ...SWORD, spawn: { x: 10, y: 9 },
+    enemyKinds: new Map([['slime', kind({ type: 'stand' }, { senses: SENSES, ...changes })]]),
+    api: { sounds: soundtrack, onMapChange: ({ id }) => soundtrack.enterMap(`custom:area-${id}`), ...(onOutcome && { onOutcome }) },
+  })
+  return {
+    ...game, heard, effects,
+    song: () => heard.at(-1),
+    fire: (id: string) => game.engine['fireTrigger'](id),
+    go: (x: number, y: number) => {
+      game.player.setPosition(x * TILE, y * TILE)
+      game.advance(0.04)
+    },
+    strike: () => {
+      game.player.direction = 'right'
+      game.tap('j')
+      game.advance(0.3)
+    },
+  }
+}
+
+it('TESS-482: a fight starts when an enemy notices the player and ends when it gives up', () => {
+  const game = setup({ enemies: [enemy('slime', 2, 2)] })
+  game.advance(1)
+  expect(game.song()).toBe('custom:area-1')
+  game.go(4, 2)
+  expect(game.song()).toBe('custom:battle')
+  game.go(10, 9)
+  expect(game.heard).toEqual(['custom:area-1', 'custom:battle', 'custom:area-1'])
+})
+
+it('TESS-482: with several enemies, only the defeat of the last one ends the music', () => {
+  const game = setup({ enemies: [enemy('slime', 5, 2), enemy('slime', 5, 4)] })
+  game.go(4, 2)
+  game.strike()
+  expect(game.engine['livingEnemies']).toHaveLength(1)
+  expect(game.song()).toBe('custom:battle')
+  game.go(4, 4)
+  game.strike()
+  expect(game.engine['livingEnemies']).toHaveLength(0)
+  expect(game.heard).toEqual(['custom:area-1', 'custom:battle', 'custom:area-1'])
+})
+
+it('TESS-482: a boss interrupts the fight with another enemy', () => {
+  const game = setup({ enemies: [enemy('slime', 5, 2), { ...enemy('slime', 9, 2), isBoss: true, music: 'custom:dragon' }] })
+  for (const x of [3, 6.5, 3]) game.go(x, 2)
+  expect(game.heard).toEqual(['custom:area-1', 'custom:battle', 'custom:dragon', 'custom:battle'])
+})
+
+it('TESS-482: damage starts a fight with an enemy that has no senses, for a while', () => {
+  const game = setup({ enemies: [enemy('slime', 5, 2)], changes: { senses: null, hitPoints: 9 } })
+  game.go(4, 2)
+  expect(game.song()).toBe('custom:area-1')
+  game.strike()
+  expect(game.song()).toBe('custom:battle')
+  game.advance(4)
+  expect(game.song()).toBe('custom:battle')
+  game.advance(2)
+  expect(game.song()).toBe('custom:area-1')
+})
+
+it('TESS-482: a sound event can be triggered again and again, and restores the music of the fight', () => {
+  const game = setup({ enemies: [enemy('slime', 2, 2)], events: [
+    [0, 9, { ...onTrigger('ritual'), ...music('ritual') }],
+    [1, 9, { ...onTrigger('end'), sound: { action: 'restore' } }],
+    [2, 9, { ...onTrigger('bell'), oneTime: true, sound: { action: 'effect', clip: 'custom:bell' } }],
+  ] })
+  game.fire('ritual')
+  game.fire('ritual')
+  game.go(4, 2)
+  expect(game.heard).toEqual(['custom:area-1', 'custom:ritual'])
+  game.fire('end')
+  game.fire('end')
+  expect(game.song()).toBe('custom:battle')
+  game.fire('ritual')
+  expect(game.song()).toBe('custom:ritual')
+  game.fire('bell')
+  game.fire('bell')
+  expect(game.effects).toEqual(['custom:bell'])
+})
+
+it('TESS-482: a warp out of the fight ends its music and the scripted one', async () => {
+  const game = setup({ enemies: [enemy('slime', 2, 2)], events: [
+    [3, 2, { activation: 'on_enter', ...music('ritual') }],
+    [4, 2, { activation: 'on_enter', destination: { mapId: 2, x: 5, y: 5 } }],
+  ] })
+  game.go(3, 2)
+  expect(game.song()).toBe('custom:ritual')
+  game.go(4, 2)
+  await game.settle()
+  game.advance(1)
+  expect(game.mapId()).toBe(2)
+  expect(game.heard).toEqual(['custom:area-1', 'custom:ritual', 'custom:area-2'])
+})
+
+it('TESS-482: the end of a run and a respawn end the fight and the scripted music', () => {
+  const game = setup({ enemies: [enemy('slime', 2, 2)], events: [[0, 9, { ...onTrigger('ritual'), ...music('ritual') }]], onOutcome: () => {} })
+  game.go(4, 2)
+  game.fire('ritual')
+  game.engine.finishRun({ kind: 'death' })
+  expect(game.song()).toBe('custom:area-1')
+  game.engine.respawn()
+  game.advance(0.5)
+  expect(game.song()).toBe('custom:area-1')
+  game.go(4, 2)
+  expect(game.song()).toBe('custom:battle')
+})

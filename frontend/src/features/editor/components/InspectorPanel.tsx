@@ -223,6 +223,7 @@ export function InspectorPanel({
                 mapEvents={events.filter((event) => event.mapId === activeMap.id)}
                 obstacle={enemies.obstacles.get(enemies.selectedEnemy.id) ?? null}
                 onUpdate={enemies.onUpdate}
+                projectSounds={enemies.projectSounds}
                 onEditType={enemies.onConfigure}
               />
             ) : (
@@ -415,6 +416,7 @@ function eventSubtext(event: MapEvent, items: ProjectItems['items']) {
   if (event.type === 'teleport' || event.type === 'warp') return 'warp'
   if (event.type === 'trigger') return 'trigger'
   if (event.type === 'message') return 'message'
+  if (event.type === 'sound') return 'sound'
   if (event.type === 'item') return 'item event'
   return 'script: custom handler'
 }
