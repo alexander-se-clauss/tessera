@@ -15,11 +15,11 @@ import { DiscardChangesDialog } from '../components/dialogs/DiscardChangesDialog
 import type { ProjectItems } from '../components/ItemIdField'
 import { OptionsMenu } from '../components/OptionsMenu'
 import { ProblemMark } from '../components/ProblemMark'
-import { allRequests, type Dialog, type DialogChoice, type DialogNode, dialogProblems, MAX_DIALOG_CHOICES, MAX_DIALOG_NODES, MAX_DIALOG_TEXT } from '../model/dialog'
+import { allRequests, type Dialog, type DialogChoice, type DialogNode, dialogProblems, hasConditions, MAX_DIALOG_CHOICES, MAX_DIALOG_NODES, MAX_DIALOG_TEXT } from '../model/dialog'
 import type { GameMap, MapEvent } from '../model/types'
-import { type ChoiceGroupId, ChoiceSettings } from './ChoiceSettings'
-import { addChoice, addNode, changeChoice, changeNode, deleteChoice, deleteNode, moveChoice, setChoiceTarget, setNodeTarget } from './dialogDraft'
-import { StepSettings } from './StepSettings'
+import { ChoiceSettings } from './ChoiceSettings'
+import { addChoice, addNode, changeChoice, changeNode, deleteChoice, deleteNode, moveChoice, setTarget } from './dialogDraft'
+import { type DialogGroupId, ExchangeSettings } from './ExchangeSettings'
 import { StepTargetField } from './StepTargetField'
 import { DialogPaths } from './DialogPathList'
 import { useCheckpoints } from './useCheckpoints'
@@ -46,7 +46,7 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
   const [selectedId, setSelectedId] = useState(stored.entryId)
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null)
   const [isDiscarding, setIsDiscarding] = useState(false)
-  const { groups } = useGroups<ChoiceGroupId>()
+  const { groups } = useGroups<DialogGroupId>()
   const checkpoints = useCheckpoints(maps, mapId, mapEvents)
 
   const { nodes } = dialog
@@ -90,6 +90,8 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
     onClose()
   }
 
+  const shared = { nodes, projectItems, checkpoints, isOneTime, groups }
+
   return (
     <AppDialog
       open
@@ -118,7 +120,7 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
           <PanelHeader title="Steps">
             <HeaderButton label="New step" disabled={nodes.length >= MAX_DIALOG_NODES} onClick={createNode}><AddIcon sx={{ fontSize: 18 }} /></HeaderButton>
           </PanelHeader>
-          <DialogPaths dialog={dialog} selected={node.id} problems={problems} onSelect={selectNode} />
+          <DialogPaths dialog={dialog} items={projectItems.items} selected={node.id} problems={problems} onSelect={selectNode} />
         </Box>
 
         <Box sx={panelSx}>
@@ -143,7 +145,7 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
           {choices.length === 0 && (
             <StepTargetField
               shortLabel="Then" label="Step leads to" nodes={nodes} value={node.nextId}
-              onChange={(target) => changeSelected((current) => setNodeTarget(current, target))} onCreate={() => createTarget(setNodeTarget)}
+              onChange={(target) => changeSelected((current) => setTarget(current, 'nextId', target))} onCreate={() => createTarget((current, target) => setTarget(current, 'nextId', target))}
             />
           )}
           <Box sx={{ ...listSx, gap: 1 }}>
@@ -180,15 +182,17 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
         </Box>
 
         <Box sx={panelSx}>
+          {/* The number fields keep what is typed, so each answer and step needs its own ones. */}
           {choice ? (
-            // The number fields keep what is typed, so each answer needs its own ones.
             <ChoiceSettings
-              key={choice.id} choice={choice} nodes={nodes} problems={nodeProblems.filter(({ choiceId }) => choiceId === choice.id)}
-              projectItems={projectItems} checkpoints={checkpoints} isOneTime={isOneTime} groups={groups} onChange={changeSelectedChoice}
-              onCreateTarget={(field) => createTarget((current, target) => changeChoice(current, choice.id, (item) => setChoiceTarget(item, field, target)))}
+              key={choice.id} value={choice} problems={nodeProblems.filter(({ choiceId }) => choiceId === choice.id)} {...shared} onChange={changeSelectedChoice}
+              onCreateTarget={(field) => createTarget((current, target) => changeChoice(current, choice.id, (item) => setTarget(item, field, target)))}
             />
           ) : (
-            <StepSettings key={node.id} node={node} problems={ownProblems} projectItems={projectItems} isOneTime={isOneTime} groups={groups} onChange={(next) => changeSelected(() => next)} />
+            <ExchangeSettings
+              key={node.id} value={node} subject="step" canFail={hasConditions(node)} problems={ownProblems} {...shared} onChange={(next) => changeSelected(() => next)}
+              onCreateTarget={(field) => createTarget((current, target) => setTarget(current, field, target))}
+            />
           )}
         </Box>
       </Box>

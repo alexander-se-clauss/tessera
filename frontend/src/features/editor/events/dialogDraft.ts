@@ -1,4 +1,4 @@
-import { allRequests, type Dialog, type DialogChoice, type DialogItem, type DialogNode, type DialogRequest } from '../model/dialog'
+import { allRequests, type Dialog, type DialogChoice, type DialogExchange, type DialogItem, type DialogNode, type DialogRequest, hasConditions } from '../model/dialog'
 
 /** Steps that lead to the end are stored without a target. */
 export type StepTarget = string | null
@@ -14,7 +14,7 @@ export function dialogFromText(text: string): Dialog {
 /** The properties of the message with the dialog. A single text needs none, so the message stays a simple sign. The old text is kept. */
 export function withDialog(properties: Record<string, unknown>, dialog: Dialog): Record<string, unknown> {
   const [node, ...others] = dialog.nodes
-  if (others.length === 0 && !node.choices?.length && !node.rewards?.length) return { ...withoutDialog(properties), text: node.text }
+  if (others.length === 0 && !node.choices?.length && !node.rewards?.length && !hasConditions(node)) return { ...withoutDialog(properties), text: node.text }
   return { ...properties, dialog }
 }
 
@@ -38,20 +38,18 @@ export function changeNode(dialog: Dialog, nodeId: string, change: (node: Dialog
   return { ...dialog, nodes: dialog.nodes.map((node) => (node.id === nodeId ? change(node) : node)) }
 }
 
-/** The first choice takes over where the node led to and what it gave, because a node with choices gives nothing itself. */
+/** The first choice takes over where the node led to and what it checked, took and gave, because only one of them can have it. */
 export function addChoice(node: DialogNode): { node: DialogNode; choiceId: string } {
-  const choice: DialogChoice = {
-    id: crypto.randomUUID(), label: '',
-    ...(!node.choices?.length && node.nextId != null && { nextId: node.nextId }), ...(node.rewards?.length && { rewards: node.rewards }),
-  }
-  return { node: { ...without(without(node, 'nextId'), 'rewards'), choices: [...(node.choices ?? []), choice] }, choiceId: choice.id }
+  const { id, text, choices, ...exchange } = node
+  const choice: DialogChoice = { id: crypto.randomUUID(), label: '', ...(!choices?.length && exchange) }
+  return { node: { id, text, choices: [...(choices ?? []), choice] }, choiceId: choice.id }
 }
 
 /** Without its last choice, the node leads to where this one led. */
 export function deleteChoice(node: DialogNode, choiceId: string): DialogNode {
   const choices = (node.choices ?? []).filter(({ id }) => id !== choiceId)
   if (choices.length > 0) return { ...node, choices }
-  return { ...without(node, 'choices'), ...targetValue('nextId', node.choices?.find(({ id }) => id === choiceId)?.nextId ?? null) }
+  return setTarget(without(node, 'choices'), 'nextId', node.choices?.find(({ id }) => id === choiceId)?.nextId ?? null)
 }
 
 export function moveChoice(node: DialogNode, choiceId: string, offset: -1 | 1): DialogNode {
@@ -66,42 +64,36 @@ export function changeChoice(node: DialogNode, choiceId: string, change: (choice
   return { ...node, choices: node.choices?.map((choice) => (choice.id === choiceId ? change(choice) : choice)) }
 }
 
-export function setNodeTarget(node: DialogNode, target: StepTarget): DialogNode {
-  return { ...without(node, 'nextId'), ...targetValue('nextId', target) }
-}
-
-export function setChoiceTarget(choice: DialogChoice, field: 'nextId' | 'failureId', target: StepTarget): DialogChoice {
-  return { ...without(choice, field), ...targetValue(field, target) }
+/** For an answer, or a step without answers, like the functions below. */
+export function setTarget<T extends DialogNode | DialogChoice>(owner: T, field: 'nextId' | 'failureId', target: StepTarget): T {
+  return withFields(owner, { [field]: target })
 }
 
 /** Replaces what the player must have, or what the player gives. The fields of older dialogs are taken over into the list. */
-export function setRequests(choice: DialogChoice, action: DialogRequest['action'], items: DialogItem[]): DialogChoice {
-  const others = allRequests(choice).filter((request) => request.action !== action)
+export function setRequests<T extends DialogNode | DialogChoice>(owner: T, action: DialogRequest['action'], items: DialogItem[]): T {
+  const others = allRequests(owner).filter((request) => request.action !== action)
   const changed = items.map((item) => ({ ...item, action }))
   const requests = action === 'check' ? [...changed, ...others] : [...others, ...changed]
-  const checkpointId = choice.requires?.checkpointId
-  return {
-    ...without(without(without(choice, 'requires'), 'cost'), 'requests'),
-    ...(checkpointId != null && { requires: { checkpointId } }), ...(requests.length > 0 && { requests }),
-  }
+  const checkpointId = owner.requires?.checkpointId
+  return withFields(owner, { cost: null, requires: checkpointId != null ? { checkpointId } : null, requests: requests.length > 0 ? requests : null })
 }
 
-/** For a step or an answer. */
 export function setRewards<T extends DialogNode | DialogChoice>(owner: T, rewards: DialogItem[]): T {
-  const rest = { ...owner }
-  delete rest.rewards
-  return rewards.length > 0 ? { ...rest, rewards } : rest
+  return withFields(owner, { rewards: rewards.length > 0 ? rewards : null })
 }
 
-export function setCheckpoint(choice: DialogChoice, checkpointId: number | null): DialogChoice {
-  const requires = { ...choice.requires }
+export function setCheckpoint<T extends DialogNode | DialogChoice>(owner: T, checkpointId: number | null): T {
+  const requires = { ...owner.requires }
   delete requires.checkpointId
   if (checkpointId !== null) requires.checkpointId = checkpointId
-  return { ...without(choice, 'requires'), ...(Object.keys(requires).length > 0 && { requires }) }
+  return withFields(owner, { requires: Object.keys(requires).length > 0 ? requires : null })
 }
 
-function targetValue(field: 'nextId' | 'failureId', target: StepTarget) {
-  return target === null ? {} : { [field]: target }
+/** What is null is not stored. */
+function withFields<T extends DialogNode | DialogChoice>(owner: T, fields: DialogExchange): T {
+  const next = { ...owner, ...fields }
+  for (const field of Object.keys(fields) as Array<keyof DialogExchange>) if (next[field] === null) delete next[field]
+  return next
 }
 
 function without<T extends object, K extends keyof T>(value: T, key: K): Omit<T, K> {

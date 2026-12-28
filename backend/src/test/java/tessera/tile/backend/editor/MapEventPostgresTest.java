@@ -127,6 +127,8 @@ class MapEventPostgresTest {
         var properties = DialogValidationTest.properties("""
                 {"entryId":"a","nodes":[
                   {"id":"a","text":"Gift","rewards":[{"itemType":"equipment","itemId":"sword","amount":1}]},
+                  {"id":"c","text":"Your key?","nextId":"b","failureId":"a","rewards":[{"itemType":"rupee","amount":5}],
+                    "requests":[{"action":"check","itemType":"small_key","amount":1}]},
                   {"id":"b","text":"Trade","choices":[{"id":"x","label":"Yes","failureId":"a",
                     "requests":[{"action":"check","itemType":"small_key","amount":1},
                                 {"action":"handover","itemType":"custom","itemId":"herb","amount":3}],

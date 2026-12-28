@@ -1,4 +1,4 @@
-import { allRequests, type Dialog, type DialogChoice, type DialogItem, type DialogNode } from '../../model/dialog'
+import { allRequests, type Dialog, type DialogChoice, type DialogExchange, type DialogItem, type DialogNode, hasConditions } from '../../model/dialog'
 import { CONTROLS } from './controls'
 
 export const LINES_PER_PAGE = 3
@@ -17,9 +17,9 @@ export type DialogueView =
   | { type: 'choices'; lines: Array<{ text: string; isSelected: boolean; isFirst: boolean }>; position: number; count: number }
 
 type DialogueEffects = {
-  /** Checks a choice, and takes and gives what belongs to it. Returns whether it succeeds. */
-  attempt: (choice: DialogChoice) => boolean
-  /** Gives the rewards of a step. */
+  /** Checks an answer or a step with conditions, and takes and gives what belongs to it. Returns whether it succeeds. */
+  attempt: (exchange: DialogExchange) => boolean
+  /** Gives the rewards of a step without conditions. */
   give: (rewards: DialogItem[]) => void
 }
 
@@ -31,7 +31,7 @@ export class DialogueSession {
   private readonly layout: DialogueLayout
   private readonly effects: DialogueEffects
   /** The steps and choices of the visible dialog that have given their rewards, so that a loop gives nothing for free again. */
-  private readonly given = new Set<DialogNode | DialogChoice>()
+  private readonly given = new Set<DialogExchange>()
   /** The first one is visible. */
   private readonly queue: Dialog[] = []
   private node: DialogNode | null = null
@@ -54,7 +54,7 @@ export class DialogueSession {
   get view(): DialogueView | null {
     if (!this.node) return null
     if (this.pages.length > 0) {
-      const isLast = this.pages.length === 1 && !this.node.choices?.length && this.node.nextId == null && this.queue.length === 1
+      const isLast = this.pages.length === 1 && !this.node.choices?.length && this.isEnd(this.node) && this.queue.length === 1
       return { type: 'text', lines: this.pages[0], isLast }
     }
     const lines = this.choiceLines.slice(this.top, this.top + LINES_PER_PAGE)
@@ -88,19 +88,27 @@ export class DialogueSession {
   private confirm(): void {
     const { node } = this
     if (!node) return
-    if (this.isChoosing) {
-      const choice = node.choices![this.selected]
-      return this.follow(this.attempt(choice) ? choice.nextId : choice.failureId)
-    }
+    if (this.isChoosing) return this.leave(node.choices![this.selected])
     this.pages.shift()
-    if (this.pages.length === 0 && !node.choices?.length) this.follow(node.nextId)
+    if (this.pages.length === 0 && !node.choices?.length) this.leave(node)
+  }
+
+  /** Whether the dialog ends after the node, whatever its check answers. */
+  private isEnd(node: DialogNode): boolean {
+    return node.nextId == null && (node.failureId == null || !hasConditions(node))
+  }
+
+  /** The way out of an answer, or of a step without answers. */
+  private leave(from: DialogNode | DialogChoice): void {
+    const succeeds = ('text' in from && !hasConditions(from)) || this.attempt(from)
+    this.follow(succeeds ? from.nextId : from.failureId)
   }
 
   /** Who pays again also gets the rewards again. */
-  private attempt(choice: DialogChoice): boolean {
-    const isPaid = allRequests(choice).some(({ action }) => action === 'handover')
-    const success = this.effects.attempt(!isPaid && this.given.has(choice) ? { ...choice, rewards: null } : choice)
-    if (success) this.given.add(choice)
+  private attempt(exchange: DialogExchange): boolean {
+    const isPaid = allRequests(exchange).some(({ action }) => action === 'handover')
+    const success = this.effects.attempt(!isPaid && this.given.has(exchange) ? { ...exchange, rewards: null } : exchange)
+    if (success) this.given.add(exchange)
     return success
   }
 
@@ -118,7 +126,7 @@ export class DialogueSession {
       if (this.queue.length > 0) this.start()
       return
     }
-    if (node.rewards?.length && !this.given.has(node)) {
+    if (node.rewards?.length && !hasConditions(node) && !this.given.has(node)) {
       this.given.add(node)
       this.effects.give(node.rewards)
     }

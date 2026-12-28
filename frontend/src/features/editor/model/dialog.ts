@@ -9,31 +9,37 @@ export type Dialog = {
   nodes: DialogNode[]
 }
 
-/** A text that is followed by choices, by the next node or by the end of the dialog. */
-export type DialogNode = {
-  /** Unique in the dialog. Stays the same when the node changes. */
-  id: string
-  text: string
-  rewards?: DialogItem[] | null
-  choices?: DialogChoice[] | null
-  /** Only without choices. Without a value, the dialog ends. */
-  nextId?: string | null
-}
-
-export type DialogChoice = {
-  /** Unique in its node. */
-  id: string
-  label: string
+/** What is checked, taken and given, and where the dialog goes on. */
+export type DialogExchange = {
+  /** What the player must have. Only a handover is used up. */
   requests?: DialogRequest[] | null
   rewards?: DialogItem[] | null
-  /** Where the choice leads if it has no checks or all of them are met. Without a value, the dialog ends. */
+  /** Where it leads if it has no checks or all of them are met. Without a value, the dialog ends. */
   nextId?: string | null
   /** All of them must be met. Nothing of it is used up. */
   requires?: DialogRequirements | null
   /** The rupees that the player pays, and must have. */
   cost?: number | null
-  /** Where the choice leads if a check is not met. Without a value, the dialog ends. */
+  /** Where it leads if a check is not met. Without a value, the dialog ends. */
   failureId?: string | null
+}
+
+/**
+ * A text that is followed by choices, by the next node or by the end of the dialog. Only a node without choices has an
+ * exchange. With conditions, it takes place after the text. Without them, the rewards are given when the node opens.
+ */
+export type DialogNode = DialogExchange & {
+  /** Unique in the dialog. Stays the same when the node changes. */
+  id: string
+  text: string
+  choices?: DialogChoice[] | null
+}
+
+/** Its exchange takes place when the player confirms it. */
+export type DialogChoice = DialogExchange & {
+  /** Unique in its node. */
+  id: string
+  label: string
 }
 
 export type DialogRequirements = {
@@ -74,7 +80,7 @@ export function readableDialog({ dialog }: Record<string, unknown>): Dialog | nu
 }
 
 /** What the player must have and hands over, with the single item and the rupees that older dialogs store in their own fields. */
-export function allRequests({ requires, cost, requests }: DialogChoice): DialogRequest[] {
+export function allRequests({ requires, cost, requests }: DialogExchange): DialogRequest[] {
   const { itemId, minRupees } = requires ?? {}
   return [
     ...(itemId ? [{ itemType: 'equipment', itemId, amount: 1, action: 'check' as const }] : []),
@@ -84,9 +90,13 @@ export function allRequests({ requires, cost, requests }: DialogChoice): DialogR
   ]
 }
 
-/** Whether a choice can lead to its failure target. */
+export function hasConditions(exchange: DialogExchange): boolean {
+  return allRequests(exchange).length > 0 || exchange.requires?.checkpointId != null
+}
+
+/** Whether a choice can lead to its failure target. A reward can fail, too, because it has to fit completely. */
 export function canFail(choice: DialogChoice): boolean {
-  return allRequests(choice).length > 0 || !!choice.rewards?.length || choice.requires?.checkpointId != null
+  return hasConditions(choice) || !!choice.rewards?.length
 }
 
 /** Everything that the server rejects, except for references to items and checkpoints. The server has the same rules in `DialogValidation`. */
@@ -102,28 +112,28 @@ export function dialogProblems({ entryId, nodes }: Dialog): DialogProblem[] {
   for (const node of nodes) {
     const add = (message: string, field?: DialogProblem['field'], choiceId?: string) => problems.push({ nodeId: node.id, choiceId, field, message })
     const choices = node.choices ?? []
-    if (node.rewards?.length && choices.length) add('Put rewards on the answers of this step.')
-    const rewardProblem = itemsProblem(node.rewards)
-    if (rewardProblem) add(rewardProblem, 'items')
+    const checkExchange = ({ nextId, failureId, cost, requires, requests, rewards }: DialogExchange, choiceId?: string) => {
+      const itemProblem = itemsProblem(requests) ?? itemsProblem(rewards)
+      if (itemProblem) add(itemProblem, 'items', choiceId)
+      if (cost && requests?.some((item) => item.itemType === 'rupee' && item.action === 'handover')) add('Use only one way to charge rupees.', 'rupees', choiceId)
+      if (isBrokenLink(nextId)) add('The next step does not exist.', 'nextId', choiceId)
+      if (isBrokenLink(failureId)) add('The step for a failed check does not exist.', 'failureId', choiceId)
+      if (!isAmount(cost) || !isAmount(requires?.minRupees)) add(`Rupees must be a whole number from 0 to ${MAX_RUPEES}.`, 'rupees', choiceId)
+    }
+    if (choices.length > 0 && (node.rewards?.length || hasConditions(node))) add('Put conditions and rewards on the answers of this step.')
+    checkExchange(node)
     if (!isId(node.id)) add('The ID is missing or too long.')
     if (!node.text.trim()) add('Enter a text.', 'text')
     if (node.text.length > MAX_DIALOG_TEXT) add(`The text can have at most ${MAX_DIALOG_TEXT} characters.`, 'text')
-    if (isBrokenLink(node.nextId)) add('The next step does not exist.', 'nextId')
     if (choices.length > 0 && node.nextId != null) add('A step can have answers or a next step, but not both.')
     if (choices.length > MAX_DIALOG_CHOICES) add(`A step can have at most ${MAX_DIALOG_CHOICES} answers.`)
     if (new Set(choices.map(({ id }) => id)).size < choices.length) add('Two answers have the same ID.')
-    for (const { id, label, nextId, failureId, cost, requires, requests, rewards } of choices) {
-      const itemProblem = itemsProblem(requests) ?? itemsProblem(rewards)
-      if (itemProblem) add(itemProblem, 'items', id)
-      if (cost && requests?.some(item => item.itemType === 'rupee' && item.action === 'handover')) {
-        add('Use only one way to charge rupees.', 'rupees', id)
-      }
+    for (const choice of choices) {
+      const { id, label } = choice
+      checkExchange(choice, id)
       if (!isId(id)) add('The ID is missing or too long.', undefined, id)
       if (!label.trim()) add('Enter the text of the answer.', 'text', id)
       if (label.length > MAX_DIALOG_LABEL) add(`The answer can have at most ${MAX_DIALOG_LABEL} characters.`, 'text', id)
-      if (isBrokenLink(nextId)) add('The next step does not exist.', 'nextId', id)
-      if (isBrokenLink(failureId)) add('The step for a failed check does not exist.', 'failureId', id)
-      if (!isAmount(cost) || !isAmount(requires?.minRupees)) add(`Rupees must be a whole number from 0 to ${MAX_RUPEES}.`, 'rupees', id)
     }
   }
 
@@ -141,8 +151,8 @@ export function dialogProblems({ entryId, nodes }: Dialog): DialogProblem[] {
 function nodesWithExit(nodes: DialogNode[]): Set<string> {
   const leaving = new Set<string>()
   const ends = (id: string | null | undefined) => id == null || leaving.has(id)
-  const leaves = ({ choices, nextId }: DialogNode) => (!choices?.length
-    ? ends(nextId)
+  const leaves = ({ choices, ...node }: DialogNode) => (!choices?.length
+    ? ends(node.nextId) && (!hasConditions(node) || ends(node.failureId))
     : choices.some((choice) => ends(choice.nextId) && (!canFail(choice) || ends(choice.failureId))))
   let count: number
   do {
@@ -199,16 +209,17 @@ function itemsProblem(items?: DialogItem[] | null): string | null {
 }
 
 function isNode(value: unknown): boolean {
-  return isRecord(value) && typeof value.id === 'string' && typeof value.text === 'string' && isOptional(value.nextId, 'string')
-    && isItemList(value.rewards)
+  return isRecord(value) && typeof value.id === 'string' && typeof value.text === 'string' && isExchange(value)
     && (value.choices == null || (Array.isArray(value.choices) && value.choices.every(isChoice)))
 }
 
 function isChoice(value: unknown): boolean {
-  if (!isRecord(value)) return false
-  const { id, label, nextId, failureId, cost, requires } = value
-  return typeof id === 'string' && typeof label === 'string' && isOptional(nextId, 'string') && isOptional(failureId, 'string') && isOptional(cost, 'number')
-    && isItemList(value.requests, true) && isItemList(value.rewards)
+  return isRecord(value) && typeof value.id === 'string' && typeof value.label === 'string' && isExchange(value)
+}
+
+function isExchange({ nextId, failureId, cost, requires, requests, rewards }: Record<string, unknown>): boolean {
+  return isOptional(nextId, 'string') && isOptional(failureId, 'string') && isOptional(cost, 'number')
+    && isItemList(requests, true) && isItemList(rewards)
     && (requires == null || (isRecord(requires) && isOptional(requires.itemId, 'string') && isOptional(requires.checkpointId, 'number') && isOptional(requires.minRupees, 'number')))
 }
 

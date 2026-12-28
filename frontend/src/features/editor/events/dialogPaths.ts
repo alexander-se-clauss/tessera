@@ -1,10 +1,12 @@
-import { canFail, type Dialog } from '../model/dialog'
+import { canFail, type Dialog, type DialogChoice, type DialogItem, type DialogNode, hasConditions } from '../model/dialog'
 
 export type PathRow = {
   label: string
   ancestors: string[]
   kind: 'step' | 'join' | 'loop' | 'missing' | 'end'
   index: number
+  /** What the player receives on the way there. */
+  rewards: DialogItem[]
 }
 
 /** Expand each destination once, independent of which branches are folded in the UI. */
@@ -13,9 +15,9 @@ export function dialogPaths({ entryId, nodes }: Dialog) {
   const seen = new Set<string>()
   const rows: PathRow[] = []
 
-  function visit(id: string | null | undefined, label: string, ancestors: string[]) {
+  function visit(id: string | null | undefined, label: string, ancestors: string[], rewards: DialogItem[] = []) {
     const index = id == null ? -1 : indices.get(id) ?? -1
-    const row = { index, label, ancestors }
+    const row = { index, label, ancestors, rewards }
     if (id == null || index < 0) {
       rows.push({ ...row, kind: id == null ? 'end' : 'missing' })
       return
@@ -30,18 +32,17 @@ export function dialogPaths({ entryId, nodes }: Dialog) {
     const next = [...ancestors, id]
     const node = nodes[index]
     if (!node.choices?.length) {
-      visit(node.nextId, 'Continue', next)
+      leave(node, 'Continue', next, hasConditions(node))
       return
     }
-    for (const choice of node.choices) {
-      const answer = choice.label.trim() || 'Empty answer'
-      if (canFail(choice)) {
-        visit(choice.nextId, answer + ' · Success', next)
-        visit(choice.failureId, answer + ' · Failure', next)
-      } else {
-        visit(choice.nextId, answer, next)
-      }
-    }
+    for (const choice of node.choices) leave(choice, choice.label.trim() || 'Empty answer', next, canFail(choice))
+  }
+
+  /** The rewards of a step without conditions belong to the step itself. */
+  function leave(from: DialogNode | DialogChoice, label: string, ancestors: string[], isChecked: boolean) {
+    if (!isChecked) return visit(from.nextId, label, ancestors)
+    visit(from.nextId, label + ' · Success', ancestors, from.rewards ?? [])
+    visit(from.failureId, label + ' · Failure', ancestors)
   }
 
   visit(entryId, 'Start', [])

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { type Dialog, type DialogNode, dialogProblems } from '../../model/dialog'
-import { addChoice, addNode, changeChoice, changeNode, deleteChoice, deleteNode, dialogFromText, moveChoice, setCheckpoint, setChoiceTarget, setNodeTarget, setRequests, setRewards, withDialog, withoutDialog } from '../dialogDraft'
+import { addChoice, addNode, changeChoice, changeNode, deleteChoice, deleteNode, dialogFromText, moveChoice, setCheckpoint, setRequests, setRewards, setTarget, withDialog, withoutDialog } from '../dialogDraft'
 
 const DIALOG: Dialog = {
   entryId: 'a',
@@ -31,7 +31,7 @@ describe('steps', () => {
 
 describe('answers', () => {
   it('take over the next step of the text, and give it back', () => {
-    const node = setNodeTarget({ id: 'c', text: 'Hm' }, 'b')
+    const node = setTarget({ id: 'c', text: 'Hm' }, 'nextId', 'b')
     const { node: first, choiceId } = addChoice(node)
     expect(first).toEqual({ id: 'c', text: 'Hm', choices: [{ id: choiceId, label: '', nextId: 'b' }] })
     expect(addChoice(first).node.choices![1].nextId).toBeUndefined()
@@ -47,7 +47,7 @@ describe('answers', () => {
 
   it('store only what is set', () => {
     const choice = { id: 'x', label: 'Go' }
-    expect(setChoiceTarget(setChoiceTarget(choice, 'failureId', 'b'), 'failureId', null)).toEqual(choice)
+    expect(setTarget(setTarget(choice, 'failureId', 'b'), 'failureId', null)).toEqual(choice)
     const herb = { itemType: 'custom', itemId: 'herb', amount: 3 }
     const required = setRequests(setCheckpoint(setRewards(choice, [herb]), 7), 'check', [herb])
     expect(required).toEqual({ ...choice, rewards: [herb], requires: { checkpointId: 7 }, requests: [{ ...herb, action: 'check' }] })
@@ -90,4 +90,11 @@ it('TESS-466 keeps a single gift step when saving', () => {
   const dialog = dialogFromText('Take this')
   dialog.nodes[0].rewards = [{ itemType: 'equipment', itemId: 'sword', amount: 1 }]
   expect(withDialog({}, dialog)).toEqual({ dialog })
+})
+
+it('TESS-473 keeps a single step with a check, and moves the check to its first answer', () => {
+  const check = setTarget(setRequests({ id: 'a', text: 'The key?' }, 'check', [{ itemType: 'small_key', amount: 1 }]), 'failureId', 'b')
+  const { node } = addChoice(check)
+  expect(withDialog({}, { entryId: 'a', nodes: [check] })).toEqual({ dialog: { entryId: 'a', nodes: [check] } })
+  expect(node).toEqual({ id: 'a', text: 'The key?', choices: [{ id: expect.any(String), label: '', requests: [{ itemType: 'small_key', amount: 1, action: 'check' }], failureId: 'b' }] })
 })

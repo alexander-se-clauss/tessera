@@ -143,4 +143,42 @@ class DialogValidationTest {
         var input = properties(withChoice("," + fields));
         assertThatIllegalArgumentException().isThrownBy(() -> DialogValidation.validate(input));
     }
+
+    /** A step without answers that has these additional values, and a step "b" after it. */
+    private static String withStep(String values) {
+        return """
+                {"entryId": "a", "nodes": [{"id": "a", "text": "The key?"%s}, {"id": "b", "text": "No"}]}
+                """.formatted(values);
+    }
+
+    @Test
+    void acceptsAStepThatChecksAndReturnsItsReferences() {
+        var references = DialogValidation.validate(properties(withStep("""
+                , "nextId": null, "failureId": "b", "requires": {"checkpointId": 7},
+                "requests": [{"itemType": "equipment", "itemId": "key", "amount": 1, "action": "check"}], "rewards": [{"itemType": "rupee", "amount": 5}]
+                """)));
+        assertThat(references.items()).containsExactly(Map.entry("key", "Dialog step 1, requests entry 1"));
+        assertThat(references.checkpoints()).containsExactly(Map.entry(7L, "Dialog step 1"));
+    }
+
+    @Test
+    void rejectsStepsWhoseCheckLeadsNowhere() {
+        String check = ", \"requests\": [{\"itemType\": \"small_key\", \"amount\": 1, \"action\": \"check\"}]";
+        rejects(withStep(check + ", \"failureId\": \"gone\""), "Dialog step 1 leads to a step that does not exist.");
+        rejects(withStep(check + ", \"failureId\": \"a\""),
+                "Dialog step 1 never reaches an end. Add an answer or a next step that ends the dialog, also if a requirement is not met.");
+        // Without a check, the failure target is never used.
+        DialogValidation.validate(properties(withStep(", \"failureId\": \"a\"")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "\"requests\": [{\"itemType\": \"small_key\", \"amount\": 1, \"action\": \"check\"}]",
+            "\"rewards\": [{\"itemType\": \"heart\", \"amount\": 1}]",
+            "\"requires\": {\"checkpointId\": 7}"
+    })
+    void rejectsConditionsAndRewardsNextToAnswers(String values) {
+        rejects(withStep(", %s, \"choices\": [{\"id\": \"x\", \"label\": \"Go\"}]".formatted(values)),
+                "Dialog step 1: Put conditions and rewards on the answers of this step.");
+    }
 }

@@ -245,3 +245,36 @@ it('TESS-469: an older shop stays as it is until its conditions change', async (
   const [{ choices }] = (await game.stored() as { dialog: Dialog }).dialog.nodes
   expect(choices![0]).toEqual({ ...SHOP.nodes[0].choices![0], label: 'Purchase' })
 })
+
+it('TESS-473: a step checks a key and gives rupees, and the steps show where', async () => {
+  const game = await setup({ text: 'The key?' })
+  await game.click('Add answers or gifts…')
+  expect(game.text()).not.toContain('If the step fails')
+  await game.click('Player receives: add item')
+  await game.type('Player receives, item 1, amount', '5')
+  expect(game.steps()).toEqual(['1. The key?Start'])
+  expect(game.text()).toMatch(/StartReceives 5 × Rupee.*Continue → End/)
+  await game.click('Player must have: add item')
+  await game.choose('Player must have, item 1', 'Small key')
+  await game.choose('Step leads to', 'New step')
+  await game.choose('Failed step leads to', 'New step')
+  await game.selectStep(1)
+  await game.type('Text', 'Welcome!')
+  await game.selectStep(2)
+  await game.type('Text', 'Come back.')
+  expect(game.text()).toMatch(/Start.*Continue · SuccessReceives 5 × Rupee.*Welcome!.*Continue · Failure.*Come back\./)
+  await game.click('Save dialog')
+
+  const { dialog } = await game.stored() as { dialog: Dialog }
+  const [check, success, failure] = dialog.nodes
+  expect(dialog.nodes).toEqual([
+    {
+      id: check.id, text: 'The key?', nextId: success.id, failureId: failure.id,
+      requests: [{ itemType: 'small_key', amount: 1, action: 'check' }], rewards: [{ itemType: 'rupee', amount: 5 }],
+    },
+    { id: success.id, text: 'Welcome!' }, { id: failure.id, text: 'Come back.' },
+  ])
+  await game.reload()
+  await game.click('Edit dialog…')
+  expect([game.chosen('Player must have, item 1'), game.chosen('Failed step leads to')]).toEqual(['Small key', '3. Come back.'])
+}, 20_000)
