@@ -205,7 +205,7 @@ it.each(['pointerdown', 'keydown'])('starts after the first %s if the browser bl
   await settle()
   expect(context.state).toBe('suspended')
   context.isAllowed = true
-  window.dispatchEvent(new Event(type))
+  window.dispatchEvent(type === 'keydown' ? new KeyboardEvent(type, { key: 'w' }) : new Event(type))
   expect(context.state).toBe('running')
   await settle()
   // The song waited, but the effect belongs to the past.
@@ -220,7 +220,7 @@ it('ends everything when it is disposed, also what still loads', async () => {
   audio.playMusic('slow')
   audio.dispose()
   await release('slow')
-  window.dispatchEvent(new Event('keydown'))
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w' }))
   audio.playMusic('village')
   audio.playEffect('hit')
   await settle()
