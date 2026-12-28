@@ -151,6 +151,8 @@ public final class EditorDtos {
             EquipmentData equipment,
             /** Null for the built-in HUD. */
             HudSettingsData hudSettings,
+            /** The sound of each cue that is set. */
+            Map<String, String> sounds,
             Long overworldGroupId,
             Instant createdAt,
             Instant updatedAt

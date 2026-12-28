@@ -18,6 +18,7 @@ type EditorMenuBarProps = {
   onOpenCreateProject: () => void
   onOpenLoadProject: () => void
   onOpenProjectProperties: () => void
+  onOpenSounds: () => void
   onCloseProject: () => void
   onOpenCreateMap: () => void
   onOpenMapProperties: () => void
@@ -107,6 +108,7 @@ export function EditorMenuBar(props: EditorMenuBarProps) {
     onOpenCreateProject,
     onOpenLoadProject,
     onOpenProjectProperties,
+    onOpenSounds,
     onCloseProject,
     onOpenCreateMap,
     onOpenMapProperties,
@@ -147,6 +149,9 @@ export function EditorMenuBar(props: EditorMenuBarProps) {
         <Box component="li" sx={{ borderTop: '1px solid', borderColor: 'divider', my: 0.5, listStyle: 'none' }} />
         <MenuItem dense disabled={!hasActiveProject} onClick={() => { setProjectAnchor(null); onOpenProjectProperties() }}>
           Project Properties…
+        </MenuItem>
+        <MenuItem dense disabled={!hasActiveProject} onClick={() => { setProjectAnchor(null); onOpenSounds() }}>
+          Configure Sounds…
         </MenuItem>
         <MenuItem dense disabled={!hasActiveProject} onClick={() => { setProjectAnchor(null); onCloseProject() }}>
           Close Project

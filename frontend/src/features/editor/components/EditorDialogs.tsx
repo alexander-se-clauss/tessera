@@ -8,13 +8,14 @@ import {
   useDeleteMapMutation,
   useUpdateEntryPointMutation,
   useUpdateHudSettingsMutation,
+  useUpdateSoundsMutation,
   useUpdatePlayerConfigMutation,
   useUpdatePlayerSetupMutation,
 } from '../api/editorApi'
 import { useCreateTilesetMutation } from '../tilesets'
 import { CreateTilesetDialog } from '../assets/components/CreateTilesetDialog'
 import { TilesetDialog } from '../assets/components/TilesetDialog'
-import { AudioLibraryDialog } from '../audio'
+import { AudioLibraryDialog, ConfigureSoundsDialog } from '../audio'
 import { useDialogAction } from '../hooks/useDialogAction'
 import type { EditorDialogsState } from '../hooks/useEditorDialogs'
 import {
@@ -29,6 +30,7 @@ import type { LeaveRequest } from '../hooks/useLeaveRequest'
 import type { ConflictChoice } from '../hooks/useMapAutosave'
 import { STANDARD_MAP_COLUMNS, STANDARD_MAP_ROWS } from '../model/mapConstants'
 import type { HudSettings } from '../model/hudSettings'
+import type { ProjectSounds } from '../model/soundCues'
 import type { EditorTab, EnemyType, EntryPoint, GameMap, MapGroup, MapGroupType, PlayerConfig, Project, Tileset } from '../model/types'
 import { ImportSpriteDialog } from '../sprites/components/ImportSpriteDialog'
 import { AppDialog } from './AppDialog'
@@ -111,6 +113,7 @@ export function EditorDialogs({
   const [updatePlayerConfig] = useUpdatePlayerConfigMutation()
   const [updatePlayerSetup] = useUpdatePlayerSetupMutation()
   const [updateHudSettings, { isLoading: isSavingHud }] = useUpdateHudSettingsMutation()
+  const [updateSounds, { isLoading: isSavingSounds }] = useUpdateSoundsMutation()
   const [createMap, { isLoading: isCreatingMap }] = useCreateMapMutation()
   const [deleteMap] = useDeleteMapMutation()
   const [createMapGroup, { isLoading: isCreatingGroup }] = useCreateMapGroupMutation()
@@ -119,6 +122,7 @@ export function EditorDialogs({
   const projectAction = useDialogAction(dialogs.isOpen('projectProperties'), 'Could not save the project properties.')
   const playerAction = useDialogAction(dialogs.isOpen('playerConfig'), 'Could not save the player configuration.')
   const hudAction = useDialogAction(dialogs.isOpen('playerMenu'), 'Could not save the player menu.')
+  const soundsAction = useDialogAction(dialogs.isOpen('sounds'), 'Could not save the sounds.')
   const renameAction = useDialogAction(dialogs.isOpen('mapProperties'), 'Could not save the map properties.')
   const deleteAction = useDialogAction(dialogs.isOpen('deleteMap'), 'Could not delete the map.')
 
@@ -159,6 +163,14 @@ export function EditorDialogs({
     await hudAction.run(async () => {
       await updateHudSettings({ projectId: activeProject.id, hudSettings }).unwrap()
       dialogs.close('playerMenu')
+    })
+  }
+
+  const handleSaveSounds = async (sounds: ProjectSounds) => {
+    if (!activeProject) return
+    await soundsAction.run(async () => {
+      await updateSounds({ projectId: activeProject.id, sounds }).unwrap()
+      dialogs.close('sounds')
     })
   }
 
@@ -372,6 +384,20 @@ export function EditorDialogs({
         onClose={() => dialogs.close('playerMenu')}
         onSave={(settings) => void handleSaveHud(settings)}
       />
+
+      {activeProject && (
+        <ConfigureSoundsDialog
+          key={`sounds-${activeProject.id}`}
+          open={dialogs.isOpen('sounds')}
+          projectId={activeProject.id}
+          sounds={activeProject.sounds}
+          error={soundsAction.error}
+          isSaving={isSavingSounds}
+          onOpenLibrary={() => dialogs.open('audioLibrary')}
+          onClose={() => dialogs.close('sounds')}
+          onSave={(sounds) => void handleSaveSounds(sounds)}
+        />
+      )}
 
       {activeProjectId !== null && (
         <AudioLibraryDialog

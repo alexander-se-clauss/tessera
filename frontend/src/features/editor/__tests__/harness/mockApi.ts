@@ -1,6 +1,7 @@
 import type { AudioKind } from '../../model/audioClips'
 import { emptyEquipment, type Equipment } from '../../model/equipment'
 import type { HudSettings } from '../../model/hudSettings'
+import type { ProjectSounds } from '../../model/soundCues'
 import type { AssignMapToGroupRequest, EnemyType, EnemyTypeRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, Project, ProjectRequest, TileGroup, Tileset } from '../../model/types'
 import type { TilesetRequest } from '../../tilesets'
 import type { PixelSettings } from '../../model/tilePixels'
@@ -198,6 +199,7 @@ export function createMockApi(data: EditorData) {
           playerConfig: null,
           equipment: emptyEquipment,
           hudSettings: null,
+          sounds: {},
           overworldGroupId: null,
           createdAt: now,
           updatedAt: now,
@@ -209,6 +211,8 @@ export function createMockApi(data: EditorData) {
       case 'PUT projects/:id/hud-settings':
       case 'DELETE projects/:id/hud-settings':
         return found(data.projects.find((project) => project.id === id), (project) => update(project, { hudSettings: (body as HudSettings | undefined) ?? null }))
+      case 'PUT projects/:id/sounds':
+        return found(data.projects.find((project) => project.id === id), (project) => update(project, { sounds: body as ProjectSounds }))
       case 'PUT projects/:id/player-config':
         return found(data.projects.find((project) => project.id === id), (project) => (
           update(project, { playerConfig: withStoredLoadout(body as PlayerConfig, project) })

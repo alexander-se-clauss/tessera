@@ -1,54 +1,14 @@
 // @vitest-environment happy-dom
-import { act } from 'react'
-import { createRoot } from 'react-dom/client'
-import { Provider } from 'react-redux'
-import { expect, it, onTestFinished, vi } from 'vitest'
-import { setCredentials } from '../../../auth/model/authSlice'
-import { stubAudio } from '../../__tests__/harness/audioStub'
-import { required } from '../../__tests__/harness/elements'
-import { makeAudioClip, makeEditorData, PROJECT_ID } from '../../__tests__/harness/fixtures'
-import { createMockApi, TEST_TOKEN, TEST_USER } from '../../__tests__/harness/mockApi'
-import { createTestStore } from '../../__tests__/harness/renderEditor'
-import type { PlayableClip } from '../../model/audioClips'
+import { expect, it, vi } from 'vitest'
+import { PROJECT_ID } from '../../__tests__/harness/fixtures'
+import type { SoundChoice } from '../../model/soundCues'
 import { AudioClipPicker } from '../AudioClipPicker'
+import { BUNDLED, renderAudio } from './renderAudio'
 
-const BUNDLED: PlayableClip[] = [
-  { reference: 'bundled:overworld', name: 'Overworld', kind: 'music', audioUrl: '/audio/overworld.mp3' },
-  { reference: 'bundled:coin', name: 'Coin', kind: 'effect', audioUrl: '/audio/coin.mp3' },
-]
-
-async function show(value: string | null) {
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  const audio = stubAudio()
-  const data = makeEditorData()
-  data.audioClips.push(makeAudioClip('village', 'Village', 'music'), makeAudioClip('key', 'Key', 'effect'))
-  vi.stubGlobal('fetch', createMockApi(data).fetch)
-  const store = createTestStore()
-  store.dispatch(setCredentials({ token: TEST_TOKEN, user: TEST_USER }))
-  const host = document.body.appendChild(document.createElement('div'))
-  const root = createRoot(host)
-  onTestFinished(async () => {
-    await act(async () => root.unmount())
-    vi.unstubAllGlobals()
-    document.body.replaceChildren()
-  })
+async function show(value: SoundChoice | null) {
   const onChange = vi.fn()
-  await act(async () => root.render(
-    <Provider store={store}>
-      <AudioClipPicker projectId={PROJECT_ID} kind="music" label="Song" value={value} bundledClips={BUNDLED} onChange={onChange} />
-    </Provider>,
-  ))
-  await vi.waitFor(() => { if (host.textContent!.includes('Loading…')) throw new Error('still loading') })
-  const click = (element: Element, type = 'click') => act(async () => { element.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0 })) })
-  return {
-    audio,
-    onChange,
-    text: () => host.textContent,
-    button: () => required(host.querySelector('button'), 'audition button'),
-    click,
-    open: () => click(required(host.querySelector('[role="combobox"]'), 'select'), 'mousedown'),
-    options: () => [...document.querySelectorAll<HTMLElement>('[role="option"]')],
-  }
+  const page = await renderAudio(<AudioClipPicker projectId={PROJECT_ID} kind="music" label="Song" value={value} bundledClips={BUNDLED} onChange={onChange} />)
+  return { ...page, onChange, button: () => page.button('Play', 'Stop') }
 }
 
 it('TESS-478: offers the clips of one kind from the project and the bundled ones', async () => {

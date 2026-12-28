@@ -1,4 +1,4 @@
-package tessera.tile.backend.editor.audio;
+package tessera.tile.backend.editor;
 
 import java.util.List;
 import java.util.UUID;

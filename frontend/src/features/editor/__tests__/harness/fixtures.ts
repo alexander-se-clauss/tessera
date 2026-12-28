@@ -212,6 +212,7 @@ export function makeEditorData(): EditorData {
       playerConfig: { spriteId: HERO_ID, moveSpeed: 3, pushDuration: 0.15, collisionBox: { offsetX: 2, offsetY: 6, width: 12, height: 10 } },
       equipment: emptyEquipment,
       hudSettings: null,
+      sounds: {},
       overworldGroupId: null,
       ...timestamps,
     }],

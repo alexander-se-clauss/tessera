@@ -25,6 +25,7 @@ import tessera.tile.backend.editor.model.HudSettingsData;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -129,6 +130,13 @@ public class EditorController {
     @DeleteMapping("/projects/{projectId}/hud-settings")
     public ProjectResponse resetHudSettings(@PathVariable Long projectId, Principal principal) {
         return projectService.updateHudSettings(projectId, principal.getName(), null);
+    }
+
+    /** Replaces all cues. */
+    @PutMapping("/projects/{projectId}/sounds")
+    public ProjectResponse updateSounds(
+            @PathVariable Long projectId, Principal principal, @RequestBody Map<String, String> request) {
+        return projectService.updateSounds(projectId, principal.getName(), request);
     }
 
     @DeleteMapping("/projects/{projectId}")

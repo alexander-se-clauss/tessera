@@ -147,6 +147,7 @@ export function EditorPage() {
           onOpenCreateProject={() => dialogs.open('createProject')}
           onOpenLoadProject={() => dialogs.open('loadProject')}
           onOpenProjectProperties={() => dialogs.open('projectProperties')}
+          onOpenSounds={() => dialogs.open('sounds')}
           onCloseProject={() => void session.closeProject()}
           onOpenCreateMap={() => dialogs.open('createMap', { groupId: null })}
           onOpenMapProperties={() => { if (draftMap) dialogs.open('mapProperties') }}

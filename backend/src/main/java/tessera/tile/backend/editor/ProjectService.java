@@ -6,7 +6,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,12 +43,17 @@ public class ProjectService {
 
     private static final Logger log = LoggerFactory.getLogger(ProjectService.class);
 
+    /** The frontend decides which cues exist. */
+    private static final Pattern CUE = Pattern.compile("[a-z][A-Za-z]{0,39}");
+    private static final int MAX_CUES = 100;
+
     private final AssetStorageConfig storage;
     private final ProjectRepository projectRepository;
     private final GameMapRepository gameMapRepository;
     private final TilesetRepository tilesetRepository;
     private final EditorAccessService editorAccessService;
     private final SpriteReferences spriteReferences;
+    private final SoundReferences soundReferences;
 
     public ProjectService(
             ProjectRepository projectRepository,
@@ -54,10 +61,12 @@ public class ProjectService {
             TilesetRepository tilesetRepository,
             EditorAccessService editorAccessService,
             AssetStorageConfig storage,
-            SpriteReferences spriteReferences
+            SpriteReferences spriteReferences,
+            SoundReferences soundReferences
     ) {
         this.storage = storage;
         this.spriteReferences = spriteReferences;
+        this.soundReferences = soundReferences;
         this.projectRepository = projectRepository;
         this.gameMapRepository = gameMapRepository;
         this.tilesetRepository = tilesetRepository;
@@ -143,6 +152,18 @@ public class ProjectService {
 
     private static Set<Long> spriteIds(HudSettingsData settings) {
         return settings == null ? Set.of() : settings.allIcons().map(Icon::spriteId).collect(Collectors.toSet());
+    }
+
+    /** Changes only the sounds, see {@link #updateEntryPoint}. */
+    @Transactional
+    public ProjectResponse updateSounds(Long projectId, String username, Map<String, String> sounds) {
+        ProjectEntity project = editorAccessService.requireOwnedProject(projectId, username);
+        if (sounds.size() > MAX_CUES || !sounds.keySet().stream().allMatch(cue -> CUE.matcher(cue).matches())) {
+            throw new IllegalArgumentException("The names of the cues are not valid.");
+        }
+        soundReferences.requireValid(projectId, sounds.values(), project.getSounds().values());
+        project.setSounds(sounds);
+        return EditorMapper.toProjectResponse(projectRepository.save(project));
     }
 
     @Transactional

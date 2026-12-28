@@ -24,7 +24,7 @@ function wav() {
   return file
 }
 
-test('TESS-478: an uploaded song plays after the page was reloaded', async ({ page }) => {
+test('TESS-478, TESS-480: an uploaded song plays and stays chosen after the page was reloaded', async ({ page }) => {
   // An own account, because other tests expect the shared one to have no projects.
   await page.goto('/register')
   await page.getByRole('textbox', { name: 'Username' }).fill('musician')
@@ -43,11 +43,26 @@ test('TESS-478: an uploaded song plays after the page was reloaded', async ({ pa
   await openLibrary()
   await page.locator('input[type="file"]').setInputFiles({ name: 'Village.wav', mimeType: 'audio/wav', buffer: wav() })
   await expect(page.getByRole('button', { name: 'Play Village' })).toBeVisible()
+  await page.getByRole('dialog').getByText('Close', { exact: true }).click()
+
+  const openSounds = async () => {
+    await page.getByRole('button', { name: 'Project', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Configure Sounds…' }).click()
+  }
+  await openSounds()
+  await page.getByRole('combobox', { name: 'Exploration' }).click()
+  await page.getByRole('option', { name: 'Village' }).click()
+  await page.getByRole('button', { name: 'Save Changes' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 
   await page.reload()
   await expect(page).toHaveURL('/projects')
   await page.getByText('Concert').first().click()
   await expect(page).toHaveURL('/dashboard')
+  await openSounds()
+  await expect(page.getByRole('combobox', { name: 'Exploration' })).toHaveText('Village')
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await openLibrary()
   const file = page.waitForResponse((response) => response.url().includes('/audio/') && response.url().endsWith('.wav'))
   await page.getByRole('button', { name: 'Play Village' }).click()
