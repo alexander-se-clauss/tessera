@@ -19,7 +19,7 @@ import type {
 } from '../model/types'
 import type { Equipment } from '../model/equipment'
 import type { HudSettings } from '../model/hudSettings'
-import type { ProjectSounds } from '../model/soundCues'
+import type { ProjectSounds, SoundChoice } from '../model/soundCues'
 import { createApiBaseQuery } from '../../../app/api/apiBaseQuery'
 
 function replaceProject(projects: Project[], saved: Project) {
@@ -234,6 +234,25 @@ export const editorApi = createApi({
         { type: 'Map', id: `PROJECT-${projectId}` },
       ],
     }),
+    updateMapMusic: builder.mutation<GameMap, { mapId: number; projectId: number; music: SoundChoice | null }>({
+      query: ({ mapId, music }) => ({ url: `/maps/${mapId}/music`, method: 'PUT', body: { music } }),
+      // The next preview must not play the old music.
+      async onQueryStarted({ mapId, projectId, music }, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled
+          dispatch(editorApi.util.updateQueryData('listMaps', projectId, (draft) => {
+            const map = draft.find(({ id }) => id === mapId)
+            if (map) map.music = music
+          }))
+        } catch {
+          // The dialog reports the error.
+        }
+      },
+      invalidatesTags: (_result, _error, { mapId, projectId }) => [
+        { type: 'Map', id: mapId },
+        { type: 'Map', id: `PROJECT-${projectId}` },
+      ],
+    }),
     listMapGroups: builder.query<MapGroup[], number>({
       query: (projectId) => `/projects/${projectId}/map-groups`,
       providesTags: (result, _error, projectId) =>
@@ -265,6 +284,24 @@ export const editorApi = createApi({
         { type: 'MapGroup', id: groupId },
         { type: 'MapGroup', id: `PROJECT-${projectId}` },
         { type: 'Project', id: projectId },
+      ],
+    }),
+    updateGroupMusic: builder.mutation<MapGroup, { groupId: number; projectId: number; music: SoundChoice | null }>({
+      query: ({ groupId, music }) => ({ url: `/map-groups/${groupId}/music`, method: 'PUT', body: { music } }),
+      async onQueryStarted({ groupId, projectId, music }, { dispatch, queryFulfilled }) {
+        const patch = dispatch(editorApi.util.updateQueryData('listMapGroups', projectId, (draft) => {
+          const group = draft.find(({ id }) => id === groupId)
+          if (group) group.music = music
+        }))
+        try {
+          await queryFulfilled
+        } catch {
+          patch.undo()
+        }
+      },
+      invalidatesTags: (_result, _error, { groupId, projectId }) => [
+        { type: 'MapGroup', id: groupId },
+        { type: 'MapGroup', id: `PROJECT-${projectId}` },
       ],
     }),
     deleteMapGroup: builder.mutation<void, { groupId: number; projectId: number }>({
@@ -388,6 +425,8 @@ export const {
   useUpdateMapMutation,
   useDeleteMapMutation,
   useAssignMapToGroupMutation,
+  useUpdateMapMusicMutation,
+  useUpdateGroupMusicMutation,
   useListMapGroupsQuery,
   useCreateMapGroupMutation,
   useUpdateMapGroupMutation,

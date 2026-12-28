@@ -1,9 +1,11 @@
 import { Box, Button, Tooltip, Typography } from '@mui/material'
 import { type MouseEvent, useEffect, useRef, useState } from 'react'
+import { areaMusic } from '../../model/areaMusic'
 import { BUNDLED_CLIPS, type AudioClip } from '../../model/audioClips'
 import { withoutBlockedColors } from '../../model/colorRemoval'
 import type { Equipment } from '../../model/equipment'
 import { hudOptions, type HudSettings } from '../../model/hudSettings'
+import type { ProjectSounds } from '../../model/soundCues'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { EnemyType, EntryPoint, GameMap, MapEvent, MapGroup, ObjectType, PlayerConfig, Tileset } from '../../model/types'
 import { useAppSelector } from '../../../../app/hooks'
@@ -46,6 +48,7 @@ interface GameOverlayProps {
   hudSettings: HudSettings | null
   /** The uploaded music and effects of the project. */
   audioClips: AudioClip[]
+  sounds: ProjectSounds
   spriteImageSrc: string
   projectStart?: EntryPoint | null
   spawnPoint: Omit<EntryPoint, 'mapId'>
@@ -59,7 +62,7 @@ function computeScale(): number {
 }
 
 export function GameOverlay(props: GameOverlayProps) {
-  const { map, events, tilesets, objectTypes, mapGroups, maps, sprite, sprites, enemyTypes, equipment, hudSettings, audioClips, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
+  const { map, events, tilesets, objectTypes, mapGroups, maps, sprite, sprites, enemyTypes, equipment, hudSettings, audioClips, sounds, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
 
   const textRef = useRef<HTMLCanvasElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -131,6 +134,11 @@ export function GameOverlay(props: GameOverlayProps) {
     const audio = new GameAudio({ settings: readSoundSettings(), urlOf: (reference) => clipUrls.get(reference) ?? null })
     audioRef.current = audio
     if (pausedRef.current) audio.pause()
+    const playAreaMusic = (entered: GameMap) => {
+      // The list has the latest music. An open map with unsaved changes can have an older one.
+      const listed = maps.find(({ id }) => id === entered.id) ?? entered
+      audio.playMusic(areaMusic(listed, mapGroups, sounds))
+    }
 
     const run = async () => {
       const start = restarting.current ? projectStart : null
@@ -208,7 +216,10 @@ export function GameOverlay(props: GameOverlayProps) {
         },
         {
           authToken,
-          onMapChange: (nextMap) => setMapName(nextMap.name),
+          onMapChange: (nextMap) => {
+            setMapName(nextMap.name)
+            playAreaMusic(nextMap)
+          },
           onOutcome: result => {
             if (cancelled || choosing.current) return
             choosing.current = true
@@ -226,6 +237,7 @@ export function GameOverlay(props: GameOverlayProps) {
       // The button can be used while the images load.
       if (showsContactsRef.current) engine.showContacts(true)
       engine.start()
+      playAreaMusic(startMap)
       // Otherwise, Enter in the menu of the game would press the button that started the preview.
       canvasRef.current.focus()
       // The preview can be paused while the images load.

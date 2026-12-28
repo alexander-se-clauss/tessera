@@ -5,10 +5,11 @@ import { onTestFinished, vi } from 'vitest'
 import { setCredentials } from '../../../auth/model/authSlice'
 import { stubAudio } from '../../__tests__/harness/audioStub'
 import { required } from '../../__tests__/harness/elements'
-import { makeAudioClip, makeEditorData } from '../../__tests__/harness/fixtures'
+import { makeAudioClip, makeEditorData, PROJECT_ID } from '../../__tests__/harness/fixtures'
 import { createMockApi, TEST_TOKEN, TEST_USER } from '../../__tests__/harness/mockApi'
 import { createTestStore } from '../../__tests__/harness/renderEditor'
 import type { PlayableClip } from '../../model/audioClips'
+import { audioApi } from '../audioApi'
 
 export const BUNDLED: PlayableClip[] = [
   { reference: 'bundled:overworld', name: 'Overworld', kind: 'music', audioUrl: '/audio/overworld.mp3' },
@@ -24,6 +25,8 @@ export async function renderAudio(element: ReactNode) {
   vi.stubGlobal('fetch', createMockApi(data).fetch)
   const store = createTestStore()
   store.dispatch(setCredentials({ token: TEST_TOKEN, user: TEST_USER }))
+  // The editor page does this in the app.
+  await act(async () => { await store.dispatch(audioApi.endpoints.listAudioClips.initiate(PROJECT_ID)) })
   const host = document.body.appendChild(document.createElement('div'))
   const root = createRoot(host)
   onTestFinished(async () => {

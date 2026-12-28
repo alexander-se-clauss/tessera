@@ -12,7 +12,7 @@ export function AuditionButton({ clip, audition }: { clip: PlayableClip | null; 
     <Tooltip title={clip ? action : ''} describeChild>
       <span>
         <IconButton
-          size="small" disabled={!clip} aria-label={clip ? `${action} ${clip.name}` : 'Play'}
+          size="small" disabled={!clip} aria-label={clip ? `${action} ${clip.name}` : 'Play sound'}
           onClick={() => { if (clip) audition.toggle(clip) }}
           sx={{ width: 34, height: 34, borderRadius: '10px', color: isPlaying ? 'primary.main' : '#8b949e' }}
         >

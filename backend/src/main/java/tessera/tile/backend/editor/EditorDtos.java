@@ -183,9 +183,15 @@ public final class EditorDtos {
             boolean isOverworld,
             int minCols,
             int minRows,
+            /** Null for the music of the project. */
+            String music,
             Instant createdAt,
             Instant updatedAt
     ) {
+    }
+
+    /** Null inherits the music. */
+    public record MusicRequest(String music) {
     }
 
     public record AssignMapToGroupRequest(
@@ -339,6 +345,8 @@ public final class EditorDtos {
             Long mapGroupId,
             Integer gridCol,
             Integer gridRow,
+            /** Null for the music of the group or the project. */
+            String music,
             long version,
             Instant createdAt,
             Instant updatedAt

@@ -9,6 +9,7 @@ import {
   useUpdateEntryPointMutation,
   useUpdateHudSettingsMutation,
   useUpdateSoundsMutation,
+  useUpdateMapMusicMutation,
   useUpdatePlayerConfigMutation,
   useUpdatePlayerSetupMutation,
 } from '../api/editorApi'
@@ -30,7 +31,7 @@ import type { LeaveRequest } from '../hooks/useLeaveRequest'
 import type { ConflictChoice } from '../hooks/useMapAutosave'
 import { STANDARD_MAP_COLUMNS, STANDARD_MAP_ROWS } from '../model/mapConstants'
 import type { HudSettings } from '../model/hudSettings'
-import type { ProjectSounds } from '../model/soundCues'
+import type { ProjectSounds, SoundChoice } from '../model/soundCues'
 import type { EditorTab, EnemyType, EntryPoint, GameMap, MapGroup, MapGroupType, PlayerConfig, Project, Tileset } from '../model/types'
 import { ImportSpriteDialog } from '../sprites/components/ImportSpriteDialog'
 import { AppDialog } from './AppDialog'
@@ -116,6 +117,7 @@ export function EditorDialogs({
   const [updateSounds, { isLoading: isSavingSounds }] = useUpdateSoundsMutation()
   const [createMap, { isLoading: isCreatingMap }] = useCreateMapMutation()
   const [deleteMap] = useDeleteMapMutation()
+  const [updateMapMusic] = useUpdateMapMusicMutation()
   const [createMapGroup, { isLoading: isCreatingGroup }] = useCreateMapGroupMutation()
   const [createTileset] = useCreateTilesetMutation()
 
@@ -126,6 +128,8 @@ export function EditorDialogs({
   const renameAction = useDialogAction(dialogs.isOpen('mapProperties'), 'Could not save the map properties.')
   const deleteAction = useDialogAction(dialogs.isOpen('deleteMap'), 'Could not delete the map.')
 
+  /** From the list, because the draft can have an older music and group. */
+  const listedMap = maps.find(({ id }) => id === draftMap?.id) ?? draftMap
   const createMapGroupId = dialogs.data.createMap?.groupId ?? null
   const editingTileset = dialogs.data.tileset?.editing ?? null
   const playerDialog = dialogs.data.playerConfig
@@ -189,10 +193,11 @@ export function EditorDialogs({
     }
   }
 
-  const handleSaveMapProperties = async (name: string) => {
-    if (!draftMap) return
+  const handleSaveMapProperties = async (name: string, music: SoundChoice | null) => {
+    if (!draftMap || !listedMap) return
     await renameAction.run(async () => {
       await renameMap(name)
+      if (music !== listedMap.music) await updateMapMusic({ mapId: listedMap.id, projectId: listedMap.projectId, music }).unwrap()
       dialogs.close('mapProperties')
     })
   }
@@ -247,7 +252,9 @@ export function EditorDialogs({
       <MapPropertiesDialog
         open={dialogs.isOpen('mapProperties')}
         error={renameAction.error}
-        map={draftMap}
+        map={draftMap && { ...draftMap, music: listedMap?.music ?? null }}
+        group={mapGroups.find(({ id }) => id === listedMap?.mapGroupId) ?? null}
+        projectSounds={activeProject?.sounds ?? {}}
         onClose={() => dialogs.close('mapProperties')}
         onSave={handleSaveMapProperties}
         onDelete={async () => { if (draftMap) dialogs.open('deleteMap') }}

@@ -40,12 +40,14 @@ const START_SOUND = `(async () => {
   const context = new AudioContext()
   const analyser = context.createAnalyser()
   const createGain = context.createGain.bind(context)
-  // Listens to everything behind the volumes.
-  context.createGain = () => { const gain = createGain(); gain.connect(analyser); return gain }
+  // Listens to everything behind the volumes, which are created first.
+  let volumes = 0
+  context.createGain = () => { const gain = createGain(); if (volumes++ < 2) gain.connect(analyser); return gain }
   const settings = { isMuted: false, musicVolume: 1, effectVolume: 1 }
   const audio = new GameAudio({ settings, urlOf: () => '/song.wav', createContext: () => context })
   audio.playMusic('custom:song')
   window.sound = {
+    play: (reference) => audio.playMusic(reference),
     mute: (isMuted) => audio.setSettings({ ...settings, isMuted }),
     dispose: () => audio.dispose(),
     read: () => {
@@ -56,7 +58,7 @@ const START_SOUND = `(async () => {
   }
 })()`
 
-type Sound = { mute: (isMuted: boolean) => void; dispose: () => void; read: () => { state: string; isAudible: boolean } }
+type Sound = { play: (reference: string | null) => void; mute: (isMuted: boolean) => void; dispose: () => void; read: () => { state: string; isAudible: boolean } }
 
 const read = (page: Page) => page.evaluate(() => (window as unknown as { sound: Sound }).sound.read())
 const waitForSound = (page: Page, isAudible: boolean) => page.waitFor(isAudible ? 'sound' : 'silence', async () => (await read(page)).isAudible === isAudible)
@@ -80,6 +82,21 @@ test('TESS-479: blocked music starts with the first key, repeats and can be mute
   await waitForSound(page, true)
   await page.evaluate(() => (window as unknown as { sound: Sound }).sound.dispose())
   await page.waitFor('the end of the sound', async () => (await read(page)).state === 'closed')
+})
+
+test('TESS-481: another song replaces the first one, and the music fades to silence', async () => {
+  const page = await openEditor()
+  await page.send('Runtime.evaluate', { expression: START_SOUND, awaitPromise: true })
+  await page.press('x')
+  await waitForSound(page, true)
+  await page.evaluate(() => (window as unknown as { sound: Sound }).sound.play('custom:other'))
+  // Longer than the fade, so that only the new song is left.
+  await new Promise((resolve) => setTimeout(resolve, 1500))
+  await waitForSound(page, true)
+  await page.evaluate(() => (window as unknown as { sound: Sound }).sound.play(null))
+  await waitForSound(page, false)
+  await new Promise((resolve) => setTimeout(resolve, 1500))
+  expect(await read(page)).toEqual({ state: 'running', isAudible: false })
 })
 
 test('TESS-479: the bar of the preview has working sound controls', async () => {

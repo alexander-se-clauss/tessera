@@ -37,6 +37,9 @@ public class MapGroupEntity extends TimestampedEntity {
     @Column(name = "min_rows", nullable = false)
     private int minRows = 4;
 
+    @Column(length = 80)
+    private String music;
+
     public Long getId() { return id; }
 
     public ProjectEntity getProject() { return project; }
@@ -56,4 +59,8 @@ public class MapGroupEntity extends TimestampedEntity {
 
     public int getMinRows() { return minRows; }
     public void setMinRows(int minRows) { this.minRows = minRows; }
+
+    /** See {@code SoundReferences}. Null for the music of the project. */
+    public String getMusic() { return music; }
+    public void setMusic(String music) { this.music = music; }
 }

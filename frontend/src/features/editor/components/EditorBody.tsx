@@ -191,6 +191,7 @@ export function EditorBody(props: EditorBodyProps) {
             key={activeGroup.id}
             group={activeGroup}
             projectId={activeProject.id}
+            projectSounds={activeProject.sounds}
             maps={maps}
             selectedCell={selectedGroupCell}
             onOpenMap={onSelectMap}

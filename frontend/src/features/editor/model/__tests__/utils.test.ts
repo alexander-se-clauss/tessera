@@ -23,7 +23,7 @@ function makeMap(layers: MapLayer[] = []): GameMap {
   return {
     id: 1, projectId: 1, name: 'Test', width: 10, height: 10,
     tileWidth: 16, tileHeight: 16, layers, objects: [], enemies: [], npcs: [],
-    spawnPoint: null, mapGroupId: null, gridCol: null, gridRow: null, version: 0,
+    spawnPoint: null, mapGroupId: null, gridCol: null, gridRow: null, music: null, version: 0,
     createdAt: '', updatedAt: '',
   }
 }

@@ -9,7 +9,9 @@ import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlined'
 import { GroupTypeIcon } from '../components/GroupTypeIcon'
 import { gridSizeOf, placeableMaps, placedMapsOf, unplacedMapsOf } from '../model/mapGroups'
 import type { GameMap, MapGroup } from '../model/types'
-import { useAssignMapToGroupMutation, useDeleteMapGroupMutation } from '../api/editorApi'
+import { SoundChoiceField } from '../audio'
+import type { ProjectSounds, SoundChoice } from '../model/soundCues'
+import { useAssignMapToGroupMutation, useDeleteMapGroupMutation, useUpdateGroupMusicMutation } from '../api/editorApi'
 import { useAppDispatch } from '../../../app/hooks'
 import { useDialogAction } from '../hooks/useDialogAction'
 import { setActiveGroupId } from '../model/editorSlice'
@@ -19,13 +21,14 @@ import { useMapGroupChanges } from './useMapGroupChanges'
 type GroupDetailPanelProps = {
   group: MapGroup
   projectId: number
+  projectSounds: ProjectSounds
   maps: GameMap[]
   selectedCell: { col: number; row: number } | null
   onOpenMap: (mapId: number) => void
   onCellDeselect: () => void
 }
 
-export function GroupDetailPanel({ group: loadedGroup, projectId, maps, selectedCell, onOpenMap, onCellDeselect }: GroupDetailPanelProps) {
+export function GroupDetailPanel({ group: loadedGroup, projectId, projectSounds, maps, selectedCell, onOpenMap, onCellDeselect }: GroupDetailPanelProps) {
   const dispatch = useAppDispatch()
   const { savedGroup: group, save } = useMapGroupChanges(loadedGroup, projectId)
   const gridSize = gridSizeOf(group)
@@ -42,6 +45,7 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, maps, selected
 
   const [deleteMapGroup, { isLoading: isDeleting }] = useDeleteMapGroupMutation()
   const [assignMapToGroup] = useAssignMapToGroupMutation()
+  const [updateGroupMusic] = useUpdateGroupMusicMutation()
 
   useEffect(() => {
     if (editingName) nameInputRef.current?.focus()
@@ -58,6 +62,7 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, maps, selected
 
   const renameAction = useDialogAction(editingName, 'Could not rename the group.')
   const resizeAction = useDialogAction(group.id, 'Could not save the grid size.')
+  const musicAction = useDialogAction(group.id, 'Could not save the music.')
   const deleteAction = useDialogAction(deleteDialogOpen, 'Could not delete the group.')
   const cellAction = useDialogAction(selectedCell, isEmptyCell ? 'Could not place the map.' : 'Could not remove the map from the group.')
 
@@ -116,6 +121,10 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, maps, selected
       if (mapId === selectedMap?.id) onCellDeselect()
     })
   }
+
+  const saveMusic = (music: SoundChoice | null) => musicAction.run(async () => {
+    await updateGroupMusic({ groupId: group.id, projectId, music }).unwrap()
+  })
 
   const handleDelete = async () => {
     await deleteAction.run(async () => {
@@ -253,6 +262,12 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, maps, selected
           </Box>
         )}
         <ActionError message={cellAction.error} />
+      </Box>
+
+      {/* Music */}
+      <Box sx={{ px: 2, pt: 1.5, flexShrink: 0 }}>
+        <SoundChoiceField projectId={projectId} cue="areaMusic" label="Music" value={group.music} projectSounds={projectSounds} onChange={(music) => void saveMusic(music)} />
+        <ActionError message={musicAction.error} />
       </Box>
 
       {/* Grid size */}

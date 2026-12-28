@@ -12,7 +12,7 @@ import {
   applyPreset, customCues, hasSameSounds, SOUND_CUES, SOUND_OFF, SOUND_PRESETS, type ProjectSounds, type SoundChoice, type SoundCue, type SoundPreset, type SoundSection,
   withSound,
 } from '../model/soundCues'
-import { useListAudioClipsQuery } from './audioApi'
+import { useAudioClips } from './audioApi'
 import { AudioClipPicker } from './AudioClipPicker'
 
 const SECTIONS: ReadonlyArray<{ id: SoundSection; label: string }> = [
@@ -57,7 +57,7 @@ export function ConfigureSoundsDialog({
       setSection('music')
     }
   }
-  const { data: clips } = useListAudioClipsQuery(projectId, { skip: !open })
+  const { data: clips } = useAudioClips(projectId)
 
   const isMissing = (cue: SoundCue) => {
     const choice = draft[cue]

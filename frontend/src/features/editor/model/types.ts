@@ -2,7 +2,7 @@ import type { ContactReactions } from './contactReactions'
 import type { Equipment, Loadout } from './equipment'
 import type { HudSettings } from './hudSettings'
 import type { Rect } from './itemActions'
-import type { ProjectSounds } from './soundCues'
+import type { ProjectSounds, SoundChoice } from './soundCues'
 import type { Facing } from './spriteActions'
 
 export * from './tileset'
@@ -77,6 +77,8 @@ export type MapGroup = {
   isOverworld: boolean
   minCols: number
   minRows: number
+  /** Null for the music of the project. */
+  music: SoundChoice | null
   createdAt: string
   updatedAt: string
 }
@@ -127,6 +129,8 @@ export type GameMap = {
   mapGroupId: number | null
   gridCol: number | null
   gridRow: number | null
+  /** Null for the music of the group or the project. */
+  music: SoundChoice | null
   /** Raised by the server with every change of the content. */
   version: number
   createdAt: string

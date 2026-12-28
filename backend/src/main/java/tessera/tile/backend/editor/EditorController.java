@@ -12,6 +12,7 @@ import tessera.tile.backend.editor.EditorDtos.MapGroupRequest;
 import tessera.tile.backend.editor.EditorDtos.MapGroupResponse;
 import tessera.tile.backend.editor.EditorDtos.MapResponse;
 import tessera.tile.backend.editor.EditorDtos.MapUpdateRequest;
+import tessera.tile.backend.editor.EditorDtos.MusicRequest;
 import tessera.tile.backend.editor.EditorDtos.ObjectTypeRequest;
 import tessera.tile.backend.editor.EditorDtos.ObjectTypeResponse;
 import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
@@ -182,6 +183,11 @@ public class EditorController {
         return mapGroupService.assignMapToGroup(mapId, principal.getName(), request);
     }
 
+    @PutMapping("/maps/{mapId}/music")
+    public MapResponse updateMapMusic(@PathVariable Long mapId, Principal principal, @RequestBody MusicRequest request) {
+        return mapService.updateMapMusic(mapId, principal.getName(), request.music());
+    }
+
     // ── Map groups ────────────────────────────────────────────────────────────
 
     @GetMapping("/projects/{projectId}/map-groups")
@@ -205,6 +211,11 @@ public class EditorController {
     public MapGroupResponse updateMapGroup(
             @PathVariable Long groupId, Principal principal, @Valid @RequestBody MapGroupRequest request) {
         return mapGroupService.updateMapGroup(groupId, principal.getName(), request);
+    }
+
+    @PutMapping("/map-groups/{groupId}/music")
+    public MapGroupResponse updateGroupMusic(@PathVariable Long groupId, Principal principal, @RequestBody MusicRequest request) {
+        return mapGroupService.updateGroupMusic(groupId, principal.getName(), request.music());
     }
 
     @DeleteMapping("/map-groups/{groupId}")

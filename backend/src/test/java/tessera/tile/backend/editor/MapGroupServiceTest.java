@@ -28,7 +28,7 @@ class MapGroupServiceTest {
     private final GameMapRepository maps = mock();
     private final MapGroupRepository groups = mock();
     private final EditorAccessService access = mock();
-    private final MapGroupService service = new MapGroupService(maps, groups, access);
+    private final MapGroupService service = new MapGroupService(maps, groups, access, new SoundReferences(mock()));
     private final ProjectEntity project = project(1L);
     private final MapGroupEntity group = group(GROUP_ID, project);
     private final GameMapEntity map = map(7L, "Town", null, null, null);
@@ -55,7 +55,7 @@ class MapGroupServiceTest {
         assertThat(service.listMapGroups(1L, "alex")).extracting(MapGroupResponse::id)
                 .containsExactly(GROUP_ID, OTHER_GROUP_ID);
         assertThat(service.getMapGroup(GROUP_ID, "alex"))
-                .isEqualTo(new MapGroupResponse(GROUP_ID, 1L, "Group", "world", false, 4, 4, null, null));
+                .isEqualTo(new MapGroupResponse(GROUP_ID, 1L, "Group", "world", false, 4, 4, null, null, null));
     }
 
     @Test
@@ -81,7 +81,7 @@ class MapGroupServiceTest {
     void createUsesTheDefaultSize() {
         var result = service.createMapGroup(1L, "alex", new MapGroupRequest(" Caves ", "dungeon", false, null, null));
 
-        assertThat(result).isEqualTo(new MapGroupResponse(20L, 1L, "Caves", "dungeon", false, 4, 4, null, null));
+        assertThat(result).isEqualTo(new MapGroupResponse(20L, 1L, "Caves", "dungeon", false, 4, 4, null, null, null));
     }
 
     @ParameterizedTest
@@ -133,9 +133,9 @@ class MapGroupServiceTest {
         group.setMinRows(7);
 
         assertThat(service.updateMapGroup(GROUP_ID, "alex", new MapGroupRequest(" Caves ", "world", false, null, null)))
-                .isEqualTo(new MapGroupResponse(GROUP_ID, 1L, "Caves", "world", false, 6, 7, null, null));
+                .isEqualTo(new MapGroupResponse(GROUP_ID, 1L, "Caves", "world", false, 6, 7, null, null, null));
         assertThat(service.updateMapGroup(GROUP_ID, "alex", new MapGroupRequest("Caves", "area", false, 2, null)))
-                .isEqualTo(new MapGroupResponse(GROUP_ID, 1L, "Caves", "area", false, 2, 7, null, null));
+                .isEqualTo(new MapGroupResponse(GROUP_ID, 1L, "Caves", "area", false, 2, 7, null, null, null));
     }
 
     @Test

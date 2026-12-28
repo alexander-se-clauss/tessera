@@ -2,7 +2,7 @@ import type { AudioKind } from '../../model/audioClips'
 import { emptyEquipment, type Equipment } from '../../model/equipment'
 import type { HudSettings } from '../../model/hudSettings'
 import type { ProjectSounds } from '../../model/soundCues'
-import type { AssignMapToGroupRequest, EnemyType, EnemyTypeRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, Project, ProjectRequest, TileGroup, Tileset } from '../../model/types'
+import type { AssignMapToGroupRequest, EnemyType, EnemyTypeRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroup, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, Project, ProjectRequest, TileGroup, Tileset } from '../../model/types'
 import type { TilesetRequest } from '../../tilesets'
 import type { PixelSettings } from '../../model/tilePixels'
 import { makeAudioClip, makeComposedTileset, makeSourceImage, makeMap, makeTileset, type EditorData } from './fixtures'
@@ -247,10 +247,12 @@ export function createMockApi(data: EditorData) {
         const request = body as MapGroupRequest
         if (request.isOverworld && data.mapGroups.some((group) => group.isOverworld)) return { status: 409 }
         const now = nextTimestamp()
-        return created(data.mapGroups, { minCols: 4, minRows: 4, ...request, id: nextId++, projectId: id, createdAt: now, updatedAt: now })
+        return created(data.mapGroups, { minCols: 4, minRows: 4, music: null, ...request, id: nextId++, projectId: id, createdAt: now, updatedAt: now })
       }
       case 'PUT map-groups/:id':
         return found(data.mapGroups.find((group) => group.id === id), (group) => update(group, body as MapGroupRequest))
+      case 'PUT map-groups/:id/music':
+        return found(data.mapGroups.find((group) => group.id === id), (group) => update<MapGroup>(group, body as Pick<MapGroup, 'music'>))
       case 'DELETE map-groups/:id':
         for (const map of data.maps.filter((candidate) => candidate.mapGroupId === id)) {
           update(map, { mapGroupId: null, gridCol: null, gridRow: null })
@@ -319,6 +321,8 @@ export function createMockApi(data: EditorData) {
         if (occupied) return { status: 409 }
         return found(data.maps.find((map) => map.id === id), (map) => update<GameMap>(map, request))
       }
+      case 'PUT maps/:id/music':
+        return found(data.maps.find((map) => map.id === id), (map) => update<GameMap>(map, body as Pick<GameMap, 'music'>))
       case 'DELETE maps/:id': return remove(data.maps, id)
       case 'GET maps/:id/events': return { status: 200, body: data.events.filter((event) => event.mapId === id) }
       case 'POST maps/:id/events': {

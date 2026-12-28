@@ -26,15 +26,18 @@ public class MapGroupService {
     private final GameMapRepository gameMapRepository;
     private final MapGroupRepository mapGroupRepository;
     private final EditorAccessService editorAccessService;
+    private final SoundReferences soundReferences;
 
     public MapGroupService(
             GameMapRepository gameMapRepository,
             MapGroupRepository mapGroupRepository,
-            EditorAccessService editorAccessService
+            EditorAccessService editorAccessService,
+            SoundReferences soundReferences
     ) {
         this.gameMapRepository = gameMapRepository;
         this.mapGroupRepository = mapGroupRepository;
         this.editorAccessService = editorAccessService;
+        this.soundReferences = soundReferences;
     }
 
     @Transactional(readOnly = true)
@@ -84,6 +87,14 @@ public class MapGroupService {
         group.setOverworld(request.isOverworld());
         MapGroupEntity saved = saveGroup(group);
         return EditorMapper.toMapGroupResponse(saved);
+    }
+
+    @Transactional
+    public MapGroupResponse updateGroupMusic(Long groupId, String username, String music) {
+        MapGroupEntity group = editorAccessService.requireOwnedMapGroup(groupId, username);
+        soundReferences.requireValid(group.getProject().getId(), music, group.getMusic());
+        group.setMusic(music);
+        return EditorMapper.toMapGroupResponse(saveGroup(group));
     }
 
     @Transactional

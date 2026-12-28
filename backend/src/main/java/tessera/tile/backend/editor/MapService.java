@@ -43,19 +43,22 @@ public class MapService {
     private final MapEventRepository events;
     private final EditorAccessService editorAccessService;
     private final SpriteReferences spriteReferences;
+    private final SoundReferences soundReferences;
 
     public MapService(
             GameMapRepository gameMapRepository,
             MapGroupRepository mapGroupRepository,
             MapEventRepository events,
             EditorAccessService editorAccessService,
-            SpriteReferences spriteReferences
+            SpriteReferences spriteReferences,
+            SoundReferences soundReferences
     ) {
         this.gameMapRepository = gameMapRepository;
         this.mapGroupRepository = mapGroupRepository;
         this.events = events;
         this.editorAccessService = editorAccessService;
         this.spriteReferences = spriteReferences;
+        this.soundReferences = soundReferences;
     }
 
     @Transactional(readOnly = true)
@@ -130,6 +133,15 @@ public class MapService {
             map.setSpawnPoint(null);
         }
         // Only the flush raises the version, which the next update needs.
+        return EditorMapper.toMapResponse(gameMapRepository.saveAndFlush(map));
+    }
+
+    /** The music is not part of the content, so it does not raise the version. */
+    @Transactional
+    public MapResponse updateMapMusic(Long mapId, String username, String music) {
+        GameMapEntity map = editorAccessService.requireOwnedMap(mapId, username);
+        soundReferences.requireValid(map.getProject().getId(), music, map.getMusic());
+        map.setMusic(music);
         return EditorMapper.toMapResponse(gameMapRepository.saveAndFlush(map));
     }
 
