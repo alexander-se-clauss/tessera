@@ -17,3 +17,15 @@
 - **Delete.** A clip that a setting uses is kept, and the dialog names the setting.
 
 Settings with a sound use `AudioClipPicker` (`editor:audio`). It offers the clips of the project and the included ones of the matching kind, and plays the selected one. A setting whose clip no longer exists shows "Missing sound" and keeps its value until another one is chosen.
+
+## Preview
+
+The bar above the game has the volume of the music, the volume of the effects and **Mute**. They work at once and are stored in the browser, not in the project.
+
+- One song plays at a time and repeats. Effects overlap up to a limit, and a further one replaces the oldest. They never restart the music.
+- Pausing the preview or hiding its tab holds the sound. Restart and closing end it.
+- Browsers can block sound until the user presses a key or clicks. The music then starts with the next key or click.
+- A clip that is missing or cannot be played stays silent. The game never waits for sound.
+- Music repeats without a gap if the file has none. MP3 files usually contain a short silence at their start and end, so WAV or Ogg is better for loops.
+
+See [sound in the preview engine](../architecture/preview-engine.md#sound).

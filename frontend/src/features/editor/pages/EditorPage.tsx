@@ -1,9 +1,12 @@
 import { Box } from '@mui/material'
+import { skipToken } from '@reduxjs/toolkit/query'
 import { useMemo } from 'react'
+import { useListAudioClipsQuery } from '../audio'
 import { enemyLooks } from '../enemies'
 import { newEventRequest } from '../model/placement'
 import { npcLooks } from '../npcs'
 import { type EnemyObstacle, findBlockedEnemies } from '../model/enemies'
+import type { AudioClip } from '../model/audioClips'
 import { emptyEquipment } from '../model/equipment'
 import type { HudSettings } from '../model/hudSettings'
 import { tilesetToSpriteDefinition } from '../model/sprite'
@@ -44,6 +47,7 @@ import { useReturnWarps } from '../hooks/useReturnWarps'
 import { usePreviewLauncher } from '../hooks/usePreviewLauncher'
 
 const NO_HUD_SETTINGS: HudSettings = {}
+const NO_CLIPS: AudioClip[] = []
 const NO_OBSTACLES: ReadonlyMap<string, EnemyObstacle> = new Map()
 
 /** Connects the session, the map painter, the preview and the dialogs. */
@@ -62,6 +66,8 @@ export function EditorPage() {
   const dialogs = useEditorDialogs()
   const session = useEditorSession({ onConflict: () => dialogs.open('mapConflict') })
   const { activeProject, activeProjectId, draftMap, enemyTypes, environmentTilesets, events, playerConfig, sprites } = session
+
+  const { data: audioClips = NO_CLIPS } = useListAudioClipsQuery(activeProjectId ?? skipToken)
 
   const returnWarps = useReturnWarps({
     mapId: activeTab === 'events' ? session.activeMapId : null,
@@ -289,6 +295,7 @@ export function EditorPage() {
           enemyTypes={enemyTypes}
           equipment={activeProject?.equipment ?? emptyEquipment}
           hudSettings={activeProject?.hudSettings ?? null}
+          audioClips={audioClips}
           spriteImageSrc={preview.game.sprite.imageUrl}
           projectStart={preview.projectStart}
           spawnPoint={preview.game.spawnPoint}
