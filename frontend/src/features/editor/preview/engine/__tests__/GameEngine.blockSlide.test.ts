@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { makeMap, makeObject, makeObjectType, withRules } from '../../../__tests__/harness/fixtures'
 import { withTestRules } from './harness/createEngine'
 import type { MapObject, MovementPattern, ObjectType, TileHitbox } from '../../../model/types'
@@ -13,9 +13,6 @@ const sprite: SpriteDefinition = {
   id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], actions: [], baseFrameWidth: 16, baseFrameHeight: 16,
   columns: 1, rows: 1, states: [], createdAt: '', updatedAt: '',
 }
-
-let stop = () => {}
-afterEach(() => stop())
 
 function solidType(id: string, spanX = 1, config: Partial<ObjectType['config']> = {}): ObjectType {
   const type = makeObjectType(id, id, 0, spanX)
@@ -52,7 +49,7 @@ function setup(objects: MapObject[], { walls = [], tiles = [], pushDuration }: {
     { authToken: null }, sprite, document.createElement('canvas'), { x: 0, y: 0 },
     { spriteId: 1, moveSpeed: 4, pushDuration, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE } },
   )
-  stop = () => engine.stop()
+  onTestFinished(() => engine.stop())
 
   const find = (id: string) => engine['map'].objects.find((object) => object.id === id)!
   return {
