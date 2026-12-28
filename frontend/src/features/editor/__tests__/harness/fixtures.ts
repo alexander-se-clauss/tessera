@@ -1,3 +1,4 @@
+import type { AudioClip, AudioKind } from '../../model/audioClips'
 import { emptyEquipment } from '../../model/equipment'
 import type { EnemyType, GameMap, LayerType, MapEvent, MapGroup, MapGroupType, MapObject, ObjectStateTransition, ObjectType, Project, SourceImage, TileCell, TileGroup, Tileset, TransitionRule } from '../../model/types'
 
@@ -22,6 +23,7 @@ export type EditorData = {
   events: MapEvent[]
   /** Stored source images. Without a size in `SOURCE_IMAGE_SIZES`, an uploaded image has 64x32 px. */
   sourceImages: SourceImage[]
+  audioClips: AudioClip[]
 }
 
 export function makeMap(id: number, name: string, overrides: Partial<GameMap> = {}, tiles: Partial<Record<LayerType, TileCell[]>> = {}): GameMap {
@@ -234,6 +236,7 @@ export function makeEditorData(): EditorData {
     objectTypes: [makeObjectType('100', 'Crate', 0), makeObjectType('101', 'Table', 1, 2)],
     enemyTypes: [],
     sourceImages: [],
+    audioClips: [],
     events: [makeEvent(500, 2, 2)],
   }
 }
@@ -243,4 +246,8 @@ export const SOURCE_IMAGE_SIZES: Record<string, { width: number; height: number 
 /** A stored image with the URL `/assets/sources/<name>`. */
 export function makeSourceImage(id: number, fileName: string): SourceImage {
   return { id, fileName, imageUrl: `/assets/sources/${fileName}`, ...(SOURCE_IMAGE_SIZES[fileName] ?? { width: 64, height: 32 }) }
+}
+
+export function makeAudioClip(id: string, name: string, kind: AudioKind): AudioClip {
+  return { id, reference: `custom:${id}`, name, kind, format: 'mp3', sizeBytes: 2048, audioUrl: `/assets/projects/${PROJECT_ID}/audio/${id}.mp3` }
 }

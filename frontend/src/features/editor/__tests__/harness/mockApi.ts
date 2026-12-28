@@ -1,9 +1,10 @@
+import type { AudioKind } from '../../model/audioClips'
 import { emptyEquipment, type Equipment } from '../../model/equipment'
 import type { HudSettings } from '../../model/hudSettings'
 import type { AssignMapToGroupRequest, EnemyType, EnemyTypeRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, Project, ProjectRequest, TileGroup, Tileset } from '../../model/types'
 import type { TilesetRequest } from '../../tilesets'
 import type { PixelSettings } from '../../model/tilePixels'
-import { makeComposedTileset, makeSourceImage, makeMap, makeTileset, type EditorData } from './fixtures'
+import { makeAudioClip, makeComposedTileset, makeSourceImage, makeMap, makeTileset, type EditorData } from './fixtures'
 
 export const TEST_TOKEN = 'test-token'
 export const TEST_USER = { id: 1, username: 'tester', role: 'USER', createdAt: '2026-01-01T00:00:00.000Z' }
@@ -15,9 +16,9 @@ type Slot = { col: number; row: number }
 type TileSettings = PixelSettings & { width: number; height: number; source?: { imageId: number; x: number; y: number } }
 type TileRegion = { clientId: string; animated?: boolean; frameDuration?: number; frames?: TileSettings[] | null } & TileSettings
 
-/** Multipart requests are recorded as an object: files by their name, everything else as parsed JSON. */
+/** Multipart requests are recorded as an object: files by their name, `kind` as text and everything else as parsed JSON. */
 function readForm(form: FormData) {
-  return Object.fromEntries([...form.entries()].map(([key, value]) => [key, typeof value === 'string' ? JSON.parse(value) : value.name]))
+  return Object.fromEntries([...form.entries()].map(([key, value]) => [key, typeof value !== 'string' ? value.name : key === 'kind' ? value : JSON.parse(value)]))
 }
 
 /** Without a loadout in the request, the stored one is kept. */
@@ -261,6 +262,16 @@ export function createMockApi(data: EditorData) {
         data.sourceImages.unshift(makeSourceImage(nextId++, file))
         return { status: 200, body: data.sourceImages[0] }
       }
+      case 'GET projects/:id/audio-clips': return { status: 200, body: data.audioClips }
+      case 'POST projects/:id/audio-clips': {
+        const { kind, file } = body as { kind: AudioKind; file: string }
+        return created(data.audioClips, makeAudioClip(String(nextId++), file.replace(/\.[^.]*$/, ''), kind))
+      }
+      case 'PUT audio-clips/:id':
+        return found(data.audioClips.find((clip) => clip.id === idText), (clip) => Object.assign(clip, body as { name: string }))
+      case 'DELETE audio-clips/:id':
+        data.audioClips = data.audioClips.filter((clip) => clip.id !== idText)
+        return { status: 204 }
       case 'GET projects/:id/object-types': return { status: 200, body: data.objectTypes }
       case 'POST projects/:id/object-types': {
         const request = body as ObjectTypeRequest

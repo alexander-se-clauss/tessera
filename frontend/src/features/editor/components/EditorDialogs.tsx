@@ -14,6 +14,7 @@ import {
 import { useCreateTilesetMutation } from '../tilesets'
 import { CreateTilesetDialog } from '../assets/components/CreateTilesetDialog'
 import { TilesetDialog } from '../assets/components/TilesetDialog'
+import { AudioLibraryDialog } from '../audio'
 import { useDialogAction } from '../hooks/useDialogAction'
 import type { EditorDialogsState } from '../hooks/useEditorDialogs'
 import {
@@ -371,6 +372,15 @@ export function EditorDialogs({
         onClose={() => dialogs.close('playerMenu')}
         onSave={(settings) => void handleSaveHud(settings)}
       />
+
+      {activeProjectId !== null && (
+        <AudioLibraryDialog
+          key={`audio-${activeProjectId}`}
+          open={dialogs.isOpen('audioLibrary')}
+          projectId={activeProjectId}
+          onClose={() => dialogs.close('audioLibrary')}
+        />
+      )}
 
       {activeProjectId !== null && (
         <ConfigureEnemiesDialog

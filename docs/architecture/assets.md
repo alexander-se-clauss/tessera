@@ -8,6 +8,7 @@ Files are stored below `asset.storage.base-path`, by default `backend/data/asset
 |---|---|
 | `projects/{projectId}/tilesets/` | Composed tileset images |
 | `projects/{projectId}/sources/` | Original images that tiles are cut from, named by their SHA-256 |
+| `projects/{projectId}/audio/` | Uploaded music and effects, named by the ID of their clip |
 | `imports/{uuid}/` | Source image and extracted tiles of an asset import |
 
 Images are private to the owner of the project. `SecurityConfig` asks `AssetAccessService` for every request below `/assets`. Signed-out users get 401, and other accounts 403. Files at other locations are not served.
@@ -30,8 +31,12 @@ The original images are kept in `source_image` (`SourceImageService`). A project
 
 See [tile editing](../features/tilesets.md) for image edits and slot placement.
 
+## Audio
+
+`AudioClipService` in `backend:editor/audio` stores uploaded clips as they are, without transcoding. `AudioFormatDetector` recognizes the format by the content, and the extension of the stored file decides about its MIME type. The files follow the same access rule as images, so an `<audio>` element or a `fetch` below `/assets` works with the cookie. See [music and sounds](../features/audio.md) for formats and limits.
+
 ## File lifecycle
 
-Every change of the image of a composed tileset writes a new file. After the commit, `TilesetService` deletes the previous file, unless another tileset uses it. Deleting a tileset or a project also deletes its composed images. After a rollback, the previous files are still there.
+Every change of the image of a composed tileset writes a new file. After the commit, `TilesetService` deletes the previous file, unless another tileset uses it. Deleting a tileset or a project also deletes its composed images. The file of an audio clip is deleted with the clip or the project, and after the rollback of an upload. After a rollback, the previous files are still there.
 
 **Gap:** Files below `imports/` are never deleted, and a file written before a rollback stays behind. `scripts/reset_editor_data.sh` removes only `imports/`, not `projects/`.

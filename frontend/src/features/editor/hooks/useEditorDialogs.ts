@@ -21,6 +21,7 @@ type EditorDialogData = {
   /** With the sprite that was imported from this dialog, and whether the preview starts after saving. */
   playerConfig: { startsPreview: boolean; importedSpriteId?: number }
   playerMenu: null
+  audioLibrary: null
   /** With the enemy type to show, and the sprite that was imported from this dialog. */
   enemies: { enemyTypeId?: string; importedSpriteId?: number }
 }
