@@ -150,6 +150,7 @@ export function EditorPage() {
           onEditExistingTileset={() => dialogs.open('assetChooser', { assetType: 'environment' })}
           onOpenImportSprite={() => dialogs.open('sprite', { editing: null })}
           onEditExistingSprite={() => dialogs.open('assetChooser', { assetType: 'character' })}
+          onOpenAudioLibrary={() => dialogs.open('audioLibrary')}
           onOpenPlayerConfig={() => dialogs.open('playerConfig', { startsPreview: false })}
           onOpenPlayerMenu={() => dialogs.open('playerMenu')}
           onOpenEnemies={() => dialogs.open('enemies', {})}

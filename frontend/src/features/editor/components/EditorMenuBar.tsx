@@ -27,6 +27,7 @@ type EditorMenuBarProps = {
   onEditExistingTileset: () => void
   onOpenImportSprite: () => void
   onEditExistingSprite: () => void
+  onOpenAudioLibrary: () => void
   onOpenPlayerConfig: () => void
   onOpenPlayerMenu: () => void
   onOpenEnemies: () => void
@@ -115,6 +116,7 @@ export function EditorMenuBar(props: EditorMenuBarProps) {
     onEditExistingTileset,
     onOpenImportSprite,
     onEditExistingSprite,
+    onOpenAudioLibrary,
     onOpenPlayerConfig,
     onOpenPlayerMenu,
     onOpenEnemies,
@@ -194,6 +196,10 @@ export function EditorMenuBar(props: EditorMenuBarProps) {
         </MenuItem>
         <MenuItem dense onClick={() => { setAssetsAnchor(null); onEditExistingSprite() }}>
           Edit Sprite…
+        </MenuItem>
+        <Box component="li" sx={{ borderTop: '1px solid', borderColor: 'divider', my: 0.5, listStyle: 'none' }} />
+        <MenuItem dense onClick={() => { setAssetsAnchor(null); onOpenAudioLibrary() }}>
+          Music & Sounds…
         </MenuItem>
       </Menu>
 

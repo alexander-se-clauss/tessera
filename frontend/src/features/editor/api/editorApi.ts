@@ -26,10 +26,10 @@ function replaceProject(projects: Project[], saved: Project) {
   if (index >= 0) projects[index] = saved
 }
 
-/** The only API of the editor, with one cache. `tilesets/tilesetApi.ts` adds the endpoints for tilesets. */
+/** The only API of the editor, with one cache. `tilesets/tilesetApi.ts` and `audio/audioApi.ts` add their endpoints. */
 export const editorApi = createApi({
   reducerPath: 'editorApi',
-  tagTypes: ['Project', 'Map', 'MapGroup', 'Tileset', 'Event', 'ObjectType', 'EnemyType', 'SourceImage'],
+  tagTypes: ['Project', 'Map', 'MapGroup', 'Tileset', 'Event', 'ObjectType', 'EnemyType', 'SourceImage', 'AudioClip'],
   baseQuery: createApiBaseQuery({ baseUrl: '/api' }),
   endpoints: (builder) => ({
     listProjects: builder.query<Project[], void>({

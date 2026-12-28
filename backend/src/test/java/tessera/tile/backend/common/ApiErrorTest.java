@@ -54,6 +54,7 @@ import tessera.tile.backend.editor.EnemyTypeService;
 import tessera.tile.backend.editor.ObjectTypeService;
 import tessera.tile.backend.editor.ProjectService;
 import tessera.tile.backend.editor.SourceImageService;
+import tessera.tile.backend.editor.audio.AudioClipService;
 import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.security.AssetCookie;
 import tessera.tile.backend.security.JwtAuthenticationFilter;
@@ -94,6 +95,7 @@ class ApiErrorTest {
     @MockitoBean private AssetAccessService assetAccessService;
     @MockitoBean private AssetImportService assetImportService;
     @MockitoBean private SourceImageService sourceImageService;
+    @MockitoBean private AudioClipService audioClipService;
 
     @ParameterizedTest
     @CsvSource({"POST,/api/projects/1/maps", "PUT,/api/maps/1"})

@@ -13,6 +13,7 @@ user_account
     │   └── tileset_tile ····▶ extracted_tile
     ├── enemy_type ·········▶ tileset (its sprite)
     ├── source_image
+    ├── audio_clip
     └── asset_import
         ├── extracted_tile
         └── tile_group
@@ -25,6 +26,7 @@ Solid lines are parents whose deletion also deletes the children in the database
 - **`map_event`**: Has its own table and endpoints, unlike placed objects.
 - **`object_type`**: Template for placed objects. Its ID is a UUID.
 - **`enemy_type`**: Template for placed enemies: a character sprite and a configuration with collision box and speed. Its ID is a UUID. Its [attacks](../features/enemies.md#attacks) refer to actions and steps of the sprite. Settings that were added after a type was stored are missing in its configuration.
+- **`audio_clip`**: Uploaded music or a sound effect (`kind`). Its ID is a UUID. Settings refer to a clip as `custom:<id>`, or as `bundled:<id>` for one that the frontend ships. `AudioClipReferences` in `backend:editor/audio` finds the settings that use a clip. Everything that stores such a reference must implement it, because a clip in use cannot be deleted (409).
 - **`tileset`**: Represents both environment tilesets and character sprites, distinguished by `asset_type`.
 
 ## Data stored as JSON

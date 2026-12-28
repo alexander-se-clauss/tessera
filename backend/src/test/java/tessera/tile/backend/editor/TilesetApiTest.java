@@ -38,6 +38,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import tessera.tile.backend.editor.audio.AudioClipService;
 import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.auth.UserAccountRepository;
 import tessera.tile.backend.common.ApiExceptionHandler;
@@ -101,6 +102,7 @@ class TilesetApiTest {
     @MockitoBean private AssetAccessService assetAccessService;
     @MockitoBean private AssetImportService assetImportService;
     @MockitoBean private SourceImageService sourceImageService;
+    @MockitoBean private AudioClipService audioClipService;
 
     private static TilesetResponse tileset() {
         Map<String, Object> metadata = new LinkedHashMap<>();
@@ -123,6 +125,9 @@ class TilesetApiTest {
                 .toList();
         assertThat(routes).containsExactlyInAnyOrder(
                 "[GET] /api/projects", "[POST] /api/projects",
+                "[GET] /api/projects/{projectId}/audio-clips",
+                "[POST] /api/projects/{projectId}/audio-clips [multipart/form-data]",
+                "[PUT] /api/audio-clips/{clipId}", "[DELETE] /api/audio-clips/{clipId}",
                 "[GET] /api/projects/{projectId}", "[PUT] /api/projects/{projectId}", "[DELETE] /api/projects/{projectId}",
                 "[PUT] /api/projects/{projectId}/entry-point", "[DELETE] /api/projects/{projectId}/entry-point",
                 "[PUT] /api/projects/{projectId}/player-config",

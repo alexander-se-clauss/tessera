@@ -39,6 +39,7 @@ type EditorTopBarProps = {
   onEditExistingTileset?: () => void
   onOpenImportSprite?: () => void
   onEditExistingSprite?: () => void
+  onOpenAudioLibrary?: () => void
   onOpenPlayerConfig?: () => void
   onOpenPlayerMenu?: () => void
   onOpenEnemies?: () => void
@@ -72,6 +73,7 @@ export function EditorTopBar({
   onEditExistingTileset,
   onOpenImportSprite,
   onEditExistingSprite,
+  onOpenAudioLibrary,
   onOpenPlayerConfig,
   onOpenPlayerMenu,
   onOpenEnemies,
@@ -125,6 +127,7 @@ export function EditorTopBar({
                 onEditExistingTileset={onEditExistingTileset ?? (() => {})}
                 onOpenImportSprite={onOpenImportSprite ?? (() => {})}
                 onEditExistingSprite={onEditExistingSprite ?? (() => {})}
+                onOpenAudioLibrary={onOpenAudioLibrary ?? (() => {})}
                 onOpenPlayerConfig={onOpenPlayerConfig ?? (() => {})}
                 onOpenPlayerMenu={onOpenPlayerMenu ?? (() => {})}
                 onOpenEnemies={onOpenEnemies ?? (() => {})}
