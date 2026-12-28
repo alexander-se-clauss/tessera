@@ -16,14 +16,25 @@ export class FakeSource {
   }
 }
 
+/** A fade reaches its end at once. */
 class FakeGain {
-  gain = { value: 1 }
-  connect() {}
+  readonly gain = {
+    value: 1,
+    setTargetAtTime: (value: number) => { this.gain.value = value },
+  }
+  private output: unknown = null
+  connect(output: unknown) { this.output = output }
+  disconnect() { this.output = null }
+  /** Together with everything behind it. */
+  volume(): number {
+    return this.gain.value * (this.output instanceof FakeGain ? this.output.volume() : 1)
+  }
 }
 
 export class FakeAudioContext {
   state: 'suspended' | 'running' | 'closed' = 'suspended'
   readonly destination = {}
+  readonly currentTime = 0
   readonly sources: FakeSource[] = []
   readonly gains: FakeGain[] = []
   /** Whether the user did something on the page. */
@@ -61,7 +72,7 @@ export class FakeAudioContext {
 
   /** The names of the files that play, with their volume. */
   playing() {
-    return this.sources.filter(({ isPlaying }) => isPlaying).map(({ buffer, output }) => ({ name: buffer!.name, volume: output!.gain.value }))
+    return this.sources.filter(({ isPlaying }) => isPlaying).map(({ buffer, output }) => ({ name: buffer!.name, volume: output!.volume() }))
   }
   names() {
     return this.playing().map(({ name }) => name)

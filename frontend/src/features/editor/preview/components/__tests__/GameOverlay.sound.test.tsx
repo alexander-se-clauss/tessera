@@ -4,14 +4,20 @@ import { Provider } from 'react-redux'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { stubCanvas } from '../../../__tests__/harness/canvasStub'
 import { required } from '../../../__tests__/harness/elements'
-import { makeMap } from '../../../__tests__/harness/fixtures'
+import { makeAudioClip, makeGroup, makeMap } from '../../../__tests__/harness/fixtures'
 import { createTestStore } from '../../../__tests__/harness/renderEditor'
 import { emptyEquipment } from '../../../model/equipment'
+import type { ProjectSounds } from '../../../model/soundCues'
+import type { GameMap, MapGroup } from '../../../model/types'
 import { FakeAudioContext } from '../../audio/__tests__/fakeAudioContext'
 import { GameEngine } from '../../engine/GameEngine'
 import { GameOverlay } from '../GameOverlay'
 
-async function open({ damaged = [] as string[] } = {}) {
+const CLIPS = ['village', 'cave', 'field'].map((name) => makeAudioClip(name, name, 'music'))
+
+type World = { damaged?: string[]; maps?: GameMap[]; mapGroups?: MapGroup[]; sounds?: ProjectSounds }
+
+async function open({ damaged = [], maps = [makeMap(1, 'Village')], mapGroups = [], sounds = {} }: World = {}) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   stubCanvas({ damaged })
   const start = vi.spyOn(GameEngine.prototype, 'start').mockImplementation(() => {})
@@ -24,6 +30,8 @@ async function open({ damaged = [] as string[] } = {}) {
   })
   const root = createRoot(document.body.appendChild(document.createElement('div')))
   const store = createTestStore()
+  // The content of a file is the name of its clip.
+  vi.stubGlobal('fetch', async (url: string) => new Response(/([^/]+)\.mp3$/.exec(url)?.[1] ?? '[]'))
   const close = () => act(async () => root.unmount())
   onTestFinished(async () => {
     await close()
@@ -32,12 +40,11 @@ async function open({ damaged = [] as string[] } = {}) {
     document.body.replaceChildren()
     localStorage.clear()
   })
-  const map = makeMap(1, 'Village')
   const render = (paused = false) => act(async () => root.render(<Provider store={store}>
-    <GameOverlay map={map} maps={[map]} events={[]} mapGroups={[]} tilesets={[]} objectTypes={[]}
+    <GameOverlay map={maps[0]} maps={maps} events={[]} mapGroups={mapGroups} tilesets={[]} objectTypes={[]}
       sprite={{ id: '1', projectId: '1', name: 'Hero', imageUrl: '/hero.png', blockedColors: [], actions: [],
         baseFrameWidth: 16, baseFrameHeight: 16, columns: 1, rows: 1, states: [], createdAt: '', updatedAt: '' }}
-      sprites={[]} enemyTypes={[]} equipment={emptyEquipment} hudSettings={null} audioClips={[]} spriteImageSrc="/hero.png"
+      sprites={[]} enemyTypes={[]} equipment={emptyEquipment} hudSettings={null} audioClips={CLIPS} sounds={sounds} spriteImageSrc="/hero.png"
       spawnPoint={{ x: 0, y: 0 }} playerConfig={{ spriteId: 1, moveSpeed: 3, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 } }}
       paused={paused} onClose={() => {}} />
   </Provider>))
@@ -45,8 +52,16 @@ async function open({ damaged = [] as string[] } = {}) {
   const control = (selector: string) => required(document.querySelector<HTMLElement>(selector), selector)
   return {
     contexts, render, close,
+    /** The songs from the oldest to the newest, also those that fade out. */
+    songs: () => contexts.at(-1)!.playing(),
+    sources: () => contexts.at(-1)!.sources,
+    /** The player has arrived on a map. */
+    enter: (map: GameMap) => act(async () => {
+      const engine = start.mock.contexts.at(-1) as unknown as { onMapChange: (map: GameMap) => void }
+      engine.onMapChange(map)
+    }),
     states: () => contexts.map(({ state }) => state),
-    volumes: () => contexts.at(-1)!.gains.map(({ gain }) => gain.value),
+    volumes: () => contexts.at(-1)!.gains.slice(0, 2).map(({ gain }) => gain.value),
     mute: () => control('button[aria-label="Mute"]'),
     click: (element: HTMLElement) => act(async () => { element.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })) }),
   }
@@ -101,4 +116,43 @@ it('TESS-479: arrow keys on a volume do not reach the game', async () => {
   expect(pressed).not.toHaveBeenCalled()
   await press('w')
   expect(pressed).toHaveBeenCalledOnce()
+})
+
+const inGroup = (id: number, mapGroupId: number | null, music: GameMap['music'] = null) => ({ ...makeMap(id, `Map ${id}`), mapGroupId, music })
+const GROUPS = [makeGroup(5, 'Village', 'world', { music: 'custom:village' }), makeGroup(6, 'Caves', 'dungeon', { music: 'custom:cave' })]
+
+it('TESS-481: starts with the music of the group and keeps it across its maps', async () => {
+  const maps = [inGroup(1, 5), inGroup(2, 5)]
+  const { songs, sources, enter } = await open({ maps, mapGroups: GROUPS })
+  await vi.waitFor(() => expect(songs()).toEqual([{ name: 'village', volume: 0.7 }]))
+  await enter(maps[1])
+  await enter(maps[0])
+  // A warp on the same map.
+  await enter(maps[0])
+  expect(sources()).toHaveLength(1)
+  expect(songs()).toEqual([{ name: 'village', volume: 0.7 }])
+})
+
+it('TESS-481: only the destination stays audible in another region, also after a rapid traversal', async () => {
+  const maps = [inGroup(1, 5), inGroup(2, 6), inGroup(3, null), inGroup(4, 5, 'off')]
+  const { songs, enter } = await open({ maps, mapGroups: GROUPS, sounds: { areaMusic: 'custom:field' } })
+  const audible = () => songs().filter(({ volume }) => volume > 0).map(({ name }) => name)
+  await vi.waitFor(() => expect(audible()).toEqual(['village']))
+  await enter(maps[1])
+  await vi.waitFor(() => expect(audible()).toEqual(['cave']))
+  // A map without a group plays the music of the project.
+  await enter(maps[2])
+  await vi.waitFor(() => expect(audible()).toEqual(['field']))
+  // A silent interior.
+  await enter(maps[3])
+  expect(audible()).toEqual([])
+  for (const map of [maps[0], maps[1], maps[2], maps[1]]) await enter(map)
+  await vi.waitFor(() => expect(audible()).toEqual(['cave']))
+  await vi.waitFor(() => expect(songs()).toEqual([{ name: 'cave', volume: 0.7 }]), { timeout: 3000 })
+})
+
+it('TESS-481: a project without music stays silent', async () => {
+  const { sources, enter } = await open()
+  await enter(makeMap(2, 'Cave'))
+  expect(sources()).toEqual([])
 })

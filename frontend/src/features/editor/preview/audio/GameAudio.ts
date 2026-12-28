@@ -7,6 +7,12 @@ export const MAX_EFFECTS = 8
 export const MAX_EFFECT_DELAY = 200
 /** Decoded music needs much memory: about 20 MB per minute. */
 const MAX_LOADED_SONGS = 3
+/** How long (ms) a song still plays after another one was requested. */
+export const MUSIC_FADE = 1000
+/** The volume approaches its target. After five times this (s), less than 1 % is left. */
+const FADE_TIME_CONSTANT = MUSIC_FADE / 1000 / 5
+
+type Voice = { reference: AudioReference; source: AudioBufferSourceNode; gain: GainNode }
 
 type GameAudioOptions = {
   settings: SoundSettings
@@ -39,7 +45,9 @@ export class GameAudio {
   private readonly effects = new Map<AudioReference, Promise<AudioBuffer | null>>()
   /** What should play, also while it still loads. */
   private song: AudioReference | null = null
-  private songSource: AudioBufferSourceNode | null = null
+  private voice: Voice | null = null
+  /** Earlier songs that still fade out, with the timer that ends them. */
+  private readonly fading = new Map<Voice, ReturnType<typeof setTimeout>>()
   /** From the oldest to the newest. */
   private effectSources: AudioBufferSourceNode[] = []
   private isPaused = false
@@ -67,17 +75,19 @@ export class GameAudio {
     this.effectGain.gain.value = isMuted ? 0 : effectVolume
   }
 
-  /** Repeats a song until the next call. The same song goes on where it is, and null ends the music. */
+  /**
+   * Repeats a song until the next call, and null ends the music. The same song goes on where it is, also if it was already
+   * fading out. Different songs fade into each other.
+   */
   playMusic(reference: AudioReference | null): void {
     if (this.isDisposed || reference === this.song) return
     this.song = reference
-    this.stopSong()
-    if (reference === null) return
+    this.fadeOut()
+    if (reference === null || this.fadeInAgain(reference)) return
     void this.load(this.songs, reference).then((buffer) => {
       // Another song was requested in the meantime.
-      if (!buffer || this.isDisposed || this.song !== reference || this.songSource) return
-      this.songSource = this.start(buffer, this.musicGain)
-      if (this.songSource) this.songSource.loop = true
+      if (!buffer || this.isDisposed || this.song !== reference || this.voice) return
+      this.startSong(reference, buffer)
     })
     this.forgetOldSongs()
   }
@@ -121,7 +131,10 @@ export class GameAudio {
     document.removeEventListener('visibilitychange', this.updateContext)
     window.removeEventListener('pointerdown', this.updateContext, { capture: true })
     window.removeEventListener('keydown', this.updateContext, { capture: true })
-    this.stopSong()
+    this.fading.forEach((timer, voice) => { clearTimeout(timer); stopVoice(voice) })
+    this.fading.clear()
+    if (this.voice) stopVoice(this.voice)
+    this.voice = null
     this.effectSources.forEach(stop)
     this.effectSources = []
     this.songs.clear()
@@ -172,9 +185,46 @@ export class GameAudio {
     return source
   }
 
-  private stopSong(): void {
-    stop(this.songSource)
-    this.songSource = null
+  private startSong(reference: AudioReference, buffer: AudioBuffer): void {
+    if (!this.context || !this.musicGain) return
+    const gain = this.context.createGain()
+    gain.connect(this.musicGain)
+    const source = this.start(buffer, gain)
+    if (!source) return
+    source.loop = true
+    this.voice = { reference, source, gain }
+    // After silence, a song begins as it was recorded.
+    if (this.fading.size === 0) return
+    gain.gain.value = 0
+    this.fade(this.voice, 1)
+  }
+
+  private fadeOut(): void {
+    const { voice } = this
+    if (!voice) return
+    this.voice = null
+    this.fade(voice, 0)
+    this.fading.set(voice, setTimeout(() => {
+      this.fading.delete(voice)
+      stopVoice(voice)
+    }, MUSIC_FADE))
+  }
+
+  private fadeInAgain(reference: AudioReference): boolean {
+    for (const [voice, timer] of this.fading) {
+      if (voice.reference !== reference) continue
+      clearTimeout(timer)
+      this.fading.delete(voice)
+      this.fade(voice, 1)
+      this.voice = voice
+      return true
+    }
+    return false
+  }
+
+  /** Starts at the current volume, also in the middle of another fade. */
+  private fade({ gain }: Voice, volume: number): void {
+    gain.gain.setTargetAtTime(volume, this.context!.currentTime, FADE_TIME_CONSTANT)
   }
 
   private forgetOldSongs(): void {
@@ -185,4 +235,9 @@ export class GameAudio {
 function stop(source: AudioBufferSourceNode | null | undefined): void {
   source?.stop()
   source?.disconnect()
+}
+
+function stopVoice({ source, gain }: Voice): void {
+  stop(source)
+  gain.disconnect()
 }

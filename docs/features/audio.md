@@ -34,6 +34,17 @@ Settings with a sound use `AudioClipPicker` (`editor:audio`). It offers the clip
 - **Presets** (`SOUND_PRESETS`) fill what is not set and replace sounds of other presets. If they would change something that the creator has chosen, the dialog asks whether to keep or replace it.
 - A clip that no longer exists marks its section and does not prevent saving.
 
+## Area music
+
+A song belongs to a region, so that it goes on while the player walks through it.
+
+- **Map group.** "Music" in the side panel of the group is saved at once.
+- **Map.** "Music" in **Maps → Map Properties…** can replace or silence the music of the group, for example in a house.
+- **Order.** `areaMusic` in `editor:model/areaMusic.ts`: the map, its group, then "Exploration" of the project. A map without a group skips the group. The inherited option names the song.
+- `PUT /api/maps/{id}/music` and `PUT /api/map-groups/{id}/music` are the only endpoints that change it. The music does not raise the version of the map.
+- In the game, the music changes when the player has arrived, not at the start of a crossing. A warp that fails changes nothing.
+- The same song is never started again. Different songs fade into each other within a second. If the player goes back during the fade, the earlier song continues where it is.
+
 ## Preview
 
 The bar above the game has the volume of the music, the volume of the effects and **Mute**. They work at once and are stored in the browser, not in the project.

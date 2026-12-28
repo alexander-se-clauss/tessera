@@ -81,6 +81,7 @@ public final class EditorMapper {
                 map.getMapGroupId(),
                 map.getGridCol(),
                 map.getGridRow(),
+                map.getMusic(),
                 map.getVersion(),
                 map.getCreatedAt(),
                 map.getUpdatedAt()
@@ -96,6 +97,7 @@ public final class EditorMapper {
                 group.isOverworld(),
                 group.getMinCols(),
                 group.getMinRows(),
+                group.getMusic(),
                 group.getCreatedAt(),
                 group.getUpdatedAt()
         );

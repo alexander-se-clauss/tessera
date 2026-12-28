@@ -10,17 +10,19 @@ type SoundChoiceFieldProps = {
   /** The choice of this place. Null uses the one of the project. */
   value: SoundChoice | null | undefined
   projectSounds: ProjectSounds
+  /** A choice between this place and the project, with its name, such as the one of the map group. */
+  outer?: { label: string; choice: SoundChoice | null }
   bundledClips?: PlayableClip[]
   onChange: (choice: SoundChoice | null) => void
 }
 
 /** A sound that replaces the one of the project in a single place: project default, off or an own clip. */
-export function SoundChoiceField({ projectId, cue, label, value, projectSounds, bundledClips, onChange }: SoundChoiceFieldProps) {
+export function SoundChoiceField({ projectId, cue, label, value, projectSounds, outer, bundledClips, onChange }: SoundChoiceFieldProps) {
   const { kind, label: cueLabel } = SOUND_CUES.find(({ id }) => id === cue)!
   return (
     <AudioClipPicker<SoundChoice>
       projectId={projectId} kind={kind} label={label ?? cueLabel} value={value ?? null} bundledClips={bundledClips}
-      emptyLabel="Project default" inherited={resolveSound(projectSounds, cue)} hasOff onChange={onChange}
+      emptyLabel={outer?.choice ? outer.label : 'Project default'} inherited={resolveSound(projectSounds, cue, outer?.choice)} hasOff onChange={onChange}
     />
   )
 }

@@ -25,4 +25,7 @@ public interface GameMapRepository extends JpaRepository<GameMapEntity, Long> {
               AND ((m.gridCol = :col AND m.gridRow IN :rows) OR (m.gridRow = :row AND m.gridCol IN :cols))
             """)
     List<GroupNeighborCell> findNeighborCells(Long groupId, int col, int row, Collection<Integer> cols, Collection<Integer> rows);
+
+    @Query("SELECT m.name FROM GameMapEntity m WHERE m.project.id = :projectId AND m.music = :music ORDER BY m.name")
+    List<String> findNamesByMusic(Long projectId, String music);
 }

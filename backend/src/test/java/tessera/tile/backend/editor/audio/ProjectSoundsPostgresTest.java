@@ -22,7 +22,13 @@ import org.springframework.web.server.ResponseStatusException;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import tessera.tile.backend.editor.EditorDtos.MapCreateRequest;
+import tessera.tile.backend.editor.EditorDtos.MapGroupRequest;
+import tessera.tile.backend.editor.EditorDtos.MapGroupResponse;
+import tessera.tile.backend.editor.EditorDtos.MapResponse;
 import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
+import tessera.tile.backend.editor.MapGroupService;
+import tessera.tile.backend.editor.MapService;
 import tessera.tile.backend.editor.ProjectService;
 import tessera.tile.backend.editor.audio.AudioDtos.AudioClipResponse;
 import tessera.tile.backend.editor.model.AudioKind;
@@ -41,6 +47,8 @@ class ProjectSoundsPostgresTest {
 
     @Autowired private ProjectService projects;
     @Autowired private AudioClipService clips;
+    @Autowired private MapService maps;
+    @Autowired private MapGroupService groups;
     @Autowired private JdbcTemplate jdbc;
 
     private long projectId;
@@ -125,6 +133,45 @@ class ProjectSoundsPostgresTest {
         var changed = Map.of("rupee", clip.reference(), "swing", "off");
         save(changed);
         assertThat(reload()).isEqualTo(changed);
+    }
+
+    @Test
+    void mapsAndGroupsHaveTheirOwnMusic() {
+        AudioClipResponse song = clip(projectId);
+        MapResponse map = maps.createMap(projectId, "alex", new MapCreateRequest("Cave", 5, 4, null, null, null, null, null));
+        MapGroupResponse group = groups.createMapGroup(projectId, "alex", new MapGroupRequest("World", "world", false, null, null));
+        assertThat(map.music()).isNull();
+        assertThat(group.music()).isNull();
+
+        MapResponse changed = maps.updateMapMusic(map.id(), "alex", "off");
+        assertThat(changed.music()).isEqualTo("off");
+        // Otherwise, unsaved changes of the map would have a conflict.
+        assertThat(changed.version()).isEqualTo(map.version());
+        groups.updateGroupMusic(group.id(), "alex", song.reference());
+        // An older client does not know the music.
+        assertThat(groups.updateMapGroup(group.id(), "alex", new MapGroupRequest("Kingdom", "world", false, 5, 5)).music())
+                .isEqualTo(song.reference());
+
+        maps.updateMapMusic(map.id(), "alex", song.reference());
+        assertThatExceptionOfType(ResponseStatusException.class)
+                .isThrownBy(() -> clips.deleteClip(song.id(), "alex"))
+                .satisfies(exception -> assertThat(exception.getReason()).contains("Map group \"Kingdom\"", "Map \"Cave\""));
+
+        maps.updateMapMusic(map.id(), "alex", null);
+        groups.updateGroupMusic(group.id(), "alex", null);
+        assertThat(maps.getMap(map.id(), "alex").music()).isNull();
+        clips.deleteClip(song.id(), "alex");
+    }
+
+    @Test
+    void rejectsMusicOfOtherProjectsAndOwners() {
+        String foreign = clip(otherProjectId).reference();
+        long mapId = maps.createMap(projectId, "alex", new MapCreateRequest("Cave", 5, 4, null, null, null, null, null)).id();
+        long groupId = groups.createMapGroup(projectId, "alex", new MapGroupRequest("World", "world", false, null, null)).id();
+        assertThatIllegalArgumentException().isThrownBy(() -> maps.updateMapMusic(mapId, "alex", foreign));
+        assertThatIllegalArgumentException().isThrownBy(() -> groups.updateGroupMusic(groupId, "alex", foreign));
+        assertThatExceptionOfType(AccessDeniedException.class).isThrownBy(() -> maps.updateMapMusic(mapId, "eve", "off"));
+        assertThatExceptionOfType(AccessDeniedException.class).isThrownBy(() -> groups.updateGroupMusic(groupId, "eve", "off"));
     }
 
     private AudioClipResponse clip(long project) {

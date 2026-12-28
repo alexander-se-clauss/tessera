@@ -50,6 +50,7 @@ export function makeMap(id: number, name: string, overrides: Partial<GameMap> = 
     npcs: [],
     spawnPoint: null,
     mapGroupId: null,
+    music: null,
     gridCol: null,
     gridRow: null,
     version: 0,
@@ -59,7 +60,7 @@ export function makeMap(id: number, name: string, overrides: Partial<GameMap> = 
 }
 
 export function makeGroup(id: number, name: string, type: MapGroupType = 'world', overrides: Partial<MapGroup> = {}): MapGroup {
-  return { id, projectId: PROJECT_ID, name, type, isOverworld: false, minCols: 2, minRows: 2, ...timestamps, ...overrides }
+  return { id, projectId: PROJECT_ID, name, type, isOverworld: false, minCols: 2, minRows: 2, music: null, ...timestamps, ...overrides }
 }
 
 export function makeTileset(id: number, name: string, tileCount: number, overrides: Partial<Tileset> = {}): Tileset {

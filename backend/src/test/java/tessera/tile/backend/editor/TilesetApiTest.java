@@ -136,7 +136,7 @@ class TilesetApiTest {
                 "[PUT] /api/projects/{projectId}/sounds",
                 "[GET] /api/projects/{projectId}/maps", "[POST] /api/projects/{projectId}/maps",
                 "[GET] /api/maps/{mapId}", "[PUT] /api/maps/{mapId}", "[DELETE] /api/maps/{mapId}",
-                "[PUT] /api/maps/{mapId}/group",
+                "[PUT] /api/maps/{mapId}/group", "[PUT] /api/maps/{mapId}/music", "[PUT] /api/map-groups/{groupId}/music",
                 "[GET] /api/projects/{projectId}/map-groups", "[POST] /api/projects/{projectId}/map-groups",
                 "[GET] /api/map-groups/{groupId}", "[PUT] /api/map-groups/{groupId}", "[DELETE] /api/map-groups/{groupId}",
                 "[GET] /api/map-groups/{groupId}/neighbors",

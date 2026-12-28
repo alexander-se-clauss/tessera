@@ -90,6 +90,10 @@ public class GameMapEntity extends TimestampedEntity {
     @Column(name = "grid_row", nullable = true)
     private Integer gridRow;
 
+    @OptimisticLock(excluded = true)
+    @Column(length = 80)
+    private String music;
+
     public Long getId() { return id; }
 
     public long getVersion() { return version; }
@@ -135,4 +139,8 @@ public class GameMapEntity extends TimestampedEntity {
 
     public Integer getGridRow() { return gridRow; }
     public void setGridRow(Integer gridRow) { this.gridRow = gridRow; }
+
+    /** See {@code SoundReferences}. Null for the music of the group or the project. */
+    public String getMusic() { return music; }
+    public void setMusic(String music) { this.music = music; }
 }

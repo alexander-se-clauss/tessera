@@ -1,7 +1,7 @@
 import { Box, MenuItem, TextField } from '@mui/material'
 import { BUNDLED_CLIPS, type AudioKind, type AudioReference, type PlayableClip } from '../model/audioClips'
 import { SOUND_OFF, type SoundChoice } from '../model/soundCues'
-import { useListAudioClipsQuery } from './audioApi'
+import { useAudioClips } from './audioApi'
 import { AuditionButton } from './AuditionButton'
 import { useAudition } from './useAudition'
 
@@ -25,7 +25,7 @@ type AudioClipPickerProps<Choice extends SoundChoice> = {
 export function AudioClipPicker<Choice extends SoundChoice>({
   projectId, kind, label, value, emptyLabel = 'None', hasOff = false, inherited, bundledClips = BUNDLED_CLIPS, onChange,
 }: AudioClipPickerProps<Choice>) {
-  const { data: projectClips, isError } = useListAudioClipsQuery(projectId)
+  const { data: projectClips, isError } = useAudioClips(projectId)
   const audition = useAudition()
   const custom = (projectClips ?? []).filter((clip) => clip.kind === kind)
   const bundled = bundledClips.filter((clip) => clip.kind === kind)

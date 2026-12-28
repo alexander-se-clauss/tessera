@@ -297,6 +297,7 @@ export function EditorPage() {
           equipment={activeProject?.equipment ?? emptyEquipment}
           hudSettings={activeProject?.hudSettings ?? null}
           audioClips={audioClips}
+          sounds={activeProject?.sounds ?? {}}
           spriteImageSrc={preview.game.sprite.imageUrl}
           projectStart={preview.projectStart}
           spawnPoint={preview.game.spawnPoint}

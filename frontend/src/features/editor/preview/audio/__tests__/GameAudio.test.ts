@@ -1,5 +1,5 @@
 import { expect, it, onTestFinished, vi } from 'vitest'
-import { GameAudio, MAX_EFFECT_DELAY, MAX_EFFECTS } from '../GameAudio'
+import { GameAudio, MAX_EFFECT_DELAY, MAX_EFFECTS, MUSIC_FADE } from '../GameAudio'
 import { DEFAULT_SOUND_SETTINGS } from '../soundSettings'
 import { FakeAudioContext } from './fakeAudioContext'
 
@@ -28,6 +28,8 @@ function setUp({ isAllowed = true, held = [] as string[] } = {}) {
   const settle = () => vi.advanceTimersByTimeAsync(0)
   return {
     audio, context, requests, settle,
+    /** The end of all fades. */
+    fade: () => vi.advanceTimersByTimeAsync(MUSIC_FADE),
     /** Finishes a held download. */
     release: async (url: string) => {
       waiting.get(url)!()
@@ -43,7 +45,7 @@ function setHidden(isHidden: boolean) {
 }
 
 it('repeats one song and starts it only once', async () => {
-  const { audio, context, settle, requests } = setUp()
+  const { audio, context, settle, fade, requests } = setUp()
   audio.playMusic('village')
   await settle()
   audio.playMusic('village')
@@ -52,9 +54,10 @@ it('repeats one song and starts it only once', async () => {
   expect(context.sources[0].loop).toBe(true)
 
   audio.playMusic('cave')
-  await settle()
+  await fade()
   expect(context.names()).toEqual(['cave'])
   audio.playMusic(null)
+  await fade()
   expect(context.names()).toEqual([])
   audio.playMusic('village')
   await settle()
@@ -79,6 +82,32 @@ it('overlaps effects without restarting the music, and replaces the oldest beyon
   audio.playEffect('hit')
   await settle()
   expect(context.names()).toEqual(['village', 'hit'])
+})
+
+it('TESS-481: fades different songs into each other', async () => {
+  const { audio, context, settle, fade } = setUp()
+  audio.playMusic('village')
+  await settle()
+  audio.playMusic('cave')
+  await settle()
+  expect(context.playing()).toEqual([{ name: 'village', volume: 0 }, { name: 'cave', volume: 0.7 }])
+  await fade()
+  expect(context.playing()).toEqual([{ name: 'cave', volume: 0.7 }])
+})
+
+it('TESS-481: continues a song that still fades out instead of starting it again', async () => {
+  const { audio, context, settle, fade } = setUp()
+  audio.playMusic('village')
+  await settle()
+  audio.playMusic('cave')
+  await settle()
+  audio.playMusic('village')
+  await fade()
+  expect(context.playing()).toEqual([{ name: 'village', volume: 0.7 }])
+  expect(context.sources).toHaveLength(2)
+  audio.playMusic(null)
+  audio.dispose()
+  expect(context.names()).toEqual([])
 })
 
 it('drops a song that is loaded after another one was requested', async () => {
@@ -176,7 +205,7 @@ it.each(['pointerdown', 'keydown'])('starts after the first %s if the browser bl
   await settle()
   expect(context.state).toBe('suspended')
   context.isAllowed = true
-  window.dispatchEvent(new Event(type))
+  window.dispatchEvent(type === 'keydown' ? new KeyboardEvent(type, { key: 'w' }) : new Event(type))
   expect(context.state).toBe('running')
   await settle()
   // The song waited, but the effect belongs to the past.
@@ -191,7 +220,7 @@ it('ends everything when it is disposed, also what still loads', async () => {
   audio.playMusic('slow')
   audio.dispose()
   await release('slow')
-  window.dispatchEvent(new Event('keydown'))
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w' }))
   audio.playMusic('village')
   audio.playEffect('hit')
   await settle()

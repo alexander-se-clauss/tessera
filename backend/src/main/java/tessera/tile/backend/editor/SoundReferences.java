@@ -1,6 +1,7 @@
 package tessera.tile.backend.editor;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
@@ -17,6 +18,11 @@ public class SoundReferences {
 
     SoundReferences(AudioClipRepository clips) {
         this.clips = clips;
+    }
+
+    /** Null is no choice. */
+    public void requireValid(Long projectId, String choice, String storedChoice) {
+        if (choice != null) requireValid(projectId, List.of(choice), storedChoice == null ? List.of() : List.of(storedChoice));
     }
 
     /**
