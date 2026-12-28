@@ -112,7 +112,7 @@ With **Sends trigger**, the defeat of a placed enemy fires a trigger ID of its m
 
 ## Placing enemies
 
-The tab **Enemies** shows the enemy types of the project. The brush places the chosen type, and the other tools work as for objects. A placed enemy has a type, a cell, a start direction, a return setting and optionally a [trigger](#triggers). Everything else belongs to its type.
+The tab **Enemies** shows the enemy types of the project. The brush places the chosen type, and the other tools work as for objects. A placed enemy has a type, a cell, a start direction, a return setting, its [fight music](audio.md#fights-and-sound-events) and optionally a [trigger](#triggers). Everything else belongs to its type.
 
 - Select an enemy and set **Returns** in the Inspector to choose when it comes back after defeat. **On leaving the map** is the default for new placements. **On respawn** brings it back when the player respawns. **Never** keeps it defeated for the rest of the run. Enemies of the same type can have different settings.
 - The upper left corner of the collision box is in the upper left corner of the cell. The [player](player.md#collision-box-and-walking-area) stands in the middle instead. So the sprite can reach over the cell.

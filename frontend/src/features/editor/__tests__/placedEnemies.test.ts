@@ -5,7 +5,7 @@ import { MAP_CELL_DISPLAY_SIZE } from '../model/mapConstants'
 import type { GameMap, PlacedEnemy } from '../model/types'
 import { stubCanvas } from './harness/canvasStub'
 import { inputWithCaption, required } from './harness/elements'
-import { type EditorData, HERO_ID, makeEnemyType, makeObject, VILLAGE_ID } from './harness/fixtures'
+import { type EditorData, HERO_ID, makeAudioClip, makeEnemyType, makeObject, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 import { makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
 
@@ -61,6 +61,24 @@ it('TESS-454: saves Returns independently for two placements of the same type', 
   await editor.selectTool('Select')
   await editor.click([3, 1])
   expect(field().textContent).toBe('On respawn')
+})
+
+it('TESS-482: a placed enemy has its own fight music and can be a boss', async () => {
+  const { editor, stored, save } = await openTab((data) => {
+    withSlime(data)
+    data.audioClips.push(makeAudioClip('duel', 'Duel', 'music'), makeAudioClip('dragon', 'Dragon', 'music'))
+    data.projects[0].sounds = { battleMusic: 'custom:duel', bossMusic: 'custom:dragon' }
+  })
+  await editor.selectTool('Select')
+  await editor.click([2, 0])
+  const field = () => required([...document.querySelectorAll<HTMLElement>('[role="combobox"]')].find(({ textContent }) => /Project default|Dragon/.test(textContent ?? '')), 'Fight music')
+  expect(field().textContent).toBe('Project default (Duel)')
+  await act(async () => required(document.querySelector<HTMLElement>('input[aria-label="Boss"]'), 'Boss').click())
+  expect(field().textContent).toBe('Project default (Dragon)')
+  await act(async () => { field().dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })) })
+  await act(async () => required([...document.querySelectorAll<HTMLElement>('[role="option"]')].find(({ textContent }) => textContent === 'Dragon'), 'Dragon').click())
+  await save()
+  expect(stored().enemies).toEqual([{ ...SLIME, isBoss: true, music: 'custom:dragon' }])
 })
 
 describe('TESS-409: placing enemies', () => {

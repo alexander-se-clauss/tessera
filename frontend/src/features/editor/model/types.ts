@@ -9,7 +9,7 @@ export * from './tileset'
 
 export type LayerType = 'background' | 'foreground' | 'object' | 'collision' | 'event'
 export type EditorTab = 'background' | 'objects' | 'enemies' | 'npcs' | 'events' | 'collision'
-export type EventType = 'game_end' | 'npc' | 'door' | 'teleport' | 'trigger' | 'item' | 'script' | 'warp' | 'checkpoint' | 'message' | 'custom'
+export type EventType = 'game_end' | 'npc' | 'door' | 'teleport' | 'trigger' | 'item' | 'script' | 'warp' | 'checkpoint' | 'message' | 'sound' | 'custom'
 /** What the brush of the Events tab places. Game Start is the entry point of the project and no event of a map. */
 export type EventTool = EventType | 'game_start'
 export type MapGroupType = 'world' | 'dungeon' | 'area'
@@ -155,6 +155,10 @@ export type PlacedEnemy = {
   facing: Facing
   /** Sent when all enemies of the map with this ID are defeated. Nothing is sent without it. */
   triggerId?: string | null
+  /** Replaces the battle or boss music of the project. */
+  music?: SoundChoice | null
+  /** The music of a boss goes before the one of other enemies. */
+  isBoss?: boolean
 }
 
 /** A character that stands on a map. Its ID stays the same when it is moved or changed. */

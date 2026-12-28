@@ -5,7 +5,7 @@ import { editorApi } from '../api/editorApi'
 import { emptyEquipment, type Item } from '../model/equipment'
 import type { MapEvent } from '../model/types'
 import { LABELS } from './harness/elements'
-import { makeEvent, VILLAGE_ID } from './harness/fixtures'
+import { makeAudioClip, makeEvent, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor } from './harness/renderEditor'
 
 const ITEMS: Item[] = [['sword', 'Iron sword'], ['bow', 'Bow']].map(([id, name]) => ({ id, name, icon: null, actionSetId: null }))
@@ -16,6 +16,7 @@ const UPDATE_EVENT = 'PUT /api/events/500'
 
 async function setup(tab: 'Objects' | 'Events', events: MapEvent[] = [], items: Item[] = []) {
   const app = await renderEditor({ data: (data) => {
+    data.audioClips.push(makeAudioClip('storm', 'Storm', 'music'), makeAudioClip('bell', 'Bell', 'effect'))
     data.events = events
     data.projects[0].equipment = { ...emptyEquipment, items }
   } })
@@ -181,6 +182,25 @@ describe('event settings', () => {
     await editor.wait(1000)
     await editor.click([2, 2])
     expect([editor.fieldValue('Text'), chosen('Runs')]).toEqual([text, 'When the player enters the tile'])
+  })
+
+  it('TESS-482: play an effect, change the music and go back to the usual music', async () => {
+    const app = await setup('Events', [makeEvent(500, 2, 2, { type: 'sound', properties: { activation: 'on_enter', sound: { action: 'effect' } } })])
+    const { choose, chosen, editor, hasField } = app
+    const saved = savedProperties(app)
+    await editor.click([2, 2])
+    expect([chosen('Action'), chosen('Effect'), chosen('Runs'), hasField('Interaction')]).toEqual(['Play an effect', 'None', 'When the player enters the tile', false])
+    await choose('Effect', 'Bell')
+    expect(await saved()).toEqual({ activation: 'on_enter', sound: { action: 'effect', clip: 'custom:bell' } })
+    await choose('Action', 'Change the music')
+    expect(chosen('Music')).toBe('None')
+    await choose('Music', 'Storm')
+    expect(await saved()).toEqual({ activation: 'on_enter', sound: { action: 'music', clip: 'custom:storm' } })
+    await choose('Music', 'Off')
+    expect(await saved()).toEqual({ activation: 'on_enter', sound: { action: 'music', clip: 'off' } })
+    await choose('Action', 'Back to the usual music')
+    expect([hasField('Music'), hasField('Effect')]).toEqual([false, false])
+    expect(await saved()).toEqual({ activation: 'on_enter', sound: { action: 'restore' } })
   })
 
   it('TESS-427: wait for triggers that something else on the map sends', async () => {

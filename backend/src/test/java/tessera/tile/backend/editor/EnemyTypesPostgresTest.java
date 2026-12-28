@@ -171,7 +171,7 @@ class EnemyTypesPostgresTest {
     void storesEnemiesWithTheirMap() {
         var town = createMap("Town");
         assertThat(town.enemies()).isEmpty();
-        var enemies = List.of(new PlacedEnemyData(UUID.randomUUID(), slime.id(), 1, 2, Facing.LEFT, "door", EnemyReturn.NEVER), enemy(4, 3, Facing.UP));
+        var enemies = List.of(new PlacedEnemyData(UUID.randomUUID(), slime.id(), 1, 2, Facing.LEFT, "door", EnemyReturn.NEVER, "bundled:boss", true), enemy(4, 3, Facing.UP));
 
         var saved = save(town, enemies);
         assertThat(saved.version()).isGreaterThan(town.version());
@@ -185,7 +185,7 @@ class EnemyTypesPostgresTest {
         assertThat(save(saved, null).enemies()).isEqualTo(enemies);
 
         // As stored before enemies could send a trigger.
-        jdbc.update("UPDATE game_map SET enemies = jsonb_build_array((enemies -> 0) - 'triggerId')");
+        jdbc.update("UPDATE game_map SET enemies = jsonb_build_array((enemies -> 0) - 'triggerId' - 'music' - 'isBoss')");
         assertThat(maps.getMap(town.id(), "alex").enemies()).singleElement()
                 .isEqualTo(new PlacedEnemyData(enemies.getFirst().id(), slime.id(), 1, 2, Facing.LEFT, null, EnemyReturn.NEVER));
     }
@@ -255,7 +255,7 @@ class EnemyTypesPostgresTest {
                         layer.visible(), layer.locked(), layer.order(), List.<TileCellRequest>of())).toList(),
                 null,
                 enemies == null ? null : enemies.stream().map(enemy -> new PlacedEnemyRequest(
-                        enemy.id(), enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing(), enemy.triggerId(), enemy.returns())).toList(),
+                        enemy.id(), enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing(), enemy.triggerId(), enemy.returns(), enemy.music(), enemy.isBoss())).toList(),
                 null, null, map.version()));
     }
 

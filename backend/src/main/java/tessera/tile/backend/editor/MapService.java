@@ -30,6 +30,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -227,7 +228,8 @@ public class MapService {
     private List<PlacedEnemyData> validateAndMapEnemies(GameMapEntity map, List<PlacedEnemyRequest> requested, String username) {
         List<PlacedEnemyData> enemies = requested == null ? map.getEnemies() : requested.stream()
                 .map(enemy -> new PlacedEnemyData(enemy.id() == null ? UUID.randomUUID() : enemy.id(),
-                        enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing(), enemy.triggerId(), enemy.returns()))
+                        enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing(), enemy.triggerId(), enemy.returns(),
+                        enemy.music(), Boolean.TRUE.equals(enemy.isBoss())))
                 .toList();
         Set<UUID> ids = new HashSet<>();
         for (PlacedEnemyData enemy : enemies) {
@@ -238,7 +240,12 @@ public class MapService {
                 throw new IllegalArgumentException("Enemy type must belong to this project.");
             }
         }
+        soundReferences.requireValid(map.getProject().getId(), musicOf(enemies), musicOf(map.getEnemies()));
         return enemies;
+    }
+
+    private static Set<String> musicOf(List<PlacedEnemyData> enemies) {
+        return enemies.stream().map(PlacedEnemyData::music).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
     /** Call it after the size of the map was changed. NPCs that are kept have to fit into it, too. */

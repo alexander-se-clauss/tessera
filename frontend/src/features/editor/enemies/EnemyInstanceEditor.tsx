@@ -1,12 +1,14 @@
 import EditIcon from '@mui/icons-material/Edit'
-import { Box, Button, MenuItem, Typography } from '@mui/material'
+import { Box, Button, MenuItem, Switch, Typography } from '@mui/material'
+import { SoundChoiceField } from '../audio'
 import { SettingRow, SettingSelect, WholeNumberField } from '../components/actor-settings/SettingFields'
 import { SpriteLabel } from '../components/actor-settings/SpriteLabel'
 import { dialogSecondaryButtonSx } from '../components/dialogButtonStyles'
 import type { EnemyObstacle } from '../model/enemies'
 import { isSentByObject, MAX_ENEMY_TRIGGER_ID, unusedTriggerId } from '../model/triggerIds'
+import type { ProjectSounds } from '../model/soundCues'
 import type { EnemyReturn, EnemyType, GameMap, MapEvent, PlacedEnemy } from '../model/types'
-import { SendsTriggerSection } from '../objects'
+import { sectionLabelSx, SendsTriggerSection } from '../objects'
 import { DirectionPicker } from '../sprites/components/DirectionPicker'
 import type { EnemyLook } from './enemyLooks'
 
@@ -21,15 +23,16 @@ type EnemyInstanceEditorProps = {
   enemy: PlacedEnemy
   enemyTypes: EnemyType[]
   looks: ReadonlyMap<string, EnemyLook>
-  map: Pick<GameMap, 'width' | 'height' | 'objects' | 'enemies'>
+  map: Pick<GameMap, 'projectId' | 'width' | 'height' | 'objects' | 'enemies'>
   mapEvents: MapEvent[]
   obstacle: EnemyObstacle | null
+  projectSounds: ProjectSounds
   onUpdate: (enemyId: string, changes: Partial<Omit<PlacedEnemy, 'id'>>) => void
   onEditType: (enemyTypeId: string) => void
 }
 
 /** Edits an enemy on the map. All other settings belong to its type. */
-export function EnemyInstanceEditor({ enemy, enemyTypes, looks, map, mapEvents, obstacle, onUpdate, onEditType }: EnemyInstanceEditorProps) {
+export function EnemyInstanceEditor({ enemy, enemyTypes, looks, map, mapEvents, obstacle, projectSounds, onUpdate, onEditType }: EnemyInstanceEditorProps) {
   const enemyType = enemyTypes.find(({ id }) => id === enemy.enemyTypeId)
   const triggerId = enemy.triggerId ?? null
   const senders = triggerId ? map.enemies.filter((other) => other.triggerId === triggerId).length : 0
@@ -69,6 +72,19 @@ export function EnemyInstanceEditor({ enemy, enemyTypes, looks, map, mapEvents, 
             : 'Sent when this enemy is defeated. If several enemies have the same ID, it is sent after the last one.'}
         </Typography>
       </SendsTriggerSection>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 28 }}>
+          <Typography sx={sectionLabelSx}>Boss</Typography>
+          <Switch checked={enemy.isBoss ?? false} onChange={({ target }) => onUpdate(enemy.id, { isBoss: target.checked })} slotProps={{ input: { 'aria-label': 'Boss' } }} />
+        </Box>
+        <SoundChoiceField
+          projectId={map.projectId} cue={enemy.isBoss ? 'bossMusic' : 'battleMusic'} label="Fight music" value={enemy.music} projectSounds={projectSounds}
+          onChange={(music) => onUpdate(enemy.id, { music })}
+        />
+        <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+          Plays while this enemy fights with the player. The music of a boss goes first. With “Off”, this enemy does not change the music.
+        </Typography>
+      </Box>
       {enemyType && (
         <Button startIcon={<EditIcon sx={{ fontSize: 16 }} />} onClick={() => onEditType(enemyType.id)} sx={{ ...dialogSecondaryButtonSx, alignSelf: 'flex-start', mt: 1 }}>
           Edit enemy type

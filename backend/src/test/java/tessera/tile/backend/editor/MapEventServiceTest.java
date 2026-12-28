@@ -18,7 +18,7 @@ import tessera.tile.backend.editor.model.*;
 class MapEventServiceTest {
     private final EditorAccessService access = mock(EditorAccessService.class);
     private final MapEventRepository events = mock(MapEventRepository.class);
-    private final MapEventService service = new MapEventService(events, access);
+    private final MapEventService service = new MapEventService(events, access, new SoundReferences(mock()));
     private final GameMapEntity map = new GameMapEntity();
     private final MapEventEntity event = new MapEventEntity();
 
@@ -56,7 +56,7 @@ class MapEventServiceTest {
 
     /** The editor no longer places all of these types, but saved events still have them. */
     @ParameterizedTest
-    @ValueSource(strings = {"npc", "door", "warp", "teleport", "trigger", "checkpoint", "message", "item", "script", "custom"})
+    @ValueSource(strings = {"npc", "door", "warp", "teleport", "trigger", "checkpoint", "message", "sound", "item", "script", "custom"})
     void updateKeepsEverySavedType(String type) {
         Map<String, Object> properties = Map.of("note", "kept");
         var result = service.updateEvent(3L, "owner",

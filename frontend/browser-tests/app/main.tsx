@@ -73,6 +73,9 @@ data.events.push(makeEvent(600, 4, 0, { type: 'message', name: 'Seller', propert
 // An item to trade with. Only on request, because other tests need a project without items.
 if (path.includes('items=sword')) data.projects[0].equipment = { revision: 1, items: [{ id: 'sword', name: 'Sword', icon: null, actionSetId: null }], actionSets: [] }
 
+data.maps[0].enemies = [{ id: 'slime', enemyTypeId: '7', x: 4, y: 2, facing: 'down', returns: 'never', isBoss: true }]
+data.events.push(makeEvent(601, 4, 3, { type: 'sound', name: 'sound', properties: { activation: 'on_enter', sound: { action: 'music' } } }))
+
 data.maps[0].npcs = [{ id: 'seller', spriteId: HERO_ID, x: 0, y: 2, facing: 'down', messageId: 600 }]
 
 // A closed chest that opens with the action key, but has no loot yet.

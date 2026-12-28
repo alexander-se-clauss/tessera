@@ -22,16 +22,19 @@ import org.springframework.web.server.ResponseStatusException;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import tessera.tile.backend.editor.EditorDtos.EventRequest;
 import tessera.tile.backend.editor.EditorDtos.MapCreateRequest;
 import tessera.tile.backend.editor.EditorDtos.MapGroupRequest;
 import tessera.tile.backend.editor.EditorDtos.MapGroupResponse;
 import tessera.tile.backend.editor.EditorDtos.MapResponse;
 import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
+import tessera.tile.backend.editor.MapEventService;
 import tessera.tile.backend.editor.MapGroupService;
 import tessera.tile.backend.editor.MapService;
 import tessera.tile.backend.editor.ProjectService;
 import tessera.tile.backend.editor.audio.AudioDtos.AudioClipResponse;
 import tessera.tile.backend.editor.model.AudioKind;
+import tessera.tile.backend.editor.model.MapEventType;
 
 /** The sounds of the cues of a project. Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)
@@ -49,6 +52,7 @@ class ProjectSoundsPostgresTest {
     @Autowired private AudioClipService clips;
     @Autowired private MapService maps;
     @Autowired private MapGroupService groups;
+    @Autowired private MapEventService events;
     @Autowired private JdbcTemplate jdbc;
 
     private long projectId;
@@ -161,6 +165,37 @@ class ProjectSoundsPostgresTest {
         groups.updateGroupMusic(group.id(), "alex", null);
         assertThat(maps.getMap(map.id(), "alex").music()).isNull();
         clips.deleteClip(song.id(), "alex");
+    }
+
+    @Test
+    void aClipOfASoundEventCannotBeDeleted() {
+        AudioClipResponse song = clip(projectId);
+        String foreign = clip(otherProjectId).reference();
+        long mapId = maps.createMap(projectId, "alex", new MapCreateRequest("Cave", 5, 4, null, null, null, null, null)).id();
+        assertThatIllegalArgumentException().isThrownBy(() -> events.createEvent(mapId, "alex", soundEvent(foreign)));
+        assertThatIllegalArgumentException().isThrownBy(() -> events.createEvent(mapId, "alex", soundEvent(7)));
+
+        long eventId = events.createEvent(mapId, "alex", soundEvent(song.reference())).id();
+        assertThatExceptionOfType(ResponseStatusException.class)
+                .isThrownBy(() -> clips.deleteClip(song.id(), "alex"))
+                .satisfies(exception -> assertThat(exception.getReason()).contains("event on the map \"Cave\""));
+
+        events.updateEvent(eventId, "alex", soundEvent("off"));
+        clips.deleteClip(song.id(), "alex");
+    }
+
+    @Test
+    void aClipOfAFightCannotBeDeleted() {
+        AudioClipResponse song = clip(projectId);
+        MapResponse map = maps.createMap(projectId, "alex", new MapCreateRequest("Cave", 5, 4, null, null, null, null, null));
+        jdbc.update("UPDATE game_map SET enemies = jsonb_build_array(jsonb_build_object('music', ?::text)) WHERE id = ?", song.reference(), map.id());
+        assertThatExceptionOfType(ResponseStatusException.class)
+                .isThrownBy(() -> clips.deleteClip(song.id(), "alex"))
+                .satisfies(exception -> assertThat(exception.getReason()).contains("An enemy or event on the map \"Cave\""));
+    }
+
+    private static EventRequest soundEvent(Object clip) {
+        return new EventRequest("sound", 0, 0, MapEventType.SOUND, null, Map.of("sound", Map.of("action", "music", "clip", clip)), null);
     }
 
     @Test

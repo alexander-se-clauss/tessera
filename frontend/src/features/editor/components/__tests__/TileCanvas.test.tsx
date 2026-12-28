@@ -35,7 +35,7 @@ const maps = [0, 1].map(gridCol => makeMap(gridCol + 1, 'Map' + gridCol,
   { gridCol, gridRow: 0, mapGroupId: 1 }, { background }))
 const noop = () => {}
 const enemies: EnemyEditing = {
-  enemyTypes: [], listState: 'ready', looks: new Map(), obstacles: new Map(), chosenEnemyTypeId: null, selectedEnemy: null,
+  enemyTypes: [], listState: 'ready', looks: new Map(), obstacles: new Map(), chosenEnemyTypeId: null, selectedEnemy: null, projectSounds: {},
   onChoose: noop, onUpdate: noop, onConfigure: noop, onRetryLoad: noop,
 }
 const npcs: NpcEditing = {

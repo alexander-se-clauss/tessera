@@ -1,6 +1,7 @@
 import { playableDialog, type Dialog } from '../../model/dialog'
 import { eventsInCell, warpDestination, type WarpDestination } from '../../model/warp'
 import { eventActivation, eventResetBehavior, eventTriggerIds, isOneTimeEvent } from '../../model/eventActivation'
+import { soundAction, type SoundAction } from '../../model/soundEvent'
 import type { ItemRequirement, MapEvent } from '../../model/types'
 import type { ResetMoment } from './objectReset'
 import { readStringProperty } from './readProperty'
@@ -15,6 +16,7 @@ type EventEffects = {
   /** Shows a text or a dialog to the player. */
   say: (content: string | Dialog) => void
   warp: (target: WarpDestination) => Promise<boolean>
+  playSound: (action: SoundAction) => void
   /** Whether the player has the amount of the item. Uses it up if `consume` is set. */
   useItem: (requirement: ItemRequirement, amount: number) => boolean
   send: (triggerId: string, chain: TriggerChain) => void
@@ -142,6 +144,11 @@ export class EventActivations {
       if (!text?.trim()) return false
       this.effects.say(text)
       return true
+    }
+    if (type === 'sound') {
+      const action = soundAction(properties)
+      if (action) this.effects.playSound(action)
+      return action !== null
     }
     const interaction = properties.interaction as Record<string, unknown> | null | undefined
     if (interaction?.type !== 'item' && interaction?.type !== 'trigger') return false

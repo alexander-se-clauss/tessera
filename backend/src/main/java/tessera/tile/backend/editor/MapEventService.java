@@ -21,13 +21,16 @@ public class MapEventService {
 
     private final MapEventRepository mapEventRepository;
     private final EditorAccessService editorAccessService;
+    private final SoundReferences soundReferences;
 
     public MapEventService(
             MapEventRepository mapEventRepository,
-            EditorAccessService editorAccessService
+            EditorAccessService editorAccessService,
+            SoundReferences soundReferences
     ) {
         this.mapEventRepository = mapEventRepository;
         this.editorAccessService = editorAccessService;
+        this.soundReferences = soundReferences;
     }
 
     @Transactional(readOnly = true)
@@ -74,8 +77,19 @@ public class MapEventService {
         event.setIconTile(EditorMapper.toIconTileData(request.iconTile()));
         Map<String, Object> properties = request.properties() == null ? Map.of() : request.properties();
         if (event.getType() == MapEventType.MESSAGE) validateDialog(event, properties);
+        if (event.getType() == MapEventType.SOUND) {
+            soundReferences.requireValid(event.getMap().getProject().getId(), clipOf(properties), clipOf(event.getProperties()));
+        }
         event.setProperties(properties);
         validateIconTile(event, username);
+    }
+
+    /** The clip of a sound event, stored as {@code sound.clip}. */
+    private static String clipOf(Map<String, Object> properties) {
+        Object sound = properties == null ? null : properties.get("sound");
+        Object clip = sound instanceof Map<?, ?> values ? values.get("clip") : null;
+        if (clip == null || clip instanceof String) return (String) clip;
+        throw new IllegalArgumentException("The clip of a sound must be a text.");
     }
 
     /**

@@ -12,7 +12,7 @@ import { EnemyBehavior, type Quarry } from './EnemyBehavior'
 import type { Random, Walker } from './enemyMovement'
 import type { ObjectCollisionMap } from './ObjectCollisionMap'
 import type { ActionContact } from './Strike'
-import type { LoadedMap } from './types'
+import type { Fight, LoadedMap } from './types'
 
 /** An enemy type, ready for the game. */
 export type EnemyKind = {
@@ -32,6 +32,9 @@ export type EnemyKind = {
   attacks: EnemyAttack[]
 }
 
+/** In seconds. How long a fight goes on after the last damage if the enemy has not noticed the player. */
+export const FIGHT_AFTER_DAMAGE = 5
+
 /** "none": the hit has no effect. */
 export type HitResult = 'damaged' | 'defeated' | 'none'
 
@@ -44,6 +47,8 @@ export class EnemyEntity extends Actor {
   /** Null also for an empty one. */
   readonly returns: EnemyReturn
   readonly triggerId: string | null
+  /** What the music of the game needs to know. */
+  readonly fight: Fight
   readonly image: SpriteImage
   readonly kind: EnemyKind
   /** The place that the own movement is measured from. */
@@ -54,16 +59,19 @@ export class EnemyEntity extends Actor {
   /** The direction of the frame that is shown. */
   private shownDirection: Facing
   private hitPoints: number
+  /** In seconds, since the last damage of the player or by the player. */
+  private fightTime = 0
   /** The actor that stopped the enemy in the last update. The enemy can already be on its way back. */
   private walkedAgainst: Actor | null = null
   /** Set at the defeat. Without frames, the enemy disappears at once. */
   private death: { frames: PlacedFrame[]; elapsed: number } | null = null
 
-  constructor({ id, x, y, facing, triggerId, returns }: PlacedEnemy, kind: EnemyKind, map: Pick<LoadedMap, 'width' | 'height' | 'tileWidth' | 'tileHeight'>, random: Random, heldImages: ActorImages['held'] = new Map()) {
+  constructor({ id, x, y, facing, triggerId, returns, music, isBoss }: PlacedEnemy, kind: EnemyKind, map: Pick<LoadedMap, 'width' | 'height' | 'tileWidth' | 'tileHeight'>, random: Random, heldImages: ActorImages['held'] = new Map()) {
     super({ sprite: kind.sprite, collisionBox: kind.collisionBox, tileW: map.tileWidth, tileH: map.tileHeight, heldImages })
     this.id = id
     this.returns = returns
     this.triggerId = triggerId || null
+    this.fight = { isBoss: isBoss ?? false, music: music ?? null }
     this.kind = kind
     this.hitPoints = kind.hitPoints
     this.image = kind.image
@@ -86,9 +94,19 @@ export class EnemyEntity extends Actor {
     return this.death !== null && this.dyingFrame() === null
   }
 
+  get isFighting(): boolean {
+    return !this.isDefeated && (this.behavior.hasNoticedPlayer || this.fightTime > 0)
+  }
+
+  /** Damage counts as a fight, because an enemy without senses never notices the player. */
+  continueFight(): void {
+    this.fightTime = FIGHT_AFTER_DAMAGE
+  }
+
   takeHit({ contactTag, damage }: Pick<ActionContact, 'contactTag' | 'damage'>): HitResult {
     if (this.isDefeated || damage <= 0 || this.kind.immuneTags.includes(contactTag)) return 'none'
     this.hitPoints -= damage
+    this.continueFight()
     if (this.hitPoints > 0) return 'damaged'
     this.endShift()
     this.cancelAttack()
@@ -125,6 +143,7 @@ export class EnemyEntity extends Actor {
       this.death.elapsed += dt * 1000
       return
     }
+    this.fightTime = Math.max(0, this.fightTime - dt)
     const shifted = this.isShifted
     if (shifted) this.updateShift(dt, this.mapSize, obstacles.collision, obstacles.objects)
     const attacker = this.attacker(player)

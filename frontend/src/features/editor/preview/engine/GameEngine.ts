@@ -127,6 +127,7 @@ export class GameEngine {
   private isOutcomePending = false
   private readonly onOutcome: GameEngineApi['onOutcome']
   private readonly onMapChange: GameEngineApi['onMapChange']
+  private readonly sounds: GameEngineApi['sounds']
 
   private readonly enemyKinds: NonNullable<GameEngineAssets['enemyKinds']>
   private readonly npcSprites: NpcSprites
@@ -137,6 +138,8 @@ export class GameEngine {
   private map: LoadedMap
   /** Also a defeated one, until it has disappeared. Change it with `setEnemies`. */
   private enemies: EnemyEntity[] = []
+  /** Those that fight with the player, from the first to the last one. */
+  private fighting: EnemyEntity[] = []
   /** The enemies of the next map during a screen transition. */
   private nextEnemies: EnemyEntity[] = []
   private readonly defeatedEnemies = new DefeatedEnemies()
@@ -169,6 +172,7 @@ export class GameEngine {
     send: (triggerId, chain) => this.fireTrigger(triggerId, chain),
     say: (content) => this.say(content),
     warp: target => this.warp(target),
+    playSound: (action) => this.sounds?.run(action),
     isBusy: () => this.dialogue.isOpen || this.activeSlide !== null,
     victory: message => this.finishRun({ kind: 'victory', message }),
     checkpoint: ({ id, x, y }) => {
@@ -214,6 +218,7 @@ export class GameEngine {
     this.mapLoader = new PreviewMapLoader(map, events, api.authToken)
     this.onOutcome = api.onOutcome
     this.onMapChange = api.onMapChange
+    this.sounds = api.sounds
     this.ctx = ctx
     this.map = this.mapLoader.initialMap
     this.projectEvents = assets.projectEvents ?? events
@@ -483,6 +488,7 @@ export class GameEngine {
     if (this.outcome || this.enemies.length === 0) return
     if (!canMove) {
       for (const enemy of this.enemies) enemy.updateAnimation(dt, false)
+      this.reportFights()
       return
     }
     // The player has moved. The enemies could already be gone again after their own movement.
@@ -496,12 +502,28 @@ export class GameEngine {
     if (this.enemies.some(({ isGone }) => isGone)) this.setEnemies(this.enemies.filter(({ isGone }) => !isGone))
     this.checkEnemyTouch()
     for (const enemy of this.enemies) enemy.endContact()
+    this.reportFights()
+  }
+
+  private reportFights(): void {
+    const others = this.enemies.filter((enemy) => !this.fighting.includes(enemy))
+    const fighting = [...this.fighting, ...others].filter(({ isFighting }) => isFighting)
+    if (fighting.length === this.fighting.length && fighting.every((enemy, index) => enemy === this.fighting[index])) return
+    this.fighting = fighting
+    this.sounds?.changeFights(fighting.map(({ fight }) => fight))
+  }
+
+  private resetSounds(): void {
+    this.fighting = []
+    this.sounds?.reset()
   }
 
   private checkEnemyTouch(): void {
     if (!this.isVulnerable) return
     const enemy = this.enemies.find((candidate) => candidate.kind.touchDamage > 0 && candidate.isTouching(this.player))
-    if (enemy) this.hurt(enemy.kind.touchDamage, directionAway(this.player.collisionBox, enemy.collisionBox))
+    if (!enemy) return
+    enemy.continueFight()
+    this.hurt(enemy.kind.touchDamage, directionAway(this.player.collisionBox, enemy.collisionBox))
   }
 
   /** One step of an attack. An invincible player uses up the strike without damage. */
@@ -513,7 +535,9 @@ export class GameEngine {
     const { damage, facing, point } = contact
     const hurts = damage > 0 && this.isVulnerable
     this.overlay.addOutcome(enemy, hurts ? 'hit' : 'blocked', point)
-    if (hurts) this.hurt(damage, facing)
+    if (!hurts) return
+    enemy.continueFight()
+    this.hurt(damage, facing)
   }
 
   /** The solid objects, with the way of a block that slides. */
@@ -702,6 +726,7 @@ export class GameEngine {
     this.entrance = this.dryPlace(entry)
     this.placePlayer(this.entrance)
     this.updateCamera()
+    this.fighting = []
     this.onMapChange?.(this.map)
   }
 
@@ -1209,6 +1234,7 @@ export class GameEngine {
     this.loadingWarp = false
     this.mapLoader.cancelTravel()
     this.input.clear()
+    this.resetSounds()
     this.isOutcomePending = outcome.kind === 'death' && this.player.playOnce('die')
     if (!this.isOutcomePending) this.reportOutcome(outcome)
   }
@@ -1221,6 +1247,7 @@ export class GameEngine {
   respawn(): void {
     if (this.outcome?.kind !== 'death' || this.isOutcomePending) return
     this.outcome = null
+    this.resetSounds()
     this.player.endPlayOnce()
     this.input.clear()
     this.cancelAction()

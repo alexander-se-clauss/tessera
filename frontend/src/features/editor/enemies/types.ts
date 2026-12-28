@@ -1,5 +1,6 @@
 import type { ListState } from '../hooks/useEditorSession'
 import type { EnemyObstacle } from '../model/enemies'
+import type { ProjectSounds } from '../model/soundCues'
 import type { EnemyType, PlacedEnemy } from '../model/types'
 import type { EnemyLook } from './enemyLooks'
 
@@ -13,6 +14,7 @@ export type EnemyEditing = {
   /** The type that the brush places. */
   chosenEnemyTypeId: string | null
   selectedEnemy: PlacedEnemy | null
+  projectSounds: ProjectSounds
   onChoose: (enemyTypeId: string) => void
   onUpdate: (enemyId: string, changes: Partial<Omit<PlacedEnemy, 'id'>>) => void
   /** Opens the dialog, with this type if there is one. */
