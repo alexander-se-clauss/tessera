@@ -11,7 +11,7 @@ import type { ProjectSounds } from '../../../model/soundCues'
 import type { GameMap, MapEvent, MapGroup } from '../../../model/types'
 import { FakeAudioContext } from '../../audio/__tests__/fakeAudioContext'
 import { GameEngine } from '../../engine/GameEngine'
-import type { GameSounds } from '../../engine/types'
+import type { GameSounds, RunOutcome } from '../../engine/types'
 import { GameOverlay } from '../GameOverlay'
 
 const CLIPS = [...['village', 'cave', 'field'].map((name) => makeAudioClip(name, name, 'music')), makeAudioClip('bell', 'bell', 'effect')]
@@ -47,7 +47,7 @@ async function open({ damaged = [], maps = [makeMap(1, 'Village')], mapGroups = 
         baseFrameWidth: 16, baseFrameHeight: 16, columns: 1, rows: 1, states: [], createdAt: '', updatedAt: '' }}
       sprites={[]} enemyTypes={[]} equipment={emptyEquipment} hudSettings={null} audioClips={CLIPS} sounds={sounds} spriteImageSrc="/hero.png"
       spawnPoint={{ x: 0, y: 0 }} playerConfig={{ spriteId: 1, moveSpeed: 3, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 } }}
-      paused={paused} onClose={() => {}} />
+      paused={paused} projectStart={{ mapId: maps[0].id, x: 0, y: 0 }} onClose={() => {}} />
   </Provider>))
   await render()
   const control = (selector: string) => required(document.querySelector<HTMLElement>(selector), selector)
@@ -61,6 +61,7 @@ async function open({ damaged = [], maps = [makeMap(1, 'Village')], mapGroups = 
       const engine = start.mock.contexts.at(-1) as unknown as { onMapChange: (map: GameMap) => void }
       engine.onMapChange(map)
     }),
+    end: (outcome: RunOutcome) => act(async () => { (start.mock.contexts.at(-1) as unknown as { onOutcome: (outcome: RunOutcome) => void }).onOutcome(outcome) }),
     /** What the engine reports. */
     engineSounds: () => (start.mock.contexts.at(-1) as unknown as { sounds: GameSounds }).sounds,
     states: () => contexts.map(({ state }) => state),
@@ -182,4 +183,25 @@ it('TESS-483: effects are loaded at the start and play when something happens', 
   await vi.waitFor(() => expect(sources().map(({ buffer }) => buffer?.name)).toEqual(['bell']))
   await act(async () => engineSounds().play('swing', { swing: 'off' }))
   expect(sources()).toHaveLength(1)
+})
+
+const ENDING = { sounds: { areaMusic: 'custom:village', victory: 'custom:bell', gameOver: 'custom:bell' } as ProjectSounds }
+
+it('TESS-487: a restart and closing the preview end the sound of the ending', async () => {
+  const { contexts, engineSounds, end, click, songs, close } = await open(ENDING)
+  const names = () => songs().map(({ name }) => name)
+  const finish = async (cue: 'victory' | 'gameOver', outcome: RunOutcome) => {
+    await act(async () => engineSounds().finish(cue))
+    await vi.waitFor(() => expect(names()).toContain('bell'))
+    await end(outcome)
+  }
+  await finish('gameOver', { kind: 'death' })
+  await click([...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Restart')!)
+  expect(contexts.map(({ state }) => state)).toEqual(['closed', 'running'])
+  expect(contexts[0].names()).toEqual([])
+  await vi.waitFor(() => expect(names()).toEqual(['village']))
+
+  await finish('victory', { kind: 'victory', message: 'Done' })
+  await close()
+  expect(contexts.at(-1)!.names()).toEqual([])
 })

@@ -36,7 +36,7 @@ function setup({ types = [], objects = [], events = [], walls = [], cues }: {
     api: {
       sounds: {
         play: (cue, sounds) => { if (cue !== 'footstep' || cues?.includes('footstep')) { heard.push(cue); own.push(sounds) } },
-        changeFights: () => {}, run: () => {}, reset: () => {},
+        changeFights: () => {}, run: () => {}, finish: () => {}, reset: () => {},
       },
     },
   })

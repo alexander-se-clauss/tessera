@@ -369,7 +369,10 @@ export class GameEngine {
     this.worldSounds.clear()
     this.hasItemSounded = false
     if (this.outcome) {
-      if (this.isOutcomePending && this.player.updatePlayOnce(dt)) this.reportOutcome(this.outcome)
+      if (this.isOutcomePending && this.player.updatePlayOnce(dt)) {
+        this.sounds?.play('gameOver')
+        this.reportOutcome(this.outcome)
+      }
       return
     }
     if (this.loadingWarp || this.warpFade) {
@@ -554,11 +557,6 @@ export class GameEngine {
     if (fighting.length === this.fighting.length && fighting.every((enemy, index) => enemy === this.fighting[index])) return
     this.fighting = fighting
     this.sounds?.changeFights(fighting.map(({ fight }) => fight))
-  }
-
-  private resetSounds(): void {
-    this.fighting = []
-    this.sounds?.reset()
   }
 
   private checkEnemyTouch(): void {
@@ -1364,9 +1362,16 @@ export class GameEngine {
     this.loadingWarp = false
     this.mapLoader.cancelTravel()
     this.input.clear()
-    this.resetSounds()
+    this.fighting = []
     this.isOutcomePending = outcome.kind === 'death' && this.player.playOnce('die')
-    if (!this.isOutcomePending) this.reportOutcome(outcome)
+    if (this.isOutcomePending) {
+      this.sounds?.finish('playerDeath')
+      return
+    }
+    // Without an animation, the death and the dialog are in the same moment, and one sound is enough.
+    if (outcome.kind === 'death') this.sounds?.finish('gameOver', 'playerDeath')
+    else this.sounds?.finish('victory')
+    this.reportOutcome(outcome)
   }
 
   private reportOutcome(outcome: RunOutcome): void {
@@ -1377,7 +1382,9 @@ export class GameEngine {
   respawn(): void {
     if (this.outcome?.kind !== 'death' || this.isOutcomePending) return
     this.outcome = null
-    this.resetSounds()
+    this.fighting = []
+    this.sounds?.reset()
+    this.sounds?.play('respawn')
     this.player.endPlayOnce()
     this.input.clear()
     this.cancelAction()

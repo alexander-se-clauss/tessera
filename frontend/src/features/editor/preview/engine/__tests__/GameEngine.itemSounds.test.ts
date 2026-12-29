@@ -27,7 +27,7 @@ function setup({ objects = [], events = [], needs = 'small_key' }: { objects?: M
     map: groupMap(1, 0, 0, { objects }), events, spawn: { x: 1, y: 1 },
     objectTypes: [makeObjectType('plain', 'plain', 0), makeKeyDoorType('door', needs, true)],
     equipment: { revision: 1, items: [{ id: 'sword', name: 'Sword', icon: null, actionSetId: null, sounds: OWN }], actionSets: [] },
-    api: { sounds: { play: (cue, sounds) => { if (cue !== 'dialogAdvance') { heard.push(cue); own.push(sounds) } }, changeFights: () => {}, run: () => {}, reset: () => {} } },
+    api: { sounds: { play: (cue, sounds) => { if (cue !== 'dialogAdvance') { heard.push(cue); own.push(sounds) } }, changeFights: () => {}, run: () => {}, finish: () => {}, reset: () => {} } },
   })
   game.player.direction = 'right'
   return {
