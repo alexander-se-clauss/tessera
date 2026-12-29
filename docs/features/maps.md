@@ -2,7 +2,7 @@
 
 [Product and features](../product.md) · [Architecture and path prefixes](../architecture.md)
 
-`useMapAutosave` loads the active map, holds it as `draftMap` and is the only place that saves it. `EditorPage` passes the draft to `useMapPainter`, which changes it or hands it to the placement hooks. They get the functions for changing and saving as parameters and never send a map or an event themselves.
+`useMapAutosave` loads the active map, holds it as `draftMap` and is the only place that saves it. `EditorPage` passes the draft through `usePhaseMap`, which shows it in the selected [story phase](story.md#editing-maps-in-a-phase), to `useMapPainter`, which changes it or hands it to the placement hooks. They get the functions for changing and saving as parameters and never send a map or an event themselves.
 
 ```text
 getMap response ──▶ draftMap ◀── paint, erase, place object, enemy or NPC

@@ -59,6 +59,18 @@ const screens: Screen[] = [
     },
   },
   { name: 'new group', show: (page) => page.click('button', 'Add group'), kinds: ['text', 'select'] },
+  {
+    name: 'npc in a story phase', path: '/dashboard?story=1', kinds: ['select', 'number'], hasRows: true,
+    show: async (page) => {
+      await page.click('tab', 'NPCs')
+      await page.click('combobox', 'Story phase')
+      await page.click('option', 'Search')
+      await page.click('button', 'Select')
+      await page.clickElement('[data-cx="0"][data-cy="2"]')
+      await page.click('button', 'Left')
+      await page.find('button', 'Revert changes')
+    },
+  },
   { name: 'group', show: (page) => page.clickText('Overworld'), kinds: ['number'], hasRows: true },
   {
     name: 'object inspector', kinds: ['select', 'number'], hasRows: true,

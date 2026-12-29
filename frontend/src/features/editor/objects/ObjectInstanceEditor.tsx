@@ -24,6 +24,7 @@ import { ResetBehaviorField } from '../components/ResetBehaviorField'
 import { StatePicture, TilePicture } from '../components/TilePicture'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
 import { transitionRuleOf } from '../model/objectTransitions'
+import { withoutDefaults } from '../model/phases'
 import { sectionLabelSx } from './objectInspectorStyles'
 import { ObjectStateSummary } from './ObjectStateSummary'
 import { ObjectTransitionRules } from './ObjectTransitionRules'
@@ -40,13 +41,15 @@ type ObjectInstanceEditorProps = {
   hideHeader?: boolean
   /** Opens the tile of the object in the tileset dialog. */
   onEditTile: (objectType: ObjectType) => void
+  /** Leaves out default values that the user did not change, because a phase stores every difference. */
+  omitsDefaults?: boolean
   onUpdate: (objectId: string, updates: Partial<MapObject>) => void
 }
 
 type InteractionKind = 'none' | 'collect' | 'talk' | 'toggle_state' | 'trigger'
 type MovementKind = 'fixed' | MovementPattern
 
-export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects = [], mapEvents = [], mapEnemies = [], projectItems, hideHeader = false, onEditTile, onUpdate }: ObjectInstanceEditorProps) {
+export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects = [], mapEvents = [], mapEnemies = [], projectItems, hideHeader = false, omitsDefaults = false, onEditTile, onUpdate }: ObjectInstanceEditorProps) {
   const initial = useMemo(
     () => object && objectType ? normalizeProperties(object, objectType) : null,
     [object, objectType],
@@ -286,7 +289,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
   function updateProperties(next: ObjectInstanceProperties) {
     if (!object) return
     setDraft(next)
-    onUpdate(object.id, { properties: next })
+    onUpdate(object.id, { properties: omitsDefaults && draft ? withoutDefaults(object.properties, draft, next) : next })
   }
 
   function setMovementKind(kind: MovementKind) {

@@ -15,8 +15,9 @@ import {
   setSelectedTileIndex,
 } from '../model/editorSlice'
 import type { DrawMode, EditorTab, EnemyType, EventRequest, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, Tileset } from '../model/types'
-import { cellArea, eraseObjectAt, eraseTiles, paintTileLine, paintTiles } from '../model/mapEdits'
+import { cellArea, eraseObjectAt, eraseObjectsInArea, eraseTiles, paintTileLine, paintTiles } from '../model/mapEdits'
 import { eraseAreaOnTab } from '../model/mapTools'
+import type { StoryPhase } from '../model/story'
 import { findObjectAtCell, getLayerByType } from '../model/utils'
 import { useCanvasGestures } from './useCanvasGestures'
 import { useEnemyPlacement } from './useEnemyPlacement'
@@ -27,8 +28,15 @@ import { useObjectTypes } from './useObjectTypes'
 import { useSpawnPoint } from './useSpawnPoint'
 
 export type UseMapPainterParams = {
+  /** As it is in the selected phase. */
   draftMap: GameMap | null
+  /** Stores changed placements in that phase. */
   onUpdateDraftMap: React.Dispatch<React.SetStateAction<GameMap | null>>
+  /** Changes the map with all phases. */
+  onUpdateSharedMap: React.Dispatch<React.SetStateAction<GameMap | null>>
+  storyPhases: StoryPhase[]
+  /** Null for the built-in phase. */
+  phaseId: string | null
   /** Saves the changes of the draft at once. */
   flushDraft: () => void
   events: MapEvent[]
@@ -49,6 +57,9 @@ export type UseMapPainterParams = {
 export function useMapPainter({
   draftMap,
   onUpdateDraftMap: setDraftMap,
+  onUpdateSharedMap: setSharedMap,
+  storyPhases,
+  phaseId,
   flushDraft,
   events,
   returnWarps,
@@ -73,13 +84,16 @@ export function useMapPainter({
   const [contextMenu, setContextMenu] = useState<{ mouseX: number; mouseY: number; cellX: number; cellY: number } | null>(null)
 
   const { objectTypes, ensureObjectType } = useObjectTypes({ serverObjectTypes, environmentTilesets, activeProjectId })
-  const { selectedObjectTypeId, setSelectedObjectTypeId, selectObject, brushObject, updateObject } = useObjectPlacement({ draftMap, setDraftMap, objectTypes, ensureObjectType })
+  const { selectedObjectTypeId, setSelectedObjectTypeId, selectObject, brushObject, updateObject } = useObjectPlacement({ draftMap, setDraftMap, setSharedMap, storyPhases, objectTypes, ensureObjectType })
   const enemies = useEnemyPlacement({ draftMap, setDraftMap, enemyTypes })
   const npcs = useNpcPlacement({ draftMap, setDraftMap, sprites })
   /** What the tools of the tab place, if it is one with enemies or NPCs. */
   const actors = activeTab === 'enemies' ? enemies : activeTab === 'npcs' ? npcs : null
   const { selectEvent, brushEvent, removeEvent, eraseEventAt, eraseEventsInArea } = useEventPlacement({ events, returnWarps, createEvent, placeGameStart, deleteEvent })
   const { setSpawnPoint, clearSpawnPoint } = useSpawnPoint({ draftMap, setDraftMap, flushDraft })
+
+  /** The old tiles of the object layer are shared. A named phase that removes objects must not remove them everywhere. */
+  const erasesObjectTiles = phaseId === null
 
   const eraseObjectAtCell = (map: GameMap, x: number, y: number) => {
     const nextMap = eraseObjectAt(map, objectTypes, x, y)
@@ -107,7 +121,7 @@ export function useMapPainter({
         setDraftMap(eraseObjectAtCell(draftMap, x, y))
         return
       }
-      setDraftMap((current) => (current ? eraseTiles(current, 'object', cellArea(x, y)) : current))
+      if (erasesObjectTiles) setDraftMap((current) => (current ? eraseTiles(current, 'object', cellArea(x, y)) : current))
       return
     }
 
@@ -172,7 +186,9 @@ export function useMapPainter({
       actors.erase(area)
       return false
     }
-    setDraftMap((current) => (current ? eraseAreaOnTab(current, activeTab, objectTypes, area) : current))
+    setDraftMap((current) => current && (activeTab === 'objects' && !erasesObjectTiles
+      ? eraseObjectsInArea(current, objectTypes, area)
+      : eraseAreaOnTab(current, activeTab, objectTypes, area)))
     if (activeTab === 'objects') dispatch(setSelectedObjectId(null))
     return false
   }

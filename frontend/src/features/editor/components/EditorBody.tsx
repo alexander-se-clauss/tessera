@@ -4,6 +4,7 @@ import { editorTokens as tok } from '../../../app/theme'
 import type { EnemyEditing } from '../enemies'
 import type { NpcEditing } from '../npcs'
 import type { DrawMode, EditorTab, EntryPoint, EventTool, GameMap, MapEvent, MapGroup, MapObject, ObjectType, Project, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model'
+import type { StoryPhase } from '../model/story'
 import { toSpriteOption } from './actor-settings/spriteOptions'
 import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
@@ -12,6 +13,7 @@ import type { GameFlowChecks } from './GameFlowSection'
 import type { MapKeyboardActions } from './MapCursor'
 import { InspectorPanel } from './InspectorPanel'
 import type { PaletteActions } from './palette/PaletteHint'
+import type { PhaseEditing } from './PhaseChanges'
 import { PlayMessage } from './PlayMessage'
 import { ProjectTreePanel } from './ProjectTreePanel'
 import { GroupEditor } from '../groups/GroupEditor'
@@ -28,7 +30,12 @@ type EditorBodyProps = {
   canCreateGroup: boolean
   mapGroupsFailed: boolean
   onRetryLoadMapGroups: () => void
+  /** As it is in the selected phase. */
   activeMap: GameMap | null
+  storyPhases: StoryPhase[]
+  /** Null in the built-in phase. */
+  phaseEditing: PhaseEditing | null
+  onSelectPhase: (phaseId: string | null) => void
   mapLoadState: MapLoadState | null
   onRetryLoadMap: () => void
   activeGroup: MapGroup | null
@@ -215,6 +222,9 @@ export function EditorBody(props: EditorBodyProps) {
               />
             )}
             activeMap={activeMap}
+            storyPhases={props.storyPhases}
+            phaseId={props.phaseEditing?.phase.id ?? null}
+            onSelectPhase={props.onSelectPhase}
             mapLoadState={props.mapLoadState}
             onRetryLoadMap={props.onRetryLoadMap}
             maps={maps}
@@ -260,6 +270,7 @@ export function EditorBody(props: EditorBodyProps) {
             mapGroups={mapGroups}
             maps={maps}
             activeMap={activeMap}
+            phaseEditing={props.phaseEditing}
             tilesets={tilesets}
             activeTileset={activeTileset}
             activeTab={activeTab}

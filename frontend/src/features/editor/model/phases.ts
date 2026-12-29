@@ -1,3 +1,4 @@
+import { convertTileToObject } from './mapEdits'
 import type { StoryPhase } from './story'
 import type { GameMap, MapObject, PlacedEnemy, PlacedNpc, SelectedCell } from './types'
 
@@ -82,6 +83,12 @@ export function resolveMap(map: GameMap, phases: StoryPhase[], phaseId: string |
   return phaseId === null ? map : editsUpTo(map, phases, phaseId).reduce(applyPhase, map)
 }
 
+/** The map as the phase gets it from the ones before. */
+export function resolveInheritedMap(map: GameMap, phases: StoryPhase[], phaseId: string): GameMap {
+  const index = phases.findIndex(({ id }) => id === phaseId)
+  return resolveMap(map, phases, index > 0 ? phases[index - 1].id : null)
+}
+
 /** Takes back what the phase does with one placement, so that the inherited one is shown again. Returns the same map if that is nothing. */
 export function revertPlacement(map: GameMap, phaseId: string, kind: PlacementKind, id: string): GameMap {
   const edits = map.phases.find((phase) => phase.phaseId === phaseId)?.[kind] as AnyEdits | undefined
@@ -132,4 +139,143 @@ function conflictsOf(map: GameMap, before: AnyPlacement[], after: AnyPlacement[]
     return reason ? [{ placementId: id, cell: { x, y }, reason }] : []
   })
   return [...missing, ...misplaced]
+}
+
+// ── Edits in a phase ──
+
+/**
+ * Applies a change of the resolved map. What it does with placements is stored in the phase, and everything else, such as
+ * tiles, is changed in all phases. Values that the change does not touch still follow the earlier phases.
+ */
+export function editInPhase(map: GameMap, phases: StoryPhase[], phaseId: string | null, edit: (resolved: GameMap) => GameMap): GameMap {
+  if (phaseId === null) return edit(map)
+  const before = resolveMap(map, phases, phaseId)
+  const after = edit(before)
+  if (after === before) return map
+  const shared = { ...after, objects: map.objects, enemies: map.enemies, npcs: map.npcs }
+  if (PLACEMENT_KINDS.every((kind) => after[kind] === before[kind])) return shared
+  const inherited = resolveInheritedMap(map, phases, phaseId)
+  const stored = map.phases.find((edits) => edits.phaseId === phaseId) ?? { phaseId, objects: NO_EDITS, enemies: NO_EDITS, npcs: NO_EDITS }
+  const next: PhaseEdits = {
+    phaseId,
+    objects: editsOf(inherited.objects, before.objects, after.objects, stored.objects),
+    enemies: editsOf(inherited.enemies, before.enemies, after.enemies, stored.enemies),
+    npcs: editsOf(inherited.npcs, before.npcs, after.npcs, stored.npcs),
+  }
+  const isStored = map.phases.includes(stored)
+  return { ...shared, phases: (isStored ? map.phases.map((edits) => (edits === stored ? next : edits)) : [...map.phases, next]).filter(hasEdits) }
+}
+
+function editsOf<T extends AnyPlacement>(inherited: T[], before: T[], after: T[], stored: PlacementEdits<T>): PlacementEdits<T> {
+  if (after === before) return stored
+  const inheritedById = new Map(inherited.map((placement) => [placement.id, placement]))
+  const beforeById = new Map(before.map((placement) => [placement.id, placement]))
+  const fieldsById = new Map(stored.changed.map(({ id, fields }) => [id, fields]))
+  const remaining = new Set(after.map(({ id }) => id))
+  return {
+    added: after.filter(({ id }) => !inheritedById.has(id)),
+    changed: [
+      // Changes of something that is gone are a conflict. They are not dropped unnoticed.
+      ...stored.changed.filter(({ id }) => !inheritedById.has(id)),
+      ...after.flatMap((placement) => {
+        const { id } = placement
+        const base = inheritedById.get(id)
+        if (!base) return []
+        const fields = updateFields(fieldsById.get(id) ?? {}, base, beforeById.get(id) ?? base, placement)
+        return Object.keys(fields).length > 0 ? [{ id, fields }] : []
+      }),
+    ],
+    removed: inherited.filter(({ id }) => !remaining.has(id)).map(({ id }) => id),
+  }
+}
+
+/** Adds what differs between before and after. A value that is the inherited one again is not stored anymore. */
+function updateFields(stored: PlacementChange['fields'], inherited: AnyPlacement, before: AnyPlacement, after: AnyPlacement): PlacementChange['fields'] {
+  const { x, y, properties, ...others } = stored
+  const rest = (placement: AnyPlacement): Values => (
+    Object.fromEntries(Object.entries(placement).filter(([key]) => !['id', 'x', 'y', 'properties'].includes(key)))
+  )
+  const propertiesOf = (placement: AnyPlacement) => ((placement as { properties?: Values }).properties ?? {})
+  const isMoved = after.x !== before.x || after.y !== before.y
+  const position = !isMoved ? (x === undefined ? {} : { x, y }) : after.x === inherited.x && after.y === inherited.y ? {} : { x: after.x, y: after.y }
+  const nextProperties = updateValues((properties ?? {}) as Values, propertiesOf(inherited), propertiesOf(before), propertiesOf(after))
+  return {
+    ...updateValues(others, rest(inherited), rest(before), rest(after)),
+    ...position,
+    ...(Object.keys(nextProperties).length > 0 ? { properties: nextProperties } : {}),
+  }
+}
+
+type Values = Record<string, unknown>
+
+function updateValues(stored: Values, inherited: Values, before: Values, after: Values): Values {
+  const next = { ...stored }
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (isSameValue(before[key], after[key])) continue
+    if (isSameValue(inherited[key], after[key])) delete next[key]
+    else next[key] = after[key] ?? null
+  }
+  return next
+}
+
+/** A missing value is the same as null. */
+function isSameValue(a: unknown, b: unknown): boolean {
+  if (a == null || b == null) return a == null && b == null
+  if (typeof a !== 'object' || typeof b !== 'object') return a === b
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+  const [first, second] = [a as Values, b as Values]
+  return [...new Set([...Object.keys(first), ...Object.keys(second)])].every((key) => isSameValue(first[key], second[key]))
+}
+
+/** For a form that fills in defaults: keeps what is stored wherever the user changed nothing, so that a phase stores no defaults. */
+export function withoutDefaults<T extends object>(stored: T, shown: T, edited: T): T {
+  const [from, before, next] = [stored as Values, shown as Values, { ...edited } as Values]
+  for (const key of Object.keys(next)) {
+    if (!isSameValue(before[key], next[key])) continue
+    if (key in from) next[key] = from[key]
+    else delete next[key]
+  }
+  return next as T
+}
+
+/** Turns a tile of the shared object layer into an object of all phases. Does nothing if a phase already has an object in the cell. */
+export function convertTileInAllPhases(map: GameMap, phases: StoryPhase[], object: MapObject): GameMap {
+  const isTaken = [null, ...phases.map(({ id }) => id)]
+    .some((phaseId) => resolveMap(map, phases, phaseId).objects.some(({ x, y }) => x === object.x && y === object.y))
+  return isTaken ? map : convertTileToObject(map, object)
+}
+
+// ── What a phase does with a placement ──
+
+export type PlacementOrigin = {
+  status: 'inherited' | 'changed' | 'added'
+  /** The last earlier phase that added or changed it, or null for the built-in one. */
+  inheritedFrom: StoryPhase | null
+  /** The changed settings of the placement. Those of `properties` have their own names. */
+  fields: string[]
+}
+
+export function findOrigin(map: GameMap, phases: StoryPhase[], phaseId: string, kind: PlacementKind, id: string): PlacementOrigin {
+  const editsIn = (phase: string) => map.phases.find((edits) => edits.phaseId === phase)?.[kind] as AnyEdits | undefined
+  const isAdded = (phase: string) => editsIn(phase)?.added.some((placement) => placement.id === id) ?? false
+  const changeIn = (phase: string) => editsIn(phase)?.changed.find((change) => change.id === id)
+  const earlier = phases.slice(0, Math.max(phases.findIndex((phase) => phase.id === phaseId), 0))
+  const inheritedFrom = earlier.findLast((phase) => isAdded(phase.id) || changeIn(phase.id)) ?? null
+  if (isAdded(phaseId)) return { status: 'added', inheritedFrom: null, fields: [] }
+  const { properties, ...fields } = changeIn(phaseId)?.fields ?? {}
+  const names = [...Object.keys(fields), ...Object.keys(properties ?? {})]
+  return { status: names.length > 0 ? 'changed' : 'inherited', inheritedFrom, fields: names }
+}
+
+/** The inherited placements that the phase removes. */
+export function findRemoved<Kind extends PlacementKind>(map: GameMap, phases: StoryPhase[], phaseId: string, kind: Kind): GameMap[Kind] {
+  const removed = map.phases.find((edits) => edits.phaseId === phaseId)?.[kind].removed ?? []
+  if (removed.length === 0) return [] as unknown as GameMap[Kind]
+  return (resolveInheritedMap(map, phases, phaseId)[kind] as AnyPlacement[]).filter(({ id }) => removed.includes(id)) as GameMap[Kind]
+}
+
+/** Why the change cannot be taken back, or null. */
+export function findRevertConflict(map: GameMap, phases: StoryPhase[], phaseId: string, kind: PlacementKind, id: string): PhaseConflict | null {
+  const known = new Set(findPhaseConflicts(map, phases).map((conflict) => JSON.stringify(conflict)))
+  return findPhaseConflicts(revertPlacement(map, phaseId, kind, id), phases).find((conflict) => !known.has(JSON.stringify(conflict))) ?? null
 }

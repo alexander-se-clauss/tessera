@@ -8,7 +8,9 @@ import {
   setSelectedObjectId,
   setSelectedTileIndex,
 } from '../model/editorSlice'
-import { convertTileToObject, makeMapObject, placeObject } from '../model/mapEdits'
+import { makeMapObject, placeObject } from '../model/mapEdits'
+import { convertTileInAllPhases } from '../model/phases'
+import type { StoryPhase } from '../model/story'
 import type { GameMap, MapObject, ObjectType, SelectedCell } from '../model/types'
 import { findObjectAtCell, getLayerByType, getTileAt } from '../model/utils'
 import { useSameView } from './useSameView'
@@ -17,12 +19,15 @@ type UseObjectPlacementParams = {
   draftMap: GameMap | null
   /** Must ignore changes after another map was opened, because creating an object type takes time. */
   setDraftMap: Dispatch<SetStateAction<GameMap | null>>
+  /** Changes all phases. The tiles of the object layer are shared. */
+  setSharedMap: Dispatch<SetStateAction<GameMap | null>>
+  storyPhases: StoryPhase[]
   objectTypes: ObjectType[]
   ensureObjectType: (tilesetId: number | null, tileIndex: number | null) => Promise<ObjectType | null>
 }
 
 /** Places, selects and changes the objects of the draft. */
-export function useObjectPlacement({ draftMap, setDraftMap, objectTypes, ensureObjectType }: UseObjectPlacementParams) {
+export function useObjectPlacement({ draftMap, setDraftMap, setSharedMap, storyPhases, objectTypes, ensureObjectType }: UseObjectPlacementParams) {
   const dispatch = useAppDispatch()
   const watchView = useSameView()
   const activeTilesetId = useAppSelector(selectActiveTilesetId)
@@ -52,7 +57,7 @@ export function useObjectPlacement({ draftMap, setDraftMap, objectTypes, ensureO
       void ensureObjectType(tile.tilesetId, tile.tileIndex).then((objectType) => {
         if (!objectType) return
         const object = makeMapObject(crypto.randomUUID(), objectType, cell.x, cell.y)
-        setDraftMap((current) => (current ? convertTileToObject(current, object) : current))
+        setSharedMap((current) => (current ? convertTileInAllPhases(current, storyPhases, object) : current))
         if (isSameView()) dispatch(setSelectedObjectId(object.id))
       }).catch(() => {})
     } else {

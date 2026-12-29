@@ -5,6 +5,8 @@ import type { EditorTab, EventTool, SelectedCell } from './types'
 type EditorState = {
   activeProjectId: number | null
   activeMapId: number | null
+  /** The story phase in which maps are shown and edited. Null is the built-in one. It stays when another map is opened. */
+  activePhaseId: string | null
   activeTilesetId: number | null
   /** The user chose "No tileset", so none is selected automatically. */
   tilesetCleared: boolean
@@ -22,6 +24,7 @@ type EditorState = {
 const initialState: EditorState = {
   activeProjectId: null,
   activeMapId: null,
+  activePhaseId: null,
   activeTilesetId: null,
   tilesetCleared: false,
   activeTab: 'background',
@@ -42,6 +45,7 @@ const editorSlice = createSlice({
     setActiveProjectId(state, action: PayloadAction<number | null>) {
       state.activeProjectId = action.payload
       state.activeMapId = null
+      state.activePhaseId = null
       state.activeTilesetId = null
       state.tilesetCleared = false
       state.selectedTileIndex = null
@@ -59,6 +63,10 @@ const editorSlice = createSlice({
       state.selectedObjectId = null
       state.selectedEnemyId = null
       state.selectedNpcId = null
+    },
+    /** The selection stays, because most placements are in all phases. */
+    setActivePhaseId(state, action: PayloadAction<string | null>) {
+      state.activePhaseId = action.payload
     },
     setActiveTilesetId(state, action: PayloadAction<number | null>) {
       state.activeTilesetId = action.payload
@@ -110,6 +118,7 @@ const editorSlice = createSlice({
     clearProjectSelection(state) {
       state.activeProjectId = null
       state.activeMapId = null
+      state.activePhaseId = null
       state.activeTilesetId = null
       state.tilesetCleared = false
       state.selectedTileIndex = null
@@ -127,6 +136,7 @@ const editorSlice = createSlice({
 export const {
   setActiveProjectId,
   setActiveMapId,
+  setActivePhaseId,
   setActiveTilesetId,
   clearActiveTileset,
   setActiveTab,
@@ -145,6 +155,7 @@ export const editorReducer = editorSlice.reducer
 
 export const selectActiveProjectId = (state: RootState) => state.editor.activeProjectId
 export const selectActiveMapId = (state: RootState) => state.editor.activeMapId
+export const selectActivePhaseId = (state: RootState) => state.editor.activePhaseId
 export const selectActiveTilesetId = (state: RootState) => state.editor.activeTilesetId
 export const selectTilesetCleared = (state: RootState) => state.editor.tilesetCleared
 export const selectActiveTab = (state: RootState) => state.editor.activeTab

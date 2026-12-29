@@ -2,6 +2,7 @@ import { Box, Tab, Tabs } from '@mui/material'
 import type { ReactNode } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
 import type { DrawMode, EditorTab, EntryPoint, EventTool, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model/types'
+import type { StoryPhase } from '../model/story'
 import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { EnemiesPalette, type EnemyEditing, EnemyLayer } from '../enemies'
@@ -9,6 +10,7 @@ import { ReturnRouteLayer } from '../events'
 import { type NpcEditing, NpcLayer, NpcsPalette } from '../npcs'
 import type { MapKeyboardActions } from './MapCursor'
 import { MapEditorArea } from './MapEditorArea'
+import { PhasePicker } from './PhasePicker'
 import { BackgroundPalette } from './palette/BackgroundPalette'
 import { ObjectsPalette } from './palette/ObjectsPalette'
 import { EventsPalette } from './palette/EventsPalette'
@@ -21,7 +23,13 @@ const submenuHeight = 160
 type CenterEditorProps = {
   /** Floats above the canvas. */
   tools: ReactNode
+  /** As it is in the selected phase. */
   activeMap: GameMap | null
+  /** The named phases of the story. */
+  storyPhases: StoryPhase[]
+  /** Null for the built-in phase. */
+  phaseId: string | null
+  onSelectPhase: (phaseId: string | null) => void
   mapLoadState: MapLoadState | null
   onRetryLoadMap: () => void
   maps: GameMap[]
@@ -65,7 +73,8 @@ type CenterEditorProps = {
 }
 
 export function CenterEditor(props: CenterEditorProps) {
-  const { activeMap, enemies, npcs } = props
+  const { activeMap, enemies, npcs, storyPhases } = props
+  const hasPhasePicker = activeMap !== null && storyPhases.length > 0
   const tilesetOptions = tilesetsForTab(props.tilesets, props.activeTab)
 
   return (
@@ -178,6 +187,7 @@ export function CenterEditor(props: CenterEditorProps) {
       <Box sx={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: tok.surface.deep, overflow: 'hidden' }}>
         <MapEditorArea
           activeMap={props.activeMap}
+          hasTopTools={hasPhasePicker}
           loadState={props.mapLoadState}
           onRetryLoad={props.onRetryLoadMap}
           maps={props.maps}
@@ -223,6 +233,7 @@ export function CenterEditor(props: CenterEditorProps) {
             </>
           )}
         />
+        {hasPhasePicker && <PhasePicker phases={storyPhases} phaseId={props.phaseId} activeTab={props.activeTab} onSelect={props.onSelectPhase} />}
         {props.tools}
       </Box>
     </Box>
