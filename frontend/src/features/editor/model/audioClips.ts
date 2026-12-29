@@ -1,3 +1,5 @@
+import { packReference, SOUND_PACK } from './soundPack'
+
 /** Music loops and can be long, effects are short. */
 export type AudioKind = 'music' | 'effect'
 
@@ -18,8 +20,8 @@ export type AudioClip = PlayableClip & {
   sizeBytes: number
 }
 
-/** Clips that every project can use without an upload. The default sound pack adds them (TESS-488). */
-export const BUNDLED_CLIPS: PlayableClip[] = []
+/** Clips that every project can use without an upload. */
+export const BUNDLED_CLIPS: PlayableClip[] = SOUND_PACK.map(({ id, name, kind }) => ({ reference: packReference(id), name, kind, audioUrl: `/sounds/${id}.flac` }))
 
 /** The same limits as in the backend (`AudioKind`). */
 export const MAX_MEGABYTES: Record<AudioKind, number> = { music: 10, effect: 2 }

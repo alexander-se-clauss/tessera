@@ -1,4 +1,5 @@
 import type { AudioKind, AudioReference } from './audioClips'
+import { packReference, SOUND_PACK } from './soundPack'
 import type { ObjectType } from './types'
 
 /** A clip, or explicitly no sound. */
@@ -65,8 +66,9 @@ export type ProjectSounds = Partial<Record<SoundCue, SoundChoice>>
 /** A ready set of sounds. */
 export type SoundPreset = { id: string; name: string; sounds: ProjectSounds }
 
-/** The default sound pack adds the first one (TESS-488). */
-export const SOUND_PRESETS: SoundPreset[] = []
+export const SOUND_PRESETS: SoundPreset[] = [
+  { id: 'adventure', name: 'Adventure', sounds: Object.fromEntries(SOUND_PACK.flatMap(({ id, cue }) => (cue ? [[cue, packReference(id)]] : []))) },
+]
 
 /**
  * The clip to play, or null for silence. The first local choice that is set wins, then the project. "Off" is a choice, too.

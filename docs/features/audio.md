@@ -34,6 +34,15 @@ Settings with a sound use `AudioClipPicker` (`editor:audio`). It offers the clip
 - **Presets** (`SOUND_PRESETS`) fill what is not set and replace sounds of other presets. If they would change something that the creator has chosen, the dialog asks whether to keep or replace it.
 - A clip that no longer exists marks its section and does not prevent saving.
 
+### Included sounds
+
+Five songs (Village, Overworld, Dungeon, Battle, Boss battle) and one effect for each cue come with the editor. They are offered as "Included" wherever a sound can be chosen.
+
+- **Use “Adventure”** sets every cue. Overworld becomes the exploration music. Village and Dungeon are for map groups and maps. Nothing is set without this button, so existing and new projects are silent until then.
+- `SOUND_PACK` in `editor:model/soundPack.ts` lists the IDs, names and cues. Projects store the IDs, so an ID must not change or disappear.
+- The files are in `frontend/public/sounds`. [Origin and permitted use](../../frontend/public/sounds/README.md) are next to them.
+- To change a sound, edit its notes or settings in `scripts/sound-pack` and run `node scripts/sound-pack/render.mjs [id…]`. It also sets the level: effects can be heard over the music, and several at once do not clip.
+
 ## Area music
 
 A song belongs to a region, so that it goes on while the player walks through it.
