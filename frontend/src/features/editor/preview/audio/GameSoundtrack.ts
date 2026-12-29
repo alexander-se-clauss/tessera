@@ -5,7 +5,7 @@ import type { Fight, GameSounds } from '../engine/types'
 
 type SoundtrackOptions = {
   sounds: ProjectSounds
-  audio: { playMusic: (reference: AudioReference | null) => void; playEffect: (reference: AudioReference) => void }
+  audio: { playMusic: (reference: AudioReference | null) => void; playEffect: (reference: AudioReference) => void; stopEffects: () => void }
 }
 
 /**
@@ -18,6 +18,8 @@ export class GameSoundtrack implements GameSounds {
   private fights: readonly Fight[] = []
   /** Null without an override. */
   private scripted: SoundChoice | null = null
+  /** The run has ended. Only the sounds of the ending can be heard until the next life. */
+  private isFinished = false
 
   constructor(options: SoundtrackOptions) {
     this.options = options
@@ -30,9 +32,18 @@ export class GameSoundtrack implements GameSounds {
   }
 
   reset(): void {
+    if (this.isFinished) this.options.audio.stopEffects()
+    this.isFinished = false
     this.fights = []
     this.scripted = null
     this.playMusic()
+  }
+
+  finish(...cues: SoundCue[]): void {
+    this.isFinished = true
+    this.playMusic()
+    const cue = cues.find((candidate) => resolveSound(this.options.sounds, candidate))
+    if (cue) this.play(cue)
   }
 
   changeFights(fights: readonly Fight[]): void {
@@ -46,6 +57,7 @@ export class GameSoundtrack implements GameSounds {
   }
 
   run(action: SoundAction): void {
+    if (this.isFinished) return
     if (action.action === 'effect') {
       this.options.audio.playEffect(action.clip)
       return
@@ -59,6 +71,7 @@ export class GameSoundtrack implements GameSounds {
   }
 
   private current(): AudioReference | null {
+    if (this.isFinished) return null
     if (this.scripted) return this.scripted === SOUND_OFF ? null : this.scripted
     return this.fightMusic(true) ?? this.fightMusic(false) ?? this.area
   }

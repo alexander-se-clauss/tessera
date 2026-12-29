@@ -57,7 +57,7 @@ A song belongs to a region, so that it goes on while the player walks through it
 - **Fight.** A placed enemy fights while it has noticed the player, and for 5 s after damage in either direction, because an enemy without [senses](enemies.md#senses) never notices the player. The defeat ends its fight at once.
 - **Fight music** and **Boss** are settings of the placed enemy. By default it uses "Battle" or "Boss battle" of the project. Among several enemies, the one that has fought the longest decides. An enemy without a song, also with "Off", does not change the music.
 - **Sound event.** The event "Sound" of the Events tab plays an effect, changes the music (also to silence) or goes back to the usual music. It [runs](objects.md#when-an-event-runs) like other events, for example when it receives a trigger. Going back plays what fits at that moment, which can be a fight.
-- Fights and the music of sound events end when the player leaves the map, when the run ends and with a respawn. A warp on the same map keeps them.
+- Fights and the music of sound events end when the player leaves the map and when the run ends. A warp on the same map keeps them.
 
 ## Combat sounds
 
@@ -124,6 +124,20 @@ A song belongs to a region, so that it goes on while the player walks through it
 - Opening a dialog has no sound, because what opens it usually has one.
 - The sound of a reward or of an item that is handed over takes the place of "Confirm" and "Dialog goes on".
 - The music continues in the menu and in dialogs.
+
+## Endings
+
+| Cue | When |
+|---|---|
+| Player dies | The lethal damage, if the player has a "die" animation |
+| Game over | The dialog opens after a death |
+| Victory | An event ends the game |
+| Respawn | The player appears again |
+
+- All music fades out when the run ends, and nothing else starts until the next life.
+- Without a "die" animation, the death and the dialog are in the same moment. Only "Game over" is heard then, or "Player dies" if "Game over" has no sound.
+- The respawn stops the sounds of the ending and starts the music of the map where the player appears.
+- A sound never delays the dialog or its buttons.
 
 ## Preview
 

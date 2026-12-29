@@ -21,7 +21,7 @@ function setup({ enemies = [], changes = {}, events = [], onOutcome }: Options) 
   const effects: string[] = []
   const soundtrack = new GameSoundtrack({
     sounds: { battleMusic: 'custom:battle', bossMusic: 'custom:boss' },
-    audio: { playMusic: (song) => { if (song !== heard.at(-1)) heard.push(song) }, playEffect: (clip) => { effects.push(clip) } },
+    audio: { playMusic: (song) => { if (song !== heard.at(-1)) heard.push(song) }, playEffect: (clip) => { effects.push(clip) }, stopEffects: () => {} },
   })
   soundtrack.enterMap('custom:area-1')
   const placed: MapEvent[] = events.map(([x, y, properties], index) => makeEvent(index + 1, x, y, { mapId: 1, type: properties.destination ? 'warp' : 'sound', properties }))
@@ -125,7 +125,8 @@ it('TESS-482: the end of a run and a respawn end the fight and the scripted musi
   game.go(4, 2)
   game.fire('ritual')
   game.engine.finishRun({ kind: 'death' })
-  expect(game.song()).toBe('custom:area-1')
+  // Since TESS-487, an ending has no music.
+  expect(game.song()).toBeNull()
   game.engine.respawn()
   game.advance(0.5)
   expect(game.song()).toBe('custom:area-1')

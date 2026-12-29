@@ -88,7 +88,9 @@ export interface GameSounds {
   play(cue: SoundCue, own?: ProjectSounds | null): void
   /** For a sound event. */
   run(action: SoundAction): void
-  /** The run has ended or begins again on the same map. */
+  /** The run has ended, so the music stops. The first one of the cues that has a sound is heard. */
+  finish(...cues: SoundCue[]): void
+  /** The run begins again. Nothing of its end may still be heard. */
   reset(): void
 }
 

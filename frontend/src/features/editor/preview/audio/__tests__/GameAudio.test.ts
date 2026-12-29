@@ -238,3 +238,16 @@ it('does nothing without Web Audio', () => {
     audio.dispose()
   }).not.toThrow()
 })
+
+it('TESS-487: stops the effects that play or still load, but not the music or later effects', async () => {
+  const { audio, context, release, settle } = setUp({ held: ['late'] })
+  audio.playMusic('village')
+  audio.playEffect('fanfare')
+  audio.playEffect('late')
+  await settle()
+  expect(context.names()).toEqual(['village', 'fanfare'])
+  audio.stopEffects()
+  audio.playEffect('respawn')
+  await release('late')
+  expect(context.names()).toEqual(['village', 'respawn'])
+})

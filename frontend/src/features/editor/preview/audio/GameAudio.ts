@@ -50,6 +50,8 @@ export class GameAudio {
   private readonly fading = new Map<Voice, ReturnType<typeof setTimeout>>()
   /** From the oldest to the newest. */
   private effectSources: AudioBufferSourceNode[] = []
+  /** Changes when all effects are stopped, so that the ones that still load do not start any more. */
+  private effectRun = 0
   private isPaused = false
   private isDisposed = false
 
@@ -96,14 +98,21 @@ export class GameAudio {
   playEffect(reference: AudioReference): void {
     if (!this.canPlayEffect()) return
     const requestedAt = performance.now()
+    const { effectRun } = this
     void this.load(this.effects, reference).then((buffer) => {
-      if (!buffer || !this.canPlayEffect() || performance.now() - requestedAt > MAX_EFFECT_DELAY) return
+      if (!buffer || effectRun !== this.effectRun || !this.canPlayEffect() || performance.now() - requestedAt > MAX_EFFECT_DELAY) return
       if (this.effectSources.length >= MAX_EFFECTS) stop(this.effectSources.shift())
       const source = this.start(buffer, this.effectGain)
       if (!source) return
       this.effectSources.push(source)
       source.onended = () => { this.effectSources = this.effectSources.filter((candidate) => candidate !== source) }
     })
+  }
+
+  stopEffects(): void {
+    this.effectRun += 1
+    this.effectSources.forEach(stop)
+    this.effectSources = []
   }
 
   /** Loads effects before they are needed, so that the first one is not too late. */

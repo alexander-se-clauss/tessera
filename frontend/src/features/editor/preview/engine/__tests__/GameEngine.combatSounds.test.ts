@@ -38,7 +38,7 @@ function setup({ enemies = [], changes = {}, objects = [], walls = [], halfHeart
     map: makeMap(1, 'Test', { width: 10, height: 6, enemies, objects: objects.map(([type, x, y]) => makeObject(`${type}-${x}-${y}`, type, x, y)) }, { collision }),
     spawn: { x: 2, y: 2 }, objectTypes: TYPES, equipment: EQUIPMENT, actions: [SWING], player: { loadout: LOADOUT },
     enemyKinds: new Map([['slime', kind({ type: 'stand' }, { sprite: { ...sprite, actions: [BITE] }, ...changes })]]),
-    api: { onOutcome: () => {}, sounds: { play: (cue, sounds) => { heard.push(cue); own.push(sounds) }, changeFights: () => {}, run: () => {}, reset: () => {} } },
+    api: { onOutcome: () => {}, sounds: { play: (cue, sounds) => { heard.push(cue); own.push(sounds) }, changeFights: () => {}, run: () => {}, finish: () => {}, reset: () => {} } },
   })
   game.player.direction = 'right'
   if (halfHearts) game.state.health.currentHalfHearts = halfHearts

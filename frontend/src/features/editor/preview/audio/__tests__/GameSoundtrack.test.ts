@@ -11,9 +11,10 @@ const dragon: Fight = { isBoss: true, music: null }
 function create(sounds = SOUNDS) {
   let song: string | null = null
   const playEffect = vi.fn()
-  const soundtrack = new GameSoundtrack({ sounds, audio: { playMusic: (reference) => { song = reference }, playEffect } })
+  const stopEffects = vi.fn()
+  const soundtrack = new GameSoundtrack({ sounds, audio: { playMusic: (reference) => { song = reference }, playEffect, stopEffects } })
   soundtrack.enterMap('custom:village')
-  return { soundtrack, playEffect, song: () => song }
+  return { soundtrack, playEffect, stopEffects, song: () => song }
 }
 
 it('TESS-482: a boss interrupts a fight, and the fight goes on after it', () => {
@@ -82,4 +83,33 @@ it('TESS-482: an effect does not touch the music', () => {
   soundtrack.run({ action: 'effect', clip: 'custom:bell' })
   expect(playEffect).toHaveBeenCalledExactlyOnceWith('custom:bell')
   expect(song()).toBe('custom:village')
+})
+
+it('TESS-487: the end of a run silences the music until the next life', () => {
+  const { soundtrack, song, playEffect, stopEffects } = create({ ...SOUNDS, victory: 'custom:fanfare' })
+  soundtrack.changeFights([dragon])
+  soundtrack.finish('victory')
+  expect([song(), playEffect.mock.calls]).toEqual([null, [['custom:fanfare']]])
+  // Nothing that still happens in this moment can start the music or an effect again.
+  soundtrack.changeFights([slime])
+  soundtrack.run({ action: 'music', clip: 'custom:party' })
+  soundtrack.run({ action: 'effect', clip: 'custom:bell' })
+  expect([song(), playEffect.mock.calls.length, stopEffects.mock.calls.length]).toEqual([null, 1, 0])
+  soundtrack.reset()
+  expect([song(), stopEffects.mock.calls.length]).toEqual(['custom:village', 1])
+})
+
+it('TESS-487: of several endings, only the first one with a sound is heard', () => {
+  const heard = ([{ gameOver: 'custom:over', playerDeath: 'custom:death' }, { gameOver: 'off', playerDeath: 'custom:death' }, {}] as ProjectSounds[]).map((sounds) => {
+    const { soundtrack, playEffect } = create(sounds)
+    soundtrack.finish('gameOver', 'playerDeath')
+    return playEffect.mock.calls.flat()
+  })
+  expect(heard).toEqual([['custom:over'], ['custom:death'], []])
+})
+
+it('TESS-487: a new map does not cut the effects of a warp', () => {
+  const { soundtrack, stopEffects } = create()
+  soundtrack.enterMap('custom:cave')
+  expect(stopEffects).not.toHaveBeenCalled()
 })

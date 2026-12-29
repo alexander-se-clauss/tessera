@@ -11,7 +11,7 @@ const RUPEES = { itemType: 'rupee', amount: 5 }
 /** The player stands at 1,1 and looks at the message at 2,1. */
 function setup({ dialog, items = [] }: { dialog?: Dialog; items?: string[] } = {}) {
   const heard: SoundCue[] = []
-  const music = { changeFights: vi.fn(), run: vi.fn(), reset: vi.fn() }
+  const music = { changeFights: vi.fn(), run: vi.fn(), finish: vi.fn(), reset: vi.fn() }
   const game = createEngine({
     map: groupMap(1, 0, 0), spawn: { x: 1, y: 1 }, events: dialog ? [makeEvent(1, 2, 1, { type: 'message', properties: { dialog } })] : [],
     equipment: { revision: 1, items: ['sword', 'lamp'].map((id) => ({ id, name: id, icon: null, actionSetId: null })), actionSets: [] },
