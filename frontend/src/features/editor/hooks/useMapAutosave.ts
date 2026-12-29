@@ -21,6 +21,7 @@ function toMapUpdateRequest(map: GameMap, version: number): MapUpdateRequest {
     objects: map.objects ?? [],
     enemies: map.enemies,
     npcs: map.npcs,
+    phases: map.phases,
     spawnPoint: map.spawnPoint ?? null,
     version,
   }

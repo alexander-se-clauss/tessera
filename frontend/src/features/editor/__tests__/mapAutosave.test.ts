@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { describe, expect, it } from 'vitest'
+import { NO_EDITS, type PhaseEdits } from '../model/phases'
 import type { PlacedEnemy, PlacedNpc } from '../model/types'
 import { FOREST_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
@@ -14,7 +15,8 @@ describe('autosave', () => {
   it('saves the complete map once after several quick edits', async () => {
     const enemies: PlacedEnemy[] = [{ id: 'slime-1', enemyTypeId: 'slime', x: 4, y: 0, facing: 'left', returns: 'on_room_exit' }]
     const npcs: PlacedNpc[] = ([['a', 'up'], ['b', 'left']] as const).map(([id, facing], x) => ({ id, spriteId: 30, x, y: 1, facing }))
-    const { api, editor } = await renderEditor({ data: (data) => { Object.assign(data.maps[0], { enemies, npcs }) } })
+    const phases: PhaseEdits[] = [{ phaseId: 'search', objects: NO_EDITS, enemies: { ...NO_EDITS, removed: ['slime-1'] }, npcs: NO_EDITS }]
+    const { api, editor } = await renderEditor({ data: (data) => { Object.assign(data.maps[0], { enemies, npcs, phases }) } })
     const before = structuredClone(api.storedMap(VILLAGE_ID))
     await editor.selectTile(1)
     await editor.click([2, 0])
@@ -38,6 +40,7 @@ describe('autosave', () => {
       objects: before.objects,
       enemies,
       npcs,
+      phases,
       spawnPoint: null,
       version: 0,
     }])

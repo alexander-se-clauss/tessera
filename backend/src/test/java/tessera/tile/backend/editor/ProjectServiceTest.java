@@ -38,7 +38,7 @@ class ProjectServiceTest {
     private final EditorAccessService access = mock();
     private final AssetStorageConfig storage = mock();
     private final ProjectService service = new ProjectService(
-            projects, maps, sprites, access, storage, new SpriteReferences(sprites), new SoundReferences(mock()), mock());
+            projects, maps, sprites, access, storage, new SpriteReferences(sprites), new SoundReferences(mock()), List.of());
     private final UserAccount owner = mock();
     private final ProjectEntity project = new ProjectEntity();
     private final EntryPointRequest entry = new EntryPointRequest(7L, 3, 2, null);

@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 import tessera.tile.backend.editor.GameMapRepository;
 import tessera.tile.backend.editor.UsageConflict;
 import tessera.tile.backend.editor.model.GameMapEntity;
+import tessera.tile.backend.editor.model.MapPlacements;
 import tessera.tile.backend.editor.model.TilesetEntity;
 
 /** Protects the sprites of NPCs, which are stored as JSON in the maps. */
@@ -19,7 +20,7 @@ public class NpcUsage {
     /** A map with an NPC of a missing sprite could not be saved anymore. */
     void requireSpriteUnused(TilesetEntity sprite) {
         List<String> names = maps.findByProjectIdOrderByUpdatedAtDesc(sprite.getProject().getId()).stream()
-                .filter(map -> map.getNpcs().stream().anyMatch(npc -> sprite.getId().equals(npc.spriteId())))
+                .filter(map -> MapPlacements.everywhere(MapPlacements.ofAllPhases(map), MapPlacements::npcs).stream().anyMatch(npc -> sprite.getId().equals(npc.spriteId())))
                 .map(GameMapEntity::getName)
                 .toList();
         UsageConflict.requireNoUser(names, "Sprite \"%s\" is still used by NPCs on these maps".formatted(sprite.getName()),

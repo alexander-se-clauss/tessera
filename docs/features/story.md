@@ -13,8 +13,22 @@ A story is a fixed line of phases, such as Standard → Search → Homecoming. *
 
 There are no branches.
 
+## Maps
+
+A map has one content, which is the phase Standard. Each named phase stores only what it changes in the NPCs, enemies and objects that it inherits: added, changed and removed ones. Tiles and events are the same in all phases.
+
+- A phase without changes is the same as the one before. A change also applies to all later phases, until one of them changes it again. It never applies to earlier ones.
+- Only the changed settings are stored. If the scout moves in Search, another direction in Standard still shows in Search. The position counts as one setting, and each property of an object as one of its own.
+- A placement keeps its ID through all phases. Removing it and placing a new one gives two different ones.
+- Taking back a change shows the inherited placement again.
+- An earlier phase cannot be changed so that a later one no longer works. This happens if two placements of a kind get the same cell, if one is outside of the map, or if a later change belongs to a placement that is gone. The map is then not saved, and the message names the phase and, if known, the cell. A removal of something that is already gone is dropped.
+
+The editor cannot change maps in a phase yet.
+
 ## Storage
 
 `project.story` stores `{ revision, phases: [{ id, name }] }`, and nothing for Standard. `PUT /api/projects/{id}/story` replaces the list. `StoryValidation` checks the rules. The revision grows with every save, and a request with an older one gets 409, so that another tab cannot remove a new phase.
+
+See [placements of story phases](../architecture/data-model.md#placements-of-story-phases) for the maps.
 
 Everything that stores the ID of a phase must implement `StoryPhaseReferences`, because this decides whether a phase is in use.

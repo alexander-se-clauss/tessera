@@ -2,6 +2,7 @@ import type { ContactReactions } from './contactReactions'
 import type { Equipment, Loadout } from './equipment'
 import type { HudSettings } from './hudSettings'
 import type { Rect } from './itemActions'
+import type { PhaseEdits } from './phases'
 import type { ProjectSounds, SoundChoice } from './soundCues'
 import type { Story } from './story'
 import type { Facing } from './spriteActions'
@@ -127,6 +128,8 @@ export type GameMap = {
   objects: MapObject[]
   enemies: PlacedEnemy[]
   npcs: PlacedNpc[]
+  /** What the named story phases change. The lists above are the built-in phase. Use `resolveMap`. */
+  phases: PhaseEdits[]
   spawnPoint: SpawnPoint | null
   mapGroupId: number | null
   gridCol: number | null
@@ -484,6 +487,8 @@ export type MapUpdateRequest = {
   enemies?: PlacedEnemy[]
   /** The server keeps the stored ones if they are not sent. */
   npcs?: PlacedNpc[]
+  /** The server keeps the stored ones if they are not sent. */
+  phases?: PhaseEdits[]
   spawnPoint: SpawnPoint | null
   /** The version that the changes are based on. */
   version: number

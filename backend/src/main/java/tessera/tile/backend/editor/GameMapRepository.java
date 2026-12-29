@@ -4,6 +4,7 @@ import tessera.tile.backend.editor.EditorDtos.GroupNeighborCell;
 import tessera.tile.backend.editor.model.GameMapEntity;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -35,8 +36,21 @@ public interface GameMapRepository extends JpaRepository<GameMapEntity, Long> {
             FROM game_map m
             WHERE m.project_id = :projectId
               AND (m.enemies @> jsonb_build_array(jsonb_build_object('music', CAST(:clip AS text)))
+                OR jsonb_path_query_array(m.phases, '$[*].enemies.added[*].music') @> to_jsonb(CAST(:clip AS text))
+                OR jsonb_path_query_array(m.phases, '$[*].enemies.changed[*].fields.music') @> to_jsonb(CAST(:clip AS text))
                 OR EXISTS (SELECT 1 FROM map_event e WHERE e.map_id = m.id AND e.type = 'SOUND' AND e.properties -> 'sound' ->> 'clip' = :clip))
             ORDER BY m.name
             """)
     List<String> findNamesByPlacedSound(Long projectId, String clip);
+
+    @Query(nativeQuery = true, value = """
+            SELECT m.name
+            FROM game_map m
+            WHERE m.project_id = :projectId AND m.phases @> jsonb_build_array(jsonb_build_object('phaseId', CAST(:phaseId AS text)))
+            ORDER BY m.name
+            """)
+    List<String> findNamesByPhase(Long projectId, String phaseId);
+
+    @Query("SELECT m.project.id FROM GameMapEntity m WHERE m.id = :mapId")
+    Optional<Long> findProjectId(Long mapId);
 }
