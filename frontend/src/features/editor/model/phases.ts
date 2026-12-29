@@ -1,5 +1,5 @@
 import { convertTileToObject } from './mapEdits'
-import type { StoryPhase } from './story'
+import { STANDARD_PHASE_NAME, type StoryPhase } from './story'
 import type { GameMap, MapObject, PlacedEnemy, PlacedNpc, SelectedCell } from './types'
 
 /**
@@ -276,6 +276,52 @@ export function findRemoved<Kind extends PlacementKind>(map: GameMap, phases: St
 
 /** Why the change cannot be taken back, or null. */
 export function findRevertConflict(map: GameMap, phases: StoryPhase[], phaseId: string, kind: PlacementKind, id: string): PhaseConflict | null {
-  const known = new Set(findPhaseConflicts(map, phases).map((conflict) => JSON.stringify(conflict)))
-  return findPhaseConflicts(revertPlacement(map, phaseId, kind, id), phases).find((conflict) => !known.has(JSON.stringify(conflict))) ?? null
+  return findNewConflicts(map, revertPlacement(map, phaseId, kind, id), phases)[0] ?? null
+}
+
+// ── Edits that do not fit to a later phase ──
+
+/** The conflicts that a change causes. Others were there before. */
+function findNewConflicts(before: GameMap, after: GameMap, phases: StoryPhase[]): PhaseConflict[] {
+  if (after.phases === before.phases && PLACEMENT_KINDS.every((kind) => after[kind] === before[kind])) return []
+  const conflicts = findPhaseConflicts(after, phases)
+  if (conflicts.length === 0) return conflicts
+  const known = new Set(findPhaseConflicts(before, phases).map((conflict) => JSON.stringify(conflict)))
+  return conflicts.filter((conflict) => !known.has(JSON.stringify(conflict)))
+}
+
+export type BlockedEdit = {
+  conflicts: PhaseConflict[]
+  /** The edit without the later changes of what it removes. Null if that does not help. */
+  withoutLaterChanges: GameMap | null
+}
+
+/** Says why an edit cannot be saved, or null if it can. */
+export function findBlockedEdit(before: GameMap, after: GameMap, phases: StoryPhase[]): BlockedEdit | null {
+  const conflicts = findNewConflicts(before, after, phases)
+  if (conflicts.length === 0) return null
+  const missing = conflicts.filter(({ reason }) => reason === 'missing')
+  const reduced = missing.reduce((map, { phaseId, kind, placementId }) => revertPlacement(map, phaseId, kind, placementId), after)
+  const remaining = findNewConflicts(before, reduced, phases)
+  return remaining.length > 0 ? { conflicts: remaining, withoutLaterChanges: null } : { conflicts: missing, withoutLaterChanges: reduced }
+}
+
+const KIND_NAMES: Record<PlacementKind, string> = { objects: 'object', enemies: 'enemy', npcs: 'NPC' }
+
+export function conflictText({ phaseId, kind, cell, reason }: PhaseConflict, phases: StoryPhase[]): string {
+  const phaseName = phases.find(({ id }) => id === phaseId)?.name ?? STANDARD_PHASE_NAME
+  const place = cell ? ` at ${cell.x}, ${cell.y}` : ''
+  if (reason === 'occupied') return `In ${phaseName}, there would be more than one ${KIND_NAMES[kind]}${place}.`
+  if (reason === 'outside') return `In ${phaseName}, the ${KIND_NAMES[kind]}${place} would be outside of the map.`
+  return `${phaseName} changes the ${KIND_NAMES[kind]}${place}, which would be gone.`
+}
+
+/** Names the phases whose changes would be lost. */
+export function laterChangesText(conflicts: PhaseConflict[], phases: StoryPhase[]): string {
+  const changedIn = new Set(conflicts.map(({ phaseId }) => phaseId))
+  const names = phases.filter(({ id }) => changedIn.has(id)).map(({ name }) => name)
+  const [{ kind }] = conflicts
+  const count = new Set(conflicts.map(({ placementId }) => placementId)).size
+  const what = count === 1 ? `This ${KIND_NAMES[kind]} is` : `${count} of them are`
+  return `${what} changed later, in ${names.join(', ')}. Removing ${count === 1 ? 'it' : 'them'} here also drops those changes.`
 }

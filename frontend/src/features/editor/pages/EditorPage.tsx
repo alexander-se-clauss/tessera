@@ -72,7 +72,7 @@ export function EditorPage() {
 
   const storyPhases = activeProject?.story.phases ?? emptyStory.phases
   /** What the map area and the inspector show. The game, the checks and the dialogs use the draft, which is the built-in phase. */
-  const { phase, phaseMap, setPhaseMap, revert } = usePhaseMap({ draftMap, setDraftMap: session.setDraftMap, storyPhases })
+  const { phase, phaseMap, setPhaseMap, revert, blockedEdit } = usePhaseMap({ draftMap, setDraftMap: session.setDraftMap, storyPhases })
 
   const { data: audioClips = NO_CLIPS } = useListAudioClipsQuery(activeProjectId ?? skipToken)
 
@@ -187,6 +187,7 @@ export function EditorPage() {
           storyPhases={storyPhases}
           phaseEditing={phase && draftMap && { phase, phases: storyPhases, map: draftMap, onRevert: revert }}
           onSelectPhase={(phaseId) => dispatch(setActivePhaseId(phaseId))}
+          blockedEdit={blockedEdit}
           mapLoadState={session.mapLoadState}
           onRetryLoadMap={() => void session.retryLoadMap()}
           activeGroup={session.activeGroup}

@@ -10,6 +10,8 @@ import { ReturnRouteLayer } from '../events'
 import { type NpcEditing, NpcLayer, NpcsPalette } from '../npcs'
 import type { MapKeyboardActions } from './MapCursor'
 import { MapEditorArea } from './MapEditorArea'
+import type { BlockedEditNotice } from '../hooks/usePhaseMap'
+import { PhaseNotice } from './PhaseNotice'
 import { PhasePicker } from './PhasePicker'
 import { BackgroundPalette } from './palette/BackgroundPalette'
 import { ObjectsPalette } from './palette/ObjectsPalette'
@@ -30,6 +32,7 @@ type CenterEditorProps = {
   /** Null for the built-in phase. */
   phaseId: string | null
   onSelectPhase: (phaseId: string | null) => void
+  blockedEdit: BlockedEditNotice | null
   mapLoadState: MapLoadState | null
   onRetryLoadMap: () => void
   maps: GameMap[]
@@ -234,6 +237,7 @@ export function CenterEditor(props: CenterEditorProps) {
           )}
         />
         {hasPhasePicker && <PhasePicker phases={storyPhases} phaseId={props.phaseId} activeTab={props.activeTab} onSelect={props.onSelectPhase} />}
+        {hasPhasePicker && <PhaseNotice notice={props.blockedEdit} />}
         {props.tools}
       </Box>
     </Box>

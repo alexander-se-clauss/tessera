@@ -7,6 +7,7 @@ import type { DrawMode, EditorTab, EntryPoint, EventTool, GameMap, MapEvent, Map
 import type { StoryPhase } from '../model/story'
 import { toSpriteOption } from './actor-settings/spriteOptions'
 import type { ListState } from '../hooks/useEditorSession'
+import type { BlockedEditNotice } from '../hooks/usePhaseMap'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { CenterEditor } from './CenterEditor'
 import type { GameFlowChecks } from './GameFlowSection'
@@ -36,6 +37,7 @@ type EditorBodyProps = {
   /** Null in the built-in phase. */
   phaseEditing: PhaseEditing | null
   onSelectPhase: (phaseId: string | null) => void
+  blockedEdit: BlockedEditNotice | null
   mapLoadState: MapLoadState | null
   onRetryLoadMap: () => void
   activeGroup: MapGroup | null
@@ -225,6 +227,7 @@ export function EditorBody(props: EditorBodyProps) {
             storyPhases={props.storyPhases}
             phaseId={props.phaseEditing?.phase.id ?? null}
             onSelectPhase={props.onSelectPhase}
+            blockedEdit={props.blockedEdit}
             mapLoadState={props.mapLoadState}
             onRetryLoadMap={props.onRetryLoadMap}
             maps={maps}

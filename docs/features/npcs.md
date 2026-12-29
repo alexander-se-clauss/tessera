@@ -21,6 +21,16 @@ An NPC is a character on a map that uses a [sprite](sprites.md) of the project. 
 
 NPCs are part of the map and are saved with it, see [Map editing and autosave](maps.md). `model/npcs.ts` holds their place on the map, `model/placements.ts` the changes that they share with enemies, and `npcs` the palette, the map layer and the inspector.
 
+## NPCs through the story
+
+In a project with [story phases](story.md#editing-maps-in-a-phase), the same tools work in the phase that is chosen above the map. A scout can stand at the gate in Standard and at the inn from Search on:
+
+1. Choose **Search** and drag the scout to the inn. It stays the same NPC with the same message. Homecoming inherits the new place, and Standard keeps the old one.
+2. To replace a character, erase it in the phase and place another one, or place it in the same cell. The new one is another NPC without a message. Earlier phases still have the old one.
+3. The inspector lists what the phase changes and removes. **Revert changes** and **Restore** bring back what it inherits.
+
+A cell has at most one NPC in each phase.
+
 ## In the game
 
 - An NPC is stationary. It does not move, turn or play an animation.

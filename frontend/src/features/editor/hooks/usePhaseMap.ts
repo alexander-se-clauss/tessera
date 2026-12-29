@@ -1,9 +1,17 @@
-import { useCallback, useMemo, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { useAppSelector } from '../../../app/hooks'
 import { selectActivePhaseId } from '../model/editorSlice'
-import { editInPhase, type PlacementKind, resolveMap, revertPlacement } from '../model/phases'
+import { conflictText, editInPhase, findBlockedEdit, laterChangesText, type PlacementKind, resolveMap, revertPlacement } from '../model/phases'
 import type { StoryPhase } from '../model/story'
 import type { GameMap } from '../model/types'
+
+/** The last edit, if it was not done because of a later phase. */
+export type BlockedEditNotice = {
+  text: string
+  /** Does it anyway, without the later changes. Null if that is not possible. */
+  onConfirm: (() => void) | null
+  onClose: () => void
+}
 
 type UsePhaseMapParams = {
   draftMap: GameMap | null
@@ -20,16 +28,52 @@ export function usePhaseMap({ draftMap, setDraftMap, storyPhases }: UsePhaseMapP
   const phaseId = phase?.id ?? null
   const phaseMap = useMemo(() => draftMap && resolveMap(draftMap, storyPhases, phaseId), [draftMap, phaseId, storyPhases])
 
-  /** Belongs to the phase of this render. A late change through it is stored there, even if another one is selected by then. */
+  const [blocked, setBlocked] = useState<{ mapId: number; phaseId: string | null; text: string; confirm: (() => void) | null } | null>(null)
+
+  /**
+   * Belongs to the phase of this render. A late change through it is stored there, even if another one is selected by then.
+   * A change that does not fit to a later phase is only reported, because the server would reject the map.
+   */
   const setPhaseMap = useCallback<Dispatch<SetStateAction<GameMap | null>>>((action) => {
-    setDraftMap((current) => current && editInPhase(current, storyPhases, phaseId, (resolved) => (
+    const edit = (map: GameMap) => editInPhase(map, storyPhases, phaseId, (resolved) => (
       (typeof action === 'function' ? action(resolved) : action) ?? resolved
-    )))
+    ))
+    let nextBlocked: typeof blocked = null
+    setDraftMap((current) => {
+      if (!current) return current
+      const next = edit(current)
+      const problem = findBlockedEdit(current, next, storyPhases)
+      if (!problem) return next
+      nextBlocked = {
+        mapId: current.id, phaseId,
+        text: problem.withoutLaterChanges ? laterChangesText(problem.conflicts, storyPhases) : conflictText(problem.conflicts[0], storyPhases),
+        // Does the edit again, because the draft can be another one by then, for example after a save.
+        confirm: problem.withoutLaterChanges && (() => setDraftMap((latest) => {
+          if (!latest) return latest
+          const edited = edit(latest)
+          const latestProblem = findBlockedEdit(latest, edited, storyPhases)
+          return latestProblem ? latestProblem.withoutLaterChanges ?? latest : edited
+        })),
+      }
+      return current
+    })
+    setBlocked(nextBlocked)
   }, [phaseId, setDraftMap, storyPhases])
 
   const revert = useCallback((kind: PlacementKind, id: string) => {
+    setBlocked(null)
     if (phaseId !== null) setDraftMap((current) => current && revertPlacement(current, phaseId, kind, id))
   }, [phaseId, setDraftMap])
 
-  return { phase, phaseMap, setPhaseMap, revert }
+  const isCurrent = blocked !== null && blocked.mapId === draftMap?.id && blocked.phaseId === phaseId
+  const blockedEdit: BlockedEditNotice | null = isCurrent ? {
+    text: blocked.text,
+    onConfirm: blocked.confirm && (() => {
+      setBlocked(null)
+      blocked.confirm?.()
+    }),
+    onClose: () => setBlocked(null),
+  } : null
+
+  return { phase, phaseMap, setPhaseMap, revert, blockedEdit }
 }
