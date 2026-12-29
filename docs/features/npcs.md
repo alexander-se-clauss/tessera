@@ -47,9 +47,20 @@ An NPC refers to a Message event of its map (`messageId`). Only messages that ru
 - The link stays when the NPC moves, turns or gets another sprite. The marker of the message stays where it is, which makes no difference to the conversation.
 - While an NPC says a message, it cannot be read at its marker. Several NPCs can say the same one. **Only once** then counts for all of them together.
 - The conversation goes before objects and events in the cell of the NPC. After a one-time message was used, the NPC is silent, and nothing else in its cell takes over.
-- Choosing another message or **Nothing**, or removing the NPC, does not delete the message. Without a speaker, it is a sign at its marker again.
+- Choosing another message or **Nothing**, or removing the NPC, does not delete the message. Without a speaker in any phase, it is a sign at its marker again.
 - If the message is deleted or does not run with the action key any more, the inspector tells about it. The NPC is then like one without a message.
 - For an NPC without a message, a Message event in the same cell still works from the next cell.
+
+### Conversations in story phases
+
+An NPC can say something else from a [phase](story.md#editing-maps-in-a-phase) on. Each phase stores only its own choice under **Says**, and later phases inherit it.
+
+- **As in …** uses the conversation of the phase before, and takes back a choice of this phase. **Nothing** makes the NPC silent from here on.
+- **Edit in …** copies an inherited message, or one that is used elsewhere too, with its answers, requirements and rewards. The NPC then says the copy, and earlier phases and other NPCs keep their lines. A message that only this NPC says from this phase on is edited directly.
+- In Standard, a change of a message applies to everyone who says it, and to later phases that inherit it.
+- A message that an NPC says in any phase is never a sign, also while its speaker is gone or silent. A new message or copy of a named phase does not become a sign later either (`properties.onlySpoken`). It stays in the list of **Says**.
+- **Only once** counts for each message. An inherited message stays used in the next phase. A copy can be heard again.
+- A dialog that refers to a deleted item cannot be copied. Repair it in Standard first. The same is true for an older dialog with rewards at places that are no longer allowed.
 
 `npcMessage` and `eventsWithoutSpeaker` in `model/npcs.ts` hold these rules for the editor and the game.
 

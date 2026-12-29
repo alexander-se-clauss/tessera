@@ -1,6 +1,7 @@
 import { completeEnemyConfig } from '../model/enemies'
 import { eventActivation, eventTriggerIds } from '../model/eventActivation'
 import { objectIsPresent } from '../model/objectSolidity'
+import { npcMessage } from '../model/npcs'
 import type { SpriteDefinition } from '../model/sprite'
 import { resolveMap } from '../model/phases'
 import type { StoryPhase } from '../model/story'
@@ -32,7 +33,7 @@ export type FlowProblem = {
   title: string
   text: string
   /** Where to repair it. Null if there is no such place. */
-  place: { mapId: number; eventId?: number; objectId?: string } | null
+  place: { mapId: number; eventId?: number; objectId?: string; npc?: { id: string; phaseId: string | null } } | null
 }
 
 type ProjectContent = PlayerSpace & {
@@ -90,6 +91,7 @@ export function findFlowProblems(content: ProjectContent): FlowProblem[] {
       const triggerText = triggerProblem(eventTriggerIds(event.properties), sent)
       if (triggerText) problems.push({ key: `event:${event.id}`, severity: 'warning', title, text: triggerText, place })
     }
+    problems.push(...findSilentNpcs(map, mapEvents, content.storyPhases))
     for (const object of map.objects) {
       const waitsFor = objectTriggerIds(object)
       if (!waitsFor) continue
@@ -99,6 +101,23 @@ export function findFlowProblems(content: ProjectContent): FlowProblem[] {
     }
   }
   return problems
+}
+
+/** NPCs with a message that they cannot say, each in the first phase with this link. */
+function findSilentNpcs(map: GameMap, events: MapEvent[], storyPhases: StoryPhase[]): FlowProblem[] {
+  const found = new Map<string, FlowProblem>()
+  for (const phase of [null, ...storyPhases]) {
+    for (const npc of resolveMap(map, storyPhases, phase?.id ?? null).npcs ?? []) {
+      const key = `npc:${map.id}:${npc.id}:${npc.messageId}`
+      if (npc.messageId == null || npcMessage(npc, events) || found.has(key)) continue
+      const reason = events.some(({ id }) => id === npc.messageId) ? 'Its message does not run with the action key' : 'Its message was deleted'
+      found.set(key, {
+        key, severity: 'warning', title: titleAt('NPC', map, npc), text: `${phase ? `From ${phase.name} on: ` : ''}${reason}, so the NPC is silent.`,
+        place: { mapId: map.id, npc: { id: npc.id, phaseId: phase?.id ?? null } },
+      })
+    }
+  }
+  return [...found.values()]
 }
 
 function findGameStartProblems(content: ProjectContent): FlowProblem[] {

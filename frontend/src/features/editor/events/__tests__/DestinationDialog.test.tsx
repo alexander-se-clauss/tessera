@@ -24,7 +24,7 @@ async function openDialog(maps: GameMap[], properties: MapEvent['properties'], f
   })
   const event = makeEvent(1, 0, 0, { properties })
   const update = vi.fn()
-  await act(() => root.render(<EventInstanceEditor storyPhases={[]} event={event} mapEvents={[event]} projectItems={{ items: [], sprites: [] }}
+  await act(() => root.render(<EventInstanceEditor spokenIds={new Set()} storyPhases={[]} event={event} mapEvents={[event]} projectItems={{ items: [], sprites: [] }}
     mapGroups={[]} maps={maps} tilesets={[]} onUpdate={update} />))
   expect(document.querySelector('canvas')).toBeNull()
   const click = (name: string) => act(() => {

@@ -10,11 +10,13 @@ export function stepTitle({ text }: DialogNode, index: number): string {
 }
 
 /** How a message is called in lists: the beginning of what it says first, and its place. */
-export function messageLabel(event: MapEvent): string {
-  const { properties } = event
+export const messageLabel = (event: MapEvent) => `${shorten(messageText(event)) || 'Empty message'} (${tileText(event)})`
+
+/** The first text that the player sees. */
+export function messageText({ properties }: MapEvent): string {
   const dialog = playableDialog(properties)
   const text = dialog ? dialog.nodes.find(({ id }) => id === dialog.entryId)?.text : properties.text
-  return `${shorten(typeof text === 'string' ? text : '') || 'Empty message'} (${tileText(event)})`
+  return typeof text === 'string' ? text : ''
 }
 
 function shorten(text: string): string {

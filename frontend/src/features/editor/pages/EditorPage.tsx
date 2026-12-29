@@ -3,7 +3,7 @@ import { skipToken } from '@reduxjs/toolkit/query'
 import { useMemo } from 'react'
 import { useListAudioClipsQuery } from '../audio'
 import { enemyLooks } from '../enemies'
-import { newEventRequest } from '../model/placement'
+import { newMessageRequest } from '../model/placement'
 import { npcLooks } from '../npcs'
 import { type EnemyObstacle, findBlockedEnemies } from '../model/enemies'
 import type { AudioClip } from '../model/audioClips'
@@ -31,6 +31,7 @@ import {
   setActiveTab,
   setSelectedEventId,
   setSelectedEventTypeForPlacement,
+  setSelectedNpcId,
   setSelectedObjectId,
   setSelectedTileIndex,
 } from '../model/editorSlice'
@@ -124,10 +125,16 @@ export function EditorPage() {
     onTilesetMissing: () => dialogs.open('assetChooser', { assetType: 'environment' }),
   })
 
-  /** Opens the map and selects the event or object. Without one, it only shows the Events tab. A named phase may have removed the object. */
-  const showProblem = ({ mapId, eventId, objectId }: NonNullable<FlowProblem['place']>) => {
+  /** Opens the map and selects the event, object or NPC. Without one, it only shows the Events tab. A named phase may have removed the object. */
+  const showProblem = ({ mapId, eventId, objectId, npc }: NonNullable<FlowProblem['place']>) => {
     if (mapId !== session.activeMapId) session.openMap(mapId)
     if (objectId) dispatch(setActivePhaseId(null))
+    if (npc) {
+      dispatch(setActivePhaseId(npc.phaseId))
+      painter.handleSelectTab('npcs')
+      dispatch(setSelectedNpcId(npc.id))
+      return
+    }
     painter.handleSelectTab(objectId ? 'objects' : 'events')
     dispatch(objectId ? setSelectedObjectId(objectId) : setSelectedEventId(eventId ?? null))
   }
@@ -246,7 +253,7 @@ export function EditorPage() {
             },
             areEventsLoaded: session.areEventsLoaded,
             onUpdate: painter.handleUpdateNpc,
-            onCreateMessage: async (npc) => (draftMap ? session.createEvent(draftMap.id, newEventRequest('message', npc)) : null),
+            onCreateMessage: async (npc, copied) => (draftMap ? session.createEvent(draftMap.id, newMessageRequest(npc, copied, phase !== null)) : null),
             onImportSprite: () => dialogs.open('sprite', { editing: null }),
             onRetryLoad: () => void session.retryLoadTilesets(),
           }}
