@@ -208,8 +208,10 @@ export class GameEngine {
   /** Whether a wall or an immune enemy already had a sound in this action. */
   private hasStrikeSounded = false
   private strikeHitTerrain = false
-  /** What the world has already played in this tick. */
+  /** What the world, the menu and the dialogs have already played in this tick. */
   private readonly worldSounds = new Set<string>()
+  /** Whether a reward or a used item had a sound in this tick. */
+  private hasItemSounded = false
   /** Distance since the last footstep, in tiles. */
   private walked = 0
   /** Where the player keeps walking against something solid. */
@@ -286,7 +288,7 @@ export class GameEngine {
     this.equipment = assets.equipment ?? { items: [], actionSets: [] }
     this.pushDuration = playerConfig.pushDuration ?? undefined
     applyLoadout(this.playerState.inventory, this.equipment, playerConfig.loadout)
-    this.menu = new PauseMenu(new ItemMenu(this.playerState, this.equipment.items, assets.itemIcons))
+    this.menu = new PauseMenu(new ItemMenu(this.playerState, this.equipment.items, assets.itemIcons), (sound) => this.soundWorld(sound))
     this.renderer = new TileRenderer()
     this.dialogueBox = new DialogueBox(this.ctx, dialogueText)
     this.dialogue = new DialogueSession(this.dialogueBox, {
@@ -301,6 +303,8 @@ export class GameEngine {
         return true
       },
       give: (rewards) => this.soundReward(giveItems(this.playerState, inventoryScopeId(this.map), rewards, this.equipment.items)),
+      // The sound of a reward or of a used item says more.
+      onSound: (sound) => { if (!this.hasItemSounded) this.soundWorld(sound) },
     })
     this.mapGroups = assets.mapGroups ?? []
     this.maps = assets.maps ?? []
@@ -363,6 +367,7 @@ export class GameEngine {
 
   private update(dt: number): void {
     this.worldSounds.clear()
+    this.hasItemSounded = false
     if (this.outcome) {
       if (this.isOutcomePending && this.player.updatePlayOnce(dt)) this.reportOutcome(this.outcome)
       return
@@ -1236,14 +1241,18 @@ export class GameEngine {
   /** Everything that the player receives at once has one sound. */
   private soundReward(received: Received[]): void {
     const sound = rewardSound(received)
-    if (sound) this.sounds?.play(sound.cue, this.soundsOfItem(sound.itemId))
+    if (!sound) return
+    this.hasItemSounded = true
+    this.sounds?.play(sound.cue, this.soundsOfItem(sound.itemId))
   }
 
   /** Returns false if the item has no sound of its own. */
   private soundItemUse({ item, itemId }: Pick<ItemRequirement, 'item' | 'itemId'>): boolean {
     const cue = cueOfUse({ itemType: item, itemId }, this.equipment.items)
-    if (cue) this.soundWorld(cue, this.soundsOfItem(itemId)?.[cue])
-    return cue !== null
+    if (!cue) return false
+    this.hasItemSounded = true
+    this.soundWorld(cue, this.soundsOfItem(itemId)?.[cue])
+    return true
   }
 
   /** Several objects that do the same at once are heard once. */
