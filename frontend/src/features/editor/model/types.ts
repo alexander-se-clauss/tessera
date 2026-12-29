@@ -370,6 +370,8 @@ export type ObjectStateTransition = {
   id: string
   fromStateId: string
   toStateId: string
+  /** Replaces the sound of the project for what happens. */
+  sound?: SoundChoice | null
 }
 
 /** What starts the transitions of a placed object. */

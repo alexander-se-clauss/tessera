@@ -84,8 +84,29 @@ A song belongs to a region, so that it goes on while the player walks through it
 
 - One reward has one sound, whatever its amount and wherever it comes from. If a dialog gives several things at once, the most important one counts: important reward, key, other item, heart, rupees.
 - Only what changes the inventory or health can be heard. A heart with full health, rupees at the maximum and an item that the player already owns are silent.
-- Paying rupees and using keys play none of these sounds. In a trade, only the reward can be heard.
+- Paying rupees plays none of these sounds, and keys have [their own](#world-sounds). In a trade, only the reward can be heard.
 - "Item sounds" in **Configure Player… → Items & Actions** replaces "Important reward" and "Item is used" for one item. They are stored as `sounds` of the item.
+
+## World sounds
+
+| Cue | When |
+|---|---|
+| Footstep | After each tile that the player has walked. Not in water, while pushing or against a wall |
+| Player bumps into a wall | The player walks into terrain or a solid object |
+| Block is pushed | A push starts |
+| Locked | An object or event needs an item that the player does not have |
+| Lock opens | An object or event uses a small key or a boss key |
+| Chest opens | The action key changes the state of an object with loot |
+| Door | A change of the state makes an object solid or passable |
+| Switch | Any other change of the state, and an object that only sends a trigger |
+| Object breaks | An item action removes or defeats an object, or makes it passable |
+| Warp, checkpoint | A warp starts, a checkpoint is activated |
+
+- Tiles do not say that they are a door or a chest. The sound follows from what the change does (`worldSounds.ts`).
+- One interaction has one sound, also if it goes through several states. "Lock opens" and "Item is used" take the place of the sound for the change. Objects that do the same in the same tick are heard once.
+- A bump is heard again only after the player has let go, turned or got away. It is left out if the object has already answered in the same tick, for example as a locked door.
+- Each transition in the tab "States" of a tile can have its own sound or none. It is stored as `sound` of the transition in the tile settings. It is used whatever starts the transition, and also for further states of the same interaction.
+- State changes that are finished because the player leaves the map are silent.
 
 ## Preview
 

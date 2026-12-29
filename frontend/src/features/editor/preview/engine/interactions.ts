@@ -21,6 +21,8 @@ type InteractionEffects = {
   /** After a change that can make an object solid or passable. */
   onObjectsChanged: () => void
   send: (triggerId: string | null | undefined) => void
+  /** An object without own states was switched. */
+  onSwitch?: () => void
   /** Shows a text to the player. */
   say: (text: string) => void
 }
@@ -53,7 +55,7 @@ function isUsable(object: MapObject, objectTypes: ObjectTypes): boolean {
     ruledTransitions(object, typeOfObject(object, objectTypes)).some(({ condition }) => condition === 'on_interact')
 }
 
-function activateObject(object: MapObject, { collect, onObjectsChanged, send, say }: InteractionEffects): void {
+function activateObject(object: MapObject, { collect, onObjectsChanged, onSwitch, send, say }: InteractionEffects): void {
   const { properties } = object
   const { interaction } = properties
   switch (interaction?.type) {
@@ -62,6 +64,7 @@ function activateObject(object: MapObject, { collect, onObjectsChanged, send, sa
       break
     case 'toggle_state':
       if (!interaction.targetState) break
+      if (properties.currentState !== interaction.targetState) onSwitch?.()
       properties.currentState = interaction.targetState
       onObjectsChanged()
       send(readStringProperty(properties, 'firesTriggerId') ?? interaction.triggerId)
@@ -72,6 +75,7 @@ function activateObject(object: MapObject, { collect, onObjectsChanged, send, sa
       break
     }
     case 'trigger':
+      onSwitch?.()
       send(interaction.triggerId)
       break
   }

@@ -1,6 +1,7 @@
 import { currentStateDef } from '../../model/objectSolidity'
 import { ruledTransitions } from '../../model/objectTransitions'
 import type { ItemRequirement, MapObject, ObjectStateTransition, ObjectStateTransitionCondition, ObjectType, TransitionRule } from '../../model/types'
+import type { StateChange } from './worldSounds'
 
 const SECONDS_PER_STEP = 0.15
 
@@ -24,8 +25,8 @@ type StateRun = {
 type StateRunEvents = {
   /** Whether the player has the item. Uses it up if `consume` is set. */
   useItem: (requirement: ItemRequirement) => boolean
-  /** The item was needed for a transition that now happens. `useItem` is also called to look whether there is one. */
-  onItemUsed?: (requirement: ItemRequirement) => void
+  /** An object has its next state. */
+  onChange?: (change: StateChange) => void
   /** After every step. */
   onStep: () => void
   /** Once after the last step. Can start other runs. */
@@ -84,12 +85,13 @@ export class StateRuns {
     const transition = this.nextTransition(run)
     if (transition) {
       const { requirement, toStateId } = transition
-      if (requirement && !run.usedItems.has(itemKey(requirement))) {
-        this.events.useItem(requirement)
-        run.usedItems.add(itemKey(requirement))
-        this.events.onItemUsed?.(requirement)
+      const usedItem = requirement && !run.usedItems.has(itemKey(requirement)) ? requirement : undefined
+      if (usedItem) {
+        this.events.useItem(usedItem)
+        run.usedItems.add(itemKey(usedItem))
       }
       run.object.properties.currentState = toStateId
+      this.events.onChange?.({ object: run.object, fromStateId: transition.fromStateId, toStateId, cause: run.condition, usedItem, isContinued: run.visited.size > 1 })
       run.visited.add(toStateId)
       run.wait += SECONDS_PER_STEP
       this.events.onStep()

@@ -201,7 +201,8 @@ function ownedInGroups({ inventory }: Pick<PlayerState, 'inventory'>, item: Grou
   return item === 'compass' ? inventory.compasses : inventory.bossKeys
 }
 
-function normalizeItemType(itemType: string | undefined | null): string {
+/** Older maps can have other names. */
+export function normalizeItemType(itemType: string | undefined | null): string {
   const normalized = String(itemType ?? '')
     .trim()
     .toLowerCase()

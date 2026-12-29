@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ContactReactions } from '../../model/contactReactions'
+import type { SoundChoice } from '../../model/soundCues'
 import type { SavedMask } from '../../model/tileCollision'
 import type { AssetType, ExtractedTile, TileRef, TileType } from '../../model/types'
 
@@ -62,4 +63,5 @@ export type ObjectStateTransitionDraft = {
   id: string
   fromStateId: string
   toStateId: string
+  sound?: SoundChoice | null
 }

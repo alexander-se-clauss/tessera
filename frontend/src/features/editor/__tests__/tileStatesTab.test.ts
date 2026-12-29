@@ -142,6 +142,14 @@ describe('object states', () => {
     expect(() => dialog.isEnabled('Delete state')).toThrow('Not found')
   })
 
+  it('TESS-485: gives a transition an own sound, and the one of the project again', async () => {
+    const { dialog, savedSettings } = await openStates()
+    await dialog.choose('Sound', 'Off')
+    expect(savedSettings('objects', 4)?.stateTransitions).toEqual([{ ...TRANSITION, sound: 'off' }])
+    await dialog.choose('Sound', 'Project default')
+    expect(savedSettings('objects', 4)?.stateTransitions).toEqual([TRANSITION])
+  })
+
   it('adds, changes and deletes transitions', async () => {
     const { dialog, savedSettings } = await openStates()
     expect(['From', 'To'].map((label) => dialog.value(label))).toEqual(['Closed', 'Open'])

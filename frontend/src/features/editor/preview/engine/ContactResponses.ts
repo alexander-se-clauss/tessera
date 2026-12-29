@@ -6,7 +6,7 @@ import type { ActionContact } from './Strike'
 
 type ResponseEffects = {
   /** Goes directly to a state. Returns false if the object does not have the state or is already in it. */
-  switchState: (object: MapObject, stateId: string) => boolean
+  switchState: (object: MapObject, stateId: string, cause: 'action' | 'defeat') => boolean
   remove: (object: MapObject) => void
 }
 
@@ -37,7 +37,7 @@ export class ContactResponses {
       case 'ignore':
         return 'none'
       case 'switch_state':
-        return this.effects.switchState(target, response.stateId) ? 'changed' : 'none'
+        return this.effects.switchState(target, response.stateId, 'action') ? 'changed' : 'none'
       case 'damage': {
         const { defeatStateId } = reactions
         const isDefeated = defeatStateId !== null && currentStateDef(target, objectType)?.id === defeatStateId
@@ -49,7 +49,7 @@ export class ContactResponses {
         }
         // It starts with all hit points if something brings it back from the defeat.
         this.reset(target)
-        if (defeatStateId === null || !this.effects.switchState(target, defeatStateId)) this.effects.remove(target)
+        if (defeatStateId === null || !this.effects.switchState(target, defeatStateId, 'defeat')) this.effects.remove(target)
         return 'changed'
       }
     }

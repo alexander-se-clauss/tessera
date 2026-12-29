@@ -262,7 +262,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
           {activeGroup && (
             <Box sx={inspectorSx}>
               {picker.editedTileId === null && <GroupForm workspace={workspace} />}
-              <TileInspector contactTags={contactTags} workspace={workspace} actions={actions} picker={picker} initialTab={initialTileIndex === undefined ? 'pixels' : 'states'} />
+              <TileInspector projectId={projectId} contactTags={contactTags} workspace={workspace} actions={actions} picker={picker} initialTab={initialTileIndex === undefined ? 'pixels' : 'states'} />
             </Box>
           )}
         </Box>

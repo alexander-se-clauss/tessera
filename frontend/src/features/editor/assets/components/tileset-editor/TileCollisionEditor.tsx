@@ -15,6 +15,7 @@ import { useCollisionMask } from './useCollisionMask'
 export type TileTab = 'pixels' | 'collision' | 'animation' | 'states' | 'reactions'
 
 export function TileCollisionEditor({
+  projectId,
   initialTab,
   selectedTile,
   selectedTileId,
@@ -33,6 +34,7 @@ export function TileCollisionEditor({
   onCancelPick,
   contactTags,
 }: {
+  projectId: number
   initialTab: TileTab
   selectedTile: ExtractedTile | null
   selectedTileId: number | null
@@ -150,6 +152,7 @@ export function TileCollisionEditor({
 
       {visibleTab === 'states' ? (
         <StatesTabContent
+          projectId={projectId}
           activeGroup={activeGroup}
           selectedTile={selectedTile}
           defaultCollision={effectiveSolid ? 'solid' : 'passable'}
