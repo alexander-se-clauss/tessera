@@ -2,10 +2,10 @@
 import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { resolveMap } from '../model/phases'
-import type { PlacedNpc } from '../model/types'
+import type { PlacedEnemy, PlacedNpc } from '../model/types'
 import { stubCanvas } from './harness/canvasStub'
 import { required } from './harness/elements'
-import { type EditorData, FOREST_ID, HERO_ID, PROPS_ID, VILLAGE_ID } from './harness/fixtures'
+import { type EditorData, FOREST_ID, HERO_ID, makeEnemyType, PROPS_ID, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 
 const PHASES = [{ id: 'search', name: 'Search' }, { id: 'homecoming', name: 'Homecoming' }]
@@ -259,6 +259,99 @@ describe('TESS-497: NPCs through the story', () => {
     expect(stored('search').npcs).toEqual([{ ...SCOUT, id: expect.any(String) }])
     expect(stored('search').npcs[0].id).not.toBe('scout')
     expect(stored(null).phases).toEqual([])
+  })
+})
+
+describe('TESS-502: enemies and objects through the story', () => {
+  const PATROL: PlacedEnemy = { id: 'patrol', enemyTypeId: '7', x: 1, y: 1, facing: 'left', returns: 'on_respawn', triggerId: 'gate' }
+  const withEnemies = (data: EditorData) => {
+    data.maps[0].npcs = []
+    data.maps[0].enemies = [PATROL]
+    data.enemyTypes = [makeEnemyType('7', 'Knight'), makeEnemyType('8', 'Dragon')]
+  }
+
+  it('relocates a patrol and adds a boss, which later phases inherit and change', async () => {
+    const { editor, selectPhase, stored, save } = await openStory(withEnemies)
+    await editor.selectTab('Enemies')
+    await selectPhase('Search')
+    await editor.selectTool('Select')
+    await editor.drag([1, 1], [2, 1], [3, 2])
+    await editor.clickButton('Dragon')
+    await editor.click([4, 0])
+    await selectPhase('Homecoming')
+    await editor.selectTool('Select')
+    await editor.click([4, 0])
+    await editor.clickButton('Up')
+    await save()
+
+    expect(stored(null).enemies).toEqual([PATROL])
+    const moved = { ...PATROL, x: 3, y: 2 }
+    const boss = { id: expect.any(String) as string, enemyTypeId: '8', x: 4, y: 0, facing: 'down', returns: 'on_room_exit' }
+    expect(stored('search').enemies).toEqual([moved, boss])
+    expect(stored('homecoming').enemies).toEqual([moved, { ...boss, facing: 'up' }])
+  })
+
+  it('keeps later edits when Standard changes something else', async () => {
+    const { editor, selectPhase, stored, save } = await openStory(withEnemies)
+    await editor.selectTab('Enemies')
+    await editor.selectTool('Select')
+    await selectPhase('Search')
+    await editor.drag([1, 1], [3, 2])
+    await selectPhase('Standard')
+    await editor.click([1, 1])
+    await editor.clickButton('Down')
+    await save()
+    expect(stored('homecoming').enemies).toEqual([{ ...PATROL, x: 3, y: 2, facing: 'down' }])
+  })
+
+  it('keeps a removed barricade away in later phases, and brings it back', async () => {
+    const { editor, selectPhase, stored, save } = await openStory()
+    const ids = (phaseId: string | null) => stored(phaseId).objects.map(({ id }) => id)
+    await editor.selectTab('Objects')
+    await selectPhase('Search')
+    await editor.rightClick([3, 1])
+    await save()
+    expect([ids(null), ids('search'), ids('homecoming')]).toEqual([['crate-1', 'table-1'], ['table-1'], ['table-1']])
+    await editor.clickButton('Restore Crate at 3, 1')
+    await save()
+    expect(ids('homecoming')).toEqual(['crate-1', 'table-1'])
+    expect(stored(null).phases).toEqual([])
+  })
+
+  it('moves an object with its settings, and keeps a setting of a later phase', async () => {
+    const properties = { objectTypeId: '100', solidOverride: true, emitter: { triggerId: 'gate', condition: 'on_touched' as const } }
+    const { api, editor, selectPhase, stored, save } = await openStory((data) => { data.maps[0].objects[0].properties = properties })
+    await editor.selectTab('Objects')
+    await editor.selectTool('Select')
+    await selectPhase('Homecoming')
+    await editor.click([3, 1])
+    await editor.clickText('Passable')
+    await selectPhase('Search')
+    await editor.drag([3, 1], [4, 2])
+    await save()
+    expect(stored(null).objects[0]).toMatchObject({ x: 3, y: 1, properties })
+    expect(stored('search').objects[0]).toEqual({ id: 'crate-1', objectTypeId: '100', x: 4, y: 2, properties })
+    expect(stored('homecoming').objects[0]).toEqual({ id: 'crate-1', objectTypeId: '100', x: 4, y: 2, properties: { ...properties, solidOverride: false } })
+    expect(api.storedMap(VILLAGE_ID).phases).toHaveLength(2)
+  })
+
+  it('asks before it erases several objects of which a later phase changes one', async () => {
+    const { api, editor, selectPhase, stored, save } = await openStory()
+    await editor.selectTab('Objects')
+    await editor.selectTool('Select')
+    await selectPhase('Search')
+    await editor.drag([3, 1], [4, 2])
+    await save()
+    const saves = api.saves(VILLAGE_ID).length
+    await selectPhase('Standard')
+    await editor.selectTool('Eraser')
+    await editor.drag([0, 0], [4, 3])
+    expect(document.body.textContent).toContain('This object is changed later, in Search.')
+    await save()
+    expect(api.saves(VILLAGE_ID)).toHaveLength(saves)
+    await editor.clickButton('Remove anyway')
+    await save()
+    expect(stored('homecoming')).toMatchObject({ objects: [], phases: [] })
   })
 })
 

@@ -118,6 +118,7 @@ The tab **Enemies** shows the enemy types of the project. The brush places the c
 - The upper left corner of the collision box is in the upper left corner of the cell. The [player](player.md#collision-box-and-walking-area) stands in the middle instead. So the sprite can reach over the cell.
 - A cell has at most one enemy. Placing another one replaces it. An enemy cannot be moved to the cell of another one.
 - Drag an enemy with the select tool to move it, or enter its position in the inspector.
+- In a [story phase](story.md#editing-maps-in-a-phase), enemies can be added, moved, changed and removed without changing earlier phases. Enemy types are the same in all phases.
 - The map and the inspector warn about an enemy whose collision box overlaps something solid or an NPC, or leaves the map. It is stored anyway. Solid is what the Collision tab shows.
 - A map cannot be stored with a size that leaves an enemy outside.
 

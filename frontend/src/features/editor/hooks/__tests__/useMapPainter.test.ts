@@ -363,6 +363,14 @@ describe('TESS-409: enemies', () => {
     expect(app.draft().enemies[0]).toEqual({ ...placed[0], x: 4 })
   })
 
+  it('drags an object by the cell that was pressed', async () => {
+    const app = await renderPainter({ tab: 'objects', tool: 'select' })
+    await app.press(1, 3)
+    await app.hover(3, 2)
+    await app.release(3, 2)
+    expect(app.draft().objects.map(({ id, x, y }) => `${id}:${x},${y}`)).toEqual(['crate-1:3,1', 'table-1:2,2'])
+  })
+
   it('does not drag anything from an empty cell or on another tab', async () => {
     const app = await renderPainter({ tool: 'select', tab: 'enemies', map: withEnemies })
     const before = app.draft()
