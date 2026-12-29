@@ -9,7 +9,7 @@ import { RegionFields, UnknownSourceHint } from './RegionFields'
 import { TileCollisionEditor, type TileTab } from './TileCollisionEditor'
 
 /** All settings of the selected tile, with the way back to its group. Shows nothing without a tile, but keeps the chosen tab. */
-export function TileInspector({ workspace, actions, picker, initialTab, contactTags }: { workspace: TilesetWorkspace; actions: TileActions; picker: TilePicker; initialTab: TileTab; contactTags: string[] }) {
+export function TileInspector({ projectId, workspace, actions, picker, initialTab, contactTags }: { projectId: number; workspace: TilesetWorkspace; actions: TileActions; picker: TilePicker; initialTab: TileTab; contactTags: string[] }) {
   const { sourceImages, tileset, tiles } = workspace
   const { editedGroup: group, editedTileId: tileId } = picker
   if (!tileset) return null
@@ -35,6 +35,7 @@ export function TileInspector({ workspace, actions, picker, initialTab, contactT
       </Box>
     )}
     <TileCollisionEditor
+      projectId={projectId}
       initialTab={initialTab}
       selectedTile={tiles.find((tile) => tile.id === tileId) ?? null}
       selectedTileId={tileId}

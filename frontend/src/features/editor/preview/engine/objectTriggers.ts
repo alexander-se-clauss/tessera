@@ -5,11 +5,15 @@ import { type ObjectTypes, typeOfObject } from './mapObjects'
 import { readStringProperty } from './readProperty'
 import { ReceivedTriggers } from './ReceivedTriggers'
 import { type StartResult, StateRuns, type TriggerChain } from './stateRuns'
+import type { StateChange } from './worldSounds'
 
 type TriggerEffects = {
   /** Whether the player has the item. Uses it up if `consume` is set. */
   useItem: (requirement: ItemRequirement) => boolean
-  onItemUsed?: (requirement: ItemRequirement) => void
+  /** An object has another state. */
+  onChange?: (change: StateChange) => void
+  /** The player tries to use an object without the item that it needs. */
+  onLocked?: () => void
   /** After every change that can make an object solid or passable. */
   onObjectsChanged: () => void
   /** A hidden object is visible now. */
@@ -30,7 +34,7 @@ export class ObjectTriggers {
     this.effects = effects
     this.runs = new StateRuns({
       useItem: effects.useItem,
-      onItemUsed: effects.onItemUsed,
+      onChange: effects.onChange,
       onStep: effects.onObjectsChanged,
       onEnd: (object, chain) => this.sendFromEmitter(object, 'on_state_change', chain),
     })
@@ -72,7 +76,9 @@ export class ObjectTriggers {
   /** "running": a run that has already started continues. */
   runTransition(object: MapObject, condition: ObjectStateTransitionCondition, chain: TriggerChain = new Set()): StartResult | 'running' {
     if (this.runs.isRunning(object)) return 'running'
-    return this.runs.start(object, typeOfObject(object, this.objectTypes), condition, chain)
+    const result = this.runs.start(object, typeOfObject(object, this.objectTypes), condition, chain)
+    if (result === 'locked' && condition !== 'on_trigger') this.effects.onLocked?.()
+    return result
   }
 
   sendFromEmitter(object: MapObject, condition: TriggerCondition, chain?: TriggerChain): void {
@@ -100,7 +106,7 @@ export class ObjectTriggers {
     }
     if (targetStateId) {
       if (typeOfObject(object, this.objectTypes)?.config.isStateful) {
-        this.changeState(object, targetStateId, chain)
+        this.changeState(object, targetStateId, chain, 'on_trigger')
         return
       }
     } else if (this.runTransition(object, 'on_trigger', chain) !== 'none') {
@@ -111,20 +117,22 @@ export class ObjectTriggers {
   }
 
   /** Goes directly to a state of the object, also from the middle of its transitions. Returns whether the state is new. */
-  switchState(object: MapObject, toStateId: string): boolean {
+  switchState(object: MapObject, toStateId: string, cause: 'action' | 'defeat'): boolean {
     const { isStateful, stateDefs = [] } = typeOfObject(object, this.objectTypes)?.config ?? {}
     if (!isStateful || !stateDefs.some(({ id }) => id === toStateId)) return false
     this.cancel(object)
-    return this.changeState(object, toStateId, new Set())
+    return this.changeState(object, toStateId, new Set(), cause)
   }
 
   /** Goes directly to a state. */
-  private changeState(object: MapObject, toStateId: string, chain: TriggerChain): boolean {
+  private changeState(object: MapObject, toStateId: string, chain: TriggerChain, cause: StateChange['cause']): boolean {
     if (chain.has(object.id) || this.runs.isRunning(object)) return false
-    if (currentStateDef(object, typeOfObject(object, this.objectTypes))?.id === toStateId) return false
+    const fromStateId = currentStateDef(object, typeOfObject(object, this.objectTypes))?.id
+    if (fromStateId === toStateId) return false
 
     chain.add(object.id)
     object.properties.currentState = toStateId
+    if (fromStateId !== undefined) this.effects.onChange?.({ object, fromStateId, toStateId, cause })
     this.effects.onObjectsChanged()
     this.sendFromEmitter(object, 'on_state_change', chain)
     return true

@@ -4,7 +4,7 @@ import type { Facing, PlacedFrame } from '../../model/spriteActions'
 import { frameAt, framesToPlayOnce, pushAnimation, swimAnimation } from '../../model/spriteAnimation'
 import type { MapObject, PlayerConfig } from '../../model/types'
 import { walkingAreaOf } from '../../model/walkingArea'
-import { Actor } from './Actor'
+import { Actor, type Obstacle } from './Actor'
 import type { CollisionMap } from './CollisionMap'
 import { DEFAULT_INVINCIBLE_DURATION } from './hurtReaction'
 import type { InputHandler } from './InputHandler'
@@ -20,6 +20,11 @@ export class PlayerEntity extends Actor {
 
   /** Shows the swim animation instead of the normal one. */
   isInWater = false
+
+  /** What the player walks against in this moment, also if it stands up to 1 px away. */
+  walksAgainst: Obstacle | null = null
+  /** Whether that has stopped the last movement. */
+  isStopped = false
 
   /** Pushing or swimming. */
   private isShowingSpecial = false
@@ -104,12 +109,16 @@ export class PlayerEntity extends Actor {
     }
 
     let isPushing = false
+    this.walksAgainst = null
+    this.isStopped = false
     if (moving) {
       // The speed is in tiles per second, and tiles are not always square.
       const tileSize = left || right ? this.tileW : this.tileH
       const obstacle = this.move(this.moveSpeed * tileSize * dt, collision, objectCollision)
       // The player can stop up to 1 px before an obstacle. Without the look ahead, a shorter step would end the push.
       const ahead = obstacle ?? this.obstacleAhead(1, collision, objectCollision, this.overlappingObjects(objectCollision))
+      this.walksAgainst = ahead
+      this.isStopped = obstacle !== null
       isPushing = ahead !== null && !(ahead instanceof Actor)
       if (obstacle && obstacle !== 'terrain' && !(obstacle instanceof Actor)) onBlockedObject?.(obstacle, this.direction)
     }

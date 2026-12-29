@@ -1,7 +1,7 @@
 import { allRequests, type DialogExchange } from '../../model/dialog'
 import { type ItemRef, itemKind } from '../../model/gameplayItems'
 import type { SoundCue } from '../../model/soundCues'
-import type { Received } from './inventory'
+import { normalizeItemType, type Received } from './inventory'
 
 type ItemCue = Extract<SoundCue, 'rupee' | 'heart' | 'item' | 'key' | 'treasure'>
 
@@ -22,8 +22,15 @@ export function rewardSound(received: Received[]): { cue: ItemCue; itemId: strin
   ), null)
 }
 
-/** Keys, currency and items of a map group have no sound when they are used. */
-export function hasUseSound(item: ItemRef, projectItems: ReadonlyArray<{ id: string }>): boolean {
+/** The sound for an item that an object or event has used. Null for currency, maps and compasses. */
+export function cueOfUse({ itemType, itemId }: ItemRef, projectItems: ReadonlyArray<{ id: string }>): 'unlock' | 'itemUse' | null {
+  const item = { itemType: normalizeItemType(itemType), itemId }
+  if (item.itemType === 'small_key' || item.itemType === 'boss_key') return 'unlock'
+  return hasUseSound(item, projectItems) ? 'itemUse' : null
+}
+
+/** Whether it can be heard that the player gives the item away. */
+function hasUseSound(item: ItemRef, projectItems: ReadonlyArray<{ id: string }>): boolean {
   const kind = itemKind(item, projectItems)
   return kind === 'equipment' || kind === 'custom'
 }

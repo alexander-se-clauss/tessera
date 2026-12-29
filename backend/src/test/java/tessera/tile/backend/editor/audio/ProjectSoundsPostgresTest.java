@@ -34,6 +34,7 @@ import tessera.tile.backend.editor.EditorDtos.MapResponse;
 import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
 import tessera.tile.backend.editor.EditorDtos.PlayerSetupRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
+import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetGroupRequest;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetRequest;
 import tessera.tile.backend.editor.EnemyTypeService;
 import tessera.tile.backend.editor.MapEventService;
@@ -244,6 +245,26 @@ class ProjectSoundsPostgresTest {
         assertInUse(fanfare, "Item \"Lamp\"");
         projects.updatePlayerSetup(projectId, "alex", lamp(sprite, 1, null));
         clips.deleteClip(fanfare.id(), "alex");
+    }
+
+    @Test
+    void aStateTransitionOfATileKeepsItsClip() {
+        long sheet = tilesets.createTileset(projectId, "alex", new TilesetRequest(
+                "Doors", "data:image/png;base64,AA==", AssetType.ENVIRONMENT, null, null, null, null, null, null, null, null)).id();
+        AudioClipResponse creak = clip(projectId);
+        String foreign = clip(otherProjectId).reference();
+        assertThatIllegalArgumentException().isThrownBy(() -> tilesets.createTilesetGroup(sheet, "alex", door(foreign)));
+        assertThatIllegalArgumentException().isThrownBy(() -> tilesets.createTilesetGroup(sheet, "alex", door(5)));
+
+        String group = String.valueOf(tilesets.createTilesetGroup(sheet, "alex", door(creak.reference())).groups().getFirst().get("id"));
+        assertInUse(creak, "A tile of \"Doors\"");
+        tilesets.updateTilesetGroup(sheet, group, "alex", door("off"));
+        clips.deleteClip(creak.id(), "alex");
+    }
+
+    private static TilesetGroupRequest door(Object sound) {
+        Map<String, Object> transition = Map.of("id", "t", "fromStateId", "closed", "toStateId", "open", "sound", sound);
+        return new TilesetGroupRequest("Doors", null, null, null, null, Map.of("tileOverrides", Map.of("1", Map.of("stateTransitions", List.of(transition)))));
     }
 
     private static PlayerSetupRequest lamp(long sprite, long revision, Map<String, String> sounds) {

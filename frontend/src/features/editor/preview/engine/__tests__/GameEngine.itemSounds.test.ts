@@ -80,13 +80,13 @@ it('TESS-484: a chest sounds once, and not again when it is empty', () => {
   const chest = { ...loot('rupee', 50), objectTypeId: 'door' }
   const game = setup({ objects: [chest] })
   game.act()
-  expect(game.heard).toEqual([])
+  expect(game.heard).toEqual(['locked'])
   game.state.addSmallKey(GROUP)
   game.act()
   game.advance(1)
   game.act()
   expect(game.inventory.rupees).toBe(50)
-  expect(game.heard).toEqual(['rupee'])
+  expect(game.heard).toEqual(['locked', 'unlock', 'rupee'])
 })
 
 describe('TESS-484: dialogs', () => {
@@ -127,10 +127,10 @@ describe('TESS-484: dialogs', () => {
 })
 
 describe('TESS-484: using items', () => {
-  it.each<[string, SoundCue[]]>([['small_key', []], ['custom', ['itemUse']]])('a door that needs "%s" plays %j once', (needs, expected) => {
+  it.each<[string, SoundCue[]]>([['small_key', ['unlock']], ['custom', ['itemUse']]])('a door that needs "%s" plays %j once', (needs, expected) => {
     const game = setup({ objects: [makeObject('door', 'door', 2, 1)], needs })
     game.act()
-    expect(game.heard).toEqual([])
+    expect(game.heard.splice(0)).toEqual(['locked'])
     game.state.addSmallKey(GROUP)
     game.inventory.customItems.set('custom', 1)
     game.act()
@@ -142,7 +142,7 @@ describe('TESS-484: using items', () => {
   it.each<[string, SoundCue[]]>([['rupee', []], ['custom', ['itemUse']]])('an event that takes "%s" plays %j', (itemType, expected) => {
     const game = setup({ events: [makeEvent(1, 2, 1, { properties: { interaction: { type: 'item', itemType, itemId: itemType === 'custom' ? 'herb' : undefined, triggerId: 'go' } } })] })
     game.act()
-    expect(game.heard).toEqual([])
+    expect(game.heard.splice(0)).toEqual(['locked'])
     game.state.addRupees(1)
     game.inventory.customItems.set('herb', 1)
     game.act()

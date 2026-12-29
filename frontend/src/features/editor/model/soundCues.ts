@@ -1,4 +1,5 @@
 import type { AudioKind, AudioReference } from './audioClips'
+import type { ObjectType } from './types'
 
 /** A clip, or explicitly no sound. */
 export type SoundChoice = AudioReference | typeof SOUND_OFF
@@ -81,6 +82,12 @@ export function effectClips(places: Array<ProjectSounds | null | undefined>): Au
   const effects = SOUND_CUES.filter(({ kind }) => kind === 'effect')
   const clips = places.flatMap((sounds) => effects.flatMap(({ id }) => sounds?.[id] ?? []))
   return [...new Set(clips)].filter((clip) => clip !== SOUND_OFF)
+}
+
+/** The clips that transitions of objects have instead of the ones of the project. */
+export function transitionClips(objectTypes: ObjectType[]): AudioReference[] {
+  const sounds = objectTypes.flatMap(({ config }) => (config.isStateful ? config.stateTransitions ?? [] : []).flatMap(({ sound }) => sound ?? []))
+  return [...new Set(sounds)].filter((sound) => sound !== SOUND_OFF)
 }
 
 /** Null removes the choice. */

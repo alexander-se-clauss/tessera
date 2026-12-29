@@ -6,7 +6,7 @@ import { returnWarpsOn, type WarpDestination } from '../../model/warp'
 import type { EntryPoint, GameMap, ItemRequirement, MapGroup, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
 import { currentStateDef } from '../../model/objectSolidity'
 import { canShowHeldArt } from '../../model/actionDrawing'
-import type { ProjectSounds } from '../../model/soundCues'
+import type { ProjectSounds, SoundChoice, SoundCue } from '../../model/soundCues'
 import { type ActionActor, type Rect, resolveItemAction, type ResolvedAction, type ResolvedActionStep, type ResolvedItemAction } from '../../model/itemActions'
 import type { SpriteDefinition } from '../../model/sprite'
 import { ActionRunner } from './ActionRunner'
@@ -29,7 +29,7 @@ import { tryExchange } from './dialogChecks'
 import { directionDelta } from './directionDelta'
 import { applyLoadout, slotAction } from './equipmentSlots'
 import { hazardAt, hazardDamage, hurtPlayer } from './hazards'
-import type { Actor } from './Actor'
+import { Actor } from './Actor'
 import { areOverlapping, areTouching, directionAway } from './boxes'
 import { DefeatedEnemies } from './DefeatedEnemies'
 import { EnemyEntity, type HitResult } from './EnemyEntity'
@@ -42,7 +42,7 @@ import { InputHandler } from './InputHandler'
 import { interact } from './interactions'
 import { ItemMenu } from './ItemMenu'
 import { canEnter, crossingDirection, entryPosition } from './mapCrossing'
-import { isPresent, objectSpan, type TileSize } from './mapObjects'
+import { isPresent, objectSpan, type TileSize, typeOfObject } from './mapObjects'
 import { mapOverview, type MapPlace } from './mapOverview'
 import { NpcFigure, npcFigures, type NpcSprites } from './NpcFigure'
 import { drawPauseMenu } from './pauseMenuDrawing'
@@ -52,7 +52,8 @@ import { type ResetMoment, resetObjects } from './objectReset'
 import { ObjectTriggers } from './objectTriggers'
 import { type Direction, PlayerEntity } from './PlayerEntity'
 import { giveItems, inventoryScopeId, type Received, tryUseInventoryItem } from './inventory'
-import { handedOver, hasUseSound, rewardSound } from './itemSounds'
+import { ownTransitionSound, type StateChange, stateChangeCue } from './worldSounds'
+import { handedOver, rewardSound, cueOfUse } from './itemSounds'
 import { findSafePosition, safePosition } from './respawn'
 import { PlayerState } from './PlayerState'
 import { advanceTransition, easeInOut, startTransition, transitionCamera, transitionPlayerPosition } from './screenTransition'
@@ -172,7 +173,8 @@ export class GameEngine {
   private readonly eventActivations = new EventActivations({
     useItem: (requirement, amount) => {
       const isUsed = this.useItem(requirement, amount)
-      if (isUsed) this.soundItemUse(requirement)
+      if (!isUsed) this.soundWorld('locked')
+      else this.soundItemUse(requirement)
       return isUsed
     },
     send: (triggerId, chain) => this.fireTrigger(triggerId, chain),
@@ -186,6 +188,7 @@ export class GameEngine {
       this.reachedCheckpoints.add(id)
       this.checkpoint = { map, position: this.positionOn({ x, y }, map) }
       this.checkpointNotice = 1.5
+      this.soundWorld('checkpoint')
     },
   })
   /** Where the player came to the current map, in pixels. Used to respawn if the map has no spawn point. */
@@ -205,6 +208,14 @@ export class GameEngine {
   /** Whether a wall or an immune enemy already had a sound in this action. */
   private hasStrikeSounded = false
   private strikeHitTerrain = false
+  /** What the world has already played in this tick. */
+  private readonly worldSounds = new Set<string>()
+  /** Distance since the last footstep, in tiles. */
+  private walked = 0
+  /** Where the player keeps walking against something solid. */
+  private bumpedTo: Direction | null = null
+  /** The state changes on a map end at once when the player leaves it, and nobody is there to hear them. */
+  private isLeavingMap = false
   private readonly responses: ContactResponses
   private readonly cues = new ContactCues()
   private readonly overlay = new CombatOverlay()
@@ -240,12 +251,16 @@ export class GameEngine {
     this.playerCanSwim = playerConfig.canSwim ?? false
     this.objectTypeMap = new Map(assets.objectTypes.map((objectType) => [String(objectType.id), objectType]))
     this.responses = new ContactResponses(this.objectTypeMap, {
-      switchState: (object, stateId) => this.triggers.switchState(object, stateId),
-      remove: (object) => this.removeObject(object),
+      switchState: (object, stateId, cause) => this.triggers.switchState(object, stateId, cause),
+      remove: (object) => {
+        this.soundWorld('break')
+        this.removeObject(object)
+      },
     })
     this.triggers = new ObjectTriggers(this.objectTypeMap, {
       useItem: (requirement) => this.useItem(requirement),
-      onItemUsed: (requirement) => this.soundItemUse(requirement),
+      onChange: (change) => this.soundStateChange(change),
+      onLocked: () => this.soundWorld('locked'),
       onObjectsChanged: () => this.rebuildObjectCollisionMap(),
       onAppear: (object) => this.startSpawnAnimation(object),
       send: (triggerId, chain) => this.fireTrigger(triggerId, chain),
@@ -347,6 +362,7 @@ export class GameEngine {
   }
 
   private update(dt: number): void {
+    this.worldSounds.clear()
     if (this.outcome) {
       if (this.isOutcomePending && this.player.updatePlayOnce(dt)) this.reportOutcome(this.outcome)
       return
@@ -432,10 +448,12 @@ export class GameEngine {
       this.updateAction(dt)
     } else if (!this.pendingTransition) {
       const blockedBy: MapObject[] = []
+      const start = this.player.walkingArea
       this.player.update(dt, this.input, this.collision, this.objectCollision, (object, direction) => {
         blockedBy.push(object)
         return this.tryPushBlock(object, direction)
       })
+      this.soundFootsteps(start)
       const crossing = crossingDirection(this.input, this.player.walkingArea, this.map)
       if (crossing) {
         this.handleCrossing(crossing)
@@ -447,6 +465,7 @@ export class GameEngine {
         return
       }
       this.checkContacts(blockedBy[0] ?? null)
+      this.soundBump()
       if (this.isInterrupted) return
       if (this.input.isActionJustPressed()) {
         this.handleInteraction()
@@ -752,7 +771,9 @@ export class GameEngine {
   }
 
   private enterMap(map: LoadedMap, entry: Point, enemies: EnemyEntity[]): void {
+    this.isLeavingMap = true
     this.triggers.finish()
+    this.isLeavingMap = false
     if (this.outcome) return
     this.resetMaps([this.map], 'on_room_exit')
     const leftScope = inventoryScopeId(this.map)
@@ -1072,6 +1093,7 @@ export class GameEngine {
       progress: 0,
       duration: slide.duration,
     }
+    this.soundWorld('push')
     this.rebuildObjectCollisionMap()
     return true
   }
@@ -1201,6 +1223,7 @@ export class GameEngine {
       collect: (object) => this.collectObject(object),
       loot: (object) => this.lootObject(object),
       onObjectsChanged: () => this.rebuildObjectCollisionMap(),
+      onSwitch: () => this.soundWorld('switch'),
       send: (triggerId) => this.fireTrigger(triggerId),
       say: (text) => this.say(text),
     })
@@ -1216,8 +1239,48 @@ export class GameEngine {
     if (sound) this.sounds?.play(sound.cue, this.soundsOfItem(sound.itemId))
   }
 
-  private soundItemUse({ item, itemId }: Pick<ItemRequirement, 'item' | 'itemId'>): void {
-    if (hasUseSound({ itemType: item, itemId }, this.equipment.items)) this.sounds?.play('itemUse', this.soundsOfItem(itemId))
+  /** Returns false if the item has no sound of its own. */
+  private soundItemUse({ item, itemId }: Pick<ItemRequirement, 'item' | 'itemId'>): boolean {
+    const cue = cueOfUse({ itemType: item, itemId }, this.equipment.items)
+    if (cue) this.soundWorld(cue, this.soundsOfItem(itemId)?.[cue])
+    return cue !== null
+  }
+
+  /** Several objects that do the same at once are heard once. */
+  private soundWorld(cue: SoundCue, own?: SoundChoice | null): void {
+    const key = `${cue} ${own ?? ''}`
+    if (this.isLeavingMap || this.worldSounds.has(key)) return
+    this.worldSounds.add(key)
+    this.sounds?.play(cue, own ? { [cue]: own } : undefined)
+  }
+
+  /** One interaction has one sound, also with several states. Only further states with an own sound or item add another one. */
+  private soundStateChange(change: StateChange): void {
+    const objectType = typeOfObject(change.object, this.objectTypeMap)
+    const own = ownTransitionSound(change, objectType)
+    if (!own && change.usedItem && this.soundItemUse(change.usedItem)) return
+    if (own || !change.isContinued) this.soundWorld(stateChangeCue(change, objectType), own)
+  }
+
+  private soundFootsteps(from: Point): void {
+    const { x, y } = this.player.walkingArea
+    this.walked += Math.abs(x - from.x) / this.map.tileWidth + Math.abs(y - from.y) / this.map.tileHeight
+    if (this.player.isInWater) this.walked = 0
+    // The small tolerance hides rounding errors of the summed distances.
+    if (this.walked < 1 - 1e-6) return
+    this.walked -= 1
+    this.sounds?.play('footstep')
+  }
+
+  /** Once until the player turns, lets go or gets away. An object that has just answered, such as a locked door, is enough. */
+  private soundBump(): void {
+    const { walksAgainst, isStopped, direction } = this.player
+    if (!walksAgainst || walksAgainst instanceof Actor) {
+      this.bumpedTo = null
+    } else if (isStopped && this.bumpedTo !== direction) {
+      this.bumpedTo = direction
+      if (this.worldSounds.size === 0 && !this.isInterrupted) this.soundWorld('bump')
+    }
   }
 
   private soundsOfItem(itemId: string | null | undefined): ProjectSounds | null | undefined {
@@ -1437,6 +1500,7 @@ export class GameEngine {
     const enemies = map === this.map ? this.livingEnemies : this.createEnemies(map)
     if (!canEnter(this.player, entry, map, this.tileHitboxes, this.objectTypeMap, enemies)) return false
     this.cancelAction()
+    this.soundWorld('warp')
     this.warpFade = {
       elapsed: 0,
       arrive: () => {

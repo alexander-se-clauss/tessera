@@ -10,6 +10,7 @@ import tessera.tile.backend.editor.EnemyTypeUsage;
 import tessera.tile.backend.editor.ObjectTypeRepository;
 import tessera.tile.backend.editor.ObjectTypeUsage;
 import tessera.tile.backend.editor.SourceImageService;
+import tessera.tile.backend.editor.SoundReferences;
 import tessera.tile.backend.editor.SpriteReferences;
 import tessera.tile.backend.editor.TileGroupRepository;
 import tessera.tile.backend.editor.TilesetImageStorage;
@@ -32,6 +33,7 @@ import tessera.tile.backend.editor.model.TilesetTileEntity;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
@@ -55,6 +57,7 @@ public class TilesetService {
     private final SpriteReferences spriteReferences;
     private final EnemyTypeUsage enemyTypeUsage;
     private final NpcUsage npcUsage;
+    private final SoundReferences soundReferences;
 
     public TilesetService(
             TilesetRepository tilesetRepository,
@@ -68,7 +71,8 @@ public class TilesetService {
             SourceImageService sourceImageService,
             SpriteReferences spriteReferences,
             EnemyTypeUsage enemyTypeUsage,
-            NpcUsage npcUsage
+            NpcUsage npcUsage,
+            SoundReferences soundReferences
     ) {
         this.tilesetRepository = tilesetRepository;
         this.tilesetTileRepository = tilesetTileRepository;
@@ -82,6 +86,7 @@ public class TilesetService {
         this.spriteReferences = spriteReferences;
         this.enemyTypeUsage = enemyTypeUsage;
         this.npcUsage = npcUsage;
+        this.soundReferences = soundReferences;
     }
 
     // ── Tilesets ─────────────────────────────────────────────────────────────
@@ -195,7 +200,7 @@ public class TilesetService {
     public TilesetResponse createTilesetGroup(Long tilesetId, String username, TilesetGroupRequest request) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
         List<Map<String, Object>> groups = TilesetGroups.create(tileset.getEditorGroups(), UUID.randomUUID().toString(), request);
-        ContactReactionValidation.requireValid(groups);
+        requireValidSettings(tileset, groups);
         tileset.setEditorGroups(groups);
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
@@ -361,8 +366,14 @@ public class TilesetService {
         return "background";
     }
 
-    private void changeGroups(TilesetEntity tileset, List<Map<String, Object>> groups) {
+    private void requireValidSettings(TilesetEntity tileset, List<Map<String, Object>> groups) {
         ContactReactionValidation.requireValid(groups);
+        Set<String> sounds = TransitionSounds.of(groups);
+        if (!sounds.isEmpty()) soundReferences.requireValid(tileset.getProject().getId(), sounds, TransitionSounds.of(tileset.getEditorGroups()));
+    }
+
+    private void changeGroups(TilesetEntity tileset, List<Map<String, Object>> groups) {
+        requireValidSettings(tileset, groups);
         objectTypeUsage.requireNoRemovedTileStateInUse(tileset, groups);
         tileset.setEditorGroups(groups);
     }

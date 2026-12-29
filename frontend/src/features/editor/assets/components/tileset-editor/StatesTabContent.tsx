@@ -13,8 +13,10 @@ import {
   Typography,
 } from '@mui/material'
 import { useEffect, useEffectEvent } from 'react'
+import { AudioClipPicker } from '../../../audio'
 import { IconLabel } from '../../../components/IconLabel'
 import { withoutState } from '../../../model/contactReactions'
+import type { SoundChoice } from '../../../model/soundCues'
 import type { ExtractedTile } from '../../../model/types'
 import { tileOverridesOf } from '../tileOverrideEdits'
 import { isUploaded, tileOfState } from '../uploadedTile'
@@ -29,6 +31,7 @@ const EMPTY_STATE_TILE_INDEX = -1
 const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`
 
 export function StatesTabContent({
+  projectId,
   activeGroup,
   selectedTile,
   defaultCollision,
@@ -41,6 +44,7 @@ export function StatesTabContent({
   stateSpritePickerIdx,
   onToggleStateSpritePick,
 }: {
+  projectId: number
   activeGroup: GroupDraft
   selectedTile: ExtractedTile
   defaultCollision: 'solid' | 'passable'
@@ -246,6 +250,12 @@ export function StatesTabContent({
                   <TextField select label="To" fullWidth value={tr.toStateId} onChange={(e) => updateTransition(idx, { toStateId: e.target.value })}>
                     {stateOptions}
                   </TextField>
+                </Box>
+                <Box sx={{ pt: 0.5 }}>
+                  <AudioClipPicker<SoundChoice>
+                    projectId={projectId} kind="effect" label="Sound" emptyLabel="Project default" hasOff
+                    value={tr.sound ?? null} onChange={(sound) => updateTransition(idx, { sound: sound ?? undefined })}
+                  />
                 </Box>
               </Box>
             ))}
