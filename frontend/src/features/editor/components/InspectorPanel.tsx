@@ -257,7 +257,7 @@ export function InspectorPanel({
             {activeMap && npcs.selectedNpc ? (
               <NpcInstanceEditor key={editorKey(npcs.selectedNpc.id)} npc={npcs.selectedNpc} looks={npcs.looks} map={activeMap} onUpdate={npcs.onUpdate}>
                 <NpcConversation
-                  npc={npcs.selectedNpc} npcs={activeMap.npcs} events={events} maps={maps} projectItems={projectItems}
+                  npc={npcs.selectedNpc} npcs={activeMap.npcs} events={events} maps={maps} projectItems={projectItems} storyPhases={storyPhases}
                   areEventsLoaded={npcs.areEventsLoaded} onCreateMessage={npcs.onCreateMessage} onUpdate={npcs.onUpdate} onUpdateEvent={onUpdateEvent}
                 />
               </NpcInstanceEditor>

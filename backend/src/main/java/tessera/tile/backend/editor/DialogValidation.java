@@ -26,8 +26,11 @@ final class DialogValidation {
     private DialogValidation() {
     }
 
-    /** What the choices of a dialog refer to outside of it: items of the project and events that are checkpoints. */
-    record References(Map<String, String> items, Map<Long, String> checkpoints) {
+    /**
+     * What a dialog refers to outside of it: items of the project, events that are checkpoints, and the story phases from
+     * which an answer advances.
+     */
+    record References(Map<String, String> items, Map<Long, String> checkpoints, Map<String, String> storySources) {
     }
 
     /** One way to leave a node. It is an exit only if every target leads to an end. Null ends the dialog. */
@@ -36,7 +39,7 @@ final class DialogValidation {
 
     /** Returns the references, each with the place that uses it first. */
     static References validate(Map<String, Object> properties) {
-        References references = new References(new HashMap<>(), new HashMap<>());
+        References references = new References(new HashMap<>(), new HashMap<>(), new HashMap<>());
         Object value = properties.get(PROPERTY);
         if (value == null) return references;
         Map<?, ?> dialog = object(value, "The dialog");
@@ -111,7 +114,7 @@ final class DialogValidation {
         try {
             return validate(properties == null ? Map.of() : properties);
         } catch (IllegalArgumentException exception) {
-            return new References(Map.of(), Map.of());
+            return new References(Map.of(), Map.of(), Map.of());
         }
     }
 
@@ -136,6 +139,8 @@ final class DialogValidation {
             String id = text(choice.get("id"), choicePlace, "ID", MAX_ID);
             if (!choiceIds.add(id)) throw new IllegalArgumentException("%s has the same ID as another answer.".formatted(choicePlace));
             text(choice.get("label"), choicePlace, "text", MAX_LABEL);
+            Object source = choice.get(StoryValidation.SOURCE_PROPERTY);
+            if (source != null) references.storySources().putIfAbsent(text(source, choicePlace, "phase", MAX_ID), choicePlace);
             String success = target(choice.get("nextId"), choicePlace, nodeIds);
             String failure = target(choice.get("failureId"), choicePlace, nodeIds);
             boolean hasChecks = checkConditions(choice, choicePlace, references);

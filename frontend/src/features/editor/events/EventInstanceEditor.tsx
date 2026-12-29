@@ -140,7 +140,7 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
         </Typography>
       )}
 
-      {isMessage && <MessageFields event={event} mapEvents={mapEvents} maps={maps} projectItems={projectItems} onChange={(properties) => onUpdate(event, properties)} />}
+      {isMessage && <MessageFields event={event} mapEvents={mapEvents} maps={maps} projectItems={projectItems} storyPhases={storyPhases} onChange={(properties) => onUpdate(event, properties)} />}
 
       {isSound && map && <SoundEventFields projectId={map.projectId} properties={draft} onChange={(sound) => updateProperties({ ...draft, sound })} />}
 

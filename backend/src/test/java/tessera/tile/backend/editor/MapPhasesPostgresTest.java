@@ -308,6 +308,30 @@ class MapPhasesPostgresTest {
         assertProblem(() -> events.createEvent(town.id(), "alex", milestone(StoryValidation.STANDARD_ID)), "last");
     }
 
+    @Test
+    void anAnswerFollowsTheSameRulesAsAnEvent() {
+        long eventId = events.createEvent(town.id(), "alex", question(StoryValidation.STANDARD_ID, SEARCH)).id();
+        assertThat(events.listEvents(town.id(), "alex")).singleElement()
+                .satisfies(event -> assertThat(event.properties()).isEqualTo(question(StoryValidation.STANDARD_ID, SEARCH).properties()));
+        assertProblem(() -> events.createEvent(town.id(), "alex", question(SEARCH, HOMECOMING)), "Dialog step 1, answer 2", "last");
+        assertProblem(() -> events.createEvent(town.id(), "alex", question("gone", SEARCH)), "Dialog step 1, answer 1", "Choose a phase");
+
+        var story = projects.getProject(projectId, "alex").story();
+        assertConflict(() -> projects.updateStory(projectId, "alex", new StoryData(story.revision(), List.of(story.phases().getLast()))),
+                "\"Search\"", "Elder", "Town");
+        projects.updateStory(projectId, "alex", new StoryData(story.revision(), List.of(story.phases().getFirst())));
+        events.updateEvent(eventId, "alex", question(SEARCH, StoryValidation.STANDARD_ID));
+        assertProblem(() -> events.createEvent(town.id(), "alex", question(StoryValidation.STANDARD_ID, SEARCH)), "answer 2", "last");
+    }
+
+    /** A message with two answers. */
+    private static EventRequest question(String first, String second) {
+        return new EventRequest("Elder", 1, 2, MapEventType.MESSAGE, null, DialogValidationTest.properties("""
+                {"entryId":"a","nodes":[{"id":"a","text":"Will you help?","choices":[
+                  {"id":"x","label":"Yes","fromPhase":"%s"},{"id":"y","label":"Sure","fromPhase":"%s"},{"id":"z","label":"No"}]}]}
+                """.formatted(first, second)), null);
+    }
+
     private static EventRequest milestone(String source) {
         Map<String, Object> properties = source == null ? Map.of("activation", "on_enter") : Map.of("activation", "on_enter", "fromPhase", source);
         return new EventRequest("Milestone", 1, 2, MapEventType.ADVANCE_STORY, null, properties, null);

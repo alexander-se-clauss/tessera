@@ -165,3 +165,24 @@ it('TESS-473: tells that a check can go on after its text', () => {
   const { session } = setup({ entryId: 'a', nodes: [node('a', 'Key?', { requires: { checkpointId: 1 }, failureId: 'b' }), node('b', 'No')] })
   expect(session.view).toMatchObject({ isLast: false })
 })
+
+it('TESS-496: reports after each dialog what its successful answers advance', () => {
+  const onEnd = vi.fn()
+  const question: Dialog = {
+    entryId: 'a', nodes: [
+      node('a', 'Help?', { choices: [choice('No'), choice('Pay', { cost: 5, fromPhase: 'first', failureId: 'a' }), choice('Yes', { fromPhase: 'second', nextId: 'a' })] }),
+    ],
+  }
+  const session = new DialogueSession({ textLines: wrap, choiceLines: wrap }, {
+    attempt: ({ cost }) => !cost, give: vi.fn(), onEnd: (sources) => onEnd([...sources], session.isOpen),
+  })
+  session.open(question)
+  session.open('Bye')
+  // Fails, then succeeds twice, and only then leaves.
+  session.press(['k', 's', 'k', 'k', 's', 's', 'k', 'k', 's', 's', 'k', 'k'])
+  expect(onEnd).not.toHaveBeenCalled()
+  session.press(['k'])
+  expect(onEnd.mock.calls).toEqual([[['second'], false]])
+  session.press(['k'])
+  expect(onEnd.mock.calls.slice(1)).toEqual([[[], false]])
+})
