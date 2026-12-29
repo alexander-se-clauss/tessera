@@ -1,4 +1,5 @@
 import { allRequests, type Dialog, type DialogChoice, type DialogExchange, type DialogItem, type DialogNode, hasConditions } from '../../model/dialog'
+import type { SoundCue } from '../../model/soundCues'
 import { CONTROLS } from './controls'
 
 export const LINES_PER_PAGE = 3
@@ -16,11 +17,16 @@ export type DialogueView =
   | { type: 'text'; lines: string[]; isLast: boolean }
   | { type: 'choices'; lines: Array<{ text: string; isSelected: boolean; isFirst: boolean }>; position: number; count: number }
 
+/** What a key has done, to be heard. */
+export type DialogueSound = Extract<SoundCue, 'menuMove' | 'confirm' | 'unavailable' | 'dialogAdvance'>
+
 type DialogueEffects = {
   /** Checks an answer or a step with conditions, and takes and gives what belongs to it. Returns whether it succeeds. */
   attempt: (exchange: DialogExchange) => boolean
   /** Gives the rewards of a step without conditions. */
   give: (rewards: DialogItem[]) => void
+  /** After the key has had its effect. */
+  onSound?: (sound: DialogueSound) => void
 }
 
 /**
@@ -88,9 +94,14 @@ export class DialogueSession {
   private confirm(): void {
     const { node } = this
     if (!node) return
-    if (this.isChoosing) return this.leave(node.choices![this.selected])
+    if (this.isChoosing) {
+      const succeeds = this.leave(node.choices![this.selected])
+      this.effects.onSound?.(succeeds ? 'confirm' : 'unavailable')
+      return
+    }
     this.pages.shift()
     if (this.pages.length === 0 && !node.choices?.length) this.leave(node)
+    this.effects.onSound?.('dialogAdvance')
   }
 
   /** Whether the dialog ends after the node, whatever its check answers. */
@@ -98,10 +109,11 @@ export class DialogueSession {
     return node.nextId == null && (node.failureId == null || !hasConditions(node))
   }
 
-  /** The way out of an answer, or of a step without answers. */
-  private leave(from: DialogNode | DialogChoice): void {
+  /** The way out of an answer, or of a step without answers. Returns whether its conditions are met. */
+  private leave(from: DialogNode | DialogChoice): boolean {
     const succeeds = ('text' in from && !hasConditions(from)) || this.attempt(from)
     this.follow(succeeds ? from.nextId : from.failureId)
+    return succeeds
   }
 
   /** Who pays again also gets the rewards again. */
@@ -154,6 +166,7 @@ export class DialogueSession {
     const next = this.selected + step
     if (next < 0 || next >= this.node!.choices!.length) return
     this.selected = next
+    this.effects.onSound?.('menuMove')
     const lines = this.linesOf(next)
     const isHigher = lines.last - lines.first >= LINES_PER_PAGE
     if (step === 1) this.top = isHigher ? lines.first : Math.max(this.top, lines.last - LINES_PER_PAGE + 1)

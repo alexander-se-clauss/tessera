@@ -86,7 +86,7 @@ describe('TESS-485: walking', () => {
     advance(0.5)
     tap('Backspace')
     advance(0.3)
-    expect(heard).toEqual(['bump'])
+    expect(heard).toEqual(['bump', 'menuOpen', 'menuClose'])
   })
 
   it('does not bump against an object that it has just pushed', () => {

@@ -108,6 +108,23 @@ A song belongs to a region, so that it goes on while the player walks through it
 - Each transition in the tab "States" of a tile can have its own sound or none. It is stored as `sound` of the transition in the tile settings. It is used whatever starts the transition, and also for further states of the same interaction.
 - State changes that are finished because the player leaves the map are silent.
 
+## Menu and dialog sounds
+
+| Cue | Menu | Dialog |
+|---|---|---|
+| Menu opens, menu closes | Backspace | – |
+| Selection moves | Another item, wearable or page | Another answer |
+| Item is equipped | An item goes into a slot, or a wearable is put on | – |
+| Cancel | An item is taken out of its slot | – |
+| Not possible | A locked wearable, or a slot key without an item | An answer whose conditions are not met |
+| Confirm | – | An answer is taken |
+| Dialog goes on | – | The next page, the answers or the end |
+
+- A key that changes nothing is silent, for example at the end of a list, while scrolling through a long answer or when it is held.
+- Opening a dialog has no sound, because what opens it usually has one.
+- The sound of a reward or of an item that is handed over takes the place of "Confirm" and "Dialog goes on".
+- The music continues in the menu and in dialogs.
+
 ## Preview
 
 The bar above the game has the volume of the music, the volume of the effects and **Mute**. They work at once and are stored in the browser, not in the project.

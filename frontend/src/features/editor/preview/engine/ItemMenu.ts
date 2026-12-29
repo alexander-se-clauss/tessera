@@ -2,7 +2,7 @@ import type { Item } from '../../model/equipment'
 import type { SlotIndex } from './controls'
 import { DEMO_ITEMS } from './demoItems'
 import { assignItem, type ItemHoldings } from './equipmentSlots'
-import type { MenuDirection, MenuPageControls } from './PauseMenu'
+import type { MenuDirection, MenuPageControls, MenuSound } from './PauseMenu'
 import type { PixelArt } from './pixelArt'
 import type { PlayerState } from './PlayerState'
 import type { ItemIcons } from './types'
@@ -61,15 +61,20 @@ export class ItemMenu implements MenuPageControls {
   }
 
   /** To the sides, the selection goes through all items and around the end. Up and down, it stays within the grid. */
-  move(direction: MenuDirection): void {
+  move(direction: MenuDirection): MenuSound | null {
     const { entries, selectedIndex } = this
-    if (entries.length === 0) return
-    this.selectedId = entries[nextIndex(selectedIndex, entries.length, direction)].id
+    if (entries.length === 0) return null
+    const next = nextIndex(selectedIndex, entries.length, direction)
+    this.selectedId = entries[next].id
+    return next === selectedIndex ? null : 'menuMove'
   }
 
-  assign(slot: SlotIndex): void {
+  assign(slot: SlotIndex): MenuSound {
+    const { holdings } = this.source
     const selected = this.entries[this.selectedIndex]
-    if (selected) assignItem(this.source.holdings, slot, selected.id)
+    if (!selected) return 'unavailable'
+    assignItem(holdings, slot, selected.id)
+    return holdings.equipment[slot] === null ? 'cancel' : 'equip'
   }
 
   private get source(): ItemSource {

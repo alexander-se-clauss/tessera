@@ -1,4 +1,4 @@
-import type { MenuDirection, MenuPageControls } from './PauseMenu'
+import type { MenuDirection, MenuPageControls, MenuSound } from './PauseMenu'
 import type { PixelArt } from './pixelArt'
 import { bootsArt, tunicArt } from './wearableArt'
 
@@ -37,17 +37,23 @@ export class WearablesMenu implements MenuPageControls {
   }
 
   /** To the sides, the cursor goes around the end of its row. */
-  move(direction: MenuDirection): void {
+  move(direction: MenuDirection): MenuSound | null {
     const { cursor, rows } = this
+    const before = { ...cursor }
     if (direction === 'up') cursor.row = Math.max(0, cursor.row - 1)
     if (direction === 'down') cursor.row = Math.min(rows.length - 1, cursor.row + 1)
     const { length } = rows[cursor.row].options
     if (direction === 'left') cursor.column = (cursor.column - 1 + length) % length
     if (direction === 'right') cursor.column = (cursor.column + 1) % length
     cursor.column = Math.min(cursor.column, length - 1)
+    return cursor.row === before.row && cursor.column === before.column ? null : 'menuMove'
   }
 
-  confirm(): void {
-    if (!this.selected.isLocked) this.worn[this.cursor.row] = this.cursor.column
+  confirm(): MenuSound | null {
+    const { row, column } = this.cursor
+    if (this.selected.isLocked) return 'unavailable'
+    if (this.worn[row] === column) return null
+    this.worn[row] = column
+    return 'equip'
   }
 }

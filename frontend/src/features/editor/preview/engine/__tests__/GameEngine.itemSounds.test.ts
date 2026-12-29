@@ -19,7 +19,7 @@ function loot(lootType: string, lootAmount = 1, itemId?: string): MapObject {
   return object
 }
 
-/** The player stands at 1,1 and looks at the cell 2,1. */
+/** The player stands at 1,1 and looks at the cell 2,1. The sound for the pages of dialogs is left out. */
 function setup({ objects = [], events = [], needs = 'small_key' }: { objects?: MapObject[]; events?: MapEvent[]; needs?: string } = {}) {
   const heard: SoundCue[] = []
   const own: Array<ProjectSounds | null | undefined> = []
@@ -27,7 +27,7 @@ function setup({ objects = [], events = [], needs = 'small_key' }: { objects?: M
     map: groupMap(1, 0, 0, { objects }), events, spawn: { x: 1, y: 1 },
     objectTypes: [makeObjectType('plain', 'plain', 0), makeKeyDoorType('door', needs, true)],
     equipment: { revision: 1, items: [{ id: 'sword', name: 'Sword', icon: null, actionSetId: null, sounds: OWN }], actionSets: [] },
-    api: { sounds: { play: (cue, sounds) => { heard.push(cue); own.push(sounds) }, changeFights: () => {}, run: () => {}, reset: () => {} } },
+    api: { sounds: { play: (cue, sounds) => { if (cue !== 'dialogAdvance') { heard.push(cue); own.push(sounds) } }, changeFights: () => {}, run: () => {}, reset: () => {} } },
   })
   game.player.direction = 'right'
   return {
