@@ -1,7 +1,9 @@
 import { Box, FormControlLabel, MenuItem, Switch, TextField, Typography } from '@mui/material'
+import { AdvanceStoryFields } from './AdvanceStoryFields'
 import { WarpEditor } from './WarpEditor'
 import type { WarpDestination } from '../model/warp'
 import { npcMessage } from '../model/npcs'
+import type { StoryPhase } from '../model/story'
 import type { MapEvent, GameMap, MapGroup, Tileset } from '../model/types'
 import { ItemTypeLabel } from '../components/GameItemIcon'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
@@ -24,22 +26,24 @@ type EventInstanceEditorProps = {
   maps: GameMap[]
   tilesets: Tileset[]
   projectItems: ProjectItems
+  storyPhases: StoryPhase[]
   onUpdate: (event: MapEvent, properties: Record<string, unknown>) => void
 }
 
 /** Edits the properties of one event. */
-export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tilesets, projectItems, onUpdate }: EventInstanceEditorProps) {
+export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tilesets, projectItems, storyPhases, onUpdate }: EventInstanceEditorProps) {
   const draft = normalizeProperties(event.properties)
   const map = maps.find(({ id }) => id === event.mapId)
   const availableTriggerIds = firedTriggerIds(map?.objects ?? [], mapEvents.filter(({ id }) => id !== event.id), map?.enemies ?? [])
   const isMessage = event.type === 'message'
   const isSound = event.type === 'sound'
+  const isStory = event.type === 'advance_story'
   const speaker = map?.npcs?.find((npc) => npcMessage(npc, [event]))
   const interaction = draft.interaction
   const interactionKind: EventInteractionKind = interaction?.type ?? 'none'
   const itemType = String(interaction?.itemType ?? 'small_key')
   const required = { itemType, itemId: interaction?.itemId ? String(interaction.itemId) : undefined }
-  const hasInteraction = event.type !== 'game_end' && !isMessage && !isSound && (event.type !== 'checkpoint' || interactionKind !== 'none')
+  const hasInteraction = event.type !== 'game_end' && !isMessage && !isSound && !isStory && (event.type !== 'checkpoint' || interactionKind !== 'none')
   const interactionFields = (
     <>
       <TextField select label="Interaction" fullWidth value={interactionKind} onChange={(event) => setInteractionKind(event.target.value as EventInteractionKind)}>
@@ -80,7 +84,7 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
   const activationFields = (
     <>
       <TextField select label="Runs" fullWidth value={eventActivation(draft)} onChange={(event) => setActivation(event.target.value as EventActivation)}>
-        <MenuItem value="on_interact">With the action key</MenuItem>
+        {!isStory && <MenuItem value="on_interact">With the action key</MenuItem>}
         <MenuItem value="on_enter">When the player enters the tile</MenuItem>
         <MenuItem value="on_trigger">When it receives a trigger</MenuItem>
       </TextField>
@@ -91,7 +95,7 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
           onChange={setTriggerIds}
         />
       ) : null}
-      {event.type !== 'game_end' && <OneTimeFields properties={draft} onChange={(properties) => updateProperties({ ...draft, ...properties })} />}
+      {event.type !== 'game_end' && !isStory && <OneTimeFields properties={draft} onChange={(properties) => updateProperties({ ...draft, ...properties })} />}
     </>
   )
 
@@ -140,8 +144,10 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
 
       {isSound && map && <SoundEventFields projectId={map.projectId} properties={draft} onChange={(sound) => updateProperties({ ...draft, sound })} />}
 
+      {isStory && <AdvanceStoryFields properties={draft} storyPhases={storyPhases} onChange={(fromPhase) => updateProperties({ ...draft, fromPhase })} />}
+
       {hasInteraction && interactionFields}
-      {(event.type === 'game_end' || isMessage || isSound || event.type === 'checkpoint' || interactionKind !== 'none') && activationFields}
+      {(event.type === 'game_end' || isMessage || isSound || isStory || event.type === 'checkpoint' || interactionKind !== 'none') && activationFields}
     </Box>
   )
 

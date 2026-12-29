@@ -274,6 +274,7 @@ export function EditorBody(props: EditorBodyProps) {
             maps={maps}
             activeMap={activeMap}
             phaseEditing={props.phaseEditing}
+            storyPhases={props.storyPhases}
             tilesets={tilesets}
             activeTileset={activeTileset}
             activeTab={activeTab}

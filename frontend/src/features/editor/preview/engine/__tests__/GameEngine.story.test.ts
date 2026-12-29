@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { expect, it } from 'vitest'
-import { makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
+import { makeEvent, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
 import { createEngine, groupMap } from './harness/createEngine'
+import { enemy, kind, SWORD } from './harness/enemies'
 
 const storyPhases = [{ id: 'search', name: 'Search' }, { id: 'homecoming', name: 'Homecoming' }]
 
@@ -48,4 +49,51 @@ it('TESS-494: death keeps the phase, and a run that has ended does not go on', (
   engine.finishRun({ kind: 'victory', message: '' })
   expect(engine.advanceStory('search')).toBe(false)
   expect(engine.storyPhaseId).toBe('search')
+})
+
+const milestone = (id: number, fromPhase: string, triggerId?: string) => makeEvent(id, 2, id, {
+  type: 'advance_story', properties: triggerId ? { activation: 'on_trigger', listener: { triggerId }, fromPhase } : { activation: 'on_enter', fromPhase },
+})
+
+it('TESS-495: a milestone that is reached too early works when the player comes back in its phase', () => {
+  const { engine, player, advance, find, request } = createEngine({
+    map: groupMap(1, 0, 0, { objects: [makeObject('box', 'crate', 4, 3)] }), objectTypes: [makeObjectType('crate', 'crate', 0)],
+    storyPhases, events: [milestone(1, 'search')],
+  })
+  const visit = () => {
+    player.setPosition(32, 16)
+    advance(0.02)
+    const reached = engine.storyPhaseId
+    player.setPosition(0, 0)
+    advance(0.02)
+    return reached
+  }
+  find('box').x = 1
+  expect(visit()).toBeNull()
+  engine.advanceStory(null)
+  expect(visit()).toBe('homecoming')
+  expect(visit()).toBe('homecoming')
+  expect([find('box').x, request.mock.calls.length]).toEqual([1, 0])
+})
+
+it.each([['in order', [1, 2]], ['in reverse', [2, 1]]])('TESS-495: one signal goes one step, with the milestones stored %s', (_name, order) => {
+  const milestones = [milestone(1, 'standard', 'lever'), milestone(2, 'search', 'lever')]
+  const { engine } = createEngine({ storyPhases, events: order.map((id) => milestones[id - 1]) })
+  const reached = [1, 2, 3].map(() => {
+    engine['fireTrigger']('lever')
+    return engine.storyPhaseId
+  })
+  expect(reached).toEqual(['search', 'homecoming', 'homecoming'])
+})
+
+it('TESS-495: the defeat of an enemy advances the story', () => {
+  const game = createEngine({
+    ...SWORD, spawn: { x: 1, y: 1 }, storyPhases, events: [milestone(1, 'standard', 'won')],
+    map: groupMap(1, 0, 0, { enemies: [{ ...enemy('boss', 2, 1), triggerId: 'won' }] }),
+    enemyKinds: new Map([['boss', kind({ type: 'stand' })]]),
+  })
+  game.player.direction = 'right'
+  game.tap('j')
+  game.advance(0.3)
+  expect(game.engine.storyPhaseId).toBe('search')
 })

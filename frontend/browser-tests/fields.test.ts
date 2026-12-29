@@ -97,6 +97,15 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'story event inspector', path: '/dashboard?story=1', kinds: ['select'],
+    show: async (page) => {
+      await page.click('tab', 'Events')
+      await page.click('button', 'Story')
+      await page.clickElement('[data-cx="0"][data-cy="0"]')
+      await page.find('combobox', 'From phase')
+    },
+  },
+  {
     name: 'enemy inspector', kinds: ['select', 'number'], hasRows: true,
     show: async (page) => {
       await page.click('tab', 'Enemies')

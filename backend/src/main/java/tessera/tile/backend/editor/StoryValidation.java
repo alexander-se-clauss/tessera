@@ -13,6 +13,8 @@ import tessera.tile.backend.editor.model.StoryData.Phase;
 final class StoryValidation {
     /** The built-in first phase. */
     static final String STANDARD = "Standard";
+    /** Refers to the built-in phase where a phase has to be chosen. All others have a UUID. */
+    static final String STANDARD_ID = "standard";
     static final int MAX_NAME_LENGTH = 60;
     static final int MAX_PHASES = 50;
 
@@ -50,6 +52,16 @@ final class StoryValidation {
         List<String> kept = stored.phases().stream().map(Phase::id).filter(requested::contains).toList();
         if (!phases.stream().map(Phase::id).limit(kept.size()).toList().equals(kept)) {
             throw new IllegalArgumentException("Story phases cannot change their order. New ones come last.");
+        }
+    }
+
+    /** The story can advance only from a phase that another one follows. */
+    static void requireSource(StoryData story, String phaseId) {
+        List<Phase> phases = story.phases();
+        boolean isLast = phases.isEmpty() ? STANDARD_ID.equals(phaseId) : phases.getLast().id().equals(phaseId);
+        if (isLast) throw new IllegalArgumentException("No phase follows the last one, so the story cannot advance from it.");
+        if (!STANDARD_ID.equals(phaseId) && !ids(phases).contains(phaseId)) {
+            throw new IllegalArgumentException("Choose a phase of the project from which the story advances.");
         }
     }
 

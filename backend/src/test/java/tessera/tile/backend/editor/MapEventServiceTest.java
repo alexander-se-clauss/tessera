@@ -18,7 +18,7 @@ import tessera.tile.backend.editor.model.*;
 class MapEventServiceTest {
     private final EditorAccessService access = mock(EditorAccessService.class);
     private final MapEventRepository events = mock(MapEventRepository.class);
-    private final MapEventService service = new MapEventService(events, access, new SoundReferences(mock()));
+    private final MapEventService service = new MapEventService(events, access, new SoundReferences(mock()), mock(), mock());
     private final GameMapEntity map = new GameMapEntity();
     private final MapEventEntity event = new MapEventEntity();
 

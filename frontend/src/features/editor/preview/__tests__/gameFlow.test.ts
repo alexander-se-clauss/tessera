@@ -30,7 +30,7 @@ type CheckOptions = Partial<Omit<Parameters<typeof findFlowProblems>[0], 'events
 /** The problems of a project with the maps "Village" (1) and "Cave" (2). */
 function check({ events = [], village = {}, cave = makeMap(2, 'Cave'), ...rest }: CheckOptions = {}) {
   const maps = [makeMap(1, 'Village', village), ...(cave ? [cave] : [])]
-  return findFlowProblems({ ...SPACE, maps, events: events instanceof Map ? events : new Map([[1, events], [2, []]]), objectTypes: [SOLID], enemyTypes: [], gameStart: START, ...rest })
+  return findFlowProblems({ ...SPACE, maps, events: events instanceof Map ? events : new Map([[1, events], [2, []]]), objectTypes: [SOLID], enemyTypes: [], gameStart: START, storyPhases: [], ...rest })
 }
 const texts = (options: CheckOptions) => check(options).map(({ severity, text }) => `${severity}: ${text}`)
 
@@ -159,5 +159,32 @@ describe('TESS-452: NPCs', () => {
   it('block the arrival of a warp', () => {
     expect(texts({ events: [warpTo(2, 1, 1)], cave: makeMap(2, 'Cave', { npcs }) })).toEqual(['warning: An NPC blocks the arrival: Cave, col 1, row 1.'])
     expect(texts({ events: [warpTo(2, 2, 1)], cave: makeMap(2, 'Cave', { npcs }) })).toEqual([])
+  })
+})
+
+describe('TESS-495: events that advance the story', () => {
+  const storyPhases = [{ id: 'search', name: 'Search' }, { id: 'homecoming', name: 'Homecoming' }]
+  const milestone = (fromPhase?: string, properties = {}) => makeEvent(1, 1, 1, { type: 'advance_story', properties: { activation: 'on_enter', ...(fromPhase && { fromPhase }), ...properties } })
+
+  it.each([
+    ['standard', []],
+    ['search', []],
+    ['homecoming', ['warning: No phase follows the chosen one.']],
+    ['deleted', ['warning: Choose the phase from which the story goes on.']],
+    [undefined, ['warning: Choose the phase from which the story goes on.']],
+  ])('from the phase %s', (fromPhase, expected) => {
+    expect(texts({ events: [milestone(fromPhase)], storyPhases })).toEqual(expected)
+  })
+
+  it('cannot run without named phases', () => {
+    expect(texts({ events: [milestone('standard')] })).toEqual(['warning: The story has no named phase to go on to.'])
+  })
+
+  it('can wait for an enemy that only a later phase adds', () => {
+    const none = { added: [], changed: [], removed: [] }
+    const boss = { id: 'boss', enemyTypeId: 'boss', x: 3, y: 3, facing: 'down' as const, triggerId: 'won', returns: 'never' as const }
+    const events = [milestone('search', { activation: 'on_trigger', listener: { triggerId: 'won' } })]
+    expect(texts({ events, storyPhases })).toEqual(['warning: It waits for a trigger that nothing on this map sends: won.'])
+    expect(texts({ events, storyPhases, village: { phases: [{ phaseId: 'search', npcs: none, objects: none, enemies: { ...none, added: [boss] } }] } })).toEqual([])
   })
 })

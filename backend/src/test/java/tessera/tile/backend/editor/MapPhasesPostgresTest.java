@@ -53,6 +53,7 @@ class MapPhasesPostgresTest {
     @Autowired private EnemyTypeService enemyTypes;
     @Autowired private AudioClipService clips;
     @Autowired private MapService maps;
+    @Autowired private MapEventService events;
     @Autowired private JdbcTemplate jdbc;
     /** The one of the web layer. */
     @Autowired private JsonMapper json;
@@ -274,6 +275,42 @@ class MapPhasesPostgresTest {
         tilesets.deleteTileset(innkeeper, "alex");
         clips.deleteClip(clip.id(), "alex");
         projects.updateStory(projectId, "alex", new StoryData(story.revision(), List.of()));
+    }
+
+    // ── Events that advance the story ───────────────────────────────────────
+
+    @Test
+    void anEventAdvancesTheStoryOnlyFromAPhaseThatAnotherOneFollows() {
+        for (String source : new String[] {StoryValidation.STANDARD_ID, SEARCH}) {
+            var created = events.createEvent(town.id(), "alex", milestone(source));
+            assertThat(events.listEvents(town.id(), "alex")).filteredOn(event -> event.id().equals(created.id())).singleElement()
+                    .satisfies(event -> assertThat(event.properties()).isEqualTo(milestone(source).properties()));
+        }
+        assertProblem(() -> events.createEvent(town.id(), "alex", milestone(HOMECOMING)), "last");
+        assertProblem(() -> events.createEvent(town.id(), "alex", milestone(UUID.randomUUID().toString())), "Choose a phase");
+        assertProblem(() -> events.createEvent(town.id(), "alex", milestone(null)), "Choose a phase");
+    }
+
+    @Test
+    void theSourceOfAnEventCannotBeDeletedAndCanBecomeTheLastPhase() {
+        long eventId = events.createEvent(town.id(), "alex", milestone(SEARCH)).id();
+        var story = projects.getProject(projectId, "alex").story();
+        assertConflict(() -> projects.updateStory(projectId, "alex", new StoryData(story.revision(), List.of(story.phases().getLast()))),
+                "\"Search\"", "Milestone", "Town");
+
+        projects.updateStory(projectId, "alex", new StoryData(story.revision(), List.of(story.phases().getFirst())));
+        // Saved as it is, but no longer accepted for another event.
+        events.updateEvent(eventId, "alex", milestone(SEARCH));
+        assertProblem(() -> events.createEvent(town.id(), "alex", milestone(SEARCH)), "last");
+
+        events.updateEvent(eventId, "alex", milestone(StoryValidation.STANDARD_ID));
+        projects.updateStory(projectId, "alex", new StoryData(story.revision() + 1, List.of()));
+        assertProblem(() -> events.createEvent(town.id(), "alex", milestone(StoryValidation.STANDARD_ID)), "last");
+    }
+
+    private static EventRequest milestone(String source) {
+        Map<String, Object> properties = source == null ? Map.of("activation", "on_enter") : Map.of("activation", "on_enter", "fromPhase", source);
+        return new EventRequest("Milestone", 1, 2, MapEventType.ADVANCE_STORY, null, properties, null);
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────
