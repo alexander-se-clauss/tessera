@@ -3,6 +3,7 @@ import type { Equipment, Loadout } from './equipment'
 import type { HudSettings } from './hudSettings'
 import type { Rect } from './itemActions'
 import type { ProjectSounds, SoundChoice } from './soundCues'
+import type { Story } from './story'
 import type { Facing } from './spriteActions'
 
 export * from './tileset'
@@ -108,6 +109,7 @@ export type Project = {
   /** Null for the built-in HUD. */
   hudSettings: HudSettings | null
   sounds: ProjectSounds
+  story: Story
   overworldGroupId: number | null
   createdAt: string
   updatedAt: string

@@ -23,6 +23,7 @@ type EditorDialogData = {
   playerMenu: null
   audioLibrary: null
   sounds: null
+  story: null
   /** With the enemy type to show, and the sprite that was imported from this dialog. */
   enemies: { enemyTypeId?: string; importedSpriteId?: number }
 }

@@ -35,7 +35,7 @@ These columns are `jsonb`. The converters in `backend:editor/model` read and wri
 
 | Table | Columns |
 |---|---|
-| `project` | `entry_point`, `player_config`, `equipment`, `hud_settings`, `sounds` |
+| `project` | `entry_point`, `player_config`, `equipment`, `hud_settings`, `sounds`, `story` |
 | `game_map` | `layers` (with all tile cells), `objects`, `enemies`, `npcs`, `spawn_point` |
 | `map_event` | `icon_tile`, `properties` |
 | `object_type` | `config` |
@@ -54,6 +54,7 @@ The database does not check references inside JSON:
 - An NPC (`npcs`) refers to `spriteId`, a character sprite of the project. It also has a UUID that is unique on its map and stays the same when the NPC changes, a cell on the map, a direction (`facing`, down if it is missing), and optionally the ID of the event that it says (`messageId`). This has to be a `message` event of the same map. An ID without an event is accepted, because a deleted message must not prevent saving the map. Several NPCs can use the same sprite. A map that is saved without the list keeps the stored ones. NPCs are independent of events with the type `npc`.
 - The project entry point refers to `mapId`, with a cell and an optional direction (`facing`), and the player configuration to `spriteId`.
 - The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. `PUT /api/projects/{id}` replaces all settings except the equipment and the HUD, and is not used by the frontend.
+- The named [story phases](../features/story.md#storage) of the project are in `story`. The built-in phase Standard is not stored.
 - Items, action sets and the loadout of the player refer to each other and to sprites, see [Stored item actions](../features/items.md#stored-item-actions).
 
 - The dialog of a message event refers to items of the project and to checkpoint events, see [Dialogs](#dialogs).

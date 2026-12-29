@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +36,7 @@ import tessera.tile.backend.editor.model.MapGroupEntity;
 import tessera.tile.backend.editor.model.PlayerConfigData;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.SpriteActionData;
+import tessera.tile.backend.editor.model.StoryData;
 import tessera.tile.backend.editor.model.TilesetEntity;
 
 @Service
@@ -51,6 +53,7 @@ public class ProjectService {
     private final EditorAccessService editorAccessService;
     private final SpriteReferences spriteReferences;
     private final SoundReferences soundReferences;
+    private final List<StoryPhaseReferences> storyPhaseReferences;
 
     public ProjectService(
             ProjectRepository projectRepository,
@@ -59,11 +62,13 @@ public class ProjectService {
             EditorAccessService editorAccessService,
             AssetStorageConfig storage,
             SpriteReferences spriteReferences,
-            SoundReferences soundReferences
+            SoundReferences soundReferences,
+            ObjectProvider<StoryPhaseReferences> storyPhaseReferences
     ) {
         this.storage = storage;
         this.spriteReferences = spriteReferences;
         this.soundReferences = soundReferences;
+        this.storyPhaseReferences = storyPhaseReferences.stream().toList();
         this.projectRepository = projectRepository;
         this.gameMapRepository = gameMapRepository;
         this.tilesetRepository = tilesetRepository;
@@ -161,6 +166,30 @@ public class ProjectService {
         soundReferences.requireValidCues(projectId, sounds, project.getSounds().values());
         project.setSounds(sounds);
         return EditorMapper.toProjectResponse(projectRepository.save(project));
+    }
+
+    /** Changes only the story phases. The client must know the latest ones, and a phase that is in use stays. */
+    @Transactional
+    public ProjectResponse updateStory(Long projectId, String username, StoryData request) {
+        projectRepository.findAndLockById(projectId);
+        ProjectEntity project = editorAccessService.requireOwnedProject(projectId, username);
+        StoryData stored = project.getStory();
+        if (request.revision() != stored.revision()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The story was changed elsewhere in the meantime.");
+        }
+        List<StoryData.Phase> phases = StoryValidation.normalize(request.phases());
+        StoryValidation.requireSameOrder(stored, phases);
+        Set<String> kept = StoryValidation.ids(phases);
+        for (StoryData.Phase phase : stored.phases()) {
+            if (!kept.contains(phase.id())) requireUnused(projectId, phase);
+        }
+        project.setStory(new StoryData(stored.revision() + 1, phases));
+        return EditorMapper.toProjectResponse(projectRepository.save(project));
+    }
+
+    private void requireUnused(Long projectId, StoryData.Phase phase) {
+        List<String> users = storyPhaseReferences.stream().flatMap(references -> references.usersOf(projectId, phase.id()).stream()).toList();
+        UsageConflict.requireNoUser(users, "The phase \"%s\" is still used".formatted(phase.name()), "Change these places first.");
     }
 
     @Transactional

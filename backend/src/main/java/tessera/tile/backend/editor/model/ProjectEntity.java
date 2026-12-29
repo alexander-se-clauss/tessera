@@ -61,6 +61,11 @@ public class ProjectEntity extends TimestampedEntity {
     @ColumnTransformer(write = "?::jsonb")
     private Map<String, String> sounds = Map.of();
 
+    @Convert(converter = StoryJsonConverter.class)
+    @Column(name = "story", columnDefinition = "jsonb")
+    @ColumnTransformer(write = "?::jsonb")
+    private StoryData story;
+
     @Formula("(select min(g.id) from map_groups g where g.project_id = id and g.is_overworld)")
     private Long overworldGroupId;
 
@@ -92,6 +97,10 @@ public class ProjectEntity extends TimestampedEntity {
     /** The sound of each cue, see {@code SoundReferences}. A cue without an entry is not set. */
     public Map<String, String> getSounds() { return sounds; }
     public void setSounds(Map<String, String> sounds) { this.sounds = sounds; }
+
+    /** Never null. */
+    public StoryData getStory() { return story == null ? StoryData.EMPTY : story; }
+    public void setStory(StoryData story) { this.story = story; }
 
     public Long getOverworldGroupId() { return overworldGroupId; }
 }

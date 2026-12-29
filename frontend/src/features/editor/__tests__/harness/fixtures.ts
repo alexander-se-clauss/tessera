@@ -1,5 +1,6 @@
 import type { AudioClip, AudioKind } from '../../model/audioClips'
 import { emptyEquipment } from '../../model/equipment'
+import { emptyStory } from '../../model/story'
 import type { EnemyType, GameMap, LayerType, MapEvent, MapGroup, MapGroupType, MapObject, ObjectStateTransition, ObjectType, Project, SourceImage, TileCell, TileGroup, Tileset, TransitionRule } from '../../model/types'
 
 export const PROJECT_ID = 1
@@ -214,6 +215,7 @@ export function makeEditorData(): EditorData {
       equipment: emptyEquipment,
       hudSettings: null,
       sounds: {},
+      story: emptyStory,
       overworldGroupId: null,
       ...timestamps,
     }],
