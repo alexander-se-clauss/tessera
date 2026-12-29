@@ -33,6 +33,7 @@ In a project with named phases, a toolbar at the top of the map area chooses the
 - Tiles and events are changed in all phases. The toolbar says so on their tabs. This includes the message that an NPC says: its text is the same wherever it is used.
 - The eraser does not remove old tiles of the object layer in a named phase, because they would be gone everywhere. Selecting such a tile turns it into an object of all phases, unless a phase already has an object in the cell.
 - "Story phase" in the inspector tells whether the selection is inherited, changed or added in this phase, and takes changes back. It also lists what the phase removes and restores it. This is not possible while another placement is in the cell, in this phase or a later one.
+- An edit that does not fit to a later phase is not done, and a notice below the toolbar tells why. If a later phase has something else in the cell, choose another one. If later phases change what is removed, **Remove anyway** removes it together with those changes.
 - The section "Problems" checks Standard. Opening a problem of an object goes there.
 
 ## Storage

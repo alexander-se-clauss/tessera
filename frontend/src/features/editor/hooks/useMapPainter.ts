@@ -95,10 +95,10 @@ export function useMapPainter({
   /** The old tiles of the object layer are shared. A named phase that removes objects must not remove them everywhere. */
   const erasesObjectTiles = phaseId === null
 
-  const eraseObjectAtCell = (map: GameMap, x: number, y: number) => {
-    const nextMap = eraseObjectAt(map, objectTypes, x, y)
-    if (nextMap !== map) dispatch(setSelectedObjectId(null))
-    return nextMap
+  const eraseObjectAtCell = (x: number, y: number) => {
+    if (!findObjectAtCell(draftMap?.objects ?? [], objectTypes, x, y)) return
+    dispatch(setSelectedObjectId(null))
+    setDraftMap((current) => current && eraseObjectAt(current, objectTypes, x, y))
   }
 
   const handleEraseCell = (x: number, y: number) => {
@@ -118,7 +118,7 @@ export function useMapPainter({
       dispatch(setSelectedCell(null))
       const existingObject = findObjectAtCell(draftMap?.objects ?? [], objectTypes, x, y)
       if (existingObject) {
-        setDraftMap(eraseObjectAtCell(draftMap, x, y))
+        eraseObjectAtCell(x, y)
         return
       }
       if (erasesObjectTiles) setDraftMap((current) => (current ? eraseTiles(current, 'object', cellArea(x, y)) : current))
@@ -239,7 +239,7 @@ export function useMapPainter({
   const handleCellContextMenu = (mouseX: number, mouseY: number, cellX: number, cellY: number) => {
     if (activeTab === 'objects' && draftMap) {
       dispatch(setSelectedCell(null))
-      setDraftMap(eraseObjectAtCell(draftMap, cellX, cellY))
+      eraseObjectAtCell(cellX, cellY)
       return
     }
     if (actors) {

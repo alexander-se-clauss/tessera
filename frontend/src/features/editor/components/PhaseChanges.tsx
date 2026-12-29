@@ -1,6 +1,6 @@
 import { Box, Button, Tooltip, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
-import { findOrigin, findRemoved, findRevertConflict, type PhaseConflict, type PlacementKind } from '../model/phases'
+import { conflictText, findOrigin, findRemoved, findRevertConflict, type PlacementKind } from '../model/phases'
 import { STANDARD_PHASE_NAME, type StoryPhase } from '../model/story'
 import type { GameMap, MapObject, PlacedEnemy, PlacedNpc } from '../model/types'
 import { InspectorAccordion } from './InspectorAccordion'
@@ -21,8 +21,6 @@ type PhaseChangesProps = PhaseEditing & {
   selected: MapObject | PlacedEnemy | PlacedNpc | null
   nameOf: (placement: MapObject | PlacedEnemy | PlacedNpc) => string
 }
-
-const KIND_NAMES: Record<PlacementKind, string> = { objects: 'object', enemies: 'enemy', npcs: 'NPC' }
 
 const FIELD_NAMES: Record<string, string> = {
   x: 'Position', y: 'Position', facing: 'Direction', spriteId: 'Sprite', messageId: 'Message', enemyTypeId: 'Type', triggerId: 'Trigger',
@@ -87,12 +85,4 @@ function SelectedPlacement({ phase, origin, revertButton }: { phase: StoryPhase;
       {revertButton}
     </Box>
   )
-}
-
-function conflictText({ phaseId, kind, cell, reason }: PhaseConflict, phases: StoryPhase[]): string {
-  const phaseName = phases.find(({ id }) => id === phaseId)?.name ?? STANDARD_PHASE_NAME
-  const place = cell ? ` at ${cell.x}, ${cell.y}` : ''
-  if (reason === 'occupied') return `In ${phaseName}, another ${KIND_NAMES[kind]} is in the cell${place}. Move it first.`
-  if (reason === 'outside') return `In ${phaseName}, the ${KIND_NAMES[kind]}${place} would be outside of the map.`
-  return `${phaseName} changes the ${KIND_NAMES[kind]}${place}, which would be gone.`
 }

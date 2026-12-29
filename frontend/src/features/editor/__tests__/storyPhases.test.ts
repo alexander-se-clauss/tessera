@@ -179,4 +179,87 @@ describe('TESS-501: the story phase of the map area', () => {
   })
 })
 
+describe('TESS-497: NPCs through the story', () => {
+  const move = (phaseId: string, x: number, y: number) => ({ phaseId, objects: none, enemies: none, npcs: { ...none, changed: [{ id: 'scout', fields: { x, y } }] } })
+  const notice = () => [...document.querySelectorAll('[role="status"]')].map(({ textContent }) => textContent).join('')
+
+  it('keeps the identity and the message of a dragged NPC, and leaves Standard alone', async () => {
+    const talking = { ...SCOUT, messageId: 500 }
+    const { editor, selectPhase, npcs, stored, save } = await openStory((data) => { data.maps[0].npcs = [talking] })
+    await editor.selectTab('NPCs')
+    await editor.selectTool('Select')
+    await selectPhase('Search')
+    await editor.drag([1, 0], [2, 0], [4, 2])
+    await selectPhase('Homecoming')
+    expect(npcs()).toEqual(['Hero at 4, 2'])
+    await selectPhase('Standard')
+    expect(npcs()).toEqual(['Hero at 1, 0'])
+    await save()
+    expect(stored('homecoming').npcs).toEqual([{ ...talking, x: 4, y: 2 }])
+    expect(stored(null).npcs).toEqual([talking])
+  })
+
+  it.each([['elsewhere', 4, 2], ['in the same cell', 1, 0]])('removes an NPC and places a new one %s', async (_, x, y) => {
+    const { editor, selectPhase, stored, save } = await openStory()
+    await editor.selectTab('NPCs')
+    await selectPhase('Search')
+    if (x !== SCOUT.x) {
+      await editor.selectTool('Eraser')
+      await editor.click([1, 0])
+    }
+    await editor.clickButton('Hero')
+    await editor.click([x, y])
+    await save()
+    expect(stored(null).npcs).toEqual([SCOUT])
+    const [edits] = stored(null).phases
+    expect(edits.npcs).toMatchObject({ changed: [], removed: ['scout'], added: [{ x, y }] })
+    expect(edits.npcs.added[0].id).not.toBe('scout')
+    expect(stored('homecoming').npcs).toEqual(edits.npcs.added)
+  })
+
+  it('does not place an NPC where a later phase has one, and names the phase and the cell', async () => {
+    const { api, editor, selectPhase, npcs, save } = await openStory((data) => { data.maps[0].phases = [move('search', 3, 2)] })
+    await editor.selectTab('NPCs')
+    await editor.clickButton('Hero')
+    await editor.click([3, 2])
+    expect(notice()).toContain('In Search, there would be more than one NPC at 3, 2.')
+    expect(editor.hasButton('Remove anyway')).toBe(false)
+    expect(npcs()).toEqual(['Hero at 1, 0'])
+    await selectPhase('Search')
+    expect(notice()).not.toContain('more than one')
+    await save()
+    expect(api.saves(VILLAGE_ID)).toEqual([])
+  })
+
+  it('asks before it removes an NPC that later phases change', async () => {
+    const { api, editor, npcs, stored, save } = await openStory((data) => { data.maps[0].phases = [move('search', 3, 2), move('homecoming', 4, 2)] })
+    await editor.selectTab('NPCs')
+    await editor.selectTool('Eraser')
+    await editor.click([1, 0])
+    expect(notice()).toContain('This NPC is changed later, in Search, Homecoming. Removing it here also drops those changes.')
+    await editor.clickButton('Keep')
+    await save()
+    expect(api.saves(VILLAGE_ID)).toEqual([])
+    expect(npcs()).toEqual(['Hero at 1, 0'])
+
+    await editor.click([1, 0])
+    await editor.clickButton('Remove anyway')
+    await save()
+    expect(stored(null)).toMatchObject({ npcs: [], phases: [] })
+  })
+
+  it('replaces an NPC together with its later changes', async () => {
+    const { editor, stored, save } = await openStory((data) => { data.maps[0].phases = [move('search', 3, 2)] })
+    await editor.selectTab('NPCs')
+    await editor.clickButton('Hero')
+    await editor.click([1, 0])
+    expect(stored(null).npcs).toEqual([SCOUT])
+    await editor.clickButton('Remove anyway')
+    await save()
+    expect(stored('search').npcs).toEqual([{ ...SCOUT, id: expect.any(String) }])
+    expect(stored('search').npcs[0].id).not.toBe('scout')
+    expect(stored(null).phases).toEqual([])
+  })
+})
+
 const none = { added: [], changed: [], removed: [] }
