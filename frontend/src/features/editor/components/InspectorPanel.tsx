@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Box, IconButton, Tooltip, Typography } from '@mui/material'
 import { editorTokens as tok } from '../../../app/theme'
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import type { EditorTab, EntryPoint, GameMap, MapGroup, MapEvent, MapObject, ObjectType, SelectedCell, Tileset } from '../model'
+import type { EditorTab, EntryPoint, GameMap, MapGroup, MapEvent, MapObject, ObjectType, PlacedEnemy, PlacedNpc, SelectedCell, Tileset } from '../model'
 import { itemKind } from '../model/gameplayItems'
 import { composedTileDefaultSolid } from '../model/tileCollision'
 import { tileSection } from '../model/tilePixels'
@@ -21,6 +21,7 @@ import { GameItemIcon } from './GameItemIcon'
 import { InlineIcon } from './IconLabel'
 import { InspectorAccordion } from './InspectorAccordion'
 import type { ProjectItems } from './ItemIdField'
+import { PhaseChanges, type PhaseEditing } from './PhaseChanges'
 import { ObjectTypeThumbnail } from './ObjectTypeThumbnail'
 
 const INSPECTOR_LABEL_SIZE = 11
@@ -48,7 +49,10 @@ function composedMetadata(tileset: Tileset, tileIndex: number) {
 type InspectorPanelProps = {
   mapGroups: MapGroup[]
   maps: GameMap[]
+  /** As it is in the selected phase. */
   activeMap: GameMap | null
+  /** Null in the built-in phase. */
+  phaseEditing: PhaseEditing | null
   tilesets: Tileset[]
   activeTileset: Tileset | null
   activeTab: EditorTab
@@ -80,6 +84,7 @@ export function InspectorPanel({
   mapGroups,
   maps,
   activeMap,
+  phaseEditing,
   activeTab,
   tilesets,
   activeTileset,
@@ -112,6 +117,9 @@ export function InspectorPanel({
   const selectedObjectType = selectedObject
     ? objectTypes.find((objectType) => String(objectType.id) === String(selectedObject.objectTypeId)) ?? null
     : null
+
+  /** A half-typed value must not get into another phase. */
+  const editorKey = (id: string) => `${phaseEditing?.phase.id ?? ''}:${id}`
 
   const eventOrRoute = selectedEvent ?? selectedReturnWarp
   const openSource = (route: MapEvent) => {
@@ -186,6 +194,16 @@ export function InspectorPanel({
           </InspectorAccordion>
         )}
 
+        {phaseEditing && activeTab === 'objects' && (
+          <PhaseChanges {...phaseEditing} kind="objects" selected={selectedObject} nameOf={(object) => objectTypes.find(({ id }) => String(id) === String((object as MapObject).objectTypeId))?.name ?? 'Object'} />
+        )}
+        {phaseEditing && activeTab === 'enemies' && (
+          <PhaseChanges {...phaseEditing} kind="enemies" selected={enemies.selectedEnemy} nameOf={(enemy) => enemies.enemyTypes.find(({ id }) => id === (enemy as PlacedEnemy).enemyTypeId)?.name ?? 'Enemy'} />
+        )}
+        {phaseEditing && activeTab === 'npcs' && (
+          <PhaseChanges {...phaseEditing} kind="npcs" selected={npcs.selectedNpc} nameOf={(npc) => npcs.looks.get((npc as PlacedNpc).spriteId)?.name ?? 'NPC'} />
+        )}
+
         {activeTab === 'objects' ? (
           <>
             <InspectorAccordion label="Object Properties" defaultExpanded>
@@ -207,7 +225,7 @@ export function InspectorPanel({
             </InspectorAccordion>
             {selectedObject ? (
               <InspectorAccordion label="Instance Settings" defaultExpanded>
-                <ObjectInstanceEditor projectItems={projectItems} object={selectedObject} objectType={selectedObjectType} tilesets={tilesets} hideHeader onUpdate={onUpdateObject} onEditTile={onEditObjectTile} mapObjects={activeMap?.objects ?? []} mapEvents={events.filter((event) => event.mapId === activeMap?.id)} mapEnemies={activeMap?.enemies ?? []} />
+                <ObjectInstanceEditor key={phaseEditing?.phase.id} omitsDefaults={phaseEditing !== null} projectItems={projectItems} object={selectedObject} objectType={selectedObjectType} tilesets={tilesets} hideHeader onUpdate={onUpdateObject} onEditTile={onEditObjectTile} mapObjects={activeMap?.objects ?? []} mapEvents={events.filter((event) => event.mapId === activeMap?.id)} mapEnemies={activeMap?.enemies ?? []} />
               </InspectorAccordion>
             ) : null}
           </>
@@ -215,7 +233,7 @@ export function InspectorPanel({
           <InspectorAccordion label="Enemy Properties" defaultExpanded>
             {activeMap && enemies.selectedEnemy ? (
               <EnemyInstanceEditor
-                key={enemies.selectedEnemy.id}
+                key={editorKey(enemies.selectedEnemy.id)}
                 enemy={enemies.selectedEnemy}
                 enemyTypes={enemies.enemyTypes}
                 looks={enemies.looks}
@@ -233,7 +251,7 @@ export function InspectorPanel({
         ) : activeTab === 'npcs' ? (
           <InspectorAccordion label="NPC Properties" defaultExpanded>
             {activeMap && npcs.selectedNpc ? (
-              <NpcInstanceEditor key={npcs.selectedNpc.id} npc={npcs.selectedNpc} looks={npcs.looks} map={activeMap} onUpdate={npcs.onUpdate}>
+              <NpcInstanceEditor key={editorKey(npcs.selectedNpc.id)} npc={npcs.selectedNpc} looks={npcs.looks} map={activeMap} onUpdate={npcs.onUpdate}>
                 <NpcConversation
                   npc={npcs.selectedNpc} npcs={activeMap.npcs} events={events} maps={maps} projectItems={projectItems}
                   areEventsLoaded={npcs.areEventsLoaded} onCreateMessage={npcs.onCreateMessage} onUpdate={npcs.onUpdate} onUpdateEvent={onUpdateEvent}
@@ -274,7 +292,6 @@ export function InspectorPanel({
             <GameFlowSection
               {...gameFlow}
               maps={maps}
-              activeMap={activeMap}
               activeEvents={events}
               tilesets={tilesets}
               objectTypes={objectTypes}

@@ -55,7 +55,7 @@ const props = {
   onSelectTileset: noop, onSelectTab: noop, onSelectTile: noop, onSelectObjectType: noop,
   onSelectEventType: noop, onCellMouseDown: noop, onCellHover: noop, onMapLeave: noop,
   onCellMouseUp: noop, onCellContextMenu: noop, keyboard: { onUseCell: noop, onOpenCellMenu: noop }, onUpdateObject: noop, onEditObjectTile: noop,
-  onUpdateEvent: async () => {}, gameFlow: { areMapsLoaded: false, playerBoxes: null, onShow: noop }, onDeleteEvent: async () => {},
+  onUpdateEvent: async () => {}, gameFlow: { areMapsLoaded: false, playerBoxes: null, activeMap: null, onShow: noop }, phaseEditing: null, storyPhases: [], phaseId: null, onSelectPhase: noop, onDeleteEvent: async () => {},
 }
 
 test('composed palette, tileset selector, map, neighbor, inspector and object draw the same sheet section', async () => {

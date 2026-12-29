@@ -57,7 +57,7 @@ async function renderPlacement({ tab = 'objects', tool = 'single', data: changeD
     const autosave = useMapAutosave(useSelector(selectActiveMapId))
     const { createEvent, deleteEvent } = useEventSaves(events, useSelector(selectSelectedEventId))
     const painter = useMapPainter({
-      draftMap: autosave.draftMap, onUpdateDraftMap: autosave.setDraftMap, flushDraft: autosave.flushDraft,
+      draftMap: autosave.draftMap, onUpdateDraftMap: autosave.setDraftMap, onUpdateSharedMap: autosave.setDraftMap, storyPhases: [], phaseId: null, flushDraft: autosave.flushDraft,
       events, returnWarps: [], createEvent, placeGameStart: () => {}, deleteEvent, serverObjectTypes: objectTypes, enemyTypes: [], sprites: [], environmentTilesets,
       activeProjectId: useSelector(selectActiveProjectId),
     })

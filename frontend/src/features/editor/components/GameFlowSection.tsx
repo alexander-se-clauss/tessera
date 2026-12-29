@@ -15,14 +15,14 @@ export type GameFlowChecks = {
   areMapsLoaded: boolean
   /** Null without a player configuration. */
   playerBoxes: PlayerBoxes | null
+  /** The open map with its unsaved changes, in the built-in phase, because the game starts there. */
+  activeMap: GameMap | null
   /** Opens the place of a problem. */
   onShow: (place: NonNullable<FlowProblem['place']>) => void
 }
 
 type GameFlowSectionProps = GameFlowChecks & {
   maps: GameMap[]
-  /** The open map with its unsaved changes. */
-  activeMap: GameMap | null
   activeEvents: MapEvent[]
   tilesets: Tileset[]
   objectTypes: ObjectType[]

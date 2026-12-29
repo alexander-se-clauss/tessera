@@ -12,7 +12,7 @@ const SEGMENT_HEIGHT = 34
 const SEGMENT_RADIUS = 10
 const SEPARATOR_HEIGHT = 22
 
-/** Free space that a scroll area needs below its content, so that a toolbar at its bottom covers nothing. */
+/** Free space that a scroll area needs above or below its content, so that a toolbar there covers nothing. */
 export const CANVAS_TOOLS_SPACE = 92
 
 type ToolbarButtonState = 'default' | 'active' | 'disabled'

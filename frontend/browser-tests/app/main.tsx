@@ -73,6 +73,13 @@ data.events.push(makeEvent(600, 4, 0, { type: 'message', name: 'Seller', propert
 // An item to trade with. Only on request, because other tests need a project without items.
 if (path.includes('items=sword')) data.projects[0].equipment = { revision: 1, items: [{ id: 'sword', name: 'Sword', icon: null, actionSetId: null }], actionSets: [] }
 
+// Named phases, only on request, too. In the second one, the crate is gone.
+if (path.includes('story=')) {
+  const none = { added: [], changed: [], removed: [] }
+  data.projects[0].story = { revision: 1, phases: [{ id: 'search', name: 'Search' }, { id: 'homecoming', name: 'Homecoming' }] }
+  data.maps[0].phases = [{ phaseId: 'homecoming', enemies: none, npcs: none, objects: { ...none, removed: [crate.id] } }]
+}
+
 // It neither walks nor hurts, because other tests play on this map.
 const statue = makeEnemyType('8', 'Statue')
 data.enemyTypes.push({ ...statue, config: { ...statue.config, movement: { type: 'stand' }, touchDamage: 0 } })
