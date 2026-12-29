@@ -131,6 +131,17 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'answer that advances the story', path: '/dashboard?story=1', kinds: ['multiline', 'text', 'select', 'number'],
+    show: async (page) => {
+      await page.click('tab', 'Events')
+      await page.click('button', 'Select')
+      await page.clickElement('[data-cx="4"][data-cy="0"]')
+      await page.click('button', 'Edit dialog…')
+      await page.click('combobox', 'Advance the story from phase')
+      await page.click('option', 'Standard')
+    },
+  },
+  {
     name: 'tile group', kinds: ['select', 'text', 'number'], hasRows: true,
     show: async (page) => {
       await openMenu(page, 'Assets', 'Edit Tileset…')

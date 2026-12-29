@@ -15,6 +15,8 @@ final class StoryValidation {
     static final String STANDARD = "Standard";
     /** Refers to the built-in phase where a phase has to be chosen. All others have a UUID. */
     static final String STANDARD_ID = "standard";
+    /** The property of an event or an answer with the phase from which it advances the story. */
+    static final String SOURCE_PROPERTY = "fromPhase";
     static final int MAX_NAME_LENGTH = 60;
     static final int MAX_PHASES = 50;
 
@@ -56,12 +58,12 @@ final class StoryValidation {
     }
 
     /** The story can advance only from a phase that another one follows. */
-    static void requireSource(StoryData story, String phaseId) {
+    static void requireSource(StoryData story, String phaseId, String place) {
         List<Phase> phases = story.phases();
         boolean isLast = phases.isEmpty() ? STANDARD_ID.equals(phaseId) : phases.getLast().id().equals(phaseId);
-        if (isLast) throw new IllegalArgumentException("No phase follows the last one, so the story cannot advance from it.");
+        if (isLast) throw new IllegalArgumentException("%s: No phase follows the last one, so the story cannot advance from it.".formatted(place));
         if (!STANDARD_ID.equals(phaseId) && !ids(phases).contains(phaseId)) {
-            throw new IllegalArgumentException("Choose a phase of the project from which the story advances.");
+            throw new IllegalArgumentException("%s: Choose a phase of the project from which the story advances.".formatted(place));
         }
     }
 

@@ -1,8 +1,8 @@
-import { phaseAfter, sourcePhases, STANDARD_PHASE_ID, type StoryPhase } from './story'
+import { phaseAfter, sourcePhases, STANDARD_PHASE_ID, STANDARD_PHASE_NAME, type StoryPhase } from './story'
 
 type EventProperties = Record<string, unknown>
 
-/** The phase from which an event advances the story. Null if none is stored. */
+/** The phase from which an event or an answer advances the story. Null if none is stored. */
 export function storySource({ fromPhase }: EventProperties): string | null {
   return typeof fromPhase === 'string' && fromPhase ? fromPhase : null
 }
@@ -11,6 +11,15 @@ export function storySource({ fromPhase }: EventProperties): string | null {
 export function newStorySource(phases: StoryPhase[], phaseId: string | null): string | null {
   const chosen = phaseId ?? STANDARD_PHASE_ID
   return phaseAfter(phases, chosen) ? chosen : sourcePhases(phases).at(-1)?.id ?? null
+}
+
+/** What can be chosen as the source. A stored one that is no longer possible is kept at the end. */
+export function storySourceOptions(properties: EventProperties, phases: StoryPhase[]): Array<StoryPhase & { isPossible: boolean }> {
+  const source = storySource(properties)
+  const options = sourcePhases(phases).map((phase) => ({ ...phase, isPossible: true }))
+  if (!source || options.some(({ id }) => id === source)) return options
+  const name = source === STANDARD_PHASE_ID ? STANDARD_PHASE_NAME : phases.find(({ id }) => id === source)?.name ?? 'Missing phase'
+  return [...options, { id: source, name, isPossible: false }]
 }
 
 /** Why the event can never advance the story, or null. */

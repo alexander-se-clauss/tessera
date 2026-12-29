@@ -55,7 +55,7 @@ The database does not check references inside JSON:
 - The project entry point refers to `mapId`, with a cell and an optional direction (`facing`), and the player configuration to `spriteId`.
 - The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. `PUT /api/projects/{id}` replaces all settings except the equipment and the HUD, and is not used by the frontend.
 - The named [story phases](../features/story.md#storage) of the project are in `story`. The built-in phase Standard is not stored.
-- An event that advances the story refers to its source phase, see [Advancing the story](../features/story.md#advancing-the-story).
+- An event or an answer that advances the story refers to its source phase, see [Advancing the story](../features/story.md#advancing-the-story).
 - Items, action sets and the loadout of the player refer to each other and to sprites, see [Stored item actions](../features/items.md#stored-item-actions).
 
 - The dialog of a message event refers to items of the project and to checkpoint events, see [Dialogs](#dialogs).
@@ -75,7 +75,7 @@ A `message` event shows `properties.text`. With the optional `properties.dialog`
 ```text
 dialog  { entryId, nodes: [node] }
 node    { id, text, choices?: [choice], exchange }
-choice  { id, label, exchange }
+choice  { id, label, fromPhase?, exchange }
 exchange: nextId?, failureId?, requests?: [item + { action }], rewards?: [item],
           requires?: { itemId?, checkpointId?, minRupees? }, cost?
 item    { itemType, itemId?, amount }
@@ -89,6 +89,7 @@ item    { itemType, itemId?, amount }
 - A positive legacy `cost` cannot accompany a rupee handover. Other legacy checks can coexist with requests.
 - `requires` only checks, and all of its values must be met. `cost` is the number of rupees that the player pays and must have. The editor stores new ones as `requests`, except for the checkpoint.
 - `itemId` is the ID of an item of the project, and `checkpointId` the ID of a `checkpoint` event on any map of the project. Deleting the item or the checkpoint is allowed. The event can still be saved with the reference it already had, but the requirement is never met. A new reference must exist.
+- `fromPhase` is the phase from which a successful answer advances the story: the ID of a named phase, or `standard`. A new one needs a phase that follows it. Like other references, a stored one is accepted after it has lost its next phase.
 - From every node, the player must be able to reach an end whatever the checks answer. A choice or node that can fail is only a way out if both of its targets are.
 
 `DialogValidation` checks this when an event is saved and answers 400 with the step and the answer. `editor:model/dialog.ts` has the same rules for the editor and the preview, except for the references. `draftProblems` adds the rules for the places of checks and rewards, which the preview does not need. The preview ignores a stored dialog that breaks any other rule and shows the text (`PreviewMapLoader`).

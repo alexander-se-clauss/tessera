@@ -18,8 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class MapEventService {
-    /** The property with the phase from which an event advances the story. */
-    private static final String STORY_SOURCE = "fromPhase";
 
     private final MapEventRepository mapEventRepository;
     private final EditorAccessService editorAccessService;
@@ -51,7 +49,7 @@ public class MapEventService {
 
     @Transactional
     public EventResponse createEvent(Long mapId, String username, EventRequest request) {
-        if (request.type() == MapEventType.ADVANCE_STORY) maps.findProjectId(mapId).ifPresent(this::keepPhases);
+        if (usesPhases(request)) maps.findProjectId(mapId).ifPresent(this::keepPhases);
         GameMapEntity map = editorAccessService.requireOwnedMap(mapId, username);
         validateCoordinates(request.x(), request.y(), map.getWidth(), map.getHeight(), "Event");
         MapEventEntity event = new MapEventEntity();
@@ -62,7 +60,7 @@ public class MapEventService {
 
     @Transactional
     public EventResponse updateEvent(Long eventId, String username, EventRequest request) {
-        if (request.type() == MapEventType.ADVANCE_STORY) mapEventRepository.findProjectId(eventId).ifPresent(this::keepPhases);
+        if (usesPhases(request)) mapEventRepository.findProjectId(eventId).ifPresent(this::keepPhases);
         MapEventEntity event = editorAccessService.requireOwnedEvent(eventId, username);
         validateCoordinates(request.x(), request.y(), event.getMap().getWidth(), event.getMap().getHeight(), "Event");
         applyEvent(event, request, username);
@@ -73,6 +71,11 @@ public class MapEventService {
     public void deleteEvent(Long eventId, String username) {
         MapEventEntity event = editorAccessService.requireOwnedEvent(eventId, username);
         mapEventRepository.delete(event);
+    }
+
+    private static boolean usesPhases(EventRequest request) {
+        return request.type() == MapEventType.ADVANCE_STORY
+                || request.type() == MapEventType.MESSAGE && request.properties() != null && request.properties().get(DialogValidation.PROPERTY) != null;
     }
 
     /** Otherwise, the phase of the event could be deleted at the same time. */
@@ -105,9 +108,9 @@ public class MapEventService {
 
     /** A stored source that has become the last phase is accepted, so that other changes can be saved. */
     private static void validateStorySource(MapEventEntity event, Map<String, Object> properties, Map<String, Object> stored) {
-        Object source = properties.get(STORY_SOURCE);
-        if (stored != null && source != null && source.equals(stored.get(STORY_SOURCE))) return;
-        StoryValidation.requireSource(event.getMap().getProject().getStory(), source instanceof String phaseId ? phaseId : null);
+        Object source = properties.get(StoryValidation.SOURCE_PROPERTY);
+        if (stored != null && source != null && source.equals(stored.get(StoryValidation.SOURCE_PROPERTY))) return;
+        StoryValidation.requireSource(event.getMap().getProject().getStory(), source instanceof String phaseId ? phaseId : null, "Event");
     }
 
     /** The clip of a sound event, stored as {@code sound.clip}. */
@@ -120,6 +123,7 @@ public class MapEventService {
 
     /**
      * A stored reference to an item or a checkpoint that was deleted later is accepted, so that other changes can be saved.
+     * The same is true for a phase that has become the last one.
      * So is an older dialog with rewards at a place where they are no longer allowed, as long as it does not change.
      */
     private void validateDialog(MapEventEntity event, Map<String, Object> properties) {
@@ -141,6 +145,9 @@ public class MapEventService {
                     .filter(checkpoint -> checkpoint.getMap().getProject().getId().equals(project.getId()))
                     .orElseThrow(() -> new IllegalArgumentException(
                             "%s requires a checkpoint that the project does not have.".formatted(place)));
+        });
+        references.storySources().forEach((phaseId, place) -> {
+            if (!stored.storySources().containsKey(phaseId)) StoryValidation.requireSource(project.getStory(), phaseId, place);
         });
     }
 

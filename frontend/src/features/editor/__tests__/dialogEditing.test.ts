@@ -4,6 +4,7 @@ import { expect, it } from 'vitest'
 import { editorApi } from '../api/editorApi'
 import type { Dialog } from '../model/dialog'
 import { emptyEquipment } from '../model/equipment'
+import type { StoryPhase } from '../model/story'
 import { LABELS, required } from './harness/elements'
 import { FOREST_ID, makeEvent } from './harness/fixtures'
 import { renderEditor } from './harness/renderEditor'
@@ -17,8 +18,9 @@ const SHOP: Dialog = {
 }
 
 /** Opens the message at 2,2. */
-async function setup(properties: Record<string, unknown>) {
+async function setup(properties: Record<string, unknown>, phases: StoryPhase[] = []) {
   const app = await renderEditor({ data: (data) => {
+    data.projects[0].story = { revision: 1, phases }
     data.events = [
       makeEvent(500, 2, 2, { type: 'message', name: 'Seller', properties }),
       makeEvent(501, 1, 1, { type: 'checkpoint', name: 'Well', mapId: FOREST_ID }),
@@ -315,4 +317,40 @@ it('TESS-474: warns about a price before a reward that may not fit', async () =>
   expect([game.text().includes('The player pays here even if'), game.isDisabled('Save dialog')]).toEqual([true, false])
   await game.choose('Step leads to', 'End of the dialog')
   expect(game.text()).not.toContain('The player pays here even if')
+})
+
+it('TESS-496: an answer advances the story, and is the same after a reload', async () => {
+  const LABEL = 'Advance the story from phase'
+  const properties = { dialog: { entryId: 'a', nodes: [{ id: 'a', text: 'Help?', choices: [{ id: 'x', label: 'Yes' }, { id: 'y', label: 'No' }] }] } }
+  const app = await setup(properties, [{ id: 'search', name: 'Search' }, { id: 'homecoming', name: 'Homecoming' }])
+  await app.click('Edit dialog…')
+  expect(await app.options(LABEL)).toEqual(['Does not advance', 'Standard', 'Search'])
+  await app.choose(LABEL, 'Standard')
+  expect(app.text()).toContain('Goes on to “Search” when the dialog ends.')
+  await app.click('Save dialog')
+  expect((await app.stored()).dialog).toEqual({ entryId: 'a', nodes: [{ id: 'a', text: 'Help?', choices: [{ id: 'x', label: 'Yes', fromPhase: 'standard' }, { id: 'y', label: 'No' }] }] })
+
+  await app.reload()
+  await app.click('Edit dialog…')
+  expect(app.chosen(LABEL)).toBe('Standard')
+  await app.selectAnswer(1)
+  expect(app.chosen(LABEL)).toBe('Does not advance')
+  await app.selectAnswer(0)
+  await app.choose(LABEL, 'Does not advance')
+  await app.click('Save dialog')
+  expect(await app.stored()).toEqual(properties)
+}, 30_000)
+
+it('TESS-496: marks a source that has lost its next phase, but can save the dialog', async () => {
+  const choices = [{ id: 'x', label: 'Yes', fromPhase: 'search' }, { id: 'y', label: 'No' }]
+  const app = await setup({ dialog: { entryId: 'a', nodes: [{ id: 'a', text: 'Help?', choices }] } }, [{ id: 'search', name: 'Search' }])
+  await app.click('Edit dialog…')
+  expect(app.text()).toContain('No phase follows the chosen one.')
+  expect(app.isDisabled('Save dialog')).toBe(false)
+})
+
+it('TESS-496: shows no story settings without named phases', async () => {
+  const plain = await setup({ dialog: { entryId: 'a', nodes: [{ id: 'a', text: 'Help?', choices: [{ id: 'y', label: 'No' }] }] } })
+  await plain.click('Edit dialog…')
+  expect(document.querySelector('[aria-label="Advance the story from phase"]')).toBeNull()
 })

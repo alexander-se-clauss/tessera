@@ -25,6 +25,8 @@ type DialogueEffects = {
   attempt: (exchange: DialogExchange) => boolean
   /** Gives the rewards of a step without conditions. */
   give: (rewards: DialogItem[]) => void
+  /** After every dialog, with the phases from which its successful answers advance the story. */
+  onEnd?: (storySources: ReadonlySet<string>) => void
   /** After the key has had its effect. */
   onSound?: (sound: DialogueSound) => void
 }
@@ -38,6 +40,8 @@ export class DialogueSession {
   private readonly effects: DialogueEffects
   /** The steps and choices of the visible dialog that have given their rewards, so that a loop gives nothing for free again. */
   private readonly given = new Set<DialogExchange>()
+  /** From the successful answers of the visible dialog. */
+  private readonly storySources = new Set<string>()
   /** The first one is visible. */
   private readonly queue: Dialog[] = []
   private node: DialogNode | null = null
@@ -120,12 +124,16 @@ export class DialogueSession {
   private attempt(exchange: DialogExchange): boolean {
     const isPaid = allRequests(exchange).some(({ action }) => action === 'handover')
     const success = this.effects.attempt(!isPaid && this.given.has(exchange) ? { ...exchange, rewards: null } : exchange)
-    if (success) this.given.add(exchange)
+    if (success) {
+      this.given.add(exchange)
+      if ('fromPhase' in exchange && typeof exchange.fromPhase === 'string') this.storySources.add(exchange.fromPhase)
+    }
     return success
   }
 
   private start(): void {
     this.given.clear()
+    this.storySources.clear()
     this.follow(this.queue[0]?.entryId)
   }
 
@@ -135,6 +143,7 @@ export class DialogueSession {
     this.node = node ?? null
     if (!node) {
       this.queue.shift()
+      this.effects.onEnd?.(this.storySources)
       if (this.queue.length > 0) this.start()
       return
     }

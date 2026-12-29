@@ -44,6 +44,8 @@ The game does not show the changes of a phase yet.
 
 ### Advancing the story
 
+An event or [an answer in a dialog](dialogs.md#advancing-the-story) can do this.
+
 The event Advance Story leads from one phase to the next. The Events tab offers it as **Story** in projects with named phases.
 
 1. Choose the event and click a tile. It starts with the phase that the toolbar shows, or with the last possible one.
@@ -53,7 +55,7 @@ The event Advance Story leads from one phase to the next. The Events tab offers 
 - In any other phase, the event does nothing and is not used up. A player who comes too early can enter the tile again later. A trigger that is sent too early is lost, so a boss that never returns should not be reachable before the phase of its milestone.
 - The phase changes at once. The map is not loaded or reset.
 - One trigger goes at most one phase further, also if several of these events wait for it.
-- A phase that an event uses as its source cannot be deleted. If the phase after it is deleted, "Problems" shows a warning.
+- A phase that an event or an answer uses as its source cannot be deleted. If the phase after it is deleted, "Problems" shows a warning for the event.
 
 The event has the type `advance_story` and stores its source in `properties.fromPhase`: the ID of the phase, or `standard`. `MapEventService` rejects a new source without a next phase, but accepts a stored one that has lost it.
 

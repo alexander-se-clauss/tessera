@@ -18,6 +18,7 @@ import type { ProjectItems } from '../components/ItemIdField'
 import { OptionsMenu } from '../components/OptionsMenu'
 import { ProblemMark } from '../components/ProblemMark'
 import { allRequests, type Dialog, type DialogChoice, type DialogNode, draftProblems, hasConditions, MAX_DIALOG_CHOICES, MAX_DIALOG_NODES, MAX_DIALOG_TEXT } from '../model/dialog'
+import type { StoryPhase } from '../model/story'
 import type { GameMap, MapEvent } from '../model/types'
 import { ChoiceSettings } from './ChoiceSettings'
 import { addChoice, addNode, changeChoice, changeNode, deleteChoice, deleteNode, moveChoice, setTarget } from './dialogDraft'
@@ -33,6 +34,7 @@ type DialogEditorProps = {
   mapEvents: MapEvent[]
   maps: GameMap[]
   projectItems: ProjectItems
+  storyPhases: StoryPhase[]
   /** Whether the message runs only once. */
   isOneTime: boolean
   onSave: (dialog: Dialog) => void
@@ -43,7 +45,7 @@ const listSx = { display: 'flex', flexDirection: 'column', gap: 0.5 }
 const ellipsisSx = { flex: 1, minWidth: 0, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
 
 /** Edits the steps and answers of a message. Nothing is stored before "Save dialog". */
-export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectItems, isOneTime, onSave, onClose }: DialogEditorProps) {
+export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectItems, storyPhases, isOneTime, onSave, onClose }: DialogEditorProps) {
   const [dialog, setDialog] = useState(stored)
   const [selectedId, setSelectedId] = useState(stored.entryId)
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null)
@@ -187,6 +189,7 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
           {/* The number fields keep what is typed, so each answer and step needs its own ones. */}
           {choice ? (
             <ChoiceSettings
+              storyPhases={storyPhases}
               key={choice.id} value={choice} problems={nodeProblems.filter(({ choiceId }) => choiceId === choice.id)} {...shared} onChange={changeSelectedChoice}
               onCreateTarget={(field) => createTarget((current, target) => changeChoice(current, choice.id, (item) => setTarget(item, field, target)))}
             />

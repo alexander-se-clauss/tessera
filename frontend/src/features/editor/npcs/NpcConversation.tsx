@@ -5,6 +5,7 @@ import { IconLabel } from '../components/IconLabel'
 import type { ProjectItems } from '../components/ItemIdField'
 import { MessageFields, messageLabel, OneTimeFields } from '../events'
 import { canBeSpoken, npcMessage } from '../model/npcs'
+import type { StoryPhase } from '../model/story'
 import type { GameMap, MapEvent, PlacedNpc } from '../model/types'
 import type { NpcEditing } from './types'
 
@@ -19,6 +20,7 @@ export type NpcConversationProps = {
   events: MapEvent[]
   maps: GameMap[]
   projectItems: ProjectItems
+  storyPhases: StoryPhase[]
   areEventsLoaded: NpcEditing['areEventsLoaded']
   onCreateMessage: NpcEditing['onCreateMessage']
   onUpdate: NpcEditing['onUpdate']
@@ -26,7 +28,7 @@ export type NpcConversationProps = {
 }
 
 /** Chooses the message that the NPC says, and edits it. Without one, the NPC is silent. The messages themselves are never deleted here. */
-export function NpcConversation({ npc, npcs, events, maps, projectItems, areEventsLoaded, onCreateMessage, onUpdate, onUpdateEvent }: NpcConversationProps) {
+export function NpcConversation({ npc, npcs, events, maps, projectItems, storyPhases, areEventsLoaded, onCreateMessage, onUpdate, onUpdateEvent }: NpcConversationProps) {
   const [isCreating, setIsCreating] = useState(false)
   /** The event list is loaded again after the creation. */
   const [createdId, setCreatedId] = useState<number | null>(null)
@@ -66,7 +68,7 @@ export function NpcConversation({ npc, npcs, events, maps, projectItems, areEven
       </TextField>
       {message && (
         <>
-          <MessageFields key={message.id} event={message} mapEvents={events} maps={maps} projectItems={projectItems} onChange={(properties) => onUpdateEvent(message, properties)} />
+          <MessageFields key={message.id} event={message} mapEvents={events} maps={maps} projectItems={projectItems} storyPhases={storyPhases} onChange={(properties) => onUpdateEvent(message, properties)} />
           <OneTimeFields properties={message.properties} onChange={(properties) => onUpdateEvent(message, properties)} />
         </>
       )}

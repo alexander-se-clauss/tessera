@@ -89,6 +89,11 @@ export function setCheckpoint<T extends DialogNode | DialogChoice>(owner: T, che
   return withFields(owner, { requires: Object.keys(requires).length > 0 ? requires : null })
 }
 
+/** Null if the answer does not advance the story. */
+export function setStorySource(choice: DialogChoice, fromPhase: string | null): DialogChoice {
+  return fromPhase ? { ...choice, fromPhase } : without(choice, 'fromPhase')
+}
+
 /** What is null is not stored. */
 function withFields<T extends DialogNode | DialogChoice>(owner: T, fields: DialogExchange): T {
   const next = { ...owner, ...fields }

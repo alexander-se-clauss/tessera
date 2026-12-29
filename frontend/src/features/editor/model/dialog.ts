@@ -40,6 +40,8 @@ export type DialogChoice = DialogExchange & {
   /** Unique in its node. */
   id: string
   label: string
+  /** If the answer succeeds in this phase, the story goes on to the next one when the dialog ends. An ID as in `storySource`. */
+  fromPhase?: string | null
 }
 
 export type DialogRequirements = {
@@ -242,7 +244,7 @@ function isNode(value: unknown): boolean {
 }
 
 function isChoice(value: unknown): boolean {
-  return isRecord(value) && typeof value.id === 'string' && typeof value.label === 'string' && isExchange(value)
+  return isRecord(value) && typeof value.id === 'string' && typeof value.label === 'string' && isOptional(value.fromPhase, 'string') && isExchange(value)
 }
 
 function isExchange({ nextId, failureId, cost, requires, requests, rewards }: Record<string, unknown>): boolean {

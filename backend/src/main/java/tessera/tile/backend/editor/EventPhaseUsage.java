@@ -3,7 +3,7 @@ package tessera.tile.backend.editor;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
-/** The events that advance the story from a phase. */
+/** The events that advance the story from a phase, also with an answer of their dialog. */
 @Component
 class EventPhaseUsage implements StoryPhaseReferences {
     private final MapEventRepository events;

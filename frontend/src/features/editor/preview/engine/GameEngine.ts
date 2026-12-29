@@ -307,6 +307,8 @@ export class GameEngine {
         return true
       },
       give: (rewards) => this.soundReward(giveItems(this.playerState, inventoryScopeId(this.map), rewards, this.equipment.items)),
+      // The phase stays the same during a dialog. So it goes on at most once, whatever the answers were.
+      onEnd: (storySources) => { if (storySources.has(this.storyPhaseId ?? STANDARD_PHASE_ID)) this.advanceStory(this.storyPhaseId) },
       // The sound of a reward or of a used item says more.
       onSound: (sound) => { if (!this.hasItemSounded) this.soundWorld(sound) },
     })
