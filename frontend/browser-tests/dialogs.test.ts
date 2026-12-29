@@ -1,11 +1,7 @@
-import { mkdir, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { afterAll, beforeAll, expect, onTestFinished, test } from 'vitest'
 import { startChrome, type Chrome, type Page } from './chrome'
 import { startServer } from './server'
-
-/** Set it to look at the game yourself. */
-const SCREENSHOTS = process.env.BROWSER_TEST_SCREENSHOTS
+import { cell, choose, play, saveAndReload, savePicture, selectStep } from './steps'
 
 let server: Awaited<ReturnType<typeof startServer>>
 let chrome: Chrome
@@ -17,13 +13,6 @@ afterAll(async () => {
   await chrome?.stop()
   await server?.stop()
 })
-
-const cell = (x: number, y: number) => `[data-cx="${x}"][data-cy="${y}"]`
-
-async function choose(page: Page, field: string, option: string) {
-  await page.click('combobox', field)
-  await page.click('option', option)
-}
 
 /** An NPC to the left of the start sells a potion for five rupees. */
 async function buildSeller(page: Page) {
@@ -75,61 +64,6 @@ async function buildChest(page: Page) {
   await page.find('combobox', 'Trigger IDs')
 }
 
-/** Starts the game. Its texts are only on the canvas, so they are recorded while they are drawn. */
-async function play(page: Page) {
-  await page.evaluate(() => {
-    const drawn: string[] = []
-    Object.assign(window, { drawnTexts: drawn })
-    const { fillText } = CanvasRenderingContext2D.prototype
-    CanvasRenderingContext2D.prototype.fillText = function (text, ...position) {
-      drawn.push(text)
-      fillText.call(this, text, ...position)
-    }
-  })
-  await page.click('button', 'Play')
-  const texts = (isNew: boolean) => page.evaluate((isNew) => {
-    const { drawnTexts } = window as unknown as { drawnTexts: string[] }
-    if (isNew) drawnTexts.length = 0
-    return drawnTexts.join(' ')
-  }, isNew)
-  const pause = (time: number) => new Promise((resolve) => { setTimeout(resolve, time) })
-  /** What is drawn from now on. */
-  const visible = async () => {
-    await texts(true)
-    await pause(150)
-    return texts(false)
-  }
-  await page.findElement('canvas:focus')
-  return {
-    visible,
-    /** The character is next to the player and blocks it, so the player only turns. */
-    async turn(key: 'a' | 'd') {
-      await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key })
-      await pause(300)
-      await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key })
-    },
-    /** Presses K and waits for a text. */
-    async act(expected: string) {
-      await page.press('k')
-      await page.waitFor(`"${expected}" in the game`, async () => (await visible()).includes(expected))
-    },
-    /** Presses K and waits until the dialog is gone. */
-    async close(text: string) {
-      await page.press('k')
-      await page.waitFor(`end of "${text}"`, async () => !(await visible()).includes(text))
-    },
-  }
-}
-
-async function saveAndReload(page: Page) {
-  await new Promise((resolve) => { setTimeout(resolve, 1500) })
-  await page.waitFor('the end of all saves', () => page.evaluate(() => [...document.querySelectorAll('*')].some(({ textContent }) => textContent === 'Saved')))
-  await page.evaluate(() => { Object.assign(window, { isOldPage: true }) })
-  await page.send('Page.reload')
-  await page.waitFor('the reloaded page', () => page.evaluate(() => !('isOldPage' in window) && document.querySelector('[data-cx="0"]') !== null))
-  await page.settle()
-}
-
 /** The pixels of a part of the HUD. */
 const readHud = (page: Page, x: number, y: number, width: number, height: number) => page.evaluate((x, y, width, height) => {
   const game = document.querySelector<HTMLCanvasElement>('canvas:focus')!
@@ -140,16 +74,6 @@ const readSlots = (page: Page) => readHud(page, 0, 0, 47, 16)
 /** Without the keys, which are above it. */
 const readRupees = (page: Page) => readHud(page, 48, 8, 30, 8)
 const readHearts = (page: Page) => readHud(page, 80, 0, 80, 16)
-
-/** In the list of steps, because the fields for the targets show the same titles. */
-async function selectStep(page: Page, number: number) {
-  await page.evaluate((number) => {
-    document.querySelector('[data-step]')?.removeAttribute('data-step')
-    const rows = [...document.querySelectorAll('[aria-label="Steps"] button[aria-pressed]')]
-    rows.find(({ textContent }) => textContent?.startsWith(`${number}. `))?.setAttribute('data-step', '')
-  }, number)
-  await page.clickElement('[data-step]')
-}
 
 /** An NPC to the left of the start gives two herbs, wants three of them for a sword or asks to see it. */
 async function buildHerbalist(page: Page) {
@@ -196,12 +120,6 @@ async function buildHerbalist(page: Page) {
   await page.fill('textbox', 'Item ID', 'herb')
   await page.fill('spinbutton', 'Player receives, item 1, amount', '2')
   await page.click('button', 'Save dialog')
-}
-
-async function savePicture(page: Page, name: string) {
-  if (!SCREENSHOTS) return
-  await mkdir(SCREENSHOTS, { recursive: true })
-  await writeFile(join(SCREENSHOTS, `${name}.png`), await page.screenshot())
 }
 
 test('TESS-465: a purchase and a chest are built in the inspectors, survive a reload and work in the game', async () => {

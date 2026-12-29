@@ -13,6 +13,8 @@ A story is a fixed line of phases, such as Standard → Search → Homecoming. *
 
 There are no branches.
 
+The guide [A village that changes](../adventure/story.md) builds and plays a story in three phases.
+
 ## Maps
 
 A map has one content, which is the phase Standard. Each named phase stores only what it changes in the NPCs, enemies and objects that it inherits: added, changed and removed ones. Tiles and events are the same in all phases.
