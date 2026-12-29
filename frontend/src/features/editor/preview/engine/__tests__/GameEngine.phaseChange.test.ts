@@ -94,6 +94,68 @@ describe('TESS-503: NPCs', () => {
   })
 })
 
+describe('TESS-498: conversations', () => {
+  const says = (id: number, text: string, properties = {}) => makeEvent(id, 2, 1, { type: 'message', properties: { text, ...properties } })
+  const elder = (messageId: number | null): PlacedNpc => ({ ...npc('elder', 2, 1), messageId })
+  const link = (messageId: number | null, phaseId = 'search') => phase({ npcs: { ...NO_EDITS, changed: [{ id: 'elder', fields: { messageId } }] } }, phaseId)
+  const talk = (map: Partial<GameMap>, events: ReturnType<typeof says>[]) => {
+    const game = start(map, { events, spawn: { x: 1, y: 1 } })
+    const say = vi.spyOn(game.engine as unknown as { say: (text: string) => void }, 'say').mockImplementation(() => {})
+    game.player.direction = 'right'
+    return {
+      ...game,
+      /** What the player hears with one press. */
+      hear: () => {
+        say.mockClear()
+        game.tap('k')
+        game.advance(0.02)
+        return say.mock.calls.map(([text]) => text)
+      },
+    }
+  }
+
+  it('says the line of the phase, which later phases inherit', () => {
+    const { hear, next } = talk({ npcs: [elder(1)], phases: [link(2)] }, [says(1, 'Hello'), says(2, 'Find her')])
+    expect(hear()).toEqual(['Hello'])
+    next()
+    expect(hear()).toEqual(['Find her'])
+    next()
+    expect(hear()).toEqual(['Find her'])
+  })
+
+  it('stays silent, and no message of another phase becomes a sign in its cell', () => {
+    const { hear, next } = talk({ npcs: [elder(1)], phases: [link(null), link(2, 'homecoming')] }, [says(1, 'Hello'), says(2, 'Welcome')])
+    next()
+    expect(hear()).toEqual([])
+    next()
+    expect(hear()).toEqual(['Welcome'])
+  })
+
+  it('shows no message at the place of a removed speaker, but a real sign', () => {
+    const removed = [phase({ npcs: { ...NO_EDITS, removed: ['elder'] } })]
+    const silent = talk({ npcs: [elder(1)], phases: removed }, [says(1, 'Hello')])
+    silent.next()
+    expect(silent.hear()).toEqual([])
+    const sign = talk({ npcs: [elder(1)], phases: removed }, [says(1, 'Hello'), says(3, 'Village')])
+    sign.next()
+    expect(sign.hear()).toEqual(['Village'])
+  })
+
+  it('does not show a copy that nobody says any more', () => {
+    expect(talk({}, [says(2, 'Find her', { onlySpoken: true })]).hear()).toEqual([])
+  })
+
+  it('keeps an inherited message used, and says a new one once', () => {
+    const { hear, next } = talk({ npcs: [elder(1)], phases: [phase({ npcs: { ...NO_EDITS, changed: [{ id: 'elder', fields: { facing: 'up' } }] } }), link(2, 'homecoming')] },
+      [says(1, 'Hello', { oneTime: true }), says(2, 'Welcome', { oneTime: true })])
+    expect([hear(), hear()]).toEqual([['Hello'], []])
+    next()
+    expect(hear()).toEqual([])
+    next()
+    expect([hear(), hear()]).toEqual([['Welcome'], []])
+  })
+})
+
 describe('TESS-503: objects', () => {
   it('removes a barrier at once, without its triggers', () => {
     const { engine, next, walk, place, find } = start({

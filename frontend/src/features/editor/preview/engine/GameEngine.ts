@@ -1258,7 +1258,7 @@ export class GameEngine {
       cell,
     }, {
       triggers: this.triggers,
-      useEvent: () => this.eventActivations.interact(eventsWithoutSpeaker(this.events, npcs), cell),
+      useEvent: () => this.eventActivations.interact(eventsWithoutSpeaker(this.events, this.mapLoader.spokenMessages(this.map.id)), cell),
       collect: (object) => this.collectObject(object),
       loot: (object) => this.lootObject(object),
       onObjectsChanged: () => this.rebuildObjectCollisionMap(),

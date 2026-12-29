@@ -1,4 +1,5 @@
 import { playableDialog } from '../../model/dialog'
+import { spokenMessageIds } from '../../model/npcs'
 import { resolveMap } from '../../model/phases'
 import type { StoryPhase } from '../../model/story'
 import type { GroupNeighbors, MapEvent, MapObject } from '../../model/types'
@@ -71,6 +72,12 @@ export class PreviewMapLoader {
       map.npcs = after.npcs
       return [{ map, objects: changes, enemies: findEnemyChanges(before.enemies, after.enemies) }]
     })
+  }
+
+  /** The messages that NPCs of the map say in any phase. */
+  spokenMessages(mapId: number): ReadonlySet<number> {
+    const saved = this.savedMaps.get(mapId)
+    return saved ? spokenMessageIds(saved) : new Set()
   }
 
   /** The objects as they are placed in the current phase, from which a reset starts. They must not be changed. */

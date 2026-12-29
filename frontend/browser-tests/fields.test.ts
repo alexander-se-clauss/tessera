@@ -114,6 +114,17 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'npc conversation in a phase', path: '/dashboard?story=1', kinds: ['select', 'number'], hasRows: true,
+    show: async (page) => {
+      await page.click('tab', 'NPCs')
+      await page.click('button', 'Select')
+      await page.click('combobox', 'Story phase')
+      await page.click('option', 'Search')
+      await page.clickElement('[data-cx="0"][data-cy="2"]')
+      await page.find('button', 'Edit in Search')
+    },
+  },
+  {
     name: 'npc inspector', kinds: ['select', 'number'], hasRows: true,
     show: async (page) => {
       await page.click('tab', 'NPCs')

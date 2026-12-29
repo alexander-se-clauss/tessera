@@ -30,11 +30,11 @@ In a project with named phases, a toolbar at the top of the map area chooses the
 - The editor starts in Standard, also after a reload. The chosen phase stays when another map or tab is opened. Choosing one saves nothing and does not affect the game, which starts with the map in Standard.
 - The map area and the inspector show the map as it is in the phase. What is placed, moved, changed or erased there is stored in this phase. A setting that gets its inherited value back is no longer stored.
 - A change belongs to the phase in which it was started, also if another one is chosen before it is saved.
-- Tiles and events are changed in all phases. The toolbar says so on their tabs. This includes the message that an NPC says: its text is the same wherever it is used.
+- Tiles and events are changed in all phases. The toolbar says so on their tabs. What an NPC says can still differ, see [conversations in story phases](npcs.md#conversations-in-story-phases).
 - The eraser does not remove old tiles of the object layer in a named phase, because they would be gone everywhere. Selecting such a tile turns it into an object of all phases, unless a phase already has an object in the cell.
 - "Story phase" in the inspector tells whether the selection is inherited, changed or added in this phase, and takes changes back. It also lists what the phase removes and restores it. This is not possible while another placement is in the cell, in this phase or a later one.
 - An edit that does not fit to a later phase is not done, and a notice below the toolbar tells why. If a later phase has something else in the cell, choose another one. If later phases change what is removed, **Remove anyway** removes it together with those changes.
-- The section "Problems" checks Standard. Opening a problem of an object goes there.
+- The section "Problems" checks Standard. Opening a problem of an object goes there. Only NPCs whose message is missing are found in all phases, and open in their phase.
 
 ## In the game
 
