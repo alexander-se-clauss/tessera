@@ -36,6 +36,12 @@ In a project with named phases, a toolbar at the top of the map area chooses the
 - An edit that does not fit to a later phase is not done, and a notice below the toolbar tells why. If a later phase has something else in the cell, choose another one. If later phases change what is removed, **Remove anyway** removes it together with those changes.
 - The section "Problems" checks Standard. Opening a problem of an object goes there.
 
+## In the game
+
+Every run starts in Standard, whatever phase the editor shows, also with "Test from here". The story only goes forward, one phase at a time, and is the same on all maps. Two causes for the same step count once. Respawn keeps the phase. Restart and a new preview begin in Standard again. Progress is never stored in the project.
+
+The game does not show the changes of a phase yet, and nothing in it leads to the next phase yet.
+
 ## Storage
 
 `project.story` stores `{ revision, phases: [{ id, name }] }`, and nothing for Standard. `PUT /api/projects/{id}/story` replaces the list. `StoryValidation` checks the rules. The revision grows with every save, and a request with an older one gets 409, so that another tab cannot remove a new phase.

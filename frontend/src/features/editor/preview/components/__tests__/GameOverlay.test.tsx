@@ -59,6 +59,7 @@ async function openPreview({ damaged = [], hold, tileMap }: { damaged?: string[]
   const render = (paused = false) => act(async () => root.render(
     <Provider store={store}>
       <GameOverlay
+        storyPhases={[]}
         map={makeMap(1, 'Village')}
         events={[]}
         tilesets={[makeComposedTileset(10, 'Terrain', ['0,0'], [], tileMap && { tileMap }), makeTileset(11, 'Old tiles', 2)]}

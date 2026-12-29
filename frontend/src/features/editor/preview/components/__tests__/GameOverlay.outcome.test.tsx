@@ -10,6 +10,8 @@ import type { MapEvent } from '../../../model/types'
 import { GameEngine } from '../../engine/GameEngine'
 import { GameOverlay } from '../GameOverlay'
 
+const STORY = [{ id: 'search', name: 'Search' }, { id: 'homecoming', name: 'Homecoming' }]
+
 async function open(startMap: number | null = 1, otherEvents: { status: number; events?: MapEvent[] } = { status: 200 }) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   stubCanvas()
@@ -37,7 +39,7 @@ async function open(startMap: number | null = 1, otherEvents: { status: number; 
   vi.stubGlobal('fetch', request)
   const onClose = vi.fn()
   await act(async () => root.render(<Provider store={createTestStore()}>
-    <GameOverlay map={map} maps={[map, other]} events={events} mapGroups={[]} tilesets={[]} objectTypes={[]}
+    <GameOverlay map={map} maps={[map, other]} events={events} mapGroups={[]} storyPhases={STORY} tilesets={[]} objectTypes={[]}
       sprite={{ id: '1', projectId: '1', name: 'Hero', imageUrl: '/hero.png', blockedColors: [], actions: [],
         baseFrameWidth: 16, baseFrameHeight: 16, columns: 1, rows: 1, states: [], createdAt: '', updatedAt: '' }}
       sprites={[]} enemyTypes={[]} equipment={emptyEquipment} hudSettings={null} audioClips={[]} sounds={{}} spriteImageSrc="/hero.png"
@@ -123,4 +125,21 @@ it.each([[500, 0], [404, 1]])('TESS-439: events of another map that answer %i', 
   expect(engines).toHaveLength(started)
   expect(document.body.textContent!.includes('The events of some maps could not be loaded.')).toBe(started === 0)
   expect(Boolean(button('Try again'))).toBe(started === 0)
+})
+
+it('TESS-494: Respawn keeps the story phase, and Restart begins the story again', async () => {
+  const { engine, engines, button } = await open()
+  expect(engine.storyPhaseId).toBeNull()
+  expect(engine.advanceStory(null)).toBe(true)
+  await act(async () => engine['hurt'](6))
+  await act(async () => button('Respawn').click())
+  expect(engines).toHaveLength(1)
+  expect(engine.storyPhaseId).toBe('search')
+
+  await act(async () => engine['hurt'](6))
+  await act(async () => button('Restart').click())
+  expect(engines).toHaveLength(2)
+  expect(engines[1].storyPhaseId).toBeNull()
+  expect(engines[1].advanceStory(null)).toBe(true)
+  expect(STORY.map(({ id }) => id)).toEqual(['search', 'homecoming'])
 })

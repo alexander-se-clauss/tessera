@@ -7,6 +7,7 @@ import type { Equipment } from '../../model/equipment'
 import { hudOptions, type HudSettings } from '../../model/hudSettings'
 import { effectClips, type ProjectSounds, transitionClips } from '../../model/soundCues'
 import { soundAction } from '../../model/soundEvent'
+import type { StoryPhase } from '../../model/story'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { EnemyType, EntryPoint, GameMap, MapEvent, MapGroup, ObjectType, PlayerConfig, Tileset } from '../../model/types'
 import { useAppSelector } from '../../../../app/hooks'
@@ -41,6 +42,8 @@ interface GameOverlayProps {
   mapGroups: MapGroup[]
   /** All maps of the project, for the overview in the menu of the game. */
   maps: GameMap[]
+  /** The named phases of the project. Every run starts before the first one, whatever the editor shows. */
+  storyPhases: StoryPhase[]
   sprite: SpriteDefinition
   /** All sprites of the project, for the images of items, NPCs and the HUD. */
   sprites: SpriteDefinition[]
@@ -64,7 +67,7 @@ function computeScale(): number {
 }
 
 export function GameOverlay(props: GameOverlayProps) {
-  const { map, events, tilesets, objectTypes, mapGroups, maps, sprite, sprites, enemyTypes, equipment, hudSettings, audioClips, sounds, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
+  const { map, events, tilesets, objectTypes, mapGroups, maps, storyPhases, sprite, sprites, enemyTypes, equipment, hudSettings, audioClips, sounds, spriteImageSrc, spawnPoint, playerConfig, paused, onClose } = props
 
   const textRef = useRef<HTMLCanvasElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -217,7 +220,7 @@ export function GameOverlay(props: GameOverlayProps) {
         startEvents,
         {
           tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: buildTileHitboxMap(tilesets), waterTiles: findWaterTiles(tilesets),
-          mapGroups, maps, projectEvents,
+          mapGroups, maps, projectEvents, storyPhases,
           equipment, itemIcons: itemIcons(equipment.items, spriteImages),
           hudIcons: hudIconImages(hudSettings, spriteImages), hudOptions: hudOptions(hudSettings),
           enemyKinds,
