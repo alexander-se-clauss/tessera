@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 import tessera.tile.backend.editor.model.GameMapEntity;
 import tessera.tile.backend.editor.model.MapObjectData;
+import tessera.tile.backend.editor.model.MapPlacements;
 import tessera.tile.backend.editor.model.ObjectTypeEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
 
@@ -117,7 +118,7 @@ public class ObjectTypeUsage {
 
     private void requireNoObject(Long projectId, Predicate<MapObjectData> isAffected, String problem, String solution) {
         List<String> names = maps.findByProjectIdOrderByUpdatedAtDesc(projectId).stream()
-                .filter(map -> map.getObjects() != null && map.getObjects().stream().anyMatch(isAffected))
+                .filter(map -> MapPlacements.everywhere(MapPlacements.ofAllPhases(map), MapPlacements::objects).stream().anyMatch(isAffected))
                 .map(GameMapEntity::getName)
                 .toList();
         UsageConflict.requireNoUser(names, problem + " on these maps", solution);

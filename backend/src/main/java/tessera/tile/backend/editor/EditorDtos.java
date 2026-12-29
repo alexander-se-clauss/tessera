@@ -17,6 +17,7 @@ import tessera.tile.backend.editor.model.MapEventType;
 import tessera.tile.backend.editor.model.MapLayerData;
 import tessera.tile.backend.editor.model.MapLayerType;
 import tessera.tile.backend.editor.model.LoadoutData;
+import tessera.tile.backend.editor.model.PhaseEditsData;
 import tessera.tile.backend.editor.model.PlacedEnemyData;
 import tessera.tile.backend.editor.model.PlacedNpcData;
 import tessera.tile.backend.editor.model.PlayerConfigData;
@@ -256,6 +257,8 @@ public final class EditorDtos {
             List<@NotNull(message = "Enemies must not be empty.") @Valid PlacedEnemyRequest> enemies,
             /** Without it, the stored NPCs are kept. */
             List<@NotNull(message = "NPCs must not be empty.") @Valid PlacedNpcRequest> npcs,
+            /** Without it, the stored changes of the story phases are kept. */
+            List<PhaseEditsData> phases,
             @Valid
             SpawnPointRequest spawnPoint,
             @NotNull(message = "Map version is required.")
@@ -346,6 +349,8 @@ public final class EditorDtos {
             List<tessera.tile.backend.editor.model.MapObjectData> objects,
             List<PlacedEnemyData> enemies,
             List<PlacedNpcData> npcs,
+            /** What the named story phases change. The other lists are the phase "Standard". */
+            List<PhaseEditsData> phases,
             SpawnPointData spawnPoint,
             Long mapGroupId,
             Integer gridCol,

@@ -17,5 +17,10 @@ public interface ProjectRepository extends JpaRepository<ProjectEntity, Long> {
     @Query("select p from ProjectEntity p where p.id = :id")
     Optional<ProjectEntity> findAndLockById(Long id);
 
+    /** Keeps the project from being changed until this transaction ends. Call it before anything else loads the project. */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select p from ProjectEntity p where p.id = :id")
+    Optional<ProjectEntity> findAndShareById(Long id);
+
     boolean existsByIdAndOwnerUsername(Long id, String username);
 }

@@ -73,6 +73,11 @@ public class GameMapEntity extends TimestampedEntity {
     @ColumnTransformer(write = "?::jsonb")
     private List<PlacedNpcData> npcs = List.of();
 
+    @Convert(converter = PhaseEditsListJsonConverter.class)
+    @Column(nullable = false, columnDefinition = "jsonb")
+    @ColumnTransformer(write = "?::jsonb")
+    private List<PhaseEditsData> phases = List.of();
+
     @Convert(converter = SpawnPointJsonConverter.class)
     @Column(name = "spawn_point", nullable = true, columnDefinition = "jsonb")
     @ColumnTransformer(write = "?::jsonb")
@@ -127,6 +132,10 @@ public class GameMapEntity extends TimestampedEntity {
 
     public List<PlacedNpcData> getNpcs() { return npcs; }
     public void setNpcs(List<PlacedNpcData> npcs) { this.npcs = npcs; }
+
+    /** The changes of the named story phases in the order of the story. The other lists are the phase "Standard". */
+    public List<PhaseEditsData> getPhases() { return phases; }
+    public void setPhases(List<PhaseEditsData> phases) { this.phases = phases; }
 
     public SpawnPointData getSpawnPoint() { return spawnPoint; }
     public void setSpawnPoint(SpawnPointData spawnPoint) { this.spawnPoint = spawnPoint; }

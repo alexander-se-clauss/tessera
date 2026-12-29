@@ -13,7 +13,9 @@ import tessera.tile.backend.editor.model.GameMapEntity;
 import tessera.tile.backend.editor.model.MapLayerData;
 import tessera.tile.backend.editor.model.MapLayerType;
 import tessera.tile.backend.editor.model.MapObjectData;
+import tessera.tile.backend.editor.model.MapPlacements;
 import tessera.tile.backend.editor.model.ObjectTypeEntity;
+import tessera.tile.backend.editor.model.PhaseEditsData;
 import tessera.tile.backend.editor.model.PlacedEnemyData;
 import tessera.tile.backend.editor.model.MapEventEntity;
 import tessera.tile.backend.editor.model.MapEventType;
@@ -45,6 +47,7 @@ public class MapService {
     private final EditorAccessService editorAccessService;
     private final SpriteReferences spriteReferences;
     private final SoundReferences soundReferences;
+    private final ProjectRepository projects;
 
     public MapService(
             GameMapRepository gameMapRepository,
@@ -52,7 +55,8 @@ public class MapService {
             MapEventRepository events,
             EditorAccessService editorAccessService,
             SpriteReferences spriteReferences,
-            SoundReferences soundReferences
+            SoundReferences soundReferences,
+            ProjectRepository projects
     ) {
         this.gameMapRepository = gameMapRepository;
         this.mapGroupRepository = mapGroupRepository;
@@ -60,6 +64,7 @@ public class MapService {
         this.editorAccessService = editorAccessService;
         this.spriteReferences = spriteReferences;
         this.soundReferences = soundReferences;
+        this.projects = projects;
     }
 
     @Transactional(readOnly = true)
@@ -100,6 +105,8 @@ public class MapService {
 
     @Transactional
     public MapResponse updateMap(Long mapId, String username, MapUpdateRequest request) {
+        // Otherwise, a phase could be deleted at the same time.
+        if (request.phases() != null && !request.phases().isEmpty()) gameMapRepository.findProjectId(mapId).ifPresent(projects::findAndShareById);
         GameMapEntity map = editorAccessService.requireOwnedMap(mapId, username);
         if (request.version() != map.getVersion()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The map was changed elsewhere in the meantime.");
@@ -113,6 +120,7 @@ public class MapService {
                 validateCoordinates(event.getX(), event.getY(), request.width(), request.height(), "Event");
             }
         }
+        List<MapPlacements> stored = MapPlacements.ofAllPhases(map);
         map.setName(normalizeName(request.name()));
         map.setWidth(request.width());
         map.setHeight(request.height());
@@ -122,6 +130,7 @@ public class MapService {
         map.setObjects(validateAndMapObjects(request.objects(), request.width(), request.height(), map.getProject().getId(), username));
         map.setEnemies(validateAndMapEnemies(map, request.enemies(), username));
         map.setNpcs(validateAndMapNpcs(map, request.npcs()));
+        map.setPhases(validatePhases(map, request.phases() == null ? map.getPhases() : request.phases(), stored, username));
         if (request.spawnPoint() != null) {
             int sx = request.spawnPoint().x();
             int sy = request.spawnPoint().y();
@@ -210,10 +219,7 @@ public class MapService {
         if (objects == null) return List.of();
         return objects.stream().map(object -> {
             validateCoordinates(object.x(), object.y(), width, height, "Object");
-            ObjectTypeEntity objectType = editorAccessService.requireOwnedObjectType(object.objectTypeId(), username);
-            if (!objectType.getProject().getId().equals(projectId)) {
-                throw new IllegalArgumentException("Object type must belong to this project.");
-            }
+            requireObjectType(object.objectTypeId(), projectId, username);
             return new MapObjectData(
                     object.id() == null ? UUID.randomUUID() : object.id(),
                     object.objectTypeId(),
@@ -222,6 +228,37 @@ public class MapService {
                     object.properties() == null ? Map.of() : object.properties()
             );
         }).toList();
+    }
+
+    /** Call it after everything else of the map was changed, because the phases build on that. */
+    private List<PhaseEditsData> validatePhases(GameMapEntity map, List<PhaseEditsData> phases, List<MapPlacements> stored, String username) {
+        if (phases.isEmpty()) return phases;
+        MapPlacements standard = new MapPlacements(map.getObjects(), map.getEnemies(), map.getNpcs());
+        List<PhaseEditsData> normalized = new PhaseValidation(map.getWidth(), map.getHeight(), standard, stored)
+                .normalize(phases, map.getProject().getStory());
+        List<MapPlacements> resolved = MapPlacements.ofAllPhases(standard, normalized);
+        Long projectId = map.getProject().getId();
+        for (MapObjectData object : MapPlacements.everywhere(resolved, MapPlacements::objects)) requireObjectType(object.objectTypeId(), projectId, username);
+        List<PlacedEnemyData> enemies = MapPlacements.everywhere(resolved, MapPlacements::enemies);
+        for (PlacedEnemyData enemy : enemies) requireEnemyType(enemy.enemyTypeId(), projectId, username);
+        soundReferences.requireValid(projectId, musicOf(enemies), musicOf(MapPlacements.everywhere(stored, MapPlacements::enemies)));
+        List<PlacedNpcData> npcs = MapPlacements.everywhere(resolved, MapPlacements::npcs);
+        spriteReferences.requireValid(map.getProject(), npcs.stream().map(PlacedNpcData::spriteId).collect(Collectors.toSet()), Set.of());
+        validateMessages(map, npcs);
+        return normalized;
+    }
+
+    private void requireObjectType(UUID objectTypeId, Long projectId, String username) {
+        ObjectTypeEntity objectType = editorAccessService.requireOwnedObjectType(objectTypeId, username);
+        if (!objectType.getProject().getId().equals(projectId)) {
+            throw new IllegalArgumentException("Object type must belong to this project.");
+        }
+    }
+
+    private void requireEnemyType(UUID enemyTypeId, Long projectId, String username) {
+        if (!editorAccessService.requireOwnedEnemyType(enemyTypeId, username).getProject().getId().equals(projectId)) {
+            throw new IllegalArgumentException("Enemy type must belong to this project.");
+        }
     }
 
     /** Call it after the size of the map was changed. Enemies that are kept have to fit into it, too. */
@@ -235,10 +272,7 @@ public class MapService {
         for (PlacedEnemyData enemy : enemies) {
             validateCoordinates(enemy.x(), enemy.y(), map.getWidth(), map.getHeight(), "Enemy");
             if (!ids.add(enemy.id())) throw new IllegalArgumentException("Enemies must have unique IDs.");
-            var type = editorAccessService.requireOwnedEnemyType(enemy.enemyTypeId(), username);
-            if (!type.getProject().getId().equals(map.getProject().getId())) {
-                throw new IllegalArgumentException("Enemy type must belong to this project.");
-            }
+            requireEnemyType(enemy.enemyTypeId(), map.getProject().getId(), username);
         }
         soundReferences.requireValid(map.getProject().getId(), musicOf(enemies), musicOf(map.getEnemies()));
         return enemies;

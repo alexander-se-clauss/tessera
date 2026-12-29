@@ -5,7 +5,7 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 
 /** Small valid files for tests. */
-final class AudioFiles {
+public final class AudioFiles {
     private AudioFiles() {
     }
 
@@ -18,7 +18,7 @@ final class AudioFiles {
         return file.array();
     }
 
-    static byte[] wav() {
+    public static byte[] wav() {
         return wav(1, 1, 100);
     }
 

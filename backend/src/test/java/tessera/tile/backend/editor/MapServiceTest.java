@@ -32,7 +32,7 @@ class MapServiceTest {
     private final EditorAccessService access = mock();
     private final MapEventRepository events = mock();
     private final TilesetRepository tilesets = mock();
-    private final MapService service = new MapService(maps, groups, events, access, new SpriteReferences(tilesets), new SoundReferences(mock()));
+    private final MapService service = new MapService(maps, groups, events, access, new SpriteReferences(tilesets), new SoundReferences(mock()), mock());
     private final ProjectEntity project = project(1L);
     private final GameMapEntity map = new GameMapEntity();
 
@@ -103,7 +103,7 @@ class MapServiceTest {
                 new MapLayerData(3L, "Foreground", MapLayerType.FOREGROUND, true, false, 2, List.of()),
                 new MapLayerData(4L, "Collision", MapLayerType.COLLISION, true, false, 3, List.of()),
                 new MapLayerData(5L, "Events", MapLayerType.EVENT, true, false, 4, List.of())
-        ), List.of(), List.of(), List.of(), null, null, null, null, null, 0, null, null));
+        ), List.of(), List.of(), List.of(), List.of(), null, null, null, null, null, 0, null, null));
     }
 
     @Test
@@ -165,7 +165,7 @@ class MapServiceTest {
                 .isThrownBy(() -> service.createMap(1L, "alex", new MapCreateRequest(" ", null, null, null, null, null, null, null)))
                 .withMessage("Name is required.");
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> service.updateMap(7L, "alex", new MapUpdateRequest(null, 4, 3, 16, 16, layers(), null, null, null, null, 0L)))
+                .isThrownBy(() -> service.updateMap(7L, "alex", new MapUpdateRequest(null, 4, 3, 16, 16, layers(), null, null, null, null, null, 0L)))
                 .withMessage("Name is required.");
         verifyNoInteractions(maps);
     }
@@ -179,10 +179,10 @@ class MapServiceTest {
         map.setGridCol(2);
         map.setGridRow(3);
         var result = service.updateMap(7L, "alex", new MapUpdateRequest(
-                " City ", 4, 3, 32, 48, layers(), List.of(object(OBJECT_ID, 1, 2)), null, null, new SpawnPointRequest(3, 2), 0L));
+                " City ", 4, 3, 32, 48, layers(), List.of(object(OBJECT_ID, 1, 2)), null, null, null, new SpawnPointRequest(3, 2), 0L));
 
         assertThat(result).isEqualTo(new MapResponse(7L, 1L, "City", 4, 3, 32, 48, map.getLayers(),
-                List.of(new MapObjectData(OBJECT_ID, TYPE_ID, 1, 2, Map.of())), List.of(), List.of(),
+                List.of(new MapObjectData(OBJECT_ID, TYPE_ID, 1, 2, Map.of())), List.of(), List.of(), List.of(),
                 new SpawnPointData(3, 2), 9L, 2, 3, null, 0, null, null));
         verify(maps).saveAndFlush(map);
     }
@@ -380,7 +380,7 @@ class MapServiceTest {
     }
 
     private MapUpdateRequest withEnemies(PlacedEnemyRequest... enemies) {
-        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers(), null, List.of(enemies), null, null, 0L);
+        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers(), null, List.of(enemies), null, null, null, 0L);
     }
 
     private PlacedEnemyRequest enemy(UUID id, int x, int y) {
@@ -428,7 +428,7 @@ class MapServiceTest {
     }
 
     private MapUpdateRequest withNpcs(PlacedNpcRequest... npcs) {
-        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers(), null, null, List.of(npcs), null, 0L);
+        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers(), null, null, List.of(npcs), null, null, 0L);
     }
 
     private PlacedNpcRequest npc(UUID id, int x, int y, Facing facing) {
@@ -460,7 +460,7 @@ class MapServiceTest {
     }
 
     private MapUpdateRequest update(List<LayerRequest> layers, List<MapObjectRequest> objects, SpawnPointRequest spawn) {
-        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers, objects, null, null, spawn, 0L);
+        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers, objects, null, null, null, spawn, 0L);
     }
 
     /** The four required layers without IDs. Their order leaves position 1 free for the object layer. */

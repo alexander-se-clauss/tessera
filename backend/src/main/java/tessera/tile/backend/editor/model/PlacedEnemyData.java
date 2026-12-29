@@ -10,7 +10,7 @@ import java.util.UUID;
  * @param isBoss whether its music goes before the one of other enemies
  */
 public record PlacedEnemyData(
-        UUID id, UUID enemyTypeId, int x, int y, Facing facing, String triggerId, EnemyReturn returns, String music, boolean isBoss) {
+        UUID id, UUID enemyTypeId, int x, int y, Facing facing, String triggerId, EnemyReturn returns, String music, boolean isBoss) implements Placement {
     public PlacedEnemyData {
         if (returns == null) returns = EnemyReturn.ON_ROOM_EXIT;
     }

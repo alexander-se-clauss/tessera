@@ -36,7 +36,7 @@ These columns are `jsonb`. The converters in `backend:editor/model` read and wri
 | Table | Columns |
 |---|---|
 | `project` | `entry_point`, `player_config`, `equipment`, `hud_settings`, `sounds`, `story` |
-| `game_map` | `layers` (with all tile cells), `objects`, `enemies`, `npcs`, `spawn_point` |
+| `game_map` | `layers` (with all tile cells), `objects`, `enemies`, `npcs`, `phases`, `spawn_point` |
 | `map_event` | `icon_tile`, `properties` |
 | `object_type` | `config` |
 | `enemy_type` | `config` |
@@ -91,6 +91,22 @@ item    { itemType, itemId?, amount }
 - From every node, the player must be able to reach an end whatever the checks answer. A choice or node that can fail is only a way out if both of its targets are.
 
 `DialogValidation` checks this when an event is saved and answers 400 with the step and the answer. `editor:model/dialog.ts` has the same rules for the editor and the preview, except for the references. `draftProblems` adds the rules for the places of checks and rewards, which the preview does not need. The preview ignores a stored dialog that breaks any other rule and shows the text (`PreviewMapLoader`).
+
+## Placements of story phases
+
+`objects`, `enemies` and `npcs` of a map are the built-in [story phase](../features/story.md) Standard. `phases` has what the named ones change:
+
+```text
+[{ phaseId, objects: edits, enemies: edits, npcs: edits }]
+edits: { added: [placement], changed: [{ id, fields }], removed: [id] }
+```
+
+- To get the map of a phase, apply the edits of all phases up to this one in the order of the story. `MapPlacements` does it in the backend and `resolveMap` in `editor:model/phases.ts` in the editor. Both must follow the same rules.
+- `fields` has only the changed fields. `null` sets a field to nothing. `x` and `y` are always sent together. The keys of `properties` are changed one by one, and `null` removes one.
+- IDs are unique for each kind on the map, over all phases. A map with phases needs them, although older maps can have duplicates.
+- `PhaseValidation` checks every phase after each change of the map and answers 400 with the phase and, if known, the cell. `findPhaseConflicts` finds the same problems with places in the editor. Two placements that already share a cell in Standard are accepted.
+- The phases are saved with the whole map, so the version of the map protects them from outdated tabs. A map that is saved without `phases` keeps the stored ones.
+- The rules above for deleting object types, states, enemy types, sprites and audio clips also count what only a phase uses. `MapPlacements.everywhere` finds it.
 
 ## Map layers
 

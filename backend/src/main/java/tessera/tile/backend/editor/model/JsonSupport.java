@@ -18,6 +18,8 @@ final class JsonSupport {
     };
     static final TypeReference<List<PlacedNpcData>> PLACED_NPC_LIST = new TypeReference<>() {
     };
+    static final TypeReference<List<PhaseEditsData>> PHASE_EDITS_LIST = new TypeReference<>() {
+    };
     static final TypeReference<Map<String, Object>> PROPERTIES_MAP = new TypeReference<>() {
     };
     static final TypeReference<Map<String, String>> SOUNDS_MAP = new TypeReference<>() {

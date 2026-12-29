@@ -9,5 +9,5 @@ public record MapObjectData(
         int x,
         int y,
         Map<String, Object> properties
-) {
+) implements Placement {
 }
