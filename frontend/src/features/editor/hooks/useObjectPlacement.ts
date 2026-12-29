@@ -1,4 +1,4 @@
-import { useCallback, useState, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import {
   selectActiveTilesetId,
@@ -8,7 +8,7 @@ import {
   setSelectedObjectId,
   setSelectedTileIndex,
 } from '../model/editorSlice'
-import { makeMapObject, placeObject } from '../model/mapEdits'
+import { makeMapObject, moveObject, placeObject } from '../model/mapEdits'
 import { convertTileInAllPhases } from '../model/phases'
 import type { StoryPhase } from '../model/story'
 import type { GameMap, MapObject, ObjectType, SelectedCell } from '../model/types'
@@ -34,6 +34,9 @@ export function useObjectPlacement({ draftMap, setDraftMap, setSharedMap, storyP
   const selectedTileIndex = useAppSelector(selectSelectedTileIndex)
   const [selectedObjectTypeId, setSelectedObjectTypeId] = useState<string | null>(null)
 
+  /** The selected object, and the pressed cell relative to its upper left one. */
+  const draggedRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null)
+
   const findObjectAt = ({ x, y }: SelectedCell) => findObjectAtCell(draftMap?.objects ?? [], objectTypes, x, y)
 
   const place = (objectType: ObjectType, { x, y }: SelectedCell) => {
@@ -47,10 +50,11 @@ export function useObjectPlacement({ draftMap, setDraftMap, setSharedMap, storyP
     dispatch(setSelectedCell(null))
   }
 
-  /** Selects the object in the cell. Turns a tile of the object layer into an object first. */
+  /** Selects the object in the cell. It can be dragged from there. Turns a tile of the object layer into an object first. */
   const selectObject = (cell: SelectedCell) => {
     dispatch(setSelectedCell(null))
     const existingObject = findObjectAt(cell)
+    draggedRef.current = existingObject && { id: existingObject.id, offsetX: cell.x - existingObject.x, offsetY: cell.y - existingObject.y }
     const tile = existingObject ? null : getTileAt(getLayerByType(draftMap, 'object'), cell.x, cell.y)
     if (tile) {
       const isSameView = watchView()
@@ -66,6 +70,12 @@ export function useObjectPlacement({ draftMap, setDraftMap, setSharedMap, storyP
     dispatch(setSelectedEventId(null))
     dispatch(setSelectedTileIndex(null))
     setSelectedObjectTypeId(null)
+  }
+
+  const dragObject = ({ x, y }: SelectedCell) => {
+    const dragged = draggedRef.current
+    if (!dragged) return
+    setDraftMap((current) => current && moveObject(current, objectTypes, dragged.id, { x: x - dragged.offsetX, y: y - dragged.offsetY }))
   }
 
   /** Places the chosen object type or tile. Selects the object in the cell if nothing is chosen. */
@@ -98,5 +108,5 @@ export function useObjectPlacement({ draftMap, setDraftMap, setSharedMap, storyP
     } : current))
   }, [setDraftMap])
 
-  return { selectedObjectTypeId, setSelectedObjectTypeId, selectObject, brushObject, updateObject }
+  return { selectedObjectTypeId, setSelectedObjectTypeId, selectObject, dragObject, brushObject, updateObject }
 }

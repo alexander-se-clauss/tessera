@@ -48,14 +48,17 @@ export function eraseTiles(map: GameMap, layerType: LayerType, area: SelectedAre
   return editTilesInArea(map, layerType, area, removeTileCell)
 }
 
+function spanOf(object: MapObject, objectTypes: ObjectType[]) {
+  const objectType = objectTypes.find((candidate) => String(candidate.id) === String(object.objectTypeId))
+  return { spanX: objectType?.config.visual.spanX ?? objectType?.spanX ?? 1, spanY: objectType?.config.visual.spanY ?? objectType?.spanY ?? 1 }
+}
+
 /** Removes all objects that overlap the area with at least one of their cells. Returns the same map if there are none. */
 export function eraseObjectsInArea(map: GameMap, objectTypes: ObjectType[], area: SelectedArea): GameMap {
   const { minX, minY, maxX, maxY } = normalizeSelectedArea(area)
   const before = map.objects ?? []
   const objects = before.filter((object) => {
-    const objectType = objectTypes.find((candidate) => String(candidate.id) === String(object.objectTypeId))
-    const spanX = objectType?.config.visual.spanX ?? objectType?.spanX ?? 1
-    const spanY = objectType?.config.visual.spanY ?? objectType?.spanY ?? 1
+    const { spanX, spanY } = spanOf(object, objectTypes)
     const overlaps =
       object.x <= maxX &&
       object.x + spanX - 1 >= minX &&
@@ -77,6 +80,18 @@ export function eraseObjectAt(map: GameMap, objectTypes: ObjectType[], x: number
 export function placeObject(map: GameMap, nextObject: MapObject): GameMap {
   const { x, y } = nextObject
   return { ...map, objects: [...(map.objects ?? []).filter((object) => !(object.x === x && object.y === y)), nextObject] }
+}
+
+/**
+ * Moves the upper left cell of the object. Returns the same map if it would leave the map, or if another object starts
+ * there, so that none is lost while one is dragged across it.
+ */
+export function moveObject(map: GameMap, objectTypes: ObjectType[], objectId: string, { x, y }: SelectedCell): GameMap {
+  const object = map.objects.find(({ id }) => id === objectId)
+  if (!object || map.objects.some((other) => other.x === x && other.y === y)) return map
+  const { spanX, spanY } = spanOf(object, objectTypes)
+  if (x < 0 || y < 0 || x + spanX > map.width || y + spanY > map.height) return map
+  return { ...map, objects: map.objects.map((other) => (other === object ? { ...object, x, y } : other)) }
 }
 
 /** Places the object and removes the tile of the `object` layer in the same cell. */

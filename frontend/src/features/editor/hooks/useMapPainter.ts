@@ -84,7 +84,7 @@ export function useMapPainter({
   const [contextMenu, setContextMenu] = useState<{ mouseX: number; mouseY: number; cellX: number; cellY: number } | null>(null)
 
   const { objectTypes, ensureObjectType } = useObjectTypes({ serverObjectTypes, environmentTilesets, activeProjectId })
-  const { selectedObjectTypeId, setSelectedObjectTypeId, selectObject, brushObject, updateObject } = useObjectPlacement({ draftMap, setDraftMap, setSharedMap, storyPhases, objectTypes, ensureObjectType })
+  const { selectedObjectTypeId, setSelectedObjectTypeId, selectObject, dragObject, brushObject, updateObject } = useObjectPlacement({ draftMap, setDraftMap, setSharedMap, storyPhases, objectTypes, ensureObjectType })
   const enemies = useEnemyPlacement({ draftMap, setDraftMap, enemyTypes })
   const npcs = useNpcPlacement({ draftMap, setDraftMap, sprites })
   /** What the tools of the tab place, if it is one with enemies or NPCs. */
@@ -149,7 +149,8 @@ export function useMapPainter({
   }
 
   const handleDragCell = (cell: SelectedCell) => {
-    actors?.drag(cell)
+    if (activeTab === 'objects') dragObject(cell)
+    else actors?.drag(cell)
   }
 
   const handleBrushCell = (cell: SelectedCell, from: SelectedCell): boolean => {

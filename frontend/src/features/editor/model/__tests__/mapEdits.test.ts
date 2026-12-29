@@ -9,6 +9,7 @@ import {
   eraseObjectsInArea,
   eraseTiles,
   makeMapObject,
+  moveObject,
   paintTileLine,
   paintTiles,
   placeObject,
@@ -28,6 +29,23 @@ const objectIds = (map: GameMap) => map.objects.map((object) => object.id)
 
 /** 5x4 cells, "crate" at (3,1), "table" covering (0,3) and (1,3). */
 const mapWithObjects = () => makeMap(1, 'Map', { objects: [makeObject('crate', '100', 3, 1), makeObject('table', '101', 0, 3)] })
+
+describe('moveObject', () => {
+  it('moves only the object, with its properties', () => {
+    const map = mapWithObjects()
+    expect(moveObject(map, OBJECT_TYPES, 'table', { x: 3, y: 2 }).objects).toEqual([map.objects[0], { ...map.objects[1], x: 3, y: 2 }])
+  })
+
+  it.each([
+    ['leaves the map with a part', { x: 4, y: 2 }],
+    ['starts where another object starts', { x: 3, y: 1 }],
+    ['stays in its cell', { x: 0, y: 3 }],
+    ['goes above the map', { x: 0, y: -1 }],
+  ])('returns the same map if the object %s', (_name, cell) => {
+    const map = mapWithObjects()
+    expect(moveObject(map, OBJECT_TYPES, 'table', cell)).toBe(map)
+  })
+})
 
 describe('paintTileLine', () => {
   it.each([
