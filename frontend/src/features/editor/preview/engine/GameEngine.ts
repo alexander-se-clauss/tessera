@@ -51,7 +51,8 @@ import { ObjectCollisionMap } from './ObjectCollisionMap'
 import { type ResetMoment, resetObjects } from './objectReset'
 import { ObjectTriggers } from './objectTriggers'
 import { type Direction, PlayerEntity } from './PlayerEntity'
-import { giveItems, inventoryScopeId, tryUseInventoryItem } from './inventory'
+import { giveItems, inventoryScopeId, type Received, tryUseInventoryItem } from './inventory'
+import { handedOver, hasUseSound, rewardSound } from './itemSounds'
 import { findSafePosition, safePosition } from './respawn'
 import { PlayerState } from './PlayerState'
 import { advanceTransition, easeInOut, startTransition, transitionCamera, transitionPlayerPosition } from './screenTransition'
@@ -169,7 +170,11 @@ export class GameEngine {
   /** The IDs of all checkpoint events that were activated in this run, on any map. */
   private readonly reachedCheckpoints = new Set<number>()
   private readonly eventActivations = new EventActivations({
-    useItem: (requirement, amount) => this.useItem(requirement, amount),
+    useItem: (requirement, amount) => {
+      const isUsed = this.useItem(requirement, amount)
+      if (isUsed) this.soundItemUse(requirement)
+      return isUsed
+    },
     send: (triggerId, chain) => this.fireTrigger(triggerId, chain),
     say: (content) => this.say(content),
     warp: target => this.warp(target),
@@ -240,6 +245,7 @@ export class GameEngine {
     })
     this.triggers = new ObjectTriggers(this.objectTypeMap, {
       useItem: (requirement) => this.useItem(requirement),
+      onItemUsed: (requirement) => this.soundItemUse(requirement),
       onObjectsChanged: () => this.rebuildObjectCollisionMap(),
       onAppear: (object) => this.startSpawnAnimation(object),
       send: (triggerId, chain) => this.fireTrigger(triggerId, chain),
@@ -269,10 +275,17 @@ export class GameEngine {
     this.renderer = new TileRenderer()
     this.dialogueBox = new DialogueBox(this.ctx, dialogueText)
     this.dialogue = new DialogueSession(this.dialogueBox, {
-      attempt: (exchange) => tryExchange(exchange, {
-        state: this.playerState, scopeId: inventoryScopeId(this.map), items: this.equipment.items, reachedCheckpoints: this.reachedCheckpoints,
-      }),
-      give: (rewards) => giveItems(this.playerState, inventoryScopeId(this.map), rewards, this.equipment.items),
+      attempt: (exchange) => {
+        const { items } = this.equipment
+        const received = tryExchange(exchange, { state: this.playerState, scopeId: inventoryScopeId(this.map), items, reachedCheckpoints: this.reachedCheckpoints })
+        if (!received) return false
+        const given = handedOver(exchange, items)
+        // In a trade, only the reward can be heard.
+        if (received.length > 0) this.soundReward(received)
+        else if (given) this.soundItemUse({ item: given.itemType, itemId: given.itemId })
+        return true
+      },
+      give: (rewards) => this.soundReward(giveItems(this.playerState, inventoryScopeId(this.map), rewards, this.equipment.items)),
     })
     this.mapGroups = assets.mapGroups ?? []
     this.maps = assets.maps ?? []
@@ -1197,6 +1210,20 @@ export class GameEngine {
     return tryUseInventoryItem(this.playerState, inventoryScopeId(this.map), item, amount, consume, itemId, this.equipment.items)
   }
 
+  /** Everything that the player receives at once has one sound. */
+  private soundReward(received: Received[]): void {
+    const sound = rewardSound(received)
+    if (sound) this.sounds?.play(sound.cue, this.soundsOfItem(sound.itemId))
+  }
+
+  private soundItemUse({ item, itemId }: Pick<ItemRequirement, 'item' | 'itemId'>): void {
+    if (hasUseSound({ itemType: item, itemId }, this.equipment.items)) this.sounds?.play('itemUse', this.soundsOfItem(itemId))
+  }
+
+  private soundsOfItem(itemId: string | null | undefined): ProjectSounds | null | undefined {
+    return this.equipment.items.find(({ id }) => id === itemId)?.sounds
+  }
+
   /** The object is gone until it is reset. */
   private removeObject(target: MapObject): void {
     this.triggers.cancel(target)
@@ -1209,6 +1236,7 @@ export class GameEngine {
     const reward = collectReward(target, this.playerState, inventoryScopeId(this.map), this.equipment.items)
     if (!reward) return
 
+    if (reward.received) this.soundReward([reward.received])
     this.removeObject(target)
     this.fireTrigger(reward.triggerId)
     this.triggers.sendFromEmitter(target, 'on_collected')
@@ -1219,6 +1247,7 @@ export class GameEngine {
     const reward = collectReward(target, this.playerState, inventoryScopeId(this.map), this.equipment.items)
     if (!reward) return
 
+    if (reward.received) this.soundReward([reward.received])
     target.properties = { ...target.properties, interaction: null }
     this.fireTrigger(reward.triggerId)
     this.triggers.sendFromEmitter(target, 'on_collected')

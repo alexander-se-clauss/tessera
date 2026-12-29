@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import tessera.tile.backend.editor.model.EquipmentData;
 import tessera.tile.backend.editor.model.EquipmentData.ActionSet;
 import tessera.tile.backend.editor.model.EquipmentData.Area;
@@ -61,10 +62,10 @@ public final class EquipmentValidation {
         return equipment.items().stream().map(Item::icon).filter(Objects::nonNull).map(Icon::spriteId).collect(Collectors.toSet());
     }
 
-    /** The sounds of all action sets, without their cues. */
-    static Set<String> sounds(EquipmentData equipment) {
-        return equipment.actionSets().stream().map(ActionSet::sounds).filter(Objects::nonNull)
-                .flatMap(sounds -> sounds.values().stream()).collect(Collectors.toSet());
+    /** The own sounds of all items and action sets by cue. */
+    static List<Map<String, String>> sounds(EquipmentData equipment) {
+        return Stream.concat(equipment.items().stream().map(Item::sounds), equipment.actionSets().stream().map(ActionSet::sounds))
+                .filter(Objects::nonNull).toList();
     }
 
     /** Checks everything but the sprite actions. */

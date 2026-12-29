@@ -1,4 +1,5 @@
 import type { ActionBehavior, ActionBinding, ActionSet } from './itemActions'
+import type { ProjectSounds } from './soundCues'
 import type { SpriteFrame } from './sprite'
 import type { SpriteAction } from './spriteActions'
 
@@ -11,6 +12,8 @@ export type Item = {
   actionSetId: string | null
   /** The player can swim while it owns the item, in any slot or none. Off if it is missing. */
   grantsSwimming?: boolean | null
+  /** Replaces sounds of the project. */
+  sounds?: ProjectSounds | null
 }
 
 export type Equipment = {

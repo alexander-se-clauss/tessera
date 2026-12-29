@@ -73,7 +73,7 @@ To extend this:
 
 | Part | Location | Content |
 |---|---|---|
-| Items, action sets | `project.equipment` | An item has a stable ID, a name, an optional menu icon, an optional action set and optionally the swim skill (`grantsSwimming`). The `revision` grows with every save |
+| Items, action sets | `project.equipment` | An item has a stable ID, a name, an optional menu icon, an optional action set, optionally the swim skill (`grantsSwimming`) and optionally its own [sounds](audio.md#item-sounds). The `revision` grows with every save |
 | Loadout | `loadout` in `project.player_config` | Action bindings of the player sprite, owned item IDs and two starting slots, which can be empty |
 | Sprite actions | `actions` in `tileset.metadata` | As in the table above. A mirrored side is stored as a link, without copies of the frames |
 

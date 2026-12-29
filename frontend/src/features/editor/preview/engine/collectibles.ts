@@ -1,5 +1,5 @@
 import type { MapObject } from '../../model/types'
-import { addInventoryItem } from './inventory'
+import { addInventoryItem, type Received } from './inventory'
 import { type Box, isPresent, type ObjectTypes, type TileSize } from './mapObjects'
 import type { PlayerState } from './PlayerState'
 import { readNumberProperty, readStringProperty } from './readProperty'
@@ -15,15 +15,15 @@ export function findCollectible(objects: MapObject[], objectTypes: ObjectTypes, 
   ))
 }
 
-/** Gives the item to the player. Returns the trigger that the object sends, or null if it cannot be collected. */
-export function collectReward(object: MapObject, state: PlayerState, inventoryScope: number, projectItems: Array<{ id: string }> = []): { triggerId: string | undefined } | null {
+/** Gives the item to the player. Returns the trigger that the object sends and what the player has received, or null if it cannot be collected. */
+export function collectReward(object: MapObject, state: PlayerState, inventoryScope: number, projectItems: Array<{ id: string }> = []): { triggerId: string | undefined; received: Received | null } | null {
   const { interaction } = object.properties
   if (interaction?.type !== 'collect') return null
 
   const itemType = interaction.lootType ?? readStringProperty(interaction, 'itemType')
   const amount = interaction.lootAmount ?? readNumberProperty(interaction, 'amount') ?? 1
-  addInventoryItem(state, inventoryScope, itemType ?? undefined, amount, readStringProperty(interaction, 'itemId'), projectItems)
-  return { triggerId: readStringProperty(object.properties, 'firesTriggerId') ?? interaction.triggerId }
+  const received = addInventoryItem(state, inventoryScope, itemType ?? undefined, amount, readStringProperty(interaction, 'itemId'), projectItems)
+  return { triggerId: readStringProperty(object.properties, 'firesTriggerId') ?? interaction.triggerId, received }
 }
 
 /** In the middle of the first cell of the object. */

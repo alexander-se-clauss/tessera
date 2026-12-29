@@ -7,10 +7,14 @@ import type { LoadedMap } from './types'
 /** The items that the project defines. */
 type ProjectItems = ReadonlyArray<{ id: string }>
 
+/** What the player has received. An item of the project is "equipment". */
+export type Received = { kind: string; itemId: string | null }
+
 export function inventoryScopeId(map: Pick<LoadedMap, 'mapGroupId' | 'id'>): number {
   return map.mapGroupId ?? -map.id
 }
 
+/** Returns null if nothing has changed, for example for a heart with full health. */
 export function addInventoryItem(
   state: PlayerState,
   scopeId: number,
@@ -18,10 +22,10 @@ export function addInventoryItem(
   amount: number,
   itemId: string | null = null,
   projectItems: ProjectItems = [],
-): void {
+): Received | null {
   const normalizedType = itemKind({ itemType: normalizeItemType(itemType), itemId: itemId ?? undefined }, projectItems)
   // Legacy pickups count custom items individually, even with a stored amount.
-  applyGrant(state, scopeId, normalizedType, normalizedType === 'custom' ? 1 : Math.max(1, amount || 1), itemId)
+  return applyGrant(state, scopeId, normalizedType, normalizedType === 'custom' ? 1 : Math.max(1, amount || 1), itemId)
 }
 
 /** Check the entire quantity against the current state without reserving it. */
@@ -49,12 +53,13 @@ export function grantItem(state: PlayerState, scopeId: number, item: ItemRef, am
   return true
 }
 
-/** Gives what the player can take, like pickups on the ground. Hearts and rupees stop at the maximum, and an item that is already owned is left out. */
-export function giveItems(state: PlayerState, scopeId: number, rewards: DialogItem[], items: ProjectItems): void {
-  for (const { amount, ...item } of rewards) {
+/** Gives what the player can take, like pickups on the ground. Hearts and rupees stop at the maximum, and an item that is already owned is left out. Returns what has changed. */
+export function giveItems(state: PlayerState, scopeId: number, rewards: DialogItem[], items: ProjectItems): Received[] {
+  return rewards.flatMap(({ amount, ...item }) => {
     const kind = itemKind(item, items)
-    if (kind !== 'equipment' || canGrantItem(state, scopeId, item, amount, items)) applyGrant(state, scopeId, kind, amount, item.itemId ?? null)
-  }
+    if (kind === 'equipment' && !canGrantItem(state, scopeId, item, amount, items)) return []
+    return applyGrant(state, scopeId, kind, amount, item.itemId ?? null) ?? []
+  })
 }
 
 /**
@@ -100,7 +105,11 @@ function takeItem(state: PlayerState, scopeId: number, item: DialogItem, items: 
   return true
 }
 
-function applyGrant(state: PlayerState, scopeId: number, normalizedType: string, normalizedAmount: number, itemId: string | null) {
+/** Returns null if nothing has changed. */
+function applyGrant(state: PlayerState, scopeId: number, normalizedType: string, normalizedAmount: number, itemId: string | null): Received | null {
+  const { health, inventory } = state
+  const before = [inventory.rupees, health.currentHalfHearts, health.maxHalfHearts]
+  const received = { kind: normalizedType, itemId }
   if (normalizedType === 'rupee') {
     state.addRupees(normalizedAmount)
   } else if (normalizedType === 'heart') {
@@ -110,14 +119,23 @@ function applyGrant(state: PlayerState, scopeId: number, normalizedType: string,
     state.heal(normalizedAmount * 2)
   } else if (normalizedType === 'small_key') {
     state.addSmallKey(scopeId, Math.ceil(normalizedAmount))
+    return received
   } else if (isGroupItem(normalizedType)) {
-    ownedInGroups(state, normalizedType)[scopeId] = true
+    const owned = ownedInGroups(state, normalizedType)
+    if (owned[scopeId]) return null
+    owned[scopeId] = true
+    return received
   } else if (normalizedType === 'equipment') {
-    pickUpItem(state.inventory, itemId || 'equipment')
+    if (inventory.ownedItems.has(itemId || 'equipment')) return null
+    pickUpItem(inventory, itemId || 'equipment')
+    return received
   } else if (normalizedType === 'custom') {
-    const { customItems } = state.inventory
+    const { customItems } = inventory
     customItems.set(itemId || 'custom', (customItems.get(itemId || 'custom') ?? 0) + normalizedAmount)
+    return received
   }
+  const after = [inventory.rupees, health.currentHalfHearts, health.maxHalfHearts]
+  return after.some((value, index) => value !== before[index]) ? received : null
 }
 
 export function tryUseInventoryItem(

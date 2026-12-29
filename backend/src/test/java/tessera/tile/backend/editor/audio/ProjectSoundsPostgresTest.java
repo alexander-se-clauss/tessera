@@ -231,6 +231,29 @@ class ProjectSoundsPostgresTest {
         clips.deleteClip(swing.id(), "alex");
     }
 
+    @Test
+    void anItemKeepsItsClip() {
+        long sprite = tilesets.createTileset(projectId, "alex", new TilesetRequest(
+                "Sprite", "data:image/png;base64,AA==", AssetType.CHARACTER, null, null, null, null, null, null, null, null)).id();
+        AudioClipResponse fanfare = clip(projectId);
+        String foreign = clip(otherProjectId).reference();
+        assertThatIllegalArgumentException().isThrownBy(() -> projects.updatePlayerSetup(projectId, "alex", lamp(sprite, 0, Map.of("treasure", foreign))));
+
+        var saved = projects.updatePlayerSetup(projectId, "alex", lamp(sprite, 0, Map.of("treasure", fanfare.reference())));
+        assertThat(saved.equipment().items().getFirst().sounds()).containsExactly(Map.entry("treasure", fanfare.reference()));
+        assertInUse(fanfare, "Item \"Lamp\"");
+        projects.updatePlayerSetup(projectId, "alex", lamp(sprite, 1, null));
+        clips.deleteClip(fanfare.id(), "alex");
+    }
+
+    private static PlayerSetupRequest lamp(long sprite, long revision, Map<String, String> sounds) {
+        return new PlayerSetupRequest(player(sprite), new EquipmentData(revision, List.of(new EquipmentData.Item("lamp", "Lamp", null, null, null, sounds)), List.of()));
+    }
+
+    private static PlayerConfigRequest player(long sprite) {
+        return new PlayerConfigRequest(sprite, 4, null, null, new CollisionBoxRequest(8, 8, 0, 0), null, null, null);
+    }
+
     private void assertInUse(AudioClipResponse clip, String user) {
         assertThatExceptionOfType(ResponseStatusException.class)
                 .isThrownBy(() -> clips.deleteClip(clip.id(), "alex"))
@@ -245,7 +268,7 @@ class ProjectSoundsPostgresTest {
     private static PlayerSetupRequest sword(long sprite, long revision, Map<String, String> sounds) {
         var behavior = new EquipmentData.Behavior("directional_contact", "blade", 1, Map.of());
         return new PlayerSetupRequest(
-                new PlayerConfigRequest(sprite, 4, null, null, new CollisionBoxRequest(8, 8, 0, 0), null, null, null),
+                player(sprite),
                 new EquipmentData(revision, List.of(), List.of(new EquipmentData.ActionSet("slash", "Slash", behavior, sounds))));
     }
 
