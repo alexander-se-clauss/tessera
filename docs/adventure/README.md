@@ -11,6 +11,8 @@ A small game from start to victory: read a sign in the village, enter the ruins 
 | `adventure.png` in this directory | Grass, tree, sign, key, portal, checkpoint, flag. Drawn for this adventure |
 | [`items.png`, `hero.png`, `room.png`, `imp.png`](../practice-room) | The images of the [practice room](../practice-room/README.md) |
 
+The guide [A village that changes](story.md) shows how such a world can go on with a story.
+
 Positions are written as (column, row) and start with 0 in the upper left corner. All other numbers are pixels.
 
 ## 1. Project and sprites

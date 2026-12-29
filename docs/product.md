@@ -22,6 +22,7 @@ The HUD shows information during play. The item menu changes equipment during a 
 
 The [practice room](practice-room/README.md) walks through a complete example with items and enemies.
 The [village adventure](adventure/README.md) is a small game with portals, a checkpoint, a key, a boss and a victory.
+[A village that changes](adventure/story.md) builds a story in three phases.
 See [architecture](architecture.md) for how saved project data reaches the preview.
 
 ## Features
@@ -30,7 +31,7 @@ See [architecture](architecture.md) for how saved project data reaches the previ
 - Projects with create / load / delete
 - Maps with configurable dimensions and tile layers (stored as JSON)
 - Map groups — arrange maps on an overworld grid with neighbor traversal
-- [Story phases](features/story.md): name the points of a linear story after the built-in Standard
+- [Story phases](features/story.md): name the points of a linear story after the built-in Standard, and change NPCs, conversations, enemies and objects from one of them on
 - Tile import: choose an image → select regions → assign them to tile groups → edit pixels, collision and animation
 - Tileset group organizer for categorizing tiles
 - Object types with custom sprites and collision data
