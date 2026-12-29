@@ -219,7 +219,7 @@ function updateValues(stored: Values, inherited: Values, before: Values, after: 
 }
 
 /** A missing value is the same as null. */
-function isSameValue(a: unknown, b: unknown): boolean {
+export function isSameValue(a: unknown, b: unknown): boolean {
   if (a == null || b == null) return a == null && b == null
   if (typeof a !== 'object' || typeof b !== 'object') return a === b
   if (Array.isArray(a) !== Array.isArray(b)) return false

@@ -40,7 +40,15 @@ In a project with named phases, a toolbar at the top of the map area chooses the
 
 Every run starts in Standard, whatever phase the editor shows, also with "Test from here". The story only goes forward, one phase at a time, and is the same on all maps. Two causes for the same step count once. Respawn keeps the phase. Restart and a new preview begin in Standard again. Progress is never stored in the project.
 
-The game does not show the changes of a phase yet.
+### Changes in play
+
+When the story goes on, all maps change to the new phase at the same moment, also the one on the screen and those that the player has visited. Only what the phase changes is touched. Everything else stays as it is: open chests, pushed blocks, collected loot and defeated enemies.
+
+- **Changed** placements take over only the changed settings. An open chest that moves stays open and empty, until the phase gives it new loot. An object with another tile starts fresh. An enemy at another place, with another direction or of another type begins again there.
+- **Collected objects and defeated enemies stay away**, also if the phase moves them. They come back only by their usual reset rules. To bring back a boss that never returns, place a new one.
+- **Removed** placements disappear at once and stop blocking. They send no triggers. An enemy that is just being defeated still shows its last frames.
+- **Added** placements appear once. A new NPC or solid object in the cell of the player does not block until the player has left. A new enemy appears when the player is out of its way.
+- **Resets** go back to the placement in the current phase.
 
 ### Advancing the story
 
@@ -53,7 +61,7 @@ The event Advance Story leads from one phase to the next. The Events tab offers 
 3. **Runs** decides what reaches the milestone: the player enters the tile, or the event receives a trigger. For a boss, choose the trigger ID of the enemy. For a lever, choose the one that the object sends. Both must be on the map of the event, see [when an event runs](objects.md#when-an-event-runs).
 
 - In any other phase, the event does nothing and is not used up. A player who comes too early can enter the tile again later. A trigger that is sent too early is lost, so a boss that never returns should not be reachable before the phase of its milestone.
-- The phase changes at once. The map is not loaded or reset.
+- The phase changes at once, see [changes in play](#changes-in-play). The map is not loaded or reset.
 - One trigger goes at most one phase further, also if several of these events wait for it.
 - A phase that an event or an answer uses as its source cannot be deleted. If the phase after it is deleted, "Problems" shows a warning for the event.
 

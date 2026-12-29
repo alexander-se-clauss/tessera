@@ -15,7 +15,8 @@ import { ContactCues } from './ContactCues'
 import { ContactResponses } from './ContactResponses'
 import { type ActionContact, type ActorContact, Strike } from './Strike'
 import { AnimatedTileTracker } from './AnimatedTileTracker'
-import { PreviewMapLoader } from './PreviewMapLoader'
+import { type MapPhaseChange, PreviewMapLoader } from './PreviewMapLoader'
+import type { EnemyChanges } from './phaseChange'
 import { planBlockSlide } from './blockSlide'
 import { Camera } from './Camera'
 import { collectReward, findCollectible } from './collectibles'
@@ -137,7 +138,7 @@ export class GameEngine {
 
   private readonly enemyKinds: NonNullable<GameEngineAssets['enemyKinds']>
   private readonly npcSprites: NpcSprites
-  /** They never change while the preview runs. */
+  /** Only a new phase of the story changes them. */
   private readonly npcsByMap = new WeakMap<LoadedMap, NpcFigure[]>()
   private readonly random: Random
 
@@ -148,6 +149,10 @@ export class GameEngine {
   private fighting: EnemyEntity[] = []
   /** The enemies of the next map during a screen transition. */
   private nextEnemies: EnemyEntity[] = []
+  /** Those that a new phase of the story has placed where the player is. They appear when the player is gone. */
+  private waitingEnemies: EnemyEntity[] = []
+  /** NPCs that a new phase has placed where somebody is. They block when everybody is gone, so that nobody is stuck. */
+  private readonly passableNpcIds = new Set<string>()
   private readonly defeatedEnemies = new DefeatedEnemies()
   /** Of the current map, with the return routes of bidirectional warps. */
   private events: MapEvent[]
@@ -242,7 +247,7 @@ export class GameEngine {
   ) {
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Could not get 2D canvas context')
-    this.mapLoader = new PreviewMapLoader(map, events, api.authToken)
+    this.mapLoader = new PreviewMapLoader(map, events, api.authToken, assets.storyPhases)
     this.onOutcome = api.onOutcome
     this.onMapChange = api.onMapChange
     this.sounds = api.sounds
@@ -352,7 +357,7 @@ export class GameEngine {
 
   /**
    * The only way to the next phase of the story, for everything that can cause it. Does nothing unless the story is in
-   * the expected phase, see `StoryProgress`. Returns whether it went on. No map is loaded or reset.
+   * the expected phase, see `StoryProgress`. Returns whether it went on. The maps follow at the end of the tick.
    */
   advanceStory(expectedPhaseId: string | null | undefined): boolean {
     return !this.outcome && this.story.advanceFrom(expectedPhaseId)
@@ -386,6 +391,11 @@ export class GameEngine {
   }
 
   private update(dt: number): void {
+    this.tick(dt)
+    this.followStory()
+  }
+
+  private tick(dt: number): void {
     this.worldSounds.clear()
     this.hasItemSounded = false
     if (this.outcome) {
@@ -805,9 +815,11 @@ export class GameEngine {
     }
     this.defeatedEnemies.leaveMap(this.map.id)
     this.map = map
+    this.waitingEnemies = []
+    this.passableNpcIds.clear()
     this.setEnemies(enemies)
     this.events = this.eventsOn(this.map.id)
-    this.collision = new CollisionMap(this.map, this.tileHitboxes)
+    this.rebuildCollisionMap()
     this.rebuildObjectCollisionMap()
     this.entrance = this.dryPlace(entry)
     this.placePlayer(this.entrance)
@@ -1000,6 +1012,10 @@ export class GameEngine {
   private buildObjectCollisionMap(ignoreObjectIds = new Set<string>()): ObjectCollisionMap {
     const spawningIds = new Set(this.spawnAnimations.map((animation) => animation.object.id))
     return new ObjectCollisionMap(this.map.objects ?? [], this.objectTypeMap, new Set([...ignoreObjectIds, ...spawningIds]))
+  }
+
+  private rebuildCollisionMap(): void {
+    this.collision = new CollisionMap(this.map, this.tileHitboxes, this.passableNpcIds)
   }
 
   private rebuildObjectCollisionMap(): void {
@@ -1401,7 +1417,9 @@ export class GameEngine {
 
   respawn(): void {
     if (this.outcome?.kind !== 'death' || this.isOutcomePending) return
+    this.followStory()
     this.outcome = null
+    this.waitingEnemies = []
     this.fighting = []
     this.sounds?.reset()
     this.sounds?.play('respawn')
@@ -1451,14 +1469,80 @@ export class GameEngine {
       this.eventActivations.reset(this.eventsOn(map.id), moment)
       for (const object of resetObjects(map, this.mapLoader.initialObjects(map.id), this.objectTypeMap, moment)) {
         this.mapLoader.unmarkCollected(map.id, object.id)
-        this.triggers.reset(object)
-        this.responses.reset(object)
-        if (this.activeSlide?.object === object) this.activeSlide = null
-        const spawning = this.spawnAnimations.findIndex((animation) => animation.object === object)
-        if (spawning >= 0) this.spawnAnimations.splice(spawning, 1)
+        this.stopObject(object)
       }
     }
     this.rebuildObjectCollisionMap()
+  }
+
+  /** Ends everything that the object was doing, without triggers. */
+  private stopObject(object: MapObject): void {
+    this.triggers.reset(object)
+    this.responses.reset(object)
+    if (this.activeSlide?.object === object) this.activeSlide = null
+    const spawning = this.spawnAnimations.findIndex((animation) => animation.object === object)
+    if (spawning >= 0) this.spawnAnimations.splice(spawning, 1)
+  }
+
+  // ── Story ──────────────────────────────────────────────────────────────────
+
+  /**
+   * Brings all loaded maps to the current phase. Only at the end of a tick, so that its rules never see a part of the
+   * change, and everything is in place before it is drawn.
+   */
+  private followStory(): void {
+    if (this.mapLoader.phaseId !== this.story.phaseId) {
+      for (const change of this.mapLoader.enterPhase(this.story.phaseId)) this.applyPhaseChange(change)
+    }
+    this.admitWaiting()
+  }
+
+  private applyPhaseChange({ map, objects, enemies }: MapPhaseChange): void {
+    for (const object of objects.removed) this.stopObject(object)
+    for (const { object, fields } of objects.changed) {
+      if (['objectTypeId', 'position', 'currentState', 'listener'].some((field) => fields.has(field))) this.stopObject(object)
+    }
+    for (const { id, returns } of [...enemies.placed, ...enemies.changed]) this.defeatedEnemies.changeReturn(map.id, id, returns)
+    this.npcsByMap.delete(map)
+    if (map === this.activeTransition?.toMap) this.nextEnemies = this.createEnemies(map)
+    if (map !== this.map) return
+
+    this.changeEnemies(enemies)
+    const actors = [this.player, ...this.livingEnemies]
+    this.passableNpcIds.clear()
+    for (const npc of map.npcs) if (actors.some((actor) => isInCell(actor, npc, map))) this.passableNpcIds.add(npc.id)
+    this.rebuildCollisionMap()
+    this.rebuildObjectCollisionMap()
+  }
+
+  /** The others go on as they are. One that is just being defeated still shows its last frames. */
+  private changeEnemies({ placed, changed, removed }: EnemyChanges): void {
+    const replaced = new Set([...removed, ...placed.map(({ id }) => id)])
+    const stays = (enemy: EnemyEntity) => enemy.isDefeated || !replaced.has(enemy.id)
+    this.waitingEnemies = [...this.waitingEnemies.filter(stays), ...this.createEnemies({ ...this.map, enemies: placed })]
+    this.setEnemies(this.enemies.filter(stays))
+    for (const settings of changed) {
+      const enemy = [...this.enemies, ...this.waitingEnemies].find(({ id }) => id === settings.id)
+      enemy?.applySettings(settings)
+      // Its music can be another one.
+      if (enemy) this.fighting = this.fighting.filter((fighting) => fighting !== enemy)
+    }
+    // Without any enemy left, nothing else would end the music of the fight.
+    if (!this.outcome) this.reportFights()
+  }
+
+  /** What the phase has placed where somebody was, as soon as the place is free. */
+  private admitWaiting(): void {
+    const arriving = this.waitingEnemies.filter((enemy) => !this.isEnemyAt(this.player.walkingArea, [enemy]))
+    if (arriving.length > 0) {
+      this.waitingEnemies = this.waitingEnemies.filter((enemy) => !arriving.includes(enemy))
+      this.setEnemies([...this.enemies, ...arriving])
+    }
+    if (this.passableNpcIds.size === 0) return
+    const actors = [this.player, ...this.livingEnemies]
+    const free = this.map.npcs.filter((npc) => this.passableNpcIds.has(npc.id) && !actors.some((actor) => isInCell(actor, npc, this.map)))
+    for (const { id } of free) this.passableNpcIds.delete(id)
+    if (free.length > 0) this.rebuildCollisionMap()
   }
 
   /** The player stays on the current map, also when the next one is still loading. */
@@ -1546,7 +1630,8 @@ export class GameEngine {
         } else {
           this.cues.clear()
           this.overlay.clear()
-          this.enterMap(map, entry, enemies)
+          // Not the ones from before the fade, because the story can have gone on.
+          this.enterMap(map, entry, this.createEnemies(map))
         }
         this.eventActivations.arrive(this.events, { x: this.player.tileX, y: this.player.tileY })
       },
@@ -1589,6 +1674,10 @@ export class GameEngine {
       return null
     }
   }
+}
+
+function isInCell({ walkingArea }: Actor, { x, y }: Point, { tileWidth, tileHeight }: TileSize): boolean {
+  return areOverlapping(walkingArea, { x: x * tileWidth, y: y * tileHeight, width: tileWidth, height: tileHeight })
 }
 
 /** How far a sliding block is from its start. In whole pixels, so that rounding opens no gap to the player. */
