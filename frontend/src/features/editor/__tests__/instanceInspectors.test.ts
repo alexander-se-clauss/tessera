@@ -145,7 +145,7 @@ describe('event settings', () => {
   it('TESS-425: decide when and how often the event runs, also after a reload', async () => {
     const interaction = { type: 'trigger', triggerId: 'gate' }
     const { api, choose, chosen, editor, hasField, saved, store, toggleConsume: toggleOnce } = await openEvent({ interaction })
-    expect([chosen('Runs'), hasField('Reset behavior')]).toEqual(['With the action key', false])
+    expect([chosen('Runs'), hasField('Reset behavior')]).toEqual(['Action key', false])
     await choose('Runs', 'When the player enters the tile')
     await toggleOnce()
     expect(chosen('Reset behavior')).toBe('Never')
@@ -158,7 +158,7 @@ describe('event settings', () => {
     await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
     await editor.wait(1000)
     await editor.click([2, 2])
-    expect([chosen('Runs'), chosen('Reset behavior')]).toEqual(['When the player enters the tile', 'On respawn'])
+    expect([chosen('Runs'), chosen('Reset behavior')]).toEqual(['On entering', 'On respawn'])
   })
 
   it('TESS-425: have no activation without an interaction', async () => {
@@ -171,7 +171,7 @@ describe('event settings', () => {
     const app = await setup('Events', [makeEvent(500, 2, 2, { type: 'message', properties: { text: '' } })])
     const { api, choose, chosen, editor, hasField, store } = app
     await editor.click([2, 2])
-    expect([editor.fieldValue('Text'), chosen('Runs'), hasField('Interaction')]).toEqual(['', 'With the action key', false])
+    expect([editor.fieldValue('Text'), chosen('Runs'), hasField('Interaction')]).toEqual(['', 'Action key', false])
     await editor.typeInto('Text', text)
     await choose('Runs', 'When the player enters the tile')
     expect(await savedProperties(app)()).toEqual({ text, activation: 'on_enter' })
@@ -181,7 +181,7 @@ describe('event settings', () => {
     await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
     await editor.wait(1000)
     await editor.click([2, 2])
-    expect([editor.fieldValue('Text'), chosen('Runs')]).toEqual([text, 'When the player enters the tile'])
+    expect([editor.fieldValue('Text'), chosen('Runs')]).toEqual([text, 'On entering'])
   })
 
   it('TESS-482: play an effect, change the music and go back to the usual music', async () => {
@@ -189,7 +189,7 @@ describe('event settings', () => {
     const { choose, chosen, editor, hasField } = app
     const saved = savedProperties(app)
     await editor.click([2, 2])
-    expect([chosen('Action'), chosen('Effect'), chosen('Runs'), hasField('Interaction')]).toEqual(['Play an effect', 'None', 'When the player enters the tile', false])
+    expect([chosen('Action'), chosen('Effect'), chosen('Runs'), hasField('Interaction')]).toEqual(['Play an effect', 'None', 'On entering', false])
     await choose('Effect', 'Bell')
     expect(await saved()).toEqual({ activation: 'on_enter', sound: { action: 'effect', clip: 'custom:bell' } })
     await choose('Action', 'Change the music')
