@@ -1,10 +1,8 @@
 import { Box, MenuItem, Typography } from '@mui/material'
-import { STANDARD_PHASE_NAME, type StoryPhase } from '../model/story'
+import { STANDARD_PHASE_ID, STANDARD_PHASE_NAME, type StoryPhase } from '../model/story'
 import type { EditorTab } from '../model/types'
 import { SettingSelect } from './actor-settings/SettingFields'
 import { EditorToolbar } from './EditorToolbar'
-
-const STANDARD = 'standard'
 
 /** What the tab edits is not part of a phase. */
 const SHARED_TEXT: Partial<Record<EditorTab, string>> = {
@@ -28,8 +26,8 @@ export function PhasePicker({ phases, phaseId, activeTab, onSelect }: PhasePicke
     <EditorToolbar sx={{ position: 'absolute', zIndex: 3, top: 16, left: '50%', transform: 'translateX(-50%)', maxWidth: 'calc(100% - 32px)' }}>
       <Typography component="span" sx={{ pl: 1, fontSize: 13, color: 'text.secondary' }}>Phase</Typography>
       <Box sx={{ width: 180, flexShrink: 0 }}>
-        <SettingSelect label="Story phase" value={phaseId ?? STANDARD} onChange={(value) => onSelect(value === STANDARD ? null : value)}>
-          <MenuItem value={STANDARD}>{STANDARD_PHASE_NAME}</MenuItem>
+        <SettingSelect label="Story phase" value={phaseId ?? STANDARD_PHASE_ID} onChange={(value) => onSelect(value === STANDARD_PHASE_ID ? null : value)}>
+          <MenuItem value={STANDARD_PHASE_ID}>{STANDARD_PHASE_NAME}</MenuItem>
           {phases.map(({ id, name }) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
         </SettingSelect>
       </Box>

@@ -23,6 +23,9 @@ export function objectTypeRequestForTile(tileset: Tileset | undefined, tilesetId
   }
 }
 
-export function newEventRequest(type: EventType, { x, y }: SelectedCell): EventRequest {
-  return { name: type === 'game_end' ? 'Game End' : type, x, y, type, iconTile: null, properties: defaultEventProperties(type) }
+/** The types whose stored name is not their type. */
+const EVENT_NAMES: Partial<Record<EventType, string>> = { game_end: 'Game End', advance_story: 'Advance Story' }
+
+export function newEventRequest(type: EventType, { x, y }: SelectedCell, properties = defaultEventProperties(type)): EventRequest {
+  return { name: EVENT_NAMES[type] ?? type, x, y, type, iconTile: null, properties }
 }

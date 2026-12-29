@@ -58,6 +58,7 @@ import { findSafePosition, safePosition } from './respawn'
 import { PlayerState } from './PlayerState'
 import { advanceTransition, easeInOut, startTransition, transitionCamera, transitionPlayerPosition } from './screenTransition'
 import type { TriggerChain } from './stateRuns'
+import { STANDARD_PHASE_ID } from '../../model/story'
 import { StoryProgress } from './StoryProgress'
 import { type CameraView, TileRenderer } from './TileRenderer'
 import { WaterCells } from './WaterCells'
@@ -183,6 +184,7 @@ export class GameEngine {
     say: (content) => this.say(content),
     warp: target => this.warp(target),
     playSound: (action) => this.sounds?.run(action),
+    advanceStory: (fromPhase) => this.advanceStory(fromPhase === STANDARD_PHASE_ID ? null : fromPhase),
     isBusy: () => this.dialogue.isOpen || this.activeSlide !== null,
     victory: message => this.finishRun({ kind: 'victory', message }),
     checkpoint: ({ id, x, y }) => {

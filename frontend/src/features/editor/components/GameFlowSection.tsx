@@ -4,6 +4,7 @@ import ErrorIcon from '@mui/icons-material/ErrorRounded'
 import WarningIcon from '@mui/icons-material/WarningAmberRounded'
 import { useEventsOfMaps } from '../hooks/useEventsOfMaps'
 import { resolveObjectTypes } from '../model/objectSolidity'
+import type { StoryPhase } from '../model/story'
 import type { EnemyType, EntryPoint, GameMap, MapEvent, ObjectType, Tileset } from '../model/types'
 import type { PlayerBoxes } from '../model/walkingArea'
 import { buildTileHitboxMap } from '../preview/collisionMetadata'
@@ -28,20 +29,21 @@ type GameFlowSectionProps = GameFlowChecks & {
   objectTypes: ObjectType[]
   enemyTypes: EnemyType[]
   gameStart: EntryPoint | null
+  storyPhases: StoryPhase[]
 }
 
 const noteSx = { fontSize: 12, color: '#667383' }
 
 /** Lists what is broken on the way through the game, on all maps of the project. */
-export function GameFlowSection({ areMapsLoaded, playerBoxes, onShow, maps, activeMap, activeEvents, tilesets, objectTypes, enemyTypes, gameStart }: GameFlowSectionProps) {
+export function GameFlowSection({ areMapsLoaded, playerBoxes, onShow, maps, activeMap, activeEvents, tilesets, objectTypes, enemyTypes, gameStart, storyPhases }: GameFlowSectionProps) {
   const { events, hasFailed, retry } = useEventsOfMaps(maps.map(({ id }) => id).sort((a, b) => a - b))
   const tileHitboxes = useMemo(() => buildTileHitboxMap(tilesets), [tilesets])
   const resolvedTypes = useMemo(() => resolveObjectTypes(objectTypes, tilesets), [objectTypes, tilesets])
   const problems = useMemo(() => (areMapsLoaded ? findFlowProblems({
     maps: maps.map((map) => (map.id === activeMap?.id ? activeMap : map)).sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id),
     events: activeMap && events.has(activeMap.id) ? new Map(events).set(activeMap.id, activeEvents) : events,
-    tilesets, tileHitboxes, objectTypes: resolvedTypes, enemyTypes, gameStart, playerBoxes,
-  }) : []), [activeEvents, activeMap, areMapsLoaded, enemyTypes, events, gameStart, maps, playerBoxes, resolvedTypes, tileHitboxes, tilesets])
+    tilesets, tileHitboxes, objectTypes: resolvedTypes, enemyTypes, gameStart, storyPhases, playerBoxes,
+  }) : []), [activeEvents, activeMap, areMapsLoaded, enemyTypes, events, gameStart, maps, playerBoxes, resolvedTypes, storyPhases, tileHitboxes, tilesets])
   const isChecking = !areMapsLoaded || (!hasFailed && events.size < maps.length)
   const blockers = problems.filter(({ severity }) => severity === 'blocker')
   const warnings = problems.filter(({ severity }) => severity === 'warning')

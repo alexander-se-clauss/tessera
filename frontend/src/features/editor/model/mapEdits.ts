@@ -102,6 +102,7 @@ export function defaultEventProperties(eventType: EventType): Record<string, unk
   if (eventType === 'checkpoint') return { activation: 'on_enter' }
   if (eventType === 'message') return { text: '' }
   if (eventType === 'sound') return { activation: 'on_enter', sound: { action: 'effect' } }
+  if (eventType === 'advance_story') return { activation: 'on_enter' }
   if (eventType === 'game_end') return { activation: 'on_enter', victoryMessage: '' }
   if (eventType === 'trigger') {
     return { interaction: { type: 'trigger', triggerId: '' } }

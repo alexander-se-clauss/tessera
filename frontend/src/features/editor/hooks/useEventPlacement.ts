@@ -1,7 +1,10 @@
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import { selectSelectedEventId, selectSelectedEventTypeForPlacement, setSelectedCell, setSelectedEventId } from '../model/editorSlice'
 import { eventsInArea } from '../model/mapTools'
+import { defaultEventProperties } from '../model/mapEdits'
 import { newEventRequest } from '../model/placement'
+import type { StoryPhase } from '../model/story'
+import { newStorySource } from '../model/storyEvent'
 import type { EventRequest, MapEvent, SelectedArea, SelectedCell } from '../model/types'
 import { findEventAt } from '../model/utils'
 import { useSameView } from './useSameView'
@@ -10,6 +13,9 @@ type UseEventPlacementParams = {
   events: MapEvent[]
   /** The return routes on the map. They can only be selected. */
   returnWarps: MapEvent[]
+  storyPhases: StoryPhase[]
+  /** The phase chosen in the editor. Null for the built-in one. */
+  phaseId: string | null
   /** Saves the event. Returns its ID, or null if it could not be created. */
   createEvent: (mapId: number, event: EventRequest) => Promise<number | null>
   /** Moves the Game Start of the project to the cell. */
@@ -19,7 +25,7 @@ type UseEventPlacementParams = {
 }
 
 /** Places, selects and deletes events. Leaves saving to its caller. */
-export function useEventPlacement({ events, returnWarps, createEvent, placeGameStart, deleteEvent }: UseEventPlacementParams) {
+export function useEventPlacement({ events, returnWarps, storyPhases, phaseId, createEvent, placeGameStart, deleteEvent }: UseEventPlacementParams) {
   const dispatch = useAppDispatch()
   const watchView = useSameView()
   const selectedId = useAppSelector(selectSelectedEventId)
@@ -47,8 +53,15 @@ export function useEventPlacement({ events, returnWarps, createEvent, placeGameS
       placeGameStart(mapId, cell)
       return
     }
+    let properties = defaultEventProperties(chosenType)
+    if (chosenType === 'advance_story') {
+      const fromPhase = newStorySource(storyPhases, phaseId)
+      // The last named phase was deleted after the tool was chosen.
+      if (!fromPhase) return
+      properties = { ...properties, fromPhase }
+    }
     const isSameView = watchView()
-    void createEvent(mapId, newEventRequest(chosenType, cell)).then((createdId) => {
+    void createEvent(mapId, newEventRequest(chosenType, cell, properties)).then((createdId) => {
       if (createdId !== null && isSameView()) dispatch(setSelectedEventId(createdId))
     })
   }

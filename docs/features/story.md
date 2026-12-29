@@ -40,7 +40,22 @@ In a project with named phases, a toolbar at the top of the map area chooses the
 
 Every run starts in Standard, whatever phase the editor shows, also with "Test from here". The story only goes forward, one phase at a time, and is the same on all maps. Two causes for the same step count once. Respawn keeps the phase. Restart and a new preview begin in Standard again. Progress is never stored in the project.
 
-The game does not show the changes of a phase yet, and nothing in it leads to the next phase yet.
+The game does not show the changes of a phase yet.
+
+### Advancing the story
+
+The event Advance Story leads from one phase to the next. The Events tab offers it as **Story** in projects with named phases.
+
+1. Choose the event and click a tile. It starts with the phase that the toolbar shows, or with the last possible one.
+2. **From phase** is the phase in which the event works. The inspector shows where it leads. The last phase cannot be chosen, because nothing follows it.
+3. **Runs** decides what reaches the milestone: the player enters the tile, or the event receives a trigger. For a boss, choose the trigger ID of the enemy. For a lever, choose the one that the object sends. Both must be on the map of the event, see [when an event runs](objects.md#when-an-event-runs).
+
+- In any other phase, the event does nothing and is not used up. A player who comes too early can enter the tile again later. A trigger that is sent too early is lost, so a boss that never returns should not be reachable before the phase of its milestone.
+- The phase changes at once. The map is not loaded or reset.
+- One trigger goes at most one phase further, also if several of these events wait for it.
+- A phase that an event uses as its source cannot be deleted. If the phase after it is deleted, "Problems" shows a warning.
+
+The event has the type `advance_story` and stores its source in `properties.fromPhase`: the ID of the phase, or `standard`. `MapEventService` rejects a new source without a next phase, but accepts a stored one that has lost it.
 
 ## Storage
 

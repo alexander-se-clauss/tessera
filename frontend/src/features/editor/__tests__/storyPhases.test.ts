@@ -263,3 +263,47 @@ describe('TESS-497: NPCs through the story', () => {
 })
 
 const none = { added: [], changed: [], removed: [] }
+
+describe('TESS-495: events that advance the story', () => {
+  const openEvents = async (changeData?: (data: EditorData) => void) => {
+    const app = await openStory((data) => {
+      data.events = []
+      changeData?.(data)
+    })
+    await app.editor.selectTab('Events')
+    const chooseSource = async (name: string) => {
+      const select = required([...document.querySelectorAll('.MuiFormControl-root')].find((control) => control.textContent?.startsWith('From phase'))?.querySelector('[role="combobox"]'), 'source')
+      await act(async () => { select.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })) })
+      const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+      const names = options.map((option) => option.textContent)
+      await act(async () => { required(options.find((option) => option.textContent === name), `source "${name}"`).click() })
+      return names
+    }
+    return { ...app, chooseSource }
+  }
+
+  it('starts with the chosen phase, shows the next one and saves another source', async () => {
+    const { editor, api, selectPhase, chooseSource } = await openEvents()
+    await selectPhase('Search')
+    await editor.clickButton('Story')
+    await editor.click([1, 1])
+    await editor.wait(100)
+    expect(api.data.events).toMatchObject([{ name: 'Advance Story', type: 'advance_story', x: 1, y: 1, properties: { activation: 'on_enter', fromPhase: 'search' } }])
+    expect(editor.hasText('Goes on to “Homecoming”. Does nothing in any other phase.')).toBe(true)
+
+    // The last phase cannot be a source.
+    expect(await chooseSource('Standard')).toEqual(['Standard', 'Search'])
+    expect(editor.hasText('Goes on to “Search”. Does nothing in any other phase.')).toBe(true)
+    await editor.wait(1000)
+    expect(api.data.events[0].properties).toEqual({ activation: 'on_enter', fromPhase: 'standard' })
+  })
+
+  it('uses the last possible source if nothing follows the chosen phase', async () => {
+    const { editor, api, selectPhase } = await openEvents()
+    await selectPhase('Homecoming')
+    await editor.clickButton('Story')
+    await editor.click([1, 1])
+    await editor.wait(100)
+    expect(api.data.events[0].properties.fromPhase).toBe('search')
+  })
+})

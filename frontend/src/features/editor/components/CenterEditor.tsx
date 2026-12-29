@@ -180,6 +180,7 @@ export function CenterEditor(props: CenterEditorProps) {
           {props.activeTab === 'npcs' ? <NpcsPalette {...npcs} /> : null}
           {props.activeTab === 'events' ? (
             <EventsPalette
+              hasStory={storyPhases.length > 0}
               selectedEventTypeForPlacement={props.selectedEventTypeForPlacement}
               onSelectEventType={props.onSelectEventType}
             />

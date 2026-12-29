@@ -2,6 +2,9 @@ import { completeEnemyConfig } from '../model/enemies'
 import { eventActivation, eventTriggerIds } from '../model/eventActivation'
 import { objectIsPresent } from '../model/objectSolidity'
 import type { SpriteDefinition } from '../model/sprite'
+import { resolveMap } from '../model/phases'
+import type { StoryPhase } from '../model/story'
+import { storySourceProblem } from '../model/storyEvent'
 import { firedTriggerIds, listenedTriggerIds } from '../model/triggerIds'
 import type { EnemyType, EntryPoint, GameMap, MapEvent, MapObject, ObjectType, SelectedCell, Tileset } from '../model/types'
 import { type PlayerBoxes, standingPosition, walkingAreaOf } from '../model/walkingArea'
@@ -40,6 +43,7 @@ type ProjectContent = PlayerSpace & {
   objectTypes: ObjectType[]
   enemyTypes: EnemyType[]
   gameStart: EntryPoint | null
+  storyPhases: StoryPhase[]
 }
 
 const START_PROBLEMS: Record<StartProblem, string> = {
@@ -69,15 +73,20 @@ export function findFlowProblems(content: ProjectContent): FlowProblem[] {
   for (const map of maps) {
     const mapEvents = events.get(map.id)
     if (!mapEvents) continue
+    // Events are the same in all phases, so what they wait for can be sent in any of them.
+    const inPhases = [null, ...content.storyPhases.map(({ id }) => id)].map((id) => resolveMap(map, content.storyPhases, id))
     for (const event of mapEvents) {
       const place = { mapId: map.id, eventId: event.id }
       const title = titleAt(event.name, map, event)
       const warpText = event.type === 'warp' ? warpProblem(event, content) : null
       if (warpText) problems.push({ key: `warp:${event.id}`, severity: 'warning', title, text: warpText, place })
+      const storyText = event.type === 'advance_story' ? storySourceProblem(event.properties, content.storyPhases) : null
+      if (storyText) problems.push({ key: `story:${event.id}`, severity: 'warning', title, text: storyText, place })
       const returnText = returnProblem(event, allEvents, content)
       if (returnText) problems.push({ key: `return:${event.id}`, severity: 'warning', title, text: `Return trip: ${returnText}`, place })
       if (eventActivation(event.properties) !== 'on_trigger') continue
-      const sent = firedTriggerIds(map.objects, mapEvents.filter(({ id }) => id !== event.id), map.enemies)
+      const otherEvents = mapEvents.filter(({ id }) => id !== event.id)
+      const sent = inPhases.flatMap(({ objects, enemies }) => firedTriggerIds(objects, otherEvents, enemies))
       const triggerText = triggerProblem(eventTriggerIds(event.properties), sent)
       if (triggerText) problems.push({ key: `event:${event.id}`, severity: 'warning', title, text: triggerText, place })
     }

@@ -89,7 +89,7 @@ export function useMapPainter({
   const npcs = useNpcPlacement({ draftMap, setDraftMap, sprites })
   /** What the tools of the tab place, if it is one with enemies or NPCs. */
   const actors = activeTab === 'enemies' ? enemies : activeTab === 'npcs' ? npcs : null
-  const { selectEvent, brushEvent, removeEvent, eraseEventAt, eraseEventsInArea } = useEventPlacement({ events, returnWarps, createEvent, placeGameStart, deleteEvent })
+  const { selectEvent, brushEvent, removeEvent, eraseEventAt, eraseEventsInArea } = useEventPlacement({ events, returnWarps, storyPhases, phaseId, createEvent, placeGameStart, deleteEvent })
   const { setSpawnPoint, clearSpawnPoint } = useSpawnPoint({ draftMap, setDraftMap, flushDraft })
 
   /** The old tiles of the object layer are shared. A named phase that removes objects must not remove them everywhere. */

@@ -37,13 +37,13 @@ The object inspector (`ObjectInstanceEditor`) shows the states read-only, with a
 
 ## Events
 
-The Events tab places only what has no other home: [Game Start](player.md#game-start), `warp`, `trigger`, `checkpoint`, `message`, [`sound`](audio.md#fights-and-sound-events) and Game End (`EventsPalette`). Doors are objects with states, loot belongs to objects, and enemies have their own tab.
+The Events tab places only what has no other home: [Game Start](player.md#game-start), `warp`, `trigger`, `checkpoint`, `message`, [`sound`](audio.md#fights-and-sound-events), [Advance Story](story.md#advancing-the-story) and Game End (`EventsPalette`). Doors are objects with states, loot belongs to objects, and enemies have their own tab.
 
 Older maps can contain events of the types `door`, `item`, `npc`, `custom`, `teleport` and `script`. They are still loaded, shown, edited and saved with their type. Without a warp destination, the inspector and the preview still use the saved `interaction`, so an old `door` or `item` event still checks its item and sends its trigger.
 
 ### When an event runs
 
-The inspector offers this for Game End, checkpoints, messages, sounds and events with an interaction or a warp destination. It is stored in the properties of the event and read with `editor:model/eventActivation.ts`:
+The inspector offers this for Game End, checkpoints, messages, sounds, Advance Story (without the action key) and events with an interaction or a warp destination. It is stored in the properties of the event and read with `editor:model/eventActivation.ts`:
 
 | Property | Meaning | Older events |
 |---|---|---|

@@ -5,6 +5,7 @@ import { editorTokens as tok } from '../../../app/theme'
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
 import type { EditorTab, EntryPoint, GameMap, MapGroup, MapEvent, MapObject, ObjectType, PlacedEnemy, PlacedNpc, SelectedCell, Tileset } from '../model'
 import { itemKind } from '../model/gameplayItems'
+import type { StoryPhase } from '../model/story'
 import { composedTileDefaultSolid } from '../model/tileCollision'
 import { tileSection } from '../model/tilePixels'
 import { findTileInGroups } from '../model/tileSettings'
@@ -53,6 +54,8 @@ type InspectorPanelProps = {
   activeMap: GameMap | null
   /** Null in the built-in phase. */
   phaseEditing: PhaseEditing | null
+  /** The named phases of the story. */
+  storyPhases: StoryPhase[]
   tilesets: Tileset[]
   activeTileset: Tileset | null
   activeTab: EditorTab
@@ -85,6 +88,7 @@ export function InspectorPanel({
   maps,
   activeMap,
   phaseEditing,
+  storyPhases,
   activeTab,
   tilesets,
   activeTileset,
@@ -273,6 +277,7 @@ export function InspectorPanel({
                   event={selectedEvent}
                   mapEvents={events}
                   projectItems={projectItems}
+                  storyPhases={storyPhases}
                   onUpdate={onUpdateEvent}
                 />
               ) : selectedReturnWarp ? (
@@ -291,6 +296,7 @@ export function InspectorPanel({
 
             <GameFlowSection
               {...gameFlow}
+              storyPhases={storyPhases}
               maps={maps}
               activeEvents={events}
               tilesets={tilesets}
@@ -429,6 +435,7 @@ function eventSubtext(event: MapEvent, items: ProjectItems['items']) {
   if (event.type === 'npc') return 'npc interaction'
   if (event.type === 'checkpoint') return 'Sets the respawn point'
   if (event.type === 'game_end') return 'Victory'
+  if (event.type === 'advance_story') return 'Advances the story'
   if (event.type === 'door') return 'door event'
   if (event.type === 'teleport' || event.type === 'warp') return 'warp'
   if (event.type === 'trigger') return 'trigger'

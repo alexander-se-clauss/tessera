@@ -55,6 +55,7 @@ The database does not check references inside JSON:
 - The project entry point refers to `mapId`, with a cell and an optional direction (`facing`), and the player configuration to `spriteId`.
 - The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. `PUT /api/projects/{id}` replaces all settings except the equipment and the HUD, and is not used by the frontend.
 - The named [story phases](../features/story.md#storage) of the project are in `story`. The built-in phase Standard is not stored.
+- An event that advances the story refers to its source phase, see [Advancing the story](../features/story.md#advancing-the-story).
 - Items, action sets and the loadout of the player refer to each other and to sprites, see [Stored item actions](../features/items.md#stored-item-actions).
 
 - The dialog of a message event refers to items of the project and to checkpoint events, see [Dialogs](#dialogs).

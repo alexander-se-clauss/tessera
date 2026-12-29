@@ -1,4 +1,5 @@
 import AdsClickIcon from '@mui/icons-material/AdsClick'
+import AutoStoriesRoundedIcon from '@mui/icons-material/AutoStoriesRounded'
 import BoltIcon from '@mui/icons-material/Bolt'
 import CodeIcon from '@mui/icons-material/Code'
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined'
@@ -16,6 +17,7 @@ export function EventTypeIcon({ type }: { type: MapEvent['type'] }) {
   if (type === 'npc') return <BoltIcon sx={{ fontSize: 12, color: '#EF9F27' }} />
   if (type === 'warp') return <WarpIcon sx={{ fontSize: 14, color: '#B5D4F4' }} />
   if (type === 'checkpoint') return <FlagRoundedIcon sx={{ fontSize: 12, color: '#C0DD97' }} />
+  if (type === 'advance_story') return <AutoStoriesRoundedIcon sx={{ fontSize: 12, color: '#FAC775' }} />
   if (type === 'game_end') return <EmojiEventsOutlinedIcon sx={{ fontSize: 12, color: '#FAC775' }} />
   if (type === 'door') return <MeetingRoomIcon sx={{ fontSize: 12, color: '#85B7EB' }} />
   if (type === 'teleport') return <FlightTakeoffIcon sx={{ fontSize: 12, color: '#B5D4F4' }} />

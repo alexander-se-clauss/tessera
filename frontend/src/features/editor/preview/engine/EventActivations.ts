@@ -2,11 +2,15 @@ import { playableDialog, type Dialog } from '../../model/dialog'
 import { eventsInCell, warpDestination, type WarpDestination } from '../../model/warp'
 import { eventActivation, eventResetBehavior, eventTriggerIds, isOneTimeEvent } from '../../model/eventActivation'
 import { soundAction, type SoundAction } from '../../model/soundEvent'
+import { storySource } from '../../model/storyEvent'
 import type { ItemRequirement, MapEvent } from '../../model/types'
 import type { ResetMoment } from './objectReset'
 import { readStringProperty } from './readProperty'
 import { ReceivedTriggers } from './ReceivedTriggers'
 import type { TriggerChain } from './stateRuns'
+
+/** In a chain that has already advanced the story. */
+const STORY_STEP = 'story'
 
 type Cell = { x: number; y: number }
 
@@ -16,6 +20,8 @@ type EventEffects = {
   /** Shows a text or a dialog to the player. */
   say: (content: string | Dialog) => void
   warp: (target: WarpDestination) => Promise<boolean>
+  /** Goes to the next phase if the story is in this one. Returns whether it did. */
+  advanceStory: (fromPhase: string) => boolean
   playSound: (action: SoundAction) => void
   /** Whether the player has the amount of the item. Uses it up if `consume` is set. */
   useItem: (requirement: ItemRequirement, amount: number) => boolean
@@ -116,6 +122,12 @@ export class EventActivations {
     if (event.type === 'game_end') {
       this.ended = true
       this.effects.victory(readStringProperty(event.properties, 'victoryMessage')?.trim() || 'You won!')
+      return
+    }
+    if (event.type === 'advance_story') {
+      const source = storySource(event.properties)
+      // Otherwise, one signal for two milestones could skip a phase.
+      if (source && !chain.has(STORY_STEP) && this.effects.advanceStory(source)) chain.add(STORY_STEP)
       return
     }
     const target = event.type === 'warp' && warpDestination(event.properties.destination)
