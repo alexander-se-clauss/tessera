@@ -20,6 +20,7 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 | Player configuration | Speed, swim skill, collision box, walking area, invincible time, push duration for all blocks of the project |
 | Enemy types | Sprite image like the one of the player, speed, collision box, movement, senses, attacks and settings for the fight of all types of the project, because neighboring maps are loaded later |
 | Events of all other maps | Loaded with `fetch` before the start (`loadEventsOfMaps`), for the return routes of [bidirectional warps](../features/objects.md#bidirectional-warps). They exist even if the map of the warp was never loaded |
+| Story phases | Names and order of the project. The phase that the editor shows is not used |
 | Token | For loading neighboring maps |
 
 If the sprite of the player or an enemy or the composed image of a tileset cannot be loaded, `GameOverlay` shows an error with "Try again" instead of the game. Single tile images that fail are not drawn. It shows the same error if the events of the other maps cannot be loaded, because return routes would be missing.
@@ -77,6 +78,7 @@ See [dialogs](../features/dialogs.md), [item execution](../features/items.md), [
 | `enemyMovement` | What an enemy without another goal does: stand, wander or patrol. It asks a `Walker` for room and steps and gets the random numbers from the engine |
 | `DefeatedEnemies` | Which placed enemies stay away, and until when. The map itself does not change |
 | `PlayerState` | Health and inventory. Keys, dungeon maps and compasses belong to a map group, equipment and custom items to the player. `ownedItems` decides what the player has, also for requirements. `equipment` only says which of them are in the slots. Custom items are told apart by their ID |
+| `StoryProgress` | The current [story phase](../features/story.md#in-the-game) of the run, for all maps. `GameEngine.advanceStory` is the only way to the next one: the caller names the phase that it expects, and nothing happens if the story is in another one |
 | `ActionRunner` | Runs one resolved action on the time of the simulation and reports every step that was active in a tick, also in a long frame, and the time that is left after the end. It knows neither keys nor items nor the player, so items and attacks of enemies use it |
 | `Strike`, `actionReach` | What a running action reaches, and each target only once. Objects stand on cells and can cover, actors have a box in pixels and never cover |
 | `ContactResponses` | What an object does when it is reached, found by contact tag. Keeps the hit points of the placed objects, which start with those of the tile and exist only while the preview runs. A reset restores them. An object in its defeat state takes no damage |

@@ -309,6 +309,7 @@ export function EditorPage() {
           objectTypes={painter.objectTypes}
           mapGroups={session.mapGroups}
           maps={session.maps}
+          storyPhases={storyPhases}
           sprite={preview.game.sprite}
           sprites={spriteDefinitions}
           enemyTypes={enemyTypes}

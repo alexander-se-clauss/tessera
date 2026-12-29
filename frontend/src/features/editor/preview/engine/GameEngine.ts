@@ -58,6 +58,7 @@ import { findSafePosition, safePosition } from './respawn'
 import { PlayerState } from './PlayerState'
 import { advanceTransition, easeInOut, startTransition, transitionCamera, transitionPlayerPosition } from './screenTransition'
 import type { TriggerChain } from './stateRuns'
+import { StoryProgress } from './StoryProgress'
 import { type CameraView, TileRenderer } from './TileRenderer'
 import { WaterCells } from './WaterCells'
 import { type Contacts, updateContacts } from './touchContacts'
@@ -124,6 +125,7 @@ export class GameEngine {
   private readonly hudIcons: HudIconImages
   private readonly hudOptions: HudOptions | undefined
   private readonly maps: MapPlace[]
+  private readonly story: StoryProgress
   /** Set at the end of a run. Nothing in the game goes on after that. */
   private outcome: RunOutcome | null = null
   /** The player still shows its last animation, and the outcome is reported after it. */
@@ -308,6 +310,7 @@ export class GameEngine {
     })
     this.mapGroups = assets.mapGroups ?? []
     this.maps = assets.maps ?? []
+    this.story = new StoryProgress(assets.storyPhases ?? [])
     this.hudIcons = assets.hudIcons ?? {}
     this.hudOptions = assets.hudOptions
     this.player = new PlayerEntity(map.tileWidth, map.tileHeight, playerConfig, sprite, this.heldImages)
@@ -336,6 +339,19 @@ export class GameEngine {
     this.input.discardPressed()
     this.paused = false
     this.lastTimestamp = performance.now()
+  }
+
+  /** The current phase of the story on all maps, or null for the built-in one. */
+  get storyPhaseId(): string | null {
+    return this.story.phaseId
+  }
+
+  /**
+   * The only way to the next phase of the story, for everything that can cause it. Does nothing unless the story is in
+   * the expected phase, see `StoryProgress`. Returns whether it went on. No map is loaded or reset.
+   */
+  advanceStory(expectedPhaseId: string | null | undefined): boolean {
+    return !this.outcome && this.story.advanceFrom(expectedPhaseId)
   }
 
   /** Shows what items reach. The game itself stays the same. */

@@ -9,6 +9,7 @@ import type { MapPlace } from './mapOverview'
 import type { ProjectSounds, SoundChoice, SoundCue } from '../../model/soundCues'
 import type { SoundAction } from '../../model/soundEvent'
 import type { GameMap, GroupNeighbors, MapEvent, MapGroup, ObjectType, TileHitbox, Tileset } from '../../model/types'
+import type { StoryPhase } from '../../model/story'
 
 export type LoadedMap = GameMap
 
@@ -59,6 +60,8 @@ export type GameEngineAssets = {
   maps?: MapPlace[]
   /** The events of all maps of the project. Without them, only the start map has return routes of bidirectional warps. */
   projectEvents?: MapEvent[]
+  /** The named phases of the story. Default: only the built-in one. */
+  storyPhases?: readonly StoryPhase[]
   /** The items and action sets of the project. */
   equipment?: Pick<Equipment, 'items' | 'actionSets'>
   itemIcons?: ItemIcons

@@ -42,7 +42,7 @@ async function open({ damaged = [], maps = [makeMap(1, 'Village')], mapGroups = 
     localStorage.clear()
   })
   const render = (paused = false) => act(async () => root.render(<Provider store={store}>
-    <GameOverlay map={maps[0]} maps={maps} events={events} mapGroups={mapGroups} tilesets={[]} objectTypes={[]}
+    <GameOverlay map={maps[0]} maps={maps} events={events} mapGroups={mapGroups} storyPhases={[]} tilesets={[]} objectTypes={[]}
       sprite={{ id: '1', projectId: '1', name: 'Hero', imageUrl: '/hero.png', blockedColors: [], actions: [],
         baseFrameWidth: 16, baseFrameHeight: 16, columns: 1, rows: 1, states: [], createdAt: '', updatedAt: '' }}
       sprites={[]} enemyTypes={[]} equipment={emptyEquipment} hudSettings={null} audioClips={CLIPS} sounds={sounds} spriteImageSrc="/hero.png"
