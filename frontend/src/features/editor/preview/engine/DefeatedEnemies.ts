@@ -14,6 +14,11 @@ export class DefeatedEnemies {
     return this.maps.get(mapId)?.has(enemyId) ?? false
   }
 
+  /** The enemy has another setting now. Does nothing if it is not defeated. */
+  changeReturn(mapId: number, enemyId: string, returns: EnemyReturn): void {
+    if (this.has(mapId, enemyId)) this.add(mapId, enemyId, returns)
+  }
+
   /** The player left the map. */
   leaveMap(mapId: number): void {
     bringBack(this.maps.get(mapId), 'on_room_exit')

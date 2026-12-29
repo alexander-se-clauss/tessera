@@ -48,10 +48,10 @@ export type EnemyObstacles = { collision: CollisionMap; objects: ObjectCollision
 export class EnemyEntity extends Actor {
   readonly id: string
   /** Null also for an empty one. */
-  readonly returns: EnemyReturn
-  readonly triggerId: string | null
+  returns!: EnemyReturn
+  triggerId!: string | null
   /** What the music of the game needs to know. */
-  readonly fight: Fight
+  fight!: Fight
   readonly image: SpriteImage
   readonly kind: EnemyKind
   /** The place that the own movement is measured from. */
@@ -69,12 +69,11 @@ export class EnemyEntity extends Actor {
   /** Set at the defeat. Without frames, the enemy disappears at once. */
   private death: { frames: PlacedFrame[]; elapsed: number } | null = null
 
-  constructor({ id, x, y, facing, triggerId, returns, music, isBoss }: PlacedEnemy, kind: EnemyKind, map: Pick<LoadedMap, 'width' | 'height' | 'tileWidth' | 'tileHeight'>, random: Random, heldImages: ActorImages['held'] = new Map()) {
+  constructor(placed: PlacedEnemy, kind: EnemyKind, map: Pick<LoadedMap, 'width' | 'height' | 'tileWidth' | 'tileHeight'>, random: Random, heldImages: ActorImages['held'] = new Map()) {
     super({ sprite: kind.sprite, collisionBox: kind.collisionBox, tileW: map.tileWidth, tileH: map.tileHeight, heldImages })
+    const { id, x, y, facing } = placed
     this.id = id
-    this.returns = returns
-    this.triggerId = triggerId || null
-    this.fight = { isBoss: isBoss ?? false, music: music ?? null }
+    this.applySettings(placed)
     this.kind = kind
     this.hitPoints = kind.hitPoints
     this.image = kind.image
@@ -85,6 +84,13 @@ export class EnemyEntity extends Actor {
     this.attacks = new EnemyAttacks(kind.attacks, kind.sprite, { sprite: kind.image, held: heldImages })
     this.shownDirection = facing
     this.setPosition(this.start.x, this.start.y)
+  }
+
+  /** What can change while the enemy is there. */
+  applySettings({ triggerId, returns, music, isBoss }: Pick<PlacedEnemy, 'triggerId' | 'returns' | 'music' | 'isBoss'>): void {
+    this.returns = returns
+    this.triggerId = triggerId || null
+    this.fight = { isBoss: isBoss ?? false, music: music ?? null }
   }
 
   /** A defeated enemy neither moves nor blocks nor hurts. */

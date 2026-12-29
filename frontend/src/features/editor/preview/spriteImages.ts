@@ -32,7 +32,14 @@ export async function loadEnemyKinds(enemyTypes: EnemyType[], sprites: SpriteDef
 
 export const iconSpriteIds = (items: Item[]) => items.flatMap(({ icon }) => (icon ? [icon.spriteId] : []))
 
-export const npcSpriteIds = ({ npcs }: Partial<Pick<GameMap, 'npcs'>>) => (npcs ?? []).map(({ spriteId }) => spriteId)
+/** In all phases of the story. */
+export const npcSpriteIds = ({ npcs, phases }: Partial<Pick<GameMap, 'npcs' | 'phases'>>) => [
+  ...(npcs ?? []).map(({ spriteId }) => spriteId),
+  ...(phases ?? []).flatMap((phase) => [
+    ...phase.npcs.added.map(({ spriteId }) => spriteId),
+    ...phase.npcs.changed.flatMap(({ fields }) => (typeof fields.spriteId === 'number' ? [fields.spriteId] : [])),
+  ]),
+]
 
 /** The other sprites whose art is held in these actions of a sprite. */
 export function heldSpriteIds({ actions }: Pick<SpriteDefinition, 'actions'>, spriteActionIds: Iterable<string>): number[] {

@@ -1,21 +1,31 @@
 import { playableDialog } from '../../model/dialog'
+import { resolveMap } from '../../model/phases'
+import type { StoryPhase } from '../../model/story'
 import type { GroupNeighbors, MapEvent, MapObject } from '../../model/types'
+import { changeObjects, type EnemyChanges, findEnemyChanges, hasSamePlacements, type ObjectChanges } from './phaseChange'
 import type { LoadedMap, NeighborCacheKey, ScreenTransitionDirection } from './types'
+
+/** What a new phase of the story has changed on a loaded map. */
+export type MapPhaseChange = { map: LoadedMap; objects: ObjectChanges; enemies: EnemyChanges }
 
 export class PreviewMapLoader {
   readonly initialMap: LoadedMap
   private readonly authToken: string | null
   private abortController = new AbortController()
   private readonly mapCache = new Map<number, LoadedMap>()
+  /** The loaded maps as they are saved: in the built-in phase, with the edits of all others. */
+  private readonly savedMaps = new Map<number, LoadedMap>()
+  private readonly storyPhases: StoryPhase[]
+  private currentPhaseId: string | null = null
   private readonly initialObjectsByMap = new Map<number, MapObject[]>()
   private readonly eventCache = new Map<number, MapEvent[]>()
   private readonly neighborCache = new Map<NeighborCacheKey, GroupNeighbors>()
   private readonly collectedObjectIdsByMap = new Map<number, Set<string>>()
 
-  constructor(map: LoadedMap, events: MapEvent[], authToken: string | null) {
-    this.initialMap = prepareObjects(cloneLoadedMap(map))
+  constructor(map: LoadedMap, events: MapEvent[], authToken: string | null, storyPhases: readonly StoryPhase[] = []) {
+    this.storyPhases = [...storyPhases]
     this.authToken = authToken
-    this.addToCache(this.initialMap)
+    this.initialMap = this.addToCache(cloneLoadedMap(map))
     this.eventCache.set(this.initialMap.id, cloneEvents(events))
   }
 
@@ -39,7 +49,31 @@ export class PreviewMapLoader {
     return [...this.mapCache.values()]
   }
 
-  /** The objects as they were when the map was loaded. They must not be changed. */
+  /** The phase of the story in which all loaded maps are. Null for the built-in one. */
+  get phaseId(): string | null {
+    return this.currentPhaseId
+  }
+
+  /** Brings all loaded maps to the phase and returns those that it changes. Everything else on them stays as it is in the game. */
+  enterPhase(phaseId: string | null): MapPhaseChange[] {
+    const previousId = this.currentPhaseId
+    this.currentPhaseId = phaseId
+    return this.loadedMaps().flatMap((map) => {
+      const saved = this.savedMaps.get(map.id)!
+      const before = resolveMap(saved, this.storyPhases, previousId)
+      const after = resolveMap(saved, this.storyPhases, phaseId)
+      if (hasSamePlacements(before, after)) return []
+      const initial = preparedObjects(after)
+      const { objects, changes } = changeObjects(map.objects ?? [], preparedObjects(before), initial)
+      this.initialObjectsByMap.set(map.id, initial)
+      map.objects = objects
+      map.enemies = after.enemies
+      map.npcs = after.npcs
+      return [{ map, objects: changes, enemies: findEnemyChanges(before.enemies, after.enemies) }]
+    })
+  }
+
+  /** The objects as they are placed in the current phase, from which a reset starts. They must not be changed. */
   initialObjects(mapId: number): MapObject[] {
     return this.initialObjectsByMap.get(mapId) ?? []
   }
@@ -81,24 +115,27 @@ export class PreviewMapLoader {
 
     const map = await this.fetchJson<LoadedMap>(`/api/maps/${mapId}`)
     if (map) {
-      const collectedIds = this.collectedObjectIdsByMap.get(map.id)
-      if (collectedIds && collectedIds.size > 0) {
-        map.objects = (map.objects ?? []).filter((object) => !collectedIds.has(object.id))
-      }
       const events = await this.fetchJson<MapEvent[]>(`/api/maps/${map.id}/events`)
       if (requireEvents && !events) return null
       // A cancelled crossing can load the same map at the same time. The player may already be on the first copy.
       const loadedMeanwhile = this.mapCache.get(mapId)
       if (loadedMeanwhile) return loadedMeanwhile
       this.eventCache.set(map.id, cloneEvents(events ?? []))
-      this.addToCache(prepareObjects(map))
+      return this.addToCache(map)
     }
-    return map
+    return null
   }
 
-  private addToCache(map: LoadedMap): void {
-    this.mapCache.set(map.id, map)
-    this.initialObjectsByMap.set(map.id, structuredClone(map.objects ?? []))
+  /** Returns the map as it is in the current phase. */
+  private addToCache(saved: LoadedMap): LoadedMap {
+    const resolved = resolveMap(saved, this.storyPhases, this.currentPhaseId)
+    const collectedIds = this.collectedObjectIdsByMap.get(saved.id)
+    const objects = preparedObjects(resolved).filter(({ id }) => !collectedIds?.has(id))
+    const map: LoadedMap = { ...resolved, objects }
+    this.savedMaps.set(saved.id, saved)
+    this.mapCache.set(saved.id, map)
+    this.initialObjectsByMap.set(saved.id, structuredClone(objects))
+    return map
   }
 
   private async fetchJson<T>(url: string): Promise<T | null> {
@@ -119,12 +156,13 @@ export class PreviewMapLoader {
  * Older objects have only a current state. It is remembered as the initial one, because it changes in the preview.
  * Objects that spawn are not there at first, also after a reset.
  */
-function prepareObjects(map: LoadedMap): LoadedMap {
-  for (const { properties } of map.objects ?? []) {
+function preparedObjects(map: Partial<Pick<LoadedMap, 'objects'>>): MapObject[] {
+  const objects = structuredClone(map.objects ?? [])
+  for (const { properties } of objects) {
     if (properties?.currentState) properties.initialStateId ??= properties.currentState
     if (properties?.listener?.spawns) properties.visible = false
   }
-  return map
+  return objects
 }
 
 function cloneLoadedMap<T extends LoadedMap>(map: T): T {
