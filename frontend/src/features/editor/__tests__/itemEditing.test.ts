@@ -279,6 +279,14 @@ it('TESS-420: limits both axes at sheet edges and resets selection and colors on
   expect(sheet.setting('Offset Y')).toBe('0')
 })
 
+it('TESS-484: an item has its own sounds', async () => {
+  const player = await openItems()
+  await player.show('Item soundsProject defaults')
+  await player.choose('Player receives it', 'Off')
+  await player.save()
+  expect(player.saved().equipment.items.map(({ sounds }) => sounds ?? null)).toContainEqual({ treasure: 'off' })
+})
+
 it('TESS-483: an action has its own sounds', async () => {
   const player = await openItems()
   await player.show('Action soundsProject defaults')

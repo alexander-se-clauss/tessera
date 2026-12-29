@@ -129,8 +129,9 @@ public class ProjectService {
         }
         EquipmentData equipment = EquipmentValidation.normalize(request.equipment());
         spriteReferences.requireValid(project, EquipmentValidation.iconSpriteIds(equipment), EquipmentValidation.iconSpriteIds(stored));
-        Set<String> storedSounds = EquipmentValidation.sounds(stored);
-        equipment.actionSets().forEach(set -> soundReferences.requireValidCues(projectId, set.sounds(), storedSounds));
+        Set<String> storedSounds = EquipmentValidation.sounds(stored).stream()
+                .flatMap(sounds -> sounds.values().stream()).collect(Collectors.toSet());
+        EquipmentValidation.sounds(equipment).forEach(sounds -> soundReferences.requireValidCues(projectId, sounds, storedSounds));
 
         project.setEquipment(new EquipmentData(stored.revision() + 1, equipment.items(), equipment.actionSets()));
         project.setPlayerConfig(validateAndMapPlayerConfig(project, request.playerConfig()));

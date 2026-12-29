@@ -9,6 +9,7 @@ import { type StartResult, StateRuns, type TriggerChain } from './stateRuns'
 type TriggerEffects = {
   /** Whether the player has the item. Uses it up if `consume` is set. */
   useItem: (requirement: ItemRequirement) => boolean
+  onItemUsed?: (requirement: ItemRequirement) => void
   /** After every change that can make an object solid or passable. */
   onObjectsChanged: () => void
   /** A hidden object is visible now. */
@@ -29,6 +30,7 @@ export class ObjectTriggers {
     this.effects = effects
     this.runs = new StateRuns({
       useItem: effects.useItem,
+      onItemUsed: effects.onItemUsed,
       onStep: effects.onObjectsChanged,
       onEnd: (object, chain) => this.sendFromEmitter(object, 'on_state_change', chain),
     })

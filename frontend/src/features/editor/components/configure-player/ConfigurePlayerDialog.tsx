@@ -36,7 +36,7 @@ type View = { section: PlayerSection; itemId: string | null; slot: SlotIndex }
 const COLUMNS = { left: 'clamp(176px, 18vw, 232px)', right: 'clamp(288px, 28vw, 340px)' }
 const initialView: View = { section: 'character', itemId: null, slot: 0 }
 
-const CLOSED_AT_FIRST: InspectorGroupId[] = ['sounds']
+const CLOSED_AT_FIRST: InspectorGroupId[] = ['itemSounds', 'sounds']
 
 type ConfigurePlayerDialogProps = {
   open: boolean

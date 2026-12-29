@@ -1,6 +1,6 @@
 import AddIcon from '@mui/icons-material/Add'
 import { Box, Button, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material'
-import type { SoundProject } from '../../audio'
+import { OwnSoundFields, ownSoundsSummary, type SoundProject } from '../../audio'
 import type { Item } from '../../model/equipment'
 import { type ContactAreas, setContactArea } from '../../model/contactAreas'
 import type { Rect } from '../../model/itemActions'
@@ -8,6 +8,7 @@ import { isBroken, itemProblem } from '../../model/itemLinks'
 import type { CollisionBox } from '../../model/types'
 import { sectionLabelSx } from '../assetDialogStyles'
 import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
+import { InspectorGroup } from '../InspectorGroup'
 import { ProblemMark } from '../ProblemMark'
 import { ActionSettings } from './ActionSettings'
 import { ContactAreaControls } from '../actor-settings/ContactAreaControls'
@@ -103,6 +104,12 @@ function ItemWorkspace({ project, item, draft, sprite, sprites, collisionBox, is
               onChange={(changes) => onChange((current) => changeItem(current, item.id, changes))}
               onRemove={() => onChange((current) => removeItem(current, item.id))}
             />
+            <InspectorGroup title="Item sounds" summary={ownSoundsSummary(item.sounds)} {...groups('itemSounds')}>
+              <OwnSoundFields
+                project={project} cues={['treasure', 'itemUse']} labels={{ treasure: 'Player receives it', itemUse: 'It is used' }} value={item.sounds}
+                onChange={(sounds) => onChange((current) => changeItem(current, item.id, { sounds }))}
+              />
+            </InspectorGroup>
             <ActionSettings key={item.actionSetId} project={project} item={item} draft={draft} sprite={sprite} isAnimationInvalid={isAnimationInvalid} groups={groups} onChange={onChange} />
             <ContactAreaControls preview={preview} groups={groups} onChangeAreas={changeAreas} onChangeArea={changeArea} />
           </>

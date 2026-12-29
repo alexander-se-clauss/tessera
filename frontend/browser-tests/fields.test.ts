@@ -24,7 +24,7 @@ async function open(path: string) {
   const page = await chrome.openPage(server.url(path), { width: 1440, height: 900 })
   onTestFinished(async () => { await page.close() })
   // The editor replaces its menus while it loads the project.
-  if (path === '/dashboard') await page.findElement('[data-cx="0"][data-cy="0"]')
+  if (path.startsWith('/dashboard')) await page.findElement('[data-cx="0"][data-cy="0"]')
   await page.settle()
   return page
 }
@@ -131,6 +131,14 @@ const screens: Screen[] = [
   },
   { name: 'player', show: (page) => openMenu(page, 'Player', 'Configure player…'), kinds: ['select', 'number'], hasRows: true },
   {
+    name: 'item sounds', path: '/dashboard?items=sword', kinds: ['select'],
+    show: async (page) => {
+      await openMenu(page, 'Player', 'Configure player…')
+      await page.click('tab', 'Items & Actions')
+      await page.clickElement('[role="group"][aria-label="Item sounds"] button')
+    },
+  },
+  {
     name: 'enemy', kinds: ['select', 'text', 'number', 'chips'], hasRows: true,
     show: (page) => openMenu(page, 'Enemies', 'Configure Enemies…'),
   },
@@ -172,7 +180,7 @@ describe.each(screens)('$name', ({ name, path = '/dashboard', show, kinds, hasRo
     expect(pairs.filter(([field, other]) => field.top !== other.top), 'neighbors that are not aligned').toEqual([])
 
     // The only exception is the select in the tab bar of the editor. See design/components.md.
-    expect((await readOtherFields(page)).length, 'fields without the shared style').toBeLessThanOrEqual(path === '/dashboard' ? 1 : 0)
+    expect((await readOtherFields(page)).length, 'fields without the shared style').toBeLessThanOrEqual(path.startsWith('/dashboard') ? 1 : 0)
   })
 })
 

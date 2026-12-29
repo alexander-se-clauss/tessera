@@ -24,6 +24,8 @@ type StateRun = {
 type StateRunEvents = {
   /** Whether the player has the item. Uses it up if `consume` is set. */
   useItem: (requirement: ItemRequirement) => boolean
+  /** The item was needed for a transition that now happens. `useItem` is also called to look whether there is one. */
+  onItemUsed?: (requirement: ItemRequirement) => void
   /** After every step. */
   onStep: () => void
   /** Once after the last step. Can start other runs. */
@@ -85,6 +87,7 @@ export class StateRuns {
       if (requirement && !run.usedItems.has(itemKey(requirement))) {
         this.events.useItem(requirement)
         run.usedItems.add(itemKey(requirement))
+        this.events.onItemUsed?.(requirement)
       }
       run.object.properties.currentState = toStateId
       run.visited.add(toStateId)

@@ -74,6 +74,19 @@ A song belongs to a region, so that it goes on while the player walks through it
 - A strike that meets an invincible player has no sound of its own.
 - "Action sounds" in **Configure Player… → Items & Actions** and "Sounds" in **Configure Enemies…** hold the own sounds. They are stored as `sounds` of the action set and of the enemy configuration, in the same form as `project.sounds`.
 
+## Item sounds
+
+| Cue | When |
+|---|---|
+| Rupees, key, heart, other item | The player receives rupees, a small key, a heart or a quest item |
+| Important reward | The player receives an item of the project, a boss key, a heart container, a dungeon map or a compass |
+| Item is used | An object or event needs an item of the project or a quest item, or a dialog takes it without a reward |
+
+- One reward has one sound, whatever its amount and wherever it comes from. If a dialog gives several things at once, the most important one counts: important reward, key, other item, heart, rupees.
+- Only what changes the inventory or health can be heard. A heart with full health, rupees at the maximum and an item that the player already owns are silent.
+- Paying rupees and using keys play none of these sounds. In a trade, only the reward can be heard.
+- "Item sounds" in **Configure Player… → Items & Actions** replaces "Important reward" and "Item is used" for one item. They are stored as `sounds` of the item.
+
 ## Preview
 
 The bar above the game has the volume of the music, the volume of the effects and **Mute**. They work at once and are stored in the browser, not in the project.

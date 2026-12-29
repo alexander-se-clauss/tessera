@@ -32,20 +32,20 @@ describe('findCollectible', () => {
 describe('collectReward', () => {
   it('gives the item in the scope of the inventory and returns the trigger', () => {
     const state = new PlayerState()
-    expect(collectReward(item('a', {}, { lootType: 'small_key', lootAmount: 2, triggerId: 'go' }), state, 7)).toEqual({ triggerId: 'go' })
+    expect(collectReward(item('a', {}, { lootType: 'small_key', lootAmount: 2, triggerId: 'go' }), state, 7)).toMatchObject({ triggerId: 'go' })
     expect(state.inventory.smallKeys).toEqual({ 7: 2 })
   })
 
   it('supports the older properties', () => {
     const state = new PlayerState()
     const old = item('a', { firesTriggerId: 'old' }, { itemType: 'equipment', itemId: 'sword', triggerId: 'go' })
-    expect(collectReward(old, state, 7)).toEqual({ triggerId: 'old' })
+    expect(collectReward(old, state, 7)).toMatchObject({ triggerId: 'old' })
     expect(state.inventory.equipment).toEqual(['sword', null])
   })
 
   it('returns an empty reward without a trigger, and null for other objects', () => {
     const state = new PlayerState()
-    expect(collectReward(item('a'), state, 7)).toEqual({ triggerId: undefined })
+    expect(collectReward(item('a'), state, 7)).toMatchObject({ triggerId: undefined })
     expect(collectReward(item('a', { interaction: null }), state, 7)).toBeNull()
     expect(collectReward(item('a', { interaction: { type: 'talk' } }), state, 7)).toBeNull()
     expect(state).toEqual(new PlayerState())
