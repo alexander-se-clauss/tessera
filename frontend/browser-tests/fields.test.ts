@@ -50,6 +50,14 @@ const screens: Screen[] = [
   { name: 'new project', path: '/projects', show: (page) => page.click('button', 'New project'), kinds: ['text', 'multiline'] },
   { name: 'new tileset', show: (page) => openMenu(page, 'Assets', 'New Tileset…'), kinds: ['text', 'select', 'number'] },
   { name: 'project properties', show: (page) => openMenu(page, 'Project', 'Project Properties…'), kinds: ['select', 'number'], hasRows: true },
+  {
+    name: 'story', kinds: ['text'],
+    show: async (page) => {
+      await openMenu(page, 'Project', 'Story…')
+      await page.click('button', 'Add phase')
+      await page.click('button', 'Add phase')
+    },
+  },
   { name: 'new group', show: (page) => page.click('button', 'Add group'), kinds: ['text', 'select'] },
   { name: 'group', show: (page) => page.clickText('Overworld'), kinds: ['number'], hasRows: true },
   {

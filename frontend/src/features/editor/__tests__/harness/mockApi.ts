@@ -2,6 +2,7 @@ import type { AudioKind } from '../../model/audioClips'
 import { emptyEquipment, type Equipment } from '../../model/equipment'
 import type { HudSettings } from '../../model/hudSettings'
 import type { ProjectSounds } from '../../model/soundCues'
+import { emptyStory, type Story } from '../../model/story'
 import type { AssignMapToGroupRequest, EnemyType, EnemyTypeRequest, EntryPoint, EventRequest, GameMap, MapCreateRequest, MapGroup, MapGroupRequest, MapUpdateRequest, ObjectTypeRequest, PlayerConfig, Project, ProjectRequest, TileGroup, Tileset } from '../../model/types'
 import type { TilesetRequest } from '../../tilesets'
 import type { PixelSettings } from '../../model/tilePixels'
@@ -200,6 +201,7 @@ export function createMockApi(data: EditorData) {
           equipment: emptyEquipment,
           hudSettings: null,
           sounds: {},
+          story: emptyStory,
           overworldGroupId: null,
           createdAt: now,
           updatedAt: now,
@@ -213,6 +215,14 @@ export function createMockApi(data: EditorData) {
         return found(data.projects.find((project) => project.id === id), (project) => update(project, { hudSettings: (body as HudSettings | undefined) ?? null }))
       case 'PUT projects/:id/sounds':
         return found(data.projects.find((project) => project.id === id), (project) => update(project, { sounds: body as ProjectSounds }))
+      case 'PUT projects/:id/story': {
+        const story = body as Story
+        const project = data.projects.find((candidate) => candidate.id === id)
+        if (project && story.revision !== project.story.revision) {
+          return { status: 409, body: { message: 'The story was changed elsewhere in the meantime.' } }
+        }
+        return found(project, (stored) => update(stored, { story: { ...story, revision: story.revision + 1 } }))
+      }
       case 'PUT projects/:id/player-config':
         return found(data.projects.find((project) => project.id === id), (project) => (
           update(project, { playerConfig: withStoredLoadout(body as PlayerConfig, project) })

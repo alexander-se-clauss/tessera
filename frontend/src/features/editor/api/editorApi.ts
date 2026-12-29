@@ -20,6 +20,7 @@ import type {
 import type { Equipment } from '../model/equipment'
 import type { HudSettings } from '../model/hudSettings'
 import type { ProjectSounds, SoundChoice } from '../model/soundCues'
+import type { Story } from '../model/story'
 import { createApiBaseQuery } from '../../../app/api/apiBaseQuery'
 
 function replaceProject(projects: Project[], saved: Project) {
@@ -129,6 +130,23 @@ export const editorApi = createApi({
     updateSounds: builder.mutation<Project, { projectId: number; sounds: ProjectSounds }>({
       query: ({ projectId, sounds }) => ({ url: `/projects/${projectId}/sounds`, method: 'PUT', body: sounds }),
       // As for the player setup, the next dialog and preview must not see the old sounds.
+      async onQueryStarted(_body, { dispatch, queryFulfilled }) {
+        try {
+          const { data: saved } = await queryFulfilled
+          dispatch(editorApi.util.updateQueryData('listProjects', undefined, (draft) => replaceProject(draft, saved)))
+        } catch {
+          // The dialog reports the error.
+        }
+      },
+      invalidatesTags: (_result, _error, { projectId }) => [
+        { type: 'Project', id: projectId },
+        { type: 'Project', id: 'LIST' },
+      ],
+    }),
+    /** Replaces all story phases. */
+    updateStory: builder.mutation<Project, { projectId: number; story: Story }>({
+      query: ({ projectId, story }) => ({ url: `/projects/${projectId}/story`, method: 'PUT', body: story }),
+      // As for the player setup, the next dialog and preview must not see the old story.
       async onQueryStarted(_body, { dispatch, queryFulfilled }) {
         try {
           const { data: saved } = await queryFulfilled
@@ -418,6 +436,7 @@ export const {
   useUpdatePlayerSetupMutation,
   useUpdateHudSettingsMutation,
   useUpdateSoundsMutation,
+  useUpdateStoryMutation,
   useDeleteProjectMutation,
   useListMapsQuery,
   useCreateMapMutation,

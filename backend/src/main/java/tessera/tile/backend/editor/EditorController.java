@@ -23,6 +23,7 @@ import tessera.tile.backend.editor.EditorDtos.SaveTilesetRequest;
 import tessera.tile.backend.editor.EditorDtos.TilesetResponse;
 import tessera.tile.backend.editor.model.AssetType;
 import tessera.tile.backend.editor.model.HudSettingsData;
+import tessera.tile.backend.editor.model.StoryData;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.util.List;
@@ -138,6 +139,13 @@ public class EditorController {
     public ProjectResponse updateSounds(
             @PathVariable Long projectId, Principal principal, @RequestBody Map<String, String> request) {
         return projectService.updateSounds(projectId, principal.getName(), request);
+    }
+
+    /** Replaces all story phases. */
+    @PutMapping("/projects/{projectId}/story")
+    public ProjectResponse updateStory(
+            @PathVariable Long projectId, Principal principal, @RequestBody StoryData request) {
+        return projectService.updateStory(projectId, principal.getName(), request);
     }
 
     @DeleteMapping("/projects/{projectId}")

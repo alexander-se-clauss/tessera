@@ -30,6 +30,7 @@ See [architecture](architecture.md) for how saved project data reaches the previ
 - Projects with create / load / delete
 - Maps with configurable dimensions and tile layers (stored as JSON)
 - Map groups — arrange maps on an overworld grid with neighbor traversal
+- [Story phases](features/story.md): name the points of a linear story after the built-in Standard
 - Tile import: choose an image → select regions → assign them to tile groups → edit pixels, collision and animation
 - Tileset group organizer for categorizing tiles
 - Object types with custom sprites and collision data

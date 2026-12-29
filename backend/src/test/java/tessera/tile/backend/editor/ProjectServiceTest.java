@@ -38,7 +38,7 @@ class ProjectServiceTest {
     private final EditorAccessService access = mock();
     private final AssetStorageConfig storage = mock();
     private final ProjectService service = new ProjectService(
-            projects, maps, sprites, access, storage, new SpriteReferences(sprites), new SoundReferences(mock()));
+            projects, maps, sprites, access, storage, new SpriteReferences(sprites), new SoundReferences(mock()), mock());
     private final UserAccount owner = mock();
     private final ProjectEntity project = new ProjectEntity();
     private final EntryPointRequest entry = new EntryPointRequest(7L, 3, 2, null);
@@ -81,7 +81,7 @@ class ProjectServiceTest {
     @Test
     void createUsesCurrentOwnerAndIgnoresOptionalGameSettings() {
         var result = service.createProject("alex", request(entry, player(), 9L));
-        assertThat(result).isEqualTo(new ProjectResponse(null, 2L, "Game", "Info", null, null, EquipmentData.EMPTY, null, Map.of(), null, null, null));
+        assertThat(result).isEqualTo(new ProjectResponse(null, 2L, "Game", "Info", null, null, EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, null, null, null));
         verify(projects).save(argThat(p -> p.getOwner() == owner));
         verifyNoInteractions(maps, sprites);
     }
@@ -107,7 +107,7 @@ class ProjectServiceTest {
         project.setDescription("Details");
         configureProject();
         assertThat(service.getProject(1L, "alex")).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", "Details", new EntryPointData(7L, 3, 2, null), config(), EquipmentData.EMPTY, null, Map.of(), 9L, created, updated));
+                1L, 2L, "World", "Details", new EntryPointData(7L, 3, 2, null), config(), EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, 9L, created, updated));
     }
 
     @Test
@@ -115,7 +115,7 @@ class ProjectServiceTest {
         configureProject();
         project.setDescription("Details");
         var result = service.updateProject(1L, "alex", new ProjectRequest(" Game ", "  ", null, null, null));
-        assertThat(result).isEqualTo(new ProjectResponse(1L, 2L, "Game", null, null, null, EquipmentData.EMPTY, null, Map.of(), 9L, null, null));
+        assertThat(result).isEqualTo(new ProjectResponse(1L, 2L, "Game", null, null, null, EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, 9L, null, null));
         verify(projects).save(project);
     }
 
@@ -126,7 +126,7 @@ class ProjectServiceTest {
         setField(project, "overworldGroupId", 9L);
         var result = service.updateProject(1L, "alex", request(entry, player(), 9L));
         assertThat(result).isEqualTo(new ProjectResponse(
-                1L, 2L, "Game", "Info", new EntryPointData(7L, 3, 2, null), config(), EquipmentData.EMPTY, null, Map.of(), 9L, null, null));
+                1L, 2L, "Game", "Info", new EntryPointData(7L, 3, 2, null), config(), EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, 9L, null, null));
         verify(projects).save(project);
     }
 
@@ -135,9 +135,9 @@ class ProjectServiceTest {
         configureProject();
         map(project);
         assertThat(service.updateEntryPoint(1L, "alex", new EntryPointRequest(7L, 0, 1, null))).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", null, new EntryPointData(7L, 0, 1, null), config(), EquipmentData.EMPTY, null, Map.of(), 9L, null, null));
+                1L, 2L, "World", null, new EntryPointData(7L, 0, 1, null), config(), EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, 9L, null, null));
         assertThat(service.updateEntryPoint(1L, "alex", null)).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", null, null, config(), EquipmentData.EMPTY, null, Map.of(), 9L, null, null));
+                1L, 2L, "World", null, null, config(), EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, 9L, null, null));
     }
 
     @Test
@@ -153,7 +153,7 @@ class ProjectServiceTest {
         configureProject();
         sprite(project, AssetType.CHARACTER);
         assertThat(service.updatePlayerConfig(1L, "alex", player())).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", null, new EntryPointData(7L, 3, 2, null), config(), EquipmentData.EMPTY, null, Map.of(), 9L, null, null));
+                1L, 2L, "World", null, new EntryPointData(7L, 3, 2, null), config(), EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, 9L, null, null));
     }
 
     @Test

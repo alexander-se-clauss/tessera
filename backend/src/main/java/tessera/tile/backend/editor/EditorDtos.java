@@ -22,6 +22,7 @@ import tessera.tile.backend.editor.model.PlacedNpcData;
 import tessera.tile.backend.editor.model.PlayerConfigData;
 import tessera.tile.backend.editor.model.SourceOccurrenceData;
 import tessera.tile.backend.editor.model.SpawnPointData;
+import tessera.tile.backend.editor.model.StoryData;
 import tessera.tile.backend.editor.model.TileGroupCategory;
 import tessera.tile.backend.editor.model.TileRefData;
 import jakarta.validation.Valid;
@@ -153,6 +154,7 @@ public final class EditorDtos {
             HudSettingsData hudSettings,
             /** The sound of each cue that is set. */
             Map<String, String> sounds,
+            StoryData story,
             Long overworldGroupId,
             Instant createdAt,
             Instant updatedAt
