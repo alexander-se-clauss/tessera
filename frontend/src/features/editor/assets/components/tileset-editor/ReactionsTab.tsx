@@ -2,21 +2,24 @@ import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
 import { Autocomplete, Box, Button, Checkbox, FormControlLabel, IconButton, MenuItem, TextField, Tooltip, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
+import { DropFields } from '../../../components/DropFields'
 import { IconLabel } from '../../../components/IconLabel'
 import { useDraftText } from '../../../hooks/useDraftText'
 import { type ContactReactions, type ContactResponse, isDestructible, MAX_HIT_POINTS, MAX_TAG_LENGTH, nextContactTag, noReactions } from '../../../model/contactReactions'
+import { type DropChances, NO_DROPS } from '../../../model/drops'
 import type { ObjectStateDraftDef, TileOverride } from '../types'
 import { hintSx, sectionLabelSx } from './tilesetEditorStyles'
 
 type PictureOf = (state: ObjectStateDraftDef) => ReactNode
 
 /** How objects of the tile react when an item action reaches them. */
-export function ReactionsTab({ settings, contactTags, pictureOf, onChange }: {
+export function ReactionsTab({ settings, contactTags, pictureOf, onChange, onChangeDrops }: {
   settings: TileOverride
   contactTags: string[]
   /** What the object looks like in a state. */
   pictureOf: PictureOf
   onChange: (reactions: ContactReactions) => void
+  onChangeDrops: (drops: DropChances) => void
 }) {
   const reactions = settings.contactReactions ?? noReactions
   const { responses, hitPoints, defeatStateId } = reactions
@@ -42,6 +45,12 @@ export function ReactionsTab({ settings, contactTags, pictureOf, onChange }: {
         </Box>
       )}
       {destructible && !destroys && <Typography sx={hintSx}>Nothing destroys this object yet. Add a contact tag that damages or destroys it.</Typography>}
+      {destructible && (
+        <>
+          <Typography sx={sectionLabelSx}>Drops</Typography>
+          <DropFields value={settings.drops ?? NO_DROPS} onChange={onChangeDrops} />
+        </>
+      )}
       {!destructible && destroys && <Typography sx={hintSx}>Damage and destruction have no effect while "Destructible" is off.</Typography>}
 
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

@@ -327,6 +327,28 @@ it('offers the reset of an object that reacts to items', async () => {
   expect(inspector.updated().resetBehavior).toBe('on_respawn')
 })
 
+describe('TESS-514: drops', () => {
+  const contactReactions = { destructible: true, hitPoints: 1, defeatStateId: null, responses: [] }
+  const drops = { heart: 25, rupee1: 6, rupee5: 3, rupee10: 1 }
+
+  it('are only offered for a destructible tile, and are not the loot of a chest', async () => {
+    const inspector = await renderObjectInspector({ config: { contactReactions, drops }, properties: { interaction: { type: 'collect', lootType: 'rupee', lootAmount: 5 } } })
+    await inspector.choose('Drops', 'Chances', 'No drops')
+    expect(inspector.updated().drops).toEqual({ heart: 0, rupee1: 0, rupee5: 0, rupee10: 0 })
+    expect(inspector.updated().interaction).toEqual({ type: 'collect', lootType: 'rupee', lootAmount: 5 })
+    await inspector.choose('Drops', 'Chances', 'Inherit')
+    expect(inspector.updated().drops).toBeUndefined()
+    expect((await renderObjectInspector()).hasSection('Drops')).toBe(false)
+  })
+
+  it('of an object stay visible when its tile is not destructible anymore', async () => {
+    const inspector = await renderObjectInspector({ config: { contactReactions: { ...contactReactions, destructible: false } }, properties: { drops } })
+    expect(inspector.hasText('This has no effect, because the tile is not destructible.')).toBe(true)
+    await inspector.choose('Drops', 'Chances', 'Inherit')
+    expect(inspector.hasSection('Drops')).toBe(false)
+  })
+})
+
 const TRANSITION = { id: 't1', fromStateId: 'closed', toStateId: 'open' }
 const MISSING = 'This item does not exist in the project.'
 const CREATE = 'Create items in Player → Configure player….'

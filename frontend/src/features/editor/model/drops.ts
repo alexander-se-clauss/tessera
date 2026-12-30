@@ -13,6 +13,8 @@ export const NO_DROPS: DropChances = { heart: 0, rupee1: 0, rupee5: 0, rupee10: 
 /** In the order of the roll and of the fields. */
 export const DROP_KINDS: DropKind[] = ['heart', 'rupee1', 'rupee5', 'rupee10']
 
+export const DROP_NAMES: Record<DropKind, string> = { heart: 'Heart', rupee1: '1 rupee', rupee5: '5 rupees', rupee10: '10 rupees' }
+
 const DROPS: Record<DropKind, Drop> = {
   heart: { type: 'heart' },
   rupee1: { type: 'rupee', amount: 1 },
@@ -24,6 +26,15 @@ const totalChance = (chances: DropChances) => DROP_KINDS.reduce((sum, kind) => s
 
 /** The chance for nothing. Negative if the chances are not valid. */
 export const nothingChance = (chances: DropChances) => 100 - totalChance(chances)
+
+export const hasDrops = (chances: DropChances) => totalChance(chances) > 0
+
+/** Such as "Heart 25%, 5 rupees 3%, nothing 72%". */
+export function dropSummary(chances: DropChances): string {
+  if (!hasDrops(chances)) return 'No drops'
+  const parts = DROP_KINDS.filter((kind) => chances[kind] > 0).map((kind) => `${DROP_NAMES[kind]} ${chances[kind]}%`)
+  return [...parts, ...(nothingChance(chances) > 0 ? [`nothing ${nothingChance(chances)}%`] : [])].join(', ')
+}
 
 /** Why the chances cannot be saved, or null. `DropValidation` in the backend has the same rules. */
 export function dropProblem(chances: DropChances): string | null {

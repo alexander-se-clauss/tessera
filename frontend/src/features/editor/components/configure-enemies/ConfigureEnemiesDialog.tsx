@@ -41,7 +41,7 @@ type ConfigureEnemiesDialogProps = {
   onClose: () => void
 }
 
-const CLOSED_AT_FIRST: EnemyGroupId[] = ['sounds']
+const CLOSED_AT_FIRST: EnemyGroupId[] = ['drops', 'sounds']
 const NO_TAGS: string[] = []
 
 const SECTIONS: ReadonlyArray<{ id: EnemySection; label: string }> = [
