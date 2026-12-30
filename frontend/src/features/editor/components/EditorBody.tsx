@@ -89,7 +89,6 @@ type EditorBodyProps = {
   onUpdateGameStart: (gameStart: EntryPoint | null) => void
   gameFlow: GameFlowChecks
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
-  onEditObjectTile: (objectType: ObjectType) => void
   onCellMouseDown: (x: number, y: number) => void
   onCellHover: (x: number, y: number) => void
   onMapLeave: () => void
@@ -305,7 +304,6 @@ export function EditorBody(props: EditorBodyProps) {
             isGameStartSelected={props.isGameStartSelected}
             gameFlow={props.gameFlow}
             onUpdateObject={props.onUpdateObject}
-            onEditObjectTile={props.onEditObjectTile}
           />
         </>
       )}

@@ -50,7 +50,7 @@ describe('Objects tab', () => {
     await app.editor.selectTile(TILE_WITHOUT_OBJECT_TYPE)
     await app.editor.click([1, 2])
     await app.editor.wait(100)
-    expect(app.editor.hasText('Off → On')).toBe(true)
+    expect(app.editor.hasText('1 transition')).toBe(true)
     expect(app.editor.hasText('Default from tile')).toBe(false)
     const [{ config }] = app.api.requests<{ config: object }>('POST /api/projects/1/object-types')
     expect(Object.keys(config)).toEqual(['visual', 'defaultSolid'])
@@ -70,7 +70,7 @@ describe('Objects tab', () => {
       },
     })
     const { api, editor, store } = app
-    const NOTE = 'On interact, needs Small key (used up)'
+    const NOTE = 'These transitions were saved with different rules. A single rule replaces them and starts with: On interact, needs Small key (used up).'
     await editor.selectTool('Select')
     await editor.click([3, 1])
     expect(editor.hasText(NOTE)).toBe(true)
@@ -86,7 +86,7 @@ describe('Objects tab', () => {
     await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
     await editor.wait(1000)
     await editor.click([3, 1])
-    expect([editor.hasText(NOTE), editor.hasButton('Use a single rule'), editor.hasText('Closed → Open'), editor.hasText('Use up')]).toEqual([false, false, true, true])
+    expect([editor.hasText(NOTE), editor.hasButton('Use a single rule'), editor.hasText('2 transitions'), editor.hasText('Use up')]).toEqual([false, false, true, true])
     expect(api.saves(VILLAGE_ID)).toHaveLength(1)
   })
 

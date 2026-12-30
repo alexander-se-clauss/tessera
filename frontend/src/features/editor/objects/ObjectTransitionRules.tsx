@@ -1,10 +1,9 @@
 import { Box, Button, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material'
-import type { ItemRequirement, ObjectInstanceProperties, ObjectStateDef, ObjectStateTransition, ObjectStateTransitionCondition, Tileset, TransitionRule } from '../model/types'
+import type { ItemRequirement, ObjectInstanceProperties, ObjectStateTransition, ObjectStateTransitionCondition, TransitionRule } from '../model/types'
 import { GameItemIcon, ItemTypeLabel } from '../components/GameItemIcon'
 import { InlineIcon } from '../components/IconLabel'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
 import { miniActionSx } from '../components/miniActionSx'
-import { StatePicture } from '../components/TilePicture'
 import { GAMEPLAY_ITEM_OPTIONS, itemKind } from '../model/gameplayItems'
 import { hasDifferentRules, ruleFor, transitionRuleOf, withTransitionRule } from '../model/objectTransitions'
 import { hintSx, sectionLabelSx } from './objectInspectorStyles'
@@ -20,9 +19,6 @@ const NO_ITEM = 'none'
 const actionSx = { ...miniActionSx, alignSelf: 'flex-start' }
 
 type ObjectTransitionRulesProps = {
-  stateDefs: ObjectStateDef[]
-  /** The one with the tiles of the states. */
-  tileset: Tileset | undefined
   /** The transitions of the tile. At least one. */
   transitions: ObjectStateTransition[]
   draft: ObjectInstanceProperties
@@ -33,11 +29,7 @@ type ObjectTransitionRulesProps = {
 }
 
 /** What starts the transitions of a placed object, and which item the player needs. */
-export function ObjectTransitionRules({ stateDefs, tileset, transitions, draft, isPushable, projectItems, onChange }: ObjectTransitionRulesProps) {
-  const stateText = (stateId: string) => {
-    const state = stateDefs.find(({ id }) => id === stateId)
-    return <>{state && !state.absent && <InlineIcon><StatePicture state={state} tileset={tileset} size={16} /></InlineIcon>}{state?.name ?? 'Unknown state'}</>
-  }
+export function ObjectTransitionRules({ transitions, draft, isPushable, projectItems, onChange }: ObjectTransitionRulesProps) {
   const rules = transitions.map(({ id }) => transitionRuleOf(draft, id))
   const isMixed = hasDifferentRules(draft, transitions)
   const setRule = (rule: TransitionRule | undefined) => onChange(withTransitionRule(draft, rule))
@@ -45,14 +37,7 @@ export function ObjectTransitionRules({ stateDefs, tileset, transitions, draft, 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       <Typography sx={sectionLabelSx}>Transitions</Typography>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: isMixed ? 1 : 0.5 }}>
-        {transitions.map(({ id, fromStateId, toStateId }, index) => (
-          <Box key={id}>
-            <Typography sx={{ fontSize: 12, color: '#d6dee8' }}>{stateText(fromStateId)} → {stateText(toStateId)}</Typography>
-            {isMixed ? <Typography sx={hintSx}><RuleText rule={rules[index]} projectItems={projectItems} /></Typography> : null}
-          </Box>
-        ))}
-      </Box>
+      <Typography sx={hintSx}>{transitions.length === 1 ? '1 transition' : `${transitions.length} transitions`}</Typography>
       {isMixed
         ? <MixedRules rules={rules} projectItems={projectItems} onReplace={setRule} />
         : <RuleFields rule={rules[0]} isPushable={isPushable} projectItems={projectItems} onChange={setRule} />}
