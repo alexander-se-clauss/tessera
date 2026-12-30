@@ -1,11 +1,10 @@
 import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import MapIcon from '@mui/icons-material/Map'
-import ChevronRightIcon from '@mui/icons-material/ChevronRight'
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import PublicIcon from '@mui/icons-material/Public'
 import CreateNewFolderIcon from '@mui/icons-material/CreateNewFolder'
 import { useState } from 'react'
+import { TreeBranch, TreeRow } from './TreeRow'
 import type { ListState } from '../hooks/useEditorSession'
 import { sortGroups, sortMaps } from '../model/mapGroups'
 import type { StoryPhase } from '../model/story'
@@ -14,31 +13,8 @@ import { dialogSecondaryButtonSx } from './dialogButtonStyles'
 import { GroupTypeIcon } from './GroupTypeIcon'
 import { PhasePicker } from './PhasePicker'
 
-/** "Sidebar Rows" in design_system.md */
-const treeRowSx = (active: boolean) => ({
-  display: 'flex',
-  alignItems: 'center',
-  px: 1,
-  py: 0.75,
-  mt: 0.5,
-  borderRadius: '6px',
-  cursor: 'pointer',
-  background: active ? 'linear-gradient(90deg, rgba(93,158,255,0.20), rgba(93,158,255,0.08))' : 'rgba(255,255,255,0.025)',
-  border: `1px solid ${active ? 'rgba(93,158,255,0.28)' : 'rgba(255,255,255,0.035)'}`,
-  ...(active ? {} : { '&:hover': { background: 'rgba(255,255,255,0.045)' } }),
-})
-
-/** "Sidebar Tree" in design_system.md: a header with its maps. The distance shows where a group ends. */
+/** The distance shows where a group ends. */
 const treeSectionSx = { '& + &': { mt: 2 } }
-
-/** The maps of a header, inset along a line that starts below its arrow. */
-const treeChildrenSx = { ml: 2, pl: 1.25, borderLeft: '1px solid rgba(255,255,255,0.09)' }
-
-const groupHeaderSx = (active: boolean) => ({
-  ...treeRowSx(active),
-  gap: 0.5,
-  ...(active ? {} : { background: 'rgba(255,255,255,0.055)', '&:hover': { background: 'rgba(255,255,255,0.08)' } }),
-})
 
 type ProjectTreePanelProps = {
   project: Project | null
@@ -196,7 +172,7 @@ export function ProjectTreePanel({
                     onAddMap={() => onAddMapToGroup(group.id)}
                   />
                   {isExpanded && (
-                    <Box sx={treeChildrenSx}>
+                    <TreeBranch>
                       {groupMaps.map((map) => (
                         <MapTreeItem key={map.id} map={map} selected={map.id === activeMapId} onClick={() => onSelectMap(map.id)} />
                       ))}
@@ -205,7 +181,7 @@ export function ProjectTreePanel({
                           No maps
                         </Typography>
                       )}
-                    </Box>
+                    </TreeBranch>
                   )}
                 </Box>
               )
@@ -213,10 +189,9 @@ export function ProjectTreePanel({
 
             {ungroupedMaps.length > 0 || (totalMaps === 0 && !groupsFailed) ? (
               <Box sx={treeSectionSx}>
-                <UngroupedHeader
-                  count={ungroupedMaps.length}
-                  expanded={ungroupedExpanded}
-                  onToggle={() => setUngroupedExpanded((p) => !p)}
+                <TreeRow
+                  label="Ungrouped" look="plain" isOpen={ungroupedExpanded} onToggle={() => setUngroupedExpanded((p) => !p)}
+                  trailing={<Count value={ungroupedMaps.length} />}
                 />
                 {ungroupedExpanded && ungroupedMaps.map((map) => (
                   <MapTreeItem key={map.id} map={map} selected={map.id === activeMapId} onClick={() => onSelectMap(map.id)} />
@@ -242,15 +217,11 @@ function TreeError({ title, text, onRetry }: { title: string; text: string; onRe
   )
 }
 
-function GroupHeader({
-  group,
-  mapCount,
-  expanded,
-  active,
-  onToggleExpand,
-  onOpenEditor,
-  onAddMap,
-}: {
+function Count({ value }: { value: number }) {
+  return <Typography component="span" variant="body2" sx={{ color: '#667383', flexShrink: 0 }}>{value}</Typography>
+}
+
+function GroupHeader({ group, mapCount, expanded, active, onToggleExpand, onOpenEditor, onAddMap }: {
   group: MapGroup
   mapCount: number
   expanded: boolean
@@ -260,104 +231,33 @@ function GroupHeader({
   onAddMap: () => void
 }) {
   return (
-    <Box
-      sx={groupHeaderSx(active)}
-    >
-      <Box
-        onClick={onToggleExpand}
-        sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, color: '#667383' }}
-      >
-        {expanded ? <KeyboardArrowDownIcon sx={{ fontSize: 14 }} /> : <ChevronRightIcon sx={{ fontSize: 14 }} />}
-      </Box>
-      <GroupTypeIcon type={group.type} size={14} />
-      <Typography
-        variant="body2"
-        onClick={onOpenEditor}
-        sx={{
-          flex: 1,
-          minWidth: 0,
-          fontWeight: 600,
-          color: 'text.primary',
-        }}
-        noWrap
-      >
-        {group.name}
-      </Typography>
-      {group.isOverworld && (
-        <Tooltip title="Overworld">
-          <PublicIcon sx={{ fontSize: 10, color: '#4d9cff', flexShrink: 0, opacity: 0.85 }} />
-        </Tooltip>
-      )}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25, ml: 'auto', flexShrink: 0 }}>
-        <Typography variant="body2" sx={{ color: '#667383', px: 0.5 }}>{mapCount}</Typography>
+    <TreeRow
+      label={group.name} icon={<GroupTypeIcon type={group.type} size={14} />} look="group"
+      isSelected={active} onSelect={onOpenEditor}
+      isOpen={expanded} onToggle={onToggleExpand} toggleLabel={`${expanded ? 'Collapse' : 'Expand'} ${group.name}`}
+      trailing={<>
+        {group.isOverworld && (
+          <Tooltip title="Overworld">
+            <PublicIcon sx={{ fontSize: 10, color: '#4d9cff', flexShrink: 0, opacity: 0.85 }} />
+          </Tooltip>
+        )}
+        <Count value={mapCount} />
+      </>}
+      actions={
         <Tooltip title="Add map to group">
           <IconButton
             size="small"
-            sx={{
-              p: 0.25,
-              borderRadius: 1,
-              color: '#667383',
-              '&:hover': { color: '#d6dee8', background: 'rgba(255,255,255,0.06)' },
-            }}
-            onClick={(e) => { e.stopPropagation(); onAddMap() }}
+            sx={{ alignSelf: 'center', mr: 0.75, p: 0.25, borderRadius: 1, color: '#667383', '&:hover': { color: '#d6dee8', background: 'rgba(255,255,255,0.06)' } }}
+            onClick={onAddMap}
           >
             <AddIcon sx={{ fontSize: 12 }} />
           </IconButton>
         </Tooltip>
-      </Box>
-    </Box>
+      }
+    />
   )
 }
 
-function UngroupedHeader({
-  count,
-  expanded,
-  onToggle,
-}: {
-  count: number
-  expanded: boolean
-  onToggle: () => void
-}) {
-  return (
-    <Box
-      onClick={onToggle}
-      sx={{ ...treeRowSx(false), gap: 0.5, background: 'transparent', borderColor: 'transparent' }}
-    >
-      {expanded ? (
-        <KeyboardArrowDownIcon sx={{ fontSize: 14, color: '#667383', flexShrink: 0 }} />
-      ) : (
-        <ChevronRightIcon sx={{ fontSize: 14, color: '#667383', flexShrink: 0 }} />
-      )}
-      <Typography variant="body2" sx={{ flex: 1, minWidth: 0, fontWeight: 600, color: '#8f9baa' }} noWrap>
-        Ungrouped
-      </Typography>
-      <Typography variant="body2" sx={{ color: '#667383', px: 0.5 }}>{count}</Typography>
-    </Box>
-  )
-}
-
-function MapTreeItem({
-  map,
-  selected,
-  onClick,
-}: {
-  map: GameMap
-  selected: boolean
-  onClick: () => void
-}) {
-  return (
-    <Box
-      onClick={onClick}
-      sx={{
-        ...treeRowSx(selected),
-        gap: 0.75,
-        color: selected ? 'text.primary' : 'text.secondary',
-      }}
-    >
-      <MapIcon sx={{ fontSize: 12, opacity: 0.6, flexShrink: 0 }} />
-      <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} noWrap>
-        {map.name}
-      </Typography>
-    </Box>
-  )
+function MapTreeItem({ map, selected, onClick }: { map: GameMap; selected: boolean; onClick: () => void }) {
+  return <TreeRow label={map.name} icon={<MapIcon sx={{ fontSize: 12, opacity: 0.6, flexShrink: 0 }} />} isSelected={selected} onSelect={onClick} />
 }

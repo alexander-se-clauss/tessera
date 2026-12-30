@@ -46,7 +46,7 @@ describe('TESS-501: the story phase of the map area', () => {
   it('TESS-504: is above the maps, and stays there with a group open or no map open', async () => {
     const { editor, phase, selectPhase } = await openStory()
     const picker = () => required(document.querySelector('[aria-label="Story phase"]'), 'phase picker')
-    const village = required([...document.querySelectorAll('p')].find(({ textContent }) => textContent === 'Village'), 'Village')
+    const village = required([...document.querySelectorAll('p, span')].find(({ textContent }) => textContent === 'Village'), 'Village')
     expect(picker().compareDocumentPosition(village) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     await selectPhase('Search')
     await editor.clickTree('Overworld')

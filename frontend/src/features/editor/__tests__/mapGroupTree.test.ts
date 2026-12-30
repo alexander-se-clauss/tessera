@@ -51,6 +51,20 @@ describe('project tree', () => {
     expect(editor.tree()).toEqual(['Overworld 1', 'Village', 'Ungrouped 1', 'Forest'])
   })
 
+  it('TESS-507: keeps folding, opening and adding a map to a group apart', async () => {
+    const { editor } = await renderEditor({ data: (data) => { data.maps[0].mapGroupId = OVERWORLD_ID } })
+    const tree = ['Overworld 1', 'Village', 'Ungrouped 1', 'Forest']
+    await editor.addMapToGroup('Overworld')
+    await editor.clickButton('Cancel')
+    await editor.wait(1000)
+    expect([editor.tree(), editor.hasButton('Delete group')]).toEqual([tree, false])
+    await editor.toggleTree('Overworld')
+    expect([editor.tree().length, editor.hasButton('Delete group')]).toEqual([3, false])
+    await editor.toggleTree('Overworld')
+    await editor.clickTree('Overworld')
+    expect([editor.tree(), editor.hasButton('Delete group')]).toEqual([tree, true])
+  })
+
   it('sorts maps by name with numbers in natural order', async () => {
     const { editor } = await renderEditor({
       data: (data) => {

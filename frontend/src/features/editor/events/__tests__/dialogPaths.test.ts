@@ -23,6 +23,7 @@ it('TESS-471 traces continuations and answers once, including joins, cycles and 
   ])
   expect(detached).toBe(7)
   expect(rows[2].ancestors).toEqual(['start', 'offer'])
+  expect(new Set(rows.map(({ key }) => key)).size).toBe(rows.length)
 })
 
 it('TESS-473 has the routes of a checked step, and the rewards on the way that gives them', () => {

@@ -110,6 +110,14 @@ Never use:
 - `16px` between groups, `4px` between rows.
 - The header of rows without a group has no background, and these rows are not inset.
 
+Every tree uses `TreeRow` and `TreeBranch` (`components/TreeRow.tsx`), such as the project explorer and the steps of a dialog. The view decides what is open and selected.
+
+- The arrow is a button of its own with a name, such as "Collapse Overworld". Only a header that opens nothing itself is one button.
+- Buttons with another action are beside the row, never inside.
+- Each further level moves `8px` to the right, up to level 4.
+- A row that only leads to another one has no arrow and is never selected.
+- Names are cut with "…". Texts that have to be read, such as steps of a dialog, wrap.
+
 ---
 
 ## INSPECTOR RULES
