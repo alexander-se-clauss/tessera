@@ -11,6 +11,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class SoundReferences {
 
+    /** Silence, or for the music of a fight: what plays goes on. */
+    public static final String OFF = "off";
+
     private static final String CUSTOM = "custom:";
     private static final Pattern CHOICE = Pattern.compile(
             "off|bundled:[a-z0-9-]{1,60}|custom:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");

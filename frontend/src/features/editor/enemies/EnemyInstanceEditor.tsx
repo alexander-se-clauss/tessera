@@ -6,7 +6,7 @@ import { SpriteLabel } from '../components/actor-settings/SpriteLabel'
 import { dialogSecondaryButtonSx } from '../components/dialogButtonStyles'
 import type { EnemyObstacle } from '../model/enemies'
 import { isSentByObject, MAX_ENEMY_TRIGGER_ID, unusedTriggerId } from '../model/triggerIds'
-import type { ProjectSounds } from '../model/soundCues'
+import { KEEP_ROOM_MUSIC, type ProjectSounds, type SoundChoice } from '../model/soundCues'
 import type { EnemyReturn, EnemyType, GameMap, MapEvent, PlacedEnemy } from '../model/types'
 import { sectionLabelSx, SendsTriggerSection } from '../objects'
 import { DirectionPicker } from '../sprites/components/DirectionPicker'
@@ -27,12 +27,14 @@ type EnemyInstanceEditorProps = {
   mapEvents: MapEvent[]
   obstacle: EnemyObstacle | null
   projectSounds: ProjectSounds
+  /** The one of the map, for enemies that are no boss. */
+  fightMusic: SoundChoice | null
   onUpdate: (enemyId: string, changes: Partial<Omit<PlacedEnemy, 'id'>>) => void
   onEditType: (enemyTypeId: string) => void
 }
 
 /** Edits an enemy on the map. All other settings belong to its type. */
-export function EnemyInstanceEditor({ enemy, enemyTypes, looks, map, mapEvents, obstacle, projectSounds, onUpdate, onEditType }: EnemyInstanceEditorProps) {
+export function EnemyInstanceEditor({ enemy, enemyTypes, looks, map, mapEvents, obstacle, projectSounds, fightMusic, onUpdate, onEditType }: EnemyInstanceEditorProps) {
   const enemyType = enemyTypes.find(({ id }) => id === enemy.enemyTypeId)
   const triggerId = enemy.triggerId ?? null
   const senders = triggerId ? map.enemies.filter((other) => other.triggerId === triggerId).length : 0
@@ -79,10 +81,10 @@ export function EnemyInstanceEditor({ enemy, enemyTypes, looks, map, mapEvents, 
         </Box>
         <SoundChoiceField
           projectId={map.projectId} cue={enemy.isBoss ? 'bossMusic' : 'battleMusic'} label="Fight music" value={enemy.music} projectSounds={projectSounds}
-          onChange={(music) => onUpdate(enemy.id, { music })}
+          outer={enemy.isBoss ? undefined : { label: 'Map default', choice: fightMusic }} offLabel={KEEP_ROOM_MUSIC} silentText="none" onChange={(music) => onUpdate(enemy.id, { music })}
         />
         <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
-          Plays while this enemy fights with the player. The music of a boss goes first. With “Off”, this enemy does not change the music.
+          Plays while this enemy fights with the player. The music of a boss goes first. Without fight music, the room music goes on.
         </Typography>
       </Box>
       {enemyType && (

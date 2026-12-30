@@ -10,6 +10,7 @@ import {
   useUpdateHudSettingsMutation,
   useUpdateSoundsMutation,
   useUpdateStoryMutation,
+  useUpdateMapFightMusicMutation,
   useUpdateMapMusicMutation,
   useUpdatePlayerConfigMutation,
   useUpdatePlayerSetupMutation,
@@ -122,6 +123,7 @@ export function EditorDialogs({
   const [createMap, { isLoading: isCreatingMap }] = useCreateMapMutation()
   const [deleteMap] = useDeleteMapMutation()
   const [updateMapMusic] = useUpdateMapMusicMutation()
+  const [updateMapFightMusic] = useUpdateMapFightMusicMutation()
   const [createMapGroup, { isLoading: isCreatingGroup }] = useCreateMapGroupMutation()
   const [createTileset] = useCreateTilesetMutation()
 
@@ -206,11 +208,12 @@ export function EditorDialogs({
     }
   }
 
-  const handleSaveMapProperties = async (name: string, music: SoundChoice | null) => {
+  const handleSaveMapProperties = async (name: string, music: SoundChoice | null, fightMusic: SoundChoice | null) => {
     if (!draftMap || !listedMap) return
     await renameAction.run(async () => {
       await renameMap(name)
       if (music !== listedMap.music) await updateMapMusic({ mapId: listedMap.id, projectId: listedMap.projectId, music }).unwrap()
+      if (fightMusic !== listedMap.fightMusic) await updateMapFightMusic({ mapId: listedMap.id, projectId: listedMap.projectId, fightMusic }).unwrap()
       dialogs.close('mapProperties')
     })
   }
@@ -265,7 +268,7 @@ export function EditorDialogs({
       <MapPropertiesDialog
         open={dialogs.isOpen('mapProperties')}
         error={renameAction.error}
-        map={draftMap && { ...draftMap, music: listedMap?.music ?? null }}
+        map={draftMap && { ...draftMap, music: listedMap?.music ?? null, fightMusic: listedMap?.fightMusic ?? null }}
         group={mapGroups.find(({ id }) => id === listedMap?.mapGroupId) ?? null}
         projectSounds={activeProject?.sounds ?? {}}
         onClose={() => dialogs.close('mapProperties')}

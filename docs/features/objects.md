@@ -49,7 +49,7 @@ The inspector offers this for Game End, checkpoints, messages, sounds, Advance S
 
 | Property | Meaning | Older events |
 |---|---|---|
-| `activation` | `on_interact`: one press of the action key in front of the event. `on_enter`: the player enters its cell, which counts once until the player leaves it. `on_trigger`: the event receives its triggers | `on_interact` |
+| `activation` | `on_interact`: one press of the action key in front of the event. `on_enter`: the player enters its cell, which counts once until the player leaves it. `on_trigger`: the event receives its triggers. `on_all_defeated`: the last enemy on the map is defeated, only offered for [sounds](audio.md#fights-and-sound-events) | `on_interact` |
 | `listener` | The trigger IDs for `on_trigger`, in the same fields as for [objects](#listeners). With several IDs, the event waits for all of them | None |
 | `oneTime` | The event runs only once | Every time |
 | `resetBehavior` | When a used one-time event can run again, at the same moments as [objects](#reset-behavior) | `never` |

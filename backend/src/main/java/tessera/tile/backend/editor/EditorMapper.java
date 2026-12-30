@@ -84,6 +84,7 @@ public final class EditorMapper {
                 map.getGridCol(),
                 map.getGridRow(),
                 map.getMusic(),
+                map.getFightMusic(),
                 map.getVersion(),
                 map.getCreatedAt(),
                 map.getUpdatedAt()

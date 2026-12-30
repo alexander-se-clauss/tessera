@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { makeEvent } from '../../../__tests__/harness/fixtures'
+import type { SoundChoice } from '../../../model/soundCues'
 import type { EnemySenses, MapEvent, PlacedEnemy } from '../../../model/types'
 import { GameSoundtrack } from '../../audio/GameSoundtrack'
 import type { EnemyKind } from '../EnemyEntity'
@@ -11,10 +12,10 @@ const SENSES: EnemySenses = { range: 3, giveUpRange: 4, needsClearView: false, r
 const music = (clip: string) => ({ sound: { action: 'music', clip: `custom:${clip}` } })
 const onTrigger = (triggerId: string) => ({ activation: 'on_trigger', listener: { triggerId } })
 
-type Options = { enemies?: PlacedEnemy[]; changes?: Partial<EnemyKind>; events?: Array<[x: number, y: number, properties: Record<string, unknown>]>; onOutcome?: () => void }
+type Options = { fightMusic?: SoundChoice; enemies?: PlacedEnemy[]; changes?: Partial<EnemyKind>; events?: Array<[x: number, y: number, properties: Record<string, unknown>]>; onOutcome?: () => void }
 
 /** The map 1 with its song "area-1" and, to the right, the map 2. The player is far away from all enemies. */
-function setup({ enemies = [], changes = {}, events = [], onOutcome }: Options) {
+function setup({ fightMusic, enemies = [], changes = {}, events = [], onOutcome }: Options) {
   const size = { width: 20, height: 10 }
   const maps = [groupMap(1, 0, 0, { ...size, enemies }), groupMap(2, 1, 0, size)]
   const heard: Array<string | null> = []
@@ -23,12 +24,12 @@ function setup({ enemies = [], changes = {}, events = [], onOutcome }: Options) 
     sounds: { battleMusic: 'custom:battle', bossMusic: 'custom:boss' },
     audio: { playMusic: (song) => { if (song !== heard.at(-1)) heard.push(song) }, playEffect: (clip) => { effects.push(clip) }, stopEffects: () => {} },
   })
-  soundtrack.enterMap('custom:area-1')
+  soundtrack.enterMap('custom:area-1', fightMusic)
   const placed: MapEvent[] = events.map(([x, y, properties], index) => makeEvent(index + 1, x, y, { mapId: 1, type: properties.destination ? 'warp' : 'sound', properties }))
   const game = createEngine({
     map: maps[0], maps, events: placed, ...SWORD, spawn: { x: 10, y: 9 },
     enemyKinds: new Map([['slime', kind({ type: 'stand' }, { senses: SENSES, ...changes })]]),
-    api: { sounds: soundtrack, onMapChange: ({ id }) => soundtrack.enterMap(`custom:area-${id}`), ...(onOutcome && { onOutcome }) },
+    api: { sounds: soundtrack, onMapChange: ({ id }) => soundtrack.enterMap(`custom:area-${id}`, id === 1 ? fightMusic : null), ...(onOutcome && { onOutcome }) },
   })
   return {
     ...game, heard, effects,
@@ -132,4 +133,63 @@ it('TESS-482: the end of a run and a respawn end the fight and the scripted musi
   expect(game.song()).toBe('custom:area-1')
   game.go(4, 2)
   expect(game.song()).toBe('custom:battle')
+})
+
+it('TESS-509: a fight that keeps the room music never touches it', () => {
+  const game = setup({ fightMusic: 'off', enemies: [enemy('slime', 5, 2), enemy('slime', 5, 4)] })
+  for (const y of [2, 4]) {
+    game.go(4, y)
+    game.strike()
+  }
+  expect(game.engine['livingEnemies']).toHaveLength(0)
+  expect(game.heard).toEqual(['custom:area-1'])
+})
+
+describe('TESS-509: a sound event for the defeat of all enemies', () => {
+  const CALM: [number, number, Record<string, unknown>] = [0, 0, { activation: 'on_all_defeated', ...music('calm') }]
+  const DOOR: [number, number, Record<string, unknown>] = [1, 0, { ...onTrigger('door'), sound: { action: 'effect', clip: 'custom:door' } }]
+
+  it('waits for the last enemy, with and without a trigger ID, and leaves the triggers alone', () => {
+    const game = setup({ enemies: [{ ...enemy('slime', 5, 2), triggerId: 'door' }, enemy('slime', 5, 4), { ...enemy('slime', 5, 6), triggerId: 'other' }], events: [CALM, DOOR] })
+    game.go(4, 2)
+    game.strike()
+    expect(game.effects).toEqual(['custom:door'])
+    game.go(4, 4)
+    game.strike()
+    expect(game.song()).not.toBe('custom:calm')
+    game.go(4, 6)
+    game.strike()
+    expect(game.song()).toBe('custom:calm')
+    game.advance(6)
+    expect(game.heard.filter((song) => song === 'custom:calm')).toHaveLength(1)
+    expect(game.effects).toEqual(['custom:door'])
+  })
+
+  it('ends with the map, and plays again only after another victory', async () => {
+    const game = setup({ enemies: [enemy('slime', 5, 2)], events: [CALM, [4, 9, { activation: 'on_enter', destination: { mapId: 2, x: 5, y: 5 } }]] })
+    game.go(4, 2)
+    game.strike()
+    expect(game.song()).toBe('custom:calm')
+    game.go(4, 9)
+    await game.settle()
+    game.advance(1)
+    expect(game.song()).toBe('custom:area-2')
+    await game.engine['warp']({ mapId: 1, x: 10, y: 9 })
+    game.advance(1)
+    expect(game.song()).toBe('custom:area-1')
+    game.go(4, 2)
+    game.strike()
+    expect(game.song()).toBe('custom:calm')
+  })
+
+  it('ends with a respawn, also if the enemies stay defeated', () => {
+    const game = setup({ enemies: [{ ...enemy('slime', 5, 2), returns: 'never' }], events: [CALM], onOutcome: () => {} })
+    game.go(4, 2)
+    game.strike()
+    expect(game.song()).toBe('custom:calm')
+    game.engine.finishRun({ kind: 'death' })
+    game.engine.respawn()
+    game.advance(0.5)
+    expect(game.song()).toBe('custom:area-1')
+  })
 })

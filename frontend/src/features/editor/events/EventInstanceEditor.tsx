@@ -92,6 +92,7 @@ export function EventInstanceEditor({ event, mapEvents, spokenIds, mapGroups, ma
         {!isStory && <MenuItem value="on_interact">With the action key</MenuItem>}
         <MenuItem value="on_enter">When the player enters the tile</MenuItem>
         <MenuItem value="on_trigger">When it receives a trigger</MenuItem>
+        {isSound && <MenuItem value="on_all_defeated">When all enemies are defeated</MenuItem>}
       </TextField>
       {eventActivation(draft) === 'on_trigger' ? (
         <TriggerIdsField

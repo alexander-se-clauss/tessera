@@ -53,6 +53,7 @@ export function makeMap(id: number, name: string, overrides: Partial<GameMap> = 
     spawnPoint: null,
     mapGroupId: null,
     music: null,
+    fightMusic: null,
     gridCol: null,
     gridRow: null,
     version: 0,

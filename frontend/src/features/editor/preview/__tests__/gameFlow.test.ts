@@ -188,3 +188,10 @@ describe('TESS-495: events that advance the story', () => {
     expect(texts({ events, storyPhases, village: { phases: [{ phaseId: 'search', npcs: none, objects: none, enemies: { ...none, added: [boss] } }] } })).toEqual([])
   })
 })
+
+it('TESS-509: an event for the defeat of all enemies needs an enemy in any phase', () => {
+  const events = [makeEvent(5, 0, 0, { type: 'sound', name: 'After battle', properties: { activation: 'on_all_defeated' } })]
+  const problem = 'warning: Runs when all enemies are defeated, but this map has none.'
+  expect(texts({ events })).toContain(problem)
+  expect(texts({ events, village: { enemies: [{ id: 'a', enemyTypeId: '1', x: 1, y: 1, facing: 'down', returns: 'never' }] } })).not.toContain(problem)
+})

@@ -7,6 +7,7 @@ import CloseIcon from '@mui/icons-material/Close'
 import MapIcon from '@mui/icons-material/Map'
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlined'
 import { GroupTypeIcon } from '../components/GroupTypeIcon'
+import { InspectorAccordion } from '../components/InspectorAccordion'
 import { gridSizeOf, placeableMaps, placedMapsOf, unplacedMapsOf } from '../model/mapGroups'
 import type { GameMap, MapGroup } from '../model/types'
 import { SoundChoiceField } from '../audio'
@@ -138,55 +139,104 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, projectSounds,
       sx={{
         display: 'flex',
         flexDirection: 'column',
-        overflow: 'hidden',
+        overflowY: 'auto',
         flex: 1,
         minHeight: 0,
       }}
     >
-      {/* Identity */}
-      <Box sx={{ px: 2, pt: 1.5, pb: 1.25, flexShrink: 0 }}>
-        {editingName ? (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            {groupIcon}
-            <TextField
-              inputRef={nameInputRef}
-              value={nameDraft}
-              onChange={(e) => setNameDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void saveName()
-                if (e.key === 'Escape') setNameDraft(null)
-              }}
-              onBlur={() => void saveName()}
-              sx={{ flex: 1 }}
-              slotProps={{ htmlInput: { maxLength: 120 } }}
-            />
-            <Tooltip title="Save name (Enter)" describeChild>
-              <IconButton aria-label="Save name" size="small" onMouseDown={(e) => e.preventDefault()} onClick={() => void saveName()}>
-                <CheckIcon sx={{ fontSize: 14 }} />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title="Cancel (Esc)" describeChild>
-              <IconButton aria-label="Cancel" size="small" onMouseDown={(e) => e.preventDefault()} onClick={() => setNameDraft(null)}>
-                <CloseIcon sx={{ fontSize: 14 }} />
-              </IconButton>
-            </Tooltip>
+      <InspectorAccordion label="Group Properties" defaultExpanded>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box>
+            {editingName ? (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                {groupIcon}
+                <TextField
+                  inputRef={nameInputRef}
+                  value={nameDraft}
+                  onChange={(e) => setNameDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void saveName()
+                    if (e.key === 'Escape') setNameDraft(null)
+                  }}
+                  onBlur={() => void saveName()}
+                  sx={{ flex: 1 }}
+                  slotProps={{ htmlInput: { maxLength: 120 } }}
+                />
+                <Tooltip title="Save name (Enter)" describeChild>
+                  <IconButton aria-label="Save name" size="small" onMouseDown={(e) => e.preventDefault()} onClick={() => void saveName()}>
+                    <CheckIcon sx={{ fontSize: 14 }} />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Cancel (Esc)" describeChild>
+                  <IconButton aria-label="Cancel" size="small" onMouseDown={(e) => e.preventDefault()} onClick={() => setNameDraft(null)}>
+                    <CloseIcon sx={{ fontSize: 14 }} />
+                  </IconButton>
+                </Tooltip>
+              </Box>
+            ) : (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                {groupIcon}
+                <Typography sx={{ fontSize: 14, fontWeight: 600, color: tok.text.primary, flex: 1 }} noWrap>
+                  {group.name}
+                </Typography>
+                <IconButton aria-label="Rename group" size="small" onClick={() => setNameDraft(group.name)} sx={{ opacity: 0.5, '&:hover': { opacity: 1 } }}>
+                  <EditIcon sx={{ fontSize: 13 }} />
+                </IconButton>
+              </Box>
+            )}
+            <ActionError message={renameAction.error} />
           </Box>
-        ) : (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            {groupIcon}
-            <Typography sx={{ fontSize: 14, fontWeight: 600, color: tok.text.primary, flex: 1 }} noWrap>
-              {group.name}
+          <Box>
+            <SoundChoiceField projectId={projectId} cue="areaMusic" label="Music" value={group.music} projectSounds={projectSounds} onChange={(music) => void saveMusic(music)} />
+            <ActionError message={musicAction.error} />
+          </Box>
+          <Box>
+            <Typography sx={{ fontSize: 10, fontWeight: 700, color: '#9aa6b5', letterSpacing: '0.08em', textTransform: 'uppercase', mb: 1 }}>
+              Grid Size
             </Typography>
-            <IconButton size="small" onClick={() => setNameDraft(group.name)} sx={{ opacity: 0.5, '&:hover': { opacity: 1 } }}>
-              <EditIcon sx={{ fontSize: 13 }} />
-            </IconButton>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Box sx={{ flex: 1 }}>
+                <TextField
+                  label="Columns"
+                  value={colsDraft ?? String(gridSize.cols)}
+                  onChange={(e) => setColsDraft(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') void saveGridSize() }}
+                  type="number"
+                  slotProps={{ htmlInput: { min: 1, max: 64 } }}
+                  fullWidth
+                />
+              </Box>
+              <Box sx={{ flex: 1 }}>
+                <TextField
+                  label="Rows"
+                  value={rowsDraft ?? String(gridSize.rows)}
+                  onChange={(e) => setRowsDraft(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') void saveGridSize() }}
+                  type="number"
+                  slotProps={{ htmlInput: { min: 1, max: 64 } }}
+                  fullWidth
+                />
+              </Box>
+            </Box>
+            <Tooltip title={canApplyGridSize ? 'Apply (Enter)' : ''} describeChild>
+              <Button
+                size="small"
+                variant="contained"
+                disabled={!canApplyGridSize}
+                onClick={() => void saveGridSize()}
+                sx={{ mt: 1, fontSize: 12 }}
+                fullWidth
+              >
+                {isResizing ? 'Saving…' : 'Apply'}
+              </Button>
+            </Tooltip>
+            <ActionError message={resizeAction.error} />
           </Box>
-        )}
-        <ActionError message={renameAction.error} />
-      </Box>
+        </Box>
+      </InspectorAccordion>
 
       {/* Cell details */}
-      <Box sx={{ flex: 1, overflow: 'auto', px: 2, py: 1.5, display: 'flex', flexDirection: 'column', gap: 0.85 }}>
+      <Box sx={{ flex: '1 0 auto', px: 2.5, py: 1.5, display: 'flex', flexDirection: 'column', gap: 0.85 }}>
         {selectedCell ? (
           selectedMap ? (
             <>
@@ -264,58 +314,8 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, projectSounds,
         <ActionError message={cellAction.error} />
       </Box>
 
-      {/* Music */}
-      <Box sx={{ px: 2, pt: 1.5, flexShrink: 0 }}>
-        <SoundChoiceField projectId={projectId} cue="areaMusic" label="Music" value={group.music} projectSounds={projectSounds} onChange={(music) => void saveMusic(music)} />
-        <ActionError message={musicAction.error} />
-      </Box>
-
-      {/* Grid size */}
-      <Box sx={{ px: 2, py: 1.5, flexShrink: 0 }}>
-        <Typography sx={{ fontSize: 10, fontWeight: 700, color: '#9aa6b5', letterSpacing: '0.08em', textTransform: 'uppercase', mb: 1 }}>
-          Grid Size
-        </Typography>
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <Box sx={{ flex: 1 }}>
-            <TextField
-              label="Columns"
-              value={colsDraft ?? String(gridSize.cols)}
-              onChange={(e) => setColsDraft(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') void saveGridSize() }}
-              type="number"
-              slotProps={{ htmlInput: { min: 1, max: 64 } }}
-              fullWidth
-            />
-          </Box>
-          <Box sx={{ flex: 1 }}>
-            <TextField
-              label="Rows"
-              value={rowsDraft ?? String(gridSize.rows)}
-              onChange={(e) => setRowsDraft(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') void saveGridSize() }}
-              type="number"
-              slotProps={{ htmlInput: { min: 1, max: 64 } }}
-              fullWidth
-            />
-          </Box>
-        </Box>
-        <Tooltip title={canApplyGridSize ? 'Apply (Enter)' : ''} describeChild>
-          <Button
-            size="small"
-            variant="contained"
-            disabled={!canApplyGridSize}
-            onClick={() => void saveGridSize()}
-            sx={{ mt: 1, fontSize: 12 }}
-            fullWidth
-          >
-            {isResizing ? 'Saving…' : 'Apply'}
-          </Button>
-        </Tooltip>
-        <ActionError message={resizeAction.error} />
-      </Box>
-
       {/* Danger zone */}
-      <Box sx={{ px: 2, py: 1.5, flexShrink: 0 }}>
+      <Box sx={{ px: 2.5, py: 1.5, flexShrink: 0 }}>
         <Button size="small" color="error" variant="outlined" fullWidth onClick={() => setDeleteDialogOpen(true)} sx={{ fontSize: 12 }}>
           Delete group
         </Button>

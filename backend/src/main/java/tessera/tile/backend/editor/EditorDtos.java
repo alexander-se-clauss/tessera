@@ -193,7 +193,7 @@ public final class EditorDtos {
     ) {
     }
 
-    /** Null inherits the music. */
+    /** Null inherits the music. For fights, "off" keeps what plays. */
     public record MusicRequest(String music) {
     }
 
@@ -357,6 +357,8 @@ public final class EditorDtos {
             Integer gridRow,
             /** Null for the music of the group or the project. */
             String music,
+            /** Of ordinary enemies. Null for the one of the project, "off" keeps the music of the map. */
+            String fightMusic,
             long version,
             Instant createdAt,
             Instant updatedAt

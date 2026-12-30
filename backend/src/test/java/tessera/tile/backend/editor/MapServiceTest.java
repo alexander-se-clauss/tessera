@@ -103,7 +103,7 @@ class MapServiceTest {
                 new MapLayerData(3L, "Foreground", MapLayerType.FOREGROUND, true, false, 2, List.of()),
                 new MapLayerData(4L, "Collision", MapLayerType.COLLISION, true, false, 3, List.of()),
                 new MapLayerData(5L, "Events", MapLayerType.EVENT, true, false, 4, List.of())
-        ), List.of(), List.of(), List.of(), List.of(), null, null, null, null, null, 0, null, null));
+        ), List.of(), List.of(), List.of(), List.of(), null, null, null, null, null, "off", 0, null, null));
     }
 
     @Test
@@ -183,7 +183,7 @@ class MapServiceTest {
 
         assertThat(result).isEqualTo(new MapResponse(7L, 1L, "City", 4, 3, 32, 48, map.getLayers(),
                 List.of(new MapObjectData(OBJECT_ID, TYPE_ID, 1, 2, Map.of())), List.of(), List.of(), List.of(),
-                new SpawnPointData(3, 2), 9L, 2, 3, null, 0, null, null));
+                new SpawnPointData(3, 2), 9L, 2, 3, null, null, 0, null, null));
         verify(maps).saveAndFlush(map);
     }
 

@@ -99,6 +99,10 @@ public class GameMapEntity extends TimestampedEntity {
     @Column(length = 80)
     private String music;
 
+    @OptimisticLock(excluded = true)
+    @Column(name = "fight_music", length = 80)
+    private String fightMusic;
+
     public Long getId() { return id; }
 
     public long getVersion() { return version; }
@@ -152,4 +156,8 @@ public class GameMapEntity extends TimestampedEntity {
     /** See {@code SoundReferences}. Null for the music of the group or the project. */
     public String getMusic() { return music; }
     public void setMusic(String music) { this.music = music; }
+
+    /** For ordinary enemies, see {@code SoundReferences}. Null for the one of the project, "off" keeps the music of the map. */
+    public String getFightMusic() { return fightMusic; }
+    public void setFightMusic(String fightMusic) { this.fightMusic = fightMusic; }
 }

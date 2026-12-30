@@ -183,6 +183,33 @@ class ProjectSoundsPostgresTest {
     }
 
     @Test
+    void aMapHasItsOwnFightMusic() {
+        AudioClipResponse song = clip(projectId);
+        MapResponse map = maps.createMap(projectId, "alex", new MapCreateRequest("Cave", 5, 4, null, null, null, null, null));
+        assertThat(map.fightMusic()).isEqualTo("off");
+
+        MapResponse changed = maps.updateMapFightMusic(map.id(), "alex", song.reference());
+        assertThat(changed.fightMusic()).isEqualTo(song.reference());
+        assertThat(changed.music()).isNull();
+        assertThat(changed.version()).isEqualTo(map.version());
+        assertThatExceptionOfType(ResponseStatusException.class)
+                .isThrownBy(() -> clips.deleteClip(song.id(), "alex"))
+                .satisfies(exception -> assertThat(exception.getReason()).contains("Map \"Cave\""));
+
+        maps.updateMapFightMusic(map.id(), "alex", null);
+        assertThat(maps.getMap(map.id(), "alex").fightMusic()).isNull();
+        clips.deleteClip(song.id(), "alex");
+    }
+
+    @Test
+    void aMapFromBeforeKeepsTheBattleMusicOfTheProject() {
+        long mapId = maps.createMap(projectId, "alex", new MapCreateRequest("Cave", 5, 4, null, null, null, null, null)).id();
+        // The column is new, and the migration does not fill it.
+        jdbc.update("UPDATE game_map SET fight_music = DEFAULT WHERE id = ?", mapId);
+        assertThat(maps.getMap(mapId, "alex").fightMusic()).isNull();
+    }
+
+    @Test
     void aClipOfASoundEventCannotBeDeleted() {
         AudioClipResponse song = clip(projectId);
         String foreign = clip(otherProjectId).reference();
@@ -303,8 +330,10 @@ class ProjectSoundsPostgresTest {
         long mapId = maps.createMap(projectId, "alex", new MapCreateRequest("Cave", 5, 4, null, null, null, null, null)).id();
         long groupId = groups.createMapGroup(projectId, "alex", new MapGroupRequest("World", "world", false, null, null)).id();
         assertThatIllegalArgumentException().isThrownBy(() -> maps.updateMapMusic(mapId, "alex", foreign));
+        assertThatIllegalArgumentException().isThrownBy(() -> maps.updateMapFightMusic(mapId, "alex", foreign));
         assertThatIllegalArgumentException().isThrownBy(() -> groups.updateGroupMusic(groupId, "alex", foreign));
         assertThatExceptionOfType(AccessDeniedException.class).isThrownBy(() -> maps.updateMapMusic(mapId, "eve", "off"));
+        assertThatExceptionOfType(AccessDeniedException.class).isThrownBy(() -> maps.updateMapFightMusic(mapId, "eve", "off"));
         assertThatExceptionOfType(AccessDeniedException.class).isThrownBy(() -> groups.updateGroupMusic(groupId, "eve", "off"));
     }
 

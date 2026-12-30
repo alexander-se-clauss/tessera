@@ -1,7 +1,7 @@
 import type { ListState } from '../hooks/useEditorSession'
 import type { EnemyObstacle } from '../model/enemies'
 import type { ProjectSounds } from '../model/soundCues'
-import type { EnemyType, PlacedEnemy } from '../model/types'
+import type { EnemyType, MapEvent, PlacedEnemy } from '../model/types'
 import type { EnemyLook } from './enemyLooks'
 
 /** Everything that the tab "Enemies" shows and changes, for the palette, the map and the inspector. */
@@ -15,6 +15,10 @@ export type EnemyEditing = {
   chosenEnemyTypeId: string | null
   selectedEnemy: PlacedEnemy | null
   projectSounds: ProjectSounds
+  /** The sound events that change the music after a battle. */
+  areEventsLoaded: boolean
+  onCreateAfterBattle: () => Promise<void>
+  onOpenEvent: (event: MapEvent) => void
   onChoose: (enemyTypeId: string) => void
   onUpdate: (enemyId: string, changes: Partial<Omit<PlacedEnemy, 'id'>>) => void
   /** Opens the dialog, with this type if there is one. */

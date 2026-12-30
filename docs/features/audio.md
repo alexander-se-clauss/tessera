@@ -47,9 +47,9 @@ Five songs (Village, Overworld, Dungeon, Battle, Boss battle) and one effect for
 
 A song belongs to a region, so that it goes on while the player walks through it.
 
-- **Map group.** "Music" in the side panel of the group is saved at once.
+- **Map group.** "Music" under "Group Properties" in the side panel of the group is saved at once.
 - **Map.** "Music" in **Maps → Map Properties…** can replace or silence the music of the group, for example in a house.
-- **Order.** `areaMusic` in `editor:model/areaMusic.ts`: the map, its group, then "Exploration" of the project. A map without a group skips the group. The inherited option names the song.
+- **Order.** `areaMusic` in `editor:model/areaMusic.ts`: the map, its group, then "Exploration" of the project. A map without a group skips the group. The inherited option names the source and the song. Below an own choice, the map says what it replaces.
 - `PUT /api/maps/{id}/music` and `PUT /api/map-groups/{id}/music` are the only endpoints that change it. The music does not raise the version of the map.
 - In the game, the music changes when the player has arrived, not at the start of a crossing. A warp that fails changes nothing.
 - The same song is never started again. Different songs fade into each other within a second. If the player goes back during the fade, the earlier song continues where it is.
@@ -63,10 +63,21 @@ A song belongs to a region, so that it goes on while the player walks through it
 3. Another enemy that fights with the player
 4. The [area](#area-music)
 
+The song of a fight is the first choice that is set:
+
+| Enemy | Order |
+|---|---|
+| Ordinary | "Fight music" of the enemy, of its map (**Maps → Map Properties…**), then "Battle" of the project |
+| Boss | "Fight music" of the enemy, then "Boss battle" of the project |
+
+- **Keep room music** is the choice `off` for a fight. The song of the room goes on and does not start again. New maps have it. Maps from before have no choice (`game_map.fight_music` is null), so they play "Battle" as always. Map groups have no fight music.
+- `PUT /api/maps/{id}/fight-music` is the only endpoint that changes the one of a map. It does not raise the version of the map either.
+
 - **Fight.** A placed enemy fights while it has noticed the player, and for 5 s after damage in either direction, because an enemy without [senses](enemies.md#senses) never notices the player. The defeat ends its fight at once.
-- **Fight music** and **Boss** are settings of the placed enemy. By default it uses "Battle" or "Boss battle" of the project. Among several enemies, the one that has fought the longest decides. An enemy without a song, also with "Off", does not change the music.
+- **Fight music** and **Boss** are settings of the placed enemy. Among several enemies, the one that has fought the longest decides. An enemy without a song, also with "Keep room music", does not change the music.
 - **Sound event.** The event "Sound" of the Events tab plays an effect, changes the music (also to silence) or goes back to the usual music. It [runs](objects.md#when-an-event-runs) like other events, for example when it receives a trigger. Going back plays what fits at that moment, which can be a fight.
-- Fights and the music of sound events end when the player leaves the map and when the run ends. A warp on the same map keeps them.
+- **After battle.** The tab Enemies creates a sound event that runs "When all enemies are defeated" (`on_all_defeated`), and leads to the ones that the map already has. All placed enemies count, with or without a trigger ID, also the ones that are added later or by a story phase. The event neither reads nor changes trigger IDs. It runs at the defeat of the last enemy, and again only if enemies have returned and all are defeated once more.
+- Fights and the music of sound events end when the player leaves the map and when the run ends or the player respawns. A warp on the same map keeps them. A room whose enemies never return therefore has its usual music on the next visit.
 
 ## Combat sounds
 

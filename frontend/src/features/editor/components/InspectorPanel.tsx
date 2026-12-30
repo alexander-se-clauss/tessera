@@ -13,7 +13,7 @@ import { findTileInGroups } from '../model/tileSettings'
 import { positionOfTile, slotKey } from '../model/tileSlots'
 import { getCellDisplay } from '../model/utils'
 import { warpDestination } from '../model/warp'
-import { type EnemyEditing, EnemyInstanceEditor } from '../enemies'
+import { AfterBattle, type EnemyEditing, EnemyInstanceEditor } from '../enemies'
 import { NpcConversation, type NpcEditing, NpcInstanceEditor } from '../npcs'
 import { EventInstanceEditor, GameStartEditor, ReturnRouteInspector, ReturnRouteList, SameTileLinks } from '../events'
 import { ObjectInstanceEditor } from '../objects'
@@ -252,6 +252,8 @@ export function InspectorPanel({
                 obstacle={enemies.obstacles.get(enemies.selectedEnemy.id) ?? null}
                 onUpdate={enemies.onUpdate}
                 projectSounds={enemies.projectSounds}
+                // The open map can have an older one.
+                fightMusic={(maps.find(({ id }) => id === activeMap.id) ?? activeMap).fightMusic}
                 onEditType={enemies.onConfigure}
               />
             ) : (
@@ -360,6 +362,14 @@ export function InspectorPanel({
             </InspectorAccordion>
           </>
         ) : null}
+        {activeTab === 'enemies' && activeMap && activeMap.enemies.length > 0 && (
+          <InspectorAccordion label="After Battle" defaultExpanded>
+            <AfterBattle
+              key={activeMap.id} events={events.filter((event) => event.mapId === activeMap.id)} areEventsLoaded={enemies.areEventsLoaded}
+              onCreate={enemies.onCreateAfterBattle} onOpen={enemies.onOpenEvent}
+            />
+          </InspectorAccordion>
+        )}
       </Box>
     </Box>
   )

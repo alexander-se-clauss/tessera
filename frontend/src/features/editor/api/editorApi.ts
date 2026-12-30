@@ -271,6 +271,25 @@ export const editorApi = createApi({
         { type: 'Map', id: `PROJECT-${projectId}` },
       ],
     }),
+    updateMapFightMusic: builder.mutation<GameMap, { mapId: number; projectId: number; fightMusic: SoundChoice | null }>({
+      query: ({ mapId, fightMusic }) => ({ url: `/maps/${mapId}/fight-music`, method: 'PUT', body: { music: fightMusic } }),
+      // The next preview must not play the old music.
+      async onQueryStarted({ mapId, projectId, fightMusic }, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled
+          dispatch(editorApi.util.updateQueryData('listMaps', projectId, (draft) => {
+            const map = draft.find(({ id }) => id === mapId)
+            if (map) map.fightMusic = fightMusic
+          }))
+        } catch {
+          // The dialog reports the error.
+        }
+      },
+      invalidatesTags: (_result, _error, { mapId, projectId }) => [
+        { type: 'Map', id: mapId },
+        { type: 'Map', id: `PROJECT-${projectId}` },
+      ],
+    }),
     listMapGroups: builder.query<MapGroup[], number>({
       query: (projectId) => `/projects/${projectId}/map-groups`,
       providesTags: (result, _error, projectId) =>
@@ -444,6 +463,7 @@ export const {
   useUpdateMapMutation,
   useDeleteMapMutation,
   useAssignMapToGroupMutation,
+  useUpdateMapFightMusicMutation,
   useUpdateMapMusicMutation,
   useUpdateGroupMusicMutation,
   useListMapGroupsQuery,
