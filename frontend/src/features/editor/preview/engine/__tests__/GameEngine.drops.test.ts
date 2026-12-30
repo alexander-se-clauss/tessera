@@ -1,0 +1,251 @@
+// @vitest-environment happy-dom
+import { describe, expect, it, vi } from 'vitest'
+import { makeEvent, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
+import { makeFrame, makeState } from '../../../__tests__/harness/spriteDialog'
+import { type DropChances, NO_DROPS } from '../../../model/drops'
+import type { GameMap, MapEvent, ObjectInstanceProperties, ObjectType, PlacedEnemy } from '../../../model/types'
+import { createEngine, groupMap, TILE } from './harness/createEngine'
+import { enemy, kind, sprite, SWORD } from './harness/enemies'
+
+const HEART: DropChances = { ...NO_DROPS, heart: 100 }
+const MIXED: DropChances = { heart: 25, rupee1: 6, rupee5: 3, rupee10: 1 }
+
+function bush(remains: 'solid' | 'passable' | null, drops: DropChances | null = HEART): ObjectType {
+  const type = makeObjectType('bush', 'Bush', 0)
+  const state = (id: string, collision: 'solid' | 'passable') => ({ id, name: id, sprite: { tileIndex: 0 }, collision })
+  return { ...type, config: {
+    ...type.config, isStateful: true, stateDefs: [state('whole', 'solid'), state('cut', remains ?? 'solid')], drops: drops ?? undefined,
+    contactReactions: { destructible: true, hitPoints: 1, defeatStateId: remains && 'cut', responses: [{ contactTag: 'blade', type: 'damage' }] },
+  } }
+}
+
+type Options = {
+  enemies?: PlacedEnemy[]
+  /** Cells of bushes. */
+  bushes?: Array<[number, number, Partial<ObjectInstanceProperties>?]>
+  type?: ObjectType
+  enemyDrops?: DropChances
+  rolls?: number[]
+  map?: Partial<GameMap>
+  events?: MapEvent[]
+  spriteOf?: typeof sprite
+}
+
+/** Two maps side by side. */
+function setup({ enemies = [], bushes = [], type = bush(null), enemyDrops = HEART, rolls = [], map = {}, events = [], spriteOf = sprite }: Options) {
+  const objects = bushes.map(([x, y, properties]) => {
+    const object = makeObject(`bush-${x}-${y}`, 'bush', x, y)
+    return { ...object, properties: { ...object.properties, ...properties } }
+  })
+  const maps = [groupMap(1, 0, 0, { enemies, objects, ...map }), groupMap(2, 1, 0)]
+  const random = vi.fn(() => rolls.shift() ?? 0)
+  const game = createEngine({
+    map: maps[0], maps, objectTypes: [type], ...SWORD, spawn: { x: 0, y: 3 }, random, events, images: { '1:0': 'tile' },
+    enemyKinds: new Map([['slime', kind({ type: 'stand' }, { drops: enemyDrops, sprite: spriteOf })]]),
+  })
+  return {
+    ...game,
+    random,
+    /** Each pickup with its middle, in cells. */
+    loot: () => game.engine['loot'].all.map(({ drop, box }) => [drop.type === 'heart' ? 'heart' : drop.amount, (box.x + 4) / TILE - 0.5, (box.y + 4) / TILE - 0.5]),
+    /** Strikes to the right from the cell. */
+    strikeFrom(x: number, y: number) {
+      game.player.setPosition(x * TILE, y * TILE)
+      game.player.direction = 'right'
+      game.tap('j')
+      game.advance(0.3)
+    },
+    async walkTo(key: string, mapId: number) {
+      game.player.setPosition((mapId === 2 ? 4 : 0) * TILE, 3 * TILE)
+      game.press(key)
+      game.advance(0.02)
+      await game.settle()
+      for (let step = 0; step < 400 && game.mapId() !== mapId; step += 1) game.advance(0.02)
+      game.release(key)
+      expect(game.mapId()).toBe(mapId)
+      game.advance(0.1)
+    },
+  }
+}
+
+describe('TESS-515: roll', () => {
+  it.each([[0.1, 'heart'], [0.25, 1], [0.31, 5], [0.34, 10]])('%f gives one pickup of %s', (roll, expected) => {
+    const objects = setup({ bushes: [[2, 1]], type: bush(null, MIXED), rolls: [roll] })
+    objects.strikeFrom(1, 1)
+    expect(objects.loot()).toEqual([[expected, 2, 1]])
+    const enemies = setup({ enemies: [enemy('slime', 2, 1)], enemyDrops: MIXED, rolls: [roll] })
+    enemies.strikeFrom(1, 1)
+    expect(enemies.loot()).toEqual([[expected, 2, 1]])
+  })
+
+  it('can give nothing, and is left out without any chance', () => {
+    const unlucky = setup({ bushes: [[2, 1]], type: bush(null, MIXED), rolls: [0.35] })
+    unlucky.strikeFrom(1, 1)
+    expect([unlucky.loot(), unlucky.random.mock.calls.length]).toEqual([[], 1])
+    const none = setup({ bushes: [[2, 1]], type: bush(null, null), enemies: [enemy('slime', 2, 3)], enemyDrops: NO_DROPS })
+    none.strikeFrom(1, 1)
+    none.strikeFrom(1, 3)
+    expect([none.loot(), none.random.mock.calls.length]).toEqual([[], 0])
+  })
+
+  it('uses the own chances of a placement', () => {
+    const rupee = { ...NO_DROPS, rupee10: 100 }
+    const game = setup({
+      bushes: [[2, 0], [2, 1, { drops: NO_DROPS }], [2, 2, { drops: rupee }]],
+      enemies: [{ ...enemy('slime', 4, 0), drops: rupee }, { ...enemy('slime', 4, 1), drops: NO_DROPS }],
+    })
+    for (const y of [0, 1, 2]) game.strikeFrom(1, y)
+    for (const y of [0, 1]) game.strikeFrom(3, y)
+    expect(game.loot()).toEqual([['heart', 2, 0], [10, 2, 2], [10, 4, 0]])
+  })
+
+  it('is made by each enemy, also if they share a trigger', () => {
+    const game = setup({ enemies: [1, 3].map((y) => ({ ...enemy('slime', 2, y), triggerId: 'won' })) })
+    game.strikeFrom(1, 1)
+    expect(game.loot()).toEqual([['heart', 2, 1]])
+    game.strikeFrom(1, 3)
+    expect(game.loot()).toEqual([['heart', 2, 1], ['heart', 2, 3]])
+  })
+
+  it('is made once at the defeat, before the enemy has shown its end', () => {
+    const dying = { ...sprite, states: [...sprite.states, makeState('die', [{ ...makeFrame(16, 0), duration: 1000 }])] }
+    const game = setup({ enemies: [enemy('slime', 2, 1)], spriteOf: dying })
+    game.strikeFrom(1, 1)
+    expect([game.loot().length, game.engine['enemies'].length]).toEqual([1, 1])
+    game.strikeFrom(1, 1)
+    game.advance(2)
+    expect([game.loot().length, game.engine['enemies'].length, game.random.mock.calls.length]).toEqual([1, 0, 1])
+  })
+
+  it('of an enemy is where it was defeated', () => {
+    const game = setup({ enemies: [enemy('slime', 4, 1)] })
+    game.engine['enemies'][0].setPosition(2.25 * TILE, TILE)
+    game.strikeFrom(1, 1)
+    expect(game.loot()).toEqual([['heart', 2.25, 1]])
+  })
+
+  it('counts again only after the source is back', () => {
+    const game = setup({ bushes: [[2, 1, { resetBehavior: 'on_respawn' }], [2, 2]], type: bush('passable'), enemies: [{ ...enemy('slime', 2, 3), returns: 'on_respawn' }] })
+    const strikeAll = () => { for (const y of [1, 2, 3]) game.strikeFrom(1, y) }
+    strikeAll()
+    strikeAll()
+    expect(game.loot()).toHaveLength(3)
+    game.engine['handleGameOver']()
+    // A respawn on the same map keeps what is there.
+    expect(game.loot()).toHaveLength(3)
+    strikeAll()
+    expect(game.loot().map(([, , y]) => y)).toEqual([1, 2, 3, 1, 3])
+  })
+})
+
+describe('TESS-515: place', () => {
+  it('is on passable remains and does not block', () => {
+    const game = setup({ bushes: [[2, 1]], type: bush('passable') })
+    game.strikeFrom(1, 1)
+    expect(game.loot()).toEqual([['heart', 2, 1]])
+    game.press('d')
+    game.advance(0.6)
+    expect(game.player.tileX).toBeGreaterThan(2)
+  })
+
+  it('is beside solid remains, where the player can go but does not stand', () => {
+    const game = setup({ bushes: [[2, 1]], type: bush('solid') })
+    game.strikeFrom(1, 1)
+    const [[, x, y]] = game.loot()
+    expect(game.engine['objectCollision'].isSolid(2, 1)).toBe(true)
+    expect([[1, 0], [1, 2]]).toContainEqual([x, y])
+  })
+
+  it('is not behind a hedge that the player cannot pass', () => {
+    // Only the cell of the player is free on this side.
+    const wall: Array<[number, number]> = [[2, 0], [2, 1], [2, 2], [2, 3], [1, 0], [1, 2], [0, 0], [0, 2]]
+    const game = setup({ bushes: wall, type: bush('solid') })
+    game.strikeFrom(1, 1)
+    expect(game.loot()).toEqual([['heart', 1, 1]])
+  })
+})
+
+describe('TESS-515: life', () => {
+  const withLoot = async (options: Options = {}) => {
+    const game = setup({ bushes: [[2, 1]], ...options })
+    game.strikeFrom(1, 1)
+    expect(game.loot()).toEqual([['heart', 2, 1]])
+    return game
+  }
+
+  it('has no end while the player stays, also in the menu and in a pause', async () => {
+    const game = await withLoot()
+    game.player.setPosition(0, 3 * TILE)
+    game.advance(120)
+    game.tap('Backspace')
+    game.advance(1)
+    expect(game.engine['menu'].isOpen).toBe(true)
+    game.engine.pause()
+    game.engine.resume()
+    expect(game.loot()).toEqual([['heart', 2, 1]])
+  })
+
+  it('ends when the player walks to the next map, and does not come back', async () => {
+    const game = await withLoot()
+    await game.walkTo('d', 2)
+    expect(game.loot()).toEqual([])
+    await game.walkTo('a', 1)
+    expect(game.loot()).toEqual([])
+  })
+
+  it.each([
+    ['another map', 2, 0], ['the same map', 1, 1], ['a map that does not exist', 77, 1],
+  ])('after a warp to %s', async (_name, mapId, left) => {
+    const warp = makeEvent(1, 4, 3, { properties: { activation: 'on_enter', destination: { mapId, x: 0, y: 3 } } })
+    const game = await withLoot({ events: [warp] })
+    game.player.setPosition(4 * TILE, 3 * TILE)
+    game.advance(0.02)
+    await game.settle()
+    game.advance(0.5)
+    expect(game.mapId()).toBe(mapId === 2 ? 2 : 1)
+    expect(game.loot()).toHaveLength(left)
+  })
+
+  it('stays when the next map cannot be loaded', async () => {
+    const game = await withLoot()
+    game.request.mockRejectedValue(new Error('offline'))
+    game.player.setPosition(4 * TILE, 3 * TILE)
+    game.press('d')
+    game.advance(0.1)
+    await game.settle()
+    game.advance(0.5)
+    expect(game.mapId()).toBe(1)
+    expect(game.loot()).toHaveLength(1)
+  })
+
+  it('ends with a respawn at a checkpoint on another map', async () => {
+    const game = setup({ bushes: [[2, 1]] })
+    const first = game.engine['map']
+    await game.walkTo('d', 2)
+    game.engine['checkpoint'] = { map: game.engine['map'], position: { x: 0, y: 0 } }
+    await game.walkTo('a', 1)
+    expect(game.engine['map']).toBe(first)
+    game.strikeFrom(1, 1)
+    expect(game.loot()).toHaveLength(1)
+    game.engine['handleGameOver']()
+    expect(game.mapId()).toBe(2)
+    expect(game.loot()).toEqual([])
+  })
+
+  it('is not part of the map', async () => {
+    const game = await withLoot()
+    expect(game.engine['map'].objects).toEqual([])
+  })
+})
+
+it('TESS-515: draws the icon of the project between the objects and the player', () => {
+  const icon = (name: string) => ({ name, width: 8, height: 8 }) as unknown as HTMLCanvasElement
+  const map = groupMap(1, 0, 0, { objects: [makeObject('bush', 'bush', 2, 1)] })
+  const type = bush('passable', { ...NO_DROPS, rupee5: 100 })
+  const game = createEngine({ map, objectTypes: [type], ...SWORD, spawn: { x: 1, y: 1 }, images: { [`${type.tilesetId}:0`]: 'bush' }, hudIcons: { rupee: icon('rupee') } })
+  game.player.direction = 'right'
+  game.tap('j')
+  game.advance(0.3)
+  // The HUD is drawn after the map.
+  expect(game.drawn().slice(0, 3).map(({ name }) => name)).toEqual(['bush', 'rupee', 'player'])
+})

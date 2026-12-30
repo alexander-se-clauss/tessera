@@ -1,6 +1,7 @@
 import { eventsWithoutSpeaker, npcMessage } from '../../model/npcs'
 import { findPlacementAt } from '../../model/placements'
 import type { Dialog } from '../../model/dialog'
+import { type DropChances, effectiveDrops, hasDrops, rollDrop } from '../../model/drops'
 import { standingPosition } from '../../model/walkingArea'
 import { returnWarpsOn, type WarpDestination } from '../../model/warp'
 import type { EntryPoint, GameMap, ItemRequirement, MapGroup, MapEvent, MapObject, ObjectType, PlayerConfig } from '../../model/types'
@@ -42,6 +43,7 @@ import type { HudIconImages } from './hudIcons'
 import { InputHandler } from './InputHandler'
 import { interact } from './interactions'
 import { ItemMenu } from './ItemMenu'
+import { LootDrops, placeForLoot } from './LootDrops'
 import { canEnter, crossingDirection, entryPosition } from './mapCrossing'
 import { isPresent, objectSpan, type TileSize, typeOfObject } from './mapObjects'
 import { mapOverview, type MapPlace } from './mapOverview'
@@ -229,6 +231,7 @@ export class GameEngine {
   private isLeavingMap = false
   private readonly responses: ContactResponses
   private readonly cues = new ContactCues()
+  private readonly loot = new LootDrops()
   private readonly overlay = new CombatOverlay()
   private readonly actor: ActionActor
   private readonly heldImages: NonNullable<GameEngineAssets['heldImages']>
@@ -267,9 +270,12 @@ export class GameEngine {
         this.soundWorld('break')
         this.removeObject(object)
       },
-      onDestroyed: (object) => api.onObjectDestroyed?.({
-        mapId: this.map.id, object, position: { x: object.x * this.map.tileWidth, y: object.y * this.map.tileHeight },
-      }),
+      onDestroyed: (object) => {
+        this.dropLootOf(object)
+        api.onObjectDestroyed?.({
+          mapId: this.map.id, object, position: { x: object.x * this.map.tileWidth, y: object.y * this.map.tileHeight },
+        })
+      },
     })
     this.triggers = new ObjectTriggers(this.objectTypeMap, {
       useItem: (requirement) => this.useItem(requirement),
@@ -754,11 +760,39 @@ export class GameEngine {
       target.startShift(directionAway(target.collisionBox, this.player.collisionBox))
     } else {
       this.defeatedEnemies.add(this.map.id, target.id, target.returns)
+      this.dropLoot(target.collisionBox, effectiveDrops(target.kind.drops, target.drops))
       this.player.blockers = this.livingEnemies
       if (target.triggerId && this.isGroupDefeated(target.triggerId)) this.fireTrigger(target.triggerId)
       if (!this.outcome && this.isGroupDefeated()) this.eventActivations.allDefeated(this.events)
     }
     return result
+  }
+
+  private dropLootOf(object: MapObject): void {
+    const { tileWidth, tileHeight } = this.map
+    const objectType = this.objectTypeMap.get(String(object.objectTypeId))
+    const { visual, drops } = objectType?.config ?? {}
+    const [spanX, spanY] = [visual?.spanX ?? objectType?.spanX ?? 1, visual?.spanY ?? objectType?.spanY ?? 1]
+    const source = { x: object.x * tileWidth, y: object.y * tileHeight, width: spanX * tileWidth, height: spanY * tileHeight }
+    this.dropLoot(source, effectiveDrops(drops, object.properties.drops))
+  }
+
+  /** Rolls once for something that was just destroyed or defeated. What is left of it already counts as an obstacle. */
+  private dropLoot(source: Rect, chances: DropChances): void {
+    const drop = hasDrops(chances) ? rollDrop(chances, this.random) : null
+    if (!drop) return
+    this.loot.add(drop, placeForLoot(source, { player: this.player.collisionBox, tileSize: this.map, isFree: (point) => this.isFreeForLoot(point) }))
+  }
+
+  private isFreeForLoot({ x, y }: Point): boolean {
+    const { tileWidth, tileHeight } = this.map
+    const cell = { x: Math.floor(x / tileWidth), y: Math.floor(y / tileHeight) }
+    if (this.collision.isOutOfBounds(cell.x, cell.y) || this.objectCollision.isSolid(cell.x, cell.y)) return false
+    if (!this.canSwim && this.water.has(this.map, cell)) return false
+    const hitbox = this.collision.getHitbox(cell.x, cell.y)
+    if (!hitbox) return true
+    const [left, top] = [cell.x * tileWidth + hitbox.offsetX, cell.y * tileHeight + hitbox.offsetY]
+    return x < left || x >= left + hitbox.width || y < top || y >= top + hitbox.height
   }
 
   /**
@@ -822,6 +856,7 @@ export class GameEngine {
     }
     this.defeatedEnemies.leaveMap(this.map.id)
     this.map = map
+    this.loot.clear()
     this.waitingEnemies = []
     this.passableNpcIds.clear()
     this.setEnemies(enemies)
@@ -967,6 +1002,7 @@ export class GameEngine {
   private renderBelowPlayer(map: LoadedMap, camera: CameraView): void {
     this.renderLayer(map, 'background', camera)
     this.renderObjects(map, camera)
+    if (map === this.map) this.loot.draw(this.ctx, camera, this.hudIcons)
   }
 
   private renderAbovePlayer(map: LoadedMap, camera: CameraView): void {

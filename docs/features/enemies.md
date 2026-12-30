@@ -75,6 +75,8 @@ What happens to the player is described in [Player setup and movement](player.md
 
 An enemy type has the same chances as a destructible tile for what a defeated enemy leaves. A placed enemy can follow them, drop nothing or have its own, see [Drops](objects.md#drops). A new type drops nothing.
 
+Each enemy drops for itself at the moment of its defeat, also if it shares a trigger with others. An enemy that [returns](#placing-enemies) can drop again.
+
 ## Attacks
 
 An enemy type has an ordered list of attacks, which can be empty. Edit them in **Configure Enemies… → Attacks**.

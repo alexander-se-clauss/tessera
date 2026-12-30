@@ -1,4 +1,5 @@
 import { type ActorImages, drawPlacedFrame, type SpriteImage } from '../../model/actionDrawing'
+import type { DropChances } from '../../model/drops'
 import type { ProjectSounds } from '../../model/soundCues'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { Facing, PlacedFrame } from '../../model/spriteActions'
@@ -31,6 +32,8 @@ export type EnemyKind = {
   /** Null if the enemy does not notice the player. */
   senses: EnemySenses | null
   attacks: EnemyAttack[]
+  /** What a defeated enemy can leave, unless the placed one has its own chances. */
+  drops?: DropChances
   /** Replaces sounds of the project. */
   sounds?: ProjectSounds
 }
@@ -50,6 +53,8 @@ export class EnemyEntity extends Actor {
   /** Null also for an empty one. */
   returns!: EnemyReturn
   triggerId!: string | null
+  /** Its own chances, or null for those of its type. */
+  drops!: DropChances | null
   /** What the music of the game needs to know. */
   fight!: Fight
   readonly image: SpriteImage
@@ -87,9 +92,10 @@ export class EnemyEntity extends Actor {
   }
 
   /** What can change while the enemy is there. */
-  applySettings({ triggerId, returns, music, isBoss }: Pick<PlacedEnemy, 'triggerId' | 'returns' | 'music' | 'isBoss'>): void {
+  applySettings({ triggerId, returns, music, isBoss, drops }: Pick<PlacedEnemy, 'triggerId' | 'returns' | 'music' | 'isBoss' | 'drops'>): void {
     this.returns = returns
     this.triggerId = triggerId || null
+    this.drops = drops ?? null
     this.fight = { isBoss: isBoss ?? false, music: music ?? null }
   }
 
