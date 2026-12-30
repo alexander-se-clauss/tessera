@@ -41,7 +41,12 @@ A destructible object can leave a heart or a pickup of 1, 5 or 10 rupees. The **
 
 Drops have nothing to do with the loot of a chest, which belongs to its interaction **Collect**. The [data model](../architecture/data-model.md#drops) has the stored fields.
 
-**Gap:** Nothing drops in the preview yet.
+### In the game
+
+- The pickup lies in the middle of what was destroyed. If something solid is left there, it lies in a cell beside it that the player can reach.
+- It does not block, and it stays until the player leaves the map, also after a respawn on the same map. Coming back never brings it back.
+- An object drops again only after its [reset](#reset-behavior).
+- **Gap:** The player cannot collect a pickup yet.
 
 ## Tile definitions
 

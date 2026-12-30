@@ -112,7 +112,6 @@ drops  { heart, rupee1, rupee5, rupee10 }
 - Without any `drops`, nothing is left. Projects from before have none.
 - `DropValidation` checks every place, also in each story phase, and answers 400. `dropProblem` in `editor:model/drops.ts` has the same rules for the editor.
 - `effectiveDrops` finds the chances of a placement. `rollDrop` rolls once and returns one heart, one pickup of 1, 5 or 10 rupees, or nothing.
-- **Gap:** Nothing drops in the preview yet.
 
 ## Placements of story phases
 
