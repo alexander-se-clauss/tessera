@@ -95,6 +95,7 @@ public class MapService {
                     .orElseThrow(() -> new IllegalArgumentException("Map group not found in this project."));
             map.setMapGroupId(request.mapGroupId());
         }
+        map.setFightMusic(SoundReferences.OFF);
         return EditorMapper.toMapResponse(gameMapRepository.save(map));
     }
 
@@ -152,6 +153,15 @@ public class MapService {
         GameMapEntity map = editorAccessService.requireOwnedMap(mapId, username);
         soundReferences.requireValid(map.getProject().getId(), music, map.getMusic());
         map.setMusic(music);
+        return EditorMapper.toMapResponse(gameMapRepository.saveAndFlush(map));
+    }
+
+    /** Like {@link #updateMapMusic}, for fights with enemies that have no music of their own and are no boss. */
+    @Transactional
+    public MapResponse updateMapFightMusic(Long mapId, String username, String music) {
+        GameMapEntity map = editorAccessService.requireOwnedMap(mapId, username);
+        soundReferences.requireValid(map.getProject().getId(), music, map.getFightMusic());
+        map.setFightMusic(music);
         return EditorMapper.toMapResponse(gameMapRepository.saveAndFlush(map));
     }
 

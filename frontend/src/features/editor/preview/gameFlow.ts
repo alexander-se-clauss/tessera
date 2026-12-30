@@ -85,6 +85,9 @@ export function findFlowProblems(content: ProjectContent): FlowProblem[] {
       if (storyText) problems.push({ key: `story:${event.id}`, severity: 'warning', title, text: storyText, place })
       const returnText = returnProblem(event, allEvents, content)
       if (returnText) problems.push({ key: `return:${event.id}`, severity: 'warning', title, text: `Return trip: ${returnText}`, place })
+      if (eventActivation(event.properties) === 'on_all_defeated' && inPhases.every(({ enemies }) => enemies.length === 0)) {
+        problems.push({ key: `event:${event.id}`, severity: 'warning', title, text: 'Runs when all enemies are defeated, but this map has none.', place })
+      }
       if (eventActivation(event.properties) !== 'on_trigger') continue
       const otherEvents = mapEvents.filter(({ id }) => id !== event.id)
       const sent = inPhases.flatMap(({ objects, enemies }) => firedTriggerIds(objects, otherEvents, enemies))

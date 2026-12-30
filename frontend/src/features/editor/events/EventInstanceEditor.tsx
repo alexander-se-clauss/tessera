@@ -14,7 +14,7 @@ import { TriggerIdsField } from '../objects'
 import { MessageFields } from './MessageFields'
 import { OneTimeFields } from './OneTimeFields'
 import { SoundEventFields } from './SoundEventFields'
-import { ACTIVATIONS, tileText } from './warpTexts'
+import { ACTIVATIONS, activationsFor, tileText } from './warpTexts'
 
 type EventInteractionKind = 'none' | 'item' | 'trigger'
 
@@ -94,7 +94,7 @@ export function EventInstanceEditor({ event, mapEvents, spokenIds, mapGroups, ma
         select label="Runs" fullWidth value={eventActivation(draft)} onChange={(event) => setActivation(event.target.value as EventActivation)}
         slotProps={{ select: { renderValue: (activation) => ACTIVATIONS.find(({ value }) => value === activation)?.shortLabel } }}
       >
-        {ACTIVATIONS.filter(({ value }) => !isStory || value !== 'on_interact').map(({ value, label }) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+        {activationsFor(event.type).map(({ value, label }) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
       </TextField>
       {eventActivation(draft) === 'on_trigger' ? (
         <TriggerIdsField

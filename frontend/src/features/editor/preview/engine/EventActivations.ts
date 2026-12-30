@@ -82,6 +82,11 @@ export class EventActivations {
     }
   }
 
+  /** For the defeat of the last enemy on the map. */
+  allDefeated(events: MapEvent[]): void {
+    for (const event of events) if (eventActivation(event.properties) === 'on_all_defeated') this.run(event)
+  }
+
   /** A paired return portal must wait for the player to leave its tile. */
   arrive(events: MapEvent[], cell: Cell, respawning = false): void {
     this.holdReturn(events, cell)

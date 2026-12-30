@@ -7,6 +7,8 @@ const MAP_MUSIC = 'PUT /api/maps/1/music'
 const GROUP_MUSIC = `PUT /api/map-groups/${OVERWORLD_ID}/music`
 const RENAME = 'PUT /api/maps/1'
 
+const FIGHT_MUSIC = 'PUT /api/maps/1/fight-music'
+
 async function open(change: (data: EditorData) => void = () => {}) {
   const app = await renderEditor({
     data: (data) => {
@@ -76,4 +78,37 @@ it('TESS-481: a group saves its music at once and shows the old one after a fail
   await choose('Off')
   expect(field()?.textContent).toBe('Village song')
   expect(document.body.textContent).toContain('Could not save the music.')
+})
+
+it('TESS-509: a map with its own music says what it replaces', async () => {
+  const { openMap } = await open((data) => {
+    data.maps[0].mapGroupId = OVERWORLD_ID
+    data.maps[0].music = 'custom:field'
+    data.mapGroups[0].music = 'custom:village'
+  })
+  await openMap()
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Instead of: As in “Overworld” (Village song)')
+})
+
+it('TESS-509: the fight music of a map is kept from before, and can keep the room music or be a track', async () => {
+  const { editor, api, openMap } = await open((data) => {
+    data.projects[0].sounds = { battleMusic: 'custom:field' }
+  })
+  const field = () => document.querySelectorAll<HTMLElement>('[role="dialog"] [role="combobox"]')[1]
+  const choose = async (name: string) => {
+    await act(async () => { field().dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })) })
+    await editor.wait(300)
+    await act(async () => { [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(({ textContent }) => textContent === name)!.click() })
+    await editor.wait(300)
+    await editor.clickButton('Save')
+    await editor.wait(500)
+  }
+  await openMap()
+  expect(field().textContent).toBe('Project default (Field song)')
+  await choose('Keep room music')
+  await openMap()
+  expect(field().textContent).toBe('Keep room music')
+  await choose('Village song')
+  expect(api.requests(FIGHT_MUSIC)).toEqual([{ music: 'off' }, { music: 'custom:village' }])
+  expect(api.requests(MAP_MUSIC)).toEqual([])
 })

@@ -1,6 +1,6 @@
 import { defaultEventProperties } from './mapEdits'
 import { composedTileDefaultSolid } from './tileCollision'
-import type { EventRequest, EventType, MapEvent, ObjectTypeRequest, SelectedCell, Tileset } from './types'
+import type { EventRequest, EventType, GameMap, MapEvent, ObjectTypeRequest, SelectedCell, Tileset } from './types'
 
 /** The object type for a tile that has none yet. Takes the name and the collision from the tile. */
 export function objectTypeRequestForTile(tileset: Tileset | undefined, tilesetId: number, tileIndex: number): ObjectTypeRequest {
@@ -28,6 +28,14 @@ const EVENT_NAMES: Partial<Record<EventType, string>> = { game_end: 'Game End', 
 
 export function newEventRequest(type: EventType, { x, y }: SelectedCell, properties = defaultEventProperties(type)): EventRequest {
   return { name: EVENT_NAMES[type] ?? type, x, y, type, iconTile: null, properties }
+}
+
+/** A sound event that changes the music once all enemies of the map are defeated. Its cell has no meaning, so it takes a free one. */
+export function newAfterBattleRequest({ width, height }: Pick<GameMap, 'width' | 'height'>, events: MapEvent[]): EventRequest {
+  const taken = new Set(events.map(({ x, y }) => y * width + x))
+  const free = Array.from({ length: width * height }, (_, index) => index).find((index) => !taken.has(index)) ?? 0
+  const properties = { ...defaultEventProperties('sound'), activation: 'on_all_defeated', sound: { action: 'music' } }
+  return { ...newEventRequest('sound', { x: free % width, y: Math.floor(free / width) }, properties), name: 'After battle' }
 }
 
 /** For an NPC. The copy of a message has everything that the player can do and receive there. */

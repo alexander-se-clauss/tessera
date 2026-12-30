@@ -145,7 +145,7 @@ export function GameOverlay(props: GameOverlayProps) {
     const enterMap = (entered: GameMap, projectEvents: MapEvent[]) => {
       // The list has the latest music. An open map with unsaved changes can have an older one.
       const listed = maps.find(({ id }) => id === entered.id) ?? entered
-      soundtrack.enterMap(areaMusic(listed, mapGroups, sounds))
+      soundtrack.enterMap(areaMusic(listed, mapGroups, sounds), listed.fightMusic)
       audio.preloadEffects(projectEvents.flatMap(({ mapId, type, properties }) => {
         const action = mapId === entered.id && type === 'sound' ? soundAction(properties) : null
         return action?.action === 'effect' ? [action.clip] : []

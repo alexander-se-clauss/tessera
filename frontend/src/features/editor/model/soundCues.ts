@@ -70,6 +70,9 @@ export const SOUND_PRESETS: SoundPreset[] = [
   { id: 'adventure', name: 'Adventure', sounds: Object.fromEntries(SOUND_PACK.flatMap(({ id, cue }) => (cue ? [[cue, packReference(id)]] : []))) },
 ]
 
+/** The name of "off" where it does not silence anything: what plays in the room goes on during a fight. */
+export const KEEP_ROOM_MUSIC = 'Keep room music'
+
 /**
  * The clip to play, or null for silence. The first local choice that is set wins, then the project. "Off" is a choice, too.
  * A clip that no longer exists is still returned: it is silent, and no other sound takes its place.

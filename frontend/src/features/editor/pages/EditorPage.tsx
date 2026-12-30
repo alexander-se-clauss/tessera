@@ -3,7 +3,7 @@ import { skipToken } from '@reduxjs/toolkit/query'
 import { useMemo } from 'react'
 import { useListAudioClipsQuery } from '../audio'
 import { enemyLooks } from '../enemies'
-import { newMessageRequest } from '../model/placement'
+import { newAfterBattleRequest, newMessageRequest } from '../model/placement'
 import { npcLooks } from '../npcs'
 import { type EnemyObstacle, findBlockedEnemies } from '../model/enemies'
 import type { AudioClip } from '../model/audioClips'
@@ -250,6 +250,13 @@ export function EditorPage() {
             chosenEnemyTypeId: painter.chosenEnemyTypeId,
             selectedEnemy: phaseMap?.enemies.find((enemy) => enemy.id === selectedEnemyId) ?? null,
             projectSounds: activeProject?.sounds ?? {},
+            areEventsLoaded: session.areEventsLoaded,
+            onCreateAfterBattle: async () => {
+              if (!draftMap) return
+              const eventId = await session.createEvent(draftMap.id, newAfterBattleRequest(draftMap, events))
+              if (eventId !== null) showProblem({ mapId: draftMap.id, eventId })
+            },
+            onOpenEvent: ({ id, mapId }) => showProblem({ mapId, eventId: id }),
             onChoose: (enemyTypeId) => {
               painter.setChosenEnemyTypeId(enemyTypeId)
               painter.setDrawMode('single')

@@ -196,6 +196,11 @@ public class EditorController {
         return mapService.updateMapMusic(mapId, principal.getName(), request.music());
     }
 
+    @PutMapping("/maps/{mapId}/fight-music")
+    public MapResponse updateMapFightMusic(@PathVariable Long mapId, Principal principal, @RequestBody MusicRequest request) {
+        return mapService.updateMapFightMusic(mapId, principal.getName(), request.music());
+    }
+
     // ── Map groups ────────────────────────────────────────────────────────────
 
     @GetMapping("/projects/{projectId}/map-groups")

@@ -753,13 +753,17 @@ export class GameEngine {
       this.defeatedEnemies.add(this.map.id, target.id, target.returns)
       this.player.blockers = this.livingEnemies
       if (target.triggerId && this.isGroupDefeated(target.triggerId)) this.fireTrigger(target.triggerId)
+      if (!this.outcome && this.isGroupDefeated()) this.eventActivations.allDefeated(this.events)
     }
     return result
   }
 
-  /** Placed enemies with the same ID are a group that sends it together. Who comes back must be defeated again. */
-  private isGroupDefeated(triggerId: string): boolean {
-    const group = (this.map.enemies ?? []).filter((enemy) => enemy.triggerId === triggerId && this.enemyKinds.has(enemy.enemyTypeId))
+  /**
+   * Placed enemies with the same ID are a group that sends it together. Without an ID, it is about all enemies of the map.
+   * Who comes back must be defeated again.
+   */
+  private isGroupDefeated(triggerId?: string): boolean {
+    const group = (this.map.enemies ?? []).filter((enemy) => (triggerId === undefined || enemy.triggerId === triggerId) && this.enemyKinds.has(enemy.enemyTypeId))
     return isComplete(group, ({ id }) => this.defeatedEnemies.has(this.map.id, id))
   }
 

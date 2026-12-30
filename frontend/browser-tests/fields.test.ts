@@ -97,6 +97,15 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'sound event after a battle', kinds: ['select'],
+    show: async (page) => {
+      await page.click('tab', 'Enemies')
+      await page.click('button', 'Change music after battle')
+      await page.find('combobox', 'Music')
+    },
+  },
+  { name: 'map properties', show: (page) => openMenu(page, 'Maps', 'Map Properties…'), kinds: ['text', 'select'] },
+  {
     name: 'story event inspector', path: '/dashboard?story=1', kinds: ['select'],
     show: async (page) => {
       await page.click('tab', 'Events')

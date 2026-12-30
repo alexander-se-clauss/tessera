@@ -1,3 +1,4 @@
+export { AfterBattle } from './AfterBattle'
 export { EnemiesPalette } from './EnemiesPalette'
 export { EnemyInstanceEditor } from './EnemyInstanceEditor'
 export { EnemyLayer } from './EnemyLayer'

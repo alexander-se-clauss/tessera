@@ -136,6 +136,8 @@ export type GameMap = {
   gridRow: number | null
   /** Null for the music of the group or the project. */
   music: SoundChoice | null
+  /** Of enemies that are no boss and have none of their own. Null for the one of the project, "off" keeps the music of the map. */
+  fightMusic: SoundChoice | null
   /** Raised by the server with every change of the content. */
   version: number
   createdAt: string
@@ -160,7 +162,7 @@ export type PlacedEnemy = {
   facing: Facing
   /** Sent when all enemies of the map with this ID are defeated. Nothing is sent without it. */
   triggerId?: string | null
-  /** Replaces the battle or boss music of the project. */
+  /** Replaces the fight music of the map, or the boss music of the project. */
   music?: SoundChoice | null
   /** The music of a boss goes before the one of other enemies. */
   isBoss?: boolean

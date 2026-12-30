@@ -15,6 +15,8 @@ type SoundtrackOptions = {
 export class GameSoundtrack implements GameSounds {
   private readonly options: SoundtrackOptions
   private area: AudioReference | null = null
+  /** Of the map, for enemies that are no boss. Null uses the one of the project. */
+  private battle: SoundChoice | null = null
   private fights: readonly Fight[] = []
   /** Null without an override. */
   private scripted: SoundChoice | null = null
@@ -26,8 +28,9 @@ export class GameSoundtrack implements GameSounds {
   }
 
   /** The player has arrived on a map. What happened on the last one no longer counts. */
-  enterMap(area: AudioReference | null): void {
+  enterMap(area: AudioReference | null, battle: SoundChoice | null = null): void {
     this.area = area
+    this.battle = battle
     this.reset()
   }
 
@@ -79,7 +82,8 @@ export class GameSoundtrack implements GameSounds {
   /** Of the enemy that has fought the longest. One without music does not change what plays. */
   private fightMusic(ofBoss: boolean): AudioReference | null {
     for (const { isBoss, music } of this.fights) {
-      const song = isBoss === ofBoss ? resolveSound(this.options.sounds, isBoss ? 'bossMusic' : 'battleMusic', music) : null
+      if (isBoss !== ofBoss) continue
+      const song = isBoss ? resolveSound(this.options.sounds, 'bossMusic', music) : resolveSound(this.options.sounds, 'battleMusic', music, this.battle)
       if (song) return song
     }
     return null

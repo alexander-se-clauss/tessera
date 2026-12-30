@@ -27,7 +27,7 @@ public interface GameMapRepository extends JpaRepository<GameMapEntity, Long> {
             """)
     List<GroupNeighborCell> findNeighborCells(Long groupId, int col, int row, Collection<Integer> cols, Collection<Integer> rows);
 
-    @Query("SELECT m.name FROM GameMapEntity m WHERE m.project.id = :projectId AND m.music = :music ORDER BY m.name")
+    @Query("SELECT m.name FROM GameMapEntity m WHERE m.project.id = :projectId AND (m.music = :music OR m.fightMusic = :music) ORDER BY m.name")
     List<String> findNamesByMusic(Long projectId, String music);
 
     /** Maps where the clip is the music of a fight or belongs to a sound event. */

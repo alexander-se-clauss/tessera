@@ -245,6 +245,7 @@ export function createMockApi(data: EditorData) {
         const now = nextTimestamp()
         return created(data.maps, makeMap(nextId++, request.name, {
           projectId: id,
+          fightMusic: 'off',
           width: request.width ?? 20,
           height: request.height ?? 16,
           mapGroupId: request.mapGroupId ?? null,
@@ -331,6 +332,8 @@ export function createMockApi(data: EditorData) {
         if (occupied) return { status: 409 }
         return found(data.maps.find((map) => map.id === id), (map) => update<GameMap>(map, request))
       }
+      case 'PUT maps/:id/fight-music':
+        return found(data.maps.find((map) => map.id === id), (map) => update<GameMap>(map, { fightMusic: (body as Pick<GameMap, 'music'>).music }))
       case 'PUT maps/:id/music':
         return found(data.maps.find((map) => map.id === id), (map) => update<GameMap>(map, body as Pick<GameMap, 'music'>))
       case 'DELETE maps/:id': return remove(data.maps, id)

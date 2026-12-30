@@ -1,14 +1,17 @@
 import { listenedTriggerIds } from './triggerIds'
 import type { ResetBehavior, TriggerListener } from './types'
 
-/** What runs an event: the action key in front of it, the player who enters its cell, or the triggers of its `listener`. */
-export type EventActivation = 'on_interact' | 'on_enter' | 'on_trigger'
+/**
+ * What runs an event: the action key in front of it, the player who enters its cell, the triggers of its `listener`, or
+ * the defeat of the last enemy on the map.
+ */
+export type EventActivation = 'on_interact' | 'on_enter' | 'on_trigger' | 'on_all_defeated'
 
 type EventProperties = Record<string, unknown>
 
 /** Older events have no activation. They run with the action key. */
 export function eventActivation({ activation }: EventProperties): EventActivation {
-  return activation === 'on_enter' || activation === 'on_trigger' ? activation : 'on_interact'
+  return activation === 'on_enter' || activation === 'on_trigger' || activation === 'on_all_defeated' ? activation : 'on_interact'
 }
 
 /** The trigger IDs that an event waits for, like an object. Empty for events that something else runs. */

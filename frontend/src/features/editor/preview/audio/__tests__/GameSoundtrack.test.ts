@@ -45,6 +45,31 @@ it('TESS-482: an enemy without music changes nothing', () => {
   expect(silent.song()).toBe('custom:village')
 })
 
+it.each([
+  ['the one of the project', null, 'custom:battle'],
+  ['its own one', 'custom:drums', 'custom:drums'],
+  ['none', 'off', 'custom:village'],
+] as const)('TESS-509: a map has %s for ordinary fights, but not for bosses and enemies with their own', (_name, battle, expected) => {
+  const { soundtrack, song } = create()
+  soundtrack.enterMap('custom:village', battle)
+  soundtrack.changeFights([slime])
+  expect(song()).toBe(expected)
+  soundtrack.changeFights([slime, dragon])
+  expect(song()).toBe('custom:boss')
+  soundtrack.changeFights([knight, slime])
+  expect(song()).toBe('custom:knight')
+  soundtrack.enterMap('custom:cave')
+  soundtrack.changeFights([slime])
+  expect(song()).toBe('custom:battle')
+})
+
+it('TESS-509: an enemy that keeps the music leaves it to the next one', () => {
+  const { soundtrack, song } = create()
+  soundtrack.enterMap('custom:village', 'off')
+  soundtrack.changeFights([slime, knight])
+  expect(song()).toBe('custom:knight')
+})
+
 it('TESS-482: scripted music goes before a boss, and its end restores what fits now', () => {
   const { soundtrack, song } = create()
   soundtrack.run({ action: 'music', clip: 'custom:ritual' })

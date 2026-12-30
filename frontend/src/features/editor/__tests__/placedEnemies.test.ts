@@ -81,6 +81,37 @@ it('TESS-482: a placed enemy has its own fight music and can be a boss', async (
   expect(stored().enemies).toEqual([{ ...SLIME, isBoss: true, music: 'custom:dragon' }])
 })
 
+it('TESS-509: an enemy takes the fight music of its map, but a boss does not', async () => {
+  const { editor } = await openTab((data) => {
+    withSlime(data)
+    data.projects[0].sounds = {}
+    data.maps[0].fightMusic = 'off'
+  })
+  await editor.selectTool('Select')
+  await editor.click([2, 0])
+  const texts = () => [...document.querySelectorAll('[role="combobox"]')].map(({ textContent }) => textContent)
+  expect(texts()).toContain('Map default (none)')
+  await act(async () => required(document.querySelector<HTMLElement>('input[aria-label="Boss"]'), 'Boss').click())
+  expect(texts()).toContain('Project default (none)')
+})
+
+it('TESS-509: creates a sound event for the end of the battle and opens it, without a change of the enemies', async () => {
+  const { editor, api, stored } = await openTab(withSlime)
+  const before = structuredClone(stored().enemies)
+  await editor.clickButton('Change music after battle')
+  await editor.wait(500)
+  expect(api.requests('POST /api/maps/1/events')).toEqual([
+    expect.objectContaining({ name: 'After battle', type: 'sound', properties: { activation: 'on_all_defeated', sound: { action: 'music' } } }),
+  ])
+  const texts = [...document.querySelectorAll('[role="combobox"]')].map(({ textContent }) => textContent)
+  expect(texts).toEqual(expect.arrayContaining(['Change the music', 'All defeated']))
+  expect(stored().enemies).toEqual(before)
+  await editor.clickButton('Enemies')
+  await editor.wait(300)
+  expect(editor.hasButton('Open “After battle”')).toBe(true)
+  expect(editor.hasButton('Change music after battle')).toBe(false)
+})
+
 describe('TESS-409: placing enemies', () => {
   it('stores a placed enemy when the map is left, and shows it after loading', async () => {
     const { editor, shown, stored } = await openTab(withTypes)
