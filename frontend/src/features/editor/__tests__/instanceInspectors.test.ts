@@ -5,7 +5,7 @@ import { editorApi } from '../api/editorApi'
 import { emptyEquipment, type Item } from '../model/equipment'
 import type { MapEvent } from '../model/types'
 import { LABELS } from './harness/elements'
-import { makeAudioClip, makeEvent, VILLAGE_ID } from './harness/fixtures'
+import { type EditorData, makeAudioClip, makeEvent, makeObject, makeTileGroup, PROPS_ID, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor } from './harness/renderEditor'
 
 const ITEMS: Item[] = [['sword', 'Iron sword'], ['bow', 'Bow']].map(([id, name]) => ({ id, name, icon: null, actionSetId: null }))
@@ -14,11 +14,12 @@ const TABLE = [0, 3] as const
 const EMPTY = [2, 0] as const
 const UPDATE_EVENT = 'PUT /api/events/500'
 
-async function setup(tab: 'Objects' | 'Events', events: MapEvent[] = [], items: Item[] = []) {
+async function setup(tab: 'Objects' | 'Events', events: MapEvent[] = [], items: Item[] = [], changeData?: (data: EditorData) => void) {
   const app = await renderEditor({ data: (data) => {
     data.audioClips.push(makeAudioClip('storm', 'Storm', 'music'), makeAudioClip('bell', 'Bell', 'effect'))
     data.events = events
     data.projects[0].equipment = { ...emptyEquipment, items }
+    changeData?.(data)
   } })
   const { editor } = app
   await editor.selectTab(tab)
@@ -59,6 +60,37 @@ describe('object settings', () => {
     await editor.wait(AUTOSAVE_DELAY + 100)
     const objects = api.storedMap(VILLAGE_ID).objects
     expect(objects.map(({ id, properties }) => [id, properties.interaction?.triggerId])).toEqual([['crate-1', 'gate'], ['table-1', undefined]])
+  })
+
+  it('TESS-521: decide for each destructible object of a tile when it comes back, also after a reload', async () => {
+    const contactReactions = { destructible: true, hitPoints: 1, defeatStateId: null, responses: [{ contactTag: 'blade', type: 'damage' }] }
+    const { api, choose, chosen, editor, store } = await setup('Objects', [], [], (data) => {
+      data.tilesets.find(({ id }) => id === PROPS_ID)!.groups = [makeTileGroup('bushes', 'Bushes', 'object', 1, 1, ['0,0'], { tileOverrides: { 1: { contactReactions } } })]
+      data.maps[0].objects!.push(makeObject('crate-2', '100', 3, 2), makeObject('crate-3', '100', 3, 3))
+    })
+    const second = [3, 2] as const
+    const untouched = [3, 3] as const
+    const ONCE = 'Never (destroyed only once)'
+    await editor.click(CRATE)
+    await choose('Reset behavior', 'On leaving the map group')
+    await editor.click(second)
+    expect(chosen('Reset behavior')).toBe(ONCE)
+    await choose('Reset behavior', 'On respawn')
+    await choose('Reset behavior', ONCE)
+    await editor.wait(AUTOSAVE_DELAY + 100)
+    expect(api.storedMap(VILLAGE_ID).objects.map(({ id, properties }) => [id, properties.resetBehavior])).toEqual([
+      ['crate-1', 'on_group_exit'], ['table-1', undefined], ['crate-2', 'never'], ['crate-3', undefined],
+    ])
+
+    await editor.click(EMPTY)
+    await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
+    await editor.wait(1000)
+    const shown = []
+    for (const cell of [CRATE, second, untouched]) {
+      await editor.click(cell)
+      shown.push(chosen('Reset behavior'))
+    }
+    expect(shown).toEqual(['On leaving the map group', ONCE, ONCE])
   })
 
   it('are gone when the object is deselected or erased', async () => {

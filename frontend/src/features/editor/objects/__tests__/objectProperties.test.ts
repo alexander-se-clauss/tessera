@@ -327,6 +327,26 @@ it('offers the reset of an object that reacts to items', async () => {
   expect(inspector.updated().resetBehavior).toBe('on_respawn')
 })
 
+describe('TESS-521: reset of a destructible object', () => {
+  const contactReactions = { destructible: true, hitPoints: 1, defeatStateId: null, responses: [] }
+
+  it('tells that it is destroyed only once by default, and can follow the map group', async () => {
+    const inspector = await renderObjectInspector({ config: { contactReactions } })
+    expect(inspector.value('Reset', 'Reset behavior')).toBe('never')
+    expect(await inspector.options('Reset', 'Reset behavior')).toEqual(['Never (destroyed only once)', 'On leaving the map', 'On leaving the map group', 'On respawn'])
+    await inspector.choose('Reset', 'Reset behavior', 'On leaving the map group')
+    expect(inspector.updated().resetBehavior).toBe('on_group_exit')
+    await inspector.choose('Reset', 'Reset behavior', 'Never (destroyed only once)')
+    expect(inspector.updated().resetBehavior).toBe('never')
+  })
+
+  it('does not speak of destruction for a tile that only changes its state', async () => {
+    const responses = [{ contactTag: 'fire', type: 'switch_state' as const, stateId: 'open' }]
+    const inspector = await renderObjectInspector({ config: { ...STATEFUL, contactReactions: { hitPoints: 1, defeatStateId: null, responses } } })
+    expect(await inspector.options('Reset', 'Reset behavior')).toContain('Never')
+  })
+})
+
 describe('TESS-514: drops', () => {
   const contactReactions = { destructible: true, hitPoints: 1, defeatStateId: null, responses: [] }
   const drops = { heart: 25, rupee1: 6, rupee5: 3, rupee10: 1 }
