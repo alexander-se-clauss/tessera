@@ -84,7 +84,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
     selectedTileId: picker.editedTileId,
     imageId,
   })), [activeGroup?.id, imageId, picker.editedTileId, tiles, workspace.groups])
-  const { toggleRegions, createRegionTile } = useSourceRegionTiles({
+  const { selectRegions, createRegionTile } = useSourceRegionTiles({
     sourceImage: source.image,
     tiles,
     setTiles: workspace.setTiles,
@@ -225,7 +225,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
                 isSnapping={isSnapping}
                 onChangeSnapping={setIsSnapping}
                 picking={picker.kind}
-                onToggleSourceRegion={toggleRegions}
+                onSelectRegions={selectRegions}
                 onPickRegion={pickRegion}
                 onAddSelected={addSelectedRegions}
                 onClearSelected={clearRegions}

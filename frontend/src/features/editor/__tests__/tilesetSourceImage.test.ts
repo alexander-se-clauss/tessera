@@ -83,10 +83,61 @@ describe('source image', () => {
     expect(dialog.matrix()).toBe(matrix)
   })
 
-  it('selects where a drag ends', async () => {
-    const { dialog } = await openWithImage()
-    await dialog.dragSource([0, 0], [32, 16])
-    expect(dialog.selectedRegions()).toEqual(['32,16 16x16'])
+  describe('TESS-339: dragging', () => {
+    const BLOCK = ['16,0 16x16', '32,0 16x16', '16,16 16x16', '32,16 16x16']
+
+    it.each([
+      ['right and down', [20, 4], [40, 20]], ['left and up', [40, 20], [20, 4]], ['right and up', [20, 20], [40, 4]], ['left and down', [40, 4], [20, 20]],
+    ] as const)('selects the rectangle to the %s', async (_, from, to) => {
+      const { dialog } = await openWithImage()
+      await dialog.dragSource(from, to)
+      expect(dialog.selectedRegions()).toEqual(BLOCK)
+      expect(dialog.hoveredRegion()).toBeNull()
+      // The same drag again does not clear it, unlike a click.
+      await dialog.dragSource(from, to)
+      expect(dialog.selectedRegions()).toEqual(BLOCK)
+    })
+
+    it('selects up to the edge when it ends outside of the image', async () => {
+      const { dialog } = await openWithImage()
+      await dialog.dragSource([40, 20], [500, -300])
+      expect(dialog.selectedRegions()).toEqual(['32,0 16x16', '48,0 16x16', '32,16 16x16', '48,16 16x16'])
+    })
+
+    it('follows zoom and pan', async () => {
+      const { dialog } = await openWithImage()
+      await dialog.click('Zoom in')
+      await dialog.click('Pan')
+      await dialog.dragSource([0, 0], [10, 6])
+      await dialog.click('Pan')
+      await dialog.dragSource([20, 4], [40, 20])
+      expect(dialog.selectedRegions()).toEqual(BLOCK)
+    })
+
+    it('starts at the pixel without the grid', async () => {
+      const { dialog } = await openWithImage()
+      await dialog.click('Snap to grid')
+      await dialog.dragSource([5, 3], [30, 10])
+      expect(dialog.selectedRegions()).toEqual(['5,3 16x16', '21,3 16x16'])
+    })
+
+    it('does not use "Tiles per click", which a click still does', async () => {
+      const { dialog } = await openWithImage()
+      await dialog.setMatrix(3, 1)
+      await dialog.dragSource([0, 0], [16, 0])
+      expect(dialog.selectedRegions()).toEqual(['0,0 16x16', '16,0 16x16'])
+      await dialog.clickSource([0, 16])
+      expect(dialog.selectedRegions()).toEqual(['0,16 16x16', '16,16 16x16', '32,16 16x16'])
+    })
+
+    it('Shift and a click select the rectangle from the last click', async () => {
+      const { dialog } = await openWithImage()
+      await dialog.clickSource([20, 4])
+      await dialog.clickSource([40, 20], { shiftKey: true })
+      expect(dialog.selectedRegions()).toEqual(BLOCK)
+      await dialog.clickSource([0, 0], { shiftKey: true })
+      expect(dialog.selectedRegions().sort()).toEqual(['0,0 16x16', '16,0 16x16'])
+    })
   })
 
   it('moves the image in pan mode without selecting anything', async () => {

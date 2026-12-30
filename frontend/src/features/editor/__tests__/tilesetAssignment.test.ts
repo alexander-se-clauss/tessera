@@ -42,6 +42,20 @@ describe('assigning regions', () => {
     await editor.wait(3000)
   })
 
+  it.each([
+    ['a full group', undefined, ['0,0 | 1,0 | - | -', '4,0 | 5,0 | 6,0 | 7,0', '8,0 | 9,0 | 10,0 | 11,0'], '4x3'],
+    ['an empty group', [makeTileGroup('ground', 'Ground', 'floor', 1, 1, [])], ['4,0 | 5,0 | 6,0 | 7,0', '8,0 | 9,0 | 10,0 | 11,0'], '4x2'],
+  ])('TESS-339: a dragged 4x2 block keeps its arrangement in %s', async (_, outdoorGroups, layout, size) => {
+    const { api, dialog, savedGroups } = await openWithImage({ outdoorGroups })
+    await dialog.dragSource([3, 3], [60, 30])
+    await dialog.addSelected()
+    expect(api.requests<{ tile: { sourceX: number; sourceY: number } }>(ASSIGN).map(({ tile }) => [tile.sourceX, tile.sourceY]))
+      .toEqual([[0, 0], [16, 0], [32, 0], [48, 0], [0, 16], [16, 16], [32, 16], [48, 16]])
+    expect(savedGroups()[0]).toContain(`Ground floor ${size}`)
+    await reopen({ dialog })
+    expect(dialog.layout()).toEqual(layout)
+  })
+
   it('keeps a tile when the group changes during its upload', async () => {
     const { api, changes, dialog, editor, savedGroups } = await openWithImage()
     api.when(ASSIGN, { delay: 2000 })
@@ -195,7 +209,7 @@ describe('assigning regions', () => {
 
   it('names the number of tiles and the active group', async () => {
     const { dialog } = await openWithImage()
-    expect(dialog.hasText('Click the image to select tiles')).toBe(true)
+    expect(dialog.hasText('Click or drag on the image to select tiles')).toBe(true)
     await dialog.clickSource([0, 0])
     expect([dialog.hasText('1 tile selected'), dialog.addAction()]).toEqual([true, 'Add to Ground'])
     await dialog.setMatrix(3, 2)
@@ -204,7 +218,7 @@ describe('assigning regions', () => {
     expect([dialog.hasText('6 tiles selected'), dialog.addAction()]).toEqual([true, 'Add to Walls'])
     await dialog.click('Clear selection')
     expect([dialog.selectedRegions(), dialog.addAction()]).toEqual([[], null])
-    expect(dialog.hasText('Click the image to select tiles')).toBe(false)
+    expect(dialog.hasText('Click or drag on the image to select tiles')).toBe(false)
   })
 
   it('marks regions that are in a group, but only on their own image', async () => {

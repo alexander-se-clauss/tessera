@@ -19,7 +19,8 @@ export function useSourceRegionTiles({
   const sourceVersion = useRef(0)
   useEffect(() => { sourceVersion.current++ }, [sourceImage?.id])
 
-  const toggleRegions = useCallback((regions: SourceRegion[]) => {
+  /** Replaces the selection. With `isToggle`, selecting the same regions again clears it. */
+  const selectRegions = useCallback((regions: SourceRegion[], isToggle: boolean) => {
     if (!sourceImage) return
     const version = sourceVersion.current
     let tileIds: number[] = []
@@ -31,7 +32,7 @@ export function useSourceRegionTiles({
     })
     window.setTimeout(() => {
       if (version !== sourceVersion.current) return
-      setSelectedTileIds((current) => arraysEqual(current, tileIds) ? [] : tileIds)
+      setSelectedTileIds((current) => isToggle && arraysEqual(current, tileIds) ? [] : tileIds)
     }, 0)
   }, [sourceImage, setSelectedTileIds, setTiles])
 
@@ -44,7 +45,7 @@ export function useSourceRegionTiles({
   }
 
   return {
-    toggleRegions,
+    selectRegions,
     createRegionTile,
   }
 }

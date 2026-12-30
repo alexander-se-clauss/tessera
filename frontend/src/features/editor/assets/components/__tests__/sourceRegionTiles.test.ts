@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ExtractedTile, SourceImage } from '../../../model/types'
-import { addSourceRegionTiles, regionsAt } from '../sourceRegionTiles'
+import { addSourceRegionTiles, regionsAt, regionsBetween } from '../sourceRegionTiles'
 
 const IMAGE: SourceImage = { id: 5, fileName: 'a.png', imageUrl: '/a.png', width: 64, height: 32 }
 const source = (x: number, y = 0) => ({ imageId: 5, url: '/a.png', x, y, width: 16, height: 16 })
@@ -31,6 +31,32 @@ describe('regionsAt', () => {
   it('starts at the pixel without the grid, and stays inside of the image', () => {
     expect(at(20, 3, { isSnapping: false })).toEqual(['20,3 16x16'])
     expect(at(69, 39, { isSnapping: false, columns: 2 })).toEqual(['38,24 16x16', '54,24 16x16'])
+  })
+})
+
+describe('regionsBetween', () => {
+  const between = (from: [number, number], to: [number, number], isSnapping: boolean, image = { width: 70, height: 40 }) => (
+    regionsBetween({ x: from[0], y: from[1] }, { x: to[0], y: to[1] }, { image, tile: { width: 16, height: 16 }, isSnapping }).map(({ sourceX, sourceY }) => `${sourceX},${sourceY}`)
+  )
+
+  it('contains only complete tiles of the grid', () => {
+    expect(between([69, 39], [40, 0], true)).toEqual(['32,0', '48,0', '32,16', '48,16'])
+    expect(between([0, 0], [9, 9], true, { width: 10, height: 40 })).toEqual([])
+  })
+
+  it('without the grid, grows from the first pixel in both directions and stays inside of the image', () => {
+    expect(between([5, 3], [20, 3], false)).toEqual(['5,3'])
+    expect(between([5, 3], [21, 3], false)).toEqual(['5,3', '21,3'])
+    expect(between([40, 3], [20, 3], false)).toEqual(['9,3', '25,3'])
+    expect(between([40, 3], [-90, 3], false)).toEqual(['9,3', '25,3'])
+    expect(between([5, 3], [500, 3], false)).toEqual(['5,3', '21,3', '37,3', '53,3'])
+    expect(between([0, 0], [9, 9], false, { width: 10, height: 40 })).toEqual([])
+  })
+
+  it.each([true, false])('has at most 32 tiles per side (grid: %s)', (isSnapping) => {
+    const large = { width: 1600, height: 16 }
+    expect(between([0, 0], [1599, 0], isSnapping, large)).toHaveLength(32)
+    expect(between([1599, 0], [0, 0], isSnapping, large).at(-1)).toBe('1584,0')
   })
 })
 
