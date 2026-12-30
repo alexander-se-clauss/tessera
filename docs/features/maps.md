@@ -36,6 +36,10 @@ While the selected map is loading or could not be loaded, `draftMap` is `null`. 
 
 The Collision tab only shows what is solid: tiles, hitboxes, solid objects and the marked cells of the `collision` layer. It has no drawing tools and changes nothing. Cells that were marked in older versions stay stored and solid in the preview.
 
+## Neighboring maps
+
+A map in a [map group](../product.md) shows the maps around it on the grid of the group, also the four diagonal ones (`findNeighborMaps`). An edge shows the nearest three rows or columns, a corner the nearest three of both. A click on one opens that map, and pending changes are saved as usual. Corners only help to find the way in the editor: in the game, the player crosses edges.
+
 ## Keyboard
 
 The whole map is one stop of the Tab key (`MapCursor`).

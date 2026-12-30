@@ -5,7 +5,7 @@ import '../../src/index.css'
 import { appRoutes } from '../../src/app/routes'
 import { store } from '../../src/app/store'
 import { setCredentials } from '../../src/features/auth/model/authSlice'
-import { HERO_ID, makeComposedTileset, makeEditorData, makeEnemyType, makeEvent, makeObject, makeObjectType, makeSourceImage, makeTileGroup, PROJECT_ID } from '../../src/features/editor/__tests__/harness/fixtures'
+import { HERO_ID, makeComposedTileset, makeEditorData, makeEnemyType, makeEvent, makeMap, makeObject, makeObjectType, makeSourceImage, makeTileGroup, OVERWORLD_ID, PROJECT_ID, TERRAIN_ID } from '../../src/features/editor/__tests__/harness/fixtures'
 import { createMockApi, TEST_TOKEN, TEST_USER } from '../../src/features/editor/__tests__/harness/mockApi'
 import { setActiveProjectId } from '../../src/features/editor/model/editorSlice'
 import { addStoryVillage } from './storyVillage'
@@ -96,6 +96,17 @@ data.maps[0].objects!.push({ ...placedChest, properties: { ...placedChest.proper
 
 // Other maps, only on request.
 if (path.includes('village=')) addStoryVillage(data)
+
+// The open map in the middle of a full group. The names tell the place of the others: "map 0 2" is in column 0 of row 2.
+if (path.includes('group=')) {
+  const placeOf = (gridCol: number, gridRow: number) => ({ mapGroupId: OVERWORLD_ID, gridCol, gridRow })
+  const background = Array.from({ length: 20 }, (_, index) => ({ x: index % 5, y: Math.floor(index / 5), tilesetId: TERRAIN_ID, tileIndex: 1 }))
+  Object.assign(data.maps[0], placeOf(1, 1))
+  for (let cell = 0; cell < 9; cell++) {
+    const [col, row] = [cell % 3, Math.floor(cell / 3)]
+    if (cell !== 4) data.maps.push(makeMap(100 + cell, `map ${col} ${row}`, placeOf(col, row), { background }))
+  }
+}
 
 // "Test from here", only on request.
 if (path.includes('start=test')) data.maps[0].spawnPoint = { x: 3, y: 2 }

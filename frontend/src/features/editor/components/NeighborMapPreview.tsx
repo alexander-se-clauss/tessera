@@ -1,4 +1,5 @@
 import { Box } from '@mui/material'
+import type { NeighborSide } from '../model/mapNeighbors'
 import type { GameMap, Tileset } from '../model/types'
 import { getCellDisplay } from '../model/utils'
 import { MAP_CELL_DISPLAY_SIZE as MAP_CELL_SIZE } from '../model/mapConstants'
@@ -7,6 +8,23 @@ import { TileImage } from './TileImage'
 
 export const NEIGHBOR_PREVIEW_TILES = 3
 const NEIGHBOR_PREVIEW_OPACITY = 0.34
+
+/** Fades out away from the open map. A corner fades in both directions. */
+function fadeOf(side: NeighborSide) {
+  return [
+    side.includes('west') && 'linear-gradient(90deg, transparent 0%, black 42%, black 100%)',
+    side.includes('east') && 'linear-gradient(90deg, black 0%, black 58%, transparent 100%)',
+    side.includes('north') && 'linear-gradient(180deg, transparent 0%, black 42%, black 100%)',
+    side.includes('south') && 'linear-gradient(180deg, black 0%, black 58%, transparent 100%)',
+  ].filter(Boolean).join(', ')
+}
+
+/** The columns or rows next to the open map, or all of them if the map lies beside it on the other axis. */
+function visibleRange(size: number, isBefore: boolean, isAfter: boolean) {
+  const start = isBefore ? Math.max(0, size - NEIGHBOR_PREVIEW_TILES) : 0
+  const end = isAfter ? Math.min(size, NEIGHBOR_PREVIEW_TILES) : size
+  return Array.from({ length: Math.max(0, end - start) }, (_, index) => start + index)
+}
 
 export function NeighborMapPreview({
   map,
@@ -17,16 +35,13 @@ export function NeighborMapPreview({
 }: {
   map: GameMap
   tilesets: Tileset[]
-  side: 'west' | 'east' | 'north' | 'south'
+  side: NeighborSide
   sx: Record<string, number>
   onSelectMap?: (mapId: number) => void
 }) {
-  const startX = side === 'west' ? Math.max(0, map.width - NEIGHBOR_PREVIEW_TILES) : 0
-  const endX = side === 'east' ? Math.min(map.width, NEIGHBOR_PREVIEW_TILES) : side === 'west' ? map.width : map.width
-  const startY = side === 'north' ? Math.max(0, map.height - NEIGHBOR_PREVIEW_TILES) : 0
-  const endY = side === 'south' ? Math.min(map.height, NEIGHBOR_PREVIEW_TILES) : side === 'north' ? map.height : map.height
-  const cols = Array.from({ length: Math.max(0, endX - startX) }, (_, index) => startX + index)
-  const rows = Array.from({ length: Math.max(0, endY - startY) }, (_, index) => startY + index)
+  const cols = visibleRange(map.width, side.includes('west'), side.includes('east'))
+  const rows = visibleRange(map.height, side.includes('north'), side.includes('south'))
+  const fade = fadeOf(side)
 
   return (
     <Box
@@ -38,20 +53,10 @@ export function NeighborMapPreview({
         filter: 'saturate(0.72)',
         pointerEvents: onSelectMap ? 'auto' : 'none',
         cursor: onSelectMap ? 'pointer' : 'default',
-        maskImage: side === 'west'
-          ? 'linear-gradient(90deg, transparent 0%, black 42%, black 100%)'
-          : side === 'east'
-            ? 'linear-gradient(90deg, black 0%, black 58%, transparent 100%)'
-            : side === 'north'
-              ? 'linear-gradient(180deg, transparent 0%, black 42%, black 100%)'
-              : 'linear-gradient(180deg, black 0%, black 58%, transparent 100%)',
-        WebkitMaskImage: side === 'west'
-          ? 'linear-gradient(90deg, transparent 0%, black 42%, black 100%)'
-          : side === 'east'
-            ? 'linear-gradient(90deg, black 0%, black 58%, transparent 100%)'
-            : side === 'north'
-              ? 'linear-gradient(180deg, transparent 0%, black 42%, black 100%)'
-              : 'linear-gradient(180deg, black 0%, black 58%, transparent 100%)',
+        maskImage: fade,
+        maskComposite: 'intersect',
+        WebkitMaskImage: fade,
+        WebkitMaskComposite: 'source-in',
         ...sx,
       }}
     >
