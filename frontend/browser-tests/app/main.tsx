@@ -94,6 +94,12 @@ data.objectTypes.push({ ...makeObjectType('102', 'Chest', 3), tilesetId: 40 })
 const placedChest = makeObject('chest-1', '102', 2, 1)
 data.maps[0].objects!.push({ ...placedChest, properties: { ...placedChest.properties, transitionRule: { condition: 'on_interact' } } })
 
+// Three objects of one tile and three enemies of one type, only on request.
+if (path.includes('drops=siblings')) {
+  data.maps[0].objects!.push(...[0, 1, 2].map((x) => ({ ...makeObject(`bush-${x}`, '102', x, 0) })))
+  data.maps[0].enemies.push(...[1, 2, 3].map((x) => ({ id: `statue-${x}`, enemyTypeId: '8', x, y: 2, facing: 'down' as const, returns: 'never' as const })))
+}
+
 // Other maps, only on request.
 if (path.includes('village=')) addStoryVillage(data)
 

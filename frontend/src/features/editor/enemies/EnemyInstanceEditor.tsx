@@ -3,6 +3,7 @@ import { Box, Button, MenuItem, Switch, Typography } from '@mui/material'
 import { SoundChoiceField } from '../audio'
 import { SettingRow, SettingSelect, WholeNumberField } from '../components/actor-settings/SettingFields'
 import { SpriteLabel } from '../components/actor-settings/SpriteLabel'
+import { PlacementDrops } from '../components/PlacementDrops'
 import { dialogSecondaryButtonSx } from '../components/dialogButtonStyles'
 import type { EnemyObstacle } from '../model/enemies'
 import { isSentByObject, MAX_ENEMY_TRIGGER_ID, unusedTriggerId } from '../model/triggerIds'
@@ -61,6 +62,10 @@ export function EnemyInstanceEditor({ enemy, enemyTypes, looks, map, mapEvents, 
           {Object.entries(RETURNS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
         </SettingSelect>
       </SettingRow>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Typography sx={sectionLabelSx}>Drops</Typography>
+        <PlacementDrops key={enemy.id} defaults={enemyType?.config.drops} source="the enemy type" own={enemy.drops} onChange={(drops) => onUpdate(enemy.id, { drops })} />
+      </Box>
       <SendsTriggerSection
         triggerId={triggerId}
         isTaken={triggerId !== null && isSentByObject(triggerId, map.objects)}

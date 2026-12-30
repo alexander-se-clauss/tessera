@@ -27,6 +27,22 @@ Older objects have a rule for each transition instead (`transitionRules`, by tra
 
 Runs that are not finished when the map changes go to their last state. Depending on its reset behavior (`objectReset.ts`), an object goes back to how it was placed when the player leaves the map or its map group, or respawns: position, state, loot and all other properties, also if it was collected. Without a reset behavior, changes stay until the preview closes. Leaving a group resets the objects of all its visited maps. The inventory is not reset. **Gap:** Neighbors are always in the same group, so the player cannot leave a group yet.
 
+## Drops
+
+A destructible object can leave a heart or a pickup of 1, 5 or 10 rupees. The **Reactions** tab of its tile has a chance for each of them, in whole percent, and shows the rest as the chance for nothing. At most one of them is left. A field takes at most what the others leave of 100%.
+
+**Drops** in the inspector changes this for one placed object. It is shown if the tile is destructible.
+
+| Chances | Effect |
+|---|---|
+| Inherit | Follows the tile, also when the tile changes later |
+| No drops | Never leaves anything |
+| Custom | Replaces all chances of the tile. Starts with the current ones |
+
+Drops have nothing to do with the loot of a chest, which belongs to its interaction **Collect**. The [data model](../architecture/data-model.md#drops) has the stored fields.
+
+**Gap:** Nothing drops in the preview yet.
+
 ## Tile definitions
 
 States and transitions (only from which state to which) are defined per tile in the tileset dialog and stored only in the settings of the tile (`isStateful`, `stateDefs` and `stateTransitions` in `tileOverrides` of its group). `resolveObjectTypes` in `editor:model/objectSolidity.ts` adds them to the `config` of the object types in memory, so placed objects follow every change. The collision of an object with states is the one of its current state. In a state with `absent`, the object is not there: it is not drawn, not solid and cannot be used, but it still receives triggers. A door is an object with states.

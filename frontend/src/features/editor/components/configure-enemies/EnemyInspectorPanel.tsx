@@ -9,6 +9,8 @@ import { SpriteSelectControl } from '../actor-settings/SpriteSelectControl'
 import type { SpriteOption } from '../actor-settings/types'
 import type { GroupState } from '../actor-settings/useGroups'
 import { sectionLabelSx } from '../assetDialogStyles'
+import { dropSummary } from '../../model/drops'
+import { DropFields } from '../DropFields'
 import { HudIcon } from '../HudIcon'
 import { InspectorGroup } from '../InspectorGroup'
 import { OptionsMenu } from '../OptionsMenu'
@@ -87,6 +89,9 @@ export function EnemyInspectorPanel({ sprites, project, contactTags, form, group
         <SettingRow label="Immune to">
           <ImmuneTagsField value={form.immuneTags} projectTags={contactTags} onChange={(immuneTags) => onChange({ immuneTags })} />
         </SettingRow>
+      </InspectorGroup>
+      <InspectorGroup title="Drops" summary={dropSummary(form.drops)} {...groups('drops')}>
+        <DropFields value={form.drops} onChange={(drops) => onChange({ drops })} />
       </InspectorGroup>
       <InspectorGroup title="Sounds" summary={ownSoundsSummary(form.sounds)} {...groups('sounds')}>
         <OwnSoundFields project={project} cues={['enemyAttack', 'enemyHurt', 'enemyDefeat']} value={form.sounds} onChange={(sounds) => onChange({ sounds })} />

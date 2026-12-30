@@ -57,7 +57,7 @@ export type EnemyDraft = {
 }
 
 /** The groups of the inspector that can be closed. */
-export type EnemyGroupId = 'movement' | 'senses' | 'fight' | 'sounds' | 'collision' | 'attack' | 'entry' | 'contact'
+export type EnemyGroupId = 'movement' | 'senses' | 'fight' | 'drops' | 'sounds' | 'collision' | 'attack' | 'entry' | 'contact'
 
 export type EnemySection = 'character' | 'attacks'
 

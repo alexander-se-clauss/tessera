@@ -87,8 +87,10 @@ export function RequiredTextField({ label, shortLabel, value, maxLength, onChang
 type NumberFieldProps = {
   label: string
   shortLabel?: string
-  /** In front of the short label. */
+  /** In front of the short label or the value. */
   icon?: ReactNode
+  /** Behind the value, such as "%". */
+  unit?: string
   value: number
   min: number
   max: number
@@ -101,7 +103,7 @@ export const WholeNumberField = (props: NumberFieldProps) => <NumberField {...pr
 /** A number that can have decimals. An invalid one is not taken over. */
 export const DecimalField = (props: NumberFieldProps) => <NumberField {...props} pattern={/^-?\d*\.?\d+$/} step="any" />
 
-function NumberField({ label, shortLabel, icon, value, min, max, pattern, step, onChange }: NumberFieldProps & { pattern: RegExp; step?: 'any' }) {
+function NumberField({ label, shortLabel, icon, unit, value, min, max, pattern, step, onChange }: NumberFieldProps & { pattern: RegExp; step?: 'any' }) {
   const draft = useDraftText(String(value))
   const isValid = (text: string) => pattern.test(text) && Number(text) >= min && Number(text) <= max
   const hasError = !isValid(draft.text)
@@ -117,7 +119,7 @@ function NumberField({ label, shortLabel, icon, value, min, max, pattern, step, 
         if (number !== null) onChange(number)
       }}
       onBlur={draft.reset}
-      slotProps={{ input: { startAdornment: shortLabel && <>{icon && <InlineIcon>{icon}</InlineIcon>}<ShortLabel>{shortLabel}</ShortLabel></> }, htmlInput: { min, max, step, 'aria-label': label } }}
+      slotProps={{ input: { startAdornment: (icon || shortLabel) && <>{icon && <InlineIcon>{icon}</InlineIcon>}{shortLabel && <ShortLabel>{shortLabel}</ShortLabel>}</>, endAdornment: unit && <Box component="span" sx={{ fontSize: 12, color: 'text.secondary' }}>{unit}</Box> }, htmlInput: { min, max, step, 'aria-label': label } }}
       fullWidth
     />
   )

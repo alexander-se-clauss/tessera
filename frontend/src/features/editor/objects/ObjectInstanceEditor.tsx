@@ -20,8 +20,10 @@ import { ObjectTypeThumbnail } from '../components/ObjectTypeThumbnail'
 import { ItemTypeLabel } from '../components/GameItemIcon'
 import { IconLabel } from '../components/IconLabel'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
+import { PlacementDrops } from '../components/PlacementDrops'
 import { ResetBehaviorField } from '../components/ResetBehaviorField'
 import { StatePicture, TilePicture } from '../components/TilePicture'
+import { isDestructible } from '../model/contactReactions'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
 import { transitionRuleOf } from '../model/objectTransitions'
 import { withoutDefaults } from '../model/phases'
@@ -82,6 +84,8 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
   const isPushable = movementKind === 'push_once' || movementKind === 'push_infinite'
   // Only these objects can change in the preview. A saved behavior is always shown.
   const canReset = hasStates || isPushable || draft.interaction != null || draft.listener != null || (objectType.config.contactReactions?.responses.length ?? 0) > 0 || (draft.resetBehavior ?? 'never') !== 'never'
+  const { contactReactions } = objectType.config
+  const canDrop = contactReactions != null && isDestructible(contactReactions)
   const pushDirections: PushDirections = draft.pushDirections ?? { up: true, down: true, left: true, right: true }
 
   return (
@@ -168,6 +172,15 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Typography sx={sectionLabelSx}>Reset</Typography>
           <ResetBehaviorField value={draft.resetBehavior ?? 'never'} onChange={(resetBehavior) => updateProperties({ ...draft, resetBehavior })} />
+        </Box>
+      ) : null}
+
+      {/* What it leaves when it is destroyed. The loot of a chest is an interaction. */}
+      {canDrop || draft.drops != null ? (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Typography sx={sectionLabelSx}>Drops</Typography>
+          <PlacementDrops key={object.id} defaults={objectType.config.drops} source="the tile" own={draft.drops} onChange={(drops) => updateProperties({ ...draft, drops: drops ?? undefined })} />
+          {!canDrop && <Typography sx={{ fontSize: 12, color: '#8f9baa' }}>This has no effect, because the tile is not destructible.</Typography>}
         </Box>
       ) : null}
 

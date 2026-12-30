@@ -174,6 +174,7 @@ export function TileCollisionEditor({
           contactTags={contactTags}
           pictureOf={(state) => <DraftStatePicture state={state} group={activeGroup} tiles={allTiles} tileWidth={tileWidth} tileHeight={tileHeight} />}
           onChange={(contactReactions) => onUpdateTileOverride(selectedTileId, activeGroup.id, { contactReactions })}
+          onChangeDrops={(drops) => onUpdateTileOverride(selectedTileId, activeGroup.id, { drops })}
         />
       ) : null}
 
