@@ -82,10 +82,10 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
   const stateTransitions = objectType.config.stateTransitions ?? []
   const hasStates = isStateful && stateDefs.length > 0
   const isPushable = movementKind === 'push_once' || movementKind === 'push_infinite'
-  // Only these objects can change in the preview. A saved behavior is always shown.
-  const canReset = hasStates || isPushable || draft.interaction != null || draft.listener != null || (objectType.config.contactReactions?.responses.length ?? 0) > 0 || (draft.resetBehavior ?? 'never') !== 'never'
   const { contactReactions } = objectType.config
-  const canDrop = contactReactions != null && isDestructible(contactReactions)
+  const canBeDestroyed = contactReactions != null && isDestructible(contactReactions)
+  // Only these objects can change in the preview. A saved behavior is always shown.
+  const canReset = hasStates || isPushable || draft.interaction != null || draft.listener != null || canBeDestroyed || (contactReactions?.responses.length ?? 0) > 0 || (draft.resetBehavior ?? 'never') !== 'never'
   const pushDirections: PushDirections = draft.pushDirections ?? { up: true, down: true, left: true, right: true }
 
   return (
@@ -171,16 +171,20 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
       {canReset ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Typography sx={sectionLabelSx}>Reset</Typography>
-          <ResetBehaviorField value={draft.resetBehavior ?? 'never'} onChange={(resetBehavior) => updateProperties({ ...draft, resetBehavior })} />
+          <ResetBehaviorField
+            value={draft.resetBehavior ?? 'never'}
+            neverLabel={canBeDestroyed ? 'Never (destroyed only once)' : undefined}
+            onChange={(resetBehavior) => updateProperties({ ...draft, resetBehavior })}
+          />
         </Box>
       ) : null}
 
       {/* What it leaves when it is destroyed. The loot of a chest is an interaction. */}
-      {canDrop || draft.drops != null ? (
+      {canBeDestroyed || draft.drops != null ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Typography sx={sectionLabelSx}>Drops</Typography>
           <PlacementDrops key={object.id} defaults={objectType.config.drops} source="the tile" own={draft.drops} onChange={(drops) => updateProperties({ ...draft, drops: drops ?? undefined })} />
-          {!canDrop && <Typography sx={{ fontSize: 12, color: '#8f9baa' }}>This has no effect, because the tile is not destructible.</Typography>}
+          {!canBeDestroyed && <Typography sx={{ fontSize: 12, color: '#8f9baa' }}>This has no effect, because the tile is not destructible.</Typography>}
         </Box>
       ) : null}
 

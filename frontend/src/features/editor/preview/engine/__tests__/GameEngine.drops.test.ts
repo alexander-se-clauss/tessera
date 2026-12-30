@@ -33,13 +33,13 @@ type Options = {
   spriteOf?: typeof sprite
 }
 
-/** Two maps side by side. */
+/** Three maps side by side. The last one is in another group. The tests decide what is a neighbor, not the API. */
 function setup({ enemies = [], bushes = [], type = bush(null), enemyDrops = HEART, rolls = [], map = {}, events = [], spriteOf = sprite }: Options) {
   const objects = bushes.map(([x, y, properties]) => {
     const object = makeObject(`bush-${x}-${y}`, 'bush', x, y)
     return { ...object, properties: { ...object.properties, ...properties } }
   })
-  const maps = [groupMap(1, 0, 0, { enemies, objects, ...map }), groupMap(2, 1, 0)]
+  const maps = [groupMap(1, 0, 0, { enemies, objects, ...map }), groupMap(2, 1, 0), groupMap(3, 2, 0, { mapGroupId: 9 })]
   const random = vi.fn(() => rolls.shift() ?? 0)
   const game = createEngine({
     map: maps[0], maps, objectTypes: [type], ...SWORD, spawn: { x: 0, y: 3 }, random, events, images: { '1:0': 'tile' },
@@ -58,7 +58,7 @@ function setup({ enemies = [], bushes = [], type = bush(null), enemyDrops = HEAR
       game.advance(0.3)
     },
     async walkTo(key: string, mapId: number) {
-      game.player.setPosition((mapId === 2 ? 4 : 0) * TILE, 3 * TILE)
+      game.player.setPosition((key === 'd' ? 4 : 0) * TILE, 3 * TILE)
       game.press(key)
       game.advance(0.02)
       await game.settle()
@@ -137,6 +137,38 @@ describe('TESS-515: roll', () => {
     expect(game.loot()).toHaveLength(3)
     strikeAll()
     expect(game.loot().map(([, , y]) => y)).toEqual([1, 2, 3, 1, 3])
+  })
+})
+
+describe('TESS-521: two objects of the same tile', () => {
+  it.each([['a state', 'passable'], ['nothing', null]] as const)('that leave %s: only the one with the setting is back after leaving the group', async (_name, remains) => {
+    const game = setup({ bushes: [[2, 1, { resetBehavior: 'on_group_exit' }], [2, 2, { resetBehavior: 'never' }]], type: bush(remains) })
+    const intact = () => game.engine['map'].objects.filter(({ properties }) => properties.currentState !== 'cut').map(({ id }) => id)
+    const solid = () => [1, 2].filter((y) => game.engine['objectCollision'].isSolid(2, y))
+    const strikeBoth = () => { for (const y of [1, 2]) game.strikeFrom(1, y) }
+    const dropRows = () => game.loot().map(([, , y]) => y)
+    expect(intact()).toHaveLength(2)
+    strikeBoth()
+    expect([intact(), solid(), dropRows()]).toEqual([[], [], [1, 2]])
+
+    // Within the group, nothing comes back or drops again.
+    await game.walkTo('d', 2)
+    await game.walkTo('a', 1)
+    strikeBoth()
+    expect([intact(), solid(), dropRows()]).toEqual([[], [], []])
+
+    // Each time that the group is left counts, also from another of its maps.
+    for (let round = 0; round < 2; round += 1) {
+      await game.walkTo('d', 2)
+      await game.walkTo('d', 3)
+      await game.walkTo('a', 2)
+      await game.walkTo('a', 1)
+      expect([intact(), solid(), dropRows()]).toEqual([['bush-2-1'], [1], []])
+      strikeBoth()
+      strikeBoth()
+      expect([intact(), solid(), dropRows()]).toEqual([[], [], [1]])
+    }
+    expect(game.random).toHaveBeenCalledTimes(4)
   })
 })
 
