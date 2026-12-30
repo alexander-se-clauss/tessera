@@ -49,8 +49,5 @@ export const {
   useDeleteAudioClipMutation,
 } = audioApi
 
-/**
- * The clips that the editor page keeps loaded. A subscription of its own would be harmful: RTK Query counts a cached
- * query that is subscribed again as a finished request, and can lose the reload of a list that is still loading.
- */
+/** The clips that the editor page keeps loaded, so no subscription is needed here. */
 export const useAudioClips = (projectId: number) => audioApi.endpoints.listAudioClips.useQueryState(projectId)

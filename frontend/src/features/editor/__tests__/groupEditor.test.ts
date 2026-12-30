@@ -156,7 +156,7 @@ describe('placing maps', () => {
       place(data, 4, null, null)
     })
     await editor.clickGroupCell('0,0')
-    const offered = [...document.querySelectorAll('button')].map((button) => button.textContent ?? '')
+    const offered = [...document.querySelectorAll('button')].filter((button) => !button.closest('[data-tree-row]')).map((button) => button.textContent ?? '')
     expect(offered.filter((name) => ['Village', 'Forest', 'Cave', 'Harbor'].includes(name))).toEqual(['Harbor', 'Forest', 'Cave'])
 
     await editor.clickButton('Harbor')

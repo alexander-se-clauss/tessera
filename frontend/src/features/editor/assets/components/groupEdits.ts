@@ -2,7 +2,7 @@ import { placedRefs } from '../../model/groupLayout'
 import { slotForTileIndex } from '../../model/tileSlots'
 import type { ExtractedTile, TileRef, TileType, Tileset } from '../../model/types'
 import { cleanAnimationRefs, tileOverridesOf } from './tileOverrideEdits'
-import { applyTilesToLayout, moveLayoutItem, stripImportOffsets } from './tilesetImportUtils'
+import { applyBlockToLayout, applyTilesToLayout, moveLayoutItem, stripImportOffsets } from './tilesetImportUtils'
 import type { GroupDraft, TileOverride } from './types'
 import { isUploaded } from './uploadedTile'
 
@@ -75,8 +75,9 @@ export function restoreTile(groups: GroupDraft[], before: GroupDraft, tileId: nu
   })
 }
 
-export function assignTilesToGroup(groups: GroupDraft[], groupId: string, tileIds: number[]): GroupDraft[] {
-  return groups.map((group) => (group.id === groupId ? applyTilesToLayout(group, tileIds) : group))
+/** With `columns`, the tiles form a block of this width, row by row, and keep their arrangement. Otherwise they fill the free cells. */
+export function assignTilesToGroup(groups: GroupDraft[], groupId: string, tileIds: number[], columns?: number): GroupDraft[] {
+  return groups.map((group) => (group.id === groupId ? (columns ? applyBlockToLayout(group, tileIds, columns) : applyTilesToLayout(group, tileIds)) : group))
 }
 
 /** Removes tiles that could not be assigned, and the rows and columns that were added for them. Other changes stay. */

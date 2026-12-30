@@ -5,7 +5,7 @@ import '../../src/index.css'
 import { appRoutes } from '../../src/app/routes'
 import { store } from '../../src/app/store'
 import { setCredentials } from '../../src/features/auth/model/authSlice'
-import { HERO_ID, makeComposedTileset, makeEditorData, makeEnemyType, makeEvent, makeObject, makeObjectType, makeSourceImage, makeTileGroup, PROJECT_ID } from '../../src/features/editor/__tests__/harness/fixtures'
+import { HERO_ID, makeComposedTileset, makeEditorData, makeEnemyType, makeEvent, makeMap, makeObject, makeObjectType, makeSourceImage, makeTileGroup, OVERWORLD_ID, PROJECT_ID, TERRAIN_ID } from '../../src/features/editor/__tests__/harness/fixtures'
 import { createMockApi, TEST_TOKEN, TEST_USER } from '../../src/features/editor/__tests__/harness/mockApi'
 import { setActiveProjectId } from '../../src/features/editor/model/editorSlice'
 import { addStoryVillage } from './storyVillage'
@@ -97,8 +97,31 @@ data.maps[0].objects!.push({ ...placedChest, properties: { ...placedChest.proper
 // Other maps, only on request.
 if (path.includes('village=')) addStoryVillage(data)
 
+// The open map in the middle of a full group. The names tell the place of the others: "map 0 2" is in column 0 of row 2.
+if (path.includes('group=')) {
+  const placeOf = (gridCol: number, gridRow: number) => ({ mapGroupId: OVERWORLD_ID, gridCol, gridRow })
+  const background = Array.from({ length: 20 }, (_, index) => ({ x: index % 5, y: Math.floor(index / 5), tilesetId: TERRAIN_ID, tileIndex: 1 }))
+  Object.assign(data.maps[0], placeOf(1, 1))
+  for (let cell = 0; cell < 9; cell++) {
+    const [col, row] = [cell % 3, Math.floor(cell / 3)]
+    if (cell !== 4) data.maps.push(makeMap(100 + cell, `map ${col} ${row}`, placeOf(col, row), { background }))
+  }
+}
+
 // "Test from here", only on request.
 if (path.includes('start=test')) data.maps[0].spawnPoint = { x: 3, y: 2 }
+
+// Long names and deep dialog paths, only on request.
+if (path.includes('tree=long')) {
+  data.mapGroups[0].name = 'The overworld with a name that does not fit'
+  data.maps[0].mapGroupId = data.mapGroups[0].id
+  data.maps[0].name = 'The village with a name that does not fit either'
+  const steps = Array.from({ length: 7 }, (_, index) => ({
+    id: `step${index}`, text: `Step ${index} with a text that is much too long for a single line`,
+    choices: [{ id: 'on', label: 'Go on', nextId: index < 6 ? `step${index + 1}` : 'step0' }, { id: 'back', label: 'Ask again', nextId: 'step1' }],
+  }))
+  data.events.find(({ id }) => id === 600)!.properties = { dialog: { entryId: 'step0', nodes: steps } }
+}
 
 // A reloaded page goes on with what it has stored. New IDs start again, so create nothing after that.
 const KEPT_DATA = 'browser-test-data'

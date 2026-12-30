@@ -367,8 +367,8 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     },
     matrix: () => matrixFields().map((field) => field.value).join('x'),
     hoverSource: (point: Point) => mouse(sheet(), 'mousemove', toClient(point)),
-    async clickSource(point: Point) {
-      const position = toClient(point)
+    async clickSource(point: Point, options: MouseEventInit = {}) {
+      const position = { ...toClient(point), ...options }
       await mouse(sheet(), 'mousedown', position)
       await mouse(sheet(), 'mouseup', position)
       await mouse(sheet(), 'click', position)
