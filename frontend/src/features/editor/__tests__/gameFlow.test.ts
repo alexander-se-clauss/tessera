@@ -56,7 +56,7 @@ describe('TESS-432: problems in the Events tab', () => {
     await reload()
     expect(texts('Warnings')).toEqual(['warp · Village, col 2, row 2The arrival is outside of the map: Forest, col 4, row 3.'])
     await show('Warnings')
-    expect(editor.hasText('col 2, row 2')).toBe(true)
+    expect(editor.selectedCell()).toBe('2, 2')
 
     api.changeMapElsewhere(FOREST_ID, { width: 5 })
     await reload()
@@ -84,7 +84,7 @@ describe('TESS-432: problems in the Events tab', () => {
       data.maps[1].objects[0].properties = { ...data.maps[1].objects[0].properties, listener: { triggerId: 'gone' } }
     })
     await show('Warnings')
-    expect([editor.hasText('1, 2'), editor.hasText('Trigger no longer exists')]).toEqual([true, true])
+    expect([editor.property('Name'), editor.hasText('Trigger no longer exists')]).toEqual(['Crate', true])
   })
 
   it('can be loaded again when the events of a map failed', async () => {

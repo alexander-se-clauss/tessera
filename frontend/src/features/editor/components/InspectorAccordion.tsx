@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Accordion, AccordionDetails, AccordionSummary, Typography } from '@mui/material'
+import { Accordion, AccordionDetails, AccordionSummary, Box, Typography } from '@mui/material'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 
 type InspectorAccordionProps = {
@@ -11,9 +11,14 @@ type InspectorAccordionProps = {
 
 const headerSx = { fontSize: 11, fontWeight: 700, color: '#9aa6b5', letterSpacing: '0.08em', textTransform: 'uppercase' } as const
 
-/** Looks like a closed section, for one that has nothing to open. */
-export function InspectorHeader({ label }: { label: string }) {
-  return <Typography sx={{ ...headerSx, px: 2.5, lineHeight: '42px' }}>{label}</Typography>
+/** One line in place of a section that has nothing to open. The hint tells how to get its content. */
+export function InspectorHeader({ label, hint }: { label: string; hint?: string }) {
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 1, px: 2.5, py: 0.75, minHeight: 42 }}>
+      <Typography sx={headerSx}>{label}</Typography>
+      {hint && <Typography sx={{ fontSize: 11, color: '#667383' }}>{hint}</Typography>}
+    </Box>
+  )
 }
 
 export function InspectorAccordion({

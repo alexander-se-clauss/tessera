@@ -241,7 +241,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
 
         <Box sx={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: isSourceOpen ? 'column' : 'row', gap: 2, p: 2 }}>
           <Box sx={{ minHeight: 0, flexShrink: isSourceOpen ? 1 : 0, width: isSourceOpen ? 'auto' : 280, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-            <GroupList workspace={workspace} />
+            <GroupList workspace={workspace} isSourceOpen={isSourceOpen} />
           </Box>
           {activeGroup && (
             <Box sx={groupLayoutSx}>
@@ -261,7 +261,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
         <Box sx={{ minWidth: 0, minHeight: 0, p: 2, pl: 1 }}>
           {activeGroup && (
             <Box sx={inspectorSx}>
-              {picker.editedTileId === null && <GroupForm workspace={workspace} />}
+              {picker.editedTileId === null && <GroupForm workspace={workspace} isSourceOpen={isSourceOpen} />}
               <TileInspector projectId={projectId} contactTags={contactTags} workspace={workspace} actions={actions} picker={picker} initialTab={initialTileIndex === undefined ? 'pixels' : 'states'} />
             </Box>
           )}

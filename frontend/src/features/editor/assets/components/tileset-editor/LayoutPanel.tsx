@@ -159,7 +159,7 @@ export function LayoutPanel({ workspace, actions, picker, tilesets, addedTileIds
     {isEmpty && !picker.kind && (
       <>
         <Typography sx={hintSx}>
-          {isSourceOpen ? 'No tiles yet. Select them in the source image to add them to this group.' : 'No tiles yet. Cut them from an image.'}
+          {isSourceOpen ? 'No tiles yet.' : 'No tiles yet. Cut them from an image.'}
         </Typography>
         {openSourceButton}
       </>
