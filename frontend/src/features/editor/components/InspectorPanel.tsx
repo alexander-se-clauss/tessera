@@ -21,7 +21,7 @@ import { EventTypeIcon } from './EventTypeIcon'
 import { type GameFlowChecks, GameFlowSection } from './GameFlowSection'
 import { GameItemIcon } from './GameItemIcon'
 import { InlineIcon } from './IconLabel'
-import { InspectorAccordion } from './InspectorAccordion'
+import { InspectorAccordion, InspectorHeader } from './InspectorAccordion'
 import type { ProjectItems } from './ItemIdField'
 import { PhaseChanges, type PhaseEditing } from './PhaseChanges'
 import { ObjectTypeThumbnail } from './ObjectTypeThumbnail'
@@ -80,6 +80,8 @@ type InspectorPanelProps = {
   onDeleteEvent: (event: MapEvent) => void
   gameStart: EntryPoint | null
   onUpdateGameStart: (gameStart: EntryPoint | null) => void
+  /** Its tool is chosen or its marker is selected. An event has priority. */
+  isGameStartSelected: boolean
   gameFlow: GameFlowChecks
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
   /** Opens the tile of an object in the tileset dialog. */
@@ -111,6 +113,7 @@ export function InspectorPanel({
   onDeleteEvent,
   gameStart,
   onUpdateGameStart,
+  isGameStartSelected,
   gameFlow,
   onUpdateObject,
   onEditObjectTile,
@@ -184,23 +187,29 @@ export function InspectorPanel({
       >
         {activeTab !== 'objects' && activeTab !== 'enemies' && activeTab !== 'npcs' && activeTab !== 'events' && (
           <InspectorAccordion label="Tile Properties" defaultExpanded>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <TilePreviewBox>
-                {pickerTileInfo?.type === 'composed' ? (
-                  <ComposedTileCanvas tileset={pickerTileInfo.tileset} col={pickerTileInfo.col} row={pickerTileInfo.row} size={72} />
-                ) : effectiveTile ? (
-                  <Box component="img" src={effectiveTile.imageUrl} alt={`tile-${topTile?.tileIndex ?? selectedTileIndex}`} sx={{ width: 72, height: 72, display: 'block', imageRendering: 'pixelated' }} />
-                ) : cellComposedTile ? (
-                  <ComposedTileCanvas tileset={cellComposedTile.tileset} col={cellComposedTile.col} row={cellComposedTile.row} size={72} />
-                ) : (
-                  <Typography sx={{ fontSize: INSPECTOR_TEXT_SIZE, color: '#8f9baa' }}>No tile selected</Typography>
-                )}
-              </TilePreviewBox>
-              <PropRow label="Type" value={effectiveMeta ? (TILE_TYPE_LABELS[String(effectiveMeta.tileType)] ?? String(effectiveMeta.tileType)) : '—'} valueColor={effectiveMeta ? '#EF9F27' : undefined} />
-              <PropRow label="Solid" value={effectiveMeta ? (effectiveMeta.solid ? 'Yes' : 'No') : '—'} valueColor={effectiveMeta ? (effectiveMeta.solid ? '#E24B4A' : '#97C459') : undefined} />
-              <PropRow label="Group" value={effectiveMeta?.groupName ? String(effectiveMeta.groupName) : '—'} />
-              <PropRow label="Layer" value={layerLabel ?? '—'} />
-            </Box>
+            {!pickerTileInfo && !topTile ? (
+              <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+                {activeTab === 'background' ? 'Select a tile of the palette or the map to see its properties.' : 'Select a tile of the map to see its properties.'}
+              </Typography>
+            ) : (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <TilePreviewBox>
+                  {pickerTileInfo?.type === 'composed' ? (
+                    <ComposedTileCanvas tileset={pickerTileInfo.tileset} col={pickerTileInfo.col} row={pickerTileInfo.row} size={72} />
+                  ) : effectiveTile ? (
+                    <Box component="img" src={effectiveTile.imageUrl} alt={`tile-${topTile?.tileIndex ?? selectedTileIndex}`} sx={{ width: 72, height: 72, display: 'block', imageRendering: 'pixelated' }} />
+                  ) : cellComposedTile ? (
+                    <ComposedTileCanvas tileset={cellComposedTile.tileset} col={cellComposedTile.col} row={cellComposedTile.row} size={72} />
+                  ) : (
+                    <Typography sx={{ fontSize: INSPECTOR_TEXT_SIZE, color: '#8f9baa' }}>No tile selected</Typography>
+                  )}
+                </TilePreviewBox>
+                <PropRow label="Type" value={effectiveMeta ? (TILE_TYPE_LABELS[String(effectiveMeta.tileType)] ?? String(effectiveMeta.tileType)) : '—'} valueColor={effectiveMeta ? '#EF9F27' : undefined} />
+                <PropRow label="Solid" value={effectiveMeta ? (effectiveMeta.solid ? 'Yes' : 'No') : '—'} valueColor={effectiveMeta ? (effectiveMeta.solid ? '#E24B4A' : '#97C459') : undefined} />
+                <PropRow label="Group" value={effectiveMeta?.groupName ? String(effectiveMeta.groupName) : '—'} />
+                <PropRow label="Layer" value={layerLabel ?? '—'} />
+              </Box>
+            )}
           </InspectorAccordion>
         )}
 
@@ -273,33 +282,35 @@ export function InspectorPanel({
           </InspectorAccordion>
         ) : activeTab === 'events' ? (
           <>
-            <InspectorAccordion label="Event Properties" defaultExpanded>
-              {selectedEvent ? (
-                <EventInstanceEditor
-                  mapGroups={mapGroups}
-                  key={selectedEvent.id}
-                  maps={maps.map(map => map.id === activeMap?.id ? activeMap : map)}
-                  tilesets={tilesets}
-                  event={selectedEvent}
-                  mapEvents={events}
-                  spokenIds={spokenIds}
-                  projectItems={projectItems}
-                  storyPhases={storyPhases}
-                  onUpdate={onUpdateEvent}
-                />
-              ) : selectedReturnWarp ? (
-                <ReturnRouteInspector route={selectedReturnWarp} maps={maps} onOpenSource={() => openSource(selectedReturnWarp)} />
-              ) : (
-                <Typography sx={{ fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>
-                  Select an event to edit its properties.
-                </Typography>
-              )}
-              {eventOrRoute && <SameTileLinks selected={eventOrRoute} events={events} returnRoutes={returnWarps} onSelect={onSelectEvent} />}
-            </InspectorAccordion>
-
-            <InspectorAccordion label="Game Start Properties" defaultExpanded>
-              <GameStartEditor gameStart={gameStart} maps={maps} onUpdate={onUpdateGameStart} />
-            </InspectorAccordion>
+            {isGameStartSelected && !eventOrRoute ? (
+              <InspectorAccordion key="game-start" label="Game Start Properties" defaultExpanded>
+                <GameStartEditor gameStart={gameStart} maps={maps} onUpdate={onUpdateGameStart} />
+              </InspectorAccordion>
+            ) : (
+              <InspectorAccordion key="event" label="Event Properties" defaultExpanded>
+                {selectedEvent ? (
+                  <EventInstanceEditor
+                    mapGroups={mapGroups}
+                    key={selectedEvent.id}
+                    maps={maps.map(map => map.id === activeMap?.id ? activeMap : map)}
+                    tilesets={tilesets}
+                    event={selectedEvent}
+                    mapEvents={events}
+                    spokenIds={spokenIds}
+                    projectItems={projectItems}
+                    storyPhases={storyPhases}
+                    onUpdate={onUpdateEvent}
+                  />
+                ) : selectedReturnWarp ? (
+                  <ReturnRouteInspector route={selectedReturnWarp} maps={maps} onOpenSource={() => openSource(selectedReturnWarp)} />
+                ) : (
+                  <Typography sx={{ fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>
+                    Select an event to edit its properties.
+                  </Typography>
+                )}
+                {eventOrRoute && <SameTileLinks selected={eventOrRoute} events={events} returnRoutes={returnWarps} gameStart={gameStart} onSelect={onSelectEvent} />}
+              </InspectorAccordion>
+            )}
 
             <GameFlowSection
               {...gameFlow}
@@ -312,52 +323,52 @@ export function InspectorPanel({
               gameStart={gameStart}
             />
 
-            <InspectorAccordion label="Events" defaultExpanded>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-                {events.length === 0 ? (
-                  <Typography sx={{ fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>No events in this map</Typography>
-                ) : events.map((event) => (
-                  <Box key={event.id} sx={{ px: 1, py: INSPECTOR_ROW_Y, borderRadius: '6px', bgcolor: selectedEvent?.id === event.id ? 'rgba(93,158,255,0.12)' : 'transparent', '&:hover': { bgcolor: selectedEvent?.id === event.id ? 'rgba(93,158,255,0.14)' : 'rgba(255,255,255,0.035)' } }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <EventTypeIcon type={event.type} />
-                      <Typography sx={{ fontSize: INSPECTOR_TEXT_SIZE, fontWeight: selectedEvent?.id === event.id ? 600 : 500 }}>
-                        {event.name}
-                      </Typography>
-                      <Box sx={{ ml: 'auto', fontSize: INSPECTOR_LABEL_SIZE, color: '#8f9baa' }}>
-                        ({event.x},{event.y})
+            {events.length === 0 && returnWarps.length === 0 ? <InspectorHeader label="Events (0)" /> : (
+              <InspectorAccordion label={events.length === 0 ? 'Events (0)' : 'Events'} defaultExpanded>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+                  {events.map((event) => (
+                    <Box key={event.id} sx={{ px: 1, py: INSPECTOR_ROW_Y, borderRadius: '6px', bgcolor: selectedEvent?.id === event.id ? 'rgba(93,158,255,0.12)' : 'transparent', '&:hover': { bgcolor: selectedEvent?.id === event.id ? 'rgba(93,158,255,0.14)' : 'rgba(255,255,255,0.035)' } }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                        <EventTypeIcon type={event.type} />
+                        <Typography sx={{ fontSize: INSPECTOR_TEXT_SIZE, fontWeight: selectedEvent?.id === event.id ? 600 : 500 }}>
+                          {event.name}
+                        </Typography>
+                        <Box sx={{ ml: 'auto', fontSize: INSPECTOR_LABEL_SIZE, color: '#8f9baa' }}>
+                          ({event.x},{event.y})
+                        </Box>
+                        <Tooltip title="Delete event">
+                          <IconButton
+                            size="small"
+                            onClick={(clickEvent) => {
+                              clickEvent.stopPropagation()
+                              onDeleteEvent(event)
+                            }}
+                            sx={{
+                              ml: 0.25,
+                              width: 22,
+                              height: 22,
+                              color: '#667383',
+                              borderRadius: '6px',
+                              '&:hover': {
+                                color: '#ff7b72',
+                                bgcolor: 'rgba(255,123,114,0.10)',
+                              },
+                            }}
+                          >
+                            <DeleteOutlineRoundedIcon sx={{ fontSize: 14 }} />
+                          </IconButton>
+                        </Tooltip>
                       </Box>
-                      <Tooltip title="Delete event">
-                        <IconButton
-                          size="small"
-                          onClick={(clickEvent) => {
-                            clickEvent.stopPropagation()
-                            onDeleteEvent(event)
-                          }}
-                          sx={{
-                            ml: 0.25,
-                            width: 22,
-                            height: 22,
-                            color: '#667383',
-                            borderRadius: '6px',
-                            '&:hover': {
-                              color: '#ff7b72',
-                              bgcolor: 'rgba(255,123,114,0.10)',
-                            },
-                          }}
-                        >
-                          <DeleteOutlineRoundedIcon sx={{ fontSize: 14 }} />
-                        </IconButton>
-                      </Tooltip>
+                      <Typography sx={{ pl: 2.5, pt: 0.35, fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>
+                        <RequiredItemIcon event={event} projectItems={projectItems} />
+                        {eventSubtext(event, projectItems.items)}
+                      </Typography>
                     </Box>
-                    <Typography sx={{ pl: 2.5, pt: 0.35, fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>
-                      <RequiredItemIcon event={event} projectItems={projectItems} />
-                      {eventSubtext(event, projectItems.items)}
-                    </Typography>
-                  </Box>
-                ))}
-                <ReturnRouteList routes={returnWarps} maps={maps} selectedId={selectedReturnWarp?.id ?? null} onSelect={onSelectEvent} />
-              </Box>
-            </InspectorAccordion>
+                  ))}
+                  <ReturnRouteList routes={returnWarps} maps={maps} selectedId={selectedReturnWarp?.id ?? null} onSelect={onSelectEvent} />
+                </Box>
+              </InspectorAccordion>
+            )}
           </>
         ) : null}
       </Box>

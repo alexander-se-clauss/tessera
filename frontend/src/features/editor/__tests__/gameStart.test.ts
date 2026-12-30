@@ -51,6 +51,7 @@ describe('TESS-426: Game Start', () => {
   it('moves within a map and to another one, and keeps its direction', async () => {
     const { api, direction, editor, place, reload, stored } = await openEvents()
     expect(editor.cellText([1, 1])).toBe('S')
+    await editor.clickButton('Game Start')
     await editor.clickButton('Left')
     await place(3, 2)
     expect([editor.cellText([1, 1]), editor.cellText([3, 2])]).toEqual(['', 'S'])
@@ -72,6 +73,7 @@ describe('TESS-426: Game Start', () => {
 
   it('of an older project looks down until a direction is chosen', async () => {
     const { direction, editor, play, stored } = await openEvents()
+    await editor.clickButton('Game Start')
     expect(direction()).toBe('Down')
     expect(await play()).toEqual({ mapId: VILLAGE_ID, x: 1, y: 1, facing: undefined })
     expect(stored()).toEqual({ mapId: VILLAGE_ID, x: 1, y: 1 })
@@ -82,6 +84,7 @@ describe('TESS-426: Game Start', () => {
 
   it('can be removed and placed again', async () => {
     const { editor, place, stored } = await openEvents()
+    await editor.clickButton('Game Start')
     await editor.clickButton('Remove Game Start')
     await editor.wait(500)
     expect([stored(), editor.cellText([1, 1])]).toEqual([null, ''])
@@ -229,5 +232,98 @@ describe('TESS-435: Play while another map than the one with Game Start is open'
   it('ignores an invalid test position of the map with Game Start', async () => {
     const { play } = await openForest((data) => { data.maps[0].spawnPoint = { x: 4, y: 3 } })
     expect(await play()).toEqual(start)
+  })
+})
+
+describe('TESS-505: Game Start in the inspector', () => {
+  const GAME_START = 'Game Start Properties'
+  const isShown = () => [...document.querySelectorAll('p')].some(({ textContent }) => textContent === GAME_START)
+
+  it('is only shown while its tool is chosen or its marker is selected', async () => {
+    const { editor } = await openEvents()
+    expect(isShown()).toBe(false)
+    await editor.selectTool('Select')
+    await editor.click([1, 1])
+    expect([isShown(), editor.hasText('Event Properties')]).toEqual([true, false])
+    await editor.click([2, 2])
+    expect([isShown(), editor.hasText('Event Properties')]).toEqual([false, true])
+
+    // Choosing the tool leaves the event.
+    await editor.clickButton('Game Start')
+    expect(isShown()).toBe(true)
+    await editor.click([2, 2])
+    expect(isShown()).toBe(false)
+    await editor.clickButton('Warp')
+    await editor.click([0, 0])
+    expect(isShown()).toBe(false)
+  })
+
+  it('leaves its cell to an event there, which links to it', async () => {
+    const { editor } = await openEvents((data) => { data.projects[0].entryPoint = { mapId: VILLAGE_ID, x: 2, y: 2 } })
+    await editor.selectTool('Select')
+    await editor.click([2, 2])
+    await editor.click([2, 2])
+    expect(isShown()).toBe(false)
+    // The last button with this name. The first one is the tool.
+    await editor.clickButton('Game Start')
+    expect(isShown()).toBe(true)
+    await editor.click([2, 2])
+    expect(isShown()).toBe(false)
+  })
+})
+
+describe('TESS-505: the menu beside Play', () => {
+  const start = { mapId: FOREST_ID, x: 1, y: 2, facing: 'left' as const }
+  const menu = () => document.querySelector('[role="group"][aria-label="Start position"]')?.textContent ?? null
+
+  it('tells where Play starts, and clears the test position', async () => {
+    const { editor, play } = await openEvents((data) => { data.projects[0].entryPoint = start })
+    await editor.clickButton('Start position')
+    expect(menu()).toContain('Play starts at Game StartForest · col 1, row 2, looks left')
+    expect(editor.hasButton('Clear test position')).toBe(false)
+    await editor.pressKey('Escape')
+
+    await editor.rightClick([0, 1])
+    await editor.clickMenuItem('Test from here')
+    await editor.clickButton('Start position')
+    expect(menu()).toContain('Play starts at the test positionVillage · col 0, row 1')
+    expect(menu()).toContain('Restart begins at Game StartForest · col 1, row 2')
+
+    await editor.clickButton('Clear test position')
+    await editor.wait(500)
+    expect(editor.cellText([0, 1])).toBe('')
+    expect(await play()).toEqual(start)
+  })
+
+  it('shows only the test position of the open map', async () => {
+    const { editor } = await openEvents((data) => { data.maps[0].spawnPoint = { x: 0, y: 1 } })
+    await editor.clickText('Forest')
+    await editor.wait(500)
+    await editor.clickButton('Start position')
+    expect(menu()).toContain('Play starts at Game StartVillage · col 1, row 1')
+  })
+
+  it('opens Game Start on its map from another tab', async () => {
+    const { editor, store } = await openEvents((data) => { data.projects[0].entryPoint = start })
+    await editor.selectTab('NPCs')
+    await editor.clickButton('Start position')
+    await editor.clickButton('Edit Game Start')
+    await editor.wait(500)
+    expect([store.getState().editor.activeMapId, editor.hasText('Game Start Properties'), editor.cellText([1, 2])]).toEqual([FOREST_ID, true, 'S'])
+  })
+
+  it.each<[string, EntryPoint | null, string, string]>([
+    ['is missing', null, 'Place Game Start', 'There is no Game Start.'],
+    ['is on a missing map', { mapId: 99, x: 0, y: 0 }, 'Edit Game Start', 'Game Start is on a map that no longer exists.'],
+  ])('leads to the tool if Game Start %s', async (_, entryPoint, action, text) => {
+    const { editor, stored } = await openEvents((data) => { data.projects[0].entryPoint = entryPoint })
+    await editor.selectTab('Background')
+    await editor.clickButton('Start position')
+    expect(menu()).toContain(text)
+    await editor.clickButton(action)
+    expect(editor.hasText('Game Start Properties')).toBe(true)
+    await editor.click([3, 2])
+    await editor.wait(500)
+    expect(stored()).toMatchObject({ mapId: VILLAGE_ID, x: 3, y: 2 })
   })
 })

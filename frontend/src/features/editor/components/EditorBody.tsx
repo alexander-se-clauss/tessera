@@ -20,6 +20,7 @@ import { ProjectTreePanel } from './ProjectTreePanel'
 import { GroupEditor } from '../groups/GroupEditor'
 import { GroupDetailPanel } from '../groups/GroupDetailPanel'
 import { EditorTools } from './EditorTools'
+import type { StartPositions } from './StartMenu'
 
 type EditorBodyProps = {
   activeProject: Project | null
@@ -99,6 +100,9 @@ type EditorBodyProps = {
   /** What the keyboard does in a cell of the map. */
   keyboard: MapKeyboardActions
   onPlayPause: () => void
+  startPositions: StartPositions | null
+  /** Its tool is chosen or its marker is selected. */
+  isGameStartSelected: boolean
   activeMapId: number | null
   activeGroupId: number | null
 }
@@ -223,6 +227,7 @@ export function EditorBody(props: EditorBodyProps) {
                 gamePaused={gamePaused}
                 playBlockedReason={props.playBlockedReason}
                 playMessage={props.playMessage}
+                start={props.startPositions}
                 onSelectDrawMode={onSelectDrawMode}
                 onToggleGrid={() => setShowGrid((prev) => !prev)}
                 onPlayPause={onPlayPause}
@@ -297,6 +302,7 @@ export function EditorBody(props: EditorBodyProps) {
             onDeleteEvent={props.onDeleteEvent}
             gameStart={activeProject?.entryPoint ?? null}
             onUpdateGameStart={props.onUpdateGameStart}
+            isGameStartSelected={props.isGameStartSelected}
             gameFlow={props.gameFlow}
             onUpdateObject={props.onUpdateObject}
             onEditObjectTile={props.onEditObjectTile}
