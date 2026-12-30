@@ -225,12 +225,10 @@ function createEditorDriver(container: HTMLElement) {
     return required(input, `field "${label}"`) as HTMLInputElement
   }
 
-  // The project tree has no roles (TESS-89), so it is found by the button in its header.
-  const treeTexts = () => {
-    const panel = required(all('button[aria-label="Add group"]')[0], 'project tree').closest('div')!.parentElement!.parentElement!
-    return [...panel.lastElementChild!.querySelectorAll('p')]
-  }
-  const treeRow = (name: string) => required(treeTexts().find((element) => element.textContent === name), `tree entry "${name}"`).parentElement!
+  const treePanel = () => required(all('button[aria-label="Add group"]')[0], 'project tree').closest('div')!.parentElement!.parentElement!.lastElementChild!
+  /** The names and numbers of the rows, and the texts between them. */
+  const treeTexts = () => [...treePanel().querySelectorAll<HTMLElement>('p, [data-tree-row] span.MuiTypography-root')]
+  const treeRow = (name: string) => required(treeTexts().find((element) => element.textContent === name)?.closest<HTMLElement>('[data-tree-row]'), `tree entry "${name}"`)
 
   const groupGrid = () => {
     const emptyCell = all('p').find((element) => /^-?\d+,-?\d+$/.test(element.textContent ?? ''))
@@ -327,9 +325,9 @@ function createEditorDriver(container: HTMLElement) {
       return /^\d+$/.test(text) ? [...entries.slice(0, -1), `${entries.at(-1)} ${text}`] : [...entries, text]
     }, []),
     treeRow,
-    clickTree: async (name: string) => clickElement(required(treeRow(name).querySelector('p'), name)),
-    toggleTree: async (name: string) => clickElement(treeRow(name).firstElementChild!),
-    addMapToGroup: async (name: string) => clickElement(required(treeRow(name).querySelector('button'), `add button of "${name}"`)),
+    clickTree: async (name: string) => clickElement(required(treeRow(name).querySelector('span.MuiTypography-root'), name)),
+    toggleTree: async (name: string) => clickElement(required(treeRow(name).querySelector('button[aria-expanded]'), `arrow of "${name}"`)),
+    addMapToGroup: async (name: string) => clickElement(required(treeRow(name).querySelector('button[aria-label="Add map to group"]'), `add button of "${name}"`)),
     /** Rows of the group editor: the map name, or "column,row" for an empty cell. */
     groupGrid: () => {
       const cells = [...groupGrid().children].map((element) => element.textContent ?? '')

@@ -97,6 +97,18 @@ data.maps[0].objects!.push({ ...placedChest, properties: { ...placedChest.proper
 // Other maps, only on request.
 if (path.includes('village=')) addStoryVillage(data)
 
+// Long names and deep dialog paths, only on request.
+if (path.includes('tree=long')) {
+  data.mapGroups[0].name = 'The overworld with a name that does not fit'
+  data.maps[0].mapGroupId = data.mapGroups[0].id
+  data.maps[0].name = 'The village with a name that does not fit either'
+  const steps = Array.from({ length: 7 }, (_, index) => ({
+    id: `step${index}`, text: `Step ${index} with a text that is much too long for a single line`,
+    choices: [{ id: 'on', label: 'Go on', nextId: index < 6 ? `step${index + 1}` : 'step0' }, { id: 'back', label: 'Ask again', nextId: 'step1' }],
+  }))
+  data.events.find(({ id }) => id === 600)!.properties = { dialog: { entryId: 'step0', nodes: steps } }
+}
+
 // A reloaded page goes on with what it has stored. New IDs start again, so create nothing after that.
 const KEPT_DATA = 'browser-test-data'
 const kept = sessionStorage.getItem(KEPT_DATA)
