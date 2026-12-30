@@ -47,13 +47,13 @@ Positions are written as (column, row) and start with 0 in the upper left corner
 1. **Assets → New Tileset…**: `Room`, for the background, with tiles of 16×16. Upload `room.png`. Click the floor in the image and add it to the first group. Add wall and fence, one after the other, to a second group of the type **Wall**.
 2. Close the source image to see the groups. Select the fence, open **Collision**, choose **Custom** and drag over the post only (columns 6 to 9, all rows).
 3. Create the tileset `Props` of the type **Object** with the same image. Put bush, target, door, straw and switch into the first group. Put their second pictures (cut bush, broken target, open door, scattered straw, switch on) into a second group: a state can only show a picture that is a tile.
-4. Select each tile of the first group and turn on **Stateful object** in the tab **States**. Name the default state, add the second one, and choose its picture and collision. In the tab **Reactions**, add the contact tags.
+4. Select each tile of the first group and turn on **Stateful object** in the tab **States**. Name the default state, add the second one, and choose its picture and collision. In the tab **Reactions**, turn on **Destructible** for target and straw, and add the contact tags.
 
 | Tile | First state | Second state | Reactions |
 |---|---|---|---|
 | Bush | Whole, solid | Cut, passable | `blade`: Switch state → Cut |
-| Target | Whole, solid | Broken, passable | `blade` and `blunt`: Take damage. Hit points 2, When defeated: Broken |
-| Straw | Whole, passable | Scattered, passable | `blade`: Take damage. Hit points 1, When defeated: Scattered |
+| Target | Whole, solid | Broken, passable | `blade` and `blunt`: Take damage. Hit points 2, When destroyed: Broken |
+| Straw | Whole, passable | Scattered, passable | `blade`: Take damage. Hit points 1, When destroyed: Scattered |
 | Switch | Off, solid | On, solid | `blunt`: Switch state → On |
 | Door | Closed, solid | Open, passable | None, but a transition Closed → Open |
 
