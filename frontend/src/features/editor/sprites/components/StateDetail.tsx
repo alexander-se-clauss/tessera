@@ -14,6 +14,7 @@ const PREVIEW_SIZE = { width: 240, height: PREVIEW_HEIGHT }
 
 type StateDetailProps = {
   /** The directions of the state. */
+  renameControl?: React.ReactNode
   children?: React.ReactNode
   /** Deletes the shown direction. */
   onDeleteDirection?: () => void
@@ -34,6 +35,7 @@ type StateDetailProps = {
 }
 
 export function StateDetail({
+  renameControl,
   children,
   onDeleteDirection,
   imageUrl,
@@ -108,6 +110,7 @@ export function StateDetail({
         <Typography noWrap title={activeState.name} sx={{ fontSize: 14, fontWeight: 600, lineHeight: 1.3, color: '#c9d1d9', letterSpacing: '0.01em' }}>
           {activeState.name ?? '—'}
         </Typography>
+        {renameControl}
         {onDeleteDirection && (
           <Tooltip title={`Delete state ${activeState.name}`}>
             <IconButton size="small" onClick={onDeleteDirection} sx={{ color: 'text.secondary', '&:hover': { color: 'error.light' } }}>

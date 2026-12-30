@@ -11,6 +11,7 @@ import { facingLabel } from '../model/actionDraft'
 import { linkableState, stateGroups } from '../model/stateGroups'
 import { StatesSidebar } from './StatesSidebar'
 import { FramePicker } from './FramePicker'
+import { RenameState } from './RenameState'
 import { StateDetail } from './StateDetail'
 import { ActionEditor } from './action/ActionEditor'
 import { LinkedHint, MirrorButton, MirroredSide } from './inspector/MirrorLink'
@@ -36,6 +37,7 @@ type SpriteWorkspaceProps = {
   onSetSelectionMode: (mode: SelectionMode) => void
   onAddStates: (states: SpriteState[]) => void
   onAddAction: (name: string) => void
+  onRenameState: (id: string, name: string) => void
   onDeleteState: (id: string) => void
   onLinkState: (id: string, sourceId: string) => void
   onUnlinkState: (id: string) => void
@@ -70,6 +72,7 @@ export function SpriteWorkspace({
   onSetSelectionMode,
   onAddStates,
   onAddAction,
+  onRenameState,
   onDeleteState,
   onLinkState,
   onUnlinkState,
@@ -179,6 +182,7 @@ export function SpriteWorkspace({
         onRemoveBlockedColor={onRemoveBlockedColor}
       />}
       <StateDetail
+        renameControl={activeState && <RenameState key={activeState.id} state={activeState} states={states} onRename={onRenameState} />}
         frames={frames}
         mirrorControls={activeState && linkable ? (
           <MirrorButton

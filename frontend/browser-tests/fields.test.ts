@@ -189,6 +189,17 @@ const screens: Screen[] = [
       await page.clickText('Hero')
     },
   },
+  {
+    name: 'rename sprite state', kinds: ['text'],
+    show: async (page) => {
+      await openMenu(page, 'Assets', 'Edit Sprite…')
+      await page.clickText('Hero')
+      await page.click('button', 'Add state')
+      await page.click('button', 'jump')
+      await page.click('button', 'Add jump')
+      await page.click('button', 'Rename state')
+    },
+  },
   { name: 'player', show: (page) => openMenu(page, 'Player', 'Configure player…'), kinds: ['select', 'number'], hasRows: true },
   {
     name: 'item sounds', path: '/dashboard?items=sword', kinds: ['select'],
