@@ -26,10 +26,14 @@ type GroupDetailPanelProps = {
   maps: GameMap[]
   selectedCell: { col: number; row: number } | null
   onOpenMap: (mapId: number) => void
+  moving: boolean
+  savingMove: boolean
+  onMove: (id: number | null) => void
+  moveError: string | null
   onCellDeselect: () => void
 }
 
-export function GroupDetailPanel({ group: loadedGroup, projectId, projectSounds, maps, selectedCell, onOpenMap, onCellDeselect }: GroupDetailPanelProps) {
+export function GroupDetailPanel({ group: loadedGroup, projectId, projectSounds, maps, selectedCell, onOpenMap, onCellDeselect, moving, savingMove, onMove, moveError }: GroupDetailPanelProps) {
   const dispatch = useAppDispatch()
   const { savedGroup: group, save } = useMapGroupChanges(loadedGroup, projectId)
   const gridSize = gridSizeOf(group)
@@ -237,7 +241,14 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, projectSounds,
 
       {/* Cell details */}
       <Box sx={{ flex: '1 0 auto', px: 2.5, py: 1.5, display: 'flex', flexDirection: 'column', gap: 0.85 }}>
-        {selectedCell ? (
+        {moving ? (
+          <>
+            <Typography sx={{ fontSize: 12, color: tok.text.muted }}>
+              {savingMove ? 'Moving map…' : 'Choose an empty cell.'}
+            </Typography>
+            <Button size="small" variant="outlined" disabled={savingMove} onClick={() => onMove(null)}>Cancel</Button>
+          </>
+        ) : selectedCell ? (
           selectedMap ? (
             <>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -251,6 +262,9 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, projectSounds,
               </Typography>
               <Button size="small" variant="contained" onClick={() => onOpenMap(selectedMap.id)} sx={{ fontSize: 12 }}>
                 Open map
+              </Button>
+              <Button size="small" variant="outlined" onClick={() => onMove(selectedMap.id)} sx={{ fontSize: 12 }}>
+                Move map
               </Button>
               <Button size="small" color="error" variant="outlined" onClick={() => void handleRemoveMap(selectedMap.id)} sx={{ fontSize: 12 }}>
                 Remove from group
@@ -311,7 +325,7 @@ export function GroupDetailPanel({ group: loadedGroup, projectId, projectSounds,
             ))}
           </Box>
         )}
-        <ActionError message={cellAction.error} />
+        <ActionError message={cellAction.error ?? moveError} />
       </Box>
 
       {/* Danger zone */}
