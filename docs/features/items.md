@@ -61,7 +61,6 @@ ActionSet ── binding of the actor ──▶ SpriteAction ── facing ─�
   - **Destructible** (`destructible`) decides whether items can destroy the object. If it is off, the hit points, the outcome and the responses stay stored. A tile without the flag is older: it is destructible if one of its responses is `damage` (`isDestructible`). The next change in the tab stores the flag.
   - Each contact tag has one response: `ignore`, `damage`, `destroy` or `switch_state` with a state. `destroy` needs no damage, so an effect with damage 0 can use it. `damage` and `destroy` can only be chosen for a destructible tile. Tags are compared exactly. A tag that is not listed is ignored, so older objects do not react. Items, slots and names are never compared.
   - `hitPoints` and `defeatStateId` belong to the tile and not to a tag. All damage takes from the same hit points. `defeatStateId` is the outcome **When destroyed**, for `damage` and `destroy`: a state with its sprite and collision, or `null` for **Empty**, which leaves nothing and needs no states. The outcome must be stored for a destructible tile.
-  - **Gap:** The preview does not know `destroy` and the flag yet. It ignores `destroy`, and `damage` also works while **Destructible** is off.
   - Deleting a state removes it from the reactions: a switch becomes `ignore`, and the outcome becomes Empty. While states are turned off, the references stay stored but have no effect.
 
 The behavior decides how the actor may move meanwhile. `directional_contact` locks movement and facing until the last step is over. It is the only type.
@@ -111,4 +110,6 @@ What happens to a running action:
 
 An ended action has no more hits, and the player can move and use an item in the next tick. Effects that already happened stay. In a tick, the hits of the action come before the damage by hazards, so a target that was reached is hit even if the player is hurt in the same tick.
 
-A reached object changes its state directly (`ObjectTriggers.switchState`), like a listener with a target state, and stops transitions that are still running. Its `emitter` sends the trigger for "On state change" once. A defeated object without a state is removed like a collected one, without a trigger. Being hit is not a touch: it neither collects an object nor starts its interaction.
+A reached object changes its state directly (`ObjectTriggers.switchState`), like a listener with a target state, and stops transitions that are still running. Its `emitter` sends the trigger for "On state change" once. A destroyed object whose outcome is Empty is removed like a collected one, without a trigger. Being hit is not a touch: it neither collects an object nor starts its interaction.
+
+Each destruction by `damage` or `destroy` is reported once (`onObjectDestroyed` in `GameEngineApi`), with the object and the place where it was. What is left of it cannot be destroyed again. If a trigger or a transition brings the object back, it can be broken again, but only its [reset](objects.md#reset-behavior) makes the next destruction count. Switching or loading a state and collecting an object are never a destruction.

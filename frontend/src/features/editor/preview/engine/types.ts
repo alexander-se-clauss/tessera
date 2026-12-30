@@ -8,7 +8,7 @@ import type { Random } from './enemyMovement'
 import type { MapPlace } from './mapOverview'
 import type { ProjectSounds, SoundChoice, SoundCue } from '../../model/soundCues'
 import type { SoundAction } from '../../model/soundEvent'
-import type { GameMap, GroupNeighbors, MapEvent, MapGroup, ObjectType, TileHitbox, Tileset } from '../../model/types'
+import type { GameMap, GroupNeighbors, MapEvent, MapGroup, MapObject, ObjectType, TileHitbox, Tileset } from '../../model/types'
 import type { StoryPhase } from '../../model/story'
 
 export type LoadedMap = GameMap
@@ -97,12 +97,22 @@ export interface GameSounds {
   reset(): void
 }
 
+/** An item action has destroyed a placed object. */
+export type Destruction = {
+  mapId: number
+  object: MapObject
+  /** The upper left corner in pixels where the object was, also if it was pushed there. */
+  position: { x: number; y: number }
+}
+
 export type GameEngineApi = {
   sounds?: GameSounds
   onOutcome?: (outcome: RunOutcome) => void
   authToken: string | null
   /** Called after the player has arrived on another map. */
   onMapChange?: (map: LoadedMap) => void
+  /** Called once for each destroyed object until it is reset. Not when it is collected or only switches its state. */
+  onObjectDestroyed?: (destruction: Destruction) => void
 }
 
 export type NeighborCacheKey = `${number}:${number}:${number}`

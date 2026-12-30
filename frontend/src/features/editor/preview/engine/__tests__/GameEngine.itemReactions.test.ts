@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 import { expect, it, vi } from 'vitest'
-import { makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
+import { makeMap, makeObject, makeObjectType, withRules } from '../../../__tests__/harness/fixtures'
 import type { ContactReactions } from '../../../model/contactReactions'
 import type { Equipment, Loadout } from '../../../model/equipment'
 import type { SpriteAction } from '../../../model/spriteActions'
 import type { MapObject, ObjectType } from '../../../model/types'
+import type { GameEngineApi } from '../types'
 import { createEngine } from './harness/createEngine'
 
 /** Two steps with an active area below the player, in the cell 4,4. */
@@ -37,10 +38,12 @@ function setup({ type, properties = {}, others = [], types = [] }: { type: Objec
   const target = makeObject('target', 'target', 4, 4)
   Object.assign(target.properties, properties)
   const map = makeMap(1, 'Test', { width: 10, height: 8, objects: [target, ...others], spawnPoint: { x: 4, y: 3 } })
-  const game = createEngine({ map, spawn: { x: 4, y: 3 }, equipment: EQUIPMENT, actions: [SWING], player: { loadout: LOADOUT }, objectTypes: [type, ...types] })
+  const onObjectDestroyed = vi.fn<NonNullable<GameEngineApi['onObjectDestroyed']>>()
+  const game = createEngine({ map, api: { onObjectDestroyed }, spawn: { x: 4, y: 3 }, equipment: EQUIPMENT, actions: [SWING], player: { loadout: LOADOUT }, objectTypes: [type, ...types] })
   return {
     ...game,
     map,
+    destructions: () => onObjectDestroyed.mock.calls.map(([{ mapId, object, position }]) => [mapId, object.id, position.x, position.y]),
     use: (key: 'j' | 'l') => { game.tap(key); game.advance(0.24) },
     target: () => game.engine['map'].objects.find(({ id }) => id === 'target'),
     isSolid: () => game.engine['objectCollision'].isSolid(4, 4),
@@ -131,4 +134,87 @@ it.each([['on_respawn', ['target', 'whole']], ['never', [undefined, undefined]]]
   engine['handleGameOver']()
   use('j')
   expect(target()).toBeDefined()
+})
+
+const DESTROY: Partial<ContactReactions> = { destructible: true, defeatStateId: 'cut', responses: [{ contactTag: 'blunt', type: 'destroy' }] }
+
+it('TESS-512: leaves its outcome with the new collision, sends its trigger once and counts once', () => {
+  const door = makeObject('door', 'door', 7, 4)
+  door.properties.listener = { triggerId: 'gate', targetStateId: 'cut' }
+  const { use, target, isSolid, destructions, find } = setup({
+    type: targetType(DESTROY), properties: { emitter: { triggerId: 'gate', condition: 'on_state_change' } }, others: [door], types: [{ ...targetType(null), id: 'door' }],
+  })
+  use('l')
+  use('l')
+  expect([target()?.properties.currentState, isSolid(), find('door').properties.currentState]).toEqual(['cut', false, 'cut'])
+  expect(destructions()).toEqual([[1, 'target', 64, 64]])
+})
+
+it('TESS-512: Empty removes the object without its trigger', () => {
+  const door = makeObject('door', 'door', 7, 4)
+  door.properties.listener = { triggerId: 'gate', targetStateId: 'cut' }
+  const { use, target, isSolid, destructions, find } = setup({
+    type: targetType({ ...DESTROY, defeatStateId: null }), properties: { emitter: { triggerId: 'gate', condition: 'on_state_change' } }, others: [door], types: [{ ...targetType(null), id: 'door' }],
+  })
+  use('l')
+  expect([target(), isSolid(), find('door').properties.currentState]).toEqual([undefined, false, null])
+  expect(destructions()).toEqual([[1, 'target', 64, 64]])
+})
+
+it('TESS-512: a wall in between protects the object', () => {
+  const wall = makeObject('wall', 'wall', 4, 4)
+  const { use, target, destructions, find } = setup({ type: targetType(DESTROY), others: [wall], types: [{ ...targetType(null), id: 'wall' }] })
+  find('target').y = 5
+  use('l')
+  expect([target()?.properties.currentState, destructions()]).toEqual([null, []])
+})
+
+it('TESS-512: reports the place to which the object was pushed', () => {
+  const { engine, use, press, release, advance, find, destructions } = setup({
+    type: targetType(DESTROY), properties: { movement: { pattern: 'push_once', pushDirections: { up: true, down: true, left: true, right: true } } as never },
+  })
+  press('s')
+  advance(1)
+  release('s')
+  advance(0.2)
+  const { y } = find('target')
+  expect(y).toBeGreaterThan(4)
+  expect(engine['activeSlide']).toBeNull()
+  use('l')
+  expect(destructions()).toEqual([[1, 'target', 64, y * 16]])
+})
+
+it('TESS-512: stops the transitions that are still running', () => {
+  const type = targetType({ ...DESTROY, defeatStateId: 'rubble' })
+  const states = ['whole', 'shaking', 'open', 'rubble'].map((id) => ({ id, name: id, sprite: { tileIndex: 0 }, collision: 'solid' as const }))
+  type.config = {
+    ...type.config, stateDefs: states,
+    stateTransitions: withRules([
+      { id: 'a', fromStateId: 'whole', toStateId: 'shaking', condition: 'on_trigger' },
+      { id: 'b', fromStateId: 'shaking', toStateId: 'open', condition: 'on_trigger' },
+    ]),
+  }
+  const { engine, tap, advance, target, destructions } = setup({ type, properties: { listener: { triggerId: 'gate' } } })
+  engine['fireTrigger']('gate')
+  expect(target()?.properties.currentState).toBe('shaking')
+  tap('l')
+  advance(1)
+  expect(target()?.properties.currentState).toBe('rubble')
+  expect(destructions()).toHaveLength(1)
+})
+
+it.each([['on_respawn', 2], ['never', 1]] as const)('TESS-512: with the reset behavior "%s", a respawn lets the destruction count accordingly', (resetBehavior, count) => {
+  const { engine, use, destructions } = setup({ type: targetType(DESTROY), properties: { resetBehavior } })
+  use('l')
+  engine['handleGameOver']()
+  use('l')
+  expect(destructions()).toHaveLength(count)
+})
+
+it('TESS-512: a saved outcome and a collected object are not destroyed', () => {
+  const saved = setup({ type: targetType(DESTROY, false), properties: { currentState: 'cut' } })
+  saved.use('l')
+  const collected = setup({ type: targetType(DESTROY, false), properties: { interaction: { type: 'collect', lootType: 'rupee', lootAmount: 5 } as never } })
+  collected.engine['collectObject'](collected.target()!)
+  expect([collected.target(), saved.destructions(), collected.destructions()]).toEqual([undefined, [], []])
 })
