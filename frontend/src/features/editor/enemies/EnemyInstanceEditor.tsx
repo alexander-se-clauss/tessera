@@ -84,7 +84,9 @@ export function EnemyInstanceEditor({ enemy, enemyTypes, looks, map, mapEvents, 
           outer={enemy.isBoss ? undefined : { label: 'Map default', choice: fightMusic }} offLabel={KEEP_ROOM_MUSIC} silentText="none" onChange={(music) => onUpdate(enemy.id, { music })}
         />
         <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
-          Plays while this enemy fights with the player. The music of a boss goes first. Without fight music, the room music goes on.
+          {enemy.isBoss
+            ? 'Plays from the moment the player enters the room until this boss is defeated. Without fight music, the room music goes on.'
+            : 'Plays while this enemy fights with the player. The music of a boss goes first. Without fight music, the room music goes on.'}
         </Typography>
       </Box>
       {enemyType && (

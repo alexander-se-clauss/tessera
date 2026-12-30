@@ -103,8 +103,9 @@ export class EnemyEntity extends Actor {
     return this.death !== null && this.dyingFrame() === null
   }
 
+  /** For the music. A boss fights as long as the player is in its room, also if it has not noticed the player. */
   get isFighting(): boolean {
-    return !this.isDefeated && (this.behavior.hasNoticedPlayer || this.fightTime > 0)
+    return !this.isDefeated && (this.fight.isBoss || this.behavior.hasNoticedPlayer || this.fightTime > 0)
   }
 
   /** Damage counts as a fight, because an enemy without senses never notices the player. */

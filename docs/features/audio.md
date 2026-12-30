@@ -59,7 +59,7 @@ A song belongs to a region, so that it goes on while the player walks through it
 `GameSoundtrack` in `editor:preview/audio` decides what plays. The first one that has a song wins:
 
 1. The music of a sound event
-2. A boss that fights with the player
+2. A boss in the room
 3. Another enemy that fights with the player
 4. The [area](#area-music)
 
@@ -73,8 +73,9 @@ The song of a fight is the first choice that is set:
 - **Keep room music** is the choice `off` for a fight. The song of the room goes on and does not start again. New maps have it. Maps from before have no choice (`game_map.fight_music` is null), so they play "Battle" as always. Map groups have no fight music.
 - `PUT /api/maps/{id}/fight-music` is the only endpoint that changes the one of a map. It does not raise the version of the map either.
 
-- **Fight.** A placed enemy fights while it has noticed the player, and for 5 s after damage in either direction, because an enemy without [senses](enemies.md#senses) never notices the player. The defeat ends its fight at once.
-- **Fight music** and **Boss** are settings of the placed enemy. Among several enemies, the one that has fought the longest decides. An enemy without a song, also with "Keep room music", does not change the music.
+- **Boss.** The fight of a boss begins when the player enters its room and ends with its defeat, whether or not it has noticed the player.
+- **Fight.** Any other placed enemy fights while it has noticed the player, and for 5 s after damage in either direction, because an enemy without [senses](enemies.md#senses) never notices the player. The defeat ends its fight at once.
+- **Fight music** and **Boss** are settings of the placed enemy. Among several enemies, the one that has fought the longest decides. Among several bosses in a room, this is the first one in the list of the map that has a song. An enemy without a song, also with "Keep room music", does not change the music.
 - **Sound event.** The event "Sound" of the Events tab plays an effect, changes the music (also to silence) or goes back to the usual music. It [runs](objects.md#when-an-event-runs) like other events, for example when it receives a trigger. Going back plays what fits at that moment, which can be a fight.
 - **After battle.** The tab Enemies creates a sound event that runs "When all enemies are defeated" (`on_all_defeated`), and leads to the ones that the map already has. All placed enemies count, with or without a trigger ID, also the ones that are added later or by a story phase. The event neither reads nor changes trigger IDs. It runs at the defeat of the last enemy, and again only if enemies have returned and all are defeated once more.
 - Fights and the music of sound events end when the player leaves the map and when the run ends or the player respawns. A warp on the same map keeps them. A room whose enemies never return therefore has its usual music on the next visit.
