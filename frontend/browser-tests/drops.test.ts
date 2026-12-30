@@ -34,7 +34,7 @@ async function select(page: Page, kind: keyof typeof kinds, x: number, y = kinds
 const shown = (page: Page) => page.evaluate(() => {
   const text = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].map((element) => (element instanceof HTMLInputElement ? element.value : element.innerText))
   const mode = [...document.querySelectorAll('.MuiInputLabel-root')].find(({ textContent }) => textContent === 'Chances')?.parentElement?.querySelector('[role="combobox"]')?.textContent
-  const from = [...document.querySelectorAll('p')].find(({ textContent }) => textContent?.startsWith('From the '))?.textContent
+  const from = [...document.querySelectorAll('p')].find(({ textContent }) => /^From the .*(nothing|No drops)/.test(textContent ?? ''))?.textContent
   return [mode, from, ...text('[aria-label="Drop chances"] input'), ...text('[aria-label="Drop chances"] output')].filter((part) => part !== undefined)
 })
 
@@ -106,6 +106,29 @@ test.each([
 
   await openDefaults(page)
   expect(await shown(page)).toEqual(expect.arrayContaining(['25', '6', '3', '1', '65%']))
+})
+
+test('TESS-526: objects follow the reset of the tile or keep their own, also after a reload', async () => {
+  const page = await openPage()
+  const reset = async (x: number) => {
+    await select(page, 'Objects', x)
+    return page.evaluate(() => [
+      [...document.querySelectorAll('.MuiInputLabel-root')].find(({ textContent }) => textContent === 'Reset behavior')?.parentElement?.querySelector('[role="combobox"]')?.textContent,
+      [...document.querySelectorAll('p')].map(({ textContent }) => textContent).find((text) => /^From the tile: (On|Never)/.test(text ?? '')) ?? null,
+    ])
+  }
+  expect(await reset(0)).toEqual(['Use tile default', 'From the tile: On leaving the map'])
+  await savePicture(page, 'reset from the tile')
+  await reset(1)
+  await choose(page, 'Reset behavior', 'Never (destroyed only once)')
+  await openReactions(page)
+  await choose(page, 'Reset behavior', 'On leaving the map group')
+  await savePicture(page, 'reset of a tile')
+  await saveAndReload(page)
+  expect(await reset(0)).toEqual(['Use tile default', 'From the tile: On leaving the map group'])
+  expect(await reset(1)).toEqual(['Never (destroyed only once)', null])
+  await choose(page, 'Reset behavior', 'Use tile default')
+  expect(await reset(1)).toEqual(await reset(0))
 })
 
 test('TESS-516: saved drops can be collected in the game, and what is left behind is gone', async () => {

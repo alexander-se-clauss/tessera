@@ -395,6 +395,18 @@ class MapServiceTest {
                 .withMessageContaining("the object at (3, 2)");
     }
 
+    @Test
+    void storesAndChecksTheResetOverrideOfObjects() {
+        objectType(project);
+        Map<String, Object> properties = Map.of("resetOverride", "never", "resetBehavior", "on_group_exit");
+        assertThat(service.updateMap(7L, "alex", update(layers(), List.of(new MapObjectRequest(null, TYPE_ID, 3, 2, properties)), null))
+                .objects().getFirst().properties()).isEqualTo(properties);
+
+        var unknown = new MapObjectRequest(null, TYPE_ID, 3, 2, Map.of("resetOverride", "sometimes"));
+        assertThatIllegalArgumentException().isThrownBy(() -> service.updateMap(7L, "alex", update(layers(), List.of(unknown), null)))
+                .withMessage("The reset behavior of the object at (3, 2) is unknown.");
+    }
+
     private PlacedEnemyRequest enemyWithDrops(Map<String, Object> drops) {
         return new PlacedEnemyRequest(ENEMY_ID, TYPE_ID, 3, 2, Facing.LEFT, null, null, null, false, drops);
     }

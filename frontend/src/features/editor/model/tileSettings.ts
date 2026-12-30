@@ -1,4 +1,4 @@
-import type { ContactReactions } from './contactReactions'
+import { type ContactReactions, isDestructible } from './contactReactions'
 import type { DropChances } from './drops'
 import type { SavedCollision } from './tileCollision'
 import { refOfSlot, savedTileSettings, slotOfTile } from './tileSlots'
@@ -32,10 +32,11 @@ export function tileStates(tileset: Tileset | undefined, tileIndex: number) {
   return { isStateful: true, stateDefs: settings.stateDefs, stateTransitions: settings.stateTransitions ?? [] }
 }
 
-/** How objects of a tile react to item actions, or undefined if they never do. */
+/** How objects of a tile react to item actions, or undefined if they never do and cannot be destroyed. */
 export function tileReactions(tileset: Tileset | undefined, tileIndex: number): ContactReactions | undefined {
   if (!tileset) return undefined
-  return findTileInGroups(tileset, tileIndex).find((found) => found.settings?.contactReactions?.responses.length)?.settings?.contactReactions
+  const reactions = findTileInGroups(tileset, tileIndex).flatMap(({ settings }) => settings?.contactReactions ?? [])
+  return reactions.find(({ responses }) => responses.length > 0) ?? reactions.find(isDestructible)
 }
 
 /** What objects of a tile can leave when they are destroyed, unless a placed object has its own chances. */

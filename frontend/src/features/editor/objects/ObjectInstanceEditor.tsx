@@ -21,9 +21,11 @@ import { ItemTypeLabel } from '../components/GameItemIcon'
 import { IconLabel } from '../components/IconLabel'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
 import { PlacementDrops } from '../components/PlacementDrops'
+import { PlacementReset } from '../components/PlacementReset'
 import { ResetBehaviorField } from '../components/ResetBehaviorField'
 import { StatePicture, TilePicture } from '../components/TilePicture'
 import { isDestructible } from '../model/contactReactions'
+import { tileResetBehavior } from '../model/resetBehavior'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
 import { transitionRuleOf } from '../model/objectTransitions'
 import { withoutDefaults } from '../model/phases'
@@ -171,11 +173,9 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
       {canReset ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Typography sx={sectionLabelSx}>Reset</Typography>
-          <ResetBehaviorField
-            value={draft.resetBehavior ?? 'never'}
-            neverLabel={canBeDestroyed ? 'Never (destroyed only once)' : undefined}
-            onChange={(resetBehavior) => updateProperties({ ...draft, resetBehavior })}
-          />
+          {canBeDestroyed
+            ? <PlacementReset tileDefault={tileResetBehavior(contactReactions)} own={draft.resetOverride} onChange={(resetOverride) => updateProperties({ ...draft, resetOverride })} />
+            : <ResetBehaviorField value={draft.resetBehavior ?? 'never'} onChange={(resetBehavior) => updateProperties({ ...draft, resetBehavior })} />}
         </Box>
       ) : null}
 

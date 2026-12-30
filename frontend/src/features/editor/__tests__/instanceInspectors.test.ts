@@ -3,7 +3,8 @@ import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { editorApi } from '../api/editorApi'
 import { emptyEquipment, type Item } from '../model/equipment'
-import type { MapEvent } from '../model/types'
+import type { ContactReactions } from '../model/contactReactions'
+import type { MapEvent, ResetBehavior } from '../model/types'
 import { LABELS } from './harness/elements'
 import { type EditorData, makeAudioClip, makeEvent, makeObject, makeTileGroup, PROPS_ID, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor } from './harness/renderEditor'
@@ -62,35 +63,53 @@ describe('object settings', () => {
     expect(objects.map(({ id, properties }) => [id, properties.interaction?.triggerId])).toEqual([['crate-1', 'gate'], ['table-1', undefined]])
   })
 
-  it('TESS-521: decide for each destructible object of a tile when it comes back, also after a reload', async () => {
-    const contactReactions = { destructible: true, hitPoints: 1, defeatStateId: null, responses: [{ contactTag: 'blade', type: 'damage' }] }
+  it('TESS-526: follow the reset of the tile unless they have an override, also after a reload', async () => {
+    const contactReactions: ContactReactions = { destructible: true, hitPoints: 1, defeatStateId: null, responses: [{ contactTag: 'blade', type: 'damage' }] }
+    const older = (id: string, y: number, resetBehavior?: ResetBehavior) => {
+      const object = makeObject(id, '100', 3, y)
+      return { ...object, properties: { ...object.properties, dialogue: id, resetBehavior } }
+    }
     const { api, choose, chosen, editor, store } = await setup('Objects', [], [], (data) => {
       data.tilesets.find(({ id }) => id === PROPS_ID)!.groups = [makeTileGroup('bushes', 'Bushes', 'object', 1, 1, ['0,0'], { tileOverrides: { 1: { contactReactions } } })]
-      data.maps[0].objects!.push(makeObject('crate-2', '100', 3, 2), makeObject('crate-3', '100', 3, 3))
+      data.maps[0].objects = [older('missing', 0), older('never', 1, 'never'), older('group', 2, 'on_group_exit')]
     })
-    const second = [3, 2] as const
-    const untouched = [3, 3] as const
-    const ONCE = 'Never (destroyed only once)'
-    await editor.click(CRATE)
-    await choose('Reset behavior', 'On leaving the map group')
-    await editor.click(second)
-    expect(chosen('Reset behavior')).toBe(ONCE)
-    await choose('Reset behavior', 'On respawn')
-    await choose('Reset behavior', ONCE)
-    await editor.wait(AUTOSAVE_DELAY + 100)
-    expect(api.storedMap(VILLAGE_ID).objects.map(({ id, properties }) => [id, properties.resetBehavior])).toEqual([
-      ['crate-1', 'on_group_exit'], ['table-1', undefined], ['crate-2', 'never'], ['crate-3', undefined],
-    ])
-
-    await editor.click(EMPTY)
-    await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
-    await editor.wait(1000)
-    const shown = []
-    for (const cell of [CRATE, second, untouched]) {
-      await editor.click(cell)
-      shown.push(chosen('Reset behavior'))
+    const reload = async () => {
+      await editor.click(EMPTY)
+      await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
+      await editor.wait(1000)
     }
-    expect(shown).toEqual(['On leaving the map group', ONCE, ONCE])
+    const shown = async () => {
+      const result = []
+      for (const y of [0, 1, 2]) {
+        await editor.click([3, y])
+        result.push(document.body.textContent!.match(/From the tile: (On leaving the map group|On leaving the map|On respawn|Never)/)?.[1] ?? `own: ${chosen('Reset behavior')}`)
+      }
+      return result
+    }
+    const MAP = 'On leaving the map'
+    expect(await shown()).toEqual([MAP, MAP, MAP])
+    await reload()
+    expect(await shown()).toEqual([MAP, MAP, MAP])
+    // Loading changes nothing in the project.
+    expect(api.saves(VILLAGE_ID)).toEqual([])
+
+    await editor.click([3, 1])
+    await choose('Reset behavior', 'Never (destroyed only once)')
+    await editor.wait(AUTOSAVE_DELAY + 100)
+    expect(api.storedMap(VILLAGE_ID).objects.map(({ properties }) => [properties.dialogue, properties.resetOverride])).toEqual([['missing', undefined], ['never', 'never'], ['group', undefined]])
+
+    // The tileset is saved on its own.
+    contactReactions.resetBehavior = 'on_respawn'
+    api.data.tilesets.find(({ id }) => id === PROPS_ID)!.groups![0].metadata!.tileOverrides = { 1: { contactReactions } }
+    await reload()
+    expect(await shown()).toEqual(['On respawn', 'own: Never (destroyed only once)', 'On respawn'])
+
+    await editor.click([3, 1])
+    await choose('Reset behavior', 'Use tile default')
+    expect(await shown()).toEqual(['On respawn', 'On respawn', 'On respawn'])
+    await editor.wait(AUTOSAVE_DELAY + 100)
+    await reload()
+    expect(await shown()).toEqual(['On respawn', 'On respawn', 'On respawn'])
   })
 
   it('are gone when the object is deselected or erased', async () => {

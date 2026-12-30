@@ -320,30 +320,35 @@ describe('TESS-28: interaction "Trigger"', () => {
   })
 })
 
-it('offers the reset of an object that reacts to items', async () => {
-  const contactReactions = { hitPoints: 2, defeatStateId: null, responses: [{ contactTag: 'blade', type: 'damage' as const }] }
-  const inspector = await renderObjectInspector({ config: { contactReactions } })
-  await inspector.choose('Reset', 'Reset behavior', 'On respawn')
-  expect(inspector.updated().resetBehavior).toBe('on_respawn')
-})
-
-describe('TESS-521: reset of a destructible object', () => {
+describe('TESS-526: reset of a destructible object', () => {
   const contactReactions = { destructible: true, hitPoints: 1, defeatStateId: null, responses: [] }
+  const FIELD = ['Reset', 'Reset behavior'] as const
 
-  it('tells that it is destroyed only once by default, and can follow the map group', async () => {
-    const inspector = await renderObjectInspector({ config: { contactReactions } })
-    expect(inspector.value('Reset', 'Reset behavior')).toBe('never')
-    expect(await inspector.options('Reset', 'Reset behavior')).toEqual(['Never (destroyed only once)', 'On leaving the map', 'On leaving the map group', 'On respawn'])
-    await inspector.choose('Reset', 'Reset behavior', 'On leaving the map group')
-    expect(inspector.updated().resetBehavior).toBe('on_group_exit')
-    await inspector.choose('Reset', 'Reset behavior', 'Never (destroyed only once)')
-    expect(inspector.updated().resetBehavior).toBe('never')
+  it('follows its tile, and can have an override', async () => {
+    const inspector = await renderObjectInspector({ config: { contactReactions }, properties: { resetBehavior: 'on_group_exit' } })
+    expect(inspector.value(...FIELD)).toBe('inherit')
+    expect(inspector.hasText('From the tile: On leaving the map')).toBe(true)
+    expect(await inspector.options(...FIELD)).toEqual(['Use tile default', 'Never (destroyed only once)', 'On leaving the map', 'On leaving the map group', 'On respawn'])
+    await inspector.choose(...FIELD, 'Never (destroyed only once)')
+    expect(inspector.updated().resetOverride).toBe('never')
+    expect(inspector.hasText('From the tile: On leaving the map')).toBe(false)
+    // The same as the default, but it stays when the default changes.
+    await inspector.choose(...FIELD, 'On leaving the map')
+    expect(inspector.updated().resetOverride).toBe('on_room_exit')
+    await inspector.choose(...FIELD, 'Use tile default')
+    expect(JSON.parse(JSON.stringify(inspector.updated()))).not.toHaveProperty('resetOverride')
+    expect(inspector.hasText('From the tile: On leaving the map')).toBe(true)
+  })
+
+  it('shows the default of the tile', async () => {
+    const inspector = await renderObjectInspector({ config: { contactReactions: { ...contactReactions, resetBehavior: 'never' } } })
+    expect(inspector.hasText('From the tile: Never (destroyed only once)')).toBe(true)
   })
 
   it('does not speak of destruction for a tile that only changes its state', async () => {
     const responses = [{ contactTag: 'fire', type: 'switch_state' as const, stateId: 'open' }]
     const inspector = await renderObjectInspector({ config: { ...STATEFUL, contactReactions: { hitPoints: 1, defeatStateId: null, responses } } })
-    expect(await inspector.options('Reset', 'Reset behavior')).toContain('Never')
+    expect(await inspector.options('Reset', 'Reset behavior')).toEqual(['Never', 'On leaving the map', 'On leaving the map group', 'On respawn'])
   })
 })
 

@@ -36,6 +36,10 @@ class ContactReactionValidationTest {
             "{'destructible': true, 'hitPoints': 3, 'defeatStateId': null, 'responses': [{'contactTag': 'blade', 'type': 'damage'},"
                     + " {'contactTag': 'fire', 'type': 'destroy'}, {'contactTag': 'song', 'type': 'destroy'}]}",
             "{'destructible': false, 'hitPoints': 3, 'defeatStateId': 'cut', 'responses': [{'contactTag': 'fire', 'type': 'destroy'}]}",
+            "{'destructible': true, 'hitPoints': 1, 'defeatStateId': null, 'resetBehavior': 'never', 'responses': []}",
+            "{'destructible': true, 'hitPoints': 1, 'defeatStateId': null, 'resetBehavior': 'on_room_exit', 'responses': []}",
+            "{'destructible': true, 'hitPoints': 1, 'defeatStateId': null, 'resetBehavior': 'on_group_exit', 'responses': []}",
+            "{'destructible': true, 'hitPoints': 1, 'defeatStateId': null, 'resetBehavior': 'on_respawn', 'responses': []}",
     })
     void acceptsValidReactions(String reactions) {
         assertThatCode(() -> ContactReactionValidation.requireValid(groups(reactions))).doesNotThrowAnyException();
@@ -53,6 +57,8 @@ class ContactReactionValidationTest {
             "{'destructible': true, 'hitPoints': 1, 'defeatStateId': 'gone', 'responses': []} | state after the destruction",
             "{'destructible': true, 'hitPoints': 1, 'responses': []} | needs an outcome",
             "{'destructible': 'yes', 'hitPoints': 1, 'defeatStateId': null, 'responses': []} | must be true or false",
+            "{'hitPoints': 1, 'resetBehavior': 'sometimes', 'responses': []} | reset behavior of a tile is unknown",
+            "{'hitPoints': 1, 'resetBehavior': 1, 'responses': []} | reset behavior of a tile is unknown",
             "{'hitPoints': 1, 'responses': [{'type': 'damage'}]} | needs a contact tag",
             "{'hitPoints': 1, 'responses': [{'contactTag': ' ', 'type': 'damage'}]} | needs a contact tag",
             "{'hitPoints': 1, 'responses': [{'contactTag': 'a', 'type': 'damage'}, {'contactTag': 'a', 'type': 'ignore'}]} | used twice",

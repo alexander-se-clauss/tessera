@@ -1,3 +1,5 @@
+import type { ResetBehavior } from './types'
+
 /** How an object reacts to an item action with this contact tag. */
 export type ContactResponse = { contactTag: string } & (
   | { type: 'ignore' }
@@ -16,6 +18,8 @@ export type ContactReactions = {
   hitPoints: number
   /** The state after the destruction. Without one, nothing is left of the object. */
   defeatStateId: string | null
+  /** When objects of a destructible tile are back. Missing in older projects. Use `tileResetBehavior`. */
+  resetBehavior?: ResetBehavior
   /** Tags that are not listed are ignored. */
   responses: ContactResponse[]
 }
