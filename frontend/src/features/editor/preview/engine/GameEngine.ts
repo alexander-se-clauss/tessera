@@ -830,6 +830,8 @@ export class GameEngine {
     this.updateCamera()
     this.fighting = []
     this.onMapChange?.(this.map)
+    // The music of a boss begins with the arrival, not after the fade of a warp.
+    this.reportFights()
   }
 
   private render(): void {

@@ -72,7 +72,69 @@ it('TESS-482: with several enemies, only the defeat of the last one ends the mus
 it('TESS-482: a boss interrupts the fight with another enemy', () => {
   const game = setup({ enemies: [enemy('slime', 5, 2), { ...enemy('slime', 9, 2), isBoss: true, music: 'custom:dragon' }] })
   for (const x of [3, 6.5, 3]) game.go(x, 2)
-  expect(game.heard).toEqual(['custom:area-1', 'custom:battle', 'custom:dragon', 'custom:battle'])
+  // Since TESS-517, the boss does not have to notice the player.
+  expect(game.heard).toEqual(['custom:area-1', 'custom:dragon'])
+})
+
+describe('TESS-517: the music of a boss', () => {
+  const boss = (x: number, y: number, changes: Partial<PlacedEnemy> = {}): PlacedEnemy => ({ ...enemy('slime', x, y), isBoss: true, ...changes })
+  const WARP: [number, number, Record<string, unknown>] = [4, 9, { activation: 'on_enter', destination: { mapId: 2, x: 5, y: 5 } }]
+
+  it('starts far away from the boss and goes on when the boss gives up', () => {
+    const game = setup({ enemies: [boss(2, 2)] })
+    game.advance(0.04)
+    expect(game.song()).toBe('custom:boss')
+    game.go(4, 2)
+    game.go(10, 9)
+    game.advance(6)
+    expect(game.heard).toEqual(['custom:area-1', 'custom:boss'])
+  })
+
+  it('ends with the defeat of the last boss, before the fight of another enemy', () => {
+    const game = setup({ enemies: [boss(5, 2), boss(5, 4), enemy('slime', 7, 4)] })
+    game.go(4, 2)
+    game.strike()
+    expect(game.song()).toBe('custom:boss')
+    game.go(4, 4)
+    game.strike()
+    expect(game.heard).toEqual(['custom:area-1', 'custom:boss', 'custom:battle'])
+  })
+
+  it('starts with each arrival, but not for a boss that stays defeated', async () => {
+    const game = setup({ enemies: [boss(5, 2, { returns: 'never' })], events: [WARP] })
+    game.go(4, 9)
+    await game.settle()
+    game.advance(1)
+    expect(game.song()).toBe('custom:area-2')
+    await game.engine['warp']({ mapId: 1, x: 10, y: 9 })
+    game.advance(1)
+    expect(game.song()).toBe('custom:boss')
+    game.go(4, 2)
+    game.strike()
+    expect(game.song()).toBe('custom:area-1')
+    game.go(4, 9)
+    await game.settle()
+    game.advance(1)
+    await game.engine['warp']({ mapId: 1, x: 10, y: 9 })
+    game.advance(1)
+    expect(game.heard.slice(-2)).toEqual(['custom:area-2', 'custom:area-1'])
+  })
+
+  it('starts again after a respawn', () => {
+    const game = setup({ enemies: [boss(2, 2)], onOutcome: () => {} })
+    game.advance(0.04)
+    game.engine.finishRun({ kind: 'death' })
+    expect(game.song()).toBeNull()
+    game.engine.respawn()
+    game.advance(0.04)
+    expect(game.song()).toBe('custom:boss')
+  })
+
+  it('leaves the room music alone if the boss keeps it', () => {
+    const game = setup({ enemies: [boss(5, 2, { music: 'off' })] })
+    game.go(4, 2)
+    expect(game.heard).toEqual(['custom:area-1'])
+  })
 })
 
 it('TESS-482: damage starts a fight with an enemy that has no senses, for a while', () => {
