@@ -121,8 +121,8 @@ it('an object that ignores the item does not react as if it was touched or colle
   expect([target()?.id, collect.mock.calls.length, engine['contacts'].size]).toEqual(['target', 0, 0])
 })
 
-it.each([['on_respawn', ['target', 'whole']], ['never', [undefined, undefined]]] as const)('with the reset behavior "%s", a respawn restores the object and its hit points accordingly', (resetBehavior, expected) => {
-  const { engine, use, target } = setup({ type: targetType(DAMAGE), properties: { resetBehavior } })
+it.each([['on_respawn', ['target', 'whole']], ['never', [undefined, undefined]]] as const)('with the reset behavior "%s", a respawn restores the object and its hit points accordingly', (resetOverride, expected) => {
+  const { engine, use, target } = setup({ type: targetType(DAMAGE), properties: { resetOverride } })
   use('l')
   use('j')
   expect(target()).toBeUndefined()
@@ -203,8 +203,8 @@ it('TESS-512: stops the transitions that are still running', () => {
   expect(destructions()).toHaveLength(1)
 })
 
-it.each([['on_respawn', 2], ['never', 1]] as const)('TESS-512: with the reset behavior "%s", a respawn lets the destruction count accordingly', (resetBehavior, count) => {
-  const { engine, use, destructions } = setup({ type: targetType(DESTROY), properties: { resetBehavior } })
+it.each([['on_respawn', 2], ['never', 1]] as const)('TESS-512: with the reset behavior "%s", a respawn lets the destruction count accordingly', (resetOverride, count) => {
+  const { engine, use, destructions } = setup({ type: targetType(DESTROY), properties: { resetOverride } })
   use('l')
   engine['handleGameOver']()
   use('l')

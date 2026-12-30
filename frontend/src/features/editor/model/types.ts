@@ -421,8 +421,13 @@ export type ObjectInstanceProperties = {
   transitionRule?: TransitionRule
   /** Only in older objects, by transition ID. Used until the object gets a `transitionRule`. */
   transitionRules?: Record<string, TransitionRule>
-  /** When the object goes back to how it was placed: its position, state and loot. "Room" is the map. */
+  /**
+   * When the object goes back to how it was placed: its position, state and loot. "Room" is the map.
+   * Not used for destructible objects, see `effectiveResetBehavior`.
+   */
   resetBehavior?: ResetBehavior
+  /** Replaces the reset behavior of its destructible tile. Without it, the object follows the tile. */
+  resetOverride?: ResetBehavior | null
   /** Replaces the chances of its tile. Without them, it follows the tile. */
   drops?: DropChances | null
 }

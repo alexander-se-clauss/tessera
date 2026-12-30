@@ -86,6 +86,28 @@ describe('reactions of an object to items', () => {
     expect(saved()).toEqual({ destructible: true, hitPoints: 2, defeatStateId: null, responses: [] })
   })
 
+  it('TESS-526: a destructible tile resets on leaving the map by default, and keeps another choice', async () => {
+    const older = { hitPoints: 2, defeatStateId: 'cut', responses: [{ contactTag: 'blade', type: 'damage' }] }
+    const { api, dialog, saved } = await open({ ...STATES, contactReactions: older })
+    expect(dialog.hasText('Reset')).toBe(true)
+    expect(document.body.textContent).toContain('On leaving the map')
+    expect(api.calls).toEqual([])
+    await dialog.chooseIn('Reset behavior', 'Never (destroyed only once)')
+    const changed = { ...older, destructible: true, resetBehavior: 'never' }
+    expect(saved()).toEqual(changed)
+    await dialog.typeHitPoints('3')
+    await dialog.toggleOption('Destructible')
+    expect(dialog.hasText('Reset')).toBe(false)
+    await dialog.toggleOption('Destructible')
+    expect(saved()).toEqual({ ...changed, hitPoints: 3 })
+    await dialog.close()
+    await dialog.openImport('Outdoor')
+    await dialog.selectGroup('Objects')
+    await dialog.selectTile([0, 0])
+    await dialog.openTab('Reactions')
+    expect(document.body.textContent).toContain('Never (destroyed only once)')
+  })
+
   it('no longer refers to a state that is deleted', async () => {
     const responses = [{ contactTag: 'fire', type: 'switch_state', stateId: 'cut' }]
     const { dialog, saved } = await open({ ...STATES, contactReactions: { hitPoints: 2, defeatStateId: 'cut', responses } })

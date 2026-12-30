@@ -27,7 +27,15 @@ Older objects have a rule for each transition instead (`transitionRules`, by tra
 
 Runs that are not finished when the map changes go to their last state. Depending on its reset behavior (`objectReset.ts`), an object goes back to how it was placed when the player leaves the map or its map group, or respawns: position, state, loot and all other properties, also if it was collected. Without a reset behavior, changes stay until the preview closes. Leaving a group resets the objects of all its visited maps. The inventory is not reset. Neighbors are always in the same group, so the player leaves a group only through a [warp](#warps) or by respawning at a checkpoint in another group.
 
-Each placed object has its own setting, also if several share a tile. For a destructible object, the inspector calls the default “Never (destroyed only once)”. After a reset, it is intact, has all hit points and can be destroyed again.
+Each placed object has its own setting, also if several share a tile. The default is **Never**, except for destructible objects.
+
+### Destructible objects
+
+The **Reactions** tab of a destructible tile has the reset behavior for all of its objects. It is **On leaving the map** unless another one is chosen, which includes walking to a neighboring map. After a reset, the object is intact, has all hit points and can be destroyed again.
+
+The inspector starts with **Use tile default** and shows what that is at the moment. Such an object follows every later change of the tile. Any other choice, also the same one as the tile has, is kept for this object until **Use tile default** is chosen again. With **Never (destroyed only once)**, the object stays destroyed until the preview closes.
+
+Objects that were placed before the tile had this setting follow the tile, whatever was chosen for them. The [data model](../architecture/data-model.md#reset-behavior-of-destructible-objects) explains why. A destructible object can come back on the cell where a [warp](#warps) arrives, which then blocks the arrival. Choose **Never** or **On respawn** for it.
 
 ## Drops
 

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { makeEvent, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
 import { makeFrame, makeState } from '../../../__tests__/harness/spriteDialog'
 import { type Drop, type DropChances, NO_DROPS } from '../../../model/drops'
+import type { ContactReactions } from '../../../model/contactReactions'
 import type { GameMap, MapEvent, ObjectInstanceProperties, ObjectType, PlacedEnemy } from '../../../model/types'
 import type { GameEngineApi } from '../types'
 import { MAX_RUPEES } from '../PlayerState'
@@ -127,7 +128,7 @@ describe('TESS-515: roll', () => {
   })
 
   it('counts again only after the source is back', () => {
-    const game = setup({ bushes: [[2, 1, { resetBehavior: 'on_respawn' }], [2, 2]], type: bush('passable'), enemies: [{ ...enemy('slime', 2, 3), returns: 'on_respawn' }] })
+    const game = setup({ bushes: [[2, 1, { resetOverride: 'on_respawn' }], [2, 2]], type: bush('passable'), enemies: [{ ...enemy('slime', 2, 3), returns: 'on_respawn' }] })
     const strikeAll = () => { for (const y of [1, 2, 3]) game.strikeFrom(1, y) }
     strikeAll()
     strikeAll()
@@ -142,7 +143,7 @@ describe('TESS-515: roll', () => {
 
 describe('TESS-521: two objects of the same tile', () => {
   it.each([['a state', 'passable'], ['nothing', null]] as const)('that leave %s: only the one with the setting is back after leaving the group', async (_name, remains) => {
-    const game = setup({ bushes: [[2, 1, { resetBehavior: 'on_group_exit' }], [2, 2, { resetBehavior: 'never' }]], type: bush(remains) })
+    const game = setup({ bushes: [[2, 1, { resetOverride: 'on_group_exit' }], [2, 2, { resetOverride: 'never' }]], type: bush(remains) })
     const intact = () => game.engine['map'].objects.filter(({ properties }) => properties.currentState !== 'cut').map(({ id }) => id)
     const solid = () => [1, 2].filter((y) => game.engine['objectCollision'].isSolid(2, y))
     const strikeBoth = () => { for (const y of [1, 2]) game.strikeFrom(1, y) }
@@ -169,6 +170,48 @@ describe('TESS-521: two objects of the same tile', () => {
       expect([intact(), solid(), dropRows()]).toEqual([[], [], [1]])
     }
     expect(game.random).toHaveBeenCalledTimes(4)
+  })
+})
+
+describe('TESS-526: the default of the tile', () => {
+  const intact = (game: ReturnType<typeof setup>) => game.engine['map'].objects.filter(({ properties }) => properties.currentState !== 'cut').map(({ y }) => y)
+  const withDefault = (type: ObjectType, changes: Partial<ContactReactions>): ObjectType => ({ ...type, config: { ...type.config, contactReactions: { ...type.config.contactReactions!, ...changes } } })
+
+  it.each([['a state', 'passable'], ['nothing', null]] as const)('brings back older objects that leave %s after a visit to the neighbor, whatever they had stored', async (_name, remains) => {
+    const older = ([undefined, 'never', 'on_group_exit'] as const).map((resetBehavior, y): [number, number, Partial<ObjectInstanceProperties>] => [2, y, { resetBehavior }])
+    const game = setup({ bushes: older, type: bush(remains) })
+    for (let round = 1; round <= 2; round += 1) {
+      for (const y of [0, 1, 2, 0, 1, 2]) game.strikeFrom(1, y)
+      expect([intact(game), game.loot().length, game.random.mock.calls.length]).toEqual([[], 3, 3 * round])
+      await game.walkTo('d', 2)
+      await game.walkTo('a', 1)
+      expect([intact(game), game.loot()]).toEqual([[0, 1, 2], []])
+    }
+  })
+
+  it('counts for all objects without an override', async () => {
+    const type = withDefault(bush(null), { resetBehavior: 'on_group_exit' })
+    const game = setup({ bushes: [[2, 0], [2, 1, { resetOverride: 'on_room_exit' }], [2, 2, { resetOverride: 'never' }]], type })
+    for (const y of [0, 1, 2]) game.strikeFrom(1, y)
+    await game.walkTo('d', 2)
+    await game.walkTo('a', 1)
+    expect(intact(game)).toEqual([1])
+    await game.walkTo('d', 2)
+    await game.walkTo('d', 3)
+    await game.walkTo('a', 2)
+    await game.walkTo('a', 1)
+    expect(intact(game)).toEqual([0, 1])
+  })
+
+  it('restores the hit points of a damaged object', async () => {
+    const game = setup({ bushes: [[2, 1]], type: withDefault(bush(null), { hitPoints: 2 }) })
+    game.strikeFrom(1, 1)
+    await game.walkTo('d', 2)
+    await game.walkTo('a', 1)
+    game.strikeFrom(1, 1)
+    expect(intact(game)).toEqual([1])
+    game.strikeFrom(1, 1)
+    expect(intact(game)).toEqual([])
   })
 })
 

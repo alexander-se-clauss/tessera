@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import tessera.tile.backend.editor.ResetBehaviorValidation;
 
 /**
  * Checks how objects of a tile react to the contact tags of item actions. The reactions are stored next to the states of
@@ -48,6 +49,8 @@ public final class ContactReactionValidation {
                 "A destructible tile needs an outcome.");
         Object defeatState = reactions.get("defeatStateId");
         require(defeatState == null || states.contains(defeatState), "The state after the destruction does not exist.");
+
+        ResetBehaviorValidation.requireValid(reactions.get("resetBehavior"), "a tile");
 
         Set<String> tags = new HashSet<>();
         for (Object value : responses) {

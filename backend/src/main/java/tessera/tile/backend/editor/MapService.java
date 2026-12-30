@@ -237,7 +237,7 @@ public class MapService {
                     object.y(),
                     object.properties() == null ? Map.of() : object.properties()
             );
-            requireValidDrops(mapped);
+            requireValidProperties(mapped);
             return mapped;
         }).toList();
     }
@@ -252,7 +252,7 @@ public class MapService {
         Long projectId = map.getProject().getId();
         for (MapObjectData object : MapPlacements.everywhere(resolved, MapPlacements::objects)) {
             requireObjectType(object.objectTypeId(), projectId, username);
-            requireValidDrops(object);
+            requireValidProperties(object);
         }
         List<PlacedEnemyData> enemies = MapPlacements.everywhere(resolved, MapPlacements::enemies);
         for (PlacedEnemyData enemy : enemies) {
@@ -266,8 +266,11 @@ public class MapService {
         return normalized;
     }
 
-    private static void requireValidDrops(MapObjectData object) {
-        if (object.properties() != null) DropValidation.requireValid(object.properties().get("drops"), "the object at (%d, %d)".formatted(object.x(), object.y()));
+    private static void requireValidProperties(MapObjectData object) {
+        if (object.properties() == null) return;
+        String owner = "the object at (%d, %d)".formatted(object.x(), object.y());
+        DropValidation.requireValid(object.properties().get("drops"), owner);
+        ResetBehaviorValidation.requireValid(object.properties().get("resetOverride"), owner);
     }
 
     private static void requireValidDrops(PlacedEnemyData enemy) {

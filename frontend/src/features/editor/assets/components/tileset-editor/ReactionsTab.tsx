@@ -4,9 +4,11 @@ import { Autocomplete, Box, Button, Checkbox, FormControlLabel, IconButton, Menu
 import type { ReactNode } from 'react'
 import { DropFields } from '../../../components/DropFields'
 import { IconLabel } from '../../../components/IconLabel'
+import { ResetBehaviorField } from '../../../components/ResetBehaviorField'
 import { useDraftText } from '../../../hooks/useDraftText'
 import { type ContactReactions, type ContactResponse, isDestructible, MAX_HIT_POINTS, MAX_TAG_LENGTH, nextContactTag, noReactions } from '../../../model/contactReactions'
 import { type DropChances, NO_DROPS } from '../../../model/drops'
+import { tileResetBehavior } from '../../../model/resetBehavior'
 import type { ObjectStateDraftDef, TileOverride } from '../types'
 import { hintSx, sectionLabelSx } from './tilesetEditorStyles'
 
@@ -47,6 +49,8 @@ export function ReactionsTab({ settings, contactTags, pictureOf, onChange, onCha
       {destructible && !destroys && <Typography sx={hintSx}>Nothing destroys this object yet. Add a contact tag that damages or destroys it.</Typography>}
       {destructible && (
         <>
+          <Typography sx={sectionLabelSx}>Reset</Typography>
+          <ResetBehaviorField destructible value={tileResetBehavior(reactions)} onChange={(resetBehavior) => update({ resetBehavior })} />
           <Typography sx={sectionLabelSx}>Drops</Typography>
           <DropFields value={settings.drops ?? NO_DROPS} onChange={onChangeDrops} />
         </>

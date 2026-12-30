@@ -176,6 +176,22 @@ class MapPhasesPostgresTest {
                 dropsOf(SEARCH, bush, slime, tooMany)))), "object at (2, 2)", "more than 100%");
     }
 
+    @Test
+    void aPhaseCanChangeAndRemoveTheResetOverrideOfAnObject() {
+        var bush = new MapObjectData(UUID.randomUUID(), objectType(), 2, 2, Map.of("resetOverride", "never"));
+        town = maps.updateMap(town.id(), "alex", request(List.of(bush), List.of(), List.of(), List.of(
+                resetOf(SEARCH, bush, "on_respawn"), resetOf(HOMECOMING, bush, null))));
+        assertThat(resolve()).extracting(phase -> phase.objects().getFirst().properties().get("resetOverride")).containsExactly("never", "on_respawn", null);
+
+        assertProblem(() -> maps.updateMap(town.id(), "alex", request(List.of(bush), List.of(), List.of(), List.of(
+                resetOf(SEARCH, bush, "sometimes")))), "object at (2, 2)", "is unknown");
+    }
+
+    private static PhaseEditsData resetOf(String phaseId, MapObjectData object, String behavior) {
+        return new PhaseEditsData(phaseId,
+                new PlacementEditsData<>(null, List.of(new Change(object.id(), Map.of("properties", properties("resetOverride", behavior)))), null), null, null);
+    }
+
     private static PhaseEditsData dropsOf(String phaseId, MapObjectData object, PlacedEnemyData enemy, Map<String, Object> drops) {
         return new PhaseEditsData(phaseId,
                 new PlacementEditsData<>(null, List.of(new Change(object.id(), Map.of("properties", properties("drops", drops)))), null),

@@ -113,6 +113,18 @@ drops  { heart, rupee1, rupee5, rupee10 }
 - `DropValidation` checks every place, also in each story phase, and answers 400. `dropProblem` in `editor:model/drops.ts` has the same rules for the editor.
 - `effectiveDrops` finds the chances of a placement. `rollDrop` rolls once and returns one heart, one pickup of 1, 5 or 10 rupees, or nothing.
 
+## Reset behavior of destructible objects
+
+The values are `never`, `on_room_exit` (the map), `on_group_exit` and `on_respawn`. `ResetBehaviorValidation` checks the first two places, also in each story phase, and answers 400.
+
+| Place | Meaning |
+|---|---|
+| `contactReactions.resetBehavior` in `tileOverrides` of a tile group | Default for all objects of the tile. Missing means `on_room_exit` |
+| `resetOverride` in `properties` of a placed object | Replaces the default for this one. Missing or `null` follows the current default |
+| `resetBehavior` in `properties` of a placed object | Only for objects that are not destructible. Missing means `never` |
+
+Before the tile had a default, the inspector stored `resetBehavior` for every object that was changed, also without a choice. That value cannot be told apart from a deliberate one, so it is ignored for destructible objects. Older projects therefore follow the default without a migration, whatever is saved first. `effectiveResetBehavior` in `editor:model/resetBehavior.ts` is the only place that decides, for the inspector and the preview.
+
 ## Placements of story phases
 
 `objects`, `enemies` and `npcs` of a map are the built-in [story phase](../features/story.md) Standard. `phases` has what the named ones change:

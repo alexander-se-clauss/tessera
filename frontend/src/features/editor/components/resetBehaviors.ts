@@ -7,3 +7,8 @@ export const RESET_BEHAVIORS: ReadonlyArray<{ value: ResetBehavior; label: strin
   { value: 'on_group_exit', label: 'On leaving the map group' },
   { value: 'on_respawn', label: 'On respawn' },
 ]
+
+/** Tells what "Never" means for an object that can be destroyed. */
+export function destructibleResetLabel(behavior: ResetBehavior): string {
+  return behavior === 'never' ? 'Never (destroyed only once)' : RESET_BEHAVIORS.find(({ value }) => value === behavior)?.label ?? behavior
+}
