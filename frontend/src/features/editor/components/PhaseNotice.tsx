@@ -3,10 +3,10 @@ import type { BlockedEditNotice } from '../hooks/usePhaseMap'
 import { editorTokens as tok } from '../../../app/theme'
 import { miniActionSx } from './miniActionSx'
 
-/** Says below the phase toolbar why an edit was not done. Stays in the page without a text, so that screen readers notice a new one. */
+/** Says at the top of the canvas why an edit was not done. Stays in the page without a text, so that screen readers notice a new one. */
 export function PhaseNotice({ notice }: { notice: BlockedEditNotice | null }) {
   return (
-    <Box role="status" sx={{ position: 'absolute', zIndex: 4, top: 78, left: '50%', transform: 'translateX(-50%)', width: 'max-content', maxWidth: 'min(440px, calc(100% - 32px))' }}>
+    <Box role="status" sx={{ position: 'absolute', zIndex: 4, top: 16, left: '50%', transform: 'translateX(-50%)', width: 'max-content', maxWidth: 'min(440px, calc(100% - 32px))' }}>
       {notice && (
         <Box
           sx={{

@@ -28,11 +28,11 @@ Village                Ruins
 
 ## 1. Name the phases
 
-**Project → Story…**, then **Add phase** twice: `Search` and `Homecoming`. **Save Changes**. A toolbar above the map now chooses the phase that you see and edit.
+**Project → Story…**, then **Add phase** twice: `Search` and `Homecoming`. **Save Changes**. **Phase** above the list of maps now chooses the phase that you see and edit.
 
 ## 2. Standard
 
-Keep **Standard** in the toolbar.
+Keep **Standard** as the phase.
 
 1. Tab **NPCs**: place the elder at (0,0). Under **Says**, choose **New message** and write "Will you help us?".
 2. **Add answers or gifts…**: add the answers "No" and "Yes". "Yes" leads to a new step with the text "Then go!". Under **Story**, choose **Standard**, so that this answer goes on to Search. **Save dialog**.
@@ -41,7 +41,7 @@ Keep **Standard** in the toolbar.
 
 ## 3. Search
 
-Choose **Search** in the toolbar. Everything from Standard is there.
+Choose **Search** as the phase. Everything from Standard is there.
 
 1. Select the scout and change its column to 3. It keeps its message.
 2. Select the elder. **Says** shows "As in Standard". Choose **Edit in Search**, then **Edit dialog…**, and change the question to "Still here?".
@@ -62,7 +62,7 @@ Open the village and choose **Homecoming**. The scout is at its new place and th
 | Barricade | (3,0) | gone | gone |
 | Boss | not there | (4,0) | (4,0), defeated in the game |
 
-Switch between the phases in the toolbar. The ground never changes. If something is wrong in one phase, **Story phase** in the inspector tells where it comes from and takes a change back.
+Switch between the phases above the list of maps. The ground never changes. If something is wrong in one phase, **Story phase** in the inspector tells where it comes from and takes a change back.
 
 ## 6. Play
 
