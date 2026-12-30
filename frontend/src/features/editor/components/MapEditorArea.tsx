@@ -2,7 +2,7 @@ import { Box, Button, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import type { GameMap, SelectedArea } from '../model/types'
 import { normalizeSelectedArea } from '../model/utils'
-import { findNeighborMaps } from '../model/mapNeighbors'
+import { findNeighborMaps, NEIGHBOR_CORNERS } from '../model/mapNeighbors'
 import type { ListState } from '../hooks/useEditorSession'
 import type { MapLoadState } from '../hooks/useMapAutosave'
 import { dialogPrimaryButtonSx } from './dialogButtonStyles'
@@ -118,6 +118,18 @@ export function MapEditorArea({
             {neighborMaps.south ? (
               <NeighborMapPreview map={neighborMaps.south} tilesets={tilesets} side="south" sx={{ left: 0, top: centerHeight + NEIGHBOR_PREVIEW_GAP, width: centerWidth, height: previewSizePx }} onSelectMap={onSelectMap} />
             ) : null}
+            {NEIGHBOR_CORNERS.map((corner) => {
+              const map = neighborMaps[corner]
+              if (!map) return null
+              // Set by the edge at the open map, so that a neighbor smaller than the preview stays next to it.
+              const place = {
+                [corner.includes('west') ? 'right' : 'left']: centerWidth + NEIGHBOR_PREVIEW_GAP,
+                [corner.includes('north') ? 'bottom' : 'top']: centerHeight + NEIGHBOR_PREVIEW_GAP,
+                width: Math.min(map.width, NEIGHBOR_PREVIEW_TILES) * MAP_CELL_SIZE,
+                height: Math.min(map.height, NEIGHBOR_PREVIEW_TILES) * MAP_CELL_SIZE,
+              }
+              return <NeighborMapPreview key={corner} map={map} tilesets={tilesets} side={corner} sx={place} onSelectMap={onSelectMap} />
+            })}
 
             <MapCursor map={activeMap} onUseCell={onUseCell} onOpenCellMenu={onOpenCellMenu}>
               <MapCellGrid
