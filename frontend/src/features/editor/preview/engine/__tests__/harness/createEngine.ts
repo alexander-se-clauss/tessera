@@ -44,6 +44,7 @@ type EngineOptions = {
   hudOptions?: GameEngineAssets['hudOptions']
   enemyKinds?: GameEngineAssets['enemyKinds']
   npcSprites?: GameEngineAssets['npcSprites']
+  effectSprites?: GameEngineAssets['effectSprites']
   random?: GameEngineAssets['random']
   storyPhases?: GameEngineAssets['storyPhases']
 }
@@ -56,7 +57,7 @@ export function groupMap(id: number, gridCol: number, gridRow: number, overrides
 /** An engine that is not started: `advance` and `render` replace the animation frames. */
 export function createEngine({
   map = makeMap(1, 'Test'), maps = [], events = [], projectEvents, objectTypes = [], tilesets = [], images = {}, hitboxes = new Map(), water,
-  spawn = { x: 0, y: 0 }, player = {}, frame = { width: TILE, height: TILE }, api = {}, equipment, actions = [], states, heldImages, mapGroups = [], hudIcons, hudOptions, enemyKinds, npcSprites, random, storyPhases,
+  spawn = { x: 0, y: 0 }, player = {}, frame = { width: TILE, height: TILE }, api = {}, equipment, actions = [], states, heldImages, mapGroups = [], hudIcons, hudOptions, enemyKinds, npcSprites, effectSprites, random, storyPhases,
 }: EngineOptions = {}) {
   const drawnOn = recordDrawing()
   const request = vi.fn(async (url: string, init?: RequestInit) => {
@@ -78,7 +79,7 @@ export function createEngine({
   canvas.height = 144
   // Gameplay tests choose Respawn immediately unless they supply their own outcome handler.
   const engine: GameEngine = new GameEngine(
-    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, waterTiles: water, equipment, heldImages, mapGroups, maps, projectEvents, hudIcons, hudOptions, enemyKinds, npcSprites, random, storyPhases }, { authToken: 'token', onOutcome: () => engine.respawn(), ...api },
+    canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, waterTiles: water, equipment, heldImages, mapGroups, maps, projectEvents, hudIcons, hudOptions, enemyKinds, npcSprites, effectSprites, random, storyPhases }, { authToken: 'token', onOutcome: () => engine.respawn(), ...api },
     sprite, image('player') as unknown as HTMLCanvasElement, spawn,
     { spriteId: 1, moveSpeed: 4, collisionBox, walkingArea: collisionBox, ...player },
   )

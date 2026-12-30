@@ -225,6 +225,7 @@ export function GameOverlay(props: GameOverlayProps) {
           hudIcons: hudIconImages(hudSettings, spriteImages), hudOptions: hudOptions(hudSettings),
           enemyKinds,
           npcSprites: spriteImages,
+          effectSprites: spriteImages,
           heldImages: new Map([...spriteImages].map(([id, { image }]) => [id, image])),
         },
         {

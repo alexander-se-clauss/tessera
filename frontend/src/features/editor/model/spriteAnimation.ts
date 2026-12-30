@@ -112,6 +112,14 @@ export function idlePose(sprite: AnimatedSprite, facing: Facing): PlacedFrame | 
   return frame ? placeFrame(frame, plainIdle) : null
 }
 
+/** The state whose frames a state shows, and how. A linked state mirrors its source. Null if the link is broken. */
+export function stateArt(states: SpriteState[], state: SpriteState): (Reflection & { source: SpriteState }) | null {
+  if (state.mirrorOf === undefined) return { source: state, mirrorX: false }
+  const source = mirrorSource(states, state)
+  if (!source) return null
+  return stateMirrorAxis(state) === 'x' ? { source, mirrorX: true } : { source, mirrorX: false, mirrorY: true }
+}
+
 /** Where a frame of a state is drawn. A flipped frame that is mirrored looks like the original. */
 export function placeFrame(frame: SpriteFrame, { mirrorX, mirrorY = false }: Reflection): PlacedFrame {
   const isUpsideDown = mirrorY !== (frame.flipY ?? false)
@@ -125,11 +133,11 @@ function withFrames(sprite: AnimatedSprite, animation: ResolvedAnimation | null)
 function resolveDirectionalState(sprite: AnimatedSprite, baseName: string, facing: Facing): ResolvedAnimation | null {
   const state = findDirectionalState(sprite, baseName, facing)
   if (!state) return null
-  if (state.mirrorOf === undefined) return { name: state.name, mirrorX: false }
   // A broken link counts as a missing direction.
-  const source = mirrorSource(sprite.states, state)
-  if (!source) return null
-  return stateMirrorAxis(state) === 'x' ? { name: source.name, mirrorX: true } : { name: source.name, mirrorX: false, mirrorY: true }
+  const art = stateArt(sprite.states, state)
+  if (!art) return null
+  const { source, ...reflection } = art
+  return { name: source.name, ...reflection }
 }
 
 function findState(sprite: AnimatedSprite, name: string): SpriteState | undefined {
