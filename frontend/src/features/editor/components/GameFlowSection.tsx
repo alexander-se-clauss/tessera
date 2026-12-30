@@ -47,12 +47,17 @@ export function GameFlowSection({ areMapsLoaded, playerBoxes, onShow, maps, acti
   const isChecking = !areMapsLoaded || (!hasFailed && events.size < maps.length)
   const blockers = problems.filter(({ severity }) => severity === 'blocker')
   const warnings = problems.filter(({ severity }) => severity === 'warning')
+  const needsAttention = hasFailed || problems.length > 0
+  const summary = problems.length > 0 ? String(problems.length) : hasFailed ? 'Not checked' : isChecking ? 'Checking…' : 'None'
+  const summaryColor = blockers.length > 0 || hasFailed ? 'error.main' : warnings.length > 0 ? 'warning.main' : 'text.secondary'
 
   return (
     <InspectorAccordion
+      // Opens with the first problem and closes with the last one. In between, the user decides.
+      key={String(needsAttention)}
       label="Problems"
-      defaultExpanded
-      endIcon={problems.length > 0 ? <Typography component="span" sx={{ fontSize: 11, color: blockers.length > 0 ? 'error.main' : 'warning.main' }}>{problems.length}</Typography> : null}
+      defaultExpanded={needsAttention}
+      endIcon={<Typography component="span" sx={{ fontSize: 11, color: summaryColor }}>{summary}</Typography>}
     >
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <ProblemList label="Prevents Play" problems={blockers} onShow={onShow} />

@@ -1,5 +1,5 @@
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
-import { selectSelectedEventId, selectSelectedEventTypeForPlacement, setSelectedCell, setSelectedEventId } from '../model/editorSlice'
+import { GAME_START_SELECTION, selectSelectedEventId, selectSelectedEventTypeForPlacement, setSelectedCell, setSelectedEventId } from '../model/editorSlice'
 import { eventsInArea } from '../model/mapTools'
 import { defaultEventProperties } from '../model/mapEdits'
 import { newEventRequest } from '../model/placement'
@@ -16,6 +16,8 @@ type UseEventPlacementParams = {
   storyPhases: StoryPhase[]
   /** The phase chosen in the editor. Null for the built-in one. */
   phaseId: string | null
+  /** Where Game Start is on the map, or null. */
+  gameStart: SelectedCell | null
   /** Saves the event. Returns its ID, or null if it could not be created. */
   createEvent: (mapId: number, event: EventRequest) => Promise<number | null>
   /** Moves the Game Start of the project to the cell. */
@@ -25,17 +27,18 @@ type UseEventPlacementParams = {
 }
 
 /** Places, selects and deletes events. Leaves saving to its caller. */
-export function useEventPlacement({ events, returnWarps, storyPhases, phaseId, createEvent, placeGameStart, deleteEvent }: UseEventPlacementParams) {
+export function useEventPlacement({ events, returnWarps, storyPhases, phaseId, gameStart, createEvent, placeGameStart, deleteEvent }: UseEventPlacementParams) {
   const dispatch = useAppDispatch()
   const watchView = useSameView()
   const selectedId = useAppSelector(selectSelectedEventId)
   const chosenType = useAppSelector(selectSelectedEventTypeForPlacement)
 
-  /** Selects the placed event of the cell. Another click goes on to the return routes there, the one that runs first. */
+  /** Selects the placed event of the cell. Another click goes on to the return routes there, the one that runs first. Game Start is only selected without them, so that it never replaces an event that is edited. */
   const selectEvent = ({ x, y }: SelectedCell) => {
     const placed = findEventAt(events, x, y)
     const routes = returnWarps.filter((route) => route.x === x && route.y === y).reverse()
     const ids = [...(placed ? [placed] : []), ...routes].map(({ id }) => id)
+    if (ids.length === 0 && gameStart?.x === x && gameStart.y === y) ids.push(GAME_START_SELECTION)
     const next = selectedId === null ? 0 : (ids.indexOf(selectedId) + 1) % ids.length
     dispatch(setSelectedCell(null))
     dispatch(setSelectedEventId(ids[next] ?? null))

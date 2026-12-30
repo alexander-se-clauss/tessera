@@ -1,4 +1,4 @@
-import { Box, Tab, Tabs } from '@mui/material'
+import { Box, Tab, Tabs, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
 import type { DrawMode, EditorTab, EntryPoint, EventTool, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model/types'
@@ -12,7 +12,6 @@ import type { MapKeyboardActions } from './MapCursor'
 import { MapEditorArea } from './MapEditorArea'
 import type { BlockedEditNotice } from '../hooks/usePhaseMap'
 import { PhaseNotice } from './PhaseNotice'
-import { PhasePicker } from './PhasePicker'
 import { BackgroundPalette } from './palette/BackgroundPalette'
 import { ObjectsPalette } from './palette/ObjectsPalette'
 import { EventsPalette } from './palette/EventsPalette'
@@ -22,6 +21,12 @@ import { tilesetsForTab } from './palette/tiles'
 
 const submenuHeight = 160
 
+/** What the tab edits is not part of a phase. */
+const SHARED_TEXT: Partial<Record<EditorTab, string>> = {
+  background: 'Tiles are the same in all phases.',
+  events: 'Events are the same in all phases.',
+}
+
 type CenterEditorProps = {
   /** Floats above the canvas. */
   tools: ReactNode
@@ -29,9 +34,6 @@ type CenterEditorProps = {
   activeMap: GameMap | null
   /** The named phases of the story. */
   storyPhases: StoryPhase[]
-  /** Null for the built-in phase. */
-  phaseId: string | null
-  onSelectPhase: (phaseId: string | null) => void
   blockedEdit: BlockedEditNotice | null
   mapLoadState: MapLoadState | null
   onRetryLoadMap: () => void
@@ -77,7 +79,8 @@ type CenterEditorProps = {
 
 export function CenterEditor(props: CenterEditorProps) {
   const { activeMap, enemies, npcs, storyPhases } = props
-  const hasPhasePicker = activeMap !== null && storyPhases.length > 0
+  const hasPhases = storyPhases.length > 0
+  const sharedText = hasPhases && SHARED_TEXT[props.activeTab]
   const tilesetOptions = tilesetsForTab(props.tilesets, props.activeTab)
 
   return (
@@ -180,18 +183,18 @@ export function CenterEditor(props: CenterEditorProps) {
           {props.activeTab === 'npcs' ? <NpcsPalette {...npcs} /> : null}
           {props.activeTab === 'events' ? (
             <EventsPalette
-              hasStory={storyPhases.length > 0}
+              hasStory={hasPhases}
               selectedEventTypeForPlacement={props.selectedEventTypeForPlacement}
               onSelectEventType={props.onSelectEventType}
             />
           ) : null}
+          {sharedText && <Typography sx={{ flexShrink: 0, px: 1.5, pb: 1, fontSize: 12, color: 'text.secondary' }}>{sharedText}</Typography>}
         </Box>
       )}
 
       <Box sx={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: tok.surface.deep, overflow: 'hidden' }}>
         <MapEditorArea
           activeMap={props.activeMap}
-          hasTopTools={hasPhasePicker}
           loadState={props.mapLoadState}
           onRetryLoad={props.onRetryLoadMap}
           maps={props.maps}
@@ -237,8 +240,7 @@ export function CenterEditor(props: CenterEditorProps) {
             </>
           )}
         />
-        {hasPhasePicker && <PhasePicker phases={storyPhases} phaseId={props.phaseId} activeTab={props.activeTab} onSelect={props.onSelectPhase} />}
-        {hasPhasePicker && <PhaseNotice notice={props.blockedEdit} />}
+        {activeMap && hasPhases && <PhaseNotice notice={props.blockedEdit} />}
         {props.tools}
       </Box>
     </Box>

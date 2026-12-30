@@ -2,6 +2,9 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 import type { RootState } from '../../../app/store'
 import type { EditorTab, EventTool, SelectedCell } from './types'
 
+/** Game Start as `selectedEventId`. It has no ID, because it belongs to the project. Events have positive ones, return routes negative ones. */
+export const GAME_START_SELECTION = 0
+
 type EditorState = {
   activeProjectId: number | null
   activeMapId: number | null

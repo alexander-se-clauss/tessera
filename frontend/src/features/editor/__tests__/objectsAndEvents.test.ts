@@ -96,7 +96,6 @@ describe('Objects tab', () => {
     await app.editor.click([1, 2])
 
     expect(app.editor.property('Name')).toBe('Crate')
-    expect(app.editor.property('Position')).toBe('1, 2')
     const { objects } = await savedMap(app)
     expect(objects).toHaveLength(3)
     expect(objects[2]).toEqual({
@@ -196,7 +195,8 @@ describe('Objects tab', () => {
     await app.editor.selectTool(tool)
     await app.editor.click([1, 3]) // second cell of the table
     expect(app.editor.property('Name')).toBe('Table')
-    expect(app.editor.property('Position')).toBe('0, 3')
+    // The map marks it.
+    expect(app.editor.property('Position')).toBeNull()
 
     await app.editor.click([2, 0])
     expect(app.editor.property('Name')).toBeNull()
@@ -388,7 +388,7 @@ describe('Events tab', () => {
     await editor.selectTab('Events')
     await editor.selectTool('Select')
     await editor.click([1, 1])
-    expect(editor.property('From')).toBe('Villagecol 1, row 1')
+    expect(editor.property('From')).toBe('Village')
     await editor.clickButton('Edit destination')
     expect(dialog().textContent).toContain('Overworld')
     expect(dialog().textContent).toContain('Lake (#3)')
@@ -493,6 +493,13 @@ describe('Events tab', () => {
     expect(returnRoutes()).toEqual([])
   })
 
+  it('TESS-506: tells the position of a warp only once, and only if both ends are on the same map', async () => {
+    const { editor } = await openTab('Events', { data: (data) => { data.events = [makeEvent(500, 2, 2, { properties: { destination: { mapId: VILLAGE_ID, x: 0, y: 1 } } })] } })
+    await editor.selectTool('Select')
+    await editor.click([2, 2])
+    expect([editor.property('From'), editor.property('To')]).toEqual(['Villagecol 2, row 2', 'Villagecol 0, row 1'])
+  })
+
   describe('TESS-445: return routes on the map', () => {
     const warp = makeEvent(500, 2, 2, { properties: { destination: { mapId: FOREST_ID, x: 1, y: 2 }, bidirectional: true } })
     const sign = makeEvent(501, 1, 2, { mapId: FOREST_ID, name: 'sign', type: 'message', properties: { text: 'Hi' } })
@@ -515,7 +522,7 @@ describe('Events tab', () => {
 
       await editor.clickButton('Open source warp')
       await editor.wait(1000)
-      expect([editor.property('From'), editor.property('To')]).toEqual(['Villagecol 2, row 2', 'Forestcol 1, row 2'])
+      expect([editor.property('From'), editor.property('To')]).toEqual(['Village', 'Forestcol 1, row 2'])
       expect(returnRoutes()).toEqual([])
       expect(api.data.events).toEqual([warp])
     })
@@ -627,7 +634,7 @@ describe('Events tab', () => {
 
       const type = label.toLowerCase()
       expect(app.api.requests('POST /api/maps/1/events').at(-1)).toEqual({ name: type, x, y, type, iconTile: null, properties })
-      expect(app.editor.hasText(`col ${x}, row ${y}`)).toBe(true)
+      expect(app.editor.selectedCell()).toBe(`${x}, ${y}`)
     }
     expect(app.api.requests('POST /api/maps/1/events')).toHaveLength(types.length)
   })
@@ -636,10 +643,10 @@ describe('Events tab', () => {
     const app = await openTab('Events')
     await app.editor.selectTool(tool)
     await app.editor.click([2, 2])
-    expect(app.editor.hasText('col 2, row 2')).toBe(true)
+    expect([app.editor.selectedCell(), app.editor.hasText('col 2, row 2')]).toEqual(['2, 2', false])
 
     await app.editor.click([0, 1])
-    expect(app.editor.hasText('Select an event to edit its properties.')).toBe(true)
+    expect([app.editor.selectedCell(), app.editor.hasText('Select an event to edit it.')]).toEqual([null, true])
     expect(app.api.calls).toEqual([])
   })
 
@@ -669,7 +676,7 @@ describe('Events tab', () => {
     await app.editor.wait(100)
 
     expect(app.api.data.events).toEqual([])
-    expect(app.editor.hasText('No events in this map')).toBe(true)
+    expect(app.editor.hasText('Events (0)')).toBe(true)
   })
 
   it('does nothing with the rectangle tool', async () => {
@@ -789,7 +796,7 @@ describe('TESS-158: editing an event', () => {
 
     await editor.wait(5000)
     expect(sentTriggers(500)).toEqual(['x'])
-    expect(editor.hasText('Select an event to edit its properties.')).toBe(true)
+    expect(editor.hasText('Select an event to edit it.')).toBe(true)
 
     await editor.click([2, 2])
     expect(editor.fieldValue(TRIGGER_ID)).toBe('x')
@@ -806,7 +813,7 @@ describe('TESS-158: editing an event', () => {
 
     expect(sentTriggers(500)).toEqual(['x'])
     expect(sentTriggers(501)).toEqual(['y'])
-    expect(editor.hasText('col 3, row 3')).toBe(true)
+    expect(editor.selectedCell()).toBe('3, 3')
     expect(editor.fieldValue(TRIGGER_ID)).toBe('y')
   })
 
@@ -939,7 +946,7 @@ describe('TESS-243: event changes that are not stored', () => {
     await editor.wait(100)
     expect(api.data.events).toHaveLength(1)
     expect(alert()).toBeNull()
-    expect(editor.hasText('col 1, row 1')).toBe(true)
+    expect(editor.selectedCell()).toBe('1, 1')
   })
 
   it.each([

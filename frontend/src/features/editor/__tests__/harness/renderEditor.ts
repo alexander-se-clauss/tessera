@@ -354,7 +354,12 @@ function createEditorDriver(container: HTMLElement) {
     isShownSolid: (point: Point) => [...cell(point).children].some((child) => ownStyle(child, 'background-color').replaceAll(' ', '') === 'rgba(220,50,50,0.46)'),
     /** Text shown in a cell: "S" marks the entry point, "T" the temporary one. */
     cellText: (point: Point) => cell(point).textContent,
-    /** Text next to a label in the inspector, e.g. "Position". */
+    /** The cell that the map marks as selected, such as "2, 1". */
+    selectedCell: () => {
+      const selected = document.querySelector<HTMLElement>('[data-cx][data-selected]')
+      return selected && `${selected.dataset.cx}, ${selected.dataset.cy}`
+    },
+    /** Text next to a label in the inspector, e.g. "Name". */
     property: (label: string) => withText(label).flatMap((element) => {
       const row = [...element.parentElement!.children]
       return row.length === 2 ? row.filter((child) => child !== element).map((child) => child.textContent?.trim() ?? '') : []

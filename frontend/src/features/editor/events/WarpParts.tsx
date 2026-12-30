@@ -4,8 +4,8 @@ import { InlineIcon } from '../components/IconLabel'
 import { WarpIcon } from '../components/WarpIcon'
 import { settingGridSx, settingLabelSx } from '../sprites/components/action/actionStyles'
 
-/** Icon, name and place of a warp or of a return route. */
-export function WarpIdentity({ name, text }: { name: string; text: string }) {
+/** Icon and name of a warp or of a return route. The position is null while the map shows it. */
+export function WarpIdentity({ name, position }: { name: string; position: string | null }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
       <Box sx={{ width: 40, height: 40, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '10px', background: 'rgba(255,255,255,0.035)', color: 'rgba(220,230,245,0.72)' }}>
@@ -13,7 +13,7 @@ export function WarpIdentity({ name, text }: { name: string; text: string }) {
       </Box>
       <Box sx={{ minWidth: 0 }}>
         <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'rgba(240,245,255,0.92)', overflowWrap: 'anywhere' }}>{name}</Typography>
-        <Typography sx={{ fontSize: 12, color: 'rgba(220,230,245,0.45)' }}>{text}</Typography>
+        {position && <Typography sx={{ fontSize: 12, color: 'rgba(220,230,245,0.45)' }}>{position}</Typography>}
       </Box>
     </Box>
   )

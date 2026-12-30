@@ -97,6 +97,9 @@ data.maps[0].objects!.push({ ...placedChest, properties: { ...placedChest.proper
 // Other maps, only on request.
 if (path.includes('village=')) addStoryVillage(data)
 
+// "Test from here", only on request.
+if (path.includes('start=test')) data.maps[0].spawnPoint = { x: 3, y: 2 }
+
 // Long names and deep dialog paths, only on request.
 if (path.includes('tree=long')) {
   data.mapGroups[0].name = 'The overworld with a name that does not fit'

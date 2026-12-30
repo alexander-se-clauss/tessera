@@ -91,6 +91,7 @@ export const MapCell = memo(function MapCell({
     <Box
       data-cx={x}
       data-cy={y}
+      data-selected={isSelected || undefined}
       sx={{
         width: MAP_CELL_SIZE,
         height: MAP_CELL_SIZE,

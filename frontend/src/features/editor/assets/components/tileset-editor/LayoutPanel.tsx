@@ -24,11 +24,12 @@ type LayoutPanelProps = {
   /** Tiles to highlight, because they were just added. */
   addedTileIds: number[]
   isSourceOpen: boolean
+  hasSourceImage: boolean
   onOpenSource: () => void
 }
 
 /** The layout of the active group, headed by its name, with the context menu of its tiles. */
-export function LayoutPanel({ workspace, actions, picker, tilesets, addedTileIds, isSourceOpen, onOpenSource }: LayoutPanelProps) {
+export function LayoutPanel({ workspace, actions, picker, tilesets, addedTileIds, isSourceOpen, hasSourceImage, onOpenSource }: LayoutPanelProps) {
   const { activeGroup, groups, tiles, tileset } = workspace
   const moveTargets = tileMoveTargets(tilesets, tileset?.id)
   const [layoutContextMenu, setLayoutContextMenu] = useState<LayoutTileContextMenuState>(null)
@@ -159,7 +160,7 @@ export function LayoutPanel({ workspace, actions, picker, tilesets, addedTileIds
     {isEmpty && !picker.kind && (
       <>
         <Typography sx={hintSx}>
-          {isSourceOpen ? 'No tiles yet. Select them in the source image to add them to this group.' : 'No tiles yet. Cut them from an image.'}
+          {hasSourceImage ? 'No tiles yet.' : isSourceOpen ? 'No tiles yet. Select them in the source image to add them to this group.' : 'No tiles yet. Cut them from an image.'}
         </Typography>
         {openSourceButton}
       </>

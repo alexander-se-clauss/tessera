@@ -88,7 +88,7 @@ Turn on **Bidirectional** in **Edit destination** to travel both ways with one e
 
 Only the source event is stored, with `properties.bidirectional`. The return route is derived from it (`returnWarp` in `editor:model/warp.ts`), so it follows a new destination and is gone when the option is turned off, the destination is cleared or the event is deleted. It is never an event of its own.
 
-In the Events tab, the destination map shows the return route on its arrival tile as a warp icon in a dashed frame, including unsaved changes. The Events list shows it as "Return to …". Selecting it in either place shows where it leads and how it is activated. It is read-only there; **Open source warp** leads to the event that defines it. The brush, the eraser and the delete actions never change a return route.
+In the Events tab, the destination map shows the return route on its arrival tile as a warp icon in a dashed frame, including unsaved changes. The Events list shows it as "Return to …". Selecting it in either place shows where it leads and how it is activated. It is read-only there. The map outlines a selected event, so the inspector tells its position only while that is scrolled out of view. **Open source warp** leads to the event that defines it. The brush, the eraser and the delete actions never change a return route.
 
 If a placed event is on the same tile, the route is a small mark in the corner. The first click selects the event and the next one the return route. The inspector also links to the other one ("Also on this tile").
 
@@ -100,7 +100,7 @@ If a placed event is on the same tile, the route is a small mark in the corner. 
 
 ## Problems
 
-The inspector of the Events tab lists what is broken in the whole project (`GameFlowSection`), including unsaved changes of the open map. A click opens the map and selects the event or object. The list follows from the current data, so a repaired entry disappears.
+The inspector of the Events tab lists what is broken in the whole project (`GameFlowSection`), including unsaved changes of the open map. A click opens the map and selects the event or object. The list follows from the current data, so a repaired entry disappears. The section is closed while there is nothing to repair, and opens with the first problem or if the events of a map could not be loaded.
 
 | Group | Entries |
 |---|---|
