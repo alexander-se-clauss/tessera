@@ -189,6 +189,23 @@ describe('TESS-344: chests', () => {
   const keys = (game: ReturnType<typeof setup>) => game.engine['playerState'].inventory.smallKeys[7] ?? 0
   const showsKey = (game: ReturnType<typeof setup>) => game.hud().findText('1') !== null
 
+  it('TESS-518: walking over passable chests leaves them available to open', () => {
+    const game = setup([object('east', 'lever', 1, loot), object('south', 'lever', 0, loot, 1)])
+    game.press('d')
+    game.advance(0.3)
+    game.release('d')
+    expect(game.player.tileX).toBeGreaterThan(0)
+    expect(keys(game)).toBe(0)
+    game.press('a')
+    game.advance(0.3)
+    game.release('a')
+    game.player.direction = 'right'
+    game.act()
+    game.player.direction = 'down'
+    game.act()
+    expect([game.state('east'), game.state('south'), keys(game)]).toEqual(['on', 'on', 2])
+  })
+
   it('give their key when they open, and the key opens a door', () => {
     const game = setup([object('chest', 'lever', 1, loot), object('door', 'lock', 0, {}, 1)])
     expect(showsKey(game)).toBe(false)
