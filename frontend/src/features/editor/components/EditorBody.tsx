@@ -253,7 +253,7 @@ export function EditorBody(props: EditorBodyProps) {
             selectedTileIndex={selectedTileIndex}
             selectedObjectTypeId={selectedObjectTypeId}
             selectedObjectId={selectedObjectId}
-            selectedCell={selectedCell}
+            selectedCell={selectedCell ?? selectedEvent}
             selectedArea={selectedArea}
             events={events}
             returnWarps={props.returnWarps}

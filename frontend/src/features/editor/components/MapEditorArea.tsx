@@ -61,10 +61,7 @@ export function MapEditorArea({
         ) : loadState === 'failed' ? (
           <LoadError title="Could not load the map" text="Check your connection and try again, or select another map." onRetry={onRetryLoad} />
         ) : maps.length > 0 ? (
-          <Box>
-            <Typography sx={titleSx}>Select a map</Typography>
-            <Typography sx={textSx}>Choose one from the list on the left.</Typography>
-          </Box>
+          <Typography sx={{ ...titleSx, mb: 0 }}>Select a map from the list on the left</Typography>
         ) : (
           <Box>
             <Typography sx={titleSx}>Start with a map</Typography>

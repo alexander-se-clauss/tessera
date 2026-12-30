@@ -76,6 +76,8 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
   const source = useSourceImage({ projectId, setError, onClear: clearRegions })
   const actions = useTileActions({ workspace, sourceImage: source.image, setError })
   const picker = useTilePicker({ workspace, actions, sourceImageUrl: source.image?.imageUrl })
+  /** An open image tells the next step itself. */
+  const hasSourceImage = isSourceOpen && source.image !== null
   const imageId = source.image?.id
   const regionsInGroups = useMemo(() => (imageId === undefined ? [] : usedRegions({
     groups: workspace.groups,
@@ -184,7 +186,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
               selectTileset(tilesets.find((candidate) => candidate.id === id) ?? null)
             }}
           />
-          <PickerHint kind={picker.kind} hasSourceImage={isSourceOpen && source.image !== null} onCancel={picker.finish} />
+          <PickerHint kind={picker.kind} hasSourceImage={hasSourceImage} onCancel={picker.finish} />
         </>
       }
       error={saveError ?? error}
@@ -241,7 +243,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
 
         <Box sx={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: isSourceOpen ? 'column' : 'row', gap: 2, p: 2 }}>
           <Box sx={{ minHeight: 0, flexShrink: isSourceOpen ? 1 : 0, width: isSourceOpen ? 'auto' : 280, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-            <GroupList workspace={workspace} />
+            <GroupList workspace={workspace} hasSourceImage={hasSourceImage} />
           </Box>
           {activeGroup && (
             <Box sx={groupLayoutSx}>
@@ -252,6 +254,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
                 tilesets={tilesets}
                 addedTileIds={addedTileIds}
                 isSourceOpen={isSourceOpen}
+                hasSourceImage={hasSourceImage}
                 onOpenSource={openSource}
               />
             </Box>
@@ -261,7 +264,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
         <Box sx={{ minWidth: 0, minHeight: 0, p: 2, pl: 1 }}>
           {activeGroup && (
             <Box sx={inspectorSx}>
-              {picker.editedTileId === null && <GroupForm workspace={workspace} />}
+              {picker.editedTileId === null && <GroupForm workspace={workspace} isSourceOpen={isSourceOpen} />}
               <TileInspector projectId={projectId} contactTags={contactTags} workspace={workspace} actions={actions} picker={picker} initialTab={initialTileIndex === undefined ? 'pixels' : 'states'} />
             </Box>
           )}

@@ -29,11 +29,13 @@ type EventInstanceEditorProps = {
   tilesets: Tileset[]
   projectItems: ProjectItems
   storyPhases: StoryPhase[]
+  /** Null while its tile is in view. */
+  position: string | null
   onUpdate: (event: MapEvent, properties: Record<string, unknown>) => void
 }
 
 /** Edits the properties of one event. */
-export function EventInstanceEditor({ event, mapEvents, spokenIds, mapGroups, maps, tilesets, projectItems, storyPhases, onUpdate }: EventInstanceEditorProps) {
+export function EventInstanceEditor({ event, mapEvents, spokenIds, mapGroups, maps, tilesets, projectItems, storyPhases, position, onUpdate }: EventInstanceEditorProps) {
   const draft = normalizeProperties(event.properties)
   const map = maps.find(({ id }) => id === event.mapId)
   const availableTriggerIds = firedTriggerIds(map?.objects ?? [], mapEvents.filter(({ id }) => id !== event.id), map?.enemies ?? [])
@@ -107,7 +109,7 @@ export function EventInstanceEditor({ event, mapEvents, spokenIds, mapGroups, ma
   if (event.type === 'warp') {
     return (
       <WarpEditor
-        event={event} mapGroups={mapGroups} maps={maps} tilesets={tilesets} availableTriggerIds={availableTriggerIds}
+        event={event} mapGroups={mapGroups} maps={maps} tilesets={tilesets} position={position} availableTriggerIds={availableTriggerIds}
         interaction={<>{interactionFields}{interactionKind !== 'none' && activationFields}</>}
         onChangeDestination={setDestination}
         onChangeActivation={setActivation}
@@ -121,9 +123,7 @@ export function EventInstanceEditor({ event, mapEvents, spokenIds, mapGroups, ma
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
       <Box>
         <Typography sx={{ fontSize: 14, fontWeight: 650, color: '#d6dee8' }}>{event.name}</Typography>
-        <Typography sx={{ fontSize: 11, color: '#667383', overflowWrap: 'anywhere' }}>
-          col {event.x}, row {event.y}
-        </Typography>
+        {position && <Typography sx={{ fontSize: 11, color: '#667383' }}>{position}</Typography>}
       </Box>
 
       {event.type === 'game_end' && (

@@ -13,6 +13,8 @@ import { findTileInGroups } from '../model/tileSettings'
 import { positionOfTile, slotKey } from '../model/tileSlots'
 import { getCellDisplay } from '../model/utils'
 import { warpDestination } from '../model/warp'
+import { useIsCellInView } from '../hooks/useIsCellInView'
+import { tileText } from '../events/warpTexts'
 import { type EnemyEditing, EnemyInstanceEditor } from '../enemies'
 import { NpcConversation, type NpcEditing, NpcInstanceEditor } from '../npcs'
 import { EventInstanceEditor, GameStartEditor, ReturnRouteInspector, ReturnRouteList, SameTileLinks } from '../events'
@@ -135,6 +137,10 @@ export function InspectorPanel({
 
   const spokenIds = useMemo(() => spokenMessageIds(draftMap ?? NO_NPCS), [draftMap])
   const eventOrRoute = selectedEvent ?? selectedReturnWarp
+  const selection = eventOrRoute ?? selectedObject
+  const isInView = useIsCellInView(activeMap?.id, selection)
+  /** The map marks the selection, so its position is only told while it is scrolled out of view. */
+  const position = selection && !isInView ? tileText(selection) : null
   const openSource = (route: MapEvent) => {
     const source = warpDestination(route.properties.destination)
     if (source) gameFlow.onShow({ mapId: source.mapId, eventId: -route.id })
@@ -237,7 +243,7 @@ export function InspectorPanel({
                 {selectedObject && selectedObjectType ? (
                   <>
                     <PropRow label="Name" value={selectedObjectType.name} />
-                    <PropRow label="Position" value={`${selectedObject.x}, ${selectedObject.y}`} />
+                    {position && <PropRow label="Position" value={position} />}
                   </>
                 ) : null}
               </Box>
@@ -249,8 +255,8 @@ export function InspectorPanel({
             ) : null}
           </>
         ) : activeTab === 'enemies' ? (
-          <InspectorAccordion label="Enemy Properties" defaultExpanded>
-            {activeMap && enemies.selectedEnemy ? (
+          activeMap && enemies.selectedEnemy ? (
+            <InspectorAccordion label="Enemy Properties" defaultExpanded>
               <EnemyInstanceEditor
                 key={editorKey(enemies.selectedEnemy.id)}
                 enemy={enemies.selectedEnemy}
@@ -263,29 +269,27 @@ export function InspectorPanel({
                 projectSounds={enemies.projectSounds}
                 onEditType={enemies.onConfigure}
               />
-            ) : (
-              <Typography sx={{ fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>Select an enemy to edit it.</Typography>
-            )}
-          </InspectorAccordion>
+            </InspectorAccordion>
+          ) : <InspectorHeader label="Enemy Properties" hint="Select an enemy to edit it." />
         ) : activeTab === 'npcs' ? (
-          <InspectorAccordion label="NPC Properties" defaultExpanded>
-            {activeMap && npcs.selectedNpc ? (
+          activeMap && npcs.selectedNpc ? (
+            <InspectorAccordion label="NPC Properties" defaultExpanded>
               <NpcInstanceEditor key={editorKey(npcs.selectedNpc.id)} npc={npcs.selectedNpc} looks={npcs.looks} map={activeMap} onUpdate={npcs.onUpdate}>
                 <NpcConversation
                   npc={npcs.selectedNpc} npcs={activeMap.npcs} events={events} maps={maps} projectItems={projectItems} storyPhases={storyPhases} phaseEditing={phaseEditing}
                   areEventsLoaded={npcs.areEventsLoaded} onCreateMessage={npcs.onCreateMessage} onUpdate={npcs.onUpdate} onUpdateEvent={onUpdateEvent}
                 />
               </NpcInstanceEditor>
-            ) : (
-              <Typography sx={{ fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>Select an NPC to edit it.</Typography>
-            )}
-          </InspectorAccordion>
+            </InspectorAccordion>
+          ) : <InspectorHeader label="NPC Properties" hint="Select an NPC to edit it." />
         ) : activeTab === 'events' ? (
           <>
             {isGameStartSelected && !eventOrRoute ? (
               <InspectorAccordion key="game-start" label="Game Start Properties" defaultExpanded>
                 <GameStartEditor gameStart={gameStart} maps={maps} onUpdate={onUpdateGameStart} />
               </InspectorAccordion>
+            ) : !eventOrRoute ? (
+              <InspectorHeader label="Event Properties" hint="Select an event to edit it." />
             ) : (
               <InspectorAccordion key="event" label="Event Properties" defaultExpanded>
                 {selectedEvent ? (
@@ -299,16 +303,13 @@ export function InspectorPanel({
                     spokenIds={spokenIds}
                     projectItems={projectItems}
                     storyPhases={storyPhases}
+                    position={position}
                     onUpdate={onUpdateEvent}
                   />
                 ) : selectedReturnWarp ? (
-                  <ReturnRouteInspector route={selectedReturnWarp} maps={maps} onOpenSource={() => openSource(selectedReturnWarp)} />
-                ) : (
-                  <Typography sx={{ fontSize: INSPECTOR_LABEL_SIZE, color: '#667383' }}>
-                    Select an event to edit its properties.
-                  </Typography>
-                )}
-                {eventOrRoute && <SameTileLinks selected={eventOrRoute} events={events} returnRoutes={returnWarps} gameStart={gameStart} onSelect={onSelectEvent} />}
+                  <ReturnRouteInspector route={selectedReturnWarp} maps={maps} position={position} onOpenSource={() => openSource(selectedReturnWarp)} />
+                ) : null}
+                <SameTileLinks selected={eventOrRoute} events={events} returnRoutes={returnWarps} gameStart={gameStart} onSelect={onSelectEvent} />
               </InspectorAccordion>
             )}
 

@@ -53,6 +53,7 @@ Never use:
 - A control with a keyboard shortcut shows it in its tooltip, after the action: `Close (Esc)`, `Play (F10)`.
 - Show a shortcut only while it works. A control without a shortcut gets no hint.
 - The accessible name of the control stays without the shortcut (`describeChild`).
+- Tips on how to use a direct manipulation, such as dragging an area, are the tooltip of a help button, which also shows on focus.
 
 ---
 
@@ -155,6 +156,8 @@ Related settings are a group (`components/InspectorGroup.tsx`) inside the inspec
 - If saving finds an error in a closed group, open the group and move the focus to the field.
 - Show only groups that apply to the current selection.
 - Rows have the label on the left and the field on the right. Short values that belong together, such as X and Y, share a row.
+- A section without a selection is one line with a short hint (`InspectorHeader`), not an open section.
+- Do not tell what the map already marks. The position of a selection that cannot be changed is only shown while it is scrolled out of view (`hooks/useIsCellInView.ts`).
 - Rarely used and destructive actions are in a menu in the header (`components/OptionsMenu.tsx`). If one needs a confirmation, its entry changes to the question, and the second click does it.
 
 ---

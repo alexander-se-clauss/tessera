@@ -20,7 +20,7 @@ function setup() {
 }
 
 test.each([
-  ['ready', null, 1, 'Select a map', []],
+  ['ready', null, 1, 'Select a map from the list on the left', []],
   ['ready', null, 0, 'Start with a map', ['Create map']],
   ['ready', 'loading', 1, 'Loading map…', []],
   ['ready', 'failed', 1, 'Could not load the map', ['Try again']],
