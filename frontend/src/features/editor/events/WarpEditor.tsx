@@ -13,7 +13,7 @@ import { returnActivation, warpDestination, type WarpDestination } from '../mode
 import { TriggerIdsField } from '../objects'
 import { DestinationDialog } from './DestinationDialog'
 import { InfoRow, WarpIdentity } from './WarpParts'
-import { ACTIVATIONS, mapName, tileText } from './warpTexts'
+import { ACTIVATIONS, activationsFor, mapName, tileText } from './warpTexts'
 
 type WarpEditorProps = {
   event: MapEvent
@@ -68,7 +68,7 @@ export function WarpEditor({
         <InspectorGroup title="Activation" summary={activationText} {...groups('activation')}>
           <SettingRow label="Runs">
             <SettingSelect label="Runs" value={activation} renderValue={() => activationText} onChange={(value) => onChangeActivation(value as EventActivation)}>
-              {ACTIVATIONS.map(({ value, label }) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+              {activationsFor('warp').map(({ value, label }) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
             </SettingSelect>
           </SettingRow>
           {activation === 'on_trigger' && (

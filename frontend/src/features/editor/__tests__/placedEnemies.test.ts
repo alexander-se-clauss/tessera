@@ -104,7 +104,7 @@ it('TESS-509: creates a sound event for the end of the battle and opens it, with
     expect.objectContaining({ name: 'After battle', type: 'sound', properties: { activation: 'on_all_defeated', sound: { action: 'music' } } }),
   ])
   const texts = [...document.querySelectorAll('[role="combobox"]')].map(({ textContent }) => textContent)
-  expect(texts).toEqual(expect.arrayContaining(['Change the music', 'When all enemies are defeated']))
+  expect(texts).toEqual(expect.arrayContaining(['Change the music', 'All defeated']))
   expect(stored().enemies).toEqual(before)
   await editor.clickButton('Enemies')
   await editor.wait(300)
