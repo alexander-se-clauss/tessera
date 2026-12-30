@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ContactReactions } from '../../model/contactReactions'
+import type { DropChances } from '../../model/drops'
 import type { SoundChoice } from '../../model/soundCues'
 import type { SavedMask } from '../../model/tileCollision'
 import type { AssetType, ExtractedTile, TileRef, TileType } from '../../model/types'
@@ -38,6 +39,7 @@ export type TileOverride = {
   stateDefs?: ObjectStateDraftDef[]
   stateTransitions?: ObjectStateTransitionDraft[]
   contactReactions?: ContactReactions
+  drops?: DropChances
 }
 
 export type GroupDraft = {

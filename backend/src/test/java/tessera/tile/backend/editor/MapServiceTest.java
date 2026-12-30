@@ -379,12 +379,36 @@ class MapServiceTest {
         reject(withEnemies(enemy(null, 0, 0)), "Enemy type must belong to this project.");
     }
 
+    @Test
+    void storesAndChecksTheDropsOfPlacements() {
+        Map<String, Object> drops = Map.of("heart", 25, "rupee1", 6, "rupee5", 3, "rupee10", 1);
+        Map<String, Object> fraction = Map.of("heart", 0.5, "rupee1", 0, "rupee5", 0, "rupee10", 0);
+        enemyType(project);
+        objectType(project);
+        assertThat(service.updateMap(7L, "alex", withEnemies(enemyWithDrops(drops))).enemies().getFirst().drops()).isEqualTo(drops);
+        assertThat(service.updateMap(7L, "alex", update(layers(), List.of(objectWithDrops(drops)), null)).objects().getFirst().properties())
+                .containsEntry("drops", drops);
+
+        assertThatIllegalArgumentException().isThrownBy(() -> service.updateMap(7L, "alex", withEnemies(enemyWithDrops(fraction))))
+                .withMessageContaining("the enemy at (3, 2)");
+        assertThatIllegalArgumentException().isThrownBy(() -> service.updateMap(7L, "alex", update(layers(), List.of(objectWithDrops(fraction)), null)))
+                .withMessageContaining("the object at (3, 2)");
+    }
+
+    private PlacedEnemyRequest enemyWithDrops(Map<String, Object> drops) {
+        return new PlacedEnemyRequest(ENEMY_ID, TYPE_ID, 3, 2, Facing.LEFT, null, null, null, false, drops);
+    }
+
+    private MapObjectRequest objectWithDrops(Map<String, Object> drops) {
+        return new MapObjectRequest(null, TYPE_ID, 3, 2, Map.of("drops", drops));
+    }
+
     private MapUpdateRequest withEnemies(PlacedEnemyRequest... enemies) {
         return new MapUpdateRequest("Town", 4, 3, 16, 16, layers(), null, List.of(enemies), null, null, null, 0L);
     }
 
     private PlacedEnemyRequest enemy(UUID id, int x, int y) {
-        return new PlacedEnemyRequest(id, TYPE_ID, x, y, Facing.LEFT, "door", null, null, false);
+        return new PlacedEnemyRequest(id, TYPE_ID, x, y, Facing.LEFT, "door", null, null, false, null);
     }
 
     // ── NPCs ────────────────────────────────────────────────────────────────

@@ -19,11 +19,13 @@ public record EnemyConfigData(
         /** The first one that is possible is used. */
         List<EnemyAttackData> attacks,
         /** Sounds that replace the ones of the project, by cue. */
-        Map<String, String> sounds
+        Map<String, String> sounds,
+        /** The chances of what it leaves when it is defeated, see {@code DropValidation}. */
+        Map<String, Object> drops
 ) {
 
     public EnemyConfigData(Double moveSpeed, CollisionBoxData collisionBox, EnemyMovementData movement, Integer touchDamage,
             Integer hitPoints, List<String> immuneTags, EnemySensesData senses, List<EnemyAttackData> attacks) {
-        this(moveSpeed, collisionBox, movement, touchDamage, hitPoints, immuneTags, senses, attacks, null);
+        this(moveSpeed, collisionBox, movement, touchDamage, hitPoints, immuneTags, senses, attacks, null, null);
     }
 }

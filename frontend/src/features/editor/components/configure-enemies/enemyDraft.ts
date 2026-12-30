@@ -1,4 +1,5 @@
 import { completeEnemyConfig, NEW_ENEMY_CONFIG } from '../../model/enemies'
+import type { DropChances } from '../../model/drops'
 import { nextName } from '../../model/nextName'
 import type { ProjectSounds } from '../../model/soundCues'
 import type { SpriteAction } from '../../model/spriteActions'
@@ -41,6 +42,7 @@ export type EnemyForm = CollisionForm & EnemySenses & {
   noticesPlayer: boolean
   attacks: EnemyAttack[]
   sounds: ProjectSounds
+  drops: DropChances
 }
 
 /** The enemy type that is being edited. */
@@ -134,10 +136,10 @@ function formToSenses({ noticesPlayer, range, giveUpRange, needsClearView, react
 
 /** Only for a form without problems. */
 export function formToRequest(form: EnemyForm): EnemyTypeRequest {
-  const { touchDamage, hitPoints, immuneTags, attacks, sounds } = form
+  const { touchDamage, hitPoints, immuneTags, attacks, sounds, drops } = form
   return {
     name: form.name,
     spriteId: Number(form.spriteId),
-    config: { moveSpeed: clampSpeed(form.moveSpeed), collisionBox: formToCollisionBox(form), movement: formToMovement(form), touchDamage, hitPoints, immuneTags, senses: formToSenses(form), attacks, sounds },
+    config: { moveSpeed: clampSpeed(form.moveSpeed), collisionBox: formToCollisionBox(form), movement: formToMovement(form), touchDamage, hitPoints, immuneTags, senses: formToSenses(form), attacks, sounds, drops },
   }
 }

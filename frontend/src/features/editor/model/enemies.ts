@@ -1,3 +1,4 @@
+import { NO_DROPS } from './drops'
 import { cellKey, indexTiles, solidObjectCells } from './mapCells'
 import { addPlacement, changePlacement, erasePlacementsInArea, findPlacementAt, movePlacement, type PlacementList } from './placements'
 import { cellSolidity } from './solidity'
@@ -14,6 +15,7 @@ export const NEW_ENEMY_CONFIG: EnemyTypeRequest['config'] = {
   senses: null,
   attacks: [],
   sounds: {},
+  drops: NO_DROPS,
 }
 
 /** Fills in what an enemy type does not have because it was stored earlier. Such an enemy stands and does not hurt, as before. */
@@ -28,6 +30,7 @@ export function completeEnemyConfig(config?: EnemyConfig): EnemyTypeRequest['con
     senses: config?.senses ?? null,
     attacks: config?.attacks ?? [],
     sounds: config?.sounds ?? {},
+    drops: config?.drops ?? NO_DROPS,
   }
 }
 

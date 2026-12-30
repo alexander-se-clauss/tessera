@@ -310,7 +310,7 @@ class ProjectSoundsPostgresTest {
 
     private static EnemyTypeRequest slime(long sprite, Map<String, String> sounds) {
         return new EnemyTypeRequest("Slime", sprite, new EnemyConfigRequest(2.0, new CollisionBoxRequest(8, 8, 0, 0),
-                new EnemyMovementRequest(EnemyMovementType.STAND, null, null, null), 1, 1, List.of(), null, List.of(), sounds));
+                new EnemyMovementRequest(EnemyMovementType.STAND, null, null, null), 1, 1, List.of(), null, List.of(), sounds, null));
     }
 
     private static PlayerSetupRequest sword(long sprite, long revision, Map<String, String> sounds) {

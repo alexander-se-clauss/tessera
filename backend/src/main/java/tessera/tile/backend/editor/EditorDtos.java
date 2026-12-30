@@ -318,7 +318,9 @@ public final class EditorDtos {
             EnemyReturn returns,
             String music,
             /** Missing in older clients. */
-            Boolean isBoss
+            Boolean isBoss,
+            /** Checked by {@link DropValidation}. Null to inherit the ones of the type. */
+            Map<String, Object> drops
     ) {
     }
 
@@ -572,12 +574,14 @@ public final class EditorDtos {
             @NotNull(message = "Attacks are required.")
             List<EnemyAttackData> attacks,
             /** Checked by {@link SoundReferences}. Null in older clients. */
-            Map<String, String> sounds
+            Map<String, String> sounds,
+            /** Checked by {@link DropValidation}. Null in older clients. */
+            Map<String, Object> drops
     ) {
 
         public EnemyConfigRequest(Double moveSpeed, CollisionBoxRequest collisionBox, EnemyMovementRequest movement, Integer touchDamage,
                 Integer hitPoints, List<String> immuneTags, EnemySensesRequest senses, List<EnemyAttackData> attacks) {
-            this(moveSpeed, collisionBox, movement, touchDamage, hitPoints, immuneTags, senses, attacks, null);
+            this(moveSpeed, collisionBox, movement, touchDamage, hitPoints, immuneTags, senses, attacks, null, null);
         }
     }
 

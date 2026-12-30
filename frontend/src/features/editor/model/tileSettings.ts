@@ -1,4 +1,5 @@
 import type { ContactReactions } from './contactReactions'
+import type { DropChances } from './drops'
 import type { SavedCollision } from './tileCollision'
 import { refOfSlot, savedTileSettings, slotOfTile } from './tileSlots'
 import type { ObjectStateDef, ObjectStateTransition, TileGroup, Tileset } from './types'
@@ -10,6 +11,7 @@ export type StoredTileSettings = SavedCollision & {
   stateDefs?: ObjectStateDef[]
   stateTransitions?: ObjectStateTransition[]
   contactReactions?: ContactReactions
+  drops?: DropChances
 }
 
 /** All groups that contain a tile, with its settings there. */
@@ -34,4 +36,10 @@ export function tileStates(tileset: Tileset | undefined, tileIndex: number) {
 export function tileReactions(tileset: Tileset | undefined, tileIndex: number): ContactReactions | undefined {
   if (!tileset) return undefined
   return findTileInGroups(tileset, tileIndex).find((found) => found.settings?.contactReactions?.responses.length)?.settings?.contactReactions
+}
+
+/** What objects of a tile can leave when they are destroyed, unless a placed object has its own chances. */
+export function tileDrops(tileset: Tileset | undefined, tileIndex: number): DropChances | undefined {
+  if (!tileset) return undefined
+  return findTileInGroups(tileset, tileIndex).find((found) => found.settings?.drops)?.settings?.drops
 }
