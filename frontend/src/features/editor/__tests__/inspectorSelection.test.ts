@@ -18,3 +18,15 @@ it('inspects the selected cell and returns to the palette tile with Brush', asyn
   expect(editor.property('Layer')).toBe('—')
   expect(editor.property('Type')).toBe('Water')
 })
+
+it('TESS-505: shows a hint instead of empty rows while no tile is selected', async () => {
+  const { editor } = await renderEditor()
+  const hasRows = () => editor.hasText('Layer')
+  const HINT = 'Select a tile of the palette or the map to see its properties.'
+  expect([editor.hasText(HINT), hasRows()]).toEqual([true, false])
+  await editor.selectTool('Select')
+  await editor.click([0, 0])
+  expect([editor.hasText(HINT), hasRows()]).toEqual([false, true])
+  await editor.click([4, 0])
+  expect([editor.hasText(HINT), hasRows()]).toEqual([true, false])
+})

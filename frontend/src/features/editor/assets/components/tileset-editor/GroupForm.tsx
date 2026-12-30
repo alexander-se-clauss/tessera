@@ -8,7 +8,7 @@ import { GroupSizeFields } from './GroupSizeFields'
 import { sectionLabelSx } from './tilesetEditorStyles'
 
 /** Options of the selected group in the tileset dialog. */
-export function GroupForm({ workspace }: { workspace: TilesetWorkspace }) {
+export function GroupForm({ workspace, isSourceOpen }: { workspace: TilesetWorkspace; isSourceOpen: boolean }) {
   const { activeGroup: group, isObjectTileset } = workspace
   if (!group) return null
   const tileType = String(group.metadata.tileType ?? 'floor')
@@ -48,9 +48,12 @@ export function GroupForm({ workspace }: { workspace: TilesetWorkspace }) {
         }
         label="Tiles are solid by default"
       />
-      <Typography sx={{ mt: 1, fontSize: 12, lineHeight: 1.5, color: 'rgba(220,230,245,0.45)' }}>
-        Select a tile of the group to edit it.
-      </Typography>
+      {/* An empty group or an open source image has another next step. */}
+      {group.tileRefs.length > 0 && !isSourceOpen && (
+        <Typography sx={{ mt: 1, fontSize: 12, lineHeight: 1.5, color: 'rgba(220,230,245,0.45)' }}>
+          Select a tile of the group to edit it.
+        </Typography>
+      )}
       <Button startIcon={<DeleteIcon />} onClick={() => workspace.deleteGroup(group.id)} sx={deleteButtonSx}>Delete group</Button>
     </Box>
   )

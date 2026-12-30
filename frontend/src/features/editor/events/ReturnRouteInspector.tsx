@@ -13,17 +13,19 @@ type ReturnRouteInspectorProps = {
   /** From `returnWarp`. */
   route: MapEvent
   maps: GameMap[]
+  /** Null while its tile is in view. */
+  position: string | null
   /** Opens the bidirectional warp that the route belongs to. */
   onOpenSource: () => void
 }
 
 /** Shows the way back of a bidirectional warp. It is changed only in its source warp. */
-export function ReturnRouteInspector({ route, maps, onOpenSource }: ReturnRouteInspectorProps) {
+export function ReturnRouteInspector({ route, maps, position, onOpenSource }: ReturnRouteInspectorProps) {
   const source = warpDestination(route.properties.destination)
   const activation = eventActivation(route.properties)
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      <WarpIdentity name="Return route" text={tileText(route)} />
+      <WarpIdentity name="Return route" position={position} />
       <Box>
         <Typography sx={{ ...sectionLabelSx, lineHeight: '32px' }}>Route</Typography>
         {source && <InfoRow label="Leads to" icon={<MapIcon />} value={mapName(maps, source.mapId)} detail={tileText(source)} />}

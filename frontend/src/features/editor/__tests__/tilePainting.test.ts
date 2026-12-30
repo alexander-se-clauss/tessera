@@ -136,7 +136,7 @@ describe('Background tab', () => {
 
   it('shows the selected cell in the inspector without changing the map', async () => {
     const app = await renderEditor()
-    expect(app.editor.property('Layer')).toBe('—')
+    expect(app.editor.hasText('Select a tile of the palette or the map to see its properties.')).toBe(true)
     await app.editor.selectTool('Select')
     await app.editor.click([0, 0])
 

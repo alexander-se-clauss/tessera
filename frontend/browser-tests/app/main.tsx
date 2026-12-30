@@ -108,6 +108,9 @@ if (path.includes('group=')) {
   }
 }
 
+// "Test from here", only on request.
+if (path.includes('start=test')) data.maps[0].spawnPoint = { x: 3, y: 2 }
+
 // A reloaded page goes on with what it has stored. New IDs start again, so create nothing after that.
 const KEPT_DATA = 'browser-test-data'
 const kept = sessionStorage.getItem(KEPT_DATA)

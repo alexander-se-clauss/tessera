@@ -10,6 +10,7 @@ import type { ReactNode } from 'react'
 import type { DrawMode } from '../model'
 import { EditorToolbar, EditorToolbarButton } from './EditorToolbar'
 import { PlayMessage } from './PlayMessage'
+import { StartMenu, type StartPositions } from './StartMenu'
 
 type EditorToolsProps = {
   /** Null where nothing can be drawn. The drawing tools are hidden then. */
@@ -21,6 +22,8 @@ type EditorToolsProps = {
   playBlockedReason: string | null
   /** Shown next to Play after an attempt to start. */
   playMessage: string | null
+  /** Null without a project. */
+  start: StartPositions | null
   onSelectDrawMode: (drawMode: DrawMode) => void
   onToggleGrid: () => void
   onPlayPause: () => void
@@ -33,12 +36,16 @@ const drawTools: Array<{ mode: DrawMode; label: string; icon: ReactNode }> = [
   { mode: 'area', label: 'Rect', icon: <CropFreeRoundedIcon /> },
 ]
 
+/** In the color of the marker "T" on the map. */
+const testPositionMarkSx = { position: 'absolute', top: 5, right: 5, width: 6, height: 6, borderRadius: '50%', bgcolor: '#EF9F27', pointerEvents: 'none' }
+
 /** The tools of the map. They float at the bottom of the canvas, which has to keep `CANVAS_TOOLS_SPACE` free there. */
 export function EditorTools({
-  drawMode, showGrid, gameRunning, gamePaused, playBlockedReason, playMessage, onSelectDrawMode, onToggleGrid, onPlayPause,
+  drawMode, showGrid, gameRunning, gamePaused, playBlockedReason, playMessage, start, onSelectDrawMode, onToggleGrid, onPlayPause,
 }: EditorToolsProps) {
   const playing = gameRunning && !gamePaused
-  const playTitle = playing ? 'Pause (F10)' : playBlockedReason ? `Play (F10): ${playBlockedReason}` : 'Play (F10)'
+  const hasTestPosition = start !== null && start.testPosition !== null
+  const playTitle = playing ? 'Pause (F10)' : playBlockedReason ? `Play (F10): ${playBlockedReason}` : hasTestPosition ? 'Play from the test position (F10)' : 'Play (F10)'
   return (
     <EditorToolbar sx={{ position: 'absolute', zIndex: 3, bottom: 16, left: '50%', transform: 'translateX(-50%)' }}>
       {drawMode !== null && drawTools.map(({ mode, label, icon }) => (
@@ -51,8 +58,10 @@ export function EditorTools({
       </Tool>
       <Tool title={playMessage ? '' : playTitle} spaceBefore>
         <EditorToolbarButton icon={playing ? <PauseRoundedIcon /> : <PlayArrowRoundedIcon />} label={playing ? 'Pause' : 'Play'} active={playing} onClick={onPlayPause} />
+        {hasTestPosition && <Box data-testid="test-position-mark" sx={testPositionMarkSx} />}
         <PlayMessage text={playMessage} sx={{ bottom: 'calc(100% + 16px)', left: '50%', transform: 'translateX(-50%)' }} />
       </Tool>
+      {start && <StartMenu {...start} blockedReason={playBlockedReason} isPlaying={playing} />}
     </EditorToolbar>
   )
 }

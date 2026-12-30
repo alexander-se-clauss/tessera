@@ -207,6 +207,12 @@ describe('assigning regions', () => {
     expect(dialog.hasText('Click the image to select tiles')).toBe(false)
   })
 
+  it('TESS-506: leaves the next step to the hint on the open image', async () => {
+    const { dialog } = await openWithImage({ outdoorGroups: [makeTileGroup('ground', 'Ground', 'floor', 1, 1, [])] })
+    const hints = ['No tiles yet.', 'No tiles yet. Select them in the source image to add them to this group.', 'Select a tile of the group to edit it.']
+    expect(hints.map((hint) => dialog.hasText(hint))).toEqual([true, false, false])
+  })
+
   it('marks regions that are in a group, but only on their own image', async () => {
     const { dialog } = await openWithImage()
     // The first tiles have no known source.

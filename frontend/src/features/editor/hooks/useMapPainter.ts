@@ -14,7 +14,7 @@ import {
   setSelectedObjectId,
   setSelectedTileIndex,
 } from '../model/editorSlice'
-import type { DrawMode, EditorTab, EnemyType, EventRequest, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, Tileset } from '../model/types'
+import type { DrawMode, EditorTab, EnemyType, EntryPoint, EventRequest, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, Tileset } from '../model/types'
 import { cellArea, eraseObjectAt, eraseObjectsInArea, eraseTiles, paintTileLine, paintTiles } from '../model/mapEdits'
 import { eraseAreaOnTab } from '../model/mapTools'
 import type { StoryPhase } from '../model/story'
@@ -45,6 +45,8 @@ export type UseMapPainterParams = {
   /** Returns the ID of the event, or null if it could not be created. */
   createEvent: (mapId: number, event: EventRequest) => Promise<number | null>
   placeGameStart: (mapId: number, cell: SelectedCell) => void
+  /** On any map of the project. */
+  gameStart: EntryPoint | null
   deleteEvent: (event: MapEvent) => void
   serverObjectTypes: ObjectType[]
   enemyTypes: EnemyType[]
@@ -65,6 +67,7 @@ export function useMapPainter({
   returnWarps,
   createEvent,
   placeGameStart,
+  gameStart,
   deleteEvent,
   serverObjectTypes,
   enemyTypes,
@@ -89,7 +92,7 @@ export function useMapPainter({
   const npcs = useNpcPlacement({ draftMap, setDraftMap, sprites })
   /** What the tools of the tab place, if it is one with enemies or NPCs. */
   const actors = activeTab === 'enemies' ? enemies : activeTab === 'npcs' ? npcs : null
-  const { selectEvent, brushEvent, removeEvent, eraseEventAt, eraseEventsInArea } = useEventPlacement({ events, returnWarps, storyPhases, phaseId, createEvent, placeGameStart, deleteEvent })
+  const { selectEvent, brushEvent, removeEvent, eraseEventAt, eraseEventsInArea } = useEventPlacement({ events, returnWarps, storyPhases, phaseId, gameStart: gameStart?.mapId === draftMap?.id ? gameStart : null, createEvent, placeGameStart, deleteEvent })
   const { setSpawnPoint, clearSpawnPoint } = useSpawnPoint({ draftMap, setDraftMap, flushDraft })
 
   /** The old tiles of the object layer are shared. A named phase that removes objects must not remove them everywhere. */

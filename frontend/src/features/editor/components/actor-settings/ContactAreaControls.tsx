@@ -1,5 +1,6 @@
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
+import HelpIcon from '@mui/icons-material/HelpOutlineRounded'
 import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material'
 import { type ContactAreas, defaultContactArea, MAX_AREA_PIXELS, mirroredContactAreas, moveContactArea, setContactArea } from '../../model/contactAreas'
 import type { Rect } from '../../model/itemActions'
@@ -37,11 +38,18 @@ export function ContactAreaControls({ preview, groups, onChangeAreas, onChangeAr
       summary={area ? `${area.width} × ${area.height} px` : 'None'}
       problem={lostSteps.length > 0 ? 'repair' : null}
       actions={area && onChangeArea && (
-        <Tooltip title="Remove area">
-          <IconButton size="small" aria-label="Remove area" onClick={() => onChangeArea(null)} sx={{ width: 28, height: 28, color: '#8b949e', '&:hover': { color: 'error.light' } }}>
-            <DeleteIcon sx={{ fontSize: 16 }} />
-          </IconButton>
-        </Tooltip>
+        <>
+          <Tooltip title="Drag the area in the preview, or use the arrow keys on it. Shift and the arrow keys change the size." describeChild>
+            <IconButton size="small" aria-label="Help for contact areas" sx={{ width: 28, height: 28, color: '#8b949e' }}>
+              <HelpIcon sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Remove area">
+            <IconButton size="small" aria-label="Remove area" onClick={() => onChangeArea(null)} sx={{ width: 28, height: 28, color: '#8b949e', '&:hover': { color: 'error.light' } }}>
+              <DeleteIcon sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>
+        </>
       )}
       {...groups('contact')}
     >
@@ -56,7 +64,6 @@ export function ContactAreaControls({ preview, groups, onChangeAreas, onChangeAr
             {renderField('width', 'Width (px)', 'W', 1)}
             {renderField('height', 'Height (px)', 'H', 1)}
           </SettingRow>
-          <Typography sx={{ ...hintSx, fontSize: 12 }}>Drag the area in the preview, or use the arrow keys on it. Shift and the arrow keys change the size.</Typography>
         </Box>
       ) : (
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
