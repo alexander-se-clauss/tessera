@@ -56,7 +56,7 @@ describe('TESS-432: problems in the Events tab', () => {
     await reload()
     expect(texts('Warnings')).toEqual(['warp · Village, col 2, row 2The arrival is outside of the map: Forest, col 4, row 3.'])
     await show('Warnings')
-    expect(editor.hasText('col 2, row 2')).toBe(true)
+    expect(editor.selectedCell()).toBe('2, 2')
 
     api.changeMapElsewhere(FOREST_ID, { width: 5 })
     await reload()
@@ -84,7 +84,7 @@ describe('TESS-432: problems in the Events tab', () => {
       data.maps[1].objects[0].properties = { ...data.maps[1].objects[0].properties, listener: { triggerId: 'gone' } }
     })
     await show('Warnings')
-    expect([editor.hasText('1, 2'), editor.hasText('Trigger no longer exists')]).toEqual([true, true])
+    expect([editor.property('Name'), editor.hasText('Trigger no longer exists')]).toEqual(['Crate', true])
   })
 
   it('can be loaded again when the events of a map failed', async () => {
@@ -97,6 +97,32 @@ describe('TESS-432: problems in the Events tab', () => {
     await editor.clickButton('Try again')
     await editor.wait(500)
     expect(editor.hasText('The events of some maps could not be loaded.')).toBe(false)
+  })
+})
+
+describe('TESS-505: the section "Problems"', () => {
+  const header = () => [...document.querySelectorAll<HTMLElement>('button[aria-expanded]')].find(({ textContent }) => textContent?.startsWith('Problems'))!
+
+  it('is closed without a problem, and opens with the first one', async () => {
+    const { editor, store } = await openEvents()
+    expect([header().textContent, header().getAttribute('aria-expanded')]).toEqual(['ProblemsNone', 'false'])
+    await act(async () => { await store.dispatch(editorApi.endpoints.deleteMap.initiate({ mapId: FOREST_ID, projectId: 1 })) })
+    await editor.wait(500)
+    expect([header().textContent, header().getAttribute('aria-expanded')]).toEqual(['Problems1', 'true'])
+  })
+
+  it('opens when a check failed', async () => {
+    const { api, editor } = await renderEditor({ data: (data) => { data.events = [warpToForest()] } })
+    api.when(`GET /api/maps/${FOREST_ID}/events`, { status: 500 })
+    await editor.selectTab('Events')
+    await editor.wait(500)
+    expect([header().textContent, header().getAttribute('aria-expanded')]).toEqual(['ProblemsNot checked', 'true'])
+  })
+
+  it('leads from a problem of Game Start to its settings', async () => {
+    const { editor, show } = await openEvents((data) => { data.projects[0].entryPoint = { mapId: VILLAGE_ID, x: 4, y: 3 } })
+    await show('Prevents Play')
+    expect(editor.hasText('Game Start Properties')).toBe(true)
   })
 })
 

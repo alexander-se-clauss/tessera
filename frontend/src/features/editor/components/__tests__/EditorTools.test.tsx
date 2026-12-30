@@ -5,7 +5,7 @@ import { expect, onTestFinished, test, vi } from 'vitest'
 import { EditorTools } from '../EditorTools'
 
 const props = {
-  drawMode: 'single' as const, showGrid: false, gameRunning: false, gamePaused: false, playBlockedReason: null, playMessage: null,
+  drawMode: 'single' as const, showGrid: false, gameRunning: false, gamePaused: false, playBlockedReason: null, playMessage: null, start: null,
   onSelectDrawMode: vi.fn(), onToggleGrid: vi.fn(), onPlayPause: vi.fn(),
 }
 
@@ -42,4 +42,16 @@ test('stays usable without an entry point and shows Pause while the preview runs
   expect(props.onPlayPause).toHaveBeenCalledOnce()
   expect(names(await render({ gameRunning: true })).at(-1)).toBe('Pause')
   expect(names(await render({ gameRunning: true, gamePaused: true })).at(-1)).toBe('Play')
+})
+
+test('TESS-505: marks Play while a test position is active, and still starts with one click', async () => {
+  const start = { maps: [], gameStart: null, testPosition: null, onClearTestPosition: vi.fn(), onEditGameStart: vi.fn() }
+  const isMarked = () => document.querySelector('[data-testid="test-position-mark"]') !== null
+  expect(names(await render({ start })).slice(-2)).toEqual(['Play', 'Start position'])
+  expect(isMarked()).toBe(false)
+  props.onPlayPause.mockClear()
+  const buttons = await render({ start: { ...start, testPosition: { mapId: 1, x: 0, y: 0 } } })
+  expect(isMarked()).toBe(true)
+  await act(() => buttons.at(-2)!.click())
+  expect(props.onPlayPause).toHaveBeenCalledOnce()
 })

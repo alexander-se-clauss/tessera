@@ -20,6 +20,8 @@ type WarpEditorProps = {
   mapGroups: MapGroup[]
   maps: GameMap[]
   tilesets: Tileset[]
+  /** Null while its tile is in view. */
+  position: string | null
   availableTriggerIds: string[]
   /** The settings of a warp without a destination, which can still have the interaction of an older map. */
   interaction: ReactNode
@@ -32,22 +34,24 @@ type WarpEditorProps = {
 
 /** Edits a warp: where it leads, and when it runs. */
 export function WarpEditor({
-  event, mapGroups, maps, tilesets, availableTriggerIds, interaction, onChangeDestination, onChangeActivation, onChangeTriggerIds, onChange,
+  event, mapGroups, maps, tilesets, position, availableTriggerIds, interaction, onChangeDestination, onChangeActivation, onChangeTriggerIds, onChange,
 }: WarpEditorProps) {
   const { properties } = event
   const { groups } = useGroups<'route' | 'activation' | 'interaction'>()
   const [isChoosing, setIsChoosing] = useState(false)
   const destination = warpDestination(properties.destination)
+  /** Then only the coordinates tell the two ends apart. */
+  const isSameMap = destination?.mapId === event.mapId
   const isBidirectional = properties.bidirectional === true
   const activation = eventActivation(properties)
   const activationText = ACTIVATIONS.find(({ value }) => value === activation)?.shortLabel
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      <WarpIdentity name={event.name} text={tileText(event)} />
+      <WarpIdentity name={event.name} position={isSameMap ? null : position} />
 
       <InspectorGroup title="Route" summary={destination ? mapName(maps, destination.mapId) : 'Not set'} {...groups('route')}>
-        <InfoRow label="From" icon={<MapIcon />} value={mapName(maps, event.mapId)} detail={tileText(event)} />
+        <InfoRow label="From" icon={<MapIcon />} value={mapName(maps, event.mapId)} detail={isSameMap ? tileText(event) : undefined} />
         {destination
           ? <InfoRow label="To" icon={<MapIcon />} value={mapName(maps, destination.mapId)} detail={tileText(destination)} />
           : <InfoRow label="To" value="Not set" detail="Choose where the player arrives." />}

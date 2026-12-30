@@ -17,7 +17,7 @@ describe('tiles of a group', () => {
     await dialog.removeTile([0, 0])
     expect(changes()).toEqual([PUT_GROUPS])
     expect(savedGroups()[0]).toBe('Ground floor 2x1: 1,0>1,0')
-    expect(dialog.hasText('Select a tile of the group to edit it.')).toBe(true)
+    expect([dialog.tabs(), dialog.hasText('Group settings')]).toEqual([[], true])
   })
 
   it('moves a tile to another group and leaves the cell empty', async () => {
