@@ -43,7 +43,7 @@ import type { HudIconImages } from './hudIcons'
 import { InputHandler } from './InputHandler'
 import { interact } from './interactions'
 import { ItemMenu } from './ItemMenu'
-import { LootDrops, placeForLoot } from './LootDrops'
+import { LootDrops, lootReward, placeForLoot } from './LootDrops'
 import { canEnter, crossingDirection, entryPosition } from './mapCrossing'
 import { isPresent, objectSpan, type TileSize, typeOfObject } from './mapObjects'
 import { mapOverview, type MapPlace } from './mapOverview'
@@ -1253,12 +1253,19 @@ export class GameEngine {
 
   private checkCollectibleContact(): void {
     if (this.player.isDrowning) return
+    this.collectLoot()
     const target = findCollectible(this.map.objects ?? [], this.objectTypeMap, this.player.collisionBox, this.map)
     if (!target) return
 
     // The object disappears before the player stands on it.
     if (!this.contacts.has(target.id)) this.triggers.sendFromEmitter(target, 'on_touched')
     this.collectObject(target)
+  }
+
+  /** A pickup is gone after the contact, also if the player can take nothing of it. */
+  private collectLoot(): void {
+    const collected = this.loot.collect(this.player.collisionBox)
+    if (collected.length > 0) this.soundReward(giveItems(this.playerState, inventoryScopeId(this.map), collected.map(lootReward), this.equipment.items))
   }
 
   /** Every contact with an object or an event counts once, until it ends. */

@@ -1,3 +1,4 @@
+import type { DialogItem } from '../../model/dialog'
 import type { Drop } from '../../model/drops'
 import type { Rect } from '../../model/itemActions'
 import { areOverlapping } from './boxes'
@@ -25,6 +26,13 @@ export class LootDrops {
     this.pickups.push({ drop, box: pickupBox(center) })
   }
 
+  /** Takes away everything that the box overlaps, and returns it. */
+  collect(box: Rect): Drop[] {
+    const collected = this.pickups.filter((pickup) => areOverlapping(pickup.box, box))
+    if (collected.length > 0) this.pickups = this.pickups.filter((pickup) => !collected.includes(pickup))
+    return collected.map(({ drop }) => drop)
+  }
+
   clear(): void {
     this.pickups = []
   }
@@ -37,6 +45,9 @@ export class LootDrops {
     }
   }
 }
+
+/** What the player gets. Health is counted in half hearts. */
+export const lootReward = (drop: Drop): DialogItem => (drop.type === 'heart' ? { itemType: 'heart', amount: 2 } : { itemType: 'rupee', amount: drop.amount })
 
 const pickupBox = ({ x, y }: Point): Rect => ({ x: x - PICKUP_SIZE / 2, y: y - PICKUP_SIZE / 2, width: PICKUP_SIZE, height: PICKUP_SIZE })
 

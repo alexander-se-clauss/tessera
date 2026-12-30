@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, onTestFinished, test } from 'vitest'
 import { startChrome, type Chrome, type Page } from './chrome'
 import { startServer } from './server'
-import { cell, choose, savePicture, saveAndReload } from './steps'
+import { cell, choose, play, savePicture, saveAndReload } from './steps'
 
 let server: Awaited<ReturnType<typeof startServer>>
 let chrome: Chrome
@@ -14,8 +14,8 @@ afterAll(async () => {
   await server?.stop()
 })
 
-async function openPage() {
-  const page = await chrome.openPage(server.url('/dashboard?drops=siblings'), { width: 1440, height: 900 })
+async function openPage(options = 'drops=siblings') {
+  const page = await chrome.openPage(server.url(`/dashboard?${options}`), { width: 1440, height: 900 })
   onTestFinished(async () => { await page.close() })
   await page.findElement(cell(0, 0))
   await page.settle()
@@ -24,10 +24,10 @@ async function openPage() {
 
 /** Shows the placements of a kind and returns what the inspector says about the one in a cell. */
 const kinds = { Objects: 0, Enemies: 2 }
-async function select(page: Page, kind: keyof typeof kinds, x: number) {
+async function select(page: Page, kind: keyof typeof kinds, x: number, y = kinds[kind]) {
   await page.click('tab', kind)
   await page.click('button', 'Select')
-  await page.clickElement(cell(x, kinds[kind]))
+  await page.clickElement(cell(x, y))
   await page.find('combobox', 'Chances')
 }
 
@@ -106,4 +106,59 @@ test.each([
 
   await openDefaults(page)
   expect(await shown(page)).toEqual(expect.arrayContaining(['25', '6', '3', '1', '65%']))
+})
+
+test('TESS-516: saved drops can be collected in the game, and what is left behind is gone', async () => {
+  const page = await openPage('meadow=yes')
+  await openReactions(page)
+  await page.fill('spinbutton', '5 rupees (%)', '100')
+  await page.click('button', 'Close')
+  await select(page, 'Enemies', 4, 0)
+  await choose(page, 'Chances', 'Custom')
+  await page.fill('spinbutton', '10 rupees (%)', '100')
+  await saveAndReload(page)
+
+  const { walk } = await play(page)
+  /** The HUD is the upper ninth of the picture. */
+  const hud = () => page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('canvas:focus')!
+    return canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height / 9).data.join()
+  })
+  const strike = async () => {
+    await page.press('j')
+    await new Promise((resolve) => { setTimeout(resolve, 400) })
+  }
+  /** The name is above the canvas. */
+  const mapName = () => page.evaluate(() => (
+    [...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Show contacts')?.parentElement?.firstElementChild?.textContent
+  ))
+  const start = await hud()
+  await walk('d')
+  await strike()
+  await strike()
+  expect(await hud()).toBe(start)
+  await savePicture(page, 'drop of a bush')
+  await walk('d')
+  const withFive = await hud()
+  expect(withFive).not.toBe(start)
+  await strike()
+  await savePicture(page, 'drop of an enemy')
+  await walk('d')
+  const withFifteen = await hud()
+  expect([start, withFive]).not.toContain(withFifteen)
+
+  // The last bush drops, too, but the player goes around it to the ruins.
+  await strike()
+  await strike()
+  await savePicture(page, 'drop that is left behind')
+  await walk('s')
+  await walk('d')
+  await walk('w')
+  await savePicture(page, 'ruins')
+  expect(await mapName()).toBe('Ruins')
+  // The warp leads back to the cell of the last bush.
+  await walk('a')
+  await savePicture(page, 'back in the village')
+  expect(await mapName()).toBe('Village')
+  expect(await hud()).toBe(withFifteen)
 })
