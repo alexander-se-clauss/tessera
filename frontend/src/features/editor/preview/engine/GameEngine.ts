@@ -267,6 +267,9 @@ export class GameEngine {
         this.soundWorld('break')
         this.removeObject(object)
       },
+      onDestroyed: (object) => api.onObjectDestroyed?.({
+        mapId: this.map.id, object, position: { x: object.x * this.map.tileWidth, y: object.y * this.map.tileHeight },
+      }),
     })
     this.triggers = new ObjectTriggers(this.objectTypeMap, {
       useItem: (requirement) => this.useItem(requirement),
@@ -1476,6 +1479,7 @@ export class GameEngine {
       for (const object of resetObjects(map, this.mapLoader.initialObjects(map.id), this.objectTypeMap, moment)) {
         this.mapLoader.unmarkCollected(map.id, object.id)
         this.stopObject(object)
+        this.responses.restore(object)
       }
     }
     this.rebuildObjectCollisionMap()
@@ -1507,6 +1511,7 @@ export class GameEngine {
     for (const object of objects.removed) this.stopObject(object)
     for (const { object, fields } of objects.changed) {
       if (['objectTypeId', 'position', 'currentState', 'listener'].some((field) => fields.has(field))) this.stopObject(object)
+      if (fields.has('objectTypeId')) this.responses.restore(object)
     }
     for (const { id, returns } of [...enemies.placed, ...enemies.changed]) this.defeatedEnemies.changeReturn(map.id, id, returns)
     this.npcsByMap.delete(map)

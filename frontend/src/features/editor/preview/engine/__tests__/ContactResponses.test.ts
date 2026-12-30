@@ -15,9 +15,10 @@ function setup(reactions: Partial<ContactReactions> | null) {
     return true
   })
   const remove = vi.fn()
-  const responses = new ContactResponses(new Map([['dummy', type]]), { switchState, remove })
+  const onDestroyed = vi.fn()
+  const responses = new ContactResponses(new Map([['dummy', type]]), { switchState, remove, onDestroyed })
   const hit = (target: MapObject, contactTag = 'blade', damage = 1) => responses.respond({ target, contactTag, damage })
-  return { responses, hit, remove, first: makeObject('a', 'dummy', 0, 0), second: makeObject('b', 'dummy', 1, 0) }
+  return { responses, hit, remove, onDestroyed, first: makeObject('a', 'dummy', 0, 0), second: makeObject('b', 'dummy', 1, 0) }
 }
 
 it('takes damage from the hit points of the placed object only', () => {
@@ -66,4 +67,37 @@ it('has all hit points again after a reset', () => {
   hit(first, 'blade', 2)
   responses.reset(first)
   expect(hit(first, 'blade', 2)).toBe('damaged')
+})
+
+it('TESS-512: is destroyed at once without damage, and only once', () => {
+  const { hit, remove, onDestroyed, first } = setup({ destructible: true, defeatStateId: 'broken', responses: [{ contactTag: 'song', type: 'destroy' }] })
+  expect([hit(first, 'song', 0), hit(first, 'song', 0)]).toEqual(['changed', 'none'])
+  expect(first.properties.currentState).toBe('broken')
+  expect(onDestroyed.mock.calls).toEqual([[first]])
+  expect(remove).not.toHaveBeenCalled()
+})
+
+it('TESS-512: keeps its settings without effect while it is not destructible', () => {
+  const { hit, onDestroyed, first } = setup({ destructible: false, responses: [{ contactTag: 'blade', type: 'damage' }, { contactTag: 'fire', type: 'destroy' }, { contactTag: 'hook', type: 'switch_state', stateId: 'broken' }] })
+  expect([hit(first, 'blade', 9), hit(first, 'fire'), hit(first, 'hook')]).toEqual(['none', 'none', 'changed'])
+  expect(onDestroyed).not.toHaveBeenCalled()
+})
+
+it('TESS-512: an object that comes back can be broken again, but counts again only after its reset', () => {
+  const { responses, hit, onDestroyed, first } = setup({ defeatStateId: 'broken' })
+  hit(first, 'blade', 3)
+  first.properties.currentState = 'whole'
+  responses.reset(first)
+  expect(hit(first, 'blade', 3)).toBe('changed')
+  expect(onDestroyed).toHaveBeenCalledTimes(1)
+  first.properties.currentState = 'whole'
+  responses.restore(first)
+  hit(first, 'blade', 3)
+  expect(onDestroyed).toHaveBeenCalledTimes(2)
+})
+
+it('TESS-512: does not count a partial hit or an ordinary switch to the outcome', () => {
+  const { hit, onDestroyed, first } = setup({ defeatStateId: 'broken', responses: [{ contactTag: 'blade', type: 'damage' }, { contactTag: 'fire', type: 'switch_state', stateId: 'broken' }] })
+  expect([hit(first), hit(first, 'fire'), hit(first, 'blade', 9)]).toEqual(['damaged', 'changed', 'none'])
+  expect(onDestroyed).not.toHaveBeenCalled()
 })
