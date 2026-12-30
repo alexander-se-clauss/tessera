@@ -20,8 +20,8 @@ afterAll(async () => {
   await server?.stop()
 })
 
-async function open(path: string) {
-  const page = await chrome.openPage(server.url(path), { width: 1440, height: 900 })
+async function open(path: string, width = 1440) {
+  const page = await chrome.openPage(server.url(path), { width, height: 900 })
   onTestFinished(async () => { await page.close() })
   // The editor replaces its menus while it loads the project.
   if (path.startsWith('/dashboard')) await page.findElement('[data-cx="0"][data-cy="0"]')
@@ -337,4 +337,52 @@ describe('TESS-475: pictures beside labels', () => {
     await page.evaluate(() => { [...document.querySelectorAll<HTMLElement>('.MuiInputLabel-root')].find(({ textContent }) => textContent === 'Loot')!.parentElement!.style.cssText = 'flex: none; width: 120px; min-width: 0' })
     expect(await readLoot(page)).toEqual({ text: 'Quest item (counted)', height: editorTokens.input.height, isShortened: true, picture: 24, hasGraphic: true })
   })
+})
+
+test.each(['Import Tiles…', 'Edit Tileset…'])('TESS-520: %s shares extra width with the Inspector', async (entry) => {
+  async function measure(page: Page) {
+    await page.settle()
+    return page.evaluate(() => {
+      const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+      const content = dialog.querySelector<HTMLElement>('.MuiDialogContent-root')!
+      const inspector = dialog.querySelector<HTMLElement>('[role="tablist"]')!
+      const close = dialog.querySelector('[aria-label="Close"]')!.getBoundingClientRect()
+      const canvas = dialog.querySelector('[data-testid="layout"]')!
+      return {
+        dialog: dialog.clientWidth, inspector: inspector.clientWidth, canvas: canvas.clientWidth,
+        overflow: content.scrollWidth - content.clientWidth, reachable: close.right <= innerWidth && close.top >= 0,
+      }
+    })
+  }
+  async function layouts(width: number) {
+    const page = await open('/dashboard', width)
+    if (entry === 'Edit Tileset…') {
+      await openTile(page, 'States')
+      const closed = await measure(page)
+      await page.click('button', 'Add tiles from image')
+      return [closed, await measure(page)]
+    }
+    await openMenu(page, 'Assets', entry)
+    await page.click('combobox', 'Tileset')
+    await page.click('option', 'Outdoor')
+    await page.clickText('Chests')
+    await page.clickElement('[data-testid="layout"] canvas, [data-testid="layout"] img')
+    await page.click('tab', 'States')
+    const withSource = await measure(page)
+    await page.click('button', 'Close source image')
+    return [await measure(page), withSource]
+  }
+  const laptop = await layouts(1280)
+  const desktop = await layouts(1920)
+  for (const [index, wide] of desktop.entries()) {
+    const narrow = laptop[index]
+    for (const layout of [narrow, wide]) {
+      expect(layout.overflow).toBe(0)
+      expect(layout.reachable).toBe(true)
+      expect(layout.canvas).toBeGreaterThan(0)
+    }
+    expect(wide.dialog).toBeGreaterThan(1536)
+    expect(wide.inspector).toBeGreaterThan(narrow.inspector)
+    expect(wide.canvas).toBeGreaterThanOrEqual(narrow.canvas)
+  }
 })

@@ -23,7 +23,10 @@ const stateDefs = [
   { id: 'open', name: 'Open', collision: 'passable', sprite: { tileIndex: 2, x: 0, y: 0 } },
 ]
 const chest = {
-  isStateful: true, stateDefs, stateTransitions: [{ id: 'opens', fromStateId: 'closed', toStateId: 'open' }],
+  isStateful: true, stateDefs, stateTransitions: [
+    { id: 'opens', fromStateId: 'closed', toStateId: 'open' },
+    { id: 'closes', fromStateId: 'open', toStateId: 'closed' },
+  ],
   contactReactions: { hitPoints: 2, defeatStateId: 'open', responses: [{ contactTag: 'blade', type: 'damage' }, { contactTag: 'fire', type: 'switch_state', stateId: 'open' }] },
 }
 data.tilesets.push(makeComposedTileset(40, 'Outdoor', ['0,0', '1,0', '2,0', '3,0'], [
