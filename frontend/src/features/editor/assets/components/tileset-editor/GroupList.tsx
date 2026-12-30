@@ -9,7 +9,7 @@ import { TilePreviewImage } from './TilePreviewImage'
 import { hintSx, sectionLabelSx } from './tilesetEditorStyles'
 
 /** Chooses and adds the groups of the tileset. */
-export function GroupList({ workspace, isSourceOpen }: { workspace: TilesetWorkspace; isSourceOpen: boolean }) {
+export function GroupList({ workspace, hasSourceImage }: { workspace: TilesetWorkspace; hasSourceImage: boolean }) {
   const { activeGroup, groups, tileset, tiles } = workspace
   if (!tileset) return <Typography sx={hintSx}>Select a tileset to edit.</Typography>
 
@@ -17,8 +17,7 @@ export function GroupList({ workspace, isSourceOpen }: { workspace: TilesetWorks
     <>
       <Typography sx={{ ...sectionLabelSx, flexShrink: 0, mb: 0.5 }}>Groups</Typography>
       {groups.length === 0 && (
-        // An open source image tells the next step itself.
-        <Typography sx={hintSx}>{isSourceOpen ? 'No groups yet.' : 'Tiles are arranged in groups. Create the first one, or select tiles in a source image.'}</Typography>
+        <Typography sx={hintSx}>{hasSourceImage ? 'No groups yet.' : 'Tiles are arranged in groups. Create the first one, or select tiles in a source image.'}</Typography>
       )}
       <Box data-testid="groups" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, minHeight: 0, overflowY: 'auto' }}>
         {groups.map((group) => {
