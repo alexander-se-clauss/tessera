@@ -9,6 +9,13 @@ type InspectorAccordionProps = {
   endIcon?: ReactNode
 }
 
+const headerSx = { fontSize: 11, fontWeight: 700, color: '#9aa6b5', letterSpacing: '0.08em', textTransform: 'uppercase' } as const
+
+/** Looks like a closed section, for one that has nothing to open. */
+export function InspectorHeader({ label }: { label: string }) {
+  return <Typography sx={{ ...headerSx, px: 2.5, lineHeight: '42px' }}>{label}</Typography>
+}
+
 export function InspectorAccordion({
   label,
   children,
@@ -43,17 +50,7 @@ export function InspectorAccordion({
           },
         }}
       >
-        <Typography
-          sx={{
-            fontSize: 11,
-            fontWeight: 700,
-            color: '#9aa6b5',
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-          }}
-        >
-          {label}
-        </Typography>
+        <Typography sx={headerSx}>{label}</Typography>
         {endIcon}
       </AccordionSummary>
       <AccordionDetails sx={{ px: 2.5, pt: 0.25, pb: 2 }}>

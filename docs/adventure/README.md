@@ -106,7 +106,7 @@ Place the events in the tab **Events** in the same way. For a warp, choose the d
 
 In the tab **Objects** of the village, place the sign at (3, 2), in the cell of the message. The sign is only the picture, the event has the text.
 
-**Problems** in the inspector of the Events tab now says "No problems found."
+**Problems** in the inspector of the Events tab now says "None".
 
 ## 7. Play
 

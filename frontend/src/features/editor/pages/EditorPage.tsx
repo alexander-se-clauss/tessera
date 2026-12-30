@@ -18,6 +18,7 @@ import { editorTokens } from '../../../app/theme'
 import { selectCurrentUser } from '../../auth/model/authSlice'
 import {
   clearActiveTileset,
+  GAME_START_SELECTION,
   selectActiveTab,
   selectSelectedCell,
   selectSelectedEnemyId,
@@ -95,6 +96,7 @@ export function EditorPage() {
     returnWarps,
     createEvent: session.createEvent,
     placeGameStart: (mapId, { x, y }) => session.updateGameStart({ mapId, x, y, facing: activeProject?.entryPoint?.facing ?? 'down' }),
+    gameStart: activeProject?.entryPoint ?? null,
     deleteEvent: session.deleteEvent,
     serverObjectTypes: session.serverObjectTypes,
     enemyTypes,
@@ -125,7 +127,7 @@ export function EditorPage() {
     onTilesetMissing: () => dialogs.open('assetChooser', { assetType: 'environment' }),
   })
 
-  /** Opens the map and selects the event, object or NPC. Without one, it only shows the Events tab. A named phase may have removed the object. */
+  /** Opens the map and selects the event, object or NPC. Without one, it is Game Start. A named phase may have removed the object. */
   const showProblem = ({ mapId, eventId, objectId, npc }: NonNullable<FlowProblem['place']>) => {
     if (mapId !== session.activeMapId) session.openMap(mapId)
     if (objectId) dispatch(setActivePhaseId(null))
@@ -136,7 +138,20 @@ export function EditorPage() {
       return
     }
     painter.handleSelectTab(objectId ? 'objects' : 'events')
-    dispatch(objectId ? setSelectedObjectId(objectId) : setSelectedEventId(eventId ?? null))
+    dispatch(objectId ? setSelectedObjectId(objectId) : setSelectedEventId(eventId ?? GAME_START_SELECTION))
+  }
+
+  /** Selects Game Start on its map, or its tool if it still has to be placed. */
+  const editGameStart = () => {
+    const mapId = activeProject?.entryPoint?.mapId
+    if (session.maps.some(({ id }) => id === mapId)) {
+      showProblem({ mapId: mapId! })
+      return
+    }
+    painter.handleSelectTab('events')
+    painter.setDrawMode('single')
+    dispatch(setSelectedEventId(null))
+    dispatch(setSelectedEventTypeForPlacement('game_start'))
   }
 
   const spriteDefinitions = useMemo(() => sprites.map(tilesetToSpriteDefinition), [sprites])
@@ -259,6 +274,11 @@ export function EditorPage() {
           }}
           onUpdateEvent={session.updateEvent}
           onUpdateGameStart={session.updateGameStart}
+          isGameStartSelected={selectedEventId === GAME_START_SELECTION || selectedEventTypeForPlacement === 'game_start'}
+          startPositions={activeProject && {
+            maps: session.maps, gameStart: activeProject.entryPoint, testPosition: preview.mapTemporaryEntryPoint,
+            onClearTestPosition: painter.handleClearTemporaryEntryPoint, onEditGameStart: editGameStart,
+          }}
           gameFlow={{
             areMapsLoaded: session.mapListState === 'ready',
             playerBoxes: playerConfig ?? null,
@@ -287,7 +307,11 @@ export function EditorPage() {
             dispatch(setActiveTab('objects'))
           }}
           selectedEventTypeForPlacement={selectedEventTypeForPlacement}
-          onSelectEventType={(eventType: EventTool | null) => dispatch(setSelectedEventTypeForPlacement(eventType))}
+          onSelectEventType={(eventType: EventTool | null) => {
+            dispatch(setSelectedEventTypeForPlacement(eventType))
+            // The inspector shows Game Start instead of the selection, or no longer shows it.
+            if (eventType === 'game_start' || selectedEventId === GAME_START_SELECTION) dispatch(setSelectedEventId(null))
+          }}
           onUpdateObject={painter.handleUpdateObject}
           onEditObjectTile={({ tilesetId, config }) => {
             const tileset = environmentTilesets.find((candidate) => candidate.id === tilesetId)

@@ -8,10 +8,11 @@ Choose a sprite, movement speed, invincible time, collision box and walking area
 
 A project has one Game Start, on any of its maps: the tile where the player starts, and the direction in which the player looks. It is the entry point of the project (`entry_point`) and not an event of a map, so placing it again moves it.
 
-- Choose **Game Start** in the Events tab and click a tile. The inspector shows its map and tile, sets the direction and removes it. The marker "S" shows it in all tabs. The eraser does not remove it.
+- Choose **Game Start** in the Events tab and click a tile. The inspector shows its map and tile, sets the direction and removes it, while the tool is chosen or the marker is selected. An event on the same tile has priority and links to it. The marker "S" shows it in all tabs. The eraser does not remove it.
 - `useEventSaves` saves it like an event. **Project Properties…** edits the same tile by its coordinates and keeps the direction.
 - An entry point without a direction, for example from an older project, looks down.
 - **Test from here** (marker "T") does not change it. This position has priority while its map is open, until it is cleared, and always looks down. When another map is open, Play starts at Game Start.
+- The arrow beside Play tells where it starts now and where Restart begins. It clears the test position and leads to Game Start. A dot on Play marks an active test position.
 
 ## Collision box and walking area
 

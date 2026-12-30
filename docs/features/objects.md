@@ -100,7 +100,7 @@ If a placed event is on the same tile, the route is a small mark in the corner. 
 
 ## Problems
 
-The inspector of the Events tab lists what is broken in the whole project (`GameFlowSection`), including unsaved changes of the open map. A click opens the map and selects the event or object. The list follows from the current data, so a repaired entry disappears.
+The inspector of the Events tab lists what is broken in the whole project (`GameFlowSection`), including unsaved changes of the open map. A click opens the map and selects the event or object. The list follows from the current data, so a repaired entry disappears. The section is closed while there is nothing to repair, and opens with the first problem or if the events of a map could not be loaded.
 
 | Group | Entries |
 |---|---|

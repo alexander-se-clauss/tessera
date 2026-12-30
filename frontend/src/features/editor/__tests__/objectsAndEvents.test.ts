@@ -669,7 +669,7 @@ describe('Events tab', () => {
     await app.editor.wait(100)
 
     expect(app.api.data.events).toEqual([])
-    expect(app.editor.hasText('No events in this map')).toBe(true)
+    expect(app.editor.hasText('Events (0)')).toBe(true)
   })
 
   it('does nothing with the rectangle tool', async () => {
