@@ -8,9 +8,11 @@ import CreateNewFolderIcon from '@mui/icons-material/CreateNewFolder'
 import { useState } from 'react'
 import type { ListState } from '../hooks/useEditorSession'
 import { sortGroups, sortMaps } from '../model/mapGroups'
+import type { StoryPhase } from '../model/story'
 import type { GameMap, MapGroup, Project } from '../model/types'
 import { dialogSecondaryButtonSx } from './dialogButtonStyles'
 import { GroupTypeIcon } from './GroupTypeIcon'
+import { PhasePicker } from './PhasePicker'
 
 /** "Sidebar Rows" in design_system.md */
 const treeRowSx = (active: boolean) => ({
@@ -49,6 +51,11 @@ type ProjectTreePanelProps = {
   /** The last attempt to load the groups failed. */
   groupsFailed: boolean
   onRetryLoadGroups: () => void
+  /** The named phases of the story. Without one, there is nothing to choose. */
+  storyPhases: StoryPhase[]
+  /** Null for the built-in phase. */
+  phaseId: string | null
+  onSelectPhase: (phaseId: string | null) => void
   activeMapId: number | null
   activeGroupId: number | null
   onSelectMap: (mapId: number) => void
@@ -67,6 +74,9 @@ export function ProjectTreePanel({
   canCreateGroup,
   groupsFailed,
   onRetryLoadGroups,
+  storyPhases,
+  phaseId,
+  onSelectPhase,
   activeMapId,
   activeGroupId,
   onSelectMap,
@@ -155,6 +165,8 @@ export function ProjectTreePanel({
           </Box>
         </Box>
       ) : null}
+
+      {project && storyPhases.length > 0 ? <PhasePicker phases={storyPhases} phaseId={phaseId} onSelect={onSelectPhase} /> : null}
 
       <Box sx={{ flex: 1, px: 1.5, pb: 1.5, overflowY: 'auto', pt: project ? 0 : 1 }}>
         {project && groupsFailed ? (

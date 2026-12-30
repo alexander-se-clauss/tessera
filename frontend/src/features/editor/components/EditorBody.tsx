@@ -34,6 +34,8 @@ type EditorBodyProps = {
   /** As it is in the selected phase. */
   activeMap: GameMap | null
   storyPhases: StoryPhase[]
+  /** Null for the built-in phase. */
+  phaseId: string | null
   /** Null in the built-in phase. */
   phaseEditing: PhaseEditing | null
   onSelectPhase: (phaseId: string | null) => void
@@ -178,6 +180,9 @@ export function EditorBody(props: EditorBodyProps) {
         canCreateGroup={props.canCreateGroup}
         groupsFailed={props.mapGroupsFailed}
         onRetryLoadGroups={props.onRetryLoadMapGroups}
+        storyPhases={props.storyPhases}
+        phaseId={props.phaseId}
+        onSelectPhase={props.onSelectPhase}
         activeMapId={activeMapId}
         activeGroupId={activeGroupId}
         onSelectMap={onSelectMap}
@@ -225,8 +230,6 @@ export function EditorBody(props: EditorBodyProps) {
             )}
             activeMap={activeMap}
             storyPhases={props.storyPhases}
-            phaseId={props.phaseEditing?.phase.id ?? null}
-            onSelectPhase={props.onSelectPhase}
             blockedEdit={props.blockedEdit}
             mapLoadState={props.mapLoadState}
             onRetryLoadMap={props.onRetryLoadMap}

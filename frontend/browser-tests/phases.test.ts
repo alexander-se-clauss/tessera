@@ -47,12 +47,12 @@ test('TESS-501: an NPC moves in one phase, and a removed object is restored, als
   await page.settle()
   await savePicture(page, 'phase picker with shared tiles')
 
-  // The toolbar covers no cell of the map.
-  const [toolbar, firstRow] = await page.evaluate(() => [
-    document.querySelector('[aria-label="Story phase"]')!.closest('.MuiFormControl-root')!.getBoundingClientRect().bottom,
-    document.querySelector('[data-cx="0"][data-cy="0"]')!.getBoundingClientRect().top,
+  // TESS-504: The picker is in the explorer, not above the map.
+  const [picker, tabs] = await page.evaluate(() => [
+    document.querySelector('[aria-label="Story phase"]')!.closest('.MuiFormControl-root')!.getBoundingClientRect().right,
+    document.querySelector('[role="tablist"]')!.getBoundingClientRect().left,
   ])
-  expect(toolbar).toBeLessThan(firstRow)
+  expect(picker).toBeLessThan(tabs)
 
   await page.click('tab', 'NPCs')
   await page.click('button', 'Select')

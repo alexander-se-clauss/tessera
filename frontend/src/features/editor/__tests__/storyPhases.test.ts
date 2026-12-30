@@ -43,6 +43,31 @@ describe('TESS-501: the story phase of the map area', () => {
     expect(document.querySelector('[aria-label="Story phase"]')).toBeNull()
   })
 
+  it('TESS-504: is above the maps, and stays there with a group open or no map open', async () => {
+    const { editor, phase, selectPhase } = await openStory()
+    const picker = () => required(document.querySelector('[aria-label="Story phase"]'), 'phase picker')
+    const village = required([...document.querySelectorAll('p')].find(({ textContent }) => textContent === 'Village'), 'Village')
+    expect(picker().compareDocumentPosition(village) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await selectPhase('Search')
+    await editor.clickTree('Overworld')
+    expect(phase()).toBe('Search')
+    await selectPhase('Homecoming')
+    await editor.clickTree('Village')
+    await editor.wait(500)
+    expect(phase()).toBe('Homecoming')
+  })
+
+  it.each([
+    ['Background', 'Tiles are the same in all phases.'],
+    ['Events', 'Events are the same in all phases.'],
+    ['NPCs', null],
+  ] as const)('TESS-504: tells on the tab %s what is shared', async (tab, text) => {
+    const { editor } = await openStory()
+    await editor.selectTab(tab)
+    const texts = ['Tiles are the same in all phases.', 'Events are the same in all phases.']
+    expect(texts.filter((shared) => editor.hasText(shared))).toEqual(text ? [text] : [])
+  })
+
   it('starts in Standard, stays on other maps, and saves nothing by switching', async () => {
     const { api, editor, phase, selectPhase, npcs, save } = await openStory((data) => {
       data.maps[0].phases = [{ phaseId: 'search', objects: none, enemies: none, npcs: { ...none, changed: [{ id: 'scout', fields: { x: 3, y: 2 } }] } }]

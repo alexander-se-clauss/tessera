@@ -19,8 +19,6 @@ const textSx = { fontSize: 12, color: 'text.secondary' }
 
 type MapEditorAreaProps = MapCellInputs & MapKeyboardActions & {
   activeMap: GameMap | null
-  /** Whether a toolbar floats at the top, too. */
-  hasTopTools?: boolean
   /** Why there is no `activeMap` although one is selected. */
   loadState: MapLoadState | null
   onRetryLoad: () => void
@@ -37,7 +35,7 @@ type MapEditorAreaProps = MapCellInputs & MapKeyboardActions & {
 }
 
 export function MapEditorArea({
-  activeMap, hasTopTools = false, loadState, onRetryLoad, maps, mapListState, onRetryLoadMaps, onCreateMap, selectedArea, onCellContextMenu, onMapLeave, onSelectMap, onUseCell, onOpenCellMenu, overlay, ...cellInputs
+  activeMap, loadState, onRetryLoad, maps, mapListState, onRetryLoadMaps, onCreateMap, selectedArea, onCellContextMenu, onMapLeave, onSelectMap, onUseCell, onOpenCellMenu, overlay, ...cellInputs
 }: MapEditorAreaProps) {
   const { tilesets } = cellInputs
   if (!activeMap) {
@@ -104,7 +102,7 @@ export function MapEditorArea({
         }}
         onDragStart={(event) => event.preventDefault()}
       >
-        <Box sx={{ flex: 1, display: 'grid', placeItems: 'center', p: 3, pt: hasTopTools ? `${CANVAS_TOOLS_SPACE}px` : 3, pb: `${CANVAS_TOOLS_SPACE}px`, minWidth: 'max-content', minHeight: 'max-content' }}>
+        <Box sx={{ flex: 1, display: 'grid', placeItems: 'center', p: 3, pb: `${CANVAS_TOOLS_SPACE}px`, minWidth: 'max-content', minHeight: 'max-content' }}>
           <Box sx={{ position: 'relative', width: centerWidth, height: centerHeight, flexShrink: 0, overflow: 'visible' }}>
             {neighborMaps.west ? (
               <NeighborMapPreview map={neighborMaps.west} tilesets={tilesets} side="west" sx={{ left: -(previewSizePx + NEIGHBOR_PREVIEW_GAP), top: 0, width: previewSizePx, height: centerHeight }} onSelectMap={onSelectMap} />

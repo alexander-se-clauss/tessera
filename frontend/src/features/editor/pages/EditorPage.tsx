@@ -192,6 +192,7 @@ export function EditorPage() {
           onRetryLoadMapGroups={() => void session.retryLoadMapGroups()}
           activeMap={phaseMap}
           storyPhases={storyPhases}
+          phaseId={phase?.id ?? null}
           phaseEditing={phase && draftMap && { phase, phases: storyPhases, map: draftMap, onRevert: revert }}
           onSelectPhase={(phaseId) => dispatch(setActivePhaseId(phaseId))}
           blockedEdit={blockedEdit}

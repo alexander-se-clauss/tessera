@@ -27,15 +27,15 @@ A map has one content, which is the phase Standard. Each named phase stores only
 
 ### Editing maps in a phase
 
-In a project with named phases, a toolbar at the top of the map area chooses the phase.
+In a project with named phases, **Phase** above the list of maps chooses the phase.
 
 - The editor starts in Standard, also after a reload. The chosen phase stays when another map or tab is opened. Choosing one saves nothing and does not affect the game, which starts with the map in Standard.
 - The map area and the inspector show the map as it is in the phase. What is placed, moved, changed or erased there is stored in this phase. A setting that gets its inherited value back is no longer stored.
 - A change belongs to the phase in which it was started, also if another one is chosen before it is saved.
-- Tiles and events are changed in all phases. The toolbar says so on their tabs. What an NPC says can still differ, see [conversations in story phases](npcs.md#conversations-in-story-phases).
+- Tiles and events are changed in all phases. The palettes of their tabs say so. What an NPC says can still differ, see [conversations in story phases](npcs.md#conversations-in-story-phases).
 - The eraser does not remove old tiles of the object layer in a named phase, because they would be gone everywhere. Selecting such a tile turns it into an object of all phases, unless a phase already has an object in the cell.
 - "Story phase" in the inspector tells whether the selection is inherited, changed or added in this phase, and takes changes back. It also lists what the phase removes and restores it. This is not possible while another placement is in the cell, in this phase or a later one.
-- An edit that does not fit to a later phase is not done, and a notice below the toolbar tells why. If a later phase has something else in the cell, choose another one. If later phases change what is removed, **Remove anyway** removes it together with those changes.
+- An edit that does not fit to a later phase is not done, and a notice above the map tells why. If a later phase has something else in the cell, choose another one. If later phases change what is removed, **Remove anyway** removes it together with those changes.
 - The section "Problems" checks Standard. Opening a problem of an object goes there. Only NPCs whose message is missing are found in all phases, and open in their phase.
 
 ## In the game
@@ -58,7 +58,7 @@ An event or [an answer in a dialog](dialogs.md#advancing-the-story) can do this.
 
 The event Advance Story leads from one phase to the next. The Events tab offers it as **Story** in projects with named phases.
 
-1. Choose the event and click a tile. It starts with the phase that the toolbar shows, or with the last possible one.
+1. Choose the event and click a tile. It starts with the chosen phase, or with the last possible one.
 2. **From phase** is the phase in which the event works. The inspector shows where it leads. The last phase cannot be chosen, because nothing follows it.
 3. **Runs** decides what reaches the milestone: the player enters the tile, or the event receives a trigger. For a boss, choose the trigger ID of the enemy. For a lever, choose the one that the object sends. Both must be on the map of the event, see [when an event runs](objects.md#when-an-event-runs).
 
