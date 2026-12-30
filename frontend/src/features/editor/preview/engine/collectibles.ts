@@ -1,6 +1,7 @@
+import { ruledTransitions } from '../../model/objectTransitions'
 import type { MapObject } from '../../model/types'
 import { addInventoryItem, type Received } from './inventory'
-import { type Box, isPresent, type ObjectTypes, type TileSize } from './mapObjects'
+import { type Box, isPresent, type ObjectTypes, type TileSize, typeOfObject } from './mapObjects'
 import type { PlayerState } from './PlayerState'
 import { readNumberProperty, readStringProperty } from './readProperty'
 
@@ -11,7 +12,8 @@ export function findCollectible(objects: MapObject[], objectTypes: ObjectTypes, 
   return [...objects].reverse().find((object) => (
     isPresent(object, objectTypes) &&
     object.properties.interaction?.type === 'collect' &&
-    boxesOverlap(playerBox, collectibleHitbox(object, tileSize))
+    boxesOverlap(playerBox, collectibleHitbox(object, tileSize)) &&
+    !ruledTransitions(object, typeOfObject(object, objectTypes)).some(({ condition }) => condition === 'on_interact')
   ))
 }
 
