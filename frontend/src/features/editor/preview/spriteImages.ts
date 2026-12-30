@@ -2,7 +2,7 @@ import { withoutBlockedColors } from '../model/colorRemoval'
 import { completeEnemyConfig } from '../model/enemies'
 import type { Item } from '../model/equipment'
 import { getSpriteFrameSourceRect, type SpriteDefinition } from '../model/sprite'
-import type { EnemyType, GameMap } from '../model/types'
+import type { EnemyType, GameMap, ObjectType } from '../model/types'
 import type { EnemyKind } from './engine/EnemyEntity'
 import type { ItemIcons } from './engine/types'
 
@@ -40,6 +40,9 @@ export const npcSpriteIds = ({ npcs, phases }: Partial<Pick<GameMap, 'npcs' | 'p
     ...phase.npcs.changed.flatMap(({ fields }) => (typeof fields.spriteId === 'number' ? [fields.spriteId] : [])),
   ]),
 ]
+
+/** For what the tiles show when their objects are destroyed. The types need the settings of their tiles, see `resolveObjectTypes`. */
+export const destructionEffectSpriteIds = (objectTypes: ObjectType[]) => objectTypes.flatMap(({ config }) => config.contactReactions?.destructionEffect?.spriteId ?? [])
 
 /** The other sprites whose art is held in these actions of a sprite. */
 export function heldSpriteIds({ actions }: Pick<SpriteDefinition, 'actions'>, spriteActionIds: Iterable<string>): number[] {

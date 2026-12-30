@@ -21,6 +21,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
+import tessera.tile.backend.editor.tileset.DestructionEffects;
 import tessera.tile.backend.editor.tileset.NpcUsage;
 import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.assets.AssetStorageConfig;
@@ -54,7 +55,7 @@ class TilesetServiceTest {
         storage = new TilesetImageStorage(new AssetStorageConfig(properties));
         service = new TilesetService(repository, mock(TilesetTileRepository.class),
                 mock(TileGroupRepository.class),
-                access, storage, assetAccess, mock(ObjectTypeRepository.class), mock(ObjectTypeUsage.class), mock(SourceImageService.class), new SpriteReferences(repository), mock(EnemyTypeUsage.class), mock(NpcUsage.class), mock(SoundReferences.class));
+                access, storage, assetAccess, mock(ObjectTypeRepository.class), mock(ObjectTypeUsage.class), mock(SourceImageService.class), new SpriteReferences(repository), mock(EnemyTypeUsage.class), mock(NpcUsage.class), mock(SoundReferences.class), mock(DestructionEffects.class));
         var project = new ProjectEntity();
         ReflectionTestUtils.setField(project, "id", 7L);
         when(access.requireOwnedProject(7L, "owner")).thenReturn(project);

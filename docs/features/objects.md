@@ -37,6 +37,15 @@ The inspector starts with **Use tile default** and shows what that is at the mom
 
 Objects that were placed before the tile had this setting follow the tile, whatever was chosen for them. The [data model](../architecture/data-model.md#reset-behavior-of-destructible-objects) explains why. A destructible object can come back on the cell where a [warp](#warps) arrives, which then blocks the arrival. Choose **Never** or **On respawn** for it.
 
+### Destruction effect
+
+A destructible tile can show a state of a sprite once when one of its objects is destroyed. **Destruction effect** in the **Reactions** tab chooses the sprite, the state and an offset of up to 512 px in each direction. Only states with frames are offered, also mirrored ones. Several tiles can use the same art with their own offsets. The preview shows the effect on the tile as in the game.
+
+- The base frame of the sprite is in the middle of all cells that the object had, plus the offset. This is the same for every outcome, also if nothing is left.
+- The effect changes nothing else. The outcome, the collision, the drops, triggers and sounds do not wait for it.
+- It is shown for `damage` that uses up the hit points and for `destroy`, but not for a switch to the state of the outcome. It is shown again only after the object was reset.
+- A sprite that is used cannot be deleted, and a used state must keep its frames. The message names the tilesets and tile groups. An effect whose art is missing anyway is left out in the game and marked in the tab.
+
 ## Drops
 
 A destructible object can leave a heart or a pickup of 1, 5 or 10 rupees. The **Reactions** tab of its tile has a chance for each of them, in whole percent, and shows the rest as the chance for nothing. At most one of them is left. A field takes at most what the others leave of 100%.

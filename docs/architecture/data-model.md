@@ -125,6 +125,15 @@ The values are `never`, `on_room_exit` (the map), `on_group_exit` and `on_respaw
 
 Before the tile had a default, the inspector stored `resetBehavior` for every object that was changed, also without a choice. That value cannot be told apart from a deliberate one, so it is ignored for destructible objects. Older projects therefore follow the default without a migration, whatever is saved first. `effectiveResetBehavior` in `editor:model/resetBehavior.ts` is the only place that decides, for the inspector and the preview.
 
+## Destruction effects
+
+`contactReactions.destructionEffect` in `tileOverrides` of a tile group is `{ spriteId, stateId, offsetX, offsetY }`. Missing or `null` means no [effect](../features/objects.md#destruction-effect). Older tiles have none and need no migration.
+
+The reference is inside JSON, so the database does not protect it. `DestructionEffects` in the backend does:
+
+- When groups are saved, a new reference needs a character sprite of the same project and a state with frames, its own or those of its mirror source. A reference that the tileset already has is accepted, also if it is broken. Otherwise, it would block all other changes.
+- Deleting a used sprite is a conflict (409). So is saving a sprite if a used state loses its frames, its mirror source or itself.
+
 ## Placements of story phases
 
 `objects`, `enemies` and `npcs` of a map are the built-in [story phase](../features/story.md) Standard. `phases` has what the named ones change:

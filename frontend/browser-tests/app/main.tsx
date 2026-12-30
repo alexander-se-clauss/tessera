@@ -24,7 +24,7 @@ const stateDefs = [
 ]
 const chest = {
   isStateful: true, stateDefs, stateTransitions: [{ id: 'opens', fromStateId: 'closed', toStateId: 'open' }],
-  contactReactions: { hitPoints: 2, defeatStateId: 'open', responses: [{ contactTag: 'blade', type: 'damage' }, { contactTag: 'fire', type: 'switch_state', stateId: 'open' }] },
+  contactReactions: { hitPoints: 2, defeatStateId: 'open', destructionEffect: { spriteId: HERO_ID, stateId: 'idle', offsetX: 0, offsetY: -4 }, responses: [{ contactTag: 'blade', type: 'damage' }, { contactTag: 'fire', type: 'switch_state', stateId: 'open' }] },
 }
 data.tilesets.push(makeComposedTileset(40, 'Outdoor', ['0,0', '1,0', '2,0', '3,0'], [
   makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '1,0']),
