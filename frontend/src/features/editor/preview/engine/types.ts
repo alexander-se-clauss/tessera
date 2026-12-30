@@ -4,6 +4,7 @@ import type { ActorImages } from '../../model/actionDrawing'
 import type { Equipment } from '../../model/equipment'
 import type { NpcSprites } from './NpcFigure'
 import type { EnemyKind } from './EnemyEntity'
+import type { EffectSprites } from './VisualEffects'
 import type { Random } from './enemyMovement'
 import type { MapPlace } from './mapOverview'
 import type { ProjectSounds, SoundChoice, SoundCue } from '../../model/soundCues'
@@ -72,6 +73,8 @@ export type GameEngineAssets = {
   enemyKinds?: ReadonlyMap<string, EnemyKind>
   /** The sprites of NPCs by ID. An NPC whose sprite is missing is not drawn. */
   npcSprites?: NpcSprites
+  /** The sprites of visual effects by ID. An effect whose sprite is missing is left out. */
+  effectSprites?: EffectSprites
   /** Decides where enemies wander. Default: `Math.random`. */
   random?: Random
   /** Images of other sprites that held art is cut from, by sprite ID. */

@@ -12,8 +12,8 @@ export type SpriteImages = ReadonlyMap<number, { sprite: SpriteDefinition; image
 export async function loadSpriteImages(ids: Iterable<number>, sprites: SpriteDefinition[], load: (src: string, name: string) => Promise<HTMLImageElement>): Promise<SpriteImages> {
   const used = new Set(ids)
   const loaded = await Promise.all(sprites.filter(({ id }) => used.has(Number(id))).map(async (sprite) => {
-    const image = await load(sprite.imageUrl, sprite.name).catch(() => null)
-    return image ? [[Number(sprite.id), { sprite, image: withoutBlockedColors(image, sprite.blockedColors) }] as const] : []
+    const image = await load(sprite.imageUrl, sprite.name).then((sheet) => withoutBlockedColors(sheet, sprite.blockedColors)).catch(() => null)
+    return image ? [[Number(sprite.id), { sprite, image }] as const] : []
   }))
   return new Map(loaded.flat())
 }

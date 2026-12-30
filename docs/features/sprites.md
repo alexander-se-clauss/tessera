@@ -10,7 +10,7 @@ Import a character sheet with **Assets → Import Sprite…**. Upload a PNG or c
 
 In a state, select a frame and press **+** at the end of the timeline to append a copy with the same timing and sheet region. Enable **Flip this frame horizontally** on the copy to alternate the same artwork with its reflection. A linked left or right direction reverses each frame again, so the two horizontal flips cancel.
 
-The game plays the states `idle`, `walk` and `push`, `swim` in [water](player.md#water), and `die` and `drown` once. The other presets are not used yet.
+The game plays the states `idle`, `walk` and `push`, `swim` in [water](player.md#water), and `die` and `drown` once. The other presets are not used yet. A [visual effect](../architecture/preview-engine.md#visual-effects) can play any state once, whatever its name is.
 
 Define actions as timed steps for each facing. The actor binds the animation to an [item action](items.md).
 
