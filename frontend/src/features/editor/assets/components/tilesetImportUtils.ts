@@ -299,6 +299,25 @@ function animationFrameSlots(slot: string, metadata: NonNullable<Tileset['tileMa
   return slots
 }
 
+/** Adds tiles that form a block, row by row. They take the first place where the whole block fits, which can be below the others. */
+export function applyBlockToLayout<T extends { tileRefs: TileRef[]; metadata: Record<string, unknown> }>(target: T, tileIds: number[], columns: number) {
+  const rows = tileIds.length / columns
+  const isKnown = tileIds.some((tileId) => target.tileRefs.some((ref) => ref.tileId === tileId))
+  if (tileIds.length < 2 || !Number.isInteger(rows) || isKnown) return applyTilesToLayout(target, tileIds)
+
+  const width = Math.max(columns, Number(target.metadata.width ?? 1))
+  const height = Math.max(1, Number(target.metadata.height ?? 1))
+  const occupied = buildOccupiedSet(target.tileRefs, width, height)
+  const cells = (left: number, top: number) => tileIds.map((tileId, index) => ({ tileId, x: left + (index % columns), y: top + Math.floor(index / columns) }))
+  for (let top = 0; ; top += 1) {
+    for (let left = 0; left + columns <= width; left += 1) {
+      const block = cells(left, top)
+      if (block.some(({ x, y }) => occupied.has(cellKey(x, y)))) continue
+      return { ...target, tileRefs: [...target.tileRefs, ...block], metadata: { ...target.metadata, width, height: Math.max(height, top + rows) } }
+    }
+  }
+}
+
 export function applyTilesToLayout<T extends { tileRefs: TileRef[]; metadata: Record<string, unknown> }>(target: T, tileIds: number[]) {
   const existingIds = new Set(target.tileRefs.map((ref) => ref.tileId))
   const nextTileRefs = [...target.tileRefs]

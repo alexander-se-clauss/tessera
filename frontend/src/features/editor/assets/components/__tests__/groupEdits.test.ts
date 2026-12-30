@@ -159,6 +159,15 @@ describe('assignTilesToGroup', () => {
     expect(layout(next)).toEqual({ size: '2x2', tiles: ['1@0,0', '2@1,0', '3@0,1'] })
     expect(untouched).toBe(other)
   })
+
+  it.each([
+    ['in a free place', [[1, 0, 0], [0, 0, 0]], [2, 3, 4, 5], 2, '3x2', ['1@0,0', '2@1,0', '3@2,0', '4@1,1', '5@2,1']],
+    ['partly below the group', [[1, 1], [0, 0]], [2, 3, 4, 5], 2, '2x3', ['1@0,0', '1@1,0', '2@0,1', '3@1,1', '4@0,2', '5@1,2']],
+    ['in a wider group', [[1]], [2, 3, 4], 3, '3x2', ['1@0,0', '2@0,1', '3@1,1', '4@2,1']],
+    ['as a column', [[1, 0]], [2, 3], 1, '2x2', ['1@0,0', '2@1,0', '3@1,1']],
+  ])('TESS-339: keeps the arrangement of a block %s', (_, rows, tileIds, columns, size, tiles) => {
+    expect(layout(assignTilesToGroup([group('a', rows)], 'a', tileIds, columns)[0])).toEqual({ size, tiles })
+  })
 })
 
 describe('updateGroupDimension', () => {
