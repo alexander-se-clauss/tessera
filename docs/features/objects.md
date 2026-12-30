@@ -46,7 +46,8 @@ Drops have nothing to do with the loot of a chest, which belongs to its interact
 - The pickup lies in the middle of what was destroyed. If something solid is left there, it lies in a cell beside it that the player can reach.
 - It does not block, and it stays until the player leaves the map, also after a respawn on the same map. Coming back never brings it back.
 - An object drops again only after its [reset](#reset-behavior).
-- **Gap:** The player cannot collect a pickup yet.
+- The player collects it by walking over it, without the action key. A heart restores one heart, up to the maximum. Rupees add their amount, up to the limit. The pickup is gone even if the player can take nothing of it.
+- 1, 5 and 10 rupees look the same on the map.
 
 ## Tile definitions
 

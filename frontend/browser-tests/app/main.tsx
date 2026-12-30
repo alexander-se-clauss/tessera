@@ -8,6 +8,7 @@ import { setCredentials } from '../../src/features/auth/model/authSlice'
 import { HERO_ID, makeComposedTileset, makeEditorData, makeEnemyType, makeEvent, makeMap, makeObject, makeObjectType, makeSourceImage, makeTileGroup, OVERWORLD_ID, PROJECT_ID, TERRAIN_ID } from '../../src/features/editor/__tests__/harness/fixtures'
 import { createMockApi, TEST_TOKEN, TEST_USER } from '../../src/features/editor/__tests__/harness/mockApi'
 import { setActiveProjectId } from '../../src/features/editor/model/editorSlice'
+import { addMeadow } from './meadow'
 import { addStoryVillage } from './storyVillage'
 
 /** The real app with a backend in memory. `?path=` is the first page. Every page except login and registration has a user. */
@@ -102,6 +103,7 @@ if (path.includes('drops=siblings')) {
 
 // Other maps, only on request.
 if (path.includes('village=')) addStoryVillage(data)
+if (path.includes('meadow=')) addMeadow(data)
 
 // The open map in the middle of a full group. The names tell the place of the others: "map 0 2" is in column 0 of row 2.
 if (path.includes('group=')) {

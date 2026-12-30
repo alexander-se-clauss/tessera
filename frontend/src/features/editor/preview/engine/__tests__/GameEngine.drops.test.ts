@@ -2,8 +2,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { makeEvent, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
 import { makeFrame, makeState } from '../../../__tests__/harness/spriteDialog'
-import { type DropChances, NO_DROPS } from '../../../model/drops'
+import { type Drop, type DropChances, NO_DROPS } from '../../../model/drops'
 import type { GameMap, MapEvent, ObjectInstanceProperties, ObjectType, PlacedEnemy } from '../../../model/types'
+import type { GameEngineApi } from '../types'
+import { MAX_RUPEES } from '../PlayerState'
 import { createEngine, groupMap, TILE } from './harness/createEngine'
 import { enemy, kind, sprite, SWORD } from './harness/enemies'
 
@@ -160,8 +162,11 @@ describe('TESS-515: place', () => {
     // Only the cell of the player is free on this side.
     const wall: Array<[number, number]> = [[2, 0], [2, 1], [2, 2], [2, 3], [1, 0], [1, 2], [0, 0], [0, 2]]
     const game = setup({ bushes: wall, type: bush('solid') })
+    const add = vi.spyOn(game.engine['loot'], 'add')
     game.strikeFrom(1, 1)
-    expect(game.loot()).toEqual([['heart', 1, 1]])
+    // The player takes it at once.
+    expect(add.mock.calls).toEqual([[{ type: 'heart' }, { x: 1.5 * TILE, y: 1.5 * TILE }]])
+    expect(game.loot()).toEqual([])
   })
 })
 
@@ -248,4 +253,75 @@ it('TESS-515: draws the icon of the project between the objects and the player',
   game.advance(0.3)
   // The HUD is drawn after the map.
   expect(game.drawn().slice(0, 3).map(({ name }) => name)).toEqual(['bush', 'rupee', 'player'])
+})
+
+describe('TESS-516: collecting', () => {
+  const HEART_PICKUP = { type: 'heart' } as const
+  const rupees = (amount: 1 | 5 | 10) => ({ type: 'rupee', amount }) as const
+
+  /** The player at 0,0 and pickups to the right of it. */
+  function withPickups(drops: Array<[Drop, number]>) {
+    const play = vi.fn()
+    const game = createEngine({ map: groupMap(1, 0, 0), spawn: { x: 0, y: 0 }, api: { sounds: { play } as unknown as GameEngineApi['sounds'] } })
+    for (const [drop, column] of drops) game.engine['loot'].add(drop, { x: (column + 0.5) * TILE, y: TILE / 2 })
+    return {
+      ...game,
+      left: () => game.engine['loot'].all.length,
+      sounds: () => play.mock.calls.map(([cue]) => cue).filter((cue) => cue === 'heart' || cue === 'rupee'),
+      walk() {
+        game.press('d')
+        game.advance(0.7)
+        game.release('d')
+        game.advance(1)
+      },
+    }
+  }
+  /** What the HUD shows for a player with these values. */
+  function hudWith(count: number, halfHearts = 6) {
+    const { state, hud } = withPickups([])
+    state.inventory.rupees = count
+    state.health.currentHalfHearts = halfHearts
+    return hud().pixels
+  }
+
+  it.each([1, 5, 10] as const)('adds %i rupees once, without the action key, and the HUD shows it', (amount) => {
+    const game = withPickups([[rupees(amount), 2]])
+    game.state.inventory.rupees = 20
+    game.advance(0.5)
+    expect([game.state.inventory.rupees, game.left()]).toEqual([20, 1])
+    game.walk()
+    expect([game.state.inventory.rupees, game.left(), game.sounds()]).toEqual([20 + amount, 0, ['rupee']])
+    expect(game.hud().pixels).toEqual(hudWith(20 + amount))
+  })
+
+  it.each([[2, 4], [4, 6], [5, 6], [6, 6]])('a heart brings %i half hearts to %i and is gone', (before, after) => {
+    const game = withPickups([[HEART_PICKUP, 2]])
+    game.state.health.currentHalfHearts = before
+    game.walk()
+    expect([game.state.health.currentHalfHearts, game.left()]).toEqual([after, 0])
+    expect(game.sounds()).toEqual(before < 6 ? ['heart'] : [])
+    expect(game.hud().pixels).toEqual(hudWith(0, after))
+  })
+
+  it('takes rupees away also when the player can carry no more', () => {
+    const game = withPickups([[rupees(10), 1], [rupees(5), 2]])
+    game.state.inventory.rupees = MAX_RUPEES - 4
+    game.walk()
+    expect([game.state.inventory.rupees, game.left(), game.sounds()]).toEqual([MAX_RUPEES, 0, ['rupee']])
+  })
+
+  it('takes several pickups in one place at once, with one sound', () => {
+    const game = withPickups([[rupees(5), 2], [rupees(1), 2], [HEART_PICKUP, 2], [rupees(10), 6]])
+    game.state.health.currentHalfHearts = 1
+    game.walk()
+    expect([game.state.inventory.rupees, game.state.health.currentHalfHearts, game.left(), game.sounds()]).toEqual([6, 3, 1, ['heart']])
+  })
+
+  it('works for what a strike has left', () => {
+    const game = setup({ bushes: [[2, 1]], type: bush('passable', { ...NO_DROPS, rupee10: 100 }) })
+    game.strikeFrom(1, 1)
+    game.press('d')
+    game.advance(0.5)
+    expect([game.state.inventory.rupees, game.loot()]).toEqual([10, []])
+  })
 })
