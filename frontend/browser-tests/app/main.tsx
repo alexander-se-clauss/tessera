@@ -8,6 +8,7 @@ import { setCredentials } from '../../src/features/auth/model/authSlice'
 import { HERO_ID, makeComposedTileset, makeEditorData, makeEnemyType, makeEvent, makeObject, makeObjectType, makeSourceImage, makeTileGroup, PROJECT_ID } from '../../src/features/editor/__tests__/harness/fixtures'
 import { createMockApi, TEST_TOKEN, TEST_USER } from '../../src/features/editor/__tests__/harness/mockApi'
 import { setActiveProjectId } from '../../src/features/editor/model/editorSlice'
+import { addStoryVillage } from './storyVillage'
 
 /** The real app with a backend in memory. `?path=` is the first page. Every page except login and registration has a user. */
 const path = new URLSearchParams(location.search).get('path') ?? '/dashboard'
@@ -92,6 +93,9 @@ data.maps[0].npcs = [{ id: 'seller', spriteId: HERO_ID, x: 0, y: 2, facing: 'dow
 data.objectTypes.push({ ...makeObjectType('102', 'Chest', 3), tilesetId: 40 })
 const placedChest = makeObject('chest-1', '102', 2, 1)
 data.maps[0].objects!.push({ ...placedChest, properties: { ...placedChest.properties, transitionRule: { condition: 'on_interact' } } })
+
+// Other maps, only on request.
+if (path.includes('village=')) addStoryVillage(data)
 
 // A reloaded page goes on with what it has stored. New IDs start again, so create nothing after that.
 const KEPT_DATA = 'browser-test-data'

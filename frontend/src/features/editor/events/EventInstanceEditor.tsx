@@ -2,7 +2,7 @@ import { Box, FormControlLabel, MenuItem, Switch, TextField, Typography } from '
 import { AdvanceStoryFields } from './AdvanceStoryFields'
 import { WarpEditor } from './WarpEditor'
 import type { WarpDestination } from '../model/warp'
-import { npcMessage } from '../model/npcs'
+import { canBeSpoken, isOnlySpoken, npcMessage } from '../model/npcs'
 import type { StoryPhase } from '../model/story'
 import type { MapEvent, GameMap, MapGroup, Tileset } from '../model/types'
 import { ItemTypeLabel } from '../components/GameItemIcon'
@@ -22,6 +22,8 @@ type EventInstanceEditorProps = {
   event: MapEvent
   /** All events of the map. */
   mapEvents: MapEvent[]
+  /** The messages that NPCs of the map say in any phase. */
+  spokenIds: ReadonlySet<number>
   mapGroups: MapGroup[]
   maps: GameMap[]
   tilesets: Tileset[]
@@ -31,7 +33,7 @@ type EventInstanceEditorProps = {
 }
 
 /** Edits the properties of one event. */
-export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tilesets, projectItems, storyPhases, onUpdate }: EventInstanceEditorProps) {
+export function EventInstanceEditor({ event, mapEvents, spokenIds, mapGroups, maps, tilesets, projectItems, storyPhases, onUpdate }: EventInstanceEditorProps) {
   const draft = normalizeProperties(event.properties)
   const map = maps.find(({ id }) => id === event.mapId)
   const availableTriggerIds = firedTriggerIds(map?.objects ?? [], mapEvents.filter(({ id }) => id !== event.id), map?.enemies ?? [])
@@ -39,6 +41,9 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
   const isSound = event.type === 'sound'
   const isStory = event.type === 'advance_story'
   const speaker = map?.npcs?.find((npc) => npcMessage(npc, [event]))
+  const speakerText = speaker ? `The NPC at ${tileText(speaker)} says this message, so it cannot be read here.`
+    : spokenIds.has(event.id) && canBeSpoken(event) ? 'An NPC says this message in another phase, so it cannot be read here.'
+      : isOnlySpoken(event) ? 'This message was written for an NPC. No NPC says it now, so the game does not show it.' : null
   const interaction = draft.interaction
   const interactionKind: EventInteractionKind = interaction?.type ?? 'none'
   const itemType = String(interaction?.itemType ?? 'small_key')
@@ -135,13 +140,9 @@ export function EventInstanceEditor({ event, mapEvents, mapGroups, maps, tileset
         </Typography>
       )}
 
-      {speaker && (
-        <Typography variant="caption" color="text.secondary">
-          The NPC at {tileText(speaker)} says this message, so it cannot be read here.
-        </Typography>
-      )}
+      {speakerText && <Typography variant="caption" color="text.secondary">{speakerText}</Typography>}
 
-      {isMessage && <MessageFields event={event} mapEvents={mapEvents} maps={maps} projectItems={projectItems} onChange={(properties) => onUpdate(event, properties)} />}
+      {isMessage && <MessageFields event={event} mapEvents={mapEvents} maps={maps} projectItems={projectItems} storyPhases={storyPhases} onChange={(properties) => onUpdate(event, properties)} />}
 
       {isSound && map && <SoundEventFields projectId={map.projectId} properties={draft} onChange={(sound) => updateProperties({ ...draft, sound })} />}
 

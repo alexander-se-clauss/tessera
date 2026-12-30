@@ -1,30 +1,47 @@
 import { MenuItem, TextField } from '@mui/material'
-import { phaseAfter, sourcePhases, type StoryPhase } from '../model/story'
-import { storySource, storySourceProblem } from '../model/storyEvent'
+import { SettingRow, SettingSelect } from '../components/actor-settings/SettingFields'
+import { phaseAfter, type StoryPhase } from '../model/story'
+import { storySource, storySourceOptions, storySourceProblem } from '../model/storyEvent'
 
-type AdvanceStoryFieldsProps = {
+type StorySourceProps = {
+  /** Of the event or the answer. */
   properties: Record<string, unknown>
   storyPhases: StoryPhase[]
-  onChange: (fromPhase: string) => void
 }
 
 /** From which phase an event advances the story. The next phase follows from the order of the story. */
-export function AdvanceStoryFields({ properties, storyPhases, onChange }: AdvanceStoryFieldsProps) {
-  const source = storySource(properties)
-  const sources = sourcePhases(storyPhases)
+export function AdvanceStoryFields({ properties, storyPhases, onChange }: StorySourceProps & { onChange: (fromPhase: string) => void }) {
   const problem = storySourceProblem(properties, storyPhases)
-  const next = source && phaseAfter(storyPhases, source)
-  // A phase that has become the last one stays visible, but cannot be chosen again.
-  const last = storyPhases.find(({ id }) => id === source && !sources.some((phase) => phase.id === id))
-  const value = last || sources.some(({ id }) => id === source) ? source : ''
   return (
     <TextField
-      select label="From phase" fullWidth value={value} error={problem !== null}
-      helperText={problem ?? (next && `Goes on to “${next.name}”. Does nothing in any other phase.`)}
+      select label="From phase" fullWidth value={storySource(properties) ?? ''} error={problem !== null}
+      helperText={problem ?? `Goes on to “${nextName(properties, storyPhases)}”. Does nothing in any other phase.`}
       onChange={({ target }) => onChange(target.value)}
     >
-      {sources.map(({ id, name }) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
-      {last && <MenuItem value={last.id} disabled>{last.name}</MenuItem>}
+      {sourceItems({ properties, storyPhases })}
     </TextField>
   )
 }
+
+/** The same for an answer, which usually does not advance the story. */
+export function AnswerStoryField({ properties, storyPhases, onChange }: StorySourceProps & { onChange: (fromPhase: string | null) => void }) {
+  const source = storySource(properties)
+  const problem = source && storySourceProblem(properties, storyPhases)
+  return (
+    <SettingRow label="From">
+      <SettingSelect
+        label="Advance the story from phase" value={source ?? ''} error={!!problem}
+        helperText={source ? problem ?? `Goes on to “${nextName(properties, storyPhases)}” when the dialog ends. In any other phase, the story stays as it is.` : undefined}
+        onChange={(value) => onChange(value || null)}
+      >
+        <MenuItem value="">Does not advance</MenuItem>
+        {sourceItems({ properties, storyPhases })}
+      </SettingSelect>
+    </SettingRow>
+  )
+}
+
+const sourceItems = ({ properties, storyPhases }: StorySourceProps) => storySourceOptions(properties, storyPhases)
+  .map(({ id, name, isPossible }) => <MenuItem key={id} value={id} disabled={!isPossible}>{name}</MenuItem>)
+
+const nextName = (properties: StorySourceProps['properties'], phases: StoryPhase[]) => phaseAfter(phases, storySource(properties) ?? '')?.name

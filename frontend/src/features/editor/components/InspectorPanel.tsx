@@ -1,10 +1,11 @@
 import { TileCanvas } from './TileCanvas'
-import type { ReactNode } from 'react'
+import { type ReactNode, useMemo } from 'react'
 import { Box, IconButton, Tooltip, Typography } from '@mui/material'
 import { editorTokens as tok } from '../../../app/theme'
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
 import type { EditorTab, EntryPoint, GameMap, MapGroup, MapEvent, MapObject, ObjectType, PlacedEnemy, PlacedNpc, SelectedCell, Tileset } from '../model'
 import { itemKind } from '../model/gameplayItems'
+import { spokenMessageIds } from '../model/npcs'
 import type { StoryPhase } from '../model/story'
 import { composedTileDefaultSolid } from '../model/tileCollision'
 import { tileSection } from '../model/tilePixels'
@@ -28,6 +29,8 @@ import { ObjectTypeThumbnail } from './ObjectTypeThumbnail'
 const INSPECTOR_LABEL_SIZE = 11
 const INSPECTOR_TEXT_SIZE = 13
 const INSPECTOR_ROW_Y = 0.75
+
+const NO_NPCS: Pick<GameMap, 'npcs' | 'phases'> = { npcs: [], phases: [] }
 
 const TILE_TYPE_LABELS: Record<string, string> = {
   floor: 'Floor',
@@ -122,9 +125,12 @@ export function InspectorPanel({
     ? objectTypes.find((objectType) => String(objectType.id) === String(selectedObject.objectTypeId)) ?? null
     : null
 
+  /** With the edits of all phases. */
+  const draftMap = phaseEditing?.map ?? activeMap
   /** A half-typed value must not get into another phase. */
   const editorKey = (id: string) => `${phaseEditing?.phase.id ?? ''}:${id}`
 
+  const spokenIds = useMemo(() => spokenMessageIds(draftMap ?? NO_NPCS), [draftMap])
   const eventOrRoute = selectedEvent ?? selectedReturnWarp
   const openSource = (route: MapEvent) => {
     const source = warpDestination(route.properties.destination)
@@ -257,7 +263,7 @@ export function InspectorPanel({
             {activeMap && npcs.selectedNpc ? (
               <NpcInstanceEditor key={editorKey(npcs.selectedNpc.id)} npc={npcs.selectedNpc} looks={npcs.looks} map={activeMap} onUpdate={npcs.onUpdate}>
                 <NpcConversation
-                  npc={npcs.selectedNpc} npcs={activeMap.npcs} events={events} maps={maps} projectItems={projectItems}
+                  npc={npcs.selectedNpc} npcs={activeMap.npcs} events={events} maps={maps} projectItems={projectItems} storyPhases={storyPhases} phaseEditing={phaseEditing}
                   areEventsLoaded={npcs.areEventsLoaded} onCreateMessage={npcs.onCreateMessage} onUpdate={npcs.onUpdate} onUpdateEvent={onUpdateEvent}
                 />
               </NpcInstanceEditor>
@@ -276,6 +282,7 @@ export function InspectorPanel({
                   tilesets={tilesets}
                   event={selectedEvent}
                   mapEvents={events}
+                  spokenIds={spokenIds}
                   projectItems={projectItems}
                   storyPhases={storyPhases}
                   onUpdate={onUpdateEvent}

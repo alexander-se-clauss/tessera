@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { makeEvent, makeMap, makeObject } from '../../../__tests__/harness/fixtures'
+import { NO_EDITS, type PhaseEdits } from '../../../model/phases'
 import { PreviewMapLoader } from '../PreviewMapLoader'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -75,8 +76,9 @@ it('retries missing maps and caches empty events after HTTP failure without auth
   const map = makeMap(2, 'Next')
   request.mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce(ok(map)).mockResolvedValueOnce({ ok: false })
   expect(await load(2)).toBeNull()
-  expect(await load(2)).toBe(map)
-  expect(await load(2)).toBe(map)
+  const loaded = await load(2)
+  expect(loaded).toEqual(map)
+  expect(await load(2)).toBe(loaded)
   expect(eventsFor(2)).toEqual([])
   expect(request).toHaveBeenCalledTimes(3)
   expect(request).toHaveBeenCalledWith('/api/maps/2', { headers: undefined, signal: expect.any(AbortSignal) })
@@ -126,4 +128,18 @@ it('TESS-459: keeps a valid dialog, and replaces a broken one with the text of t
   request.mockImplementation(async (url: string) => ok(url.endsWith('/events') ? [message(3, 2, 'broken')] : makeMap(2, 'Next')))
   await loader.loadMap(2)
   expect(loader.eventsFor(2)[0].properties).toEqual({ text: 'Hi', dialog: null })
+})
+
+it('TESS-503: brings loaded maps to a phase, and loads others in it', async () => {
+  const storyPhases = [{ id: 'search', name: 'Search' }, { id: 'home', name: 'Homecoming' }]
+  const edits = (phaseId: string, id: string): PhaseEdits => ({ phaseId, objects: { ...NO_EDITS, added: [makeObject(id, 'crate', 1, 1)] }, enemies: NO_EDITS, npcs: NO_EDITS })
+  const request = vi.fn(async (url: string) => ok(url.endsWith('/events') ? [] : makeMap(2, 'Next', { phases: [edits('search', 'b')] })))
+  vi.stubGlobal('fetch', request)
+  const loader = new PreviewMapLoader(makeMap(1, 'Start', { phases: [edits('home', 'a')] }), [], null, storyPhases)
+  expect(loader.enterPhase('search')).toEqual([])
+  const next = await loader.loadMap(2)
+  expect(next?.objects.map(({ id }) => id)).toEqual(['b'])
+  expect(loader.enterPhase('home').map(({ map }) => map)).toEqual([loader.initialMap])
+  expect(loader.initialMap.objects.map(({ id }) => id)).toEqual(['a'])
+  expect(loader.initialObjects(1).map(({ id }) => id)).toEqual(['a'])
 })

@@ -7,6 +7,7 @@ import type { ProjectItems } from '../components/ItemIdField'
 import { OptionsMenu } from '../components/OptionsMenu'
 import { type Dialog, dialogProblems, readableDialog } from '../model/dialog'
 import { isOneTimeEvent } from '../model/eventActivation'
+import type { StoryPhase } from '../model/story'
 import type { GameMap, MapEvent } from '../model/types'
 import { DialogEditor } from './DialogEditor'
 import { dialogFromText, withDialog, withoutDialog } from './dialogDraft'
@@ -18,11 +19,12 @@ type MessageFieldsProps = {
   mapEvents: MapEvent[]
   maps: GameMap[]
   projectItems: ProjectItems
+  storyPhases: StoryPhase[]
   onChange: (properties: Record<string, unknown>) => void
 }
 
 /** What a message says: a plain text, or a dialog with answers. */
-export function MessageFields({ event, mapEvents, maps, projectItems, onChange }: MessageFieldsProps) {
+export function MessageFields({ event, mapEvents, maps, projectItems, storyPhases, onChange }: MessageFieldsProps) {
   const { properties } = event
   const [edited, setEdited] = useState<Dialog | null>(null)
   const text = typeof properties.text === 'string' ? properties.text : ''
@@ -72,7 +74,7 @@ export function MessageFields({ event, mapEvents, maps, projectItems, onChange }
       )}
       {edited && (
         <DialogEditor
-          dialog={edited} mapId={event.mapId} mapEvents={mapEvents} maps={maps} projectItems={projectItems} isOneTime={isOneTimeEvent(properties)}
+          dialog={edited} mapId={event.mapId} mapEvents={mapEvents} maps={maps} projectItems={projectItems} storyPhases={storyPhases} isOneTime={isOneTimeEvent(properties)}
           onSave={(saved) => onChange(withDialog(properties, saved))} onClose={() => setEdited(null)}
         />
       )}

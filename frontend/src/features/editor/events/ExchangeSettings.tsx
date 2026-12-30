@@ -13,7 +13,7 @@ import { DialogItemList } from './DialogItemList'
 import { StepTargetField } from './StepTargetField'
 import type { Checkpoints } from './useCheckpoints'
 
-export type DialogGroupId = 'answer' | 'items' | 'failure'
+export type DialogGroupId = 'answer' | 'items' | 'failure' | 'story'
 
 /** What the settings of an answer and of a step without answers have in common. */
 export type ExchangeSettingsProps<T extends DialogNode | DialogChoice> = {

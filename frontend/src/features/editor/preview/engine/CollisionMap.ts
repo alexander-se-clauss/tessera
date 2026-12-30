@@ -11,14 +11,15 @@ export class CollisionMap {
   private readonly width: number
   private readonly height: number
 
-  constructor(map: GameMap, tileHitboxMap: TileHitboxMap) {
+  /** @param passableNpcIds NPCs that do not block yet, because somebody is still in their cell */
+  constructor(map: GameMap, tileHitboxMap: TileHitboxMap, passableNpcIds: ReadonlySet<string> = new Set()) {
     this.width = map.width
     this.height = map.height
     this.hitboxes = new Array<TileHitbox | null>(map.width * map.height).fill(null)
 
     const fullTile: TileHitbox = { offsetX: 0, offsetY: 0, width: map.tileWidth, height: map.tileHeight }
     this.fullTile = fullTile
-    this.npcCells = new Set((map.npcs ?? []).map(({ x, y }) => y * map.width + x))
+    this.npcCells = new Set((map.npcs ?? []).filter(({ id }) => !passableNpcIds.has(id)).map(({ x, y }) => y * map.width + x))
 
     for (const layer of map.layers) {
       if (layer.type === 'event') continue

@@ -73,6 +73,16 @@ An entry is rupees, keys, an [item of the project](items.md) or a counted quest 
 
 Older dialogs store a required item, a minimum of rupees and a price in their own fields. The editor shows them in the same lists, and stores them as entries when one of the lists is changed.
 
+### Advancing the story
+
+In a project with [named phases](story.md), an answer can lead to the next one, for example when the player accepts a request. Under **Story**, choose the phase in which the answer does this. The inspector shows the phase that follows. The last phase cannot be chosen.
+
+- Only an answer that succeeds counts. A refusal, a missing item or a price that the player cannot pay leaves the story as it is.
+- The story goes on when the dialog ends: after the last text, and before the player can move again. Until then, everything in the game stays as it is.
+- A conversation goes at most one phase further, however many answers the player gives.
+- In any other phase, the answer works as usual, but without an effect on the story.
+- If the phase after the chosen one is deleted, the editor marks the answer. The dialog can still be saved. The chosen phase itself cannot be deleted.
+
 ### Resets
 
 A dialog has no memory: it starts with its first step each time. Rupees and items stay as they are when a map is left or the player respawns. A new preview starts fresh, without collected rupees, items and activated checkpoints.
