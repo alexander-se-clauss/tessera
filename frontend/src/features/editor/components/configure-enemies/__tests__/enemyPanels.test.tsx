@@ -6,6 +6,7 @@ import { stubCanvas } from '../../../__tests__/harness/canvasStub'
 import { inputWithCaption, required } from '../../../__tests__/harness/elements'
 import { makeFrame, makeSprite, makeState } from '../../../__tests__/harness/spriteDialog'
 import type { SpriteState } from '../../../model/sprite'
+import { NO_DROPS } from '../../../model/drops'
 import { toSpriteOption } from '../../actor-settings/spriteOptions'
 import type { EnemyForm } from '../enemyDraft'
 import { EnemyInspectorPanel } from '../EnemyInspectorPanel'
@@ -13,7 +14,7 @@ import { EnemyList } from '../EnemyList'
 import { EnemyPreviewPanel } from '../EnemyPreviewPanel'
 
 const BOX = { width: 12, height: 10, offsetX: 2, offsetY: 6 }
-const FORM: EnemyForm = { name: 'Slime', spriteId: 30, moveSpeed: '2', collisionWidth: '12', collisionHeight: '10', collisionOffsetX: '2', collisionOffsetY: '6', movement: 'wander', wanderRadius: 3, patrolAxis: 'horizontal', patrolDistance: 3, touchDamage: 1, hitPoints: 1, immuneTags: [], sounds: {}, noticesPlayer: false, range: 4, giveUpRange: 6, needsClearView: true, reaction: 'follow', followSpeed: 2.5, attacks: [] }
+const FORM: EnemyForm = { name: 'Slime', spriteId: 30, moveSpeed: '2', collisionWidth: '12', collisionHeight: '10', collisionOffsetX: '2', collisionOffsetY: '6', movement: 'wander', wanderRadius: 3, patrolAxis: 'horizontal', patrolDistance: 3, touchDamage: 1, hitPoints: 1, immuneTags: [], sounds: {}, noticesPlayer: false, range: 4, giveUpRange: 6, needsClearView: true, reaction: 'follow', followSpeed: 2.5, attacks: [], drops: NO_DROPS }
 
 async function render(element: ReactElement) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)

@@ -43,6 +43,8 @@ class EnemyTypesPostgresTest {
             new EnemyMovementRequest(EnemyMovementType.WANDER, 3, PatrolAxis.VERTICAL, 5), 1, 3, List.of("fire"),
             new EnemySensesRequest(4, 6, true, EnemyReaction.FOLLOW, 2.5), List.of());
 
+    private static final Map<String, Object> DROPS = Map.of("heart", 25, "rupee1", 6, "rupee5", 3, "rupee10", 1);
+
     @Autowired private EnemyTypeService types;
     @Autowired private TilesetService tilesets;
     @Autowired private MapService maps;
@@ -120,6 +122,20 @@ class EnemyTypesPostgresTest {
     }
 
     @Test
+    void storesAndChecksDrops() {
+        assertThat(types.updateEnemyType(slime.id(), "alex", withDrops(DROPS)).config().drops()).isEqualTo(DROPS);
+        assertThat(types.getEnemyType(slime.id(), "alex").config().drops()).isEqualTo(DROPS);
+        assertThatIllegalArgumentException().isThrownBy(() -> types.updateEnemyType(slime.id(), "alex",
+                withDrops(Map.of("heart", 100, "rupee1", 1, "rupee5", 0, "rupee10", 0)))).withMessageContaining("more than 100%");
+        assertThat(types.getEnemyType(slime.id(), "alex").config().drops()).isEqualTo(DROPS);
+    }
+
+    private EnemyTypeRequest withDrops(Map<String, Object> drops) {
+        return new EnemyTypeRequest("Slime", spriteId, new EnemyConfigRequest(CONFIG.moveSpeed(), CONFIG.collisionBox(), CONFIG.movement(),
+                CONFIG.touchDamage(), CONFIG.hitPoints(), CONFIG.immuneTags(), CONFIG.senses(), List.of(), null, drops));
+    }
+
+    @Test
     void refusesOtherUsers() {
         var request = new EnemyTypeRequest("Bat", spriteId, CONFIG);
         for (ThrowingCallable access : List.<ThrowingCallable>of(
@@ -171,7 +187,7 @@ class EnemyTypesPostgresTest {
     void storesEnemiesWithTheirMap() {
         var town = createMap("Town");
         assertThat(town.enemies()).isEmpty();
-        var enemies = List.of(new PlacedEnemyData(UUID.randomUUID(), slime.id(), 1, 2, Facing.LEFT, "door", EnemyReturn.NEVER, "bundled:boss", true), enemy(4, 3, Facing.UP));
+        var enemies = List.of(new PlacedEnemyData(UUID.randomUUID(), slime.id(), 1, 2, Facing.LEFT, "door", EnemyReturn.NEVER, "bundled:boss", true, DROPS), enemy(4, 3, Facing.UP));
 
         var saved = save(town, enemies);
         assertThat(saved.version()).isGreaterThan(town.version());
@@ -185,7 +201,7 @@ class EnemyTypesPostgresTest {
         assertThat(save(saved, null).enemies()).isEqualTo(enemies);
 
         // As stored before enemies could send a trigger.
-        jdbc.update("UPDATE game_map SET enemies = jsonb_build_array((enemies -> 0) - 'triggerId' - 'music' - 'isBoss')");
+        jdbc.update("UPDATE game_map SET enemies = jsonb_build_array((enemies -> 0) - 'triggerId' - 'music' - 'isBoss' - 'drops')");
         assertThat(maps.getMap(town.id(), "alex").enemies()).singleElement()
                 .isEqualTo(new PlacedEnemyData(enemies.getFirst().id(), slime.id(), 1, 2, Facing.LEFT, null, EnemyReturn.NEVER));
     }
@@ -255,7 +271,7 @@ class EnemyTypesPostgresTest {
                         layer.visible(), layer.locked(), layer.order(), List.<TileCellRequest>of())).toList(),
                 null,
                 enemies == null ? null : enemies.stream().map(enemy -> new PlacedEnemyRequest(
-                        enemy.id(), enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing(), enemy.triggerId(), enemy.returns(), enemy.music(), enemy.isBoss())).toList(),
+                        enemy.id(), enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing(), enemy.triggerId(), enemy.returns(), enemy.music(), enemy.isBoss(), enemy.drops())).toList(),
                 null, null, null, map.version()));
     }
 

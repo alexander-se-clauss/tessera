@@ -230,13 +230,15 @@ public class MapService {
         return objects.stream().map(object -> {
             validateCoordinates(object.x(), object.y(), width, height, "Object");
             requireObjectType(object.objectTypeId(), projectId, username);
-            return new MapObjectData(
+            MapObjectData mapped = new MapObjectData(
                     object.id() == null ? UUID.randomUUID() : object.id(),
                     object.objectTypeId(),
                     object.x(),
                     object.y(),
                     object.properties() == null ? Map.of() : object.properties()
             );
+            requireValidDrops(mapped);
+            return mapped;
         }).toList();
     }
 
@@ -248,14 +250,28 @@ public class MapService {
                 .normalize(phases, map.getProject().getStory());
         List<MapPlacements> resolved = MapPlacements.ofAllPhases(standard, normalized);
         Long projectId = map.getProject().getId();
-        for (MapObjectData object : MapPlacements.everywhere(resolved, MapPlacements::objects)) requireObjectType(object.objectTypeId(), projectId, username);
+        for (MapObjectData object : MapPlacements.everywhere(resolved, MapPlacements::objects)) {
+            requireObjectType(object.objectTypeId(), projectId, username);
+            requireValidDrops(object);
+        }
         List<PlacedEnemyData> enemies = MapPlacements.everywhere(resolved, MapPlacements::enemies);
-        for (PlacedEnemyData enemy : enemies) requireEnemyType(enemy.enemyTypeId(), projectId, username);
+        for (PlacedEnemyData enemy : enemies) {
+            requireEnemyType(enemy.enemyTypeId(), projectId, username);
+            requireValidDrops(enemy);
+        }
         soundReferences.requireValid(projectId, musicOf(enemies), musicOf(MapPlacements.everywhere(stored, MapPlacements::enemies)));
         List<PlacedNpcData> npcs = MapPlacements.everywhere(resolved, MapPlacements::npcs);
         spriteReferences.requireValid(map.getProject(), npcs.stream().map(PlacedNpcData::spriteId).collect(Collectors.toSet()), Set.of());
         validateMessages(map, npcs);
         return normalized;
+    }
+
+    private static void requireValidDrops(MapObjectData object) {
+        if (object.properties() != null) DropValidation.requireValid(object.properties().get("drops"), "the object at (%d, %d)".formatted(object.x(), object.y()));
+    }
+
+    private static void requireValidDrops(PlacedEnemyData enemy) {
+        DropValidation.requireValid(enemy.drops(), "the enemy at (%d, %d)".formatted(enemy.x(), enemy.y()));
     }
 
     private void requireObjectType(UUID objectTypeId, Long projectId, String username) {
@@ -276,13 +292,14 @@ public class MapService {
         List<PlacedEnemyData> enemies = requested == null ? map.getEnemies() : requested.stream()
                 .map(enemy -> new PlacedEnemyData(enemy.id() == null ? UUID.randomUUID() : enemy.id(),
                         enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing(), enemy.triggerId(), enemy.returns(),
-                        enemy.music(), Boolean.TRUE.equals(enemy.isBoss())))
+                        enemy.music(), Boolean.TRUE.equals(enemy.isBoss()), enemy.drops()))
                 .toList();
         Set<UUID> ids = new HashSet<>();
         for (PlacedEnemyData enemy : enemies) {
             validateCoordinates(enemy.x(), enemy.y(), map.getWidth(), map.getHeight(), "Enemy");
             if (!ids.add(enemy.id())) throw new IllegalArgumentException("Enemies must have unique IDs.");
             requireEnemyType(enemy.enemyTypeId(), map.getProject().getId(), username);
+            requireValidDrops(enemy);
         }
         soundReferences.requireValid(map.getProject().getId(), musicOf(enemies), musicOf(map.getEnemies()));
         return enemies;

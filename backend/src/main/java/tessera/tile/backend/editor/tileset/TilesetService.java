@@ -4,6 +4,7 @@ import static tessera.tile.backend.editor.EditorValidation.normalizeName;
 
 import tessera.tile.backend.editor.AfterCommit;
 import tessera.tile.backend.editor.AssetAccessService;
+import tessera.tile.backend.editor.DropValidation;
 import tessera.tile.backend.editor.EditorAccessService;
 import tessera.tile.backend.editor.EditorMapper;
 import tessera.tile.backend.editor.EnemyTypeUsage;
@@ -368,6 +369,7 @@ public class TilesetService {
 
     private void requireValidSettings(TilesetEntity tileset, List<Map<String, Object>> groups) {
         ContactReactionValidation.requireValid(groups);
+        DropValidation.requireValidTiles(groups);
         Set<String> sounds = TransitionSounds.of(groups);
         if (!sounds.isEmpty()) soundReferences.requireValid(tileset.getProject().getId(), sounds, TransitionSounds.of(tileset.getEditorGroups()));
     }

@@ -94,6 +94,26 @@ item    { itemType, itemId?, amount }
 
 `DialogValidation` checks this when an event is saved and answers 400 with the step and the answer. `editor:model/dialog.ts` has the same rules for the editor and the preview, except for the references. `draftProblems` adds the rules for the places of checks and rewards, which the preview does not need. The preview ignores a stored dialog that breaks any other rule and shows the text (`PreviewMapLoader`).
 
+## Drops
+
+`drops` are the chances of what a destroyed object or a defeated enemy leaves. Chests and other collectibles have their own reward (`lootType` in the interaction), which has nothing to do with it.
+
+```text
+drops  { heart, rupee1, rupee5, rupee10 }
+```
+
+| Place | Meaning |
+|---|---|
+| `tileOverrides` of a tile group, next to the states of the tile | Default for all objects of the tile |
+| `config` of an enemy type | Default for all enemies of the type |
+| `properties` of a placed object, and a placed enemy | Replaces all four chances for this one. Missing or `null` follows the current default, and four zeros drop nothing |
+
+- All four chances are required. They are whole percentages from 0 to 100 and add up to at most 100. The rest is the chance for nothing. Other amounts of rupees do not exist.
+- Without any `drops`, nothing is left. Projects from before have none.
+- `DropValidation` checks every place, also in each story phase, and answers 400. `dropProblem` in `editor:model/drops.ts` has the same rules for the editor.
+- `effectiveDrops` finds the chances of a placement. `rollDrop` rolls once and returns one heart, one pickup of 1, 5 or 10 rupees, or nothing.
+- **Gap:** The editor has no fields for the chances yet, and nothing drops in the preview.
+
 ## Placements of story phases
 
 `objects`, `enemies` and `npcs` of a map are the built-in [story phase](../features/story.md) Standard. `phases` has what the named ones change:

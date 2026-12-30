@@ -157,6 +157,43 @@ class MapPhasesPostgresTest {
     }
 
     @Test
+    void aPhaseCanChangeAndResetTheDropsOfAPlacement() {
+        Map<String, Object> many = Map.of("heart", 25, "rupee1", 6, "rupee5", 3, "rupee10", 1);
+        Map<String, Object> none = Map.of("heart", 0, "rupee1", 0, "rupee5", 0, "rupee10", 0);
+        var type = objectType();
+        var bush = new MapObjectData(UUID.randomUUID(), type, 2, 2, Map.of("drops", many));
+        var plain = enemy(0, 0, null);
+        var slime = new PlacedEnemyData(plain.id(), plain.enemyTypeId(), 0, 0, Facing.DOWN, null, EnemyReturn.NEVER, null, false, many);
+        town = maps.updateMap(town.id(), "alex", request(List.of(bush), List.of(slime), List.of(), List.of(
+                dropsOf(SEARCH, bush, slime, none), dropsOf(HOMECOMING, bush, slime, null))));
+
+        var resolved = resolve();
+        assertThat(resolved).extracting(phase -> phase.objects().getFirst().properties().get("drops")).containsExactly(many, none, null);
+        assertThat(resolved).extracting(phase -> phase.enemies().getFirst().drops()).containsExactly(many, none, null);
+
+        var tooMany = Map.<String, Object>of("heart", 100, "rupee1", 1, "rupee5", 0, "rupee10", 0);
+        assertProblem(() -> maps.updateMap(town.id(), "alex", request(List.of(bush), List.of(slime), List.of(), List.of(
+                dropsOf(SEARCH, bush, slime, tooMany)))), "object at (2, 2)", "more than 100%");
+    }
+
+    private static PhaseEditsData dropsOf(String phaseId, MapObjectData object, PlacedEnemyData enemy, Map<String, Object> drops) {
+        return new PhaseEditsData(phaseId,
+                new PlacementEditsData<>(null, List.of(new Change(object.id(), Map.of("properties", properties("drops", drops)))), null),
+                new PlacementEditsData<>(null, List.of(new Change(enemy.id(), properties("drops", drops))), null), null);
+    }
+
+    /** Fractions must not be cut off while the request is read. */
+    @Test
+    void theApiKeepsFractionsOfDropsSoThatTheyAreRejected() {
+        String drops = "{\"heart\": 0.5, \"rupee1\": 0, \"rupee5\": 0, \"rupee10\": 0}";
+        var enemy = json.readValue("{\"x\": 0, \"y\": 0, \"drops\": %s}".formatted(drops), PlacedEnemyRequest.class);
+        var config = json.readValue("{\"drops\": %s}".formatted(drops), EnemyConfigRequest.class);
+        for (Object read : List.of(enemy.drops(), config.drops())) {
+            assertProblem(() -> DropValidation.requireValid(read, "it"), "whole percentages");
+        }
+    }
+
+    @Test
     void theApiSendsAndReadsTheSameJson() {
         String phases = """
                 [{"phaseId":"%s","objects":{"added":[],"changed":[],"removed":[]},"enemies":{"added":[],"changed":[],"removed":[]},\
@@ -360,7 +397,7 @@ class MapPhasesPostgresTest {
 
     private PlacedEnemyData enemy(int x, int y, String music) {
         var config = new EnemyConfigRequest(2.0, new CollisionBoxRequest(8, 8, 0, 0),
-                new EnemyMovementRequest(EnemyMovementType.STAND, null, null, null), 1, 1, List.of(), null, List.of(), null);
+                new EnemyMovementRequest(EnemyMovementType.STAND, null, null, null), 1, 1, List.of(), null, List.of(), null, null);
         var type = enemyTypes.createEnemyType(projectId, "alex", new EnemyTypeRequest("Slime", spriteId, config));
         return new PlacedEnemyData(UUID.randomUUID(), type.id(), x, y, Facing.DOWN, null, EnemyReturn.NEVER, music, false);
     }
@@ -407,7 +444,7 @@ class MapPhasesPostgresTest {
         return new MapUpdateRequest(town.name(), town.width(), town.height(), 16, 16, layers(),
                 objects.stream().map(object -> new MapObjectRequest(object.id(), object.objectTypeId(), object.x(), object.y(), object.properties())).toList(),
                 enemies.stream().map(enemy -> new PlacedEnemyRequest(enemy.id(), enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing(),
-                        enemy.triggerId(), enemy.returns(), enemy.music(), enemy.isBoss())).toList(),
+                        enemy.triggerId(), enemy.returns(), enemy.music(), enemy.isBoss(), enemy.drops())).toList(),
                 requests(npcs), phases, null, town.version());
     }
 

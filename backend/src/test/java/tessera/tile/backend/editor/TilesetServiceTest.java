@@ -290,6 +290,18 @@ class TilesetServiceTest {
     }
 
     @Test
+    void savesDropsAndRejectsInvalidOnes() {
+        createWithGroup();
+        service.addTiles(1L, "owner", png, List.of(red, red));
+        Map<String, Object> drops = Map.of("heart", 25, "rupee1", 6, "rupee5", 3, "rupee10", 1);
+        var saved = service.updateTilesetGroups(1L, "owner", groupWithSettings(Map.of("drops", drops)));
+        assertThat(saved.groups().getFirst()).extracting("metadata.tileOverrides.1.drops").isEqualTo(drops);
+
+        var invalid = groupWithSettings(Map.of("drops", Map.of("heart", 101, "rupee1", 0, "rupee5", 0, "rupee10", 0)));
+        assertThatThrownBy(() -> service.updateTilesetGroups(1L, "owner", invalid)).hasMessageContaining("whole percentages");
+    }
+
+    @Test
     void ignoresSettingsWhoseSlotIsUnknown() {
         createWithGroup();
         var before = service.addTiles(1L, "owner", png, List.of(red)).addedTiles();

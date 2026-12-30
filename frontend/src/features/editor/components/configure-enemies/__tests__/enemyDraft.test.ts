@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { NO_DROPS } from '../../../model/drops'
 import type { SpriteAction } from '../../../model/spriteActions'
 import type { EnemyType } from '../../../model/types'
 import { duplicateEnemy, type EnemyForm, enemyToDraft, firstProblem, formToRequest, hasUnsavedChanges, MAX_NAME_LENGTH, newEnemy } from '../enemyDraft'
@@ -14,12 +15,19 @@ const change = (changes: Partial<EnemyForm>) => {
 }
 
 it('saves a loaded enemy type unchanged', () => {
-  expect(formToRequest(enemyToDraft(SLIME).form)).toEqual({ name: 'Slime', spriteId: 30, config: { ...SLIME.config, sounds: {} } })
+  expect(formToRequest(enemyToDraft(SLIME).form)).toEqual({ name: 'Slime', spriteId: 30, config: { ...SLIME.config, sounds: {}, drops: NO_DROPS } })
+})
+
+it('TESS-513: keeps the stored drops', () => {
+  const drops = { heart: 25, rupee1: 6, rupee5: 3, rupee10: 1 }
+  const draft = enemyToDraft({ ...SLIME, config: { ...SLIME.config, drops } })
+  expect(formToRequest(draft.form).config.drops).toEqual(drops)
+  expect(formToRequest(duplicateEnemy(draft, []).form).config.drops).toEqual(drops)
 })
 
 it('shows the defaults for settings that were never stored', () => {
   const draft = enemyToDraft({ ...SLIME, config: { moveSpeed: null, collisionBox: null, movement: null, touchDamage: null, hitPoints: null, immuneTags: null, senses: null, attacks: null } })
-  expect(formToRequest(draft.form).config).toEqual({ moveSpeed: 2, collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 }, movement: { type: 'stand' }, touchDamage: 0, hitPoints: 1, immuneTags: [], senses: null, attacks: [], sounds: {} })
+  expect(formToRequest(draft.form).config).toEqual({ moveSpeed: 2, collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 }, movement: { type: 'stand' }, touchDamage: 0, hitPoints: 1, immuneTags: [], senses: null, attacks: [], sounds: {}, drops: NO_DROPS })
   expect(hasUnsavedChanges(draft)).toBe(false)
 })
 

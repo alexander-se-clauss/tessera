@@ -1,4 +1,5 @@
 import type { ContactReactions } from './contactReactions'
+import type { DropChances } from './drops'
 import type { Equipment, Loadout } from './equipment'
 import type { HudSettings } from './hudSettings'
 import type { Rect } from './itemActions'
@@ -166,6 +167,8 @@ export type PlacedEnemy = {
   music?: SoundChoice | null
   /** The music of a boss goes before the one of other enemies. */
   isBoss?: boolean
+  /** Replaces the chances of its type. Without them, it follows the type. */
+  drops?: DropChances | null
 }
 
 /** A character that stands on a map. Its ID stays the same when it is moved or changed. */
@@ -245,6 +248,8 @@ export type EnemyConfig = {
   attacks: EnemyAttack[] | null
   /** Replaces sounds of the project. */
   sounds?: ProjectSounds | null
+  /** What it can leave when it is defeated. */
+  drops?: DropChances | null
 }
 
 /** Template for the enemies on the maps of a project. */
@@ -325,6 +330,8 @@ export type ObjectTypeConfig = {
   stateDefs?: ObjectStateDef[]
   stateTransitions?: ObjectStateTransition[]
   contactReactions?: ContactReactions
+  /** What a destroyed object can leave, from its tile. */
+  drops?: DropChances
 }
 export type PushDirections = {
   up: boolean
@@ -416,6 +423,8 @@ export type ObjectInstanceProperties = {
   transitionRules?: Record<string, TransitionRule>
   /** When the object goes back to how it was placed: its position, state and loot. "Room" is the map. */
   resetBehavior?: ResetBehavior
+  /** Replaces the chances of its tile. Without them, it follows the tile. */
+  drops?: DropChances | null
 }
 export type ObjectType = {
   id: string

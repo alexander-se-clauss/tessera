@@ -77,6 +77,7 @@ public class EnemyTypeService {
         List<EnemyAttackData> attacks = EnemyAttackValidation.normalize(request.config().attacks());
         EnemyAttackValidation.requireLinks(attacks, storedAttacks(type), spriteActions(request.spriteId()));
         soundReferences.requireValidCues(type.getProject().getId(), request.config().sounds(), storedSounds(type));
+        DropValidation.requireValid(request.config().drops(), "the enemy type");
         type.setName(normalizeName(request.name()));
         type.setSpriteId(request.spriteId());
         type.setConfig(EditorMapper.toEnemyConfigData(request.config(), attacks));
