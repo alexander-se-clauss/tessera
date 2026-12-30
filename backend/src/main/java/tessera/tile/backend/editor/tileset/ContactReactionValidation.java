@@ -41,8 +41,13 @@ public final class ContactReactionValidation {
         Set<Object> states = settings.get("stateDefs") instanceof List<?> stateDefs
                 ? stateDefs.stream().filter(Map.class::isInstance).map(state -> ((Map<?, ?>) state).get("id")).collect(Collectors.toSet())
                 : Set.of();
+        Object destructible = reactions.get("destructible");
+        require(destructible == null || destructible instanceof Boolean, "Destructible must be true or false.");
+        // Empty is stored as null, so a missing outcome is not the same.
+        require(!Boolean.TRUE.equals(destructible) || reactions.containsKey("defeatStateId"),
+                "A destructible tile needs an outcome.");
         Object defeatState = reactions.get("defeatStateId");
-        require(defeatState == null || states.contains(defeatState), "The state after a defeat does not exist.");
+        require(defeatState == null || states.contains(defeatState), "The state after the destruction does not exist.");
 
         Set<String> tags = new HashSet<>();
         for (Object value : responses) {
@@ -52,7 +57,7 @@ public final class ContactReactionValidation {
             require(tag.length() <= MAX_TAG, "A contact tag must be at most %d characters.".formatted(MAX_TAG));
             require(tags.add(tag), "Contact tag '%s' is used twice.".formatted(tag));
             switch (String.valueOf(response.get("type"))) {
-                case "ignore", "damage" -> { }
+                case "ignore", "damage", "destroy" -> { }
                 case "switch_state" -> require(response.get("stateId") != null && states.contains(response.get("stateId")),
                         "The state for contact tag '%s' does not exist.".formatted(tag));
                 default -> throw new IllegalArgumentException("The reaction to contact tag '%s' is unknown.".formatted(tag));

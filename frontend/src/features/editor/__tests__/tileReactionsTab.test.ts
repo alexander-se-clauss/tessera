@@ -19,10 +19,12 @@ describe('reactions of an object to items', () => {
 
   it('saves a different reaction for each tag', async () => {
     const { dialog, saved } = await open()
+    await dialog.toggleOption('Destructible')
     await dialog.addReaction()
     await dialog.typeTag(1, 'blade')
     await dialog.typeHitPoints('3')
-    await dialog.chooseIn('When defeated', 'Cut')
+    await dialog.chooseIn('When destroyed', 'Cut')
+    expect(dialog.hasText('Passable')).toBe(true)
     await dialog.addReaction()
     await dialog.typeTag(2, 'fire')
     await dialog.chooseReaction(2, 'Switch state')
@@ -30,7 +32,7 @@ describe('reactions of an object to items', () => {
     await dialog.chooseReaction(3, 'Ignore')
     expect(dialog.reactions()).toEqual(['blade Take damage', 'fire Switch state Cut', 'tag 1 Ignore'])
     expect(saved()).toEqual({
-      hitPoints: 3, defeatStateId: 'cut',
+      destructible: true, hitPoints: 3, defeatStateId: 'cut',
       responses: [{ contactTag: 'blade', type: 'damage' }, { contactTag: 'fire', type: 'switch_state', stateId: 'cut' }, { contactTag: 'tag 1', type: 'ignore' }],
     })
     await dialog.click('Delete reaction', 0)
@@ -48,6 +50,40 @@ describe('reactions of an object to items', () => {
     await dialog.typeTag(1, ' ')
     expect(dialog.hasText('Enter a contact tag.')).toBe(true)
     expect(api.calls).toEqual([])
+  })
+
+  it('TESS-511: a tile without states can be destroyed by several tags and leaves nothing', async () => {
+    const { dialog, saved } = await open({})
+    await dialog.toggleOption('Destructible')
+    expect(dialog.hasText('Nothing destroys this object yet. Add a contact tag that damages or destroys it.')).toBe(true)
+    for (const [index, tag] of ['blade', 'fire', 'song'].entries()) {
+      await dialog.addReaction()
+      await dialog.typeTag(index + 1, tag)
+      if (tag !== 'blade') await dialog.chooseReaction(index + 1, 'Destroy')
+    }
+    expect(dialog.reactions()).toEqual(['blade Take damage', 'fire Destroy', 'song Destroy'])
+    expect(saved()).toEqual({
+      destructible: true, hitPoints: 1, defeatStateId: null,
+      responses: [{ contactTag: 'blade', type: 'damage' }, { contactTag: 'fire', type: 'destroy' }, { contactTag: 'song', type: 'destroy' }],
+    })
+  })
+
+  it('TESS-511: an older tile with damage is destructible, and turning that off keeps its settings', async () => {
+    const older = { hitPoints: 2, defeatStateId: 'cut', responses: [{ contactTag: 'blade', type: 'damage' }] }
+    const { api, dialog, saved } = await open({ ...STATES, contactReactions: older })
+    expect(dialog.isChecked('Destructible')).toBe(true)
+    expect(api.calls).toEqual([])
+    await dialog.toggleOption('Destructible')
+    expect(saved()).toEqual({ ...older, destructible: false })
+    expect(dialog.hasText('Damage and destruction have no effect while "Destructible" is off.')).toBe(true)
+    await dialog.toggleOption('Destructible')
+    expect(saved()).toEqual({ ...older, destructible: true })
+  })
+
+  it('TESS-511: a tile stays destructible without its last damage', async () => {
+    const { dialog, saved } = await open({ contactReactions: { hitPoints: 2, defeatStateId: null, responses: [{ contactTag: 'blade', type: 'damage' }] } })
+    await dialog.click('Delete reaction', 0)
+    expect(saved()).toEqual({ destructible: true, hitPoints: 2, defeatStateId: null, responses: [] })
   })
 
   it('no longer refers to a state that is deleted', async () => {

@@ -1,10 +1,10 @@
 import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
-import { Autocomplete, Box, Button, IconButton, MenuItem, TextField, Tooltip, Typography } from '@mui/material'
+import { Autocomplete, Box, Button, Checkbox, FormControlLabel, IconButton, MenuItem, TextField, Tooltip, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { IconLabel } from '../../../components/IconLabel'
 import { useDraftText } from '../../../hooks/useDraftText'
-import { type ContactReactions, type ContactResponse, MAX_HIT_POINTS, MAX_TAG_LENGTH, nextContactTag, noReactions } from '../../../model/contactReactions'
+import { type ContactReactions, type ContactResponse, isDestructible, MAX_HIT_POINTS, MAX_TAG_LENGTH, nextContactTag, noReactions } from '../../../model/contactReactions'
 import type { ObjectStateDraftDef, TileOverride } from '../types'
 import { hintSx, sectionLabelSx } from './tilesetEditorStyles'
 
@@ -21,18 +21,35 @@ export function ReactionsTab({ settings, contactTags, pictureOf, onChange }: {
   const reactions = settings.contactReactions ?? noReactions
   const { responses, hitPoints, defeatStateId } = reactions
   const states: ObjectStateDraftDef[] = settings.isStateful ? settings.stateDefs ?? [] : []
-  const update = (changes: Partial<ContactReactions>) => onChange({ ...reactions, ...changes })
+  const destructible = isDestructible(reactions)
+  // Stores what an older tile only implies, so that removing its last damage does not change it.
+  const update = (changes: Partial<ContactReactions>) => onChange({ ...reactions, destructible, ...changes })
+  const outcome = states.find(({ id }) => id === defeatStateId)
+  const destroys = responses.some(({ type }) => type === 'damage' || type === 'destroy')
   const setResponse = (index: number, response: ContactResponse) => update({ responses: responses.map((current, i) => (i === index ? response : current)) })
-  const usesStates = defeatStateId !== null || responses.some(({ type }) => type === 'switch_state')
+  const usesStates = (destructible && defeatStateId !== null) || responses.some(({ type }) => type === 'switch_state')
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 0 }}>
+      <FormControlLabel
+        control={<Checkbox checked={destructible} onChange={(event) => update({ destructible: event.target.checked })} />}
+        label="Destructible"
+      />
+      {destructible && (
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1, alignItems: 'start' }}>
+          <HitPointsField value={hitPoints} onChange={(value) => update({ hitPoints: value })} />
+          <StateSelect label="When destroyed" value={defeatStateId} states={states} pictureOf={pictureOf} emptyLabel="Empty" helperText={outcome && (outcome.absent ? 'No sprite' : outcome.collision === 'solid' ? 'Solid' : 'Passable')} onChange={(stateId) => update({ defeatStateId: stateId })} />
+        </Box>
+      )}
+      {destructible && !destroys && <Typography sx={hintSx}>Nothing destroys this object yet. Add a contact tag that damages or destroys it.</Typography>}
+      {!destructible && destroys && <Typography sx={hintSx}>Damage and destruction have no effect while "Destructible" is off.</Typography>}
+
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Typography sx={sectionLabelSx}>Hit by an item</Typography>
         <Button
           size="small"
           startIcon={<AddIcon sx={{ fontSize: '12px !important' }} />}
-          onClick={() => update({ responses: [...responses, { contactTag: nextContactTag(reactions, contactTags), type: 'damage' }] })}
+          onClick={() => update({ responses: [...responses, { contactTag: nextContactTag(reactions, contactTags), type: destructible ? 'damage' : 'ignore' }] })}
           sx={{ fontSize: 11, py: 0.25, px: 0.75, minWidth: 0, color: '#5d9eff', lineHeight: 1.4 }}
         >
           Add
@@ -48,6 +65,7 @@ export function ReactionsTab({ settings, contactTags, pictureOf, onChange }: {
           response={response}
           otherTags={responses.flatMap(({ contactTag }, i) => (i === index ? [] : [contactTag]))}
           contactTags={contactTags}
+          destructible={destructible}
           states={states}
           pictureOf={pictureOf}
           onChange={(next) => setResponse(index, next)}
@@ -55,13 +73,7 @@ export function ReactionsTab({ settings, contactTags, pictureOf, onChange }: {
         />
       ))}
 
-      {responses.some(({ type }) => type === 'damage') && (
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1, alignItems: 'start' }}>
-          <HitPointsField value={hitPoints} onChange={(value) => update({ hitPoints: value })} />
-          <StateSelect label="When defeated" value={defeatStateId} states={states} pictureOf={pictureOf} emptyLabel="Remove object" onChange={(stateId) => update({ defeatStateId: stateId })} />
-        </Box>
-      )}
-      {responses.length > 0 && states.length === 0 && (
+      {(destructible || responses.length > 0) && states.length === 0 && (
         <Typography sx={hintSx}>
           {usesStates ? 'The chosen states have no effect while "Stateful object" is off in the States tab.' : 'To switch to another state, add states in the States tab.'}
         </Typography>
@@ -70,10 +82,11 @@ export function ReactionsTab({ settings, contactTags, pictureOf, onChange }: {
   )
 }
 
-function ResponseRow({ response, otherTags, contactTags, states, pictureOf, onChange, onRemove }: {
+function ResponseRow({ response, otherTags, contactTags, destructible, states, pictureOf, onChange, onRemove }: {
   response: ContactResponse
   otherTags: string[]
   contactTags: string[]
+  destructible: boolean
   states: ObjectStateDraftDef[]
   pictureOf: PictureOf
   onChange: (response: ContactResponse) => void
@@ -96,7 +109,8 @@ function ResponseRow({ response, otherTags, contactTags, states, pictureOf, onCh
       <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1, alignItems: 'end' }}>
         <TextField select label="Reaction" fullWidth value={type} onChange={(event) => setType(event.target.value as ContactResponse['type'])}>
           <MenuItem value="ignore">Ignore</MenuItem>
-          <MenuItem value="damage">Take damage</MenuItem>
+          <MenuItem value="damage" disabled={!destructible}>Take damage</MenuItem>
+          <MenuItem value="destroy" disabled={!destructible}>Destroy</MenuItem>
           <MenuItem value="switch_state" disabled={states.length === 0}>Switch state</MenuItem>
         </TextField>
         {response.type === 'switch_state' && (
@@ -161,17 +175,18 @@ function HitPointsField({ value, onChange }: { value: number; onChange: (value: 
   )
 }
 
-function StateSelect({ label, value, states, pictureOf, emptyLabel, onChange }: {
+function StateSelect({ label, value, states, pictureOf, emptyLabel, helperText, onChange }: {
   label: string
   value: string | null
   states: ObjectStateDraftDef[]
   pictureOf: PictureOf
   /** Offers to choose no state. */
   emptyLabel?: string
+  helperText?: string
   onChange: (stateId: string | null) => void
 }) {
   return (
-    <TextField select label={label} fullWidth value={value ?? ''} onChange={(event) => onChange(event.target.value || null)} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
+    <TextField select label={label} helperText={helperText} fullWidth value={value ?? ''} onChange={(event) => onChange(event.target.value || null)} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
       {emptyLabel && <MenuItem value="">{emptyLabel}</MenuItem>}
       {states.map((state) => <MenuItem key={state.id} value={state.id}><IconLabel icon={pictureOf(state)} size={20}>{state.name}</IconLabel></MenuItem>)}
       {value && !states.some(({ id }) => id === value) && <MenuItem value={value}>State is off</MenuItem>}

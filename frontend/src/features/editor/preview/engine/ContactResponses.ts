@@ -34,6 +34,8 @@ export class ContactResponses {
     if (!reactions) return 'none'
     const response = responseTo(reactions, contactTag)
     switch (response.type) {
+      // TESS-512 adds the destruction to the game.
+      case 'destroy':
       case 'ignore':
         return 'none'
       case 'switch_state':
