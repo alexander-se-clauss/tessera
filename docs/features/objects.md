@@ -23,7 +23,7 @@ Each placed object has one rule for all transitions of its tile (`transitionRule
 
 ## Reset behavior
 
-Runs that are not finished when the map changes go to their last state. Depending on its reset behavior (`objectReset.ts`), an object goes back to how it was placed when the player leaves the map or its map group, or respawns: position, initial state, loot and all other properties, also if it was collected. Without a reset behavior, changes stay until the preview closes. Leaving a group resets the objects of all its visited maps. The inventory is not reset. Neighbors are always in the same group, so the player leaves a group only through a [warp](#warps) or by respawning at a checkpoint in another group.
+Runs that are not finished when the map changes go to their last state. Depending on its reset behavior (`ObjectLifecycle`), an object goes back to how it was placed when the player leaves the map or its map group, or respawns: position, initial state, loot and all other properties, also if it was collected. Without a reset behavior, changes stay until the preview closes. Leaving a group resets the objects of all its visited maps. The inventory is not reset. Neighbors are always in the same group, so the player leaves a group only through a [warp](#warps) or by respawning at a checkpoint in another group.
 
 Each placed object has its own setting, also if several share a tile. The default is **Never**, except for destructible objects.
 

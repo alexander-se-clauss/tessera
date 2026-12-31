@@ -2,8 +2,9 @@ import { playableDialog } from '../../model/dialog'
 import { spokenMessageIds } from '../../model/npcs'
 import { resolveMap } from '../../model/phases'
 import type { StoryPhase } from '../../model/story'
-import type { GroupNeighbors, MapEvent, MapObject } from '../../model/types'
-import { changeObjects, type EnemyChanges, findEnemyChanges, hasSamePlacements, type ObjectChanges } from './phaseChange'
+import type { GroupNeighbors, MapEvent } from '../../model/types'
+import { ObjectLifecycle } from './ObjectLifecycle'
+import { type EnemyChanges, findEnemyChanges, hasSamePlacements, type ObjectChanges } from './phaseChange'
 import type { LoadedMap, NeighborCacheKey, ScreenTransitionDirection } from './types'
 
 /** What a new phase of the story has changed on a loaded map. */
@@ -18,12 +19,12 @@ export class PreviewMapLoader {
   private readonly savedMaps = new Map<number, LoadedMap>()
   private readonly storyPhases: StoryPhase[]
   private currentPhaseId: string | null = null
-  private readonly initialObjectsByMap = new Map<number, MapObject[]>()
   private readonly eventCache = new Map<number, MapEvent[]>()
   private readonly neighborCache = new Map<NeighborCacheKey, GroupNeighbors>()
-  private readonly collectedObjectIdsByMap = new Map<number, Set<string>>()
+  private readonly objects: ObjectLifecycle
 
-  constructor(map: LoadedMap, events: MapEvent[], authToken: string | null, storyPhases: readonly StoryPhase[] = []) {
+  constructor(map: LoadedMap, events: MapEvent[], authToken: string | null, storyPhases: readonly StoryPhase[] = [], objects = new ObjectLifecycle()) {
+    this.objects = objects
     this.storyPhases = [...storyPhases]
     this.authToken = authToken
     this.initialMap = this.addToCache(cloneLoadedMap(map))
@@ -64,10 +65,7 @@ export class PreviewMapLoader {
       const before = resolveMap(saved, this.storyPhases, previousId)
       const after = resolveMap(saved, this.storyPhases, phaseId)
       if (hasSamePlacements(before, after)) return []
-      const initial = preparedObjects(after)
-      const { objects, changes } = changeObjects(map.objects ?? [], preparedObjects(before), initial)
-      this.initialObjectsByMap.set(map.id, initial)
-      map.objects = objects
+      const changes = this.objects.changePhase(map, before.objects, after.objects)
       map.enemies = after.enemies
       map.npcs = after.npcs
       return [{ map, objects: changes, enemies: findEnemyChanges(before.enemies, after.enemies) }]
@@ -78,25 +76,6 @@ export class PreviewMapLoader {
   spokenMessages(mapId: number): ReadonlySet<number> {
     const saved = this.savedMaps.get(mapId)
     return saved ? spokenMessageIds(saved) : new Set()
-  }
-
-  /** The objects as they are placed in the current phase, from which a reset starts. They must not be changed. */
-  initialObjects(mapId: number): MapObject[] {
-    return this.initialObjectsByMap.get(mapId) ?? []
-  }
-
-  markCollected(mapId: number, objectId: string): void {
-    let ids = this.collectedObjectIdsByMap.get(mapId)
-    if (!ids) {
-      ids = new Set()
-      this.collectedObjectIdsByMap.set(mapId, ids)
-    }
-    ids.add(objectId)
-  }
-
-  /** After an object came back. */
-  unmarkCollected(mapId: number, objectId: string): void {
-    this.collectedObjectIdsByMap.get(mapId)?.delete(objectId)
   }
 
   async resolveNeighborId(map: LoadedMap, direction: ScreenTransitionDirection): Promise<number | null> {
@@ -136,12 +115,9 @@ export class PreviewMapLoader {
   /** Returns the map as it is in the current phase. */
   private addToCache(saved: LoadedMap): LoadedMap {
     const resolved = resolveMap(saved, this.storyPhases, this.currentPhaseId)
-    const collectedIds = this.collectedObjectIdsByMap.get(saved.id)
-    const objects = preparedObjects(resolved).filter(({ id }) => !collectedIds?.has(id))
-    const map: LoadedMap = { ...resolved, objects }
+    const map: LoadedMap = { ...resolved, objects: this.objects.begin(saved.id, resolved.objects) }
     this.savedMaps.set(saved.id, saved)
     this.mapCache.set(saved.id, map)
-    this.initialObjectsByMap.set(saved.id, structuredClone(objects))
     return map
   }
 
@@ -157,19 +133,6 @@ export class PreviewMapLoader {
     signal.throwIfAborted()
     return data
   }
-}
-
-/**
- * The state of an object changes in the game, starting with the initial one, which a reset needs again.
- * Objects that spawn are not there at first, also after a reset.
- */
-function preparedObjects(map: Partial<Pick<LoadedMap, 'objects'>>): MapObject[] {
-  const objects = structuredClone(map.objects ?? [])
-  for (const { properties } of objects) {
-    if (properties) properties.currentState = properties.initialStateId ?? null
-    if (properties?.listener?.spawns) properties.visible = false
-  }
-  return objects
 }
 
 function cloneLoadedMap<T extends LoadedMap>(map: T): T {

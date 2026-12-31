@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { makeEvent, makeMap, makeObject } from '../../../__tests__/harness/fixtures'
 import { NO_EDITS, type PhaseEdits } from '../../../model/phases'
+import { ObjectLifecycle } from '../ObjectLifecycle'
 import { PreviewMapLoader } from '../PreviewMapLoader'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -10,14 +11,15 @@ function setup(authToken: string | null = 'token') {
   vi.stubGlobal('fetch', request)
   const map = makeMap(1, 'Start', { mapGroupId: 7, gridCol: 0, gridRow: 2 })
   const events = [makeEvent(1, 0, 0)]
-  const loader = new PreviewMapLoader(map, events, authToken)
+  const objects = new ObjectLifecycle()
+  const loader = new PreviewMapLoader(map, events, authToken, [], objects)
   return {
     request, map, events, initialMap: loader.initialMap,
     load: (id: number) => loader.loadMap(id),
     eventsFor: (id: number) => loader.eventsFor(id),
     neighbor: (direction: 'east' | 'west') => loader.resolveNeighborId(loader.initialMap, direction),
     cancel: () => loader.cancel(),
-    collect: (id: number, item: string) => loader.markCollected(id, item),
+    collect: (id: number, item: string) => objects.remove(makeMap(id, 'Any'), item),
   }
 }
 
@@ -141,7 +143,6 @@ it('TESS-503: brings loaded maps to a phase, and loads others in it', async () =
   expect(next?.objects.map(({ id }) => id)).toEqual(['b'])
   expect(loader.enterPhase('home').map(({ map }) => map)).toEqual([loader.initialMap])
   expect(loader.initialMap.objects.map(({ id }) => id)).toEqual(['a'])
-  expect(loader.initialObjects(1).map(({ id }) => id)).toEqual(['a'])
 })
 
 it('TESS-543: objects start in their initial state, whatever current state is in the data', async () => {

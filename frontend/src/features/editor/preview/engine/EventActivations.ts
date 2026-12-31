@@ -4,7 +4,7 @@ import { eventActivation, eventResetBehavior, eventTriggerIds, isOneTimeEvent } 
 import { soundAction, type SoundAction } from '../../model/soundEvent'
 import { storySource } from '../../model/storyEvent'
 import type { ItemRequirement, MapEvent } from '../../model/types'
-import type { ResetMoment } from './objectReset'
+import type { ResetMoment } from './ObjectLifecycle'
 import { readStringProperty } from './readProperty'
 import { ReceivedTriggers } from './ReceivedTriggers'
 import type { TriggerChain } from './stateRuns'
