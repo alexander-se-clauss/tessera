@@ -229,6 +229,22 @@ describe('TESS-452: NPCs', () => {
   })
 })
 
+describe('TESS-525: sprites that only parts are cut from', () => {
+  const part = (spriteId: number) => ({ spriteId, frame: makeFrame(0, 0), offsetX: 0, offsetY: 0, order: 'front' as const })
+  const withPart = (spriteId: number) => [{ id: 'idle', name: 'idle', tag: 'idle' as const, frames: [makeFrame(0, 0, { parts: [part(spriteId)] })] }]
+  const [villager, hat, cape, unused] = ['villager', 'hat', 'cape', 'unused'].map((name, index) => ({ ...sprite, id: String(5 + index), name, imageUrl: `/assets/${name}.png` }))
+
+  it('are loaded with the sprites that use them', async () => {
+    const { requested } = await openPreview({
+      map: makeMap(1, 'Village', { npcs: [{ id: 'a', spriteId: 5, x: 1, y: 1, facing: 'down' }] }),
+      sprite: { ...sprite, states: withPart(7) }, sprites: [{ ...villager, states: withPart(6) }, hat, cape, unused],
+    })
+    expect([...engines[0][3].npcSprites!.keys()]).toContain(6)
+    expect([...engines[0][3].heldImages!.keys()]).toContain(7)
+    expect(requested.toSorted()).toEqual(['/assets/cape.png', '/assets/hat.png', '/assets/hero.png', '/assets/villager.png'])
+  })
+})
+
 describe('TESS-524: destruction effects', () => {
   const effect = (spriteId: number) => ({ destructible: true, hitPoints: 1, defeatStateId: null, responses: [], destructionEffect: { spriteId, stateId: 'puff', offsetX: 0, offsetY: 0 } })
   const types = [makeObjectType('bush', 'Bush', 0), makeObjectType('pot', 'Pot', 1), makeObjectType('jar', 'Jar', 2)].map((type) => ({ ...type, tilesetId: 20 }))

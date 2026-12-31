@@ -1,7 +1,7 @@
-import { drawPlacedFrame, type SpriteImage } from '../../model/actionDrawing'
+import { type ActorImages, drawFrame, type SpriteImage } from '../../model/actionDrawing'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { PlacedFrame } from '../../model/spriteActions'
-import { frameAt } from '../../model/spriteAnimation'
+import { baseFrameOf, frameAt } from '../../model/spriteAnimation'
 import { effectFrames, effectOrigin, type VisualEffect } from '../../model/visualEffects'
 import type { Rect } from '../../model/itemActions'
 import type { Point } from './actionReach'
@@ -22,9 +22,11 @@ type ActiveEffect = EffectSprite & {
 export class VisualEffects {
   private active: ActiveEffect[] = []
   private readonly sprites: EffectSprites
+  private readonly partImages: ActorImages['held']
 
   constructor(sprites: EffectSprites = new Map()) {
     this.sprites = sprites
+    this.partImages = new Map([...sprites].map(([id, { image }]) => [id, image]))
   }
 
   get isEmpty(): boolean {
@@ -59,8 +61,9 @@ export class VisualEffects {
     for (const { sprite, image, frames, origin, elapsed } of this.active) {
       const placed = frameAt(frames, elapsed)
       if (!placed) continue
-      const baseFrame = { width: sprite.baseFrameWidth, height: sprite.baseFrameHeight }
-      drawPlacedFrame(ctx, image, placed, baseFrame, { x: origin.x - camera.x, y: origin.y - camera.y })
+      drawFrame(ctx, placed, {
+        images: { sprite: image, held: this.partImages }, baseFrame: baseFrameOf(sprite), origin: { x: origin.x - camera.x, y: origin.y - camera.y },
+      })
     }
   }
 }

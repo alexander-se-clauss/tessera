@@ -181,7 +181,8 @@ class EquipmentPostgresTest {
     @Test
     void keepsStoredReferencesToDeletedAssetsButAcceptsNoNewOnes() {
         save(equipment(0, "Sword"), LOADOUT);
-        tilesets.deleteTileset(weaponsId, "alex");
+        // The API refuses this since TESS-525, but it was possible before.
+        jdbc.update("DELETE FROM tileset WHERE id = ?", weaponsId);
         tilesets.updateTileset(heroId, "alex", sprite("Hero 2", heroActions()));
         save(equipment(1, "Renamed"), LOADOUT);
         assertThat(reload().equipment().items().getFirst().icon().spriteId()).isEqualTo(weaponsId);

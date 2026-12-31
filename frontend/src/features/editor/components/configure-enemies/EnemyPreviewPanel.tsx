@@ -19,13 +19,15 @@ import { dialogSecondaryButtonSx } from '../dialogButtonStyles'
 type EnemyPreviewPanelProps = {
   /** Null if the sprite is missing. */
   sprite: SpriteOption | null
+  /** All sprites of the project, for the parts of the frames. */
+  sprites: SpriteOption[]
   collisionBox: CollisionArea
   onResizeBox: (box: CollisionArea) => void
   onEditSprite: () => void
 }
 
 /** Shows how the enemy walks in each direction, with its collision box. */
-export function EnemyPreviewPanel({ sprite, collisionBox, onResizeBox, onEditSprite }: EnemyPreviewPanelProps) {
+export function EnemyPreviewPanel({ sprite, sprites, collisionBox, onResizeBox, onEditSprite }: EnemyPreviewPanelProps) {
   const [facing, setFacing] = useState<Facing>('down')
   const [showGrid, setShowGrid] = useState(true)
   const definition = sprite?.sprite ?? null
@@ -33,8 +35,8 @@ export function EnemyPreviewPanel({ sprite, collisionBox, onResizeBox, onEditSpr
   /** The same frames as in the game. */
   const frames = useMemo(() => (definition && Object.fromEntries(FACINGS.map((side) => [
     side,
-    walkFrames(definition, side).map((placed) => ({ duration: placed.frame.duration, source: placedFrameSource(definition, placed) })),
-  ])) as Record<Facing, Array<{ duration: number; source: ReturnType<typeof placedFrameSource> }>>), [definition])
+    walkFrames(definition, side).map((placed) => ({ duration: placed.frame.duration, source: placedFrameSource(definition, placed, sprites.map((option) => option.sprite)) })),
+  ])) as Record<Facing, Array<{ duration: number; source: ReturnType<typeof placedFrameSource> }>>), [definition, sprites])
   const missing = definition ? missingWalkDirections(definition) : []
   const shown = frames?.[facing] ?? []
   const player = useStepPlayer(shown)

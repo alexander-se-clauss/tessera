@@ -223,7 +223,7 @@ describe('TESS-395: the inspectors of states and actions', () => {
   it('have the same rows in the same order', async () => {
     const { editor } = await openWithActions([SWING])
     await editor.clickButton('State walk_down')
-    expect(rows('State inspector', 'Duration')).toEqual(['Direction', 'Preview', 'Animation', 'Duration'])
+    expect(rows('State inspector', 'Duration')).toEqual(['Direction', 'Preview', 'Animation', 'Duration', 'Edit layer'])
     await editor.clickButton('Action Swing')
     await editor.clickButton('Right')
     expect(rows('Action inspector', 'Step duration')).toEqual(['Direction', 'Preview', 'Animation', 'Step duration', 'Edit layer'])

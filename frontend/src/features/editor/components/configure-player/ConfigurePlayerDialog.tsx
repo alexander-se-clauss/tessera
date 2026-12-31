@@ -19,7 +19,7 @@ import { panelSx, previewColumnSx } from '../actor-settings/panelStyles'
 import { SectionTabs } from '../actor-settings/SectionTabs'
 import { draftProblems, draftToSetup, type InspectorGroupId, type PlayerSection, type PlayerSetup, setOwned, setSlot } from './playerDraft'
 import { PlayerInspectorPanel } from './PlayerInspectorPanel'
-import { toSpriteOption } from '../actor-settings/spriteOptions'
+import { toSpriteOptions } from '../actor-settings/spriteOptions'
 import { ActorPreviewPanel } from '../actor-settings/ActorPreviewPanel'
 import { StartingEquipmentPanel } from './StartingEquipmentPanel'
 import { useGroups } from '../actor-settings/useGroups'
@@ -73,7 +73,7 @@ export function ConfigurePlayerDialog({
   onClose,
   onSave,
 }: ConfigurePlayerDialogProps) {
-  const spriteOptions = useMemo(() => sprites.map(toSpriteOption), [sprites])
+  const spriteOptions = useMemo(() => toSpriteOptions(sprites), [sprites])
   const { draft, stored, changeForm, changeDraft, changeLoadout } = usePlayerDraft({ open, config: currentConfig, equipment, sprites: spriteOptions, importedSpriteId })
   const { form } = draft
   const { items } = draft.equipment

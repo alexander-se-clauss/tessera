@@ -5,7 +5,7 @@ import { customHudSettings, HUD_ICON_NAMES, type HudIconName, hudOptions, type H
 import type { Tileset } from '../../model/types'
 import { AppDialog } from '../AppDialog'
 import { sectionLabelSx } from '../assetDialogStyles'
-import { toSpriteOption } from '../actor-settings/spriteOptions'
+import { toSpriteOptions } from '../actor-settings/spriteOptions'
 import { SpriteIconDialog } from '../configure-player/SpriteIconDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } from '../dialogButtonStyles'
 import { HudArtContext } from '../hudArt'
@@ -42,7 +42,7 @@ export function ConfigurePlayerMenuDialog({ open, error, isSaving, settings, spr
     if (open) setDraft(settings ?? {})
   }
 
-  const spriteOptions = useMemo(() => sprites.map(toSpriteOption), [sprites])
+  const spriteOptions = useMemo(() => toSpriteOptions(sprites), [sprites])
   const definitions = useMemo(() => spriteOptions.map(({ sprite }) => sprite), [spriteOptions])
   const images = useHudIconImages(draft, definitions)
   const options = hudOptions(draft)

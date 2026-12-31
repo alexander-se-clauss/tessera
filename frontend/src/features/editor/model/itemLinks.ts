@@ -1,6 +1,7 @@
 import { deletedContactSteps, type Equipment, type Item, type Loadout } from './equipment'
 import { type ActionBehavior, type ItemActionProblem, type Rect, resolveAction } from './itemActions'
 import { type Facing, FACINGS, type SpriteAction } from './spriteActions'
+import { actionSpriteIds } from './spriteParts'
 
 /** The part of a project that connects items with the actions of the player sprite. */
 export type ItemLinks = {
@@ -35,11 +36,7 @@ export function isBroken(problem: ItemProblem | null): boolean {
 }
 
 /** Whether an action holds art of a deleted sprite. */
-export function hasLostArt({ sequences }: SpriteAction, spriteIds: ReadonlySet<number>): boolean {
-  return Object.values(sequences).some((sequence) => 'steps' in sequence && sequence.steps.some(({ held }) => (
-    held && held.spriteId !== null && !spriteIds.has(held.spriteId)
-  )))
-}
+export const hasLostArt = (action: SpriteAction, spriteIds: ReadonlySet<number>): boolean => actionSpriteIds([action]).some((id) => !spriteIds.has(id))
 
 // ── Before a sprite is saved ───────────────────────────────────────────────
 

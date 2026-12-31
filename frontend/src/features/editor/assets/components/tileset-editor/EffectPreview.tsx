@@ -1,9 +1,9 @@
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import { Box, IconButton, Tooltip } from '@mui/material'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { drawPlacedFrame } from '../../../model/actionDrawing'
-import { getSpriteFrameSourceRect, type SpriteDefinition } from '../../../model/sprite'
-import type { PlacedFrame, SpriteAction } from '../../../model/spriteActions'
+import { drawFrame, frameBounds } from '../../../model/actionDrawing'
+import type { SpriteDefinition } from '../../../model/sprite'
+import type { PlacedFrame } from '../../../model/spriteActions'
 import { effectFrames, effectOrigin, type VisualEffect } from '../../../model/visualEffects'
 import { useActorImages } from '../../../sprites/hooks/useActorImages'
 import { fitScale } from '../../../sprites/utils/frameGeometry'
@@ -14,8 +14,6 @@ import { previewPatternSx } from './tilesetEditorStyles'
 const AREA = { width: 220, height: 112 }
 /** How long nothing is shown after the last frame, so that the end can be seen. */
 const END_PAUSE = 400
-const NO_ACTIONS: SpriteAction[] = []
-const NO_SPRITES: SpriteDefinition[] = []
 
 /** Plays the frames once, each for its duration. Null while it does not play. After the last frame, the index is their number. */
 function usePlayOnce(frames: PlacedFrame[]) {
@@ -30,21 +28,22 @@ function usePlayOnce(frames: PlacedFrame[]) {
 }
 
 /** The effect on its tile, with the same frames and at the same place as in the game. Shows the first frame while it does not play. */
-export function EffectPreview({ effect, sprite, target: { tile, tileWidth, tileHeight, settings } }: { effect: VisualEffect; sprite: SpriteDefinition; target: EffectTarget }) {
+export function EffectPreview({ effect, sprite, sprites, target: { tile, tileWidth, tileHeight, settings } }: { effect: VisualEffect; sprite: SpriteDefinition; /** All sprites of the project, for the parts of the frames. */ sprites: SpriteDefinition[]; target: EffectTarget }) {
   const { stateId, offsetX, offsetY } = effect
   const { baseFrameWidth, baseFrameHeight } = sprite
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const frames = useMemo(() => effectFrames(sprite, stateId), [sprite, stateId])
   const { index, play } = usePlayOnce(frames)
-  const image = useActorImages(sprite.imageUrl, sprite.blockedColors, NO_ACTIONS, NO_SPRITES)?.sprite
+  const partSpriteIds = useMemo(() => frames.flatMap(({ parts = [] }) => parts.flatMap(({ spriteId }) => spriteId ?? [])), [frames])
+  const images = useActorImages(sprite.imageUrl, sprite.blockedColors, partSpriteIds, sprites)
 
   /** Contains the tile, whose upper left corner is 0,0, and all frames. */
   const { left, top, width, height, origin } = useMemo(() => {
     const centered = effectOrigin({ x: 0, y: 0, width: tileWidth, height: tileHeight }, { baseFrameWidth, baseFrameHeight })
     const origin = { x: centered.x + offsetX, y: centered.y + offsetY }
-    const areas = [{ x: 0, y: 0, width: tileWidth, height: tileHeight }, ...frames.map(({ frame, x, y }) => {
-      const size = getSpriteFrameSourceRect(frame, baseFrameWidth, baseFrameHeight)
-      return { x: origin.x + x, y: origin.y + y, width: size.width, height: size.height }
+    const areas = [{ x: 0, y: 0, width: tileWidth, height: tileHeight }, ...frames.map((placed) => {
+      const bounds = frameBounds(placed, { width: baseFrameWidth, height: baseFrameHeight })
+      return { ...bounds, x: origin.x + bounds.x, y: origin.y + bounds.y }
     })]
     const left = Math.min(...areas.map(({ x }) => x))
     const top = Math.min(...areas.map(({ y }) => y))
@@ -60,8 +59,8 @@ export function EffectPreview({ effect, sprite, target: { tile, tileWidth, tileH
     canvas.height = height
     ctx.clearRect(0, 0, width, height)
     const placed = frames[index ?? 0]
-    if (image && placed) drawPlacedFrame(ctx, image, placed, { width: baseFrameWidth, height: baseFrameHeight }, { x: origin.x - left, y: origin.y - top })
-  }, [baseFrameHeight, baseFrameWidth, frames, height, image, index, left, origin, top, width])
+    if (images && placed) drawFrame(ctx, placed, { images, baseFrame: { width: baseFrameWidth, height: baseFrameHeight }, origin: { x: origin.x - left, y: origin.y - top } })
+  }, [baseFrameHeight, baseFrameWidth, frames, height, images, index, left, origin, top, width])
 
   return (
     <Box sx={{ position: 'relative', height: AREA.height + 24, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px', overflow: 'hidden', ...previewPatternSx }}>

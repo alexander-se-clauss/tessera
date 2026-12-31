@@ -3,7 +3,9 @@ import { Box } from '@mui/material'
 import { useMemo, useState } from 'react'
 import { FACINGS, oppositeSide } from '../../model/spriteActions'
 import { DirectionPicker } from './DirectionPicker'
-import type { SpriteAction } from '../../model/spriteActions'
+import type { SpriteAction, SpritePart } from '../../model/spriteActions'
+import { usePartSelection } from '../hooks/usePartSelection'
+import { SingleFramePicker, SpriteFramePicker } from './SingleFramePicker'
 import type { SpriteDefinition, SpriteFrame, SpriteState } from '../types/sprite'
 import type { SelectionMode } from '../hooks/useFrameSelection'
 import { mirrorSource, shownFrames } from '../../model/stateMirror'
@@ -91,7 +93,21 @@ export function SpriteWorkspace({
   const activeState = states.find((state) => state.id === activeStateId) ?? null
   const group = groups.find(group => group.members.some(state => state.id === activeStateId))
   const facing = FACINGS.find(side => group?.directions[side]?.id === activeStateId)
-  const frames = useMemo(() => (activeState ? shownFrames(states, activeState) : []), [activeState, states])
+  const frames = useMemo(() => (activeState ? shownFrames(states, activeState, { width: baseFrameWidth, height: baseFrameHeight }) : []), [activeState, baseFrameHeight, baseFrameWidth, states])
+  const selectedFrameIndex = Math.max(0, Math.min(currentFrameIndex, (activeState?.frames.length ?? 0) - 1))
+  const selectedFrame = activeState?.frames[selectedFrameIndex]
+  /** The state whose parts are edited. Another state starts with its frames. */
+  const [partsOf, setPartsOf] = useState<string | null>(null)
+  const isEditingParts = !!selectedFrame && partsOf === activeStateId
+  const parts = selectedFrame?.parts ?? []
+  const partSelection = usePartSelection(parts, `${activeStateId} ${selectedFrameIndex}`)
+  const { part, sheetId } = partSelection
+  const changeParts = (next: SpritePart[]) => onUpdateFrame(activeStateId, selectedFrameIndex, { parts: next.length > 0 ? next : undefined })
+  const pickPart = (frame: SpriteFrame) => changeParts(partSelection.withPicture(frame))
+  const removePart = () => {
+    changeParts(parts.toSpliced(partSelection.index, 1))
+    partSelection.select(partSelection.index - 1)
+  }
   const linkedState = states.find(({ id }) => id === activeState?.mirrorOf)
   const linkable = group && facing ? linkableState(group, facing) : null
   /** The name of the side. A state from before the links can have a name without the usual ending. */
@@ -165,6 +181,19 @@ export function SpriteWorkspace({
             onUnlink={() => onUnlinkState(activeState.id)}
           />
         </Box>
+      ) : isEditingParts && sheetId !== null ? (
+        <SpriteFramePicker
+          key={sheetId} sprite={heldSprites.find(({ id }) => Number(id) === sheetId)}
+          frame={part?.spriteId === sheetId ? part.frame : null} onPick={pickPart} onClear={removePart}
+          selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode}
+        />
+      ) : isEditingParts ? (
+        <SingleFramePicker
+          key="parts" frame={part?.spriteId === null ? part.frame : null} onPick={pickPart} onClear={removePart}
+          imageUrl={imageUrl} imageNaturalWidth={imageNaturalWidth} imageNaturalHeight={imageNaturalHeight}
+          baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
+          selectionMode={selectionMode} onSetSelectionMode={onSetSelectionMode} blockedColors={blockedColors} onAddBlockedColor={onAddBlockedColor} onRemoveBlockedColor={onRemoveBlockedColor}
+        />
       ) : <FramePicker
         imageUrl={imageUrl}
         baseFrameWidth={baseFrameWidth}
@@ -197,6 +226,10 @@ export function SpriteWorkspace({
         activeState={activeState}
         currentFrameIndex={currentFrameIndex}
         blockedColors={blockedColors}
+        heldSprites={heldSprites}
+        isEditingParts={isEditingParts}
+        onEditParts={(isEditing) => setPartsOf(isEditing ? activeStateId : null)}
+        partSelection={partSelection}
         onRemoveFrame={onRemoveFrame}
         onAddFrame={onAddFrame}
         onUpdateFrame={onUpdateFrame}

@@ -1,5 +1,6 @@
-import type { SpriteDefinition, SpriteFrame, SpriteState } from './sprite'
-import { FACINGS, type Facing, type PlacedFrame } from './spriteActions'
+import { getSpriteFrameSourceRect, type SpriteDefinition, type SpriteFrame, type SpriteState } from './sprite'
+import { FACINGS, type Facing, mirrorRect, type PlacedFrame, type Size } from './spriteActions'
+import { isComposed, placePart } from './spriteParts'
 import { mirrorSource, stateMirrorAxis } from './stateMirror'
 
 export type ResolvedAnimation = Reflection & {
@@ -11,6 +12,11 @@ export type ResolvedAnimation = Reflection & {
 type Reflection = Pick<PlacedFrame, 'mirrorX' | 'mirrorY'>
 
 type AnimatedSprite = Pick<SpriteDefinition, 'states'>
+
+/** Parts of a mirrored frame are reflected about the base frame. */
+type DrawnSprite = AnimatedSprite & Pick<SpriteDefinition, 'baseFrameWidth' | 'baseFrameHeight'>
+
+export const baseFrameOf = ({ baseFrameWidth, baseFrameHeight }: Pick<SpriteDefinition, 'baseFrameWidth' | 'baseFrameHeight'>): Size => ({ width: baseFrameWidth, height: baseFrameHeight })
 
 /** Which state shows an actor that stands or walks. */
 export function resolveAnimation(sprite: AnimatedSprite, facing: Facing, moving: boolean): ResolvedAnimation {
@@ -51,27 +57,27 @@ export function missingWalkDirections(sprite: AnimatedSprite): Facing[] {
 }
 
 /** The first frame that an actor shows at the start of the game, before it walks. */
-export function standingFrame(sprite: AnimatedSprite, facing: Facing): PlacedFrame | null {
+export function standingFrame(sprite: DrawnSprite, facing: Facing): PlacedFrame | null {
   const animation = resolveAnimation(sprite, facing, false)
   const [frame] = animationFrames(sprite, animation.name)
-  return frame ? placeFrame(frame, animation) : null
+  return frame ? placeFrame(frame, animation, baseFrameOf(sprite)) : null
 }
 
 /** The frames that an actor shows one after the other while it walks. */
-export function walkFrames(sprite: AnimatedSprite, facing: Facing): PlacedFrame[] {
+export function walkFrames(sprite: DrawnSprite, facing: Facing): PlacedFrame[] {
   const animation = resolveAnimation(sprite, facing, true)
-  return animationFrames(sprite, animation.name).map((frame) => placeFrame(frame, animation))
+  return animationFrames(sprite, animation.name).map((frame) => placeFrame(frame, animation, baseFrameOf(sprite)))
 }
 
 /** The frames for a defeated actor, or none. */
-export const dieFrames = (sprite: AnimatedSprite, facing: Facing): PlacedFrame[] => framesToPlayOnce(sprite, 'die', facing)
+export const dieFrames = (sprite: DrawnSprite, facing: Facing): PlacedFrame[] => framesToPlayOnce(sprite, 'die', facing)
 
 /** The frames of the state with the tag, or none. A state of the direction has priority. */
-export function framesToPlayOnce(sprite: AnimatedSprite, tag: 'die' | 'drown', facing: Facing): PlacedFrame[] {
+export function framesToPlayOnce(sprite: DrawnSprite, tag: 'die' | 'drown', facing: Facing): PlacedFrame[] {
   const tagged = sprite.states.filter((state) => state.tag === tag)
   const directional = resolveDirectionalState({ states: tagged }, tag, facing)
   const animation = directional ?? { name: tagged.find(({ frames }) => frames.length > 0)?.name ?? '', mirrorX: false }
-  return (findState({ states: tagged }, animation.name)?.frames ?? []).map((frame) => placeFrame(frame, animation))
+  return (findState({ states: tagged }, animation.name)?.frames ?? []).map((frame) => placeFrame(frame, animation, baseFrameOf(sprite)))
 }
 
 /** The frame of a sequence that is played once at a time in milliseconds, or null when it is over. */
@@ -97,7 +103,7 @@ export function animationFrames(sprite: AnimatedSprite, stateName: string): Spri
  * The first frame of a standing actor that looks in a direction. Used for the steps of an action that have no pose.
  * The plain idle state usually faces the front. For the other directions, the first walk frame is therefore better.
  */
-export function idlePose(sprite: AnimatedSprite, facing: Facing): PlacedFrame | null {
+export function idlePose(sprite: DrawnSprite, facing: Facing): PlacedFrame | null {
   const plainIdle = { name: 'idle', mirrorX: false }
   const walk = resolveDirectionalState(sprite, 'walk', facing)
   const candidates = [
@@ -106,10 +112,10 @@ export function idlePose(sprite: AnimatedSprite, facing: Facing): PlacedFrame | 
   ]
   for (const candidate of candidates) {
     const frame = candidate && findState(sprite, candidate.name)?.frames[0]
-    if (frame) return placeFrame(frame, candidate)
+    if (frame) return placeFrame(frame, candidate, baseFrameOf(sprite))
   }
   const frame = animationFrames(sprite, plainIdle.name)[0]
-  return frame ? placeFrame(frame, plainIdle) : null
+  return frame ? placeFrame(frame, plainIdle, baseFrameOf(sprite)) : null
 }
 
 /** The state whose frames a state shows, and how. A linked state mirrors its source. Null if the link is broken. */
@@ -120,10 +126,19 @@ export function stateArt(states: SpriteState[], state: SpriteState): (Reflection
   return stateMirrorAxis(state) === 'x' ? { source, mirrorX: true } : { source, mirrorX: false, mirrorY: true }
 }
 
-/** Where a frame of a state is drawn. A flipped frame that is mirrored looks like the original. */
-export function placeFrame(frame: SpriteFrame, { mirrorX, mirrorY = false }: Reflection): PlacedFrame {
+/**
+ * Where a frame of a state is drawn. A flipped frame that is mirrored looks like the original. A simple frame always
+ * starts in the upper left corner of the base frame. With parts, the whole picture is reflected about the base frame.
+ */
+export function placeFrame(frame: SpriteFrame, { mirrorX, mirrorY = false }: Reflection, baseFrame: Size): PlacedFrame {
   const isUpsideDown = mirrorY !== (frame.flipY ?? false)
-  return { frame, x: 0, y: 0, mirrorX: mirrorX !== (frame.flipX ?? frame.flip ?? false), ...(isUpsideDown && { mirrorY: true }) }
+  const flips = { mirrorX: mirrorX !== (frame.flipX ?? frame.flip ?? false), ...(isUpsideDown && { mirrorY: true }) }
+  if (!isComposed(frame)) return { frame, x: 0, y: 0, ...flips }
+
+  const axis = mirrorX ? 'x' : mirrorY ? 'y' : null
+  const { width, height } = getSpriteFrameSourceRect(frame, baseFrame.width, baseFrame.height)
+  const { x, y } = mirrorRect({ x: frame.placeX ?? 0, y: frame.placeY ?? 0, width, height }, axis, baseFrame)
+  return { frame, x, y, ...flips, parts: frame.parts?.map((part) => placePart(part, axis, baseFrame)) }
 }
 
 function withFrames(sprite: AnimatedSprite, animation: ResolvedAnimation | null): ResolvedAnimation | null {

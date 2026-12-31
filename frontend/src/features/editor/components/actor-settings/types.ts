@@ -1,5 +1,6 @@
 import type { Tileset } from '../../model/types'
 import type { SpriteDefinition } from '../../model/sprite'
+import type { PlacedFrame, Size } from '../../model/spriteActions'
 
 export type SpriteFrameSource = {
   imageUrl: string
@@ -12,6 +13,8 @@ export type SpriteFrameSource = {
   frameH: number
   mirrorX?: boolean
   mirrorY?: boolean
+  /** For a frame with parts, which can come from the other sprites. */
+  composed?: { placed: PlacedFrame; baseFrame: Size; sprites: SpriteDefinition[] }
 }
 
 export type SpriteOption = {

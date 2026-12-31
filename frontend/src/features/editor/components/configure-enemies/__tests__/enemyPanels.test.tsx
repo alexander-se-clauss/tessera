@@ -7,7 +7,7 @@ import { inputWithCaption, required } from '../../../__tests__/harness/elements'
 import { makeFrame, makeSprite, makeState } from '../../../__tests__/harness/spriteDialog'
 import type { SpriteState } from '../../../model/sprite'
 import { NO_DROPS } from '../../../model/drops'
-import { toSpriteOption } from '../../actor-settings/spriteOptions'
+import { toSpriteOptions } from '../../actor-settings/spriteOptions'
 import type { EnemyForm } from '../enemyDraft'
 import { EnemyInspectorPanel } from '../EnemyInspectorPanel'
 import { EnemyList } from '../EnemyList'
@@ -85,7 +85,7 @@ describe('preview', () => {
     { ...makeState('walk_left', []), mirrorOf: right.id },
   ]
   const preview = (states: SpriteState[], onEditSprite = vi.fn()) => (
-    <EnemyPreviewPanel sprite={toSpriteOption(makeSprite(30, 'Slime', states))} collisionBox={BOX} onResizeBox={vi.fn()} onEditSprite={onEditSprite} />
+    <EnemyPreviewPanel sprites={[]} sprite={toSpriteOptions([makeSprite(30, 'Slime', states)])[0]} collisionBox={BOX} onResizeBox={vi.fn()} onEditSprite={onEditSprite} />
   )
 
   it('shows each direction as in the game, also a mirrored one', async () => {

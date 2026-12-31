@@ -12,7 +12,7 @@ function Timeline({ count }: { count: number }) {
   return (
     <FrameTimeline
       frames={Array.from({ length: count }, () => frame)} playing={false} onToggle={() => {}}
-      currentFrameIndex={current} onSetCurrentFrameIndex={setCurrent} baseFrameWidth={16} baseFrameHeight={16} imageEl={null} blockedColors={[]}
+      currentFrameIndex={current} onSetCurrentFrameIndex={setCurrent} baseFrameWidth={16} baseFrameHeight={16} imageEl={null} images={null} blockedColors={[]}
     />
   )
 }

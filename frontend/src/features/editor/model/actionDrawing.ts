@@ -1,12 +1,13 @@
 import { getSpriteFrameSourceRect } from './sprite'
-import type { PlacedFrame, ResolvedVisualStep, Size } from './spriteActions'
+import type { PlacedFrame, PlacedPart, ResolvedVisualStep, Size } from './spriteActions'
+import { stepArt } from './spriteParts'
 
 export type SpriteImage = HTMLImageElement | HTMLCanvasElement
 
 /** The images of an actor, without their blocked colors. */
 export type ActorImages = {
   sprite: SpriteImage
-  /** Images of other sprites that held art is cut from, by sprite ID. */
+  /** Images of other sprites that parts are cut from, by sprite ID. */
   held: ReadonlyMap<number, SpriteImage>
 }
 
@@ -33,41 +34,64 @@ export function drawPlacedFrame(ctx: CanvasRenderingContext2D, image: SpriteImag
 }
 
 /** A placed frame with the image it is cut from. A step shows a list of them, from back to front. */
-export type FramePart = PlacedFrame & {
+export type FramePart = Omit<PlacedFrame, 'parts'> & {
   /** The sprite whose image is used. Null is the sprite of the actor. */
   spriteId: number | null
 }
 
 /** Draws parts in their order. A part without an image is left out. */
-export function drawParts(ctx: CanvasRenderingContext2D, parts: FramePart[], { images, baseFrame, origin }: { images: ActorImages; baseFrame: Size; origin: Point }): void {
+export function drawParts(ctx: CanvasRenderingContext2D, parts: FramePart[], { images, baseFrame, origin }: Scene): void {
   for (const part of parts) {
     const image = partImage(part, images)
     if (image) drawPlacedFrame(ctx, image, part, baseFrame, origin)
   }
 }
 
-/** What a step shows, from back to front: the pose, or `idle` without one, and the held art that can be shown. */
-function stepParts({ body, held }: Pick<ResolvedVisualStep, 'body' | 'held'>, idle: PlacedFrame | null, images: ActorImages, baseFrame: Size): FramePart[] {
-  const pose = body ?? idle
-  const parts: FramePart[] = pose ? [{ ...pose, spriteId: null }] : []
-  if (!held || heldArtProblem(held, images, baseFrame) !== null) return parts
-  return held.order === 'back' ? [held, ...parts] : [...parts, held]
+/** The main pictures with the parts behind and in front of them. Parts that cannot be shown are left out. */
+function layered(main: FramePart[], parts: PlacedPart[], images: ActorImages, baseFrame: Size): FramePart[] {
+  const shown = parts.filter((part) => heldArtProblem(part, images, baseFrame) === null)
+  return [...shown.filter(({ order }) => order === 'back'), ...main, ...shown.filter(({ order }) => order === 'front')]
+}
+
+/** What a frame of a state shows, from back to front. */
+const frameParts = (placed: PlacedFrame, images: ActorImages, baseFrame: Size) => layered([{ ...placed, spriteId: null }], placed.parts ?? [], images, baseFrame)
+
+type Scene = { images: ActorImages; baseFrame: Size; origin: Point }
+
+/** Draws a frame of a state with its parts. `origin` is the upper left corner of the base frame. */
+export function drawFrame(ctx: CanvasRenderingContext2D, placed: PlacedFrame, scene: Scene): void {
+  drawParts(ctx, frameParts(placed, scene.images, scene.baseFrame), scene)
 }
 
 /**
- * Draws one step of an action: the pose, and the held art behind or in front of it. `origin` is the upper left corner
- * of the base frame. `idle` replaces a missing pose. Held art that cannot be shown is left out, see `heldArtProblem`.
+ * Draws one step of an action: the pose, and the held art and other parts behind or in front of it. `origin` is the
+ * upper left corner of the base frame. `idle` replaces a missing pose, with its own parts. Parts that cannot be shown
+ * are left out, see `heldArtProblem`.
  */
 export function drawActionStep(
   ctx: CanvasRenderingContext2D,
-  step: Pick<ResolvedVisualStep, 'body' | 'held'>,
-  { images, idle, baseFrame, origin }: { images: ActorImages; idle: PlacedFrame | null; baseFrame: Size; origin: Point },
+  step: Pick<ResolvedVisualStep, 'body' | 'held' | 'parts'>,
+  { idle, ...scene }: Scene & { idle: PlacedFrame | null },
 ): void {
-  drawParts(ctx, stepParts(step, idle, images, baseFrame), { images, baseFrame, origin })
+  const { images, baseFrame } = scene
+  const pose = step.body ?? idle
+  drawParts(ctx, layered(pose ? frameParts(pose, images, baseFrame) : [], stepArt(step), images, baseFrame), scene)
 }
 
-/** Why held art cannot be shown, or null if it can. */
-export function heldArtProblem(held: NonNullable<ResolvedVisualStep['held']>, images: ActorImages, baseFrame: Size): HeldArtProblem | null {
+/** The area of a frame with all of its parts, relative to the upper left corner of the base frame. */
+export function frameBounds(placed: PlacedFrame, baseFrame: Size): Size & Point {
+  const areas = [placed, ...placed.parts ?? []].map(({ frame, x, y }) => ({ x, y, ...sizeOf(frame, baseFrame) }))
+  const [x, y] = [Math.min(...areas.map((area) => area.x)), Math.min(...areas.map((area) => area.y))]
+  return { x, y, width: Math.max(...areas.map((area) => area.x + area.width)) - x, height: Math.max(...areas.map((area) => area.y + area.height)) - y }
+}
+
+function sizeOf(frame: PlacedFrame['frame'], baseFrame: Size): Size {
+  const { width, height } = getSpriteFrameSourceRect(frame, baseFrame.width, baseFrame.height)
+  return { width, height }
+}
+
+/** Why held art or another part cannot be shown, or null if it can. */
+export function heldArtProblem(held: PlacedPart, images: ActorImages, baseFrame: Size): HeldArtProblem | null {
   const image = partImage(held, images)
   if (!image) return 'missing_image'
   const { x, y, width, height } = getSpriteFrameSourceRect(held.frame, baseFrame.width, baseFrame.height)
@@ -75,9 +99,9 @@ export function heldArtProblem(held: NonNullable<ResolvedVisualStep['held']>, im
   return x >= size.width || y >= size.height || x + width <= 0 || y + height <= 0 ? 'outside_image' : null
 }
 
-/** Whether all held art can be shown. Without it, an action would have an effect that nobody can see. */
-export function canShowHeldArt(steps: Array<Pick<ResolvedVisualStep, 'held'>>, images: ActorImages, baseFrame: Size): boolean {
-  return steps.every(({ held }) => !held || heldArtProblem(held, images, baseFrame) === null)
+/** Whether all held art and other parts of the steps can be shown. Without it, an action would have an effect that nobody can see. */
+export function canShowHeldArt(steps: Array<Pick<ResolvedVisualStep, 'held' | 'parts'>>, images: ActorImages, baseFrame: Size): boolean {
+  return steps.every((step) => stepArt(step).every((part) => heldArtProblem(part, images, baseFrame) === null))
 }
 
 function partImage({ spriteId }: { spriteId: number | null }, images: ActorImages): SpriteImage | undefined {

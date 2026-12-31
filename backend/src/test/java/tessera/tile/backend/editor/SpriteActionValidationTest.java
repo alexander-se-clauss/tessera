@@ -6,12 +6,14 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import tessera.tile.backend.editor.tileset.SpriteActionValidation;
+import tessera.tile.backend.editor.tileset.SpritePartValidation;
 import tessera.tile.backend.editor.model.SpriteActionData;
 
 class SpriteActionValidationTest {
@@ -56,7 +58,7 @@ class SpriteActionValidationTest {
         String right = "'right':{'steps':[" + step("r", held(7L, -5, "back")) + "]}";
         assertThatCode(() -> validate(action(right + ",'left':{'mirrorOf':'right'}"))).doesNotThrowAnyException();
         assertThatCode(() -> validate(action(right + ",'left':{'steps':[" + step("l", "null") + "]}"))).doesNotThrowAnyException();
-        assertThat(SpriteActionValidation.heldSpriteIds(SpriteActionData.fromMetadata(metadata(action(right))))).containsExactly(7L);
+        assertThat(SpritePartValidation.spriteIds(metadata(action(right)))).containsExactly(7L);
     }
 
     @ParameterizedTest
@@ -101,6 +103,23 @@ class SpriteActionValidationTest {
         assertInvalidSteps(step("a", held(null, 0, "middle")), "in front or in the back");
         assertInvalidSteps(step("a", "{'offsetX':0,'offsetY':0,'order':'back'}"), "needs a frame");
         assertInvalidSteps("{'id':{}}", "Failed to deserialize");
+    }
+
+    @Test
+    void checksThePartsAfterTheHeldArt() {
+        String valid = stepWithParts(held(7L, -5, "back"), held(8L, 512, "front") + "," + held(null, 0, "back"));
+        assertThatCode(() -> validate(action("'up':{'steps':[" + valid + "]}"))).doesNotThrowAnyException();
+        assertThat(SpritePartValidation.spriteIds(metadata(action("'up':{'steps':[" + valid + "]}")))).containsExactlyInAnyOrder(7L, 8L);
+
+        assertInvalidSteps(stepWithParts("null", held(8L, 513, "front")), "Held art offsetX");
+        assertInvalidSteps(stepWithParts("null", held(8L, 0, "middle")), "in front or in the back");
+        assertInvalidSteps(stepWithParts("null", "null"), "needs a frame");
+        assertInvalidSteps(stepWithParts("null", held(8L, 0, "front").replace("'pixelW':6", "'pixelW':0")), "is empty");
+        assertInvalidSteps(stepWithParts(held(7L, 0, "back"), String.join(",", Collections.nCopies(16, held(8L, 0, "front")))), "at most 16 parts");
+    }
+
+    private static String stepWithParts(String held, String parts) {
+        return step("s", held).replace("'body'", "'parts':[%s],'body'".formatted(parts));
     }
 
     @Test

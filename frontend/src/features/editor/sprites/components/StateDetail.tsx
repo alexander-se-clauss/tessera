@@ -1,7 +1,14 @@
 import DeleteIcon from '@mui/icons-material/Delete'
 import { Box, IconButton, Tooltip, Typography } from '@mui/material'
 import { useEffect, useMemo, useRef } from 'react'
-import type { SpriteFrame, SpriteState } from '../types/sprite'
+import { placeFrame } from '../../model/spriteAnimation'
+import { isComposed, stateSpriteIds } from '../../model/spriteParts'
+import type { SpriteDefinition, SpriteFrame, SpriteState } from '../types/sprite'
+import { useActorImages } from '../hooks/useActorImages'
+import type { PartSelection } from '../hooks/usePartSelection'
+import { LayerTabs } from './inspector/LayerTabs'
+import { DurationRow } from './inspector/DurationRow'
+import { PartProblem, PartSettings, PartSheet } from './inspector/PartSettings'
 import { useAnimationPlayer } from '../hooks/useAnimationPlayer'
 import { settingLabelSx } from './action/actionStyles'
 import { useLoadedImage } from '../hooks/useLoadedImage'
@@ -11,6 +18,8 @@ import { FrameSettings } from './state-detail/FrameSettings'
 import { animationInspectorSx, inspectorHeaderSx, PREVIEW_HEIGHT } from './inspector/inspectorStyles'
 
 const PREVIEW_SIZE = { width: 240, height: PREVIEW_HEIGHT }
+
+const LAYERS = [['frame', 'Frame'], ['parts', 'Parts']] as const
 
 type StateDetailProps = {
   /** The directions of the state. */
@@ -28,6 +37,12 @@ type StateDetailProps = {
   mirrorControls?: React.ReactNode
   currentFrameIndex: number
   blockedColors: string[]
+  /** The other sprites of the project, from which parts can be cut. */
+  heldSprites: SpriteDefinition[]
+  /** Whether the parts of the selected frame are edited instead of the frame itself. */
+  isEditingParts: boolean
+  onEditParts: (isEditingParts: boolean) => void
+  partSelection: PartSelection
   onAddFrame: (stateId: string, frame: SpriteFrame) => void
   onRemoveFrame: (stateId: string, frameIndex: number) => void
   onUpdateFrame: (stateId: string, frameIndex: number, updates: Partial<SpriteFrame>) => void
@@ -46,16 +61,23 @@ export function StateDetail({
   mirrorControls,
   currentFrameIndex,
   blockedColors,
+  heldSprites,
+  isEditingParts,
+  onEditParts,
+  partSelection,
   onAddFrame,
   onRemoveFrame,
   onUpdateFrame,
   onCurrentFrameIndexChange,
 }: StateDetailProps) {
   const imageEl = useLoadedImage(imageUrl)
-  const options = useMemo(
-    () => ({ baseFrameWidth, baseFrameHeight, displayScale: 2, previewSize: PREVIEW_SIZE, blockedColors }),
-    [baseFrameWidth, baseFrameHeight, blockedColors],
-  )
+  const partSpriteIds = useMemo(() => stateSpriteIds([{ frames }]), [frames])
+  const images = useActorImages(imageUrl, blockedColors, partSpriteIds, heldSprites)
+  const baseFrame = useMemo(() => ({ width: baseFrameWidth, height: baseFrameHeight }), [baseFrameHeight, baseFrameWidth])
+  const options = useMemo(() => ({
+    baseFrameWidth, baseFrameHeight, displayScale: 2, previewSize: PREVIEW_SIZE, blockedColors,
+    ...(frames.some(isComposed) && { composed: { images, frames: frames.map((frame) => placeFrame(frame, { mirrorX: false }, baseFrame)) } }),
+  }), [baseFrame, baseFrameWidth, baseFrameHeight, blockedColors, frames, images])
   const previewCanvasRef = useRef<HTMLCanvasElement>(null)
 
   const { playing, setPlaying, currentIndex, setCurrentIndex } = useAnimationPlayer(
@@ -137,14 +159,37 @@ export function StateDetail({
         baseFrameHeight={baseFrameHeight}
         imageEl={imageEl}
         blockedColors={blockedColors}
+        images={images}
         onSetCurrentFrameIndex={handleSetCurrentFrameIndex}
       />
       {selectedFrame && (
-        <FrameSettings
-          key={`${activeState.id}-${selectedFrameIndex}`}
-          frame={selectedFrame}
-          onUpdate={updates => onUpdateFrame(activeState.id, selectedFrameIndex, updates)}
+        <DurationRow
+          key={`${activeState.id}-${selectedFrameIndex}`} label="Duration" value={selectedFrame.duration} max={9999}
+          onChange={(duration) => onUpdateFrame(activeState.id, selectedFrameIndex, { duration })}
         />
+      )}
+      {selectedFrame && (
+        <LayerTabs value={isEditingParts ? 'parts' : 'frame'} layers={LAYERS} onChange={(layer) => onEditParts(layer === 'parts')}>
+          {isEditingParts ? (
+            <>
+              <PartSheet name="Part" selection={partSelection} sprites={heldSprites} />
+              <PartSettings
+                key={`${activeState.id} ${selectedFrameIndex} ${partSelection.index}`}
+                name="Part" parts={selectedFrame.parts ?? []} selection={partSelection} images={images} sprites={heldSprites} baseFrame={baseFrame}
+                onChange={(parts) => onUpdateFrame(activeState.id, selectedFrameIndex, { parts: parts.length > 0 ? parts : undefined })}
+              />
+            </>
+          ) : (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <FrameSettings
+                key={`${activeState.id}-${selectedFrameIndex}`}
+                frame={selectedFrame}
+                onUpdate={updates => onUpdateFrame(activeState.id, selectedFrameIndex, updates)}
+              />
+              <PartProblem parts={selectedFrame.parts ?? []} images={images} sprites={heldSprites} baseFrame={baseFrame} />
+            </Box>
+          )}
+        </LayerTabs>
       )}
       {mirrorControls}
     </Box>

@@ -1,4 +1,8 @@
+import type { ActorImages } from '../../../model/actionDrawing'
+import { placeFrame } from '../../../model/spriteAnimation'
+import { isComposed } from '../../../model/spriteParts'
 import type { SpriteFrame } from '../../types/sprite'
+import { drawComposed, framesArea } from '../../utils/drawComposed'
 import { getSpriteFrameSourceRect } from '../../types/sprite'
 import { drawSpriteFrame } from '../../utils/drawSpriteFrame'
 import { fitScale } from '../../utils/frameGeometry'
@@ -14,6 +18,8 @@ type Props = {
   baseFrameHeight: number
   imageEl: HTMLImageElement | null
   blockedColors: string[]
+  /** For frames with parts. Null while the images are loading. */
+  images: ActorImages | null
   playing: boolean
   onToggle: () => void
   onSetCurrentFrameIndex: (index: number) => void
@@ -21,9 +27,16 @@ type Props = {
   onRemove?: () => void
 }
 
-export function FrameTimeline({ frames, currentFrameIndex, baseFrameWidth, baseFrameHeight, imageEl, blockedColors, playing, onToggle, onSetCurrentFrameIndex, onAdd, onRemove }: Props) {
+export function FrameTimeline({ frames, currentFrameIndex, baseFrameWidth, baseFrameHeight, imageEl, blockedColors, images, playing, onToggle, onSetCurrentFrameIndex, onAdd, onRemove }: Props) {
   const drawThumb = (canvas: HTMLCanvasElement | null, frame: SpriteFrame) => {
     if (!canvas || !imageEl) return
+    if (isComposed(frame)) {
+      const baseFrame = { width: baseFrameWidth, height: baseFrameHeight }
+      const placed = placeFrame(frame, { mirrorX: false }, baseFrame)
+      const area = framesArea([placed], baseFrame)
+      if (images) drawComposed(canvas, placed, { images, baseFrame, area, scale: fitScale(area, THUMB_SIZE) })
+      return
+    }
     const source = getSpriteFrameSourceRect(frame, baseFrameWidth, baseFrameHeight)
     drawSpriteFrame(canvas, imageEl, source, blockedColors, fitScale(source, THUMB_SIZE), frame)
   }

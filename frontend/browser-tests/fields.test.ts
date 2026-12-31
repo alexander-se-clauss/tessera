@@ -190,6 +190,23 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'parts of a sprite frame', path: '/dashboard?parts=1', kinds: ['select', 'number'], hasRows: true,
+    show: async (page) => {
+      await openMenu(page, 'Assets', 'Edit Sprite…')
+      await page.clickText('Hero')
+      await page.click('tab', 'Parts')
+      await page.find('button', 'Move forward')
+    },
+  },
+  {
+    name: 'place of a sprite frame with parts', path: '/dashboard?parts=1', kinds: ['number'], hasRows: true,
+    show: async (page) => {
+      await openMenu(page, 'Assets', 'Edit Sprite…')
+      await page.clickText('Hero')
+      await page.click('tab', 'Frame')
+    },
+  },
+  {
     name: 'rename sprite state', kinds: ['text'],
     show: async (page) => {
       await openMenu(page, 'Assets', 'Edit Sprite…')

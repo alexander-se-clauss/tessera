@@ -1,4 +1,4 @@
-import type { SpriteAction } from './spriteActions'
+import type { SpriteAction, SpritePart } from './spriteActions'
 import type { Tileset } from './types'
 
 export type SpriteStateTag =
@@ -24,6 +24,11 @@ export interface SpriteFrame {
   flip?: boolean
   /** The same upside down, for a copy of the other side of up and down. */
   flipY?: boolean
+  /** More pictures behind and in front of the frame. Only for the frames of states. */
+  parts?: SpritePart[]
+  /** Moves the frame from the upper left corner of the base frame, for a frame with parts. Can be negative. */
+  placeX?: number
+  placeY?: number
 }
 
 export interface SpriteState {

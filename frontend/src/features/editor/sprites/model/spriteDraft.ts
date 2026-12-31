@@ -2,7 +2,7 @@ import type { TilesetRequest } from '../../tilesets'
 import type { SpriteAction } from '../../model/spriteActions'
 import { mirrorSource, shownFrames } from '../../model/stateMirror'
 import { getSpriteFrameSourceRect, type SpriteFrame, type SpriteState } from '../types/sprite'
-import { actionContent, actionError } from './actionDraft'
+import { actionContent, actionError, limitOffset } from './actionDraft'
 import { makeInitialStates, type SpriteDraft } from '../utils/spriteDefinition'
 
 type FrameSize = { baseFrameWidth: number; baseFrameHeight: number }
@@ -82,7 +82,7 @@ export function spriteDraftReducer(draft: Draft, action: Action): Draft {
       return {
         ...draft, states: states.map(({ mirrorOf, ...s }) => {
           if (mirrorOf === undefined) return s
-          return s.id === action.id ? { ...s, frames: shownFrames(states, { ...s, mirrorOf }) } : { ...s, mirrorOf }
+          return s.id === action.id ? { ...s, frames: shownFrames(states, { ...s, mirrorOf }, { width: draft.baseFrameWidth, height: draft.baseFrameHeight }).map(limitPlaces) } : { ...s, mirrorOf }
         }),
       }
     case 'addAction': return { ...draft, actions: [...actions, action.action], activeActionId: action.action.id }
@@ -146,12 +146,24 @@ export function imageProblem(name: string, frameSize: FrameSize, size: ImageSize
   return null
 }
 
-/** Numbers of the frames that show nothing, because no part of them lies on the image. */
+/** The reflection of a large picture can be farther away than the limit. */
+function limitPlaces(frame: SpriteFrame): SpriteFrame {
+  return {
+    ...frame,
+    ...(frame.placeX !== undefined && { placeX: limitOffset(frame.placeX) }), ...(frame.placeY !== undefined && { placeY: limitOffset(frame.placeY) }),
+    ...(frame.parts && { parts: frame.parts.map((part) => ({ ...part, offsetX: limitOffset(part.offsetX), offsetY: limitOffset(part.offsetY) })) }),
+  }
+}
+
+/** Numbers of the frames that show nothing, or have a picture of this sheet that shows nothing, because it is not on the image. */
 function framesOutside(frames: SpriteFrame[], { baseFrameWidth, baseFrameHeight }: FrameSize, size: ImageSize) {
-  return frames.flatMap((frame, index) => {
+  const isOutside = (frame: SpriteFrame) => {
     const { x, y, width, height } = getSpriteFrameSourceRect(frame, baseFrameWidth, baseFrameHeight)
-    return x >= size.width || y >= size.height || x + width <= 0 || y + height <= 0 ? [index + 1] : []
-  })
+    return x >= size.width || y >= size.height || x + width <= 0 || y + height <= 0
+  }
+  return frames.flatMap((frame, index) => (
+    [frame, ...(frame.parts ?? []).filter(({ spriteId }) => spriteId === null).map((part) => part.frame)].some(isOutside) ? [index + 1] : []
+  ))
 }
 
 export function stateNameError(name: string, otherNames: Set<string>) {

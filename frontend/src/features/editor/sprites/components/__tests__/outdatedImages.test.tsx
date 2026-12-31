@@ -34,7 +34,7 @@ async function replaceImage(component: (imageUrl: string) => ReactElement) {
 it('StateDetail draws only the current image', async () => {
   const { drawn } = await replaceImage((imageUrl) => (
     <StateDetail
-      {...FRAME_SIZE} imageUrl={imageUrl} activeState={IDLE} frames={IDLE.frames} currentFrameIndex={0} blockedColors={[]}
+      {...FRAME_SIZE} imageUrl={imageUrl} activeState={IDLE} frames={IDLE.frames} currentFrameIndex={0} blockedColors={[]} heldSprites={[]} isEditingParts={false} onEditParts={vi.fn()} partSelection={{ index: 0, part: undefined as never, sheetId: null, select: vi.fn(), chooseSheet: vi.fn(), withPicture: () => [] }}
       onAddFrame={vi.fn()} onRemoveFrame={vi.fn()} onUpdateFrame={vi.fn()}
     />
   ))

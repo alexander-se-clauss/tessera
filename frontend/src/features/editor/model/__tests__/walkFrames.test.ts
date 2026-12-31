@@ -4,7 +4,7 @@ import { missingWalkDirections, walkFrames } from '../spriteAnimation'
 
 const frame = (col: number, flip?: boolean): SpriteFrame => ({ col, row: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 100, ...(flip && { flip }) })
 const state = (name: string, frames: SpriteFrame[], mirrorOf?: string): SpriteState => ({ id: name, name, tag: name.startsWith('walk') ? 'walk' : 'idle', frames, ...(mirrorOf && { mirrorOf }) })
-const shown = (states: SpriteState[], facing: Parameters<typeof walkFrames>[1]) => walkFrames({ states }, facing).map(({ frame: { col }, mirrorX }) => [col, mirrorX])
+const shown = (states: SpriteState[], facing: Parameters<typeof walkFrames>[1]) => walkFrames({ states, baseFrameWidth: 16, baseFrameHeight: 16 }, facing).map(({ frame: { col }, mirrorX }) => [col, mirrorX])
 
 it('shows the frames of a mirrored direction flipped', () => {
   const states = [state('walk_right', [frame(1), frame(2, true)]), state('walk_left', [], 'walk_right')]

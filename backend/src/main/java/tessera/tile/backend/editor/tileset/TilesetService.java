@@ -28,6 +28,7 @@ import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
 import tessera.tile.backend.editor.model.AssetType;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.SpriteActionData;
+import tessera.tile.backend.editor.model.SpriteStateData;
 import tessera.tile.backend.editor.model.TileGroupEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
 import tessera.tile.backend.editor.model.TilesetTileEntity;
@@ -60,6 +61,7 @@ public class TilesetService {
     private final NpcUsage npcUsage;
     private final SoundReferences soundReferences;
     private final DestructionEffects destructionEffects;
+    private final SpritePartUsage spritePartUsage;
 
     public TilesetService(
             TilesetRepository tilesetRepository,
@@ -75,7 +77,8 @@ public class TilesetService {
             EnemyTypeUsage enemyTypeUsage,
             NpcUsage npcUsage,
             SoundReferences soundReferences,
-            DestructionEffects destructionEffects
+            DestructionEffects destructionEffects,
+            SpritePartUsage spritePartUsage
     ) {
         this.tilesetRepository = tilesetRepository;
         this.tilesetTileRepository = tilesetTileRepository;
@@ -91,6 +94,7 @@ public class TilesetService {
         this.npcUsage = npcUsage;
         this.soundReferences = soundReferences;
         this.destructionEffects = destructionEffects;
+        this.spritePartUsage = spritePartUsage;
     }
 
     // ── Tilesets ─────────────────────────────────────────────────────────────
@@ -147,6 +151,7 @@ public class TilesetService {
         enemyTypeUsage.requireSpriteUnused(tileset);
         npcUsage.requireSpriteUnused(tileset);
         destructionEffects.requireSpriteUnused(tileset);
+        spritePartUsage.requireSpriteUnused(tileset);
         ProjectEntity project = tileset.getProject();
         if (project.getPlayerConfig() != null && tilesetId.equals(project.getPlayerConfig().spriteId())) {
             project.setPlayerConfig(null);
@@ -355,17 +360,17 @@ public class TilesetService {
         tileset.setMargin(request.margin() == null ? 0 : request.margin());
         tileset.setSpacing(request.spacing() == null ? 0 : request.spacing());
         SpriteStateValidation.validate(metadata);
-        validateSpriteActions(tileset, metadata);
+        validateSpriteParts(tileset, metadata);
         tileset.setMetadata(metadata);
     }
 
-    private void validateSpriteActions(TilesetEntity tileset, Map<String, Object> metadata) {
-        List<SpriteActionData> actions = SpriteActionData.fromMetadata(metadata);
-        SpriteActionValidation.validate(actions);
+    private void validateSpriteParts(TilesetEntity tileset, Map<String, Object> metadata) {
+        SpriteActionValidation.validate(SpriteActionData.fromMetadata(metadata));
+        SpritePartValidation.validateStates(SpriteStateData.fromMetadata(metadata));
         spriteReferences.requireValid(
                 tileset.getProject(),
-                SpriteActionValidation.heldSpriteIds(actions),
-                SpriteActionValidation.heldSpriteIds(SpriteActionData.fromMetadata(tileset.getMetadata())));
+                SpritePartValidation.spriteIds(metadata),
+                SpritePartValidation.spriteIds(tileset.getMetadata()));
     }
 
     private String normalizeTilesetType(String type) {

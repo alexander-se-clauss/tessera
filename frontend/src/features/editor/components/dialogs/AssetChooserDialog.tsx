@@ -5,7 +5,7 @@ import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx } from '../dialogButtonStyles'
 import type { Tileset } from '../../model/types'
 import { FittedSpriteFrame } from '../actor-settings/SpriteFrameCanvas'
-import { toSpriteOption } from '../actor-settings/spriteOptions'
+import { toSpriteOptions } from '../actor-settings/spriteOptions'
 import { TilesetPicture } from '../TilePicture'
 
 type TilesetTypeFilter = 'all' | 'background' | 'object'
@@ -32,7 +32,7 @@ export function AssetChooserDialog({
     if (tilesetFilter === 'all') return environmentTilesets
     return environmentTilesets.filter((tileset) => tilesetType(tileset) === tilesetFilter)
   }, [assetType, environmentTilesets, sprites, tilesetFilter])
-  const frames = useMemo(() => new Map(sprites.map((sprite) => [sprite.id, toSpriteOption(sprite).previewFrame])), [sprites])
+  const frames = useMemo(() => new Map(toSpriteOptions(sprites).map(({ id, previewFrame }) => [id, previewFrame])), [sprites])
   const showTilesetType = assetType === 'environment' && tilesetFilter === 'all'
 
   return (

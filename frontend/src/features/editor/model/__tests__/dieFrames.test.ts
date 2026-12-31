@@ -6,7 +6,7 @@ import { dieFrames } from '../spriteAnimation'
 const plain: SpriteState = { ...makeState('puff', [makeFrame(0, 0), makeFrame(16, 0)]), tag: 'die' }
 const left = makeState('die_left', [makeFrame(32, 0)])
 const right: SpriteState = { ...makeState('die_right', []), mirrorOf: left.id }
-const shown = (states: SpriteState[], facing: 'left' | 'right' | 'up') => dieFrames({ states }, facing).map(({ frame, mirrorX }) => `${frame.pixelX}${mirrorX ? ' mirrored' : ''}`)
+const shown = (states: SpriteState[], facing: 'left' | 'right' | 'up') => dieFrames({ states, baseFrameWidth: 16, baseFrameHeight: 16 }, facing).map(({ frame, mirrorX }) => `${frame.pixelX}${mirrorX ? ' mirrored' : ''}`)
 
 it('uses the state with the tag "die", whatever its name is', () => {
   expect(shown([makeState('idle', [makeFrame(48, 0)]), plain], 'up')).toEqual(['0', '16'])

@@ -14,7 +14,7 @@ const states = [
   // Names do not decide.
   { ...makeState('idle', [makeFrame(64, 0)]), id: 'second' },
 ]
-const shown = (stateId: string) => effectFrames({ states }, stateId).map(({ frame, x, y, mirrorX, mirrorY = false }) => [frame.pixelX, x, y, mirrorX, mirrorY])
+const shown = (stateId: string) => effectFrames({ states, baseFrameWidth: 16, baseFrameHeight: 16 }, stateId).map(({ frame, x, y, mirrorX, mirrorY = false }) => [frame.pixelX, x, y, mirrorX, mirrorY])
 
 it('TESS-522: takes exactly the state with the ID', () => {
   expect(shown('state-idle')).toEqual([[0, 0, 0, false, false]])

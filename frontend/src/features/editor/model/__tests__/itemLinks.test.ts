@@ -38,6 +38,8 @@ describe('problems of an item', () => {
   it('finds held art of a deleted sprite, but not the art of an existing one', () => {
     const withArt = (spriteId: number) => swing({ down: { steps: [step('d2', spriteId), step('r1')] } })
     expect(problem([withArt(8)])).toBe('missing_held_art')
+    const withPart = swing({ down: { steps: [{ ...step('d2', 7), parts: [step('x', 8).held!] }, step('r1')] } })
+    expect(problem([withPart])).toBe('missing_held_art')
     expect(problem([withArt(7)])).toBeNull()
   })
 

@@ -2,6 +2,7 @@ import { withoutBlockedColors } from '../model/colorRemoval'
 import { completeEnemyConfig } from '../model/enemies'
 import type { Item } from '../model/equipment'
 import { getSpriteFrameSourceRect, type SpriteDefinition } from '../model/sprite'
+import { actionSpriteIds, stateSpriteIds } from '../model/spriteParts'
 import type { EnemyType, GameMap, ObjectType } from '../model/types'
 import type { EnemyKind } from './engine/EnemyEntity'
 import type { ItemIcons } from './engine/types'
@@ -47,17 +48,21 @@ export const destructionEffectSpriteIds = (objectTypes: ObjectType[]) => objectT
 /** The other sprites whose art is held in these actions of a sprite. */
 export function heldSpriteIds({ actions }: Pick<SpriteDefinition, 'actions'>, spriteActionIds: Iterable<string>): number[] {
   const used = new Set(spriteActionIds)
-  return actions.filter(({ id }) => used.has(id)).flatMap(({ sequences }) => Object.values(sequences)).flatMap((sequence) => (
-    'steps' in sequence ? sequence.steps.flatMap(({ held }) => held?.spriteId ?? []) : []
-  ))
+  return actionSpriteIds(actions.filter(({ id }) => used.has(id)))
 }
 
-/** The other sprites whose art enemies hold in their attacks. */
+/** These sprites and the ones that the parts of their states are cut from. */
+export function withPartSprites(ids: number[], sprites: SpriteDefinition[]): number[] {
+  const used = new Set(ids)
+  return [...ids, ...sprites.filter(({ id }) => used.has(Number(id))).flatMap(({ states }) => stateSpriteIds(states))]
+}
+
+/** The other sprites whose art enemies show in their states and attacks. */
 export function enemyHeldSpriteIds(enemyTypes: EnemyType[], sprites: SpriteDefinition[]): number[] {
   return enemyTypes.flatMap(({ spriteId, config }) => {
     const sprite = sprites.find(({ id }) => Number(id) === spriteId)
     const entries = completeEnemyConfig(config).attacks.flatMap(({ sequence }) => sequence)
-    return sprite ? heldSpriteIds(sprite, entries.flatMap((entry) => (entry.type === 'action' ? [entry.spriteActionId] : []))) : []
+    return sprite ? [...stateSpriteIds(sprite.states), ...heldSpriteIds(sprite, entries.flatMap((entry) => (entry.type === 'action' ? [entry.spriteActionId] : [])))] : []
   })
 }
 

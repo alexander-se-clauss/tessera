@@ -9,9 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import tessera.tile.backend.editor.model.SpriteActionData;
-import tessera.tile.backend.editor.model.SpriteActionData.Held;
 import tessera.tile.backend.editor.model.SpriteActionData.Sequence;
 import tessera.tile.backend.editor.model.SpriteActionData.Step;
 
@@ -21,7 +20,6 @@ public final class SpriteActionValidation {
     private static final Map<String, String> OPPOSITE = Map.of("left", "right", "right", "left", "up", "down", "down", "up");
     private static final Set<String> FACINGS = Set.of("up", "down", "left", "right");
     private static final int MAX_STEP_DURATION = 10_000;
-    private static final int MAX_OFFSET = 512;
 
     private SpriteActionValidation() {
     }
@@ -39,18 +37,13 @@ public final class SpriteActionValidation {
         }
     }
 
-    /** IDs of the other sprites that held art is cut from. */
-    public static Set<Long> heldSpriteIds(List<SpriteActionData> actions) {
+    static Stream<Step> steps(List<SpriteActionData> actions) {
         return actions.stream()
-                .filter(action -> action.sequences() != null)
+                .filter(action -> action != null && action.sequences() != null)
                 .flatMap(action -> action.sequences().values().stream())
                 .filter(sequence -> sequence != null && sequence.steps() != null)
                 .flatMap(sequence -> sequence.steps().stream())
-                .map(Step::held)
-                .filter(Objects::nonNull)
-                .map(Held::spriteId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .filter(Objects::nonNull);
     }
 
     private static void validateSequence(
@@ -79,15 +72,8 @@ public final class SpriteActionValidation {
         if (step == null) throw new IllegalArgumentException("Step is missing.");
         requireId(step.id(), "Step", stepIds);
         requireRange(step.duration(), 1, MAX_STEP_DURATION, "Step duration");
-        requireRange(step.bodyOffsetX(), -MAX_OFFSET, MAX_OFFSET, "Pose offsetX");
-        requireRange(step.bodyOffsetY(), -MAX_OFFSET, MAX_OFFSET, "Pose offsetY");
-        Held held = step.held();
-        if (held == null) return;
-        if (held.frame() == null) throw new IllegalArgumentException("Held art needs a frame.");
-        requireRange(held.offsetX(), -MAX_OFFSET, MAX_OFFSET, "Held art offsetX");
-        requireRange(held.offsetY(), -MAX_OFFSET, MAX_OFFSET, "Held art offsetY");
-        if (!"front".equals(held.order()) && !"back".equals(held.order())) {
-            throw new IllegalArgumentException("Held art must be in front or in the back.");
-        }
+        requireRange(step.bodyOffsetX(), -SpritePartValidation.MAX_OFFSET, SpritePartValidation.MAX_OFFSET, "Pose offsetX");
+        requireRange(step.bodyOffsetY(), -SpritePartValidation.MAX_OFFSET, SpritePartValidation.MAX_OFFSET, "Pose offsetY");
+        SpritePartValidation.validate(step.allParts());
     }
 }

@@ -1,7 +1,7 @@
-import { getSpriteFrameSourceRect } from '../../model/sprite'
 import {
-  type Facing, FACINGS, mirrorAxis, type MirrorAxis, mirrorRect, oppositeSide, type Size, type SpriteAction, type SpriteActionSequence, type SpriteActionStep,
+  type Facing, FACINGS, mirrorAxis, type MirrorAxis, oppositeSide, type Size, type SpriteAction, type SpriteActionSequence, type SpriteActionStep, type SpritePart,
 } from '../../model/spriteActions'
+import { actionSpriteIds, mirroredPart, stepArt, withStepArt } from '../../model/spriteParts'
 
 /** The same limits as in the backend. */
 export const ACTION_LIMITS = { name: 120, duration: 10_000, offset: 512 }
@@ -27,7 +27,7 @@ export function linkedSide({ sequences }: SpriteAction, facing: Facing): Facing 
 /** The other side, if the facing can mirror it. Steps that only show the idle pose are nothing to mirror. */
 export function linkableSide(action: SpriteAction, facing: Facing): Facing | null {
   const side = oppositeSide(facing)
-  return ownSteps(action, side).some(({ body, held }) => body || held) && linkedSide(action, facing) === null ? side : null
+  return ownSteps(action, side).some((step) => step.body || stepArt(step).length > 0) && linkedSide(action, facing) === null ? side : null
 }
 
 export const linkSide = (action: SpriteAction, facing: Facing, mirrorOf: Facing) => withSequence(action, facing, { mirrorOf })
@@ -38,21 +38,16 @@ export function unlinkSide(action: SpriteAction, facing: Facing, baseFrame: Size
   return side ? withSteps(action, facing, ownSteps(action, side).map((step) => mirroredCopy(step, mirrorAxis(facing), baseFrame))) : action
 }
 
-function mirroredCopy({ flipBody, flipBodyY, bodyOffsetX = 0, bodyOffsetY = 0, held, ...step }: SpriteActionStep, axis: MirrorAxis, baseFrame: Size): SpriteActionStep {
+function mirroredCopy({ flipBody, flipBodyY, bodyOffsetX = 0, bodyOffsetY = 0, held, parts, ...step }: SpriteActionStep, axis: MirrorAxis, baseFrame: Size): SpriteActionStep {
   const copy: SpriteActionStep = { ...step, id: crypto.randomUUID(), held: null }
   if (step.body && !flipBody === (axis === 'x')) copy.flipBody = true
   if (step.body && !flipBodyY === (axis === 'y')) copy.flipBodyY = true
   if (bodyOffsetX) copy.bodyOffsetX = axis === 'x' ? -bodyOffsetX : bodyOffsetX
   if (bodyOffsetY) copy.bodyOffsetY = axis === 'y' ? -bodyOffsetY : bodyOffsetY
-  if (held) {
-    const { flip, flipY, ...art } = held
-    const { width, height } = getSpriteFrameSourceRect(held.frame, baseFrame.width, baseFrame.height)
-    const { x, y } = mirrorRect({ x: held.offsetX, y: held.offsetY, width, height }, axis, baseFrame)
-    copy.held = {
-      ...art, offsetX: limitOffset(x), offsetY: limitOffset(y),
-      ...(!flip === (axis === 'x') && { flip: true }), ...(!flipY === (axis === 'y') && { flipY: true }),
-    }
-  }
+  Object.assign(copy, withStepArt(stepArt<SpritePart>({ held, parts }).map((part) => {
+    const mirrored = mirroredPart(part, axis, baseFrame)
+    return { ...mirrored, offsetX: limitOffset(mirrored.offsetX), offsetY: limitOffset(mirrored.offsetY) }
+  })))
   return copy
 }
 
@@ -100,8 +95,7 @@ export function actionError(action: SpriteAction): string | null {
 
 /** What is not complete yet, but can be saved. */
 export function actionHint(action: SpriteAction, spriteIds: ReadonlySet<number>): string | null {
-  const steps = FACINGS.flatMap((facing) => ownSteps(action, facing))
-  if (steps.some(({ held }) => held && held.spriteId !== null && !spriteIds.has(held.spriteId))) return 'Held art of a deleted sprite'
+  if (actionSpriteIds([action]).some((id) => !spriteIds.has(id))) return 'Held art of a deleted sprite'
   const empty = FACINGS.filter((facing) => !action.sequences[facing])
   if (empty.length === FACINGS.length) return 'No steps'
   return empty.length > 0 ? `No steps for ${empty.join(', ')}` : null
@@ -114,7 +108,7 @@ export function actionContent({ name, sequences }: SpriteAction) {
   return [name, FACINGS.map((facing) => {
     const sequence = sequences[facing]
     return sequence && 'steps' in sequence
-      ? sequence.steps.map(({ duration, body, flipBody, flipBodyY, bodyOffsetX, bodyOffsetY, held }) => [duration, body, flipBody ?? false, flipBodyY ?? false, bodyOffsetX ?? 0, bodyOffsetY ?? 0, held])
+      ? sequence.steps.map(({ duration, body, flipBody, flipBodyY, bodyOffsetX, bodyOffsetY, held, parts = [] }) => [duration, body, flipBody ?? false, flipBodyY ?? false, bodyOffsetX ?? 0, bodyOffsetY ?? 0, held, ...parts])
       : sequence ?? null
   })]
 }

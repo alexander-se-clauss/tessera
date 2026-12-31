@@ -26,7 +26,8 @@ import { RunOutcomeDialog } from './RunOutcomeDialog'
 import { PreviewMapLoader } from '../engine/PreviewMapLoader'
 import type { RunOutcome, TileImageMap } from '../engine/types'
 import { hudIconImages, hudIconSpriteIds } from '../hudIconImages'
-import { destructionEffectSpriteIds, enemyHeldSpriteIds, heldSpriteIds, iconSpriteIds, itemIcons, loadEnemyKinds, loadSpriteImages, npcSpriteIds } from '../spriteImages'
+import { destructionEffectSpriteIds, enemyHeldSpriteIds, heldSpriteIds, iconSpriteIds, itemIcons, loadEnemyKinds, loadSpriteImages, npcSpriteIds, withPartSprites } from '../spriteImages'
+import { stateSpriteIds } from '../../model/spriteParts'
 import { ImageLoadError, loadImage } from '../loadImage'
 import { mapWithTileSize, tileImageSources } from '../runtimeTiles'
 import { loadEventsOfMaps } from '../loadEventsOfMaps'
@@ -181,9 +182,9 @@ export function GameOverlay(props: GameOverlayProps) {
       const processedSprite = withoutBlockedColors(spriteImg, sprite.blockedColors)
       const boundActionIds = (playerConfig.loadout?.actionBindings ?? []).map(({ spriteActionId }) => spriteActionId)
       const spriteImages = await loadSpriteImages([
-        ...iconSpriteIds(equipment.items), ...heldSpriteIds(sprite, boundActionIds), ...enemyHeldSpriteIds(enemyTypes, sprites), ...hudIconSpriteIds(hudSettings),
+        ...iconSpriteIds(equipment.items), ...heldSpriteIds(sprite, boundActionIds), ...stateSpriteIds(sprite.states), ...enemyHeldSpriteIds(enemyTypes, sprites), ...hudIconSpriteIds(hudSettings),
         // The player can get to other maps.
-        ...[map, startMap, ...maps].flatMap(npcSpriteIds), ...destructionEffectSpriteIds(runtimeObjectTypes),
+        ...withPartSprites([...[map, startMap, ...maps].flatMap(npcSpriteIds), ...destructionEffectSpriteIds(runtimeObjectTypes)], sprites),
       ], sprites, loadImage)
 
       const enemyKinds = await loadEnemyKinds(enemyTypes, sprites, loadImage)
