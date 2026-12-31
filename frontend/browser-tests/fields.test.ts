@@ -49,7 +49,6 @@ const screens: Screen[] = [
   { name: 'registration', path: '/register', show: (page) => page.find('textbox', 'Username'), kinds: ['text'], hasRows: true },
   { name: 'new project', path: '/projects', show: (page) => page.click('button', 'New project'), kinds: ['text', 'multiline'] },
   { name: 'new tileset', show: (page) => openMenu(page, 'Assets', 'New Tileset…'), kinds: ['text', 'select', 'number'] },
-  { name: 'project properties', show: (page) => openMenu(page, 'Project', 'Project Properties…'), kinds: ['select', 'number'], hasRows: true },
   {
     name: 'story', kinds: ['text'],
     show: async (page) => {
@@ -296,14 +295,14 @@ describe('states', () => {
 
   test('keeps a wrong field aligned with its neighbor, also while it has the focus', async () => {
     const page = await open('/dashboard')
-    await openMenu(page, 'Project', 'Project Properties…')
-    await page.fill('spinbutton', 'X', '99')
-    const wrong = await readLook(page, 'X')
+    await openMenu(page, 'Player', 'Configure player…')
+    await page.fill('spinbutton', 'Width (px)', '0')
+    const wrong = await readLook(page, 'Width (px)')
     expect(wrong).toMatchObject({ height: editorTokens.input.height, border: `1px ${ERROR}` })
-    expect(wrong.hint).toMatch(/^Enter a whole number/)
-    const [x, y] = (await readFields(page)).filter(({ kind }) => kind === 'number')
-    expect(x.top).toBe(y.top)
-    expect((await readLook(page, 'Y')).border).not.toContain(ERROR)
+    expect(wrong.hint).toMatch(/^Whole number/)
+    const [width, height] = (await readFields(page)).filter(({ name }) => ['Width (px)', 'Height (px)'].includes(name))
+    expect(width.top).toBe(height.top)
+    expect((await readLook(page, 'Height (px)')).border).not.toContain(ERROR)
   })
 
   test('marks wrong selects like wrong text fields', async () => {

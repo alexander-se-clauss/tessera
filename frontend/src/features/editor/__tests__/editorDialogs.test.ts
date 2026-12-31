@@ -12,10 +12,16 @@ const TRANSITION = 500
 const openDialogs = (editor: EditorDriver) => editor.openDialogs().map((title) => title?.replace(/1?Upload2States3Confirm$/, ''))
 
 describe('menu entries', () => {
+  it('omits Project Properties from the Project menu', async () => {
+    const { editor } = await renderEditor()
+    await editor.clickButton('Project')
+    expect(editor.hasText('Story…')).toBe(true)
+    expect(editor.hasText('Project Properties…')).toBe(false)
+  })
+
   it.each([
     ['Project', 'New Project…', 'Create project', 'Cancel'],
     ['Project', 'Load Project…', 'Load project', 'Close'],
-    ['Project', 'Project Properties…', 'Project Properties', 'Cancel'],
     ['Maps', 'New Map…', 'Create map', 'Cancel'],
     ['Maps', 'Map Properties…', 'Map Properties', 'Cancel'],
     ['Maps', 'Delete Map', 'Delete map?', 'Cancel'],
@@ -87,7 +93,6 @@ describe('closing a dialog resets it', () => {
     ['Project', 'New Project…', 'Project name', ''],
     ['Maps', 'New Map…', 'Map name', 'map_3'],
     ['Maps', 'Map Properties…', 'Map name', 'Village'],
-    ['Project', 'Project Properties…', 'X', '1'],
   ])('%s > %s', async (menu, entry, field, value) => {
     const { editor } = await renderEditor()
     await editor.openMenu(menu, entry)

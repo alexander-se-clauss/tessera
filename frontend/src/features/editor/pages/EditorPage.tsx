@@ -179,7 +179,6 @@ export function EditorPage() {
           onLogout={() => void session.logOut()}
           onOpenCreateProject={() => dialogs.open('createProject')}
           onOpenLoadProject={() => dialogs.open('loadProject')}
-          onOpenProjectProperties={() => dialogs.open('projectProperties')}
           onOpenSounds={() => dialogs.open('sounds')}
           onOpenStory={() => dialogs.open('story')}
           onCloseProject={() => void session.closeProject()}
@@ -394,7 +393,6 @@ export function EditorPage() {
         onOpenProject={session.openProject}
         onSelectTab={painter.handleSelectTab}
         onMapDeleted={session.discardOpenMap}
-        onEntryPointSaved={session.discardGameStart}
         onPlayerConfigSaved={(config, startsPreview) => {
           session.setSavedPlayerConfig(config)
           preview.stop()

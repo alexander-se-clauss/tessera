@@ -6,7 +6,6 @@ import {
   useCreateMapMutation,
   useCreateProjectMutation,
   useDeleteMapMutation,
-  useUpdateEntryPointMutation,
   useUpdateHudSettingsMutation,
   useUpdateSoundsMutation,
   useUpdateStoryMutation,
@@ -35,7 +34,7 @@ import { STANDARD_MAP_COLUMNS, STANDARD_MAP_ROWS } from '../model/mapConstants'
 import type { HudSettings } from '../model/hudSettings'
 import type { ProjectSounds, SoundChoice } from '../model/soundCues'
 import type { Story } from '../model/story'
-import type { EditorTab, EnemyType, EntryPoint, GameMap, MapGroup, MapGroupType, PlayerConfig, Project, Tileset } from '../model/types'
+import type { EditorTab, EnemyType, GameMap, MapGroup, MapGroupType, PlayerConfig, Project, Tileset } from '../model/types'
 import { ImportSpriteDialog } from '../sprites/components/ImportSpriteDialog'
 import { AppDialog } from './AppDialog'
 import { ConfigureEnemiesDialog } from './configure-enemies/ConfigureEnemiesDialog'
@@ -51,7 +50,6 @@ import { LeaveEditorDialog } from './dialogs/LeaveEditorDialog'
 import { LoadProjectDialog } from './dialogs/LoadProjectDialog'
 import { MapConflictDialog } from './dialogs/MapConflictDialog'
 import { MapPropertiesDialog } from './dialogs/MapPropertiesDialog'
-import { ProjectPropertiesDialog } from './dialogs/ProjectPropertiesDialog'
 import { StoryDialog } from './dialogs/StoryDialog'
 import { ConfigurePlayerMenuDialog } from './player-menu/ConfigurePlayerMenuDialog'
 
@@ -80,8 +78,6 @@ type EditorDialogsProps = {
   onSelectTab: (tab: EditorTab) => void
   /** Called before the active map changes, so that the deleted map is not saved again. */
   onMapDeleted: () => void
-  /** Replaces a Game Start that could not be stored before. */
-  onEntryPointSaved: () => void
   onPlayerConfigSaved: (config: PlayerConfig, startsPreview: boolean) => void
 }
 
@@ -108,13 +104,11 @@ export function EditorDialogs({
   onOpenProject,
   onSelectTab,
   onMapDeleted,
-  onEntryPointSaved,
   onPlayerConfigSaved,
 }: EditorDialogsProps) {
   const dispatch = useAppDispatch()
   const activeTab = useAppSelector(selectActiveTab)
   const [createProject, { isLoading: isCreatingProject }] = useCreateProjectMutation()
-  const [updateEntryPoint] = useUpdateEntryPointMutation()
   const [updatePlayerConfig] = useUpdatePlayerConfigMutation()
   const [updatePlayerSetup] = useUpdatePlayerSetupMutation()
   const [updateHudSettings, { isLoading: isSavingHud }] = useUpdateHudSettingsMutation()
@@ -127,7 +121,6 @@ export function EditorDialogs({
   const [createMapGroup, { isLoading: isCreatingGroup }] = useCreateMapGroupMutation()
   const [createTileset] = useCreateTilesetMutation()
 
-  const projectAction = useDialogAction(dialogs.isOpen('projectProperties'), 'Could not save the project properties.')
   const playerAction = useDialogAction(dialogs.isOpen('playerConfig'), 'Could not save the player configuration.')
   const hudAction = useDialogAction(dialogs.isOpen('playerMenu'), 'Could not save the player menu.')
   const soundsAction = useDialogAction(dialogs.isOpen('sounds'), 'Could not save the sounds.')
@@ -146,15 +139,6 @@ export function EditorDialogs({
   const handleCreateProject = async (name: string, description: string) => {
     const project = await createProject({ name, description: description || undefined }).unwrap()
     await onOpenProject(project.id, project.name)
-  }
-
-  const handleSaveProjectProperties = async (entryPoint: EntryPoint | null) => {
-    if (!activeProject) return
-    await projectAction.run(async () => {
-      await updateEntryPoint({ projectId: activeProject.id, entryPoint }).unwrap()
-      onEntryPointSaved()
-      dialogs.close('projectProperties')
-    })
   }
 
   const handleSavePlayer = async ({ playerConfig: config, equipment }: PlayerSetup) => {
@@ -372,15 +356,6 @@ export function EditorDialogs({
         activeProjectId={activeProjectId}
         onClose={() => dialogs.close('loadProject')}
         onLoad={(id, name) => void onOpenProject(id, name)}
-      />
-
-      <ProjectPropertiesDialog
-        open={dialogs.isOpen('projectProperties')}
-        error={projectAction.error}
-        activeProject={activeProject}
-        maps={maps}
-        onClose={() => dialogs.close('projectProperties')}
-        onSave={handleSaveProjectProperties}
       />
 
       <ConfigurePlayerDialog

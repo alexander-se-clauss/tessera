@@ -5,7 +5,6 @@ import type { AssetType, Tileset } from '../model/types'
 type EditorDialogData = {
   createProject: null
   loadProject: null
-  projectProperties: null
   createMap: { groupId: number | null }
   mapProperties: null
   deleteMap: null
