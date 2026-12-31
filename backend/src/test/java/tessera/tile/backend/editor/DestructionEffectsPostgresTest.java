@@ -7,8 +7,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -100,26 +98,16 @@ class DestructionEffectsPostgresTest {
 
     @Test
     void onlyEffectSpritesCanBeAssigned() {
-        makeCharacter(spriteId);
-        assertThatIllegalArgumentException().isThrownBy(() -> saveGroups(outdoorId, group("Bushes", effect(spriteId, "puff", 0))))
+        long heroId = createSprite(projectId, PUFF);
+        makeCharacter(heroId);
+        assertThatIllegalArgumentException().isThrownBy(() -> saveGroups(outdoorId, group("Bushes", effect(heroId, "puff", 0))))
                 .withMessage("\"Sprite\" is a character sprite. Choose an effect sprite for the destruction effect.");
-    }
 
-    @Test
-    void anOlderEffectWithACharacterSpriteStaysUntilItIsCorrected() {
-        saveGroups(outdoorId, group("Bushes", effect(spriteId, "puff", 0)), group("Pots", null));
+        // Not even one that is stored already.
+        saveGroups(outdoorId, group("Bushes", effect(spriteId, "puff", 0)));
         makeCharacter(spriteId);
-
-        saveGroups(outdoorId, group("Shrubs", effect(spriteId, "puff", 5)), group("Pots", null));
-        assertThatIllegalArgumentException().isThrownBy(() -> saveGroups(outdoorId, group("Shrubs", effect(spriteId, "left", 5))));
-        assertThatIllegalArgumentException().isThrownBy(() -> saveGroups(outdoorId, groupWithTiles("Shrubs", effect(spriteId, "puff", 5), "1", "2")));
-        // Older tilesets can number their tiles again. The same tile can be in several groups.
-        saveGroups(outdoorId, groupWithTiles("Shrubs", effect(spriteId, "puff", 5), "3"), groupWithTiles("Copy", effect(spriteId, "puff", 5), "3"));
-
-        long copyId = createSprite(projectId, PUFF, LEFT);
-        saveGroups(outdoorId, group("Shrubs", effect(copyId, "puff", 5)));
-        assertThatIllegalArgumentException().isThrownBy(() -> saveGroups(outdoorId, group("Shrubs", effect(spriteId, "puff", 5))));
-        assertThat(tilesets.getTileset(spriteId, "alex").metadata()).containsEntry("states", List.of(PUFF, LEFT, EMPTY));
+        assertThatIllegalArgumentException().isThrownBy(() -> saveGroups(outdoorId, group("Shrubs", effect(spriteId, "puff", 0))))
+                .withMessage("\"Sprite\" is a character sprite. Choose an effect sprite for the destruction effect.");
     }
 
     @Test
@@ -127,10 +115,6 @@ class DestructionEffectsPostgresTest {
         saveGroups(outdoorId, group("Bushes", effect(spriteId, "puff", 0)));
         var character = new TilesetRequest("Sprite", null, AssetType.CHARACTER, null, null, null, null, null, null, null, Map.of("states", List.of(PUFF, LEFT)));
         assertConflict(() -> tilesets.updateTileset(spriteId, "alex", character), "Outdoor (Bushes)");
-        // An older sprite that only effects use becomes an effect sprite.
-        makeCharacter(spriteId);
-        saveSprite(PUFF, LEFT);
-        assertThat(tilesets.getTileset(spriteId, "alex").metadata()).containsEntry("category", "effect");
         saveGroups(outdoorId, group("Bushes", null));
         tilesets.updateTileset(spriteId, "alex", character);
     }
@@ -176,20 +160,15 @@ class DestructionEffectsPostgresTest {
         return Map.of("spriteId", sprite, "stateId", state, "offsetX", offsetX, "offsetY", 0);
     }
 
-    /** Like a sprite from before there were categories. */
+    /** A character sprite has no category. */
     private void makeCharacter(long id) {
         jdbc.update("UPDATE tileset SET metadata = metadata - 'category' WHERE id = ?", id);
     }
 
     private static Map<String, Object> group(String name, Map<String, Object> effect) {
-        return groupWithTiles(name, effect, "1");
-    }
-
-    private static Map<String, Object> groupWithTiles(String name, Map<String, Object> effect, String... tileIds) {
         var reactions = new HashMap<String, Object>(Map.of("destructible", false, "hitPoints", 1, "responses", List.of()));
         reactions.put("destructionEffect", effect);
-        return Map.of("id", name, "name", name, "tiles", List.of(), "metadata", Map.of("tileOverrides",
-                Stream.of(tileIds).collect(Collectors.toMap(id -> id, id -> Map.of("contactReactions", reactions)))));
+        return Map.of("id", name, "name", name, "tiles", List.of(), "metadata", Map.of("tileOverrides", Map.of("1", Map.of("contactReactions", reactions))));
     }
 
     @SafeVarargs
