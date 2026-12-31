@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
+import { readPlacementHelp } from './harness/placementHelp'
 import { describe, expect, it } from 'vitest'
 import { resolveMap } from '../model/phases'
 import type { PlacedEnemy, PlacedNpc } from '../model/types'
@@ -407,11 +408,11 @@ describe('TESS-495: events that advance the story', () => {
     await editor.click([1, 1])
     await editor.wait(100)
     expect(api.data.events).toMatchObject([{ name: 'Advance Story', type: 'advance_story', x: 1, y: 1, properties: { activation: 'on_enter', fromPhase: 'search' } }])
-    expect(editor.hasText('Goes on to “Homecoming”. Does nothing in any other phase.')).toBe(true)
+    expect(await readPlacementHelp('advancing the story')).toBe('Goes on to “Homecoming”. Does nothing in any other phase.')
 
     // The last phase cannot be a source.
     expect(await chooseSource('Standard')).toEqual(['Standard', 'Search'])
-    expect(editor.hasText('Goes on to “Search”. Does nothing in any other phase.')).toBe(true)
+    expect(await readPlacementHelp('advancing the story')).toBe('Goes on to “Search”. Does nothing in any other phase.')
     await editor.wait(1000)
     expect(api.data.events[0].properties).toEqual({ activation: 'on_enter', fromPhase: 'standard' })
   })

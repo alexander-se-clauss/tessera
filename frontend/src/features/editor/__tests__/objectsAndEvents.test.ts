@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
+import { readPlacementHelp } from './harness/placementHelp'
 import { describe, expect, it } from 'vitest'
 import { type EditorData, FOREST_ID, makeMap, OVERWORLD_ID, makeComposedTileset, makeEvent, makeTileGroup, PROPS_ID, VILLAGE_ID } from './harness/fixtures'
 import { editorApi } from '../api/editorApi'
@@ -250,7 +251,7 @@ describe('Objects tab', () => {
     await app.editor.selectTool('Select')
     await app.editor.click([3, 1])
     expect(app.editor.property('Name')).toBe('Crate')
-    expect(app.editor.hasText('Absent')).toBe(true)
+    expect(await readPlacementHelp('initial state')).toBe('Absent')
     await app.editor.selectTool('Eraser')
     await app.editor.click([3, 1])
     expect(describeObjects((await savedMap(app)).objects)).toEqual(['0,3:101'])

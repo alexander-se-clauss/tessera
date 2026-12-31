@@ -1,7 +1,9 @@
+import { PlacementHelp } from '../components/PlacementHelp'
+import AddIcon from '@mui/icons-material/Add'
 import EditIcon from '@mui/icons-material/Edit'
 import { Box, Button, MenuItem, TextField, Typography } from '@mui/material'
 import { useState } from 'react'
-import { hintSx } from '../components/actor-settings/panelStyles'
+import { InspectorGroup } from '../components/InspectorGroup'
 import { dialogSecondaryButtonSx } from '../components/dialogButtonStyles'
 import { EventTypeIcon } from '../components/EventTypeIcon'
 import { IconLabel } from '../components/IconLabel'
@@ -39,6 +41,7 @@ export type NpcConversationProps = {
  * deleted here. A named phase edits only a message of its own, so that earlier phases and other NPCs keep their lines.
  */
 export function NpcConversation({ npc, npcs, events, maps, projectItems, storyPhases, phaseEditing, areEventsLoaded, onCreateMessage, onUpdate, onUpdateEvent }: NpcConversationProps) {
+  const [isOpen, setOpen] = useState(true)
   const [isCreating, setIsCreating] = useState(false)
   /** The event list is loaded again after the creation. */
   const [createdId, setCreatedId] = useState<number | null>(null)
@@ -73,7 +76,11 @@ export function NpcConversation({ npc, npcs, events, maps, projectItems, storyPh
   }
 
   return (
-    <Box role="group" aria-label="Conversation" sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mt: 1.5 }}>
+    <InspectorGroup
+      title="Conversation" isOpen={isOpen} onToggle={() => setOpen(!isOpen)}
+      summary={message ? messageLabel(message) : isLoading ? 'Loading…' : problem ? 'Unavailable' : 'Nothing'}
+      problem={problem ? 'repair' : null}
+    >
       <TextField
         select fullWidth label="Says" value={isCreating ? NEW : isInherited ? INHERITED : messageId ?? NONE} disabled={isLoading} error={!!problem}
         helperText={problem ?? (speakers > 1 ? `${speakers} NPCs say this message. Changes apply to all of them.` : undefined)}
@@ -85,15 +92,22 @@ export function NpcConversation({ npc, npcs, events, maps, projectItems, storyPh
         {events.filter(canBeSpoken).map((event) => <MenuItem key={event.id} value={event.id}><MessageOption message={event} /></MenuItem>)}
         <MenuItem value={NEW}>New message</MenuItem>
       </TextField>
+      {!message && !isLoading && (
+        <Button
+          disableFocusRipple startIcon={<AddIcon />} onClick={() => void create(null)}
+          sx={{ ...dialogSecondaryButtonSx, '&.Mui-focusVisible': { outline: '2px solid #5d9eff' } }}
+        >
+          New message
+        </Button>
+      )}
       {message && phaseEditing && !canEdit && !isCreating && (
         <Box role="group" aria-label="Shared message" sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Typography sx={{ fontSize: 14, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}>{messageText(message).trim() || 'Empty message'}</Typography>
-          <Typography sx={{ ...hintSx, fontSize: 12 }}>
-            {isInherited ? `Inherited from ${inherited.phaseName}.` : 'Other NPCs or phases use this message too.'} Editing makes a copy for {phaseEditing.phase.name}, which later phases inherit.
-          </Typography>
-          <Button startIcon={<EditIcon sx={{ fontSize: 16 }} />} onClick={() => void create(message)} sx={{ ...dialogSecondaryButtonSx, alignSelf: 'flex-start' }}>
-            Edit in {phaseEditing.phase.name}
-          </Button>
+          <PlacementHelp label="editing this message" detail={`${isInherited ? `Inherited from ${inherited.phaseName}.` : 'Other NPCs or phases use this message too.'} Editing makes a copy for ${phaseEditing.phase.name}, which later phases inherit.`}>
+            <Button startIcon={<EditIcon sx={{ fontSize: 16 }} />} onClick={() => void create(message)} fullWidth sx={{ ...dialogSecondaryButtonSx, height: 'auto', minHeight: 36, overflowWrap: 'anywhere' }}>
+              Edit in {phaseEditing.phase.name}
+            </Button>
+          </PlacementHelp>
         </Box>
       )}
       {message && canEdit && (
@@ -102,7 +116,7 @@ export function NpcConversation({ npc, npcs, events, maps, projectItems, storyPh
           <OneTimeFields properties={message.properties} onChange={(properties) => onUpdateEvent(message, properties)} />
         </>
       )}
-    </Box>
+    </InspectorGroup>
   )
 }
 

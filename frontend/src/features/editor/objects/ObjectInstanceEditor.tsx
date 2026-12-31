@@ -1,3 +1,4 @@
+import { PlacementHelp } from '../components/PlacementHelp'
 import { Box, MenuItem, TextField, Typography } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
@@ -122,9 +123,6 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
             value={solidValue ? 'solid' : 'passable'}
             onChange={(option) => updateProperties({ ...draft, solidOverride: option === 'solid' })}
           />
-          {(draft.solidOverride === null || draft.solidOverride === undefined) && (
-            <Typography sx={{ mt: 0.5, fontSize: 11, color: '#667383' }}>Default from tile</Typography>
-          )}
         </Box>
       ) : null}
 
@@ -132,14 +130,15 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
       {hasStates ? (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Typography sx={sectionLabelSx}>State</Typography>
-          <TextField
-            select label="Initial state" fullWidth
-            value={draft.initialStateId ?? stateDefs[0]?.id ?? ''}
-            helperText={initialState.absent ? 'Absent' : initialState.collision === 'solid' ? 'Solid' : 'Passable'}
-            onChange={(event) => updateProperties({ ...draft, initialStateId: event.target.value, currentState: event.target.value })}
-          >
-            {stateDefs.map((state) => <MenuItem key={state.id} value={state.id}><IconLabel icon={<StatePicture state={state} tileset={tileset} />} size={20}>{state.name}</IconLabel></MenuItem>)}
-          </TextField>
+          <PlacementHelp label="initial state" detail={initialState.absent ? 'Absent' : initialState.collision === 'solid' ? 'Solid' : 'Passable'}>
+            <TextField
+              select label="Initial state" fullWidth
+              value={draft.initialStateId ?? stateDefs[0]?.id ?? ''}
+              onChange={(event) => updateProperties({ ...draft, initialStateId: event.target.value, currentState: event.target.value })}
+            >
+              {stateDefs.map((state) => <MenuItem key={state.id} value={state.id}><IconLabel icon={<StatePicture state={state} tileset={tileset} />} size={20}>{state.name}</IconLabel></MenuItem>)}
+            </TextField>
+          </PlacementHelp>
           {stateTransitions.length === 0 && <Typography sx={{ fontSize: 11, color: 'text.disabled' }}>No transitions defined.</Typography>}
         </Box>
       ) : null}

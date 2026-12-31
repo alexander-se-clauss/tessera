@@ -1,3 +1,4 @@
+import { PlacementHelp } from '../components/PlacementHelp'
 import EditIcon from '@mui/icons-material/Edit'
 import { Box, Button, MenuItem, Switch, Typography } from '@mui/material'
 import { SoundChoiceField } from '../audio'
@@ -72,27 +73,23 @@ export function EnemyInstanceEditor({ enemy, enemyTypes, looks, map, mapEvents, 
         maxLength={MAX_ENEMY_TRIGGER_ID}
         onSwitch={(isOn) => onUpdate(enemy.id, { triggerId: isOn ? unusedTriggerId(map.objects, mapEvents, map.enemies) : null })}
         onChangeId={(next) => onUpdate(enemy.id, { triggerId: next })}
-      >
-        <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
-          {senders > 1
-            ? `Sent once all ${senders} enemies with this ID are defeated.`
-            : 'Sent when this enemy is defeated. If several enemies have the same ID, it is sent after the last one.'}
-        </Typography>
-      </SendsTriggerSection>
+        help={senders > 1
+          ? `Sent once all ${senders} enemies with this ID are defeated.`
+          : 'Sent when this enemy is defeated. If several enemies have the same ID, it is sent after the last one.'}
+      />
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 28 }}>
-          <Typography sx={sectionLabelSx}>Boss</Typography>
-          <Switch checked={enemy.isBoss ?? false} onChange={({ target }) => onUpdate(enemy.id, { isBoss: target.checked })} slotProps={{ input: { 'aria-label': 'Boss' } }} />
-        </Box>
+        <PlacementHelp label="fight music" detail={enemy.isBoss
+          ? 'Plays from the moment the player enters the room until this boss is defeated. Without fight music, the room music goes on.'
+          : 'Plays while this enemy fights with the player. The music of a boss goes first. Without fight music, the room music goes on.'}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 28 }}>
+            <Typography sx={sectionLabelSx}>Boss</Typography>
+            <Switch checked={enemy.isBoss ?? false} onChange={({ target }) => onUpdate(enemy.id, { isBoss: target.checked })} slotProps={{ input: { 'aria-label': 'Boss' } }} />
+          </Box>
+        </PlacementHelp>
         <SoundChoiceField
           projectId={map.projectId} cue={enemy.isBoss ? 'bossMusic' : 'battleMusic'} label="Fight music" value={enemy.music} projectSounds={projectSounds}
           outer={enemy.isBoss ? undefined : { label: 'Map default', choice: fightMusic }} offLabel={KEEP_ROOM_MUSIC} silentText="none" onChange={(music) => onUpdate(enemy.id, { music })}
         />
-        <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
-          {enemy.isBoss
-            ? 'Plays from the moment the player enters the room until this boss is defeated. Without fight music, the room music goes on.'
-            : 'Plays while this enemy fights with the player. The music of a boss goes first. Without fight music, the room music goes on.'}
-        </Typography>
       </Box>
       {enemyType && (
         <Button startIcon={<EditIcon sx={{ fontSize: 16 }} />} onClick={() => onEditType(enemyType.id)} sx={{ ...dialogSecondaryButtonSx, alignSelf: 'flex-start', mt: 1 }}>

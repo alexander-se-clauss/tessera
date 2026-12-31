@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
+import { readPlacementHelp } from './harness/placementHelp'
 import { describe, expect, it } from 'vitest'
 import { MAP_CELL_DISPLAY_SIZE } from '../model/mapConstants'
 import type { GameMap, PlacedEnemy } from '../model/types'
@@ -276,7 +277,7 @@ describe('TESS-415: sending a trigger', () => {
     })
     await editor.selectTool('Select')
     await editor.click([2, 0])
-    expect(editor.hasText('Sent once all 2 enemies with this ID are defeated.')).toBe(true)
+    expect(await readPlacementHelp('sending triggers')).toBe('Sent once all 2 enemies with this ID are defeated.')
     expect(editor.hasText(TAKEN)).toBe(false)
     await editor.typeInto('Trigger ID', 'lever')
     expect(editor.hasText(TAKEN)).toBe(true)

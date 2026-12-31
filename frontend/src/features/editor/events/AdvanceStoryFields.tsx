@@ -1,3 +1,4 @@
+import { PlacementHelp } from '../components/PlacementHelp'
 import { MenuItem, TextField } from '@mui/material'
 import { SettingRow, SettingSelect } from '../components/actor-settings/SettingFields'
 import { phaseAfter, type StoryPhase } from '../model/story'
@@ -13,13 +14,15 @@ type StorySourceProps = {
 export function AdvanceStoryFields({ properties, storyPhases, onChange }: StorySourceProps & { onChange: (fromPhase: string) => void }) {
   const problem = storySourceProblem(properties, storyPhases)
   return (
-    <TextField
-      select label="From phase" fullWidth value={storySource(properties) ?? ''} error={problem !== null}
-      helperText={problem ?? `Goes on to “${nextName(properties, storyPhases)}”. Does nothing in any other phase.`}
-      onChange={({ target }) => onChange(target.value)}
-    >
-      {sourceItems({ properties, storyPhases })}
-    </TextField>
+    <PlacementHelp label="advancing the story" detail={problem ? undefined : `Goes on to “${nextName(properties, storyPhases)}”. Does nothing in any other phase.`}>
+      <TextField
+        select label="From phase" fullWidth value={storySource(properties) ?? ''} error={problem !== null}
+        helperText={problem}
+        onChange={({ target }) => onChange(target.value)}
+      >
+        {sourceItems({ properties, storyPhases })}
+      </TextField>
+    </PlacementHelp>
   )
 }
 

@@ -30,7 +30,7 @@ export function NpcInstanceEditor({ npc, looks, map, onUpdate, children }: NpcIn
       </SettingRow>
       <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Direction</Typography>
       <DirectionPicker selected={npc.facing} onSelect={(facing) => onUpdate(npc.id, { facing })} status={() => 'ready'} />
-      {children}
+      {children && <Box sx={{ mt: 1 }}>{children}</Box>}
     </Box>
   )
 }

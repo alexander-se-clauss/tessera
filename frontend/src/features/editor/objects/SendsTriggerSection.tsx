@@ -1,3 +1,4 @@
+import { PlacementHelp } from '../components/PlacementHelp'
 import { Box, Switch, TextField, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { sectionLabelSx } from './objectInspectorStyles'
@@ -11,11 +12,12 @@ type SendsTriggerSectionProps = {
   onSwitch: (isOn: boolean) => void
   onChangeId: (triggerId: string) => void
   /** Below the ID: when it is sent. */
-  children: ReactNode
+  help?: string
+  children?: ReactNode
 }
 
 /** The section "Sends trigger" of placed objects and enemies. */
-export function SendsTriggerSection({ triggerId, isTaken, maxLength, onSwitch, onChangeId, children }: SendsTriggerSectionProps) {
+export function SendsTriggerSection({ triggerId, isTaken, maxLength, onSwitch, onChangeId, help, children }: SendsTriggerSectionProps) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 28 }}>
@@ -24,14 +26,16 @@ export function SendsTriggerSection({ triggerId, isTaken, maxLength, onSwitch, o
       </Box>
       {triggerId !== null ? (
         <>
-          <TextField
-            label="Trigger ID"
-            error={isTaken}
-            value={triggerId}
-            helperText={isTaken ? 'Trigger ID already in use on this map' : undefined}
-            slotProps={{ htmlInput: { maxLength } }}
-            onChange={(event) => onChangeId(event.target.value)}
-          />
+          <PlacementHelp label="sending triggers" detail={help}>
+            <TextField fullWidth
+              label="Trigger ID"
+              error={isTaken}
+              value={triggerId}
+              helperText={isTaken ? 'Trigger ID already in use on this map' : undefined}
+              slotProps={{ htmlInput: { maxLength } }}
+              onChange={(event) => onChangeId(event.target.value)}
+            />
+          </PlacementHelp>
           {children}
         </>
       ) : null}

@@ -68,7 +68,7 @@ export function MessageFields({ event, mapEvents, maps, projectItems, storyPhase
         />
       )}
       {(dialog || !hasDialog) && (
-        <Button startIcon={<EditIcon sx={{ fontSize: 16 }} />} onClick={() => setEdited(dialog ?? dialogFromText(text))} sx={{ ...dialogSecondaryButtonSx, alignSelf: 'flex-start' }}>
+        <Button startIcon={<EditIcon sx={{ fontSize: 16 }} />} onClick={() => setEdited(dialog ?? dialogFromText(text))} fullWidth sx={dialogSecondaryButtonSx}>
           {hasDialog ? 'Edit dialog…' : 'Add answers or gifts…'}
         </Button>
       )}
