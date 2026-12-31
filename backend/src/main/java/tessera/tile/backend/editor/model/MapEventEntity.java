@@ -13,7 +13,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.util.Map;
-import java.util.UUID;
 import org.hibernate.annotations.ColumnTransformer;
 
 @Entity
@@ -50,9 +49,6 @@ public class MapEventEntity extends TimestampedEntity {
     @Column(nullable = false, columnDefinition = "jsonb")
     @ColumnTransformer(write = "?::jsonb")
     private Map<String, Object> properties;
-
-    @Column(name = "object_type_id")
-    private UUID objectTypeId;
 
     public Long getId() {
         return id;
@@ -112,13 +108,5 @@ public class MapEventEntity extends TimestampedEntity {
 
     public void setProperties(Map<String, Object> properties) {
         this.properties = properties;
-    }
-
-    public UUID getObjectTypeId() {
-        return objectTypeId;
-    }
-
-    public void setObjectTypeId(UUID objectTypeId) {
-        this.objectTypeId = objectTypeId;
     }
 }

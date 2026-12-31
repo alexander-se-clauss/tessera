@@ -60,19 +60,6 @@ public class ObjectTypeService {
     }
 
     @Transactional
-    public ObjectTypeResponse updateObjectType(UUID id, String username, ObjectTypeRequest request) {
-        ObjectTypeEntity objectType = editorAccessService.requireOwnedObjectType(id, username);
-        Long projectId = objectType.getProject().getId();
-        TilesetEntity tileset = editorAccessService.requireOwnedTileset(request.tilesetId(), username);
-        if (!tileset.getProject().getId().equals(projectId)) {
-            throw new IllegalArgumentException("Tileset does not belong to this project.");
-        }
-        objectTypeUsage.requireNoRemovedStateInUse(objectType, request.config());
-        applyObjectType(objectType, request);
-        return EditorMapper.toObjectTypeResponse(objectTypeRepository.save(objectType));
-    }
-
-    @Transactional
     public void deleteObjectType(UUID id, String username) {
         ObjectTypeEntity objectType = editorAccessService.requireOwnedObjectType(id, username);
         objectTypeUsage.requireUnused(objectType);
@@ -94,6 +81,8 @@ public class ObjectTypeService {
 
     private Map<String, Object> sanitizeObjectTypeConfig(Map<String, Object> rawConfig, int spanX, int spanY) {
         Map<String, Object> source = rawConfig == null ? Map.of() : rawConfig;
+        // The states are settings of the tile.
+        ObsoleteFields.reject(source, "the object type", "isStateful", "stateDefs", "stateTransitions");
         Map<String, Object> sanitized = new LinkedHashMap<>();
         Object visualValue = source.get("visual");
         Map<String, Object> visual = visualValue instanceof Map<?, ?> rawVisual
@@ -105,9 +94,6 @@ public class ObjectTypeService {
         sanitized.put("visual", visual);
         copyIfPresent(source, sanitized, "objectKind");
         copyIfPresent(source, sanitized, "animation");
-        copyIfPresent(source, sanitized, "isStateful");
-        copyIfPresent(source, sanitized, "stateDefs");
-        copyIfPresent(source, sanitized, "stateTransitions");
         sanitized.put("defaultSolid", source.containsKey("defaultSolid") ? Boolean.TRUE.equals(source.get("defaultSolid")) : true);
         return sanitized;
     }

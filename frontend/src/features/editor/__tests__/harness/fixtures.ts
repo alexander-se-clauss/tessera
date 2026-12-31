@@ -188,7 +188,6 @@ export function makeEvent(id: number, x: number, y: number, overrides: Partial<M
     type: 'warp',
     iconTile: null,
     properties: {},
-    objectTypeId: null,
     ...timestamps,
     ...overrides,
   }
@@ -217,7 +216,6 @@ export function makeEditorData(): EditorData {
       hudSettings: null,
       sounds: {},
       story: emptyStory,
-      overworldGroupId: null,
       ...timestamps,
     }],
     maps: [

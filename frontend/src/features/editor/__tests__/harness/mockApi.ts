@@ -203,7 +203,6 @@ export function createMockApi(data: EditorData) {
           hudSettings: null,
           sounds: {},
           story: emptyStory,
-          overworldGroupId: null,
           createdAt: now,
           updatedAt: now,
         })
@@ -341,7 +340,7 @@ export function createMockApi(data: EditorData) {
       case 'GET maps/:id/events': return { status: 200, body: data.events.filter((event) => event.mapId === id) }
       case 'POST maps/:id/events': {
         const now = nextTimestamp()
-        return created(data.events, { objectTypeId: null, ...(body as EventRequest), id: nextId++, mapId: id, createdAt: now, updatedAt: now })
+        return created(data.events, { ...(body as EventRequest), id: nextId++, mapId: id, createdAt: now, updatedAt: now })
       }
       case 'PUT events/:id':
         return found(data.events.find((event) => event.id === id), (event) => update(event, body as EventRequest))

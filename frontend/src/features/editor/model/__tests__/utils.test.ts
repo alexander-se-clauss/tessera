@@ -31,7 +31,7 @@ function makeMap(layers: MapLayer[] = []): GameMap {
 function makeEvent(x: number, y: number, id = 1): MapEvent {
   return {
     id, mapId: 1, name: 'ev', x, y, type: 'trigger',
-    iconTile: null, properties: {}, objectTypeId: null,
+    iconTile: null, properties: {},
     createdAt: '', updatedAt: '',
   }
 }

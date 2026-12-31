@@ -80,10 +80,6 @@ public class ObjectTypeUsage {
     }
 
     /** The preview cannot show an object whose state is missing. Renaming a state is fine if its ID stays. */
-    void requireNoRemovedStateInUse(ObjectTypeEntity type, Map<String, Object> newConfig) {
-        requireNoReference(type, stateIds(type.getConfig()), stateIds(newConfig));
-    }
-
     private void requireNoReference(ObjectTypeEntity type, Set<String> before, Set<String> after) {
         Set<String> removed = new HashSet<>(before);
         removed.removeAll(after);

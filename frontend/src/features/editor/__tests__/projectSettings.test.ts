@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import type { PlayerConfig, Project } from '../model/types'
-import { FOREST_ID, HERO_ID, OVERWORLD_ID, VILLAGE_ID } from './harness/fixtures'
+import { FOREST_ID, HERO_ID, VILLAGE_ID } from './harness/fixtures'
 import { renderEditor } from './harness/renderEditor'
 
 const SAVE_ENTRY_POINT = 'PUT /api/projects/1/entry-point'
@@ -94,7 +94,7 @@ describe('saving the player configuration', () => {
 
 // The editor loads the project once. Another tab can change it after that.
 describe('TESS-102: when another tab changed the project', () => {
-  const settings = { description: 'A journey', overworldGroupId: OVERWORLD_ID }
+  const settings = { description: 'A journey' }
 
   it.each([
     ['a new entry point', { mapId: FOREST_ID, x: 4, y: 3 }],

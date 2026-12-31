@@ -95,16 +95,6 @@ public class ProjectService {
         return EditorMapper.toProjectResponse(editorAccessService.requireOwnedProject(projectId, username));
     }
 
-    @Transactional
-    public ProjectResponse updateProject(Long projectId, String username, ProjectRequest request) {
-        ProjectEntity project = editorAccessService.requireOwnedProject(projectId, username);
-        project.setName(normalizeName(request.name()));
-        project.setDescription(normalizeDescription(request.description()));
-        project.setEntryPoint(validateAndMapEntryPoint(projectId, request.entryPoint()));
-        project.setPlayerConfig(validateAndMapPlayerConfig(project, request.playerConfig()));
-        return EditorMapper.toProjectResponse(projectRepository.save(project));
-    }
-
     /** Changes only the entry point, so that a client with an old project cannot reset the other settings. */
     @Transactional
     public ProjectResponse updateEntryPoint(Long projectId, String username, EntryPointRequest request) {
@@ -226,7 +216,6 @@ public class ProjectService {
     }
 
     private PlayerConfigData validateAndMapPlayerConfig(ProjectEntity project, PlayerConfigRequest request) {
-        if (request == null) return null;
         spriteReferences.requireCharacters(project, Set.of(request.spriteId()));
         TilesetEntity sprite = tilesetRepository.findById(request.spriteId()).orElseThrow();
         LoadoutData stored = project.getPlayerConfig() == null ? null : project.getPlayerConfig().loadout();

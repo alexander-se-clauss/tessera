@@ -51,6 +51,16 @@ class DialogValidationTest {
         DialogValidation.validate(properties("null"));
     }
 
+    /** Without this, a tab from before the update would lose a price. */
+    @Test
+    void rejectsFieldsOfOldEditors() {
+        String end = " is not supported anymore. Reload the editor.";
+        rejects(withChoice(", \"cost\": 5"), "The field \"cost\" of Dialog step 1, answer 1" + end);
+        rejects(withChoice(", \"requires\": {\"minRupees\": 5}"), "The field \"requires\" of Dialog step 1, answer 1" + end);
+        rejects("{\"entryId\": \"a\", \"nodes\": [{\"id\": \"a\", \"text\": \"Hi\", \"cost\": 5}]}", "The field \"cost\" of Dialog step 1" + end);
+        DialogValidation.validate(properties(withChoice(", \"cost\": null")));
+    }
+
     @Test
     void acceptsAShopAndReturnsItsReferences() {
         var references = DialogValidation.validate(properties(SHOP));

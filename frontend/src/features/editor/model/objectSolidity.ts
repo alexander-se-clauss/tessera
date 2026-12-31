@@ -33,8 +33,8 @@ export function resolveObjectTypeStates(objectTypes: ObjectType[], tilesets: Til
     const states = tileStates(tileset, objectType.config.visual.tileIndex)
     const contactReactions = tileReactions(tileset, objectType.config.visual.tileIndex)
     const drops = tileDrops(tileset, objectType.config.visual.tileIndex)
-    if (!states && !objectType.config.isStateful && !contactReactions && !drops) return objectType
-    return { ...objectType, config: { ...objectType.config, isStateful: false, stateDefs: undefined, stateTransitions: undefined, ...states, contactReactions, drops } }
+    if (!states && !contactReactions && !drops) return objectType
+    return { ...objectType, config: { ...objectType.config, ...states, contactReactions, drops } }
   })
 }
 

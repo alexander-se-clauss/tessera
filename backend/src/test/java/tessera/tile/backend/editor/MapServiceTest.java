@@ -139,7 +139,7 @@ class MapServiceTest {
         assertThat(result.objects()).hasSize(1);
 
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> service.createMap(1L, "alex", create(layers().subList(0, 3), null, null)))
+                .isThrownBy(() -> service.createMap(1L, "alex", create(layers().subList(0, 4), null, null)))
                 .withMessage("Map layers must include event.");
     }
 
@@ -165,7 +165,7 @@ class MapServiceTest {
                 .isThrownBy(() -> service.createMap(1L, "alex", new MapCreateRequest(" ", null, null, null, null, null, null, null)))
                 .withMessage("Name is required.");
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> service.updateMap(7L, "alex", new MapUpdateRequest(null, 4, 3, 16, 16, layers(), null, null, null, null, null, 0L)))
+                .isThrownBy(() -> service.updateMap(7L, "alex", new MapUpdateRequest(null, 4, 3, 16, 16, layers(), List.of(), List.of(), List.of(), List.of(), null, 0L)))
                 .withMessage("Name is required.");
         verifyNoInteractions(maps);
     }
@@ -179,7 +179,7 @@ class MapServiceTest {
         map.setGridCol(2);
         map.setGridRow(3);
         var result = service.updateMap(7L, "alex", new MapUpdateRequest(
-                " City ", 4, 3, 32, 48, layers(), List.of(object(OBJECT_ID, 1, 2)), null, null, null, new SpawnPointRequest(3, 2), 0L));
+                " City ", 4, 3, 32, 48, layers(), List.of(object(OBJECT_ID, 1, 2)), List.of(), List.of(), List.of(), new SpawnPointRequest(3, 2), 0L));
 
         assertThat(result).isEqualTo(new MapResponse(7L, 1L, "City", 4, 3, 32, 48, map.getLayers(),
                 List.of(new MapObjectData(OBJECT_ID, TYPE_ID, 1, 2, Map.of())), List.of(), List.of(), List.of(),
@@ -188,7 +188,7 @@ class MapServiceTest {
     }
 
     @Test
-    void updateClearsOmittedObjectsAndSpawnPoint() {
+    void updateClearsObjectsAndSpawnPoint() {
         map.setObjects(List.of(new MapObjectData(OBJECT_ID, TYPE_ID, 1, 1, Map.of())));
         map.setSpawnPoint(new SpawnPointData(1, 1));
         var result = service.updateMap(7L, "alex", update(layers(), null, null));
@@ -253,7 +253,7 @@ class MapServiceTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = MapLayerType.class, names = "OBJECT", mode = EnumSource.Mode.EXCLUDE)
+    @EnumSource(MapLayerType.class)
     void rejectsMissingLayerTypes(MapLayerType missing) {
         var layers = layers();
         layers.removeIf(layer -> layer.type() == missing);
@@ -261,13 +261,9 @@ class MapServiceTest {
     }
 
     @Test
-    void addsAMissingObjectLayerAfterTheOtherGeneratedIds() {
+    void generatesMissingLayerIdsInRequestOrder() {
         var result = service.updateMap(7L, "alex", update(layers(), null, null));
-
-        // Without IDs in the request, the layers get 1001 to 1004 in request order.
-        assertThat(result.layers()).extracting(MapLayerData::id).containsExactly(1001L, 1005L, 1002L, 1003L, 1004L);
-        assertThat(result.layers().get(1))
-                .isEqualTo(new MapLayerData(1005L, "Objects", MapLayerType.OBJECT, true, false, 1, List.of()));
+        assertThat(result.layers()).extracting(MapLayerData::id).containsExactly(1001L, 1002L, 1003L, 1004L, 1005L);
     }
 
     @Test
@@ -357,18 +353,6 @@ class MapServiceTest {
         assertThat(service.updateMap(7L, "alex", withEnemies()).enemies()).isEmpty();
     }
 
-    /** Clients from before the enemies do not know the list. */
-    @Test
-    void updateWithoutAListKeepsTheEnemiesIfTheyFit() {
-        enemyType(project);
-        map.setEnemies(List.of(new PlacedEnemyData(ENEMY_ID, TYPE_ID, 3, 2, Facing.UP, null, EnemyReturn.ON_ROOM_EXIT)));
-        assertThat(service.updateMap(7L, "alex", update(layers(), null, null)).enemies()).isEqualTo(map.getEnemies()).hasSize(1);
-
-        map.setEnemies(List.of(new PlacedEnemyData(ENEMY_ID, TYPE_ID, 4, 2, Facing.UP, null, EnemyReturn.ON_ROOM_EXIT)));
-        assertThatIllegalArgumentException().isThrownBy(() -> service.updateMap(7L, "alex", update(layers(), null, null)))
-                .withMessage("Enemy coordinates are outside the map bounds.");
-    }
-
     @Test
     void rejectsInvalidEnemies() {
         enemyType(project);
@@ -424,6 +408,17 @@ class MapServiceTest {
         }
     }
 
+    @Test
+    void rejectsObjectFieldsOfOldEditors() {
+        objectType(project);
+        for (String field : List.of("transitionRules", "currentState", "firesTriggerId", "respondsToTriggerId")) {
+            assertThatIllegalArgumentException().isThrownBy(() -> updateObject(Map.of(field, "a")))
+                    .withMessage("The field \"%s\" of the object at (3, 2) is not supported anymore. Reload the editor.".formatted(field));
+        }
+        assertThatIllegalArgumentException().isThrownBy(() -> updateObject(Map.of("interaction", Map.of("type", "toggle_state"))))
+                .withMessage("The setting \"toggle_state\" of the object at (3, 2) is not supported anymore. Reload the editor.");
+    }
+
     private MapResponse updateObject(Map<String, Object> properties) {
         return service.updateMap(7L, "alex", update(layers(), List.of(new MapObjectRequest(null, TYPE_ID, 3, 2, properties)), null));
     }
@@ -437,7 +432,7 @@ class MapServiceTest {
     }
 
     private MapUpdateRequest withEnemies(PlacedEnemyRequest... enemies) {
-        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers(), null, List.of(enemies), null, null, null, 0L);
+        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers(), List.of(), List.of(enemies), List.of(), List.of(), null, 0L);
     }
 
     private PlacedEnemyRequest enemy(UUID id, int x, int y) {
@@ -457,18 +452,6 @@ class MapServiceTest {
         assertThat(service.updateMap(7L, "alex", withNpcs()).npcs()).isEmpty();
     }
 
-    /** Clients from before the NPCs do not know the list. */
-    @Test
-    void updateWithoutAListKeepsTheNpcsIfTheyFit() {
-        sprite(project, AssetType.CHARACTER);
-        map.setNpcs(List.of(new PlacedNpcData(ENEMY_ID, 5L, 3, 2, Facing.UP, null)));
-        assertThat(service.updateMap(7L, "alex", update(layers(), null, null)).npcs()).isEqualTo(map.getNpcs()).hasSize(1);
-
-        map.setNpcs(List.of(new PlacedNpcData(ENEMY_ID, 5L, 4, 2, Facing.UP, null)));
-        assertThatIllegalArgumentException().isThrownBy(() -> service.updateMap(7L, "alex", update(layers(), null, null)))
-                .withMessage("NPC coordinates are outside the map bounds.");
-    }
-
     @Test
     void rejectsInvalidNpcs() {
         sprite(project, AssetType.CHARACTER);
@@ -485,7 +468,7 @@ class MapServiceTest {
     }
 
     private MapUpdateRequest withNpcs(PlacedNpcRequest... npcs) {
-        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers(), null, null, List.of(npcs), null, null, 0L);
+        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers(), List.of(), List.of(), List.of(npcs), List.of(), null, 0L);
     }
 
     private PlacedNpcRequest npc(UUID id, int x, int y, Facing facing) {
@@ -517,13 +500,14 @@ class MapServiceTest {
     }
 
     private MapUpdateRequest update(List<LayerRequest> layers, List<MapObjectRequest> objects, SpawnPointRequest spawn) {
-        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers, objects, null, null, null, spawn, 0L);
+        return new MapUpdateRequest("Town", 4, 3, 16, 16, layers, objects == null ? List.of() : objects, List.of(), List.of(), List.of(), spawn, 0L);
     }
 
-    /** The four required layers without IDs. Their order leaves position 1 free for the object layer. */
+    /** Without IDs. */
     private List<LayerRequest> layers() {
         return new ArrayList<>(List.of(
                 layer(MapLayerType.BACKGROUND, 0),
+                layer(MapLayerType.OBJECT, 1),
                 layer(MapLayerType.FOREGROUND, 2),
                 layer(MapLayerType.COLLISION, 3),
                 layer(MapLayerType.EVENT, 4)));

@@ -14,7 +14,6 @@ import jakarta.persistence.Table;
 import java.util.Map;
 import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.DynamicUpdate;
-import org.hibernate.annotations.Formula;
 
 /** Updates only changed columns, so that parallel changes of different settings do not overwrite each other. */
 @Entity
@@ -66,9 +65,6 @@ public class ProjectEntity extends TimestampedEntity {
     @ColumnTransformer(write = "?::jsonb")
     private StoryData story;
 
-    @Formula("(select min(g.id) from map_groups g where g.project_id = id and g.is_overworld)")
-    private Long overworldGroupId;
-
     public Long getId() { return id; }
 
     public UserAccount getOwner() { return owner; }
@@ -101,6 +97,4 @@ public class ProjectEntity extends TimestampedEntity {
     /** Never null. */
     public StoryData getStory() { return story == null ? StoryData.EMPTY : story; }
     public void setStory(StoryData story) { this.story = story; }
-
-    public Long getOverworldGroupId() { return overworldGroupId; }
 }

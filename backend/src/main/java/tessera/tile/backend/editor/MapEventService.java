@@ -75,7 +75,7 @@ public class MapEventService {
 
     private static boolean usesPhases(EventRequest request) {
         return request.type() == MapEventType.ADVANCE_STORY
-                || request.type() == MapEventType.MESSAGE && request.properties() != null && request.properties().get(DialogValidation.PROPERTY) != null;
+                || request.type() == MapEventType.MESSAGE && request.properties().get(DialogValidation.PROPERTY) != null;
     }
 
     /** Otherwise, the phase of the event could be deleted at the same time. */
@@ -84,9 +84,10 @@ public class MapEventService {
     }
 
     private void applyEvent(MapEventEntity event, EventRequest request, String username) {
-        // Objects are stored in the map. Events created before that can still have a type, which stays as it is.
-        if (request.objectTypeId() != null) {
-            throw new IllegalArgumentException("Events do not support an objectTypeId. Place an object on the map instead.");
+        Map<String, Object> properties = request.properties();
+        ObsoleteFields.reject(properties, "the event", "firesTriggerId");
+        if (request.type() == MapEventType.WARP || request.type() == MapEventType.CHECKPOINT) {
+            ObsoleteFields.reject(properties, "the " + request.type().getValue(), "interaction");
         }
         MapEventType storedType = event.getType();
         event.setName(normalizeName(request.name()));
@@ -94,7 +95,6 @@ public class MapEventService {
         event.setY(request.y());
         event.setType(request.type());
         event.setIconTile(EditorMapper.toIconTileData(request.iconTile()));
-        Map<String, Object> properties = request.properties() == null ? Map.of() : request.properties();
         if (event.getType() == MapEventType.TRIGGER) ItemTypeValidation.requireValidEvent(properties);
         if (event.getType() == MapEventType.MESSAGE) validateDialog(event, properties);
         if (event.getType() == MapEventType.SOUND) {

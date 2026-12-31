@@ -6,10 +6,10 @@ import static org.mockito.Mockito.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import tessera.tile.backend.editor.EditorDtos.EventRequest;
 import tessera.tile.backend.editor.EditorDtos.IconTileRequest;
@@ -37,19 +37,20 @@ class MapEventServiceTest {
     }
 
     private EventRequest request(int x, int y, IconTileRequest icon) {
-        return new EventRequest(" Door ", x, y, MapEventType.TRIGGER, icon, null, null);
+        return new EventRequest(" Door ", x, y, MapEventType.TRIGGER, icon, Map.of());
     }
 
-    @Test
-    void rejectsObjectTypesWithoutChangingTheEvent() {
-        var legacy = UUID.randomUUID();
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "trigger | firesTriggerId | The field \"firesTriggerId\" of the event is not supported anymore. Reload the editor.",
+            "warp | interaction | The field \"interaction\" of the warp is not supported anymore. Reload the editor.",
+            "checkpoint | interaction | The field \"interaction\" of the checkpoint is not supported anymore. Reload the editor."
+    })
+    void rejectsFieldsOfOldEditorsWithoutChangingTheEvent(String type, String field, String message) {
         event.setName("Old");
-        event.setObjectTypeId(legacy);
-        var request = new EventRequest("New", 0, 0, null, null, null, legacy);
-        assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(2L, "owner", request))
-                .withMessageContaining("objectTypeId");
-        assertThatIllegalArgumentException().isThrownBy(() -> service.updateEvent(3L, "owner", request))
-                .withMessageContaining("objectTypeId");
+        var request = new EventRequest("New", 0, 0, MapEventType.fromValue(type), null, Map.of(field, "door"));
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(2L, "owner", request)).withMessage(message);
+        assertThatIllegalArgumentException().isThrownBy(() -> service.updateEvent(3L, "owner", request)).withMessage(message);
         assertThat(event.getName()).isEqualTo("Old");
         verifyNoInteractions(events);
     }
@@ -59,7 +60,7 @@ class MapEventServiceTest {
     void updateKeepsEverySavedType(String type) {
         Map<String, Object> properties = Map.of("note", "kept");
         var result = service.updateEvent(3L, "owner",
-                new EventRequest("Old", 1, 2, MapEventType.fromValue(type), null, properties, null));
+                new EventRequest("Old", 1, 2, MapEventType.fromValue(type), null, properties));
         assertThat(result.type().getValue()).isEqualTo(type);
         assertThat(result.properties()).isEqualTo(properties);
     }
@@ -74,7 +75,7 @@ class MapEventServiceTest {
     void savesGameEndWithVictoryMessage() {
         Map<String, Object> properties = Map.of("activation", "on_enter", "victoryMessage", "Village saved!");
         var result = service.createEvent(2L, "owner",
-                new EventRequest("Game End", 1, 2, MapEventType.fromValue("game_end"), null, properties, null));
+                new EventRequest("Game End", 1, 2, MapEventType.fromValue("game_end"), null, properties));
         assertThat(result.type().getValue()).isEqualTo("game_end");
         assertThat(result.properties()).isEqualTo(properties);
     }
@@ -86,20 +87,16 @@ class MapEventServiceTest {
         assertThat(result.x()).isEqualTo(4);
         assertThat(result.y()).isEqualTo(2);
         assertThat(result.properties()).isEmpty();
-        assertThat(result.objectTypeId()).isNull();
     }
 
     @Test
-    void updateKeepsLegacyObjectTypeAndStoresIcon() {
-        var legacy = UUID.randomUUID();
-        event.setObjectTypeId(legacy);
+    void updateStoresIcon() {
         var tileset = new TilesetEntity();
         tileset.setProject(map.getProject());
         when(access.requireOwnedTileset(4L, "owner")).thenReturn(tileset);
         var result = service.updateEvent(3L, "owner", new EventRequest("Exit", 1, 2, MapEventType.TRIGGER,
-                new IconTileRequest(4L, 6), Map.of("open", true), null));
+                new IconTileRequest(4L, 6), Map.of("open", true)));
         verify(events).save(event);
-        assertThat(result.objectTypeId()).isEqualTo(legacy);
         assertThat(result.iconTile().tilesetId()).isEqualTo(4L);
         assertThat(result.iconTile().tileIndex()).isEqualTo(6);
         assertThat(result.properties()).containsEntry("open", true);
@@ -140,7 +137,7 @@ class MapEventServiceTest {
     }
 
     private EventRequest shop() {
-        return new EventRequest("Shop", 0, 0, MapEventType.MESSAGE, null, DialogValidationTest.properties(DialogValidationTest.SHOP), null);
+        return new EventRequest("Shop", 0, 0, MapEventType.MESSAGE, null, DialogValidationTest.properties(DialogValidationTest.SHOP));
     }
 
     private void addItem() {
@@ -194,20 +191,20 @@ class MapEventServiceTest {
     @Test
     void checksDialogsOnlyInMessages() {
         Map<String, Object> properties = Map.of("dialog", "old");
-        assertThat(service.updateEvent(3L, "owner", new EventRequest("Old", 0, 0, MapEventType.TRIGGER, null, properties, null)).properties())
+        assertThat(service.updateEvent(3L, "owner", new EventRequest("Old", 0, 0, MapEventType.TRIGGER, null, properties)).properties())
                 .isEqualTo(properties);
         assertThatIllegalArgumentException().isThrownBy(() -> service.updateEvent(3L, "owner",
-                new EventRequest("Old", 0, 0, MapEventType.MESSAGE, null, properties, null)));
+                new EventRequest("Old", 0, 0, MapEventType.MESSAGE, null, properties)));
     }
 
     @Test
     void storesOnlyCurrentItemTypes() {
         for (Map<String, Object> interaction : List.of(Map.<String, Object>of("type", "item"), Map.<String, Object>of("type", "item", "itemType", "custom", "itemId", "rubie"))) {
             Map<String, Object> properties = Map.of("interaction", interaction);
-            var request = new EventRequest("Gate", 0, 0, MapEventType.TRIGGER, null, properties, null);
+            var request = new EventRequest("Gate", 0, 0, MapEventType.TRIGGER, null, properties);
             assertThat(service.updateEvent(3L, "owner", request).properties()).isEqualTo(properties);
         }
-        var request = new EventRequest("Gate", 0, 0, MapEventType.TRIGGER, null, Map.of("interaction", Map.of("type", "item", "itemType", "smallkey")), null);
+        var request = new EventRequest("Gate", 0, 0, MapEventType.TRIGGER, null, Map.of("interaction", Map.of("type", "item", "itemType", "smallkey")));
         assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(2L, "owner", request))
                 .withMessage("The type of the required item of the event is unknown.");
     }
@@ -217,7 +214,7 @@ class MapEventServiceTest {
         var properties = DialogValidationTest.properties("""
                 {"entryId":"a","nodes":[{"id":"a","text":"Gift","rewards":[{"itemType":"equipment","itemId":"missing","amount":1}]}]}
                 """);
-        var request = new EventRequest("Gift", 0, 0, MapEventType.MESSAGE, null, properties, null);
+        var request = new EventRequest("Gift", 0, 0, MapEventType.MESSAGE, null, properties);
         assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(2L, "owner", request))
                 .withMessageContaining("item that the project does not have");
     }
@@ -227,7 +224,7 @@ class MapEventServiceTest {
         String invalid = """
                 {"entryId":"a","nodes":[{"id":"a","text":"Key?","requests":[{"itemType":"small_key","amount":1,"action":"check"}],"rewards":[{"itemType":"rupee","amount":5}]}]}
                 """;
-        var request = new EventRequest("Moved", 1, 1, MapEventType.MESSAGE, null, DialogValidationTest.properties(invalid), null);
+        var request = new EventRequest("Moved", 1, 1, MapEventType.MESSAGE, null, DialogValidationTest.properties(invalid));
         event.setProperties(DialogValidationTest.properties(invalid));
         assertThatIllegalArgumentException().isThrownBy(() -> service.updateEvent(3L, "owner", request)).withMessageContaining("but not both");
     }

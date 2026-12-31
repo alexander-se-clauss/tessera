@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -49,6 +50,7 @@ import tessera.tile.backend.editor.AssetAccessService;
 import tessera.tile.backend.editor.MapEventService;
 import tessera.tile.backend.editor.MapGroupService;
 import tessera.tile.backend.editor.MapService;
+import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
 import tessera.tile.backend.editor.EnemyTypeService;
 import tessera.tile.backend.editor.ObjectTypeService;
 import tessera.tile.backend.editor.ProjectService;
@@ -102,7 +104,7 @@ class ApiErrorTest {
                 .header("Content-Type", "application/json")
                 .method(method, BodyPublishers.ofString("""
                         {"name":"Town","width":5,"height":5,"tileWidth":16,"tileHeight":16,
-                         "layers":[],"objects":[{"x":1,"y":2}],"version":0}
+                         "layers":[],"objects":[{"x":1,"y":2}],"enemies":[],"npcs":[],"phases":[],"version":0}
                         """)));
 
         assertError(response, 400, "Object type id is required.");
@@ -114,7 +116,7 @@ class ApiErrorTest {
     void readsTheDirectionOfAnEnemy(String facing, String message) throws Exception {
         var response = send(authorized("/api/maps/1").header("Content-Type", "application/json")
                 .PUT(BodyPublishers.ofString("""
-                        {"name":"Town","width":5,"height":5,"tileWidth":16,"tileHeight":16,"layers":[],"version":0,
+                        {"name":"Town","width":5,"height":5,"tileWidth":16,"tileHeight":16,"layers":[],"objects":[],"npcs":[],"phases":[],"version":0,
                          "enemies":[{"enemyTypeId":"00000000-0000-0000-0000-000000000001","x":1,"y":2,"facing":"%s","returns":"never"}]}
                         """.formatted(facing))));
 
@@ -156,11 +158,44 @@ class ApiErrorTest {
         verifyNoInteractions(enemyTypeService);
     }
 
+    /** A missing list must not clear or keep the stored one. */
+    @ParameterizedTest
+    @ValueSource(strings = {"layers", "objects", "enemies", "npcs", "phases"})
+    void namesTheMissingListOfAMap(String list) throws Exception {
+        String body = "{\"name\":\"Town\",\"width\":5,\"height\":5,\"tileWidth\":16,\"tileHeight\":16,\"layers\":[],\"objects\":[],"
+                + "\"enemies\":[],\"npcs\":[],\"phases\":[],\"spawnPoint\":null,\"version\":0}";
+        assertThat(putMap(body).statusCode()).isEqualTo(200);
+        verify(mapService).updateMap(eq(1L), eq("alex"), any());
+
+        assertError(putMap(body.replace("\"" + list + "\":[],", "")), 400, "Map " + list + " are required.");
+        assertError(putMap(body.replace("\"" + list + "\":[]", "\"" + list + "\":null")), 400, "Map " + list + " are required.");
+        verifyNoMoreInteractions(mapService);
+    }
+
+    private HttpResponse<String> putMap(String body) throws Exception {
+        return send(authorized("/api/maps/1").header("Content-Type", "application/json").PUT(BodyPublishers.ofString(body)));
+    }
+
+    @Test
+    void requiresThePropertiesOfAnEvent() throws Exception {
+        assertError(send(authorized("/api/events/1").header("Content-Type", "application/json")
+                .PUT(BodyPublishers.ofString("{\"name\":\"Gate\",\"x\":1,\"y\":2,\"type\":\"trigger\"}"))), 400, "Event properties are required.");
+        verifyNoInteractions(mapEventService);
+    }
+
+    @Test
+    void ignoresUnknownFieldsOfARequest() throws Exception {
+        var response = send(authorized("/api/projects").header("Content-Type", "application/json")
+                .POST(BodyPublishers.ofString("{\"name\":\"World\",\"overworldGroupId\":9}")));
+        assertThat(response.statusCode()).isEqualTo(201);
+        verify(projectService).createProject("alex", new ProjectRequest("World", null));
+    }
+
     @Test
     void requiresTheReturnSettingOfAnEnemy() throws Exception {
         var response = send(authorized("/api/maps/1").header("Content-Type", "application/json")
                 .PUT(BodyPublishers.ofString("""
-                        {"name":"Town","width":5,"height":5,"tileWidth":16,"tileHeight":16,"layers":[],"version":0,
+                        {"name":"Town","width":5,"height":5,"tileWidth":16,"tileHeight":16,"layers":[],"objects":[],"npcs":[],"phases":[],"version":0,
                          "enemies":[{"enemyTypeId":"00000000-0000-0000-0000-000000000001","x":1,"y":2,"facing":"left"}]}
                         """)));
         assertError(response, 400, "Enemy return setting is required.");

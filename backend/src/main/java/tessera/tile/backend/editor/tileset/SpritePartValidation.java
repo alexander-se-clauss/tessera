@@ -2,6 +2,7 @@ package tessera.tile.backend.editor.tileset;
 
 import static tessera.tile.backend.editor.EquipmentValidation.requireRange;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -9,6 +10,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import tessera.tile.backend.editor.ObsoleteFields;
 import tessera.tile.backend.editor.model.SpriteActionData;
 import tessera.tile.backend.editor.model.SpriteFrameData;
 import tessera.tile.backend.editor.model.SpritePartData;
@@ -53,6 +55,20 @@ public final class SpritePartValidation {
             requireRange(frame.placeX(), -MAX_OFFSET, MAX_OFFSET, "Frame placeX");
             requireRange(frame.placeY(), -MAX_OFFSET, MAX_OFFSET, "Frame placeY");
         }
+    }
+
+    /** Earlier editors stored the mirroring of a frame and the first part of a step under these names. */
+    static void rejectObsoleteFields(Map<String, Object> metadata) {
+        objects(metadata.get("states")).flatMap(state -> objects(state.get("frames")))
+                .forEach(frame -> ObsoleteFields.reject(frame, "a sprite frame", "flip"));
+        objects(metadata.get("actions"))
+                .flatMap(action -> action.get("sequences") instanceof Map<?, ?> sequences ? objects(new ArrayList<>(sequences.values())) : Stream.empty())
+                .flatMap(sequence -> objects(sequence.get("steps")))
+                .forEach(step -> ObsoleteFields.reject(step, "a sprite step", "held"));
+    }
+
+    private static Stream<Map<?, ?>> objects(Object list) {
+        return list instanceof List<?> values ? values.stream().filter(Map.class::isInstance).map(value -> (Map<?, ?>) value) : Stream.empty();
     }
 
     /** IDs of the other sprites that the parts of a sprite are cut from, in its states and actions. */

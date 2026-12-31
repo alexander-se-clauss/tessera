@@ -18,7 +18,7 @@ user_account
 Solid lines are parents whose deletion also deletes the children in the database. Dotted arrows are other references.
 
 - **`game_map`**: Contains its tile layers, placed objects, placed enemies and NPCs as JSON.
-- **`map_groups`**: Arranges maps on a grid (`grid_col`, `grid_row` on the map). At most one group per project is the overworld, and each cell holds at most one map. The service checks both rules, and unique indexes stop simultaneous requests. Both answer 409. The only stored designation is `map_groups.is_overworld`. Project responses derive `overworldGroupId` from that flag. Project settings ignore the ID sent by older clients.
+- **`map_groups`**: Arranges maps on a grid (`grid_col`, `grid_row` on the map). At most one group per project is the overworld, and each cell holds at most one map. The service checks both rules, and unique indexes stop simultaneous requests. Both answer 409. The only stored designation is `map_groups.is_overworld`.
 - **`map_event`**: Has its own table and endpoints, unlike placed objects.
 - **`object_type`**: Template for placed objects. Its ID is a UUID.
 - **`enemy_type`**: Template for placed enemies: a character sprite and a configuration with collision box and speed. Its ID is a UUID. Its [attacks](../features/enemies.md#attacks) refer to actions and steps of the sprite. Every setting is required, and only `senses` can be null, for an enemy that does not notice the player. A new setting needs a migration that adds it to the stored types.
@@ -42,10 +42,10 @@ The database does not check references inside JSON:
 
 - A tile cell refers to `tilesetId` and `tileIndex`.
 - A placed object refers to `objectTypeId`.
-- A placed enemy refers to `enemyTypeId`. It stores its cell, start direction, optional trigger ID, when it returns after defeat (`returns`), and optionally its fight `music` and `isBoss`. A map that is saved without the list `enemies` keeps the stored ones.
-- An NPC (`npcs`) refers to `spriteId`, a character sprite of the project. It also has a UUID that is unique on its map and stays the same when the NPC changes, a cell on the map, a direction (`facing`, down if it is missing), and optionally the ID of the event that it says (`messageId`). This has to be a `message` event of the same map. An ID without an event is accepted, because a deleted message must not prevent saving the map. Several NPCs can use the same sprite. A map that is saved without the list keeps the stored ones. NPCs are independent of events with the type `npc`.
+- A placed enemy refers to `enemyTypeId`. It stores its cell, start direction, optional trigger ID, when it returns after defeat (`returns`), and optionally its fight `music` and `isBoss`.
+- An NPC (`npcs`) refers to `spriteId`, a character sprite of the project. It also has a UUID that is unique on its map and stays the same when the NPC changes, a cell on the map, a direction (`facing`, down if it is missing), and optionally the ID of the event that it says (`messageId`). This has to be a `message` event of the same map. An ID without an event is accepted, because a deleted message must not prevent saving the map. Several NPCs can use the same sprite. NPCs are independent of events with the type `npc`.
 - The project entry point refers to `mapId`, with a cell and an optional direction (`facing`), and the player configuration to `spriteId`.
-- The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. `PUT /api/projects/{id}` replaces all settings except the equipment and the HUD, and is not used by the frontend.
+- The editor saves the entry point and the player configuration through separate endpoints (`/api/projects/{id}/entry-point` and `/player-config`). Another tab with an older project therefore cannot reset the other setting. No endpoint replaces all settings at once.
 - The named [story phases](../features/story.md#storage) of the project are in `story`. The built-in phase Standard is not stored.
 - An event or an answer that advances the story refers to its source phase, see [Advancing the story](../features/story.md#advancing-the-story).
 - Items, action sets and the loadout of the player refer to each other and to sprites, see [Stored item actions](../features/items.md#stored-item-actions).
@@ -57,8 +57,6 @@ An object type cannot be deleted while a map contains such an object, neither di
 An enemy type cannot be deleted while it is placed on a map, and a sprite cannot be deleted while an enemy type uses it. The API answers 409 and names the maps or the enemy types (`EnemyTypeUsage`). A sprite can also not be deleted while an NPC uses it. The answer is 409 with the names of the maps (`NpcUsage`). The same applies while other sprites use its image in [parts](#parts-of-sprites) (`SpritePartUsage`).
 
 **Gap:** Deleting an environment tileset through the API leaves the references of tile cells behind. Every later save of a map that uses it then fails with 404. The UI only offers [sprite deletion](../features/sprites.md).
-
-`map_event.object_type_id` is no longer used, because objects are stored in the map. The API rejects a value with 400. Events from before that keep their stored value.
 
 ## Dialogs
 
@@ -138,12 +136,12 @@ edits: { added: [placement], changed: [{ id, fields }], removed: [id] }
 - IDs are unique for each kind on the map, over all phases. A map with phases needs them, although older maps can have duplicates.
 - `PhaseValidation` checks every phase after each change of the map and answers 400 with the phase and, if known, the cell. `findPhaseConflicts` finds the same problems with places in the editor. Two placements that already share a cell in Standard are accepted.
 - A placed enemy needs its type, a cell, a direction and `returns`. `triggerId`, `music`, `isBoss` and `drops` are optional.
-- The phases are saved with the whole map, so the version of the map protects them from outdated tabs. A map that is saved without `phases` keeps the stored ones.
+- The phases are saved with the whole map, so the version of the map protects them from outdated tabs.
 - The rules above for deleting object types, states, enemy types, sprites and audio clips also count what only a phase uses. `MapPlacements.everywhere` finds it.
 
 ## Map layers
 
-A map has one layer per type: `background`, `object`, `foreground`, `collision` and `event`. `MapService` rejects duplicate types and adds a missing `object` layer. The other four are required. Placed objects are stored in `objects`, and events in `map_event`. The `object` and `event` layers are therefore normally empty. The `object` layer can still hold tiles, which the editor turns into objects when they are selected.
+A map has one layer per type: `background`, `object`, `foreground`, `collision` and `event`. `MapService` requires all five and rejects duplicate types. Placed objects are stored in `objects`, and events in `map_event`. The `object` and `event` layers are therefore normally empty. The `object` layer can still hold tiles, which the editor turns into objects when they are selected.
 
 ## Flyway
 

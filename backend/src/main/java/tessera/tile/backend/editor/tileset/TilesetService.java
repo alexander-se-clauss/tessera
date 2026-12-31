@@ -375,6 +375,7 @@ public class TilesetService {
     }
 
     private void validateSpriteParts(TilesetEntity tileset, Map<String, Object> metadata) {
+        SpritePartValidation.rejectObsoleteFields(metadata);
         SpriteActionValidation.validate(SpriteActionData.fromMetadata(metadata));
         SpritePartValidation.validateStates(SpriteStateData.fromMetadata(metadata));
         spriteReferences.requireValid(
