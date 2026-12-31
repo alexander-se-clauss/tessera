@@ -10,6 +10,12 @@ Blocked colors and deleted pixels are only settings (`blockedColors` and `delete
 
 The position of a tile in its group is saved in `tileRefs`, parallel to `tileRefSlots` or else to `tiles`. `editor:model/tileSlots.ts` is the place that pairs these arrays. A tile without a position has the ID of its slot (tile index + 1). `findTileInGroups` in `editor:model/tileSettings.ts` returns the groups and settings of a tile for the map, the inspector, the objects and the preview. The backend only appends the slot of a new tile; the dialog saves its position with the next save of the groups. `editor:model/groupLayout.ts` gives tiles without a position, or on an occupied cell, the next free cell. When a group gets smaller, the tiles outside are marked as `unplaced` in `tileRefs` and keep their position. The dialog lists them below the layout and puts them back when the group is large enough again. The palettes do not show them. The dialog and the palettes use it, so they show the same layout.
 
+## Tile animations
+
+The first slot of an animated tile in `tile_map` describes the animation: `animated`, `frameDuration`, `frameCount` and `frameSlots`, the slots of all frames in their order. The first one is the tile itself. The others can be anywhere on the sheet. Without `frameSlots`, a tile has no further frames. `tileAnimations` in `editor:model/tileSlots.ts` reads them for the dialog and the preview, so both show the same frames.
+
+While the dialog is open, `animationFrames` in the settings of the tile lists the tiles of the frames. They are saved with the group, but loading the tileset takes frames and duration from the slots again. A frame whose slot is missing is left out. Tiles without a known source image can still get or lose frames.
+
 ## Reactions
 
 The **Reactions** tab of a tile in an object group decides [how its objects react to items](items.md#item-actions), whether they can be destroyed, [when they come back](objects.md#destructible-objects) and [what they drop](objects.md#drops). It is the same during import and editing. The settings are stored with the tile, so all placed objects follow a change.

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { pixelColor } from './harness/canvasStub'
-import { openTile, OUTDOOR_ID, PUT_GROUPS, setupTilesets, UNKNOWN_SOURCE, type TileUpload } from './harness/tilesetDialog'
+import { ANIMATED_SLOTS, openTile, OUTDOOR_ID, PUT_GROUPS, setupTilesets, UNKNOWN_SOURCE, type TileUpload } from './harness/tilesetDialog'
 
 type Dialog = Awaited<ReturnType<typeof openTile>>['dialog']
 
@@ -199,11 +199,6 @@ describe('pixels', () => {
 })
 
 describe('switching tabs and tiles', () => {
-  const FRAMES = {
-    animationFrames: [{ tileId: 1, tileIndex: 0, x: 0, y: 0 }, { tileId: 2, tileIndex: 1, x: 0, y: 0 }],
-    animationFrameTileIds: [1, 2],
-  }
-
   it('keeps the pixel mode', async () => {
     const { dialog, savedSettings } = await openTile()
     await dialog.click('Block color')
@@ -215,8 +210,8 @@ describe('switching tabs and tiles', () => {
   })
 
   it('keeps the selected frame, and selects a new one', async () => {
-    const { dialog } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
-    expect(dialog.preview()).toBe('1,0')
+    const { dialog } = await openTile({ tab: 'Animation', slots: ANIMATED_SLOTS })
+    expect(dialog.preview()).toBe('4,0')
     await dialog.selectFrame(1)
     await dialog.openTab('Pixels')
     await dialog.openTab('Animation')
@@ -227,7 +222,7 @@ describe('switching tabs and tiles', () => {
   })
 
   it('keeps playing the animation', async () => {
-    const { dialog } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
+    const { dialog } = await openTile({ tab: 'Animation', slots: ANIMATED_SLOTS })
     await dialog.startPreview()
     await dialog.openTab('Collision')
     await dialog.openTab('Animation')
@@ -235,7 +230,7 @@ describe('switching tabs and tiles', () => {
   })
 
   it('stops playing when a frame is deleted', async () => {
-    const { dialog } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
+    const { dialog } = await openTile({ tab: 'Animation', slots: ANIMATED_SLOTS })
     await dialog.startPreview()
     await dialog.deleteFrame(2)
     expect(dialog.isEnabled('Preview animation')).toBe(true)

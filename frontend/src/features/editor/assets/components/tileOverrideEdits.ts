@@ -14,7 +14,6 @@ export function cleanAnimationRefs(overrides: Record<string, TileOverride>, remo
     nextOverrides[key] = {
       ...override,
       animationFrames: override.animationFrames?.filter((frame, index) => index === 0 || frame.tileId !== removedTileId),
-      animationFrameTileIds: override.animationFrameTileIds?.filter((tileId) => tileId !== removedTileId),
     }
   }
   return nextOverrides
@@ -37,7 +36,6 @@ export function updateTileOverride(groups: GroupDraft[], groupId: string, tileId
 export function changesTileImage(updates: Partial<TileOverride>): boolean {
   return (
     'animationFrames' in updates ||
-    'animationFrameTileIds' in updates ||
     'animationFrameDuration' in updates
   )
 }
@@ -53,21 +51,11 @@ export function appendAnimationFrame(
     if (group.id !== groupId) return group
     const overrides = tileOverridesOf(group)
     const existing = overrides[String(baseTileId)] ?? {}
-    const baseTile = tiles.find((candidate) => candidate.id === baseTileId) ?? null
-    const currentFrames = baseTile
-      ? resolveAnimationFrames(baseTile, existing, tiles)
-      : existing.animationFrames ?? []
-    const baseFrame: AnimationFrameRef | null = baseTile
-      ? { tileId: baseTile.id, tileIndex: baseTile.index, x: currentFrames[0]?.x ?? 0, y: currentFrames[0]?.y ?? 0 }
-      : null
-    const frames = [
-      ...(currentFrames.length > 0 ? currentFrames : baseFrame ? [baseFrame] : []),
-      frame,
-    ]
+    const baseTile = tiles.find((candidate) => candidate.id === baseTileId)
+    const currentFrames = baseTile ? resolveAnimationFrames(baseTile, existing) : existing.animationFrames ?? []
     const mergedOverride: TileOverride = {
       ...existing,
-      animationFrames: frames,
-      animationFrameTileIds: frames.map((candidate) => candidate.tileId),
+      animationFrames: [...currentFrames, frame],
       animationFrameDuration: Number(existing.animationFrameDuration ?? 120),
       animationLoop: true,
     }

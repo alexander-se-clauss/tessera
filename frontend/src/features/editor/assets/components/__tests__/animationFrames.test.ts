@@ -20,28 +20,16 @@ const frame = (tileId: number, x = 0, y = 0): AnimationFrameRef => ({ tileId, ti
 const TILES = [existingTile(1), existingTile(2), existingTile(3)]
 
 describe('resolveAnimationFrames', () => {
-  const resolve = (override: TileOverride) => resolveAnimationFrames(TILES[1], override, TILES)
+  const resolve = (override: TileOverride) => resolveAnimationFrames(TILES[1], override)
 
   it('is the tile itself without an animation', () => {
     expect(resolve({})).toEqual([frame(2)])
-    expect(resolve({ animationFrames: [], animationFrameTileIds: [] })).toEqual([frame(2)])
+    expect(resolve({ animationFrames: [] })).toEqual([frame(2)])
   })
 
-  it('keeps explicit frames that start with the tile, including repeated and missing tiles', () => {
+  it('keeps the frames, including repeated and missing tiles', () => {
     const animationFrames = [frame(2, 1, 2), frame(9), frame(2), frame(1, 3)]
-    expect(resolve({ animationFrames, animationFrameTileIds: [2, 3] })).toBe(animationFrames)
-  })
-
-  it('puts the tile first and drops its later frames', () => {
-    expect(resolve({ animationFrames: [frame(3, 4), frame(2, 5), frame(1)] })).toEqual([frame(2), frame(3, 4), frame(1)])
-  })
-
-  it('reads the older list of tile IDs, puts the tile first and drops missing tiles', () => {
-    expect(resolve({ animationFrameTileIds: [3, 9, 2, 1] })).toEqual([frame(2), frame(3), frame(1)])
-  })
-
-  it('has no frame when the tile itself is missing', () => {
-    expect(resolveAnimationFrames(existingTile(9), {}, TILES)).toEqual([])
+    expect(resolve({ animationFrames })).toBe(animationFrames)
   })
 })
 
@@ -50,12 +38,12 @@ describe('animationFrameTilesReady', () => {
     ['no animation', {}, true],
     ['explicit frames', { animationFrames: [frame(1), frame(3)] }, true],
     ['an explicit frame without a tile', { animationFrames: [frame(1), frame(9)] }, false],
-    ['a list of IDs', { animationFrameTileIds: [1, 2] }, true],
-    ['an ID without a tile', { animationFrameTileIds: [1, 9] }, false],
-    ['a list without the tile itself, which hides one missing tile', { animationFrameTileIds: [2, 9] }, true],
-    ['the tile repeated after another first frame', { animationFrames: [frame(2), frame(1), frame(1)] }, false],
   ])('%s', (_name, override, ready) => {
     expect(animationFrameTilesReady(TILES[0], override, TILES)).toBe(ready)
+  })
+
+  it('is false when the tile itself is missing', () => {
+    expect(animationFrameTilesReady(existingTile(9), {}, TILES)).toBe(false)
   })
 })
 

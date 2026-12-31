@@ -1,8 +1,8 @@
 import { placedRefs } from '../../model/groupLayout'
-import { slotForTileIndex } from '../../model/tileSlots'
+import { slotOfTile } from '../../model/tileSlots'
 import type { ExtractedTile, TileRef, TileType, Tileset } from '../../model/types'
 import { cleanAnimationRefs, tileOverridesOf } from './tileOverrideEdits'
-import { applyBlockToLayout, applyTilesToLayout, moveLayoutItem, stripImportOffsets } from './tilesetImportUtils'
+import { applyBlockToLayout, applyTilesToLayout, moveLayoutItem } from './tilesetImportUtils'
 import type { GroupDraft, TileOverride } from './types'
 import { isUploaded } from './uploadedTile'
 
@@ -186,7 +186,7 @@ export function groupDraftsToServerGroups(drafts: GroupDraft[], tileset: Tileset
     // Settings of animation frames and state sprites are stored with their slots.
     const ownIds = new Set(placed.map(({ ref }) => String(ref.tileId)))
     const ownOverrides = Object.fromEntries(Object.entries(tileOverridesOf(group)).filter(([tileId]) => ownIds.has(tileId)))
-    const tileOverrides = withUploadedFrameRefs(stripImportOffsets(ownOverrides), tileById)
+    const tileOverrides = withUploadedFrameRefs(ownOverrides, tileById)
     const tileType = isObjectTileset ? 'object' : String(group.metadata.tileType ?? 'floor')
     return {
       id: group.id,
@@ -200,7 +200,7 @@ export function groupDraftsToServerGroups(drafts: GroupDraft[], tileset: Tileset
         tileOverrides,
       },
       tileRefs: placed.map(({ ref }) => ref),
-      tiles: placed.map(({ tile }) => slotForTileIndex(tile.index, tileset)),
+      tiles: placed.map(({ tile }) => slotOfTile(tile.index, tileset.columns)),
     }
   })
 }
@@ -212,18 +212,14 @@ function findTileOverride(groups: GroupDraft[], groupId: string, tileId: number)
 
 /** Frames refer to their tile by ID while editing, so their slot is only known here. */
 function withUploadedFrameRefs(overrides: Record<string, TileOverride>, tileById: Map<number, ExtractedTile>): Record<string, TileOverride> {
-  const isPending = (tileId: number) => {
-    const tile = tileById.get(tileId)
-    return tile !== undefined && !isUploaded(tile)
-  }
   return Object.fromEntries(Object.entries(overrides).map(([key, override]) => [key, {
     ...override,
     ...(override.animationFrames && {
-      animationFrames: override.animationFrames
-        .filter((frame) => !isPending(frame.tileId))
-        .map((frame) => ({ ...frame, tileIndex: tileById.get(frame.tileId)?.index ?? frame.tileIndex })),
+      animationFrames: override.animationFrames.flatMap((frame) => {
+        const tile = tileById.get(frame.tileId)
+        return tile && isUploaded(tile) ? [{ ...frame, tileIndex: tile.index }] : []
+      }),
     }),
-    ...(override.animationFrameTileIds && { animationFrameTileIds: override.animationFrameTileIds.filter((tileId) => !isPending(tileId)) }),
   }]))
 }
 

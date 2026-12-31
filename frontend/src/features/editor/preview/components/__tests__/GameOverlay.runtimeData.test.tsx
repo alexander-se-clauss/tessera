@@ -89,11 +89,6 @@ describe('tile images', () => {
     expect(requested).toEqual(['/assets/hero.png'])
   })
 
-  it('have no rows on a sheet without columns', async () => {
-    const { tiles } = await openPreview({ tilesets: [makeComposedTileset(10, 'Terrain', ['1,2'], [], { columns: 0 })] })
-    expect(tiles()).toEqual({ '10:1': '/assets/10.png 16,32 16x16 on 16x16' })
-  })
-
   it('lose their blocked colors and deleted pixels, each tile its own', async () => {
     const tileMap = { '0,0': { deletedPixels: ['1,2'], blockedColors: [pixelColor(3, 4)] }, '1,0': {} }
     const { images } = await openPreview({ tilesets: [makeComposedTileset(10, 'Terrain', [], [], { tileMap })] })

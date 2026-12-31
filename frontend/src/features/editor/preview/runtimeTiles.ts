@@ -1,4 +1,5 @@
 import type { PixelSettings } from '../model/tilePixels'
+import { slotPosition, tileOfSlot } from '../model/tileSlots'
 import type { GameMap, Tileset } from '../model/types'
 import type { TileImageKey } from './engine/types'
 
@@ -13,9 +14,8 @@ type SheetTile = {
 /** The sections of the image of a tileset that show its tiles. */
 export function sheetTiles({ id, columns, tileWidth: width, tileHeight: height, tileMap = {} }: Tileset): SheetTile[] {
   return Object.entries(tileMap).map(([slot, pixels]) => {
-    const [col, row] = slot.split(',').map(Number)
-    // Not `tileOfSlot`, which counts a sheet without columns as one column.
-    return { key: `${id}:${row * columns + col}`, source: { x: col * width, y: row * height, width, height }, pixels }
+    const { col, row } = slotPosition(slot)
+    return { key: `${id}:${tileOfSlot(slot, columns)}`, source: { x: col * width, y: row * height, width, height }, pixels }
   })
 }
 

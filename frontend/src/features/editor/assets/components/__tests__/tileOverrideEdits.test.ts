@@ -20,13 +20,13 @@ describe('cleanAnimationRefs', () => {
   it('removes the settings of the tile and its frames in other animations', () => {
     expect(cleanAnimationRefs({
       1: { solid: true },
-      2: { animationFrames: [frame(2), frame(1), frame(3)], animationFrameTileIds: [2, 1, 3] },
-    }, 1)).toEqual({ 2: { animationFrames: [frame(2), frame(3)], animationFrameTileIds: [2, 3] } })
+      2: { animationFrames: [frame(2), frame(1), frame(3)] },
+    }, 1)).toEqual({ 2: { animationFrames: [frame(2), frame(3)] } })
   })
 
   it('keeps the first frame, even if it is the removed tile', () => {
-    expect(cleanAnimationRefs({ 2: { animationFrames: [frame(1), frame(1)], animationFrameTileIds: [1, 1] } }, 1))
-      .toEqual({ 2: { animationFrames: [frame(1)], animationFrameTileIds: [] } })
+    expect(cleanAnimationRefs({ 2: { animationFrames: [frame(1), frame(1)] } }, 1))
+      .toEqual({ 2: { animationFrames: [frame(1)] } })
   })
 })
 
@@ -50,7 +50,7 @@ describe('updateTileOverride', () => {
 })
 
 describe('changesTileImage', () => {
-  it.each(['animationFrames', 'animationFrameTileIds', 'animationFrameDuration'])('is true for %s, also when it is removed', (key) => {
+  it.each(['animationFrames', 'animationFrameDuration'])('is true for %s, also when it is removed', (key) => {
     expect(changesTileImage({ [key]: undefined })).toBe(true)
   })
 
@@ -66,7 +66,7 @@ describe('appendAnimationFrame', () => {
   it('starts an animation with the tile itself', () => {
     const [next, untouched] = appendAnimationFrame([group('a'), other], 'a', 1, frame(2, 4, 5), tiles)
     expect(tileOverridesOf(next)).toEqual({
-      1: { animationFrames: [frame(1), frame(2, 4, 5)], animationFrameTileIds: [1, 2], animationFrameDuration: 120, animationLoop: true },
+      1: { animationFrames: [frame(1), frame(2, 4, 5)], animationFrameDuration: 120, animationLoop: true },
     })
     expect(untouched).toBe(other)
   })
@@ -74,7 +74,7 @@ describe('appendAnimationFrame', () => {
   it('adds to the frames and keeps the duration', () => {
     const before = group('a', { 1: { solid: true, animationFrames: [frame(1), frame(2)], animationFrameDuration: 80 } })
     expect(tileOverridesOf(appendAnimationFrame([before], 'a', 1, frame(3), tiles)[0])['1']).toEqual({
-      solid: true, animationFrames: [frame(1), frame(2), frame(3)], animationFrameTileIds: [1, 2, 3], animationFrameDuration: 80, animationLoop: true,
+      solid: true, animationFrames: [frame(1), frame(2), frame(3)], animationFrameDuration: 80, animationLoop: true,
     })
   })
 
@@ -84,7 +84,7 @@ describe('appendAnimationFrame', () => {
 })
 
 describe('settings after a change of the slot', () => {
-  it('does not apply ambiguous legacy settings to the next tile', () => {
+  it('uses the slot for settings without a reference, also after another slot was freed', () => {
     const load = (slots: string[]) => {
       const tileset = {
         id: 1, name: 'Test', imageUrl: 'sheet.png', tileWidth: 16, tileHeight: 16, columns: 4, tiles: [],
@@ -96,13 +96,14 @@ describe('settings after a change of the slot', () => {
       return tiles.filter((candidate) => tileOverridesOf(loaded)[String(candidate.id)]).map((candidate) => candidate.index)
     }
     expect(load(['0,0', '1,0', '2,0'])).toEqual([1])
-    expect(load(['1,0', '2,0'])).toEqual([])
+    expect(load(['1,0', '2,0'])).toEqual([1])
+    expect(load(['0,0', '2,0'])).toEqual([])
   })
 
-  it('migrates sparse references and survives hidden frames and reuse of earlier slots', () => {
+  it('follows the references of a dialog session and survives hidden frames and reuse of earlier slots', () => {
     const sheet = {
       columns: 4, tiles: [], tileWidth: 16, tileHeight: 16,
-      tileMap: { '1,0': { animated: true, frameCount: 2 }, '2,0': {}, '1,1': {} },
+      tileMap: { '1,0': { animated: true, frameCount: 2, frameDuration: 120, frameSlots: [{ col: 1, row: 0 }, { col: 2, row: 0 }] }, '2,0': {}, '1,1': {} },
       groups: [{
         id: 'a', name: 'a', type: 'floor', tiles: ['1,0', '1,1'],
         tileRefs: [{ tileId: 1, x: 0, y: 0 }, { tileId: 3, x: 1, y: 0 }],
@@ -117,11 +118,11 @@ describe('settings after a change of the slot', () => {
     sheet.groups[0].tiles = ['1,0', '1,1', '0,0']
     const [loaded] = groupsFromTileset(sheet, tilesFromTileset(sheet))
     expect(loaded.tileRefs.map((ref) => ref.tileId)).toEqual([2, 6, 1])
-    expect(tileOverridesOf(loaded)).toMatchObject({ 2: { solid: true, animationFrameTileIds: [2, 3] }, 6: { solid: false } })
+    expect(tileOverridesOf(loaded)).toMatchObject({ 2: { solid: true, animationFrames: [{ tileId: 2, tileIndex: 1 }, { tileId: 3, tileIndex: 2 }] }, 6: { solid: false } })
     expect(tileOverridesOf(loaded)['1']).toBeUndefined()
   })
 
-  it('keeps unresolved overrides separate across saves when legacy references disagree', () => {
+  it('keeps unresolved overrides separate across saves when the references and slots disagree', () => {
     const sheet = {
       columns: 4, tiles: [], tileMap: { '1,0': {} },
       groups: [{

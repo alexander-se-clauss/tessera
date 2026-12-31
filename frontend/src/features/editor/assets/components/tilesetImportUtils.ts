@@ -1,5 +1,5 @@
 import { layoutSlots, placedRefs, type PlacedItem } from '../../model/groupLayout'
-import { compareSlots, refSlotsOf, slotForTileIndex, slotKey, slotPosition, tileOfSlot } from '../../model/tileSlots'
+import { compareSlots, refSlotsOf, slotKey, slotOfTile, tileAnimations, tileOfSlot } from '../../model/tileSlots'
 import type { ExtractedTile, TileGroup, TileRef, Tileset } from '../../model/types'
 import type { AssetType } from '../../model/types'
 import type { GroupDraft, TileOverride } from './types'
@@ -23,61 +23,33 @@ export function mapExistingGroupToDraft(group: TileGroup): GroupDraft {
       solid: Boolean(group.metadata?.solid ?? isObjectGroup),
       defaultCollision: String(group.metadata?.defaultCollision ?? ((group.metadata?.solid ?? isObjectGroup) ? 'solid' : 'none')),
       collisionBehavior: String(group.metadata?.collisionBehavior ?? 'group'),
-      tileOverrides: stripImportOffsets((group.metadata?.tileOverrides as Record<string, TileOverride> | undefined) ?? {}),
+      tileOverrides: (group.metadata?.tileOverrides as Record<string, TileOverride> | undefined) ?? {},
     },
   }
 }
 
-/** Older groups can have offsets that are already part of the image. */
-export function stripImportOffsets(overrides: Record<string, TileOverride>): Record<string, TileOverride> {
-  return Object.fromEntries(
-    Object.entries(overrides).map(([tileId, override]) => {
-      const persistedOverride: TileOverride & { sourceOffsetX?: number; sourceOffsetY?: number } = { ...override }
-      delete persistedOverride.sourceOffsetX
-      delete persistedOverride.sourceOffsetY
-      const normalizedAnimationFrames = persistedOverride.animationFrames?.map((frame) => ({
-        ...frame,
-        x: 0,
-        y: 0,
-      }))
-      return [tileId, normalizedAnimationFrames ? { ...persistedOverride, animationFrames: normalizedAnimationFrames } : persistedOverride]
-    }),
-  )
-}
-
 export function tilesFromTileset(tileset: Tileset): ExtractedTile[] {
-  const hiddenFrameSlots = buildHiddenFrameSlots(tileset)
+  const baseSlots = baseSlotByFrameSlot(tileset)
 
   return Object.keys(tileset.tileMap ?? {}).sort(compareSlots).map((slot) => storedTile({
     id: tileOfSlot(slot, tileset.columns) + 1,
     slot,
     tileset,
     source: tileset.tileMap?.[slot]?.source,
-    isHiddenFrame: hiddenFrameSlots.has(slot),
+    isHiddenFrame: baseSlots.has(slot),
   }))
 }
 
-function buildHiddenFrameSlots(tileset: Tileset): Set<string> {
-  const hiddenFrameSlots = new Set<string>()
-  for (const [slot, metadata] of baseAnimationEntries(tileset)) {
-    if (!metadata.animated || !metadata.frameCount || metadata.frameCount <= 1) continue
-    for (const frameSlot of animationFrameSlots(slot, metadata, tileset).slice(1)) hiddenFrameSlots.add(frameSlot)
-  }
-  return hiddenFrameSlots
+/** The animated tile that each further frame belongs to. */
+function baseSlotByFrameSlot(tileset: Tileset): Map<string, string> {
+  return new Map(tileAnimations(tileset.tileMap).flatMap(({ slot, frameSlots }) => (
+    frameSlots.slice(1).map(({ col, row }): [string, string] => [slotKey(col, row), slot])
+  )))
 }
 
-function buildBaseSlotByFrameSlot(tileset: Tileset): Map<string, string> {
-  const baseSlotByFrameSlot = new Map<string, string>()
-  for (const [slot, metadata] of baseAnimationEntries(tileset)) {
-    if (!metadata.animated || !metadata.frameCount || metadata.frameCount <= 1) continue
-    for (const frameSlot of animationFrameSlots(slot, metadata, tileset).slice(1)) baseSlotByFrameSlot.set(frameSlot, slot)
-  }
-  return baseSlotByFrameSlot
-}
-
-// Older composed sheets numbered occupied slots consecutively. A saved reference
-// and its parallel slot identify the original tile even after the sheet changes.
-function resolveOverrides(group: TileGroup, draft: GroupDraft, idsBySlot: Map<string, number>, orderedIds: number[]) {
+// A tile that was added in the open dialog is saved with the ID that it had there.
+// Its reference and the parallel slot tell which tile the settings belong to.
+function resolveOverrides(group: TileGroup, draft: GroupDraft, idsBySlot: Map<string, number>) {
   const saved = draft.metadata.tileOverrides as Record<string, TileOverride>
   const unresolved = { ...group.metadata?.unresolvedTileOverrides as Record<string, TileOverride> }
   const resolved: Record<string, TileOverride> = {}
@@ -93,12 +65,8 @@ function resolveOverrides(group: TileGroup, draft: GroupDraft, idsBySlot: Map<st
   }
   for (const [key, override] of Object.entries(saved)) {
     const id = Number(key)
-    let target = mapping.get(id)
-    if (!refs.length) {
-      // Without references the old ordinal and the slot ID may disagree.
-      const candidates = new Set([id, orderedIds[id - 1]].filter((candidate) => visible.has(candidate)))
-      if (candidates.size === 1) target = [...candidates][0]
-    }
+    // Without references, the settings use the ID of the slot.
+    const target = refs.length ? mapping.get(id) : id
     if (target == null || !visible.has(target)) {
       unresolved[key] = override
       continue
@@ -122,15 +90,14 @@ function resolveOverrides(group: TileGroup, draft: GroupDraft, idsBySlot: Map<st
 export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): GroupDraft[] {
   const tileIdBySlot = new Map<string, number>()
   for (const tile of tiles) {
-    tileIdBySlot.set(slotForTileIndex(tile.index, tileset), tile.id)
+    tileIdBySlot.set(slotOfTile(tile.index, tileset.columns), tile.id)
   }
-  const animationOverrides = buildAnimationOverrides(tileset, tileIdBySlot)
-  const baseSlotByFrameSlot = buildBaseSlotByFrameSlot(tileset)
+  const animations = animationsByTileId(tileset, tileIdBySlot)
+  const baseSlots = baseSlotByFrameSlot(tileset)
 
-  const orderedIds = [...tileIdBySlot.values()]
   const drafts = tileset.groups
     .map((group) => {
-      const visibleSlots = Array.from(new Set((group.tiles ?? []).map((slot) => baseSlotByFrameSlot.get(slot) ?? slot)))
+      const visibleSlots = Array.from(new Set((group.tiles ?? []).map((slot) => baseSlots.get(slot) ?? slot)))
       const slotLayout = layoutSlots(group, visibleSlots.filter((slot) => tileIdBySlot.has(slot)))
       const withTileId = (item: PlacedItem<string>) => ({ ...item, key: tileIdBySlot.get(item.key)! })
       const hasSlots = tileset.tileMap && group.tiles
@@ -140,7 +107,7 @@ export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): Gro
         ...layout.unplaced.map(({ key, x, y }) => ({ tileId: key, x, y, unplaced: true })),
       ] })
       if (hasSlots) {
-        Object.assign(draft.metadata, resolveOverrides(group, draft, tileIdBySlot, orderedIds))
+        Object.assign(draft.metadata, resolveOverrides(group, draft, tileIdBySlot))
       }
       return {
         ...draft,
@@ -148,11 +115,10 @@ export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): Gro
           ...draft.metadata,
           width: layout.width,
           height: layout.height,
-          tileOverrides: mergeReconstructedAnimationOverrides(
-            (draft.metadata.tileOverrides as Record<string, TileOverride> | undefined) ?? {},
-            Object.fromEntries(draft.tileRefs.flatMap(({ tileId }) => (
-              animationOverrides[tileId] ? [[tileId, animationOverrides[tileId]]] : []
-            ))),
+          tileOverrides: withStoredAnimations(
+            draft.metadata.tileOverrides as Record<string, TileOverride>,
+            draft.tileRefs.map(({ tileId }) => tileId),
+            animations,
           ),
         },
       }
@@ -162,95 +128,48 @@ export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): Gro
   return normalizeGroupList(drafts)
 }
 
-function mergeReconstructedAnimationOverrides(
-  persisted: Record<string, TileOverride>,
-  reconstructed: Record<string, TileOverride>,
-): Record<string, TileOverride> {
-  const merged: Record<string, TileOverride> = { ...persisted }
-  for (const [tileId, animationOverride] of Object.entries(reconstructed)) {
-    merged[tileId] = {
-      ...(merged[tileId] ?? {}),
-      animationFrames: animationOverride.animationFrames,
-      animationFrameTileIds: animationOverride.animationFrameTileIds,
-      animationFrameDuration: animationOverride.animationFrameDuration,
-      animationLoop: animationOverride.animationLoop,
-    }
+/** The slots decide which frames a tile has, as in the preview. */
+function withStoredAnimations(saved: Record<string, TileOverride>, tileIds: number[], animations: Map<number, TileOverride>): Record<string, TileOverride> {
+  const overrides = Object.fromEntries(Object.entries(saved).map(([tileId, override]) => {
+    const next = { ...override }
+    delete next.animationFrames
+    return [tileId, next]
+  }))
+  for (const tileId of tileIds) {
+    const animation = animations.get(tileId)
+    if (animation) overrides[tileId] = { ...overrides[tileId], ...animation }
   }
-  return merged
+  return overrides
 }
 
 /** Adds the pixel settings that are stored with the slots of the tiles, their animation frames and state sprites. */
 function withPixelSettings(draft: GroupDraft, tileset: Tileset, tiles: ExtractedTile[]): GroupDraft {
   const overrides = draft.metadata.tileOverrides as Record<string, TileOverride>
-  const usedIds = new Set(draft.tileRefs.flatMap(({ tileId }) => [tileId, ...overrides[tileId]?.animationFrameTileIds ?? []]))
+  const usedIds = new Set(draft.tileRefs.flatMap(({ tileId }) => [tileId, ...overrides[tileId]?.animationFrames?.map((frame) => frame.tileId) ?? []]))
   const usedIndexes = new Set(draft.tileRefs.flatMap(({ tileId }) => (overrides[tileId]?.stateDefs ?? []).map((state) => state.sprite?.tileIndex)))
   const tileOverrides = { ...overrides }
   for (const { id, index } of tiles) {
     if (!usedIds.has(id) && !usedIndexes.has(index)) continue
-    const { blockedColors, deletedPixels } = tileset.tileMap?.[slotForTileIndex(index, tileset)] ?? {}
+    const { blockedColors, deletedPixels } = tileset.tileMap?.[slotOfTile(index, tileset.columns)] ?? {}
     if (!blockedColors && !deletedPixels) continue
     tileOverrides[id] = { ...tileOverrides[id], blockedColors: blockedColors ?? [], deletedPixels: deletedPixels ?? [] }
   }
   return { ...draft, metadata: { ...draft.metadata, tileOverrides } }
 }
 
-function buildAnimationOverrides(tileset: Tileset, tileIdBySlot: Map<string, number>): Record<string, TileOverride> {
-  const overrides: Record<string, TileOverride> = {}
-  for (const [slot, metadata] of baseAnimationEntries(tileset)) {
-    if (!metadata.animated || !metadata.frameCount || metadata.frameCount <= 1) continue
-    const baseTileId = tileIdBySlot.get(slot)
-    if (baseTileId == null) continue
-    const slots = animationFrameSlots(slot, metadata, tileset)
-    const columns = tileset.columns ?? 16
-    const frameIds: number[] = [baseTileId]
-    const animationFrames = [{ tileId: baseTileId, tileIndex: tileOfSlot(slot, columns), x: 0, y: 0 }]
-    for (const frameSlot of slots.slice(1)) {
-      const frameTileId = tileIdBySlot.get(frameSlot)
-      if (frameTileId != null) {
-        frameIds.push(frameTileId)
-        animationFrames.push({
-          tileId: frameTileId,
-          tileIndex: tileOfSlot(frameSlot, columns),
-          x: 0,
-          y: 0,
-        })
-      }
-    }
-    overrides[String(baseTileId)] = {
-      animationFrames,
-      animationFrameTileIds: frameIds,
-      animationFrameDuration: metadata.frameDuration ?? 120,
+function animationsByTileId(tileset: Tileset, tileIdBySlot: Map<string, number>): Map<number, TileOverride> {
+  return new Map(tileAnimations(tileset.tileMap).map(({ slot, frameSlots, frameDuration }): [number, TileOverride] => [
+    tileIdBySlot.get(slot)!,
+    {
+      animationFrames: frameSlots.flatMap(({ col, row }) => {
+        const frameSlot = slotKey(col, row)
+        const tileId = tileIdBySlot.get(frameSlot)
+        return tileId === undefined ? [] : [{ tileId, tileIndex: tileOfSlot(frameSlot, tileset.columns), x: 0, y: 0 }]
+      }),
+      animationFrameDuration: frameDuration,
       animationLoop: true,
-    }
-  }
-  return overrides
-}
-
-function baseAnimationEntries(tileset: Tileset): Array<[string, NonNullable<Tileset['tileMap']>[string]]> {
-  const entries = Object.entries(tileset.tileMap ?? {}).sort(([left], [right]) => compareSlots(left, right))
-  const coveredFrameSlots = new Set<string>()
-  const bases: Array<[string, NonNullable<Tileset['tileMap']>[string]]> = []
-  for (const [slot, metadata] of entries) {
-    if (coveredFrameSlots.has(slot)) continue
-    if (!metadata.animated || !metadata.frameCount || metadata.frameCount <= 1) continue
-    bases.push([slot, metadata])
-    for (const frameSlot of animationFrameSlots(slot, metadata, tileset).slice(1)) coveredFrameSlots.add(frameSlot)
-  }
-  return bases
-}
-
-function animationFrameSlots(slot: string, metadata: NonNullable<Tileset['tileMap']>[string], tileset: Tileset): string[] {
-  if (metadata.frameSlots?.length) {
-    return metadata.frameSlots.map((frameSlot) => slotKey(frameSlot.col, frameSlot.row))
-  }
-  const { col, row } = slotPosition(slot)
-  const frameCount = Math.max(1, Number(metadata.frameCount ?? 1))
-  const columns = Math.max(1, tileset.columns ?? 16)
-  const slots: string[] = []
-  for (let frame = 0; frame < frameCount && col + frame < columns; frame += 1) {
-    slots.push(slotKey(col + frame, row))
-  }
-  return slots
+    },
+  ]))
 }
 
 /** Adds tiles that form a block, row by row. They take the first place where the whole block fits, which can be below the others. */

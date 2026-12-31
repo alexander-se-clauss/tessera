@@ -365,18 +365,6 @@ class TilesetServiceTest {
         assertThat(row(sheet)).containsExactly(RED, 0, BLUE, RED);
     }
 
-    @Test
-    void removalFreesLegacyContiguousFrames() {
-        create();
-        service.addTiles(1L, "owner", png, List.of(red, red, red, region(1)));
-        access.requireOwnedTileset(1L, "owner").setTileMap(Map.of(
-                "0,0", Map.of("animated", true, "frameCount", 3), "1,0", Map.of(), "2,0", Map.of(), "3,0", Map.of()));
-
-        var sheet = service.removeTile(1L, 0, 0, "owner");
-        assertThat(sheet.tileMap()).containsOnlyKeys("3,0");
-        assertThat(row(sheet)).containsExactly(0, 0, 0, BLUE);
-    }
-
     /** One pixel of each of the first four slots. */
     private List<Integer> row(TilesetResponse sheet) {
         var image = pixels(sheet.imageUrl());
@@ -490,11 +478,12 @@ class TilesetServiceTest {
     }
 
     @Test
-    void movesLegacyContiguousFramesAndGrowsTheTarget() {
+    void movesFramesAndGrowsTheTarget() {
         createWithGroup();
         service.addTiles(1L, "owner", png, List.of(red, region(1)));
         access.requireOwnedTileset(1L, "owner").setTileMap(Map.of(
-                "0,0", Map.of("animated", true, "frameCount", 2, "frameDuration", 80), "1,0", Map.of()));
+                "0,0", Map.of("animated", true, "frameCount", 2, "frameDuration", 80,
+                        "frameSlots", List.of(Map.of("col", 0, "row", 0), Map.of("col", 1, "row", 0))), "1,0", Map.of()));
         service.updateTilesetGroups(1L, "owner", List.of(Map.of("id", "ground", "tiles", List.of("0,0"))));
         createWithGroup();
         service.addTiles(2L, "owner", png, java.util.Collections.nCopies(15, red));
@@ -507,22 +496,6 @@ class TilesetServiceTest {
         assertThat(pixels(target.imageUrl()).getRGB(15 * 16, 0)).isEqualTo(RED);
         assertThat(pixels(target.imageUrl()).getRGB(0, 16)).isEqualTo(BLUE);
         assertThat(service.getTileset(1L, "owner").tileMap()).isEmpty();
-    }
-
-    @Test
-    void keepsTheFirstFrameOfAnimationsThatOlderVersionsMoved() {
-        createWithGroup();
-        service.addTiles(1L, "owner", png, List.of(region(1), red, red));
-        access.requireOwnedTileset(1L, "owner").setTileMap(Map.of(
-                "0,0", Map.of("animated", true, "frameCount", 2, "sourceRef", "moved/9/1,0",
-                        "frameSlots", List.of(Map.of("col", 1, "row", 0), Map.of("col", 2, "row", 0))),
-                "1,0", Map.of("sourceRef", "upload/a/0"), "2,0", Map.of("sourceRef", "upload/b/0")));
-        service.updateTilesetGroups(1L, "owner", List.of(Map.of("id", "ground", "tiles", List.of("0,0"))));
-        createWithGroup();
-
-        var target = service.moveTileToTilesetGroup(1L, "ground", 0, 0, "owner", new MoveTileRequest(2L, "ground", false));
-        assertThat(pixels(target.imageUrl()).getRGB(0, 0)).isEqualTo(BLUE);
-        assertThat(service.getTileset(1L, "owner").tileMap()).containsOnlyKeys("1,0", "2,0");
     }
 
     @SuppressWarnings("unchecked")

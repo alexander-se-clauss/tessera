@@ -1,7 +1,7 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 import { useAuthErrorMessage } from '../../../auth/hooks/useAuthErrorMessage'
 import { requestErrorMessage } from '../../model/requestErrorMessage'
-import { slotForTileIndex, slotPosition } from '../../model/tileSlots'
+import { slotOfTile, slotPosition } from '../../model/tileSlots'
 import type { ExtractedTile, SourceImage } from '../../model/types'
 import { createAnimationBlob, pixelSettings } from './animationFrames'
 import { duplicateTileToGroup, moveTileToGroup, removeTile, restoreTile } from './groupEdits'
@@ -119,7 +119,7 @@ export function useTileActions({ workspace, sourceImage = null, setError }: Tile
       const tile = tiles.find((candidate) => candidate.id === tileId)
       const sourceGroup = groups.find((group) => group.id === sourceGroupId)
       if (!tileset || !sourceGroup || !tile) return
-      const { col, row } = slotPosition(slotForTileIndex(tile.index, tileset))
+      const { col, row } = slotPosition(slotOfTile(tile.index, tileset.columns))
       editGroups((current) => removeTile(current, sourceGroupId, tileId))
       deselectTile(tileId)
       persistence.moveTile({

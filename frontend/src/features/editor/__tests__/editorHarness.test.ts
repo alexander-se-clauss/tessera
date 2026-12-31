@@ -21,23 +21,21 @@ describe('editor harness', () => {
   })
 
   it('finds each animation frame of a tile beside its preview and the layout, also while a frame is picked', async () => {
-    const animation = {
-      animationFrames: [{ tileId: 1, tileIndex: 0, x: 0, y: 0 }, { tileId: 2, tileIndex: 1, x: 0, y: 0 }, { tileId: 3, tileIndex: 2, x: 0, y: 0 }],
-      animationFrameTileIds: [1, 2, 3],
-    }
+    const frameSlots = [{ col: 0, row: 0 }, { col: 4, row: 0 }, { col: 5, row: 0 }]
     const { dialog } = await setupTilesets({
-      outdoorGroups: [makeTileGroup('ground', 'Ground', 'floor', 4, 1, ['0,0', '1,0', '2,0', '3,0'], { tileOverrides: { 1: animation } })],
+      outdoor: { tileMap: { '0,0': { animated: true, frameCount: 3, frameDuration: 120, frameSlots }, '1,0': {}, '2,0': {}, '3,0': {}, '4,0': {}, '5,0': {} } },
+      outdoorGroups: [makeTileGroup('ground', 'Ground', 'floor', 4, 1, ['0,0', '1,0', '2,0', '3,0'])],
     })
     await dialog.openImport('Outdoor')
     await dialog.selectTile([0, 0])
     await dialog.openTab('Animation')
-    expect(dialog.frames()).toEqual(['0,0', '1,0', '2,0'])
+    expect(dialog.frames()).toEqual(['0,0', '4,0', '5,0'])
     for (const [index, tile] of dialog.frames().entries()) {
       await dialog.selectFrame(index + 1)
       expect(dialog.preview()).toBe(tile)
     }
     await dialog.click('Add frame')
-    expect(dialog.frames()).toEqual(['0,0', '1,0', '2,0'])
+    expect(dialog.frames()).toEqual(['0,0', '4,0', '5,0'])
     expect([dialog.hasSettings([0, 0]), dialog.hasSettings([1, 0])]).toEqual([true, false])
   })
 

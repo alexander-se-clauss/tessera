@@ -1,15 +1,14 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { makePng } from './harness/canvasStub'
-import { openTile, OUTDOOR_ID, PUT_GROUPS, UNKNOWN_SOURCE, type TileUpload } from './harness/tilesetDialog'
+import { ANIMATED_SLOTS, openTile, OUTDOOR_ID, PUT_GROUPS, UNKNOWN_SOURCE, type TileUpload } from './harness/tilesetDialog'
 
 /** Replaces the pixels of the first tile. */
 const UPLOAD = `PUT /api/tilesets/${OUTDOOR_ID}/tiles/0/0`
 
 describe('animation', () => {
   const FRAMES = {
-    animationFrames: [{ tileId: 1, tileIndex: 0, x: 0, y: 0 }, { tileId: 2, tileIndex: 1, x: 0, y: 0 }],
-    animationFrameTileIds: [1, 2],
+    animationFrames: [{ tileId: 1, tileIndex: 0, x: 0, y: 0 }, { tileId: 5, tileIndex: 4, x: 0, y: 0 }],
     animationFrameDuration: 200,
     animationLoop: true,
   }
@@ -31,7 +30,6 @@ describe('animation', () => {
     expect(dialog.frames()).toEqual(['0,0', 'tiles.png@32,16'])
     expect(savedSettings('ground', 1)).toEqual({
       animationFrames: [{ tileId: 1, tileIndex: 0, x: 0, y: 0 }, { tileId: 5, tileIndex: 4, x: 0, y: 0 }],
-      animationFrameTileIds: [1, 5],
       animationFrameDuration: 120,
       animationLoop: true,
     })
@@ -49,10 +47,10 @@ describe('animation', () => {
   })
 
   it('uploads original pixels and sends the settings of each frame', async () => {
-    const { api, canvas, dialog } = await openTile({ tab: 'Animation', settings: { 1: { ...FRAMES, deletedPixels: ['1,1'] }, 2: { deletedPixels: ['3,2'] } } })
+    const { api, canvas, dialog } = await openTile({ tab: 'Animation', settings: { 1: { deletedPixels: ['1,1'] } }, slots: { ...ANIMATED_SLOTS, '4,0': { deletedPixels: ['3,2'] } } })
     await dialog.type('Frame duration (ms)', '300')
     expect(api.requests<TileUpload>(UPLOAD)).toMatchObject([{
-      sourceImage: '/assets/40.png 0,0 16x16 | /assets/40.png 16,0 16x16',
+      sourceImage: '/assets/40.png 0,0 16x16 | /assets/40.png 64,0 16x16',
       tile: { deletedPixels: ['1,1'], frames: [{ deletedPixels: ['1,1'] }, { deletedPixels: ['3,2'] }] },
     }])
 
@@ -107,7 +105,7 @@ describe('animation', () => {
   })
 
   it('has no position for a frame without a known source image', async () => {
-    const { dialog } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
+    const { dialog } = await openTile({ tab: 'Animation', slots: ANIMATED_SLOTS })
     await dialog.selectFrame(2)
     expect(dialog.hasControl('X')).toBe(false)
     expect(dialog.hasText(UNKNOWN_SOURCE)).toBe(true)
@@ -148,7 +146,7 @@ describe('animation', () => {
   })
 
   it('changes the duration, which is at least 20 ms, and 120 ms for an empty field', async () => {
-    const { api, dialog, savedSettings } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
+    const { api, dialog, savedSettings } = await openTile({ tab: 'Animation', slots: ANIMATED_SLOTS })
     for (const [value, duration] of [['300', 300], ['5', 20], ['', 120]] as const) {
       await dialog.type('Frame duration (ms)', value)
       expect(savedSettings('ground', 1)).toEqual({ ...FRAMES, animationFrameDuration: duration })
@@ -157,15 +155,15 @@ describe('animation', () => {
   })
 
   it('deletes a frame', async () => {
-    const { api, dialog, savedSettings } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
+    const { api, dialog, savedSettings } = await openTile({ tab: 'Animation', slots: ANIMATED_SLOTS })
     await dialog.deleteFrame(2)
     expect(dialog.frames()).toEqual(['0,0'])
-    expect(savedSettings('ground', 1)).toMatchObject({ animationFrames: [FRAMES.animationFrames[0]], animationFrameTileIds: [1] })
+    expect(savedSettings('ground', 1)).toMatchObject({ animationFrames: [FRAMES.animationFrames[0]] })
     expect(api.requests<TileUpload>(UPLOAD).at(-1)!.tile).toMatchObject({ animated: false, frames: null })
   })
 
   it('plays the frames', async () => {
-    const { dialog, editor } = await openTile({ tab: 'Animation', settings: { 1: FRAMES } })
+    const { dialog, editor } = await openTile({ tab: 'Animation', slots: ANIMATED_SLOTS })
     await dialog.selectFrame(1)
     const start = dialog.preview()
     await dialog.startPreview()
@@ -175,7 +173,7 @@ describe('animation', () => {
     await editor.wait(200)
     shown.push(dialog.preview())
     expect(start).toBe('0,0')
-    expect(shown).toEqual(['0,0', '1,0', '0,0'])
+    expect(shown).toEqual(['0,0', '4,0', '0,0'])
     await dialog.click('Stop preview')
     await editor.wait(200)
     expect(dialog.preview()).toBe('0,0')

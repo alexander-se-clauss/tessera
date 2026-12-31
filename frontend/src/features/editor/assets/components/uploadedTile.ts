@@ -1,4 +1,4 @@
-import { slotForTileIndex, slotKey, slotPosition, tileOfSlot, type SlotKey } from '../../model/tileSlots'
+import { slotKey, slotOfTile, slotPosition, tileOfSlot, type SlotKey } from '../../model/tileSlots'
 import type { ExtractedTile, SourceImage, Tileset, TileSource } from '../../model/types'
 
 /*
@@ -97,8 +97,9 @@ export function regionToUpload({ source }: ExtractedTile) {
 export function withUploadedFrames(tiles: ExtractedTile[], tileId: number, frameTileIds: number[], tileset: Tileset): ExtractedTile[] {
   const base = tiles.find((tile) => tile.id === tileId)
   if (!base) return withTilesetImage(tiles, tileset.imageUrl)
-  const slot = slotForTileIndex(base.index, tileset)
-  const slots = tileset.tileMap?.[slot]?.frameSlots ?? []
+  const slot = slotOfTile(base.index, tileset.columns)
+  const uploaded = tileset.tileMap?.[slot]
+  const slots = uploaded?.animated ? uploaded.frameSlots : []
   const slotById = new Map(frameTileIds.flatMap((id, index) => (index > 0 && slots[index] ? [[id, slotKey(slots[index].col, slots[index].row)]] : [])))
   slotById.set(tileId, slot)
   return withTilesetImage(tiles, tileset.imageUrl).map((tile) => {

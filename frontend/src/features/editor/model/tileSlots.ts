@@ -15,8 +15,7 @@ export function slotPosition(slot: SlotKey): SlotPosition {
 
 /** Map cells and object types store the tile index instead of the slot. */
 export function positionOfTile(tileIndex: number, columns: number): SlotPosition {
-  const width = Math.max(1, columns)
-  return { col: tileIndex % width, row: Math.floor(tileIndex / width) }
+  return { col: tileIndex % columns, row: Math.floor(tileIndex / columns) }
 }
 
 export function slotOfTile(tileIndex: number, columns: number): SlotKey {
@@ -26,12 +25,7 @@ export function slotOfTile(tileIndex: number, columns: number): SlotKey {
 
 export function tileOfSlot(slot: SlotKey, columns: number): number {
   const { col, row } = slotPosition(slot)
-  return row * Math.max(1, columns) + col
-}
-
-/** The slot of a tile while its tileset is edited. A sheet without columns has as many as fit into its width. */
-export function slotForTileIndex(tileIndex: number, tileset: Tileset): SlotKey {
-  return slotOfTile(tileIndex, tileset.columns || Math.floor((tileset.composedWidth ?? 256) / Math.max(1, tileset.tileWidth)))
+  return row * columns + col
 }
 
 /** Row by row. */
@@ -39,6 +33,17 @@ export function compareSlots(left: SlotKey, right: SlotKey): number {
   const a = slotPosition(left)
   const b = slotPosition(right)
   return a.row === b.row ? a.col - b.col : a.row - b.row
+}
+
+/** The animated tiles, row by row, for the editor and the preview. A frame of another tile has no animation of its own. */
+export function tileAnimations(tileMap: Tileset['tileMap'] = {}): Array<{ slot: SlotKey; frameSlots: SlotPosition[]; frameDuration: number }> {
+  const frames = new Set<SlotKey>()
+  return Object.keys(tileMap).sort(compareSlots).flatMap((slot) => {
+    const tile = tileMap[slot]
+    if (!tile.animated || tile.frameSlots.length < 2 || frames.has(slot)) return []
+    for (const { col, row } of tile.frameSlots.slice(1)) frames.add(slotKey(col, row))
+    return [{ slot, frameSlots: tile.frameSlots, frameDuration: tile.frameDuration }]
+  })
 }
 
 /**
