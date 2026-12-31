@@ -52,7 +52,6 @@ import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetGroupRequest;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetRequest;
 import tessera.tile.backend.editor.EditorDtos.TilesetResponse;
-import tessera.tile.backend.editor.EditorDtos.TilesetTileResponse;
 import tessera.tile.backend.editor.model.AssetType;
 import tessera.tile.backend.security.AssetCookie;
 import tessera.tile.backend.security.JwtAuthenticationFilter;
@@ -69,9 +68,8 @@ import tessera.tile.backend.security.SecurityConfig;
 class TilesetApiTest {
     private static final String TILESET_JSON = "{\"id\":1,\"projectId\":7,\"name\":\"Sheet\",\"imageUrl\":\"/assets/a.png\","
             + "\"assetType\":\"environment\",\"type\":\"object\",\"tileWidth\":16,\"tileHeight\":8,\"columns\":4,\"rows\":3,"
-            + "\"composedWidth\":256,\"composedHeight\":24,\"margin\":5,\"spacing\":6,\"sourceImportId\":null,"
+            + "\"composedWidth\":256,\"composedHeight\":24,\"margin\":5,\"spacing\":6,"
             + "\"metadata\":{\"b\":1,\"a\":null},\"tileMap\":{\"1,0\":{},\"0,0\":{}},"
-            + "\"tiles\":[{\"id\":2,\"extractedTileId\":3,\"index\":4,\"imageUrl\":\"/t.png\",\"metadata\":{}}],"
             + "\"groups\":[{\"id\":\"g\"}],\"createdAt\":\"2026-01-02T03:04:05Z\",\"updatedAt\":\"2026-01-02T03:04:06Z\"}";
     private static final String TILE_JSON = "{\"clientId\":\"a\",\"sourceX\":1,\"sourceY\":2,\"width\":3,\"height\":4,"
             + "\"blockedColors\":[\"#fff\"],\"deletedPixels\":[\"0,1\"],\"animated\":true,\"frameDuration\":90,"
@@ -100,7 +98,6 @@ class TilesetApiTest {
     @MockitoBean private EnemyTypeService enemyTypeService;
     @MockitoBean private TilesetService tilesets;
     @MockitoBean private AssetAccessService assetAccessService;
-    @MockitoBean private AssetImportService assetImportService;
     @MockitoBean private SourceImageService sourceImageService;
     @MockitoBean private AudioClipService audioClipService;
 
@@ -112,8 +109,7 @@ class TilesetApiTest {
         tileMap.put("1,0", Map.of());
         tileMap.put("0,0", Map.of());
         return new TilesetResponse(1L, 7L, "Sheet", "/assets/a.png", AssetType.ENVIRONMENT, "object", 16, 8, 4, 3, 256, 24, 5, 6,
-                null, metadata, tileMap, List.of(new TilesetTileResponse(2L, 3L, 4, "/t.png", Map.of())),
-                List.of(Map.of("id", "g")), Instant.parse("2026-01-02T03:04:05Z"), Instant.parse("2026-01-02T03:04:06Z"));
+                metadata, tileMap, List.of(Map.of("id", "g")), Instant.parse("2026-01-02T03:04:05Z"), Instant.parse("2026-01-02T03:04:06Z"));
     }
 
     @Test
@@ -158,9 +154,7 @@ class TilesetApiTest {
                 "[GET] /api/projects/{projectId}/enemy-types", "[POST] /api/projects/{projectId}/enemy-types",
                 "[GET] /api/enemy-types/{id}", "[PUT] /api/enemy-types/{id}", "[DELETE] /api/enemy-types/{id}",
                 "[GET] /api/projects/{projectId}/source-images",
-                "[POST] /api/projects/{projectId}/source-images [multipart/form-data]",
-                "[POST] /api/projects/{projectId}/asset-imports [multipart/form-data]",
-                "[GET] /api/asset-imports/{importId}", "[POST] /api/asset-imports/{importId}/save-as-tileset");
+                "[POST] /api/projects/{projectId}/source-images [multipart/form-data]");
     }
 
     @Test

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
+import { TERRAIN_ID, tileKey, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 
 const VILLAGE_TILES = ['0,0:10/0', '1,0:10/0']
@@ -19,7 +19,7 @@ describe('Background tab', () => {
     await app.editor.selectTile(1)
     await app.editor.click([2, 1])
 
-    expect(app.editor.shownTile([2, 1])).toBe(tileImageUrl(TERRAIN_ID, 1))
+    expect(app.editor.shownTile([2, 1])).toBe(tileKey(TERRAIN_ID, 1))
     expect(await savedTiles(app)).toEqual({ background: [...VILLAGE_TILES, '2,1:10/1'], collision: VILLAGE_COLLISION })
   })
 
@@ -106,7 +106,7 @@ describe('Background tab', () => {
     await app.editor.selectTool('Eraser')
     await app.editor.press([1, 1])
     await app.editor.moveTo([0, 0])
-    expect(app.editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 0))
+    expect(app.editor.shownTile([0, 0])).toBe(tileKey(TERRAIN_ID, 0))
 
     await app.editor.release()
     expect(app.editor.shownTile([0, 0])).toBeNull()

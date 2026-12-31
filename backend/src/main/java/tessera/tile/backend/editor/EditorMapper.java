@@ -6,7 +6,6 @@ import tessera.tile.backend.editor.EditorDtos.EnemyMovementRequest;
 import tessera.tile.backend.editor.EditorDtos.EnemySensesRequest;
 import tessera.tile.backend.editor.EditorDtos.EnemyTypeResponse;
 import tessera.tile.backend.editor.EditorDtos.EventResponse;
-import tessera.tile.backend.editor.EditorDtos.ExtractedTileResponse;
 import tessera.tile.backend.editor.EditorDtos.IconTileRequest;
 import tessera.tile.backend.editor.EditorDtos.LayerRequest;
 import tessera.tile.backend.editor.EditorDtos.MapGroupResponse;
@@ -15,17 +14,13 @@ import tessera.tile.backend.editor.EditorDtos.ObjectTypeResponse;
 import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectResponse;
 import tessera.tile.backend.editor.EditorDtos.TileCellRequest;
-import tessera.tile.backend.editor.EditorDtos.TileGroupResponse;
 import tessera.tile.backend.editor.EditorDtos.TilesetResponse;
-import tessera.tile.backend.editor.EditorDtos.TilesetTileResponse;
-import tessera.tile.backend.editor.model.AssetImportEntity;
 import tessera.tile.backend.editor.model.CollisionBoxData;
 import tessera.tile.backend.editor.model.EnemyAttackData;
 import tessera.tile.backend.editor.model.EnemyConfigData;
 import tessera.tile.backend.editor.model.EnemyMovementData;
 import tessera.tile.backend.editor.model.EnemySensesData;
 import tessera.tile.backend.editor.model.EnemyTypeEntity;
-import tessera.tile.backend.editor.model.ExtractedTileEntity;
 import tessera.tile.backend.editor.model.GameMapEntity;
 import tessera.tile.backend.editor.model.IconTileData;
 import tessera.tile.backend.editor.model.MapEventEntity;
@@ -35,10 +30,8 @@ import tessera.tile.backend.editor.model.ObjectTypeEntity;
 import tessera.tile.backend.editor.model.LoadoutData;
 import tessera.tile.backend.editor.model.PlayerConfigData;
 import tessera.tile.backend.editor.model.ProjectEntity;
-import tessera.tile.backend.editor.model.TileGroupEntity;
 import tessera.tile.backend.editor.model.TileCellData;
 import tessera.tile.backend.editor.model.TilesetEntity;
-import tessera.tile.backend.editor.model.TilesetTileEntity;
 import java.util.List;
 import java.util.Map;
 
@@ -106,11 +99,7 @@ public final class EditorMapper {
         );
     }
 
-    public static TilesetResponse toTilesetResponse(
-            TilesetEntity tileset,
-            List<TilesetTileEntity> tiles,
-            List<TileGroupEntity> groups
-    ) {
+    public static TilesetResponse toTilesetResponse(TilesetEntity tileset) {
         return new TilesetResponse(
                 tileset.getId(),
                 tileset.getProject().getId(),
@@ -126,47 +115,11 @@ public final class EditorMapper {
                 tileset.getComposedHeight(),
                 tileset.getMargin(),
                 tileset.getSpacing(),
-                tileset.getSourceImport() == null ? null : tileset.getSourceImport().getId(),
                 tileset.getMetadata(),
                 tileset.getTileMap(),
-                tiles.stream().map(EditorMapper::toTilesetTileResponse).toList(),
-                tileset.getEditorGroups().isEmpty()
-                        ? groups.stream().map(EditorMapper::toLegacyGroupMap).toList()
-                        : tileset.getEditorGroups(),
+                tileset.getEditorGroups(),
                 tileset.getCreatedAt(),
                 tileset.getUpdatedAt()
-        );
-    }
-
-    private static Map<String, Object> toLegacyGroupMap(TileGroupEntity group) {
-        return Map.of(
-                "id", group.getId(),
-                "name", group.getName(),
-                "type", group.getType().getValue(),
-                "category", group.getCategory().name(),
-                "tileRefs", group.getTileRefs(),
-                "metadata", group.getMetadata() == null ? Map.of() : group.getMetadata(),
-                "orderIndex", group.getOrderIndex()
-        );
-    }
-
-    static EditorDtos.AssetImportResponse toAssetImportResponse(
-            AssetImportEntity assetImport,
-            List<ExtractedTileEntity> tiles,
-            List<TileGroupEntity> groups
-    ) {
-        return new EditorDtos.AssetImportResponse(
-                assetImport.getId(),
-                assetImport.getProject().getId(),
-                assetImport.getName(),
-                assetImport.getAssetType(),
-                assetImport.getStatus(),
-                assetImport.getTileWidth(),
-                assetImport.getTileHeight(),
-                assetImport.getSourceImagePath(),
-                assetImport.getMetadata() == null ? Map.of() : assetImport.getMetadata(),
-                tiles.stream().map(EditorMapper::toExtractedTileResponse).toList(),
-                groups.stream().map(EditorMapper::toTileGroupResponse).toList()
         );
     }
 
@@ -239,38 +192,6 @@ public final class EditorMapper {
             case WANDER -> new EnemyMovementData(request.type(), request.radius(), null, null);
             case PATROL -> new EnemyMovementData(request.type(), null, request.axis(), request.distance());
         };
-    }
-
-    static ExtractedTileResponse toExtractedTileResponse(ExtractedTileEntity tile) {
-        return new ExtractedTileResponse(
-                tile.getId(),
-                tile.getTileIndex(),
-                tile.getHash(),
-                tile.getImagePath(),
-                tile.getSourceOccurrences()
-        );
-    }
-
-    static TileGroupResponse toTileGroupResponse(TileGroupEntity group) {
-        return new TileGroupResponse(
-                group.getId(),
-                group.getName(),
-                group.getType(),
-                group.getCategory(),
-                group.getTileRefs(),
-                group.getMetadata() == null ? Map.of() : group.getMetadata(),
-                group.getOrderIndex()
-        );
-    }
-
-    static TilesetTileResponse toTilesetTileResponse(TilesetTileEntity tile) {
-        return new TilesetTileResponse(
-                tile.getId(),
-                tile.getExtractedTile().getId(),
-                tile.getTileIndex(),
-                tile.getImagePath(),
-                tile.getMetadata() == null ? Map.of() : tile.getMetadata()
-        );
     }
 
     static List<MapLayerData> toLayerDataList(List<LayerRequest> layers) {

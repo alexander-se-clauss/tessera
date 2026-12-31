@@ -1,4 +1,4 @@
-import { isComposed, terrainCollision, terrainIsWater } from '../model/tileCollision'
+import { terrainCollision, terrainIsWater } from '../model/tileCollision'
 import { tileOfSlot } from '../model/tileSlots'
 import type { TileHitbox, Tileset } from '../model/types'
 import { tileAssetKey, type TileHitboxMap, type WaterTiles } from './engine/types'
@@ -25,7 +25,7 @@ export function findWaterTiles(tilesets: Tileset[]): WaterTiles {
 }
 
 function tileIndexes(tileset: Tileset): Set<number> {
-  return new Set(isComposed(tileset)
-    ? (tileset.groups ?? []).flatMap((group) => (group.tiles ?? []).map((slot) => tileOfSlot(slot, tileset.columns)))
-    : tileset.tiles.map((tile) => tile.index))
+  return new Set(
+    (tileset.groups ?? []).flatMap((group) => (group.tiles ?? []).map((slot) => tileOfSlot(slot, tileset.columns))),
+  )
 }

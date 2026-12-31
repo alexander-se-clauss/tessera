@@ -1,5 +1,5 @@
-import { layoutSlots, placedRefs, placeInGrid, type PlacedItem } from '../../model/groupLayout'
-import { compareSlots, refSlotsOf, slotForTileIndex, slotKey, slotOfTile, slotPosition, tileOfSlot } from '../../model/tileSlots'
+import { layoutSlots, placedRefs, type PlacedItem } from '../../model/groupLayout'
+import { compareSlots, refSlotsOf, slotForTileIndex, slotKey, slotPosition, tileOfSlot } from '../../model/tileSlots'
 import type { ExtractedTile, TileGroup, TileRef, Tileset } from '../../model/types'
 import type { AssetType } from '../../model/types'
 import type { GroupDraft, TileOverride } from './types'
@@ -46,16 +46,6 @@ export function stripImportOffsets(overrides: Record<string, TileOverride>): Rec
 }
 
 export function tilesFromTileset(tileset: Tileset): ExtractedTile[] {
-  const hasComposedTiles = Object.keys(tileset.tileMap ?? {}).length > 0
-  if (!hasComposedTiles && tileset.tiles.length > 0) {
-    return tileset.tiles.map((tile) => storedTile({
-      id: tile.extractedTileId || tile.index + 1,
-      slot: slotOfTile(tile.index, tileset.columns),
-      tileset,
-      ownImageUrl: tile.imageUrl,
-    }))
-  }
-
   const hiddenFrameSlots = buildHiddenFrameSlots(tileset)
 
   return Object.keys(tileset.tileMap ?? {}).sort(compareSlots).map((slot) => storedTile({
@@ -138,17 +128,13 @@ export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): Gro
   const baseSlotByFrameSlot = buildBaseSlotByFrameSlot(tileset)
 
   const orderedIds = [...tileIdBySlot.values()]
-  const existingGroups = tileset.groups
+  const drafts = tileset.groups
     .map((group) => {
       const visibleSlots = Array.from(new Set((group.tiles ?? []).map((slot) => baseSlotByFrameSlot.get(slot) ?? slot)))
       const slotLayout = layoutSlots(group, visibleSlots.filter((slot) => tileIdBySlot.has(slot)))
       const withTileId = (item: PlacedItem<string>) => ({ ...item, key: tileIdBySlot.get(item.key)! })
       const hasSlots = tileset.tileMap && group.tiles
-      const layout = hasSlots || slotLayout.items.length
-        ? { ...slotLayout, items: slotLayout.items.map(withTileId), unplaced: slotLayout.unplaced.map(withTileId) }
-        : placeInGrid(group, (group.tileRefs ?? [])
-            .filter((ref) => tiles.some((tile) => tile.id === ref.tileId))
-            .map(({ tileId, ...position }) => ({ key: tileId, ...position })))
+      const layout = { ...slotLayout, items: slotLayout.items.map(withTileId), unplaced: slotLayout.unplaced.map(withTileId) }
       const draft = mapExistingGroupToDraft({ ...group, tileRefs: [
         ...layout.items.map(({ key, x, y }) => ({ tileId: key, x, y })),
         ...layout.unplaced.map(({ key, x, y }) => ({ tileId: key, x, y, unplaced: true })),
@@ -173,39 +159,7 @@ export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): Gro
     })
     .map((draft) => withPixelSettings(draft, tileset, tiles))
 
-  if (existingGroups.length > 0) {
-    return normalizeGroupList(existingGroups)
-  }
-
-  const byGroupName = new Map<string, GroupDraft>()
-  for (const tile of tileset.tiles) {
-    const tileId = tile.extractedTileId || tile.index + 1
-    const groupName = String(tile.metadata.groupName ?? 'Imported')
-    const group = byGroupName.get(groupName) ?? {
-      id: String(tile.metadata.groupId ?? crypto.randomUUID()),
-      name: groupName,
-      type: 'environment',
-      tileRefs: [],
-      metadata: {
-        width: 1,
-        height: 1,
-        tileType: tile.metadata.tileType ?? 'floor',
-        solid: Boolean(tile.metadata.solid),
-        defaultCollision: tile.metadata.solid ? 'solid' : 'none',
-        collisionBehavior: 'group',
-      },
-    }
-    group.tileRefs.push({
-      tileId,
-      x: Number(tile.metadata.groupX ?? group.tileRefs.length),
-      y: Number(tile.metadata.groupY ?? 0),
-    })
-    group.metadata.width = Math.max(Number(group.metadata.width ?? 1), Number(tile.metadata.groupX ?? group.tileRefs.length - 1) + 1)
-    group.metadata.height = Math.max(Number(group.metadata.height ?? 1), Number(tile.metadata.groupY ?? 0) + 1)
-    byGroupName.set(groupName, group)
-  }
-
-  return normalizeGroupList(Array.from(byGroupName.values()))
+  return normalizeGroupList(drafts)
 }
 
 function mergeReconstructedAnimationOverrides(

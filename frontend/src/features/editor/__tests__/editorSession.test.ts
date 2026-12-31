@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { editorApi } from '../api/editorApi'
 import { selectActiveGroupId, selectActiveMapId, selectActiveProjectId } from '../model/editorSlice'
 import { inputWithCaption } from './harness/elements'
-import { FOREST_ID, makeEvent, makeMap, OVERWORLD_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID, type EditorData } from './harness/fixtures'
+import { FOREST_ID, makeEvent, makeMap, OVERWORLD_ID, TERRAIN_ID, tileKey, VILLAGE_ID, type EditorData } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 
 type App = Awaited<ReturnType<typeof renderEditor>>
@@ -55,7 +55,7 @@ describe('switching the project', () => {
 
     await app.editor.wait(1000)
     expect(activeMap(app)).toBe(HARBOR_ID)
-    expect(app.editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 2))
+    expect(app.editor.shownTile([0, 0])).toBe(tileKey(TERRAIN_ID, 2))
     expect(app.api.saves(VILLAGE_ID)).toHaveLength(1)
   })
 
@@ -91,7 +91,7 @@ describe('switching the project', () => {
       await app.editor.wait(1000)
       expect([activeProject(app), activeMap(app)]).toEqual([1, VILLAGE_ID])
       expect(app.editor.openDialogs()).toEqual([])
-      expect(app.editor.shownTile([2, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
+      expect(app.editor.shownTile([2, 0])).toBe(tileKey(TERRAIN_ID, 1))
       expect(alertText()).toContain('"Village" was changed elsewhere')
     })
 
@@ -150,13 +150,13 @@ describe('pending lists', () => {
     expect(activeMap(app)).toBeNull()
     await app.editor.wait(1000)
     expect(activeMap(app)).toBe(VILLAGE_ID)
-    expect(app.editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 0))
+    expect(app.editor.shownTile([0, 0])).toBe(tileKey(TERRAIN_ID, 0))
   })
 
   it('stays in the project while the project list loads', async () => {
     const app = await renderEditor({ api: (api) => api.when('GET /api/projects', { delay: 1500 }) })
     expect(activeProject(app)).toBe(1)
-    expect(app.editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 0))
+    expect(app.editor.shownTile([0, 0])).toBe(tileKey(TERRAIN_ID, 0))
     await app.editor.wait(1000)
     expect(activeProject(app)).toBe(1)
     expect(app.editor.isButtonDisabled('Play')).toBe(false)
@@ -212,7 +212,7 @@ describe('leaving with a conflict', () => {
     expect(activeProject(app)).toBe(1)
     expect(activeMap(app)).toBe(VILLAGE_ID)
     expect(app.editor.openDialogs()).toEqual([CONFLICT_DIALOG])
-    expect(app.editor.shownTile([2, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
+    expect(app.editor.shownTile([2, 0])).toBe(tileKey(TERRAIN_ID, 1))
     // Leaving tries to save once more.
     expect(app.api.saves(VILLAGE_ID)).toHaveLength(2)
   })

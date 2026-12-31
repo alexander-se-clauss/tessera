@@ -1,8 +1,8 @@
 import { Box } from '@mui/material'
 import type { Tileset, ObjectType } from '../../model/types'
 import { objectTypeForTile } from '../../model/utils'
-import { fallbackTiles, groupsForTab, isComposed, objectTypeTileIndex } from './tiles'
-import { ComposedTileGroupGrid, TileGroupGrid, TileThumbnail } from './TileGroupGrid'
+import { TileGroupGrid } from './TileGroupGrid'
+import { groupsForTab, objectTypeTileIndex } from './tiles'
 
 type ObjectsPaletteProps = {
   activeTileset: Tileset | null
@@ -14,7 +14,6 @@ type ObjectsPaletteProps = {
 }
 
 export function ObjectsPalette({ activeTileset, selectedTileIndex, selectedObjectTypeId, objectTypes, onSelectTile, onSelectObjectType }: ObjectsPaletteProps) {
-  const objectGroups = groupsForTab(activeTileset, 'objects')
   const selectedObjectType = objectTypes.find((objectType) => String(objectType.id) === String(selectedObjectTypeId))
   const selectedObjectTileIndex = selectedTileIndex ?? objectTypeTileIndex(selectedObjectType)
 
@@ -29,58 +28,20 @@ export function ObjectsPalette({ activeTileset, selectedTileIndex, selectedObjec
     }
   }
 
-  if (isComposed(activeTileset)) {
-    return (
-      <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', px: 1, py: 0.75 }}>
-        {objectGroups.length > 0 ? (
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1, mb: 0 }}>
-            {objectGroups.map((group) => (
-              <ComposedTileGroupGrid
-                key={String(group.id)}
-                group={group}
-                tileset={activeTileset}
-                selectedTileIndex={selectedObjectTileIndex}
-                onSelectTile={selectTile}
-              />
-            ))}
-          </Box>
-        ) : null}
-      </Box>
-    )
-  }
-  const realTiles = activeTileset?.tiles ?? []
-  const tileByExtractedId = new Map(realTiles.map((tile) => [tile.extractedTileId, tile]))
-  const fallbackObjectTiles = objectGroups.length ? [] : fallbackTiles(activeTileset, objectTypes)
-
+  if (!activeTileset) return null
   return (
     <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', px: 1, py: 0.75 }}>
-      {objectGroups.length > 0 ? (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1, mb: 0 }}>
-          {objectGroups.map((group) => (
-            <TileGroupGrid
-              key={group.id}
-              group={group}
-              tileByExtractedId={tileByExtractedId}
-              selectedTileIndex={selectedObjectTileIndex}
-              onSelectTile={selectTile}
-            />
-          ))}
-        </Box>
-      ) : null}
-      {fallbackObjectTiles.length > 0 ? (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0, mb: 0 }}>
-          {fallbackObjectTiles.map((tile) => (
-            <TileThumbnail
-              key={`object-${tile.index}`}
-              imageUrl={tile.imageUrl}
-              label={`Tile ${tile.index}`}
-              selected={selectedTileIndex === tile.index || objectTypes.some((objectType) => String(objectType.id) === String(selectedObjectTypeId) && objectTypeTileIndex(objectType) === tile.index)}
-              padding={4}
-              onClick={() => selectTile(tile.index)}
-            />
-          ))}
-        </Box>
-      ) : null}
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1 }}>
+        {groupsForTab(activeTileset, 'objects').map((group) => (
+          <TileGroupGrid
+            key={String(group.id)}
+            group={group}
+            tileset={activeTileset}
+            selectedTileIndex={selectedObjectTileIndex}
+            onSelectTile={selectTile}
+          />
+        ))}
+      </Box>
     </Box>
   )
 }

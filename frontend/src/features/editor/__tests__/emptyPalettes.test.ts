@@ -42,9 +42,9 @@ describe.each(CASES)('TESS-320: empty palette on the tab $tab', ({ tab, id, name
   })
 
   it.each<[string, Partial<Tileset>]>([
-    ['without any tile', { tiles: [], groups: [] }],
-    ['with an empty group', { tiles: [], groups: [makeTileGroup('a', 'Empty', 'floor', 2, 1, [])] }],
-    ['with a tile map and an empty group', { tiles: [], tileMap: { '0,0': {} }, groups: [makeTileGroup('a', 'Empty', 'floor', 2, 1, [])] }],
+    ['without any tile', { tileMap: {}, groups: [] }],
+    ['with an empty group', { tileMap: {}, groups: [makeTileGroup('a', 'Empty', 'floor', 2, 1, [])] }],
+    ['with a tile that is in no group', { tileMap: { '0,0': {} }, groups: [makeTileGroup('a', 'Empty', 'floor', 2, 1, [])] }],
   ])('offers to add tiles to a tileset %s', async (_, changes) => {
     const { api, editor, store } = await open((tileset) => ({ ...tileset, ...changes }))
     expect(editor.hasText(NO_TILES)).toBe(true)

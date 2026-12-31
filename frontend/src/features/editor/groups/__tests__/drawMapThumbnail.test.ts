@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { stubCanvas } from '../../__tests__/harness/canvasStub'
-import { makeComposedTileset, makeMap, makeTileset, tileImageUrl } from '../../__tests__/harness/fixtures'
+import { makeComposedTileset, makeMap } from '../../__tests__/harness/fixtures'
 import type { TileCell } from '../../model/types'
 import { drawMapThumbnail } from '../drawMapThumbnail'
 
@@ -38,22 +38,12 @@ describe('drawMapThumbnail', () => {
     expect(stub.drawnOn(canvas)).toEqual([{ image: tileset.imageUrl, source: [16, 0, 16, 16], target: [0, 0, 10, 10] }])
   })
 
-  it('draws sections of a composed tileset and complete images of an asset import', async () => {
-    const stub = stubCanvas({ sizes: { [tileImageUrl(3, 5)]: { width: 32, height: 24 } } })
+  it('draws the section of a tile below the first row of the sheet', async () => {
+    const stub = stubCanvas()
     const canvas = document.createElement('canvas')
-    const tilesets = [
-      makeComposedTileset(1, 'Composed', [], [], { imageUrl: '/assets/mixed.png', columns: 4 }),
-      makeTileset(3, 'Import', 8, { columns: 4, rows: 2 }),
-    ]
-    await drawMapThumbnail(canvas, layersWith([
-      { x: 0, y: 0, tilesetId: 1, tileIndex: 6 },
-      { x: 1, y: 0, tilesetId: 3, tileIndex: 5 },
-    ]), tilesets, 10)
-
-    expect(stub.drawnOn(canvas)).toEqual([
-      { image: '/assets/mixed.png', source: [32, 16, 16, 16], target: [0, 0, 10, 10] },
-      { image: tileImageUrl(3, 5), source: [0, 0, 32, 24], target: [10, 0, 10, 10] },
-    ])
+    const tilesets = [makeComposedTileset(1, 'Composed', [], [], { imageUrl: '/assets/mixed.png', columns: 4 })]
+    await drawMapThumbnail(canvas, layersWith([{ x: 0, y: 0, tilesetId: 1, tileIndex: 6 }]), tilesets, 10)
+    expect(stub.drawnOn(canvas)).toEqual([{ image: '/assets/mixed.png', source: [32, 16, 16, 16], target: [0, 0, 10, 10] }])
   })
 
   it.each([[10, 8], [18, 16], [20, 16], [128, 100]])('covers every pixel of a filled map with %i x %i tiles', async (columns, rows) => {
@@ -79,11 +69,9 @@ describe('drawMapThumbnail', () => {
     const canvas = document.createElement('canvas')
     const tilesets = [
       makeComposedTileset(1, 'Without columns', [], [], { columns: 0 }),
-      makeTileset(3, 'Import', 2),
     ]
     await drawMapThumbnail(canvas, layersWith([
       { x: 0, y: 0, tilesetId: 1, tileIndex: 0 },
-      { x: 1, y: 0, tilesetId: 3, tileIndex: 7 },
     ]), tilesets, 10)
     expect(stub.drawnOn(canvas)).toEqual([])
   })

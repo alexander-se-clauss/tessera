@@ -19,9 +19,6 @@ import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
 import tessera.tile.backend.editor.EditorDtos.PlayerSetupRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectResponse;
-import tessera.tile.backend.editor.EditorDtos.SaveTilesetRequest;
-import tessera.tile.backend.editor.EditorDtos.TilesetResponse;
-import tessera.tile.backend.editor.model.AssetType;
 import tessera.tile.backend.editor.model.HudSettingsData;
 import tessera.tile.backend.editor.model.StoryData;
 import jakarta.validation.Valid;
@@ -53,7 +50,6 @@ public class EditorController {
     private final MapEventService mapEventService;
     private final ObjectTypeService objectTypeService;
     private final EnemyTypeService enemyTypeService;
-    private final AssetImportService assetImportService;
     private final SourceImageService sourceImageService;
 
     public EditorController(
@@ -63,7 +59,6 @@ public class EditorController {
             MapEventService mapEventService,
             ObjectTypeService objectTypeService,
             EnemyTypeService enemyTypeService,
-            AssetImportService assetImportService,
             SourceImageService sourceImageService
     ) {
         this.projectService = projectService;
@@ -72,7 +67,6 @@ public class EditorController {
         this.mapEventService = mapEventService;
         this.objectTypeService = objectTypeService;
         this.enemyTypeService = enemyTypeService;
-        this.assetImportService = assetImportService;
         this.sourceImageService = sourceImageService;
     }
 
@@ -349,42 +343,5 @@ public class EditorController {
     public EditorDtos.SourceImageResponse storeSourceImage(
             @PathVariable Long projectId, Principal principal, @RequestParam("file") MultipartFile file) {
         return sourceImageService.storeSourceImage(projectId, principal.getName(), file);
-    }
-
-    // ── Asset imports ─────────────────────────────────────────────────────────
-
-    @PostMapping(path = "/projects/{projectId}/asset-imports", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @ResponseStatus(HttpStatus.CREATED)
-    public EditorDtos.AssetImportResponse createAssetImport(
-            @PathVariable Long projectId,
-            Principal principal,
-            @RequestParam String name,
-            @RequestParam String assetType,
-            @RequestParam("file") MultipartFile file
-    ) {
-        return assetImportService.createImport(
-                projectId,
-                principal.getName(),
-                name,
-                AssetType.fromValue(assetType),
-                file
-        );
-    }
-
-    @GetMapping("/asset-imports/{importId}")
-    public EditorDtos.AssetImportResponse getAssetImport(
-            @PathVariable Long importId,
-            Principal principal
-    ) {
-        return assetImportService.getImport(importId, principal.getName());
-    }
-
-    @PostMapping("/asset-imports/{importId}/save-as-tileset")
-    public TilesetResponse saveAssetImportAsTileset(
-            @PathVariable Long importId,
-            Principal principal,
-            @Valid @RequestBody SaveTilesetRequest request
-    ) {
-        return assetImportService.saveImportAsTileset(importId, principal.getName(), request);
     }
 }

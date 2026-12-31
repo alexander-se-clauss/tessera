@@ -346,8 +346,8 @@ function createEditorDriver(container: HTMLElement) {
     chosenTileset: () => tilesetSelect().textContent,
     paletteSize: () => paletteTiles().length,
     openDialogs: () => all('[role="dialog"] h2').map((title) => title.textContent?.trim()),
-    /** Image of the background tile shown in a cell. */
-    shownTile: (point: Point) => cell(point).querySelector(`img[alt="cell-${point[0]}-${point[1]}"]`)?.getAttribute('src') ?? null,
+    /** The background tile that a cell draws, as `tileKey`. */
+    shownTile: (point: Point) => cell(point).dataset.tile ?? null,
     /** Whether the cell has the outline of the cell under the mouse. */
     isHighlighted: (point: Point) => ownStyle(cell(point), 'outline').endsWith(' 1px'),
     /** Whether the Collision tab shows the cell as solid. */

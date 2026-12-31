@@ -65,10 +65,6 @@ public class TilesetEntity extends TimestampedEntity {
     @Column(nullable = false, length = 32)
     private String type = "background";
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "source_import_id")
-    private AssetImportEntity sourceImport;
-
     @Convert(converter = PropertiesJsonConverter.class)
     @Column(nullable = false, columnDefinition = "jsonb")
     @ColumnTransformer(write = "?::jsonb")
@@ -190,14 +186,6 @@ public class TilesetEntity extends TimestampedEntity {
 
     public void setType(String type) {
         this.type = type;
-    }
-
-    public AssetImportEntity getSourceImport() {
-        return sourceImport;
-    }
-
-    public void setSourceImport(AssetImportEntity sourceImport) {
-        this.sourceImport = sourceImport;
     }
 
     public Map<String, Object> getMetadata() {

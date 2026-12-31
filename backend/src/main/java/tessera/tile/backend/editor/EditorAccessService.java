@@ -3,7 +3,6 @@ package tessera.tile.backend.editor;
 import tessera.tile.backend.auth.UserAccount;
 import tessera.tile.backend.auth.UserAccountRepository;
 import tessera.tile.backend.common.NotFoundException;
-import tessera.tile.backend.editor.model.AssetImportEntity;
 import tessera.tile.backend.editor.model.EnemyTypeEntity;
 import tessera.tile.backend.editor.model.GameMapEntity;
 import tessera.tile.backend.editor.model.MapEventEntity;
@@ -23,7 +22,6 @@ public class EditorAccessService {
     private final GameMapRepository gameMapRepository;
     private final TilesetRepository tilesetRepository;
     private final MapEventRepository mapEventRepository;
-    private final AssetImportRepository assetImportRepository;
     private final MapGroupRepository mapGroupRepository;
     private final ObjectTypeRepository objectTypeRepository;
     private final EnemyTypeRepository enemyTypeRepository;
@@ -34,7 +32,6 @@ public class EditorAccessService {
             GameMapRepository gameMapRepository,
             TilesetRepository tilesetRepository,
             MapEventRepository mapEventRepository,
-            AssetImportRepository assetImportRepository,
             MapGroupRepository mapGroupRepository,
             ObjectTypeRepository objectTypeRepository,
             EnemyTypeRepository enemyTypeRepository
@@ -44,7 +41,6 @@ public class EditorAccessService {
         this.gameMapRepository = gameMapRepository;
         this.tilesetRepository = tilesetRepository;
         this.mapEventRepository = mapEventRepository;
-        this.assetImportRepository = assetImportRepository;
         this.mapGroupRepository = mapGroupRepository;
         this.objectTypeRepository = objectTypeRepository;
         this.enemyTypeRepository = enemyTypeRepository;
@@ -88,13 +84,6 @@ public class EditorAccessService {
                 .orElseThrow(() -> new NotFoundException("Event was not found."));
         requireProjectOwner(event.getMap().getProject(), username, "You do not have access to this event.");
         return event;
-    }
-
-    public AssetImportEntity requireOwnedAssetImport(Long importId, String username) {
-        AssetImportEntity assetImport = assetImportRepository.findById(importId)
-                .orElseThrow(() -> new NotFoundException("Asset import was not found."));
-        requireProjectOwner(assetImport.getProject(), username, "You do not have access to this asset import.");
-        return assetImport;
     }
 
     public ObjectTypeEntity requireOwnedObjectType(UUID id, String username) {

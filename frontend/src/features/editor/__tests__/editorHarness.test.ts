@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { stubCanvas } from './harness/canvasStub'
-import { HERO_ID, makeTileGroup, TERRAIN_ID, tileImageUrl } from './harness/fixtures'
+import { HERO_ID, makeTileGroup, TERRAIN_ID, tileKey } from './harness/fixtures'
 import { renderEditor } from './harness/renderEditor'
 import { createSpriteDialogDriver, makeFrame, makeSprite, makeState, setHero } from './harness/spriteDialog'
 import { setupTilesets } from './harness/tilesetDialog'
@@ -17,7 +17,7 @@ describe('editor harness', () => {
     await editor.click([2, 0])
     await editor.selectTile(0)
     await editor.click([3, 0])
-    expect([editor.shownTile([2, 0]), editor.shownTile([3, 0])]).toEqual([tileImageUrl(TERRAIN_ID, 1), tileImageUrl(TERRAIN_ID, 0)])
+    expect([editor.shownTile([2, 0]), editor.shownTile([3, 0])]).toEqual([tileKey(TERRAIN_ID, 1), tileKey(TERRAIN_ID, 0)])
   })
 
   it('finds each animation frame of a tile beside its preview and the layout, also while a frame is picked', async () => {

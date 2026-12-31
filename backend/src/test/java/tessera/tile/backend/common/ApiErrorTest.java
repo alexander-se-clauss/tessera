@@ -46,7 +46,6 @@ import tessera.tile.backend.auth.AuthDtos.AuthResponse;
 import tessera.tile.backend.auth.AuthService;
 import tessera.tile.backend.auth.UserAccountRepository;
 import tessera.tile.backend.editor.AssetAccessService;
-import tessera.tile.backend.editor.AssetImportService;
 import tessera.tile.backend.editor.MapEventService;
 import tessera.tile.backend.editor.MapGroupService;
 import tessera.tile.backend.editor.MapService;
@@ -93,7 +92,6 @@ class ApiErrorTest {
     @MockitoBean private EnemyTypeService enemyTypeService;
     @MockitoBean private TilesetService tilesetService;
     @MockitoBean private AssetAccessService assetAccessService;
-    @MockitoBean private AssetImportService assetImportService;
     @MockitoBean private SourceImageService sourceImageService;
     @MockitoBean private AudioClipService audioClipService;
 

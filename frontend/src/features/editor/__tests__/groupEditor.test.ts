@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { findNeighborMaps } from '../model/mapNeighbors'
 import { editorApi } from '../api/editorApi'
 import type { EditorData } from './harness/fixtures'
-import { FOREST_ID, makeGroup, makeMap, makeTileset, OVERWORLD_ID, PROJECT_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
+import { FOREST_ID, makeGroup, makeMap, makeTileset, OVERWORLD_ID, PROJECT_ID, TERRAIN_ID, tileKey, VILLAGE_ID } from './harness/fixtures'
 import { stubCanvas } from './harness/canvasStub'
 import { renderEditor } from './harness/renderEditor'
 
@@ -175,7 +175,7 @@ describe('placing maps', () => {
     await editor.clickButton('Open map')
     await editor.wait(100)
 
-    expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
+    expect(editor.shownTile([0, 0])).toBe(tileKey(TERRAIN_ID, 1))
   })
 
   it('says when there is no map to place', async () => {
@@ -519,24 +519,20 @@ describe('deleting a group', () => {
     expect(api.requests('GET /api/maps/1')).toHaveLength(1)
     const cachedMaps = Object.values(store.getState().editorApi.queries).filter((query) => query?.endpointName === 'getMap')
     expect(cachedMaps.map((query) => query?.data)).toEqual([expect.objectContaining({ id: VILLAGE_ID, mapGroupId: null, gridCol: null })])
-    expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 0))
+    expect(editor.shownTile([0, 0])).toBe(tileKey(TERRAIN_ID, 0))
   })
 })
 
 describe('thumbnails', () => {
   /** Shows Village with these tiles in the group editor. */
-  async function showThumbnail(size: [width: number, height: number], tiles: Array<[x: number, y: number, tileIndex: number]>, options: { composed: boolean }) {
+  async function showThumbnail(size: [width: number, height: number], tiles: Array<[x: number, y: number, tileIndex: number]>) {
     const app = await renderEditor({
       data: (data) => {
         place(data, VILLAGE_ID, 0, 0)
         const [village] = data.maps
         ;[village.width, village.height] = size
         village.layers[0].tiles = tiles.map(([x, y, tileIndex]) => ({ x, y, tilesetId: TERRAIN_ID, tileIndex }))
-        data.tilesets[0] = makeTileset(TERRAIN_ID, 'Terrain', options.composed ? 0 : 8, {
-          columns: 4,
-          rows: 2,
-          ...(options.composed ? { tileMap: Object.fromEntries(tiles.map(([, , index]) => [`${index % 4},${Math.floor(index / 4)}`, {}])) } : {}),
-        })
+        data.tilesets[0] = makeTileset(TERRAIN_ID, 'Terrain', 8, { columns: 4, rows: 2 })
       },
     })
     const canvas = stubCanvas()
@@ -546,7 +542,7 @@ describe('thumbnails', () => {
   }
 
   it('draws the section of a composed tileset at the position of the tile', async () => {
-    const { editor, canvas } = await showThumbnail([10, 8], [[0, 0, 0], [1, 0, 5], [9, 7, 3]], { composed: true })
+    const { editor, canvas } = await showThumbnail([10, 8], [[0, 0, 0], [1, 0, 5], [9, 7, 3]])
     const thumbnail = editor.thumbnail('Village')
 
     expect([thumbnail.width, thumbnail.height]).toEqual([96, 77])
@@ -557,16 +553,8 @@ describe('thumbnails', () => {
     ])
   })
 
-  it('draws the complete image of the tile for a tileset with single tile images', async () => {
-    const { editor, canvas } = await showThumbnail([10, 8], [[0, 0, 5]], { composed: false })
-
-    expect(canvas.drawnOn(editor.thumbnail('Village'))).toEqual([
-      { image: tileImageUrl(TERRAIN_ID, 5), source: [0, 0, 64, 64], target: [0, 0, 10, 10] },
-    ])
-  })
-
   it('draws tiles without gaps when the scale is not a whole number', async () => {
-    const { editor, canvas } = await showThumbnail([18, 16], [[1, 0, 0], [2, 0, 0]], { composed: true })
+    const { editor, canvas } = await showThumbnail([18, 16], [[1, 0, 0], [2, 0, 0]])
     expect(canvas.drawnOn(editor.thumbnail('Village')).map((call) => call.target)).toEqual([[5, 0, 6, 5], [11, 0, 5, 5]])
   })
 

@@ -38,7 +38,7 @@ it.each<[string, Case, boolean]>([
   ['a group that is not solid', { group: { solid: false } }, false],
   ['a solid tile in a group that is not solid', { group: { solid: false, metadata: { tileOverrides: { 77: { solid: true } } } } }, true],
   ['a passable tile in a solid group', { group: { solid: true, metadata: { tileOverrides: { 77: { solid: false } } } } }, false],
-  ['a tileset without a tile map', { tileset: makeTileset(PROPS_ID, 'Props', 6, { type: 'object' }) }, false],
+  ['a tileset without groups', { tileset: makeTileset(PROPS_ID, 'Props', 0, { type: 'object' }) }, false],
   ['a solid object type', { group: { solid: false }, config: { defaultSolid: true } }, true],
   ['an object set to passable', { group: { solid: true }, properties: { solidOverride: false } }, false],
   ['an object set to solid', { group: { solid: false }, properties: { solidOverride: true } }, true],

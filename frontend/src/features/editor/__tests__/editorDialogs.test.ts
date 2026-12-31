@@ -3,7 +3,7 @@ import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { editorApi } from '../api/editorApi'
 import { selectActiveProjectId, selectActiveTab, selectActiveTilesetId } from '../model/editorSlice'
-import { PROPS_ID, TERRAIN_ID, tileImageUrl } from './harness/fixtures'
+import { PROPS_ID, TERRAIN_ID, tileKey } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, type EditorDriver } from './harness/renderEditor'
 
 const TRANSITION = 500
@@ -287,6 +287,6 @@ describe('two open dialogs', () => {
     await editor.wait(1000)
 
     expect(openDialogs(editor)).toEqual([])
-    expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
+    expect(editor.shownTile([0, 0])).toBe(tileKey(TERRAIN_ID, 1))
   })
 })

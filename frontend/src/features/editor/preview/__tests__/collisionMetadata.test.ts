@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { makeComposedTileset, makeObjectType, makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
+import { makeComposedTileset, makeObjectType, PROPS_ID } from '../../__tests__/harness/fixtures'
 import { resolveObjectTypes } from '../../model/objectSolidity'
 import type { TileGroup } from '../../model/types'
 import { buildTileHitboxMap, findWaterTiles } from '../collisionMetadata'
@@ -14,17 +14,6 @@ function sheet(group: Partial<TileGroup>, type: 'background' | 'object' = 'backg
     tileRefs: [{ tileId: 77, x: 0, y: 0 }], ...group,
   }], { columns: 4, rows: 2, tileWidth: 10, tileHeight: 8, type })
 }
-
-it('uses legacy solid flags and explicit boxes without inferring object solidity', () => {
-  const tileset = makeTileset(PROPS_ID, 'Trees', 6, { tileWidth: 10, tileHeight: 8 })
-  tileset.tiles[0].metadata = { ...tileset.tiles[0].metadata, solid: false, hitbox: box }
-  tileset.tiles[1].metadata = { ...tileset.tiles[1].metadata, solid: true, hitbox: box }
-  tileset.tiles[5].metadata = { ...tileset.tiles[5].metadata, solid: true }
-  const before = structuredClone(tileset)
-  expect(buildTileHitboxMap([tileset])).toEqual(new Map([['20:1', box], ['20:5', fullTile]]))
-  expect(resolveObjectTypes([object], [tileset])[0]).toBe(object)
-  expect(tileset).toEqual(before)
-})
 
 it.each<[Partial<TileGroup>, boolean]>([
   [{ type: 'wall' }, true],
@@ -78,11 +67,4 @@ it.each<[string, Partial<TileGroup>, boolean]>([
   ['a passable tile in a solid water group', { type: 'water', solid: true, metadata: { tileOverrides: { 77: { solid: false } } } }, true],
 ])('TESS-441: finds the water that can be entered in %s', (_name, group, isWater) => {
   expect([...findWaterTiles([sheet(group)])]).toEqual(isWater ? ['20:5'] : [])
-})
-
-it('TESS-441: finds the water of a tileset with single tiles', () => {
-  const tileset = makeTileset(PROPS_ID, 'Lake', 3)
-  tileset.tiles[1].metadata = { ...tileset.tiles[1].metadata, tileType: 'water', solid: false }
-  tileset.tiles[2].metadata = { ...tileset.tiles[2].metadata, tileType: 'water', solid: true }
-  expect([...findWaterTiles([tileset])]).toEqual(['20:1'])
 })

@@ -1,6 +1,5 @@
 export type TileType = 'floor' | 'wall' | 'water' | 'object'
 export type AssetType = 'environment' | 'character'
-export type TileGroupCategory = 'GROUP' | 'CHARACTER_STATE'
 
 export type Tileset = {
   id: number
@@ -17,10 +16,8 @@ export type Tileset = {
   composedHeight?: number
   margin: number
   spacing: number
-  sourceImportId: number | null
   metadata?: Record<string, unknown>
   tileMap?: Record<string, ComposedTileMetadata>
-  tiles: TilesetTile[]
   groups: TileGroup[]
   createdAt: string
   updatedAt: string
@@ -46,27 +43,6 @@ export type TileHitbox = {
   height: number
 }
 
-export type TileMetadata = {
-  tileType: TileType
-  solid: boolean
-  hitbox?: TileHitbox
-  groupId?: number
-  groupName?: string
-  groupCategory?: string
-  groupX?: number
-  groupY?: number
-  defaultSolid?: boolean
-  defaultCollision?: string
-}
-
-export type TilesetTile = {
-  id: number
-  extractedTileId: number
-  index: number
-  imageUrl: string
-  metadata: TileMetadata
-}
-
 export type TileRef = {
   tileId: number
   x: number
@@ -79,7 +55,6 @@ export type TileGroup = {
   id: number | string
   name: string
   type: AssetType | TileType | 'object' | string
-  category?: TileGroupCategory
   tileRefs?: TileRef[]
   tileRefSlots?: string[]
   tiles?: string[]
@@ -107,14 +82,13 @@ export type SourceImageRegion = { imageId: number; x: number; y: number; width: 
 /** With an URL, the tile is drawn from the source image, because the tileset can still have other pixels. */
 export type TileSource = SourceImageRegion & { url?: string }
 
+/** A tile of the tileset that is open in the dialog. */
 export type ExtractedTile = {
   id: number
   index: number
   hash: string
   imageUrl: string
   sourceOccurrences: SourceOccurrence[]
-  /** `imageUrl` shows only this tile. Older imports stored one image per tile. */
-  hasOwnImage?: boolean
   /** The region of a source image that the tile was cut from, if it is known. */
   source?: TileSource
 }

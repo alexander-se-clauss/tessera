@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import tessera.tile.backend.editor.model.AssetType;
 
-/** Requests and responses that only the tileset endpoints use. The asset import returns tilesets too, so their response is shared. */
+/** Requests and responses that only the tileset endpoints use. */
 public final class TilesetDtos {
 
     private TilesetDtos() {

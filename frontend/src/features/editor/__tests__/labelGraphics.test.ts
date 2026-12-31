@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { expect, it } from 'vitest'
 import { LABELS, required } from './harness/elements'
-import { makeEnemyType, makeEvent, makeTileGroup, tileImageUrl, PROPS_ID, HERO_ID } from './harness/fixtures'
+import { makeEnemyType, makeEvent, makeTileGroup, PROPS_ID, HERO_ID } from './harness/fixtures'
 import { openPlayerMenu } from './harness/playerMenuDialog'
 import { stubCanvas } from './harness/canvasStub'
 import { renderEditor } from './harness/renderEditor'
@@ -52,13 +52,17 @@ it('TESS-475: states of an object have the picture of their tile, and an absent 
       data.tilesets.find(({ id }) => id === PROPS_ID)!.groups = [makeTileGroup('chests', 'Chests', 'object', 1, 1, ['0,0'], { tileOverrides: { 1: chest } })]
     },
   })
+  const canvas = stubCanvas()
   await editor.selectTab('Objects')
   await editor.selectTool('Select')
   await editor.click(CRATE)
-  const picture = (element: Element) => element.querySelector('img')?.getAttribute('src') ?? null
-  expect(picture(select('Initial state'))).toBe(tileImageUrl(PROPS_ID, 0))
+  const picture = (element: Element) => {
+    const shown = element.querySelector('canvas')
+    return shown && canvas.sectionsOn(shown)
+  }
+  expect(picture(select('Initial state'))).toBe('/assets/20.png 0,0 16x16')
   await openSelect('Initial state')
-  expect(picture(option('Open'))).toBe(tileImageUrl(PROPS_ID, 2))
+  expect(picture(option('Open'))).toBe('/assets/20.png 32,0 16x16')
   expect(picture(option('Gone'))).toBeNull()
   expect(editor.hasText('Closed → Open')).toBe(false)
 })

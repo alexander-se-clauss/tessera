@@ -20,7 +20,7 @@ import {
   setSelectedObjectId,
   setSelectedTileIndex,
 } from '../../model/editorSlice'
-import type { DrawMode, EditorTab, ObjectTypeRequest, TileMetadata } from '../../model/types'
+import type { DrawMode, EditorTab, ObjectTypeRequest } from '../../model/types'
 import { useEventSaves } from '../useEventSaves'
 import { useMapAutosave } from '../useMapAutosave'
 import { useMapPainter } from '../useMapPainter'
@@ -263,29 +263,7 @@ describe('converting a tile of the object layer', () => {
 })
 
 describe('a new object type', () => {
-  async function createdType(metadata: Record<string, unknown>) {
-    const app = await renderPlacement({
-      data: (data) => { data.tilesets.find((tileset) => tileset.id === PROPS_ID)!.tiles[TILE_WITHOUT_TYPE].metadata = metadata as TileMetadata },
-    })
-    await app.dispatch(setSelectedTileIndex(TILE_WITHOUT_TYPE))
-    await app.click(1, 2)
-    await app.wait(100)
-    const [{ name, config }] = app.api.requests<ObjectTypeRequest>(CREATE_TYPE)
-    return { name, solid: config.defaultSolid }
-  }
-
-  it.each([
-    ['nothing', {}, { name: 'Object 2', solid: false }],
-    ['the name of the group', { groupName: 'Barrel' }, { name: 'Barrel', solid: false }],
-    ['a blank name', { groupName: '  ' }, { name: 'Object 2', solid: false }],
-    ['"solid" first', { solid: false, defaultSolid: true, defaultCollision: 'solid' }, { name: 'Object 2', solid: false }],
-    ['"defaultSolid" second', { defaultSolid: true, defaultCollision: 'none' }, { name: 'Object 2', solid: true }],
-    ['"defaultCollision" last', { defaultCollision: 'solid' }, { name: 'Object 2', solid: true }],
-  ])('uses %s from the tile', async (_name, metadata, expected) => {
-    expect(await createdType(metadata)).toEqual(expected)
-  })
-
-  it('takes the collision of a composed tileset from the group', async () => {
+  it('takes the collision from the group of the tile', async () => {
     const slots = ['0,0', '1,0', '2,0']
     const app = await renderPlacement({
       data: (data) => {

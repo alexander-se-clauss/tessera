@@ -8,15 +8,11 @@ user_account
     ├── map_groups
     ├── game_map ············▶ map_groups (optional, with grid position)
     │   └── map_event
-    ├── tileset ·············▶ asset_import (optional)
-    │   ├── object_type        (also belongs to project)
-    │   └── tileset_tile ····▶ extracted_tile
+    ├── tileset
+    │   └── object_type        (also belongs to project)
     ├── enemy_type ·········▶ tileset (its sprite)
     ├── source_image
-    ├── audio_clip
-    └── asset_import
-        ├── extracted_tile
-        └── tile_group
+    └── audio_clip
 ```
 
 Solid lines are parents whose deletion also deletes the children in the database. Dotted arrows are other references.
@@ -27,7 +23,7 @@ Solid lines are parents whose deletion also deletes the children in the database
 - **`object_type`**: Template for placed objects. Its ID is a UUID.
 - **`enemy_type`**: Template for placed enemies: a character sprite and a configuration with collision box and speed. Its ID is a UUID. Its [attacks](../features/enemies.md#attacks) refer to actions and steps of the sprite. Settings that were added after a type was stored are missing in its configuration.
 - **`audio_clip`**: Uploaded music or a sound effect (`kind`). Its ID is a UUID. Settings refer to a clip as `custom:<id>`, or as `bundled:<id>` for one that the frontend ships. `AudioClipReferences` in `backend:editor/audio` finds the settings that use a clip. Everything that stores such a reference must implement it, because a clip in use cannot be deleted (409).
-- **`tileset`**: Represents both environment tilesets and character sprites, distinguished by `asset_type`.
+- **`tileset`**: Represents both environment tilesets and character sprites, distinguished by `asset_type` (`ENVIRONMENT` or `CHARACTER`).
 
 ## Data stored as JSON
 
@@ -41,10 +37,6 @@ These columns are `jsonb`. The converters in `backend:editor/model` read and wri
 | `object_type` | `config` |
 | `enemy_type` | `config` |
 | `tileset` | `metadata`, `tile_map`, `editor_groups` |
-| `asset_import` | `metadata` |
-| `extracted_tile` | `source_occurrences` |
-| `tile_group` | `tile_refs`, `metadata` |
-| `tileset_tile` | `metadata` |
 
 The database does not check references inside JSON:
 
@@ -159,10 +151,6 @@ A map has one layer per type: `background`, `object`, `foreground`, `collision` 
 Migrations are in `backend/src/main/resources/db/migration`. Spring Boot's own Flyway integration is disabled (`spring.flyway.enabled=false`). `FlywayConfig` runs the migrations and makes JPA wait for them. Hibernate then only validates the schema (`ddl-auto=validate`).
 
 Migrations are read from the source folder and the classpath. Identical copies count as one.
-
-## Legacy tilesets
-
-V3 used `environment` as the default asset type. The entity expects `ENVIRONMENT`. Compatibility with tilesets created before V3 is unverified.
 
 ## Categories of sprites
 

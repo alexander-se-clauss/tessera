@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Provider } from 'react-redux'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { pixelColor, stubCanvas } from '../../../__tests__/harness/canvasStub'
-import { makeComposedTileset, makeMap, makeTileset, tileImageUrl } from '../../../__tests__/harness/fixtures'
+import { makeComposedTileset, makeMap } from '../../../__tests__/harness/fixtures'
 import { createTestStore } from '../../../__tests__/harness/renderEditor'
 import type { Tileset } from '../../../model/types'
 import type { SpriteDefinition } from '../../../sprites/types/sprite'
@@ -62,7 +62,7 @@ async function openPreview({ damaged = [], hold, tileMap }: { damaged?: string[]
         storyPhases={[]}
         map={makeMap(1, 'Village')}
         events={[]}
-        tilesets={[makeComposedTileset(10, 'Terrain', ['0,0'], [], tileMap && { tileMap }), makeTileset(11, 'Old tiles', 2)]}
+        tilesets={[makeComposedTileset(10, 'Terrain', ['0,0'], [], tileMap && { tileMap })]}
         objectTypes={[]}
         mapGroups={[]}
         maps={[]}
@@ -125,12 +125,6 @@ describe('images that cannot be loaded', () => {
     expect(onClose).toHaveBeenCalledOnce()
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     expect(onClose).toHaveBeenCalledTimes(2)
-  })
-
-  it('starts without a single tile image of an old tileset', async () => {
-    const { alert } = await openPreview({ damaged: [tileImageUrl(11, 0)] })
-    expect(alert()).toBeNull()
-    expect([...engines[0].args[3].tileImages.keys()].sort()).toEqual(['10:0', '11:1'])
   })
 })
 

@@ -5,8 +5,8 @@ import { drawTile, type PixelSettings } from '../model/tilePixels'
 
 export type TileCanvasProps = {
   imageUrl: string
-  /** Omit to draw the entire image. Null preserves a blank map canvas for missing dimensions. */
-  section?: { col: number; row: number; tileWidth: number; tileHeight: number; pixels?: PixelSettings } | null
+  /** Null preserves a blank map canvas for missing dimensions. */
+  section: { col: number; row: number; tileWidth: number; tileHeight: number; pixels?: PixelSettings } | null
   size: number
   /** Leave it out if the name is next to the picture. */
   label?: string
@@ -17,20 +17,17 @@ export type TileCanvasProps = {
 export function TileCanvas({ imageUrl, section, size, label, sx, onClick }: TileCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const { col, row, tileWidth, tileHeight, pixels } = section ?? {}
-  const unavailable = section === null
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext('2d')
-    if (!ctx || unavailable) return
+    if (!ctx || col === undefined || row === undefined || tileWidth === undefined || tileHeight === undefined) return
     return loadSharedImage(imageUrl, (image) => {
-      const width = tileWidth ?? image.naturalWidth
-      const height = tileHeight ?? image.naturalHeight
       ctx.clearRect(0, 0, size, size)
       ctx.imageSmoothingEnabled = false
-      const source = { x: (col ?? 0) * width, y: (row ?? 0) * height, width, height }
+      const source = { x: col * tileWidth, y: row * tileHeight, width: tileWidth, height: tileHeight }
       drawTile(ctx, image, source, { x: 0, y: 0, width: size, height: size }, pixels)
     })
-  }, [imageUrl, col, row, tileWidth, tileHeight, pixels, size, unavailable])
+  }, [imageUrl, col, row, tileWidth, tileHeight, pixels, size])
 
   return (
     <Box

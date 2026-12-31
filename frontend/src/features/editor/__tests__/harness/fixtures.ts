@@ -1,6 +1,7 @@
 import type { AudioClip, AudioKind } from '../../model/audioClips'
 import { emptyEquipment } from '../../model/equipment'
 import { emptyStory } from '../../model/story'
+import { slotOfTile } from '../../model/tileSlots'
 import type { EnemyType, GameMap, LayerType, MapEvent, MapGroup, MapGroupType, MapObject, ObjectStateTransition, ObjectType, Project, SourceImage, TileCell, TileGroup, Tileset, TransitionRule } from '../../model/types'
 
 export const PROJECT_ID = 1
@@ -66,7 +67,10 @@ export function makeGroup(id: number, name: string, type: MapGroupType = 'world'
   return { id, projectId: PROJECT_ID, name, type, isOverworld: false, minCols: 2, minRows: 2, music: null, ...timestamps, ...overrides }
 }
 
+/** A tileset with tiles that are not solid, in one group. The slots fill the sheet row by row. Without `columns`, it has one row. */
 export function makeTileset(id: number, name: string, tileCount: number, overrides: Partial<Tileset> = {}): Tileset {
+  const columns = overrides.columns ?? tileCount
+  const slots = Array.from({ length: tileCount }, (_, index) => slotOfTile(index, columns))
   return {
     id,
     projectId: PROJECT_ID,
@@ -76,19 +80,12 @@ export function makeTileset(id: number, name: string, tileCount: number, overrid
     type: 'background',
     tileWidth: 16,
     tileHeight: 16,
-    columns: tileCount,
+    columns,
     rows: 1,
     margin: 0,
     spacing: 0,
-    sourceImportId: null,
-    tiles: Array.from({ length: tileCount }, (_, index) => ({
-      id: id * 100 + index,
-      extractedTileId: id * 100 + index,
-      index,
-      imageUrl: tileImageUrl(id, index),
-      metadata: { tileType: 'floor', solid: false },
-    })),
-    groups: [],
+    tileMap: Object.fromEntries(slots.map((slot) => [slot, {}])),
+    groups: tileCount === 0 ? [] : [makeTileGroup(`tiles-${id}`, `${name} tiles`, 'floor', tileCount, 1, slots)],
     ...timestamps,
     ...overrides,
   }
@@ -119,8 +116,9 @@ export function makeTileGroup(id: string, name: string, tileType: string, width:
   }
 }
 
-export function tileImageUrl(tilesetId: number, tileIndex: number) {
-  return `/assets/${tilesetId}-${tileIndex}.png`
+/** How `shownTile` of the editor harness names a tile. */
+export function tileKey(tilesetId: number, tileIndex: number) {
+  return `${tilesetId}/${tileIndex}`
 }
 
 /** An object type with the states "closed" and "open", like the ones that migration V24 creates from old key doors. */

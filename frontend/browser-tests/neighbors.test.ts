@@ -33,8 +33,8 @@ test('TESS-508: the previews of the corners line up with the edges, and one clic
   const places = await page.evaluate(() => {
     const origin = document.querySelector('[data-cx="0"][data-cy="0"]')!.getBoundingClientRect()
     const result: Record<string, number[]> = {}
-    for (const cell of document.querySelectorAll('img[alt^="map "]')) {
-      const name = cell.getAttribute('alt')!.split('-')[0]
+    for (const cell of document.querySelectorAll('canvas[aria-label^="map "]')) {
+      const name = cell.getAttribute('aria-label')!.split('-')[0]
       const { left, top, right, bottom } = cell.getBoundingClientRect()
       const place = [left - origin.left, top - origin.top, right - origin.left, bottom - origin.top].map(Math.round)
       const known = result[name] ?? place
@@ -50,9 +50,9 @@ test('TESS-508: the previews of the corners line up with the edges, and one clic
   }))
   expect(places).toEqual(expected)
 
-  await page.clickElement('img[alt="map 2 2-1-1"]')
+  await page.clickElement('canvas[aria-label="map 2 2-1-1"]')
   // The map in the last corner has two of them and the village as neighbors.
   await page.waitFor('the neighbors of the corner', () => page.evaluate(() => (
-    new Set([...document.querySelectorAll('img[alt^="map "]')].map((cell) => cell.getAttribute('alt')!.split('-')[0])).size === 2
+    new Set([...document.querySelectorAll('canvas[aria-label^="map "]')].map((cell) => cell.getAttribute('aria-label')!.split('-')[0])).size === 2
   )))
 })

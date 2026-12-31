@@ -1,5 +1,6 @@
 package tessera.tile.backend.editor.tileset;
 
+import static tessera.tile.backend.editor.EditorMapper.toTilesetResponse;
 import static tessera.tile.backend.editor.EditorValidation.normalizeName;
 
 import tessera.tile.backend.editor.AfterCommit;
@@ -13,10 +14,8 @@ import tessera.tile.backend.editor.ObjectTypeUsage;
 import tessera.tile.backend.editor.SourceImageService;
 import tessera.tile.backend.editor.SoundReferences;
 import tessera.tile.backend.editor.SpriteReferences;
-import tessera.tile.backend.editor.TileGroupRepository;
 import tessera.tile.backend.editor.TilesetImageStorage;
 import tessera.tile.backend.editor.TilesetRepository;
-import tessera.tile.backend.editor.TilesetTileRepository;
 import tessera.tile.backend.common.NotFoundException;
 import tessera.tile.backend.editor.tileset.TilesetDtos.AddTilesResponse;
 import tessera.tile.backend.editor.tileset.TilesetDtos.AddedTileResponse;
@@ -31,9 +30,7 @@ import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.SpriteActionData;
 import tessera.tile.backend.editor.model.SpriteCategory;
 import tessera.tile.backend.editor.model.SpriteStateData;
-import tessera.tile.backend.editor.model.TileGroupEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
-import tessera.tile.backend.editor.model.TilesetTileEntity;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Map;
@@ -50,8 +47,6 @@ import org.springframework.web.server.ResponseStatusException;
 public class TilesetService {
 
     private final TilesetRepository tilesetRepository;
-    private final TilesetTileRepository tilesetTileRepository;
-    private final TileGroupRepository tileGroupRepository;
     private final EditorAccessService editorAccessService;
     private final TilesetImageStorage tilesetImageStorage;
     private final AssetAccessService assetAccessService;
@@ -67,8 +62,6 @@ public class TilesetService {
 
     public TilesetService(
             TilesetRepository tilesetRepository,
-            TilesetTileRepository tilesetTileRepository,
-            TileGroupRepository tileGroupRepository,
             EditorAccessService editorAccessService,
             TilesetImageStorage tilesetImageStorage,
             AssetAccessService assetAccessService,
@@ -83,8 +76,6 @@ public class TilesetService {
             SpritePartUsage spritePartUsage
     ) {
         this.tilesetRepository = tilesetRepository;
-        this.tilesetTileRepository = tilesetTileRepository;
-        this.tileGroupRepository = tileGroupRepository;
         this.editorAccessService = editorAccessService;
         this.tilesetImageStorage = tilesetImageStorage;
         this.assetAccessService = assetAccessService;
@@ -105,7 +96,7 @@ public class TilesetService {
     public List<TilesetResponse> listTilesets(Long projectId, String username) {
         editorAccessService.requireOwnedProject(projectId, username);
         return tilesetRepository.findByProjectIdOrderByUpdatedAtDesc(projectId).stream()
-                .map(this::toTilesetResponse)
+                .map(EditorMapper::toTilesetResponse)
                 .toList();
     }
 
@@ -414,13 +405,5 @@ public class TilesetService {
     private void removeGroupSlot(TilesetEntity tileset, String slot) {
         if (tileset.getEditorGroups() == null) return;
         changeGroups(tileset, TilesetGroups.removeSlot(tileset.getEditorGroups(), slot));
-    }
-
-    private TilesetResponse toTilesetResponse(TilesetEntity tileset) {
-        List<TilesetTileEntity> tiles = tilesetTileRepository.findByTilesetIdOrderByTileIndexAsc(tileset.getId());
-        List<TileGroupEntity> groups = tileset.getSourceImport() == null
-                ? List.of()
-                : tileGroupRepository.findByAssetImportIdOrderByOrderIndexAsc(tileset.getSourceImport().getId());
-        return EditorMapper.toTilesetResponse(tileset, tiles, groups);
     }
 }

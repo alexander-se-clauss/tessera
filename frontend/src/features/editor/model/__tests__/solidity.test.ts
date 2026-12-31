@@ -9,13 +9,6 @@ function terrain() {
   })
 }
 
-test('legacy tiles use their solid flag and metadata', () => {
-  const tileset = makeTileset(1, 'Legacy', 2)
-  tileset.tiles[1].metadata.solid = true
-  expect(solidTileResult([tileset], 1, 0)).toBeNull()
-  expect(solidTileResult([tileset], 1, 1)).toEqual({ tile: { metadata: { hitbox: undefined } }, tileset })
-})
-
 test('wall defaults, explicit group flags and per-tile overrides apply in order', () => {
   const tileset = terrain()
   const lookup = () => solidTileResult([tileset], PROPS_ID, 4)

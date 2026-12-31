@@ -87,7 +87,7 @@ public class TilesetImageStorage {
         }
     }
 
-    /** Whether the image was composed for this project. Imported images and data URLs are not. */
+    /** Whether the image was composed for this project. Data URLs are not. */
     public boolean isComposedImage(Long projectId, String imageUrl) {
         Path path = pathForUrl(imageUrl);
         return path != null && path.getParent().equals(

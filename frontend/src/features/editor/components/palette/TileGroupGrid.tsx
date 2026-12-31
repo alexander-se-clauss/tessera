@@ -1,5 +1,5 @@
 import { Box } from '@mui/material'
-import { gridCells, layoutSlots, placeInGrid } from '../../model/groupLayout'
+import { gridCells, layoutSlots } from '../../model/groupLayout'
 import { tileSection } from '../../model/tilePixels'
 import type { Tileset } from '../../model/types'
 import { TileCanvas, type TileCanvasProps } from '../TileCanvas'
@@ -7,54 +7,6 @@ import { TileCanvas, type TileCanvasProps } from '../TileCanvas'
 const tileSize = 42
 
 export function TileGroupGrid({
-  group,
-  tileByExtractedId,
-  selectedTileIndex,
-  onSelectTile,
-}: {
-  group: Tileset['groups'][number]
-  tileByExtractedId: Map<number, Tileset['tiles'][number]>
-  selectedTileIndex: number | null
-  onSelectTile: (tileIndex: number | null) => void
-}) {
-  const layout = placeInGrid(group, (group.tileRefs ?? []).flatMap(({ tileId, ...position }) => {
-    const tile = tileByExtractedId.get(tileId)
-    return tile ? [{ key: tile, ...position }] : []
-  }))
-
-  return (
-    <Box sx={{ flex: '0 0 auto' }}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${layout.width}, ${tileSize}px)`, gap: '2px' }}>
-        {gridCells(layout).map((tile, index) => (
-          tile ? (
-              <TileThumbnail
-                key={`${group.id}-${tile.index}`}
-                imageUrl={tile.imageUrl}
-                label={`Tile ${tile.index}`}
-                selected={selectedTileIndex === tile.index}
-                padding={4}
-                onClick={() => onSelectTile(tile.index)}
-              />
-          ) : (
-            <Box
-              key={`${group.id}-empty-${index}`}
-              sx={{
-                width: tileSize,
-                height: tileSize,
-                outline: '1px solid rgba(255,255,255,0.025)',
-                outlineOffset: '-1px',
-                bgcolor: 'rgba(255,255,255,0.01)',
-                p: '4px',
-              }}
-            />
-          )
-        ))}
-      </Box>
-    </Box>
-  )
-}
-
-export function ComposedTileGroupGrid({
   group,
   tileset,
   selectedTileIndex,
@@ -104,9 +56,8 @@ export function ComposedTileGroupGrid({
   )
 }
 
-export function TileThumbnail({ selected, padding = 0, onClick, ...image }: Omit<TileCanvasProps, 'size'> & {
+function TileThumbnail({ selected, onClick, ...image }: Omit<TileCanvasProps, 'size'> & {
   selected: boolean
-  padding?: number
 }) {
   return (
     <TileCanvas
@@ -116,7 +67,6 @@ export function TileThumbnail({ selected, padding = 0, onClick, ...image }: Omit
       sx={{
         width: tileSize,
         height: tileSize,
-        p: `${padding}px`,
         cursor: 'pointer',
         outline: selected ? '2px solid #388bfd' : '1px solid rgba(255,255,255,0.06)',
         outlineOffset: selected ? '-2px' : '-1px',

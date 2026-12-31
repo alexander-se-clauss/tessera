@@ -149,7 +149,6 @@ export function CenterEditor(props: CenterEditorProps) {
               tilesetListState={props.tilesetListState}
               tilesets={tilesetOptions ?? []}
               activeTileset={props.activeTileset}
-              objectTypes={props.objectTypes}
             >
               {props.activeTab === 'background' ? (
                 <BackgroundPalette

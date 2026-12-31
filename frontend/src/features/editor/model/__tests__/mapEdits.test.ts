@@ -201,9 +201,8 @@ describe('composedTileDefaultSolid', () => {
     groups: [{ id: 1, name: 'Group', type: 'floor', tiles: ['1,1'], tileRefs: [{ tileId: 7, x: 0, y: 0 }], ...group }],
   })
 
-  it('is false without a tileset, a tile map or a matching group', () => {
+  it('is false without a tileset or a matching group', () => {
     expect(composedTileDefaultSolid(undefined, 4)).toBe(false)
-    expect(composedTileDefaultSolid(makeTileset(PROPS_ID, 'Plain', 5, { type: 'object' }), 4)).toBe(false)
     expect(composedTileDefaultSolid(composed({ type: 'wall' }), 3)).toBe(false)
   })
 

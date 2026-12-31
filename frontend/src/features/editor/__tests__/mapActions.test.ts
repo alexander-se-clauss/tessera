@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { FOREST_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
+import { FOREST_ID, TERRAIN_ID, tileKey, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 
-const FOREST_TILE = tileImageUrl(TERRAIN_ID, 1)
+const FOREST_TILE = tileKey(TERRAIN_ID, 1)
 
 describe('context menu', () => {
   it('erases the tile of the clicked cell', async () => {
@@ -151,7 +151,7 @@ describe('map properties', () => {
     expect(editor.openDialogs()).toEqual(['Map Properties'])
     expect(editor.hasText('Could not save the map properties. Check your connection and try again.')).toBe(true)
     expect(editor.fieldValue('Map name')).toBe('Harbor')
-    expect(editor.shownTile([2, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
+    expect(editor.shownTile([2, 0])).toBe(tileKey(TERRAIN_ID, 1))
     expect(api.storedMap(VILLAGE_ID).name).toBe('Village')
 
     api.when('PUT /api/maps/1', {})
@@ -233,7 +233,7 @@ describe('deleting a map', () => {
 
     expect(editor.openDialogs()).toEqual(['Delete map?'])
     expect(editor.hasText('Could not delete the map. Check your connection and try again.')).toBe(true)
-    expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 0))
+    expect(editor.shownTile([0, 0])).toBe(tileKey(TERRAIN_ID, 0))
 
     api.when('DELETE /api/maps/1', {})
     await editor.clickButton('Delete map')

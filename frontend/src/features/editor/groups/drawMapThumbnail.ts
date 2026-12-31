@@ -55,7 +55,7 @@ export async function drawMapThumbnail(canvas: HTMLCanvasElement, layers: MapLay
   for (const { tile, source } of tiles) {
     const image = images.get(source.imageUrl)
     if (!image || !image.complete || image.naturalWidth === 0) continue
-    const section = sectionOf(source, image)
+    const section = sectionOf(source)
     if (!section) continue
     const [x, y] = [spanOf(tile.x), spanOf(tile.y)]
     drawTile(ctx, image, section, { x: x.start, y: y.start, width: x.size, height: y.size }, source.pixels)
@@ -63,9 +63,7 @@ export async function drawMapThumbnail(canvas: HTMLCanvasElement, layers: MapLay
 }
 
 /** The section of the image that shows the tile, or null if the tileset does not define it. */
-function sectionOf({ tileIndex, columns, tileWidth, tileHeight }: TileRenderSource, image: HTMLImageElement) {
-  // The image shows only this tile.
-  if (tileIndex == null) return { x: 0, y: 0, width: image.naturalWidth, height: image.naturalHeight }
+function sectionOf({ tileIndex, columns, tileWidth, tileHeight }: TileRenderSource) {
   if (!columns || !tileWidth || !tileHeight) return null
   return { x: (tileIndex % columns) * tileWidth, y: Math.floor(tileIndex / columns) * tileHeight, width: tileWidth, height: tileHeight }
 }

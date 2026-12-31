@@ -29,16 +29,17 @@ async function openMap(page: Page, name: string) {
   await page.settle()
 }
 
-/** What the map area shows: "name at x, y" for everything that is placed, and the images of the background. */
+/** What the map area shows: "name at x, y" for everything that is placed, and the tiles of the background. */
 const readMap = (page: Page) => page.evaluate(() => {
   const actors = [...document.querySelectorAll('[data-testid="npc-layer"] [role="img"], [data-testid="enemy-layer"] [role="img"]')].map((element) => element.getAttribute('aria-label')!)
-  const images = [...document.querySelectorAll<HTMLElement>('[data-cx]')].flatMap((cell) => (
-    [...cell.querySelectorAll('img')].map(({ alt, src }) => ({ alt, place: `${cell.dataset.cx}, ${cell.dataset.cy}`, file: new URL(src).pathname }))
-  ))
-  const isBackground = ({ alt }: { alt: string }) => alt.startsWith('cell-')
+  const cells = [...document.querySelectorAll<HTMLElement>('[data-cx]')].map((cell) => ({
+    place: `${cell.dataset.cx}, ${cell.dataset.cy}`,
+    tile: cell.dataset.tile,
+    objects: [...cell.querySelectorAll('canvas')].map((canvas) => canvas.getAttribute('aria-label')!).filter((label) => !label.startsWith('cell-')),
+  }))
   return {
-    placed: [...actors, ...images.filter((image) => !isBackground(image)).map(({ alt, place }) => `${alt} at ${place}`)].sort(),
-    background: images.filter(isBackground).map(({ place, file }) => `${place}: ${file}`),
+    placed: [...actors, ...cells.flatMap(({ place, objects }) => objects.map((name) => `${name} at ${place}`))].sort(),
+    background: cells.filter(({ tile }) => tile).map(({ place, tile }) => `${place}: ${tile}`),
   }
 })
 

@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -17,6 +16,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -29,10 +29,11 @@ import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.auth.UserAccountRepository;
 import tessera.tile.backend.security.*;
 
-@SpringJUnitWebConfig(ImportIdentityTest.Config.class)
+@SpringJUnitWebConfig(RequestIdentityTest.Config.class)
 @TestPropertySource(properties = "app.cors.allowed-origin=http://localhost")
-class ImportIdentityTest {
-    private static final String PATH = "/api/asset-imports/7";
+class RequestIdentityTest {
+    private static final String PATH = "/api/projects/7/source-images";
+    private static final MockMultipartFile FILE = new MockMultipartFile("file", "forest.png", "image/png", new byte[] {1});
     private static final JwtService TOKENS = new JwtService(UUID.randomUUID().toString(), Duration.ofHours(1));
 
     @Configuration
@@ -54,7 +55,6 @@ class ImportIdentityTest {
     @MockitoBean ObjectTypeService objectTypes;
     @MockitoBean EnemyTypeService enemyTypes;
     @MockitoBean TilesetService tilesets;
-    @MockitoBean AssetImportService imports;
     @MockitoBean SourceImageService sourceImages;
     @MockitoBean AssetAccessService assetAccess;
 
@@ -71,25 +71,19 @@ class ImportIdentityTest {
         String name = existing ? "alice" : "bob";
         String header = "Bearer " + TOKENS.generateToken("bob", "USER");
         var read = get(PATH).header("Authorization", header);
-        var save = post(PATH + "/save-as-tileset").header("Authorization", header)
-                .contentType("application/json").content("{\"tilesetName\":\"Forest\"}");
+        var save = multipart(PATH).file(FILE).header("Authorization", header);
         if (existing) {
             read.with(user("alice"));
             save.with(user("alice"));
         }
-        var request = new EditorDtos.SaveTilesetRequest("Forest", null, null);
-        when(imports.getImport(7L, name)).thenReturn(new EditorDtos.AssetImportResponse(
-                7L, 1L, "Forest", null, null, 16, 16, "/source", Map.of(), List.of(), List.of()));
-        when(imports.saveImportAsTileset(7L, name, request)).thenReturn(new EditorDtos.TilesetResponse(
-                8L, 1L, "Forest", "/image", null, "tile", 16, 16, 1, 1, 16, 16, 0, 0,
-                7L, Map.of(), Map.of(), List.of(), List.of(), null, null));
+        var image = new EditorDtos.SourceImageResponse(8L, "forest.png", "/image", 16, 16);
+        when(sourceImages.listSourceImages(7L, name)).thenReturn(List.of(image));
+        when(sourceImages.storeSourceImage(7L, name, FILE)).thenReturn(image);
 
-        mvc.perform(read).andExpect(status().isOk())
-                .andExpect(content().json("{\"importId\":7,\"name\":\"Forest\"}"));
-        mvc.perform(save).andExpect(status().isOk())
-                .andExpect(content().json("{\"id\":8,\"sourceImportId\":7,\"name\":\"Forest\"}"));
-        verify(imports).getImport(7L, name);
-        verify(imports).saveImportAsTileset(7L, name, request);
+        mvc.perform(read).andExpect(status().isOk()).andExpect(content().json("[{\"id\":8}]"));
+        mvc.perform(save).andExpect(status().isOk()).andExpect(content().json("{\"id\":8}"));
+        verify(sourceImages).listSourceImages(7L, name);
+        verify(sourceImages).storeSourceImage(7L, name, FILE);
     }
 
     @ParameterizedTest
@@ -103,14 +97,13 @@ class ImportIdentityTest {
                 token = TOKENS.generateToken("bob", "USER");
             }
         }
-        for (var request : List.of(get(PATH), post(PATH + "/save-as-tileset")
-                .contentType("application/json").content("{\"tilesetName\":\"Forest\"}"))) {
+        for (var request : List.of(get(PATH), multipart(PATH).file(FILE))) {
             if (!credential.equals("absent")) {
                 request.header("Authorization", "Bearer " + token);
             }
             mvc.perform(request).andExpect(status().isUnauthorized())
                     .andExpect(content().string("{\"message\":\"Unauthorized.\"}"));
         }
-        verifyNoInteractions(imports);
+        verifyNoInteractions(sourceImages);
     }
 }

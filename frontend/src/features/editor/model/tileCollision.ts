@@ -17,11 +17,6 @@ export type SavedCollision = {
   collisionMask?: SavedMask
 }
 
-/** Whether the tileset is one composed image with a tile map, and not a list of single tiles. */
-export function isComposed(tileset: Tileset): boolean {
-  return Object.keys(tileset.tileMap ?? {}).length > 0
-}
-
 /** The setting of the tile, else of its group. */
 function explicitSolid(group: TileGroup, saved: SavedCollision | undefined) {
   return saved?.solid ?? group.solid ?? group.metadata?.solid
@@ -41,10 +36,6 @@ function terrainIsSolid(group: TileGroup, saved: SavedCollision | undefined): bo
  * A tile in several groups is solid if any of them is solid, and the last one of these sets the hitbox.
  */
 export function terrainCollision(tileset: Tileset, tileIndex: number): { hitbox: TileHitbox | null } | null {
-  if (!isComposed(tileset)) {
-    const metadata = tileset.tiles.find((tile) => tile.index === tileIndex)?.metadata
-    return metadata?.solid ? { hitbox: metadata.hitbox ?? null } : null
-  }
   const solid = findTileInGroups(tileset, tileIndex).filter(({ group, settings }) => terrainIsSolid(group, settings)).at(-1)
   return solid ? { hitbox: savedHitbox(solid.settings, tileset) } : null
 }
@@ -52,7 +43,6 @@ export function terrainCollision(tileset: Tileset, tileIndex: number): { hitbox:
 /** Whether a painted tile is water that can be entered. The type of the tile comes before the one of its group. Solid water only blocks. */
 export function terrainIsWater(tileset: Tileset, tileIndex: number): boolean {
   if (terrainCollision(tileset, tileIndex)) return false
-  if (!isComposed(tileset)) return tileset.tiles.find((tile) => tile.index === tileIndex)?.metadata.tileType === 'water'
   return findTileInGroups(tileset, tileIndex).some(({ group, settings }) => (settings?.tileType ?? group.metadata?.tileType ?? group.type) === 'water')
 }
 
@@ -61,7 +51,7 @@ export function terrainIsWater(tileset: Tileset, tileIndex: number): boolean {
  * It is solid by default if it comes from an object tileset.
  */
 export function composedTileDefaultSolid(tileset: Tileset | undefined, tileIndex: number): boolean {
-  if (!tileset || !isComposed(tileset)) return false
+  if (!tileset) return false
   return findTileInGroups(tileset, tileIndex).some(({ group, settings }) => (
     Boolean(explicitSolid(group, settings) ?? (solidByDefault(group) || tileset.type === 'object'))
   ))

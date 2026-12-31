@@ -3,11 +3,11 @@ import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { NO_EDITS, type PhaseEdits } from '../model/phases'
 import type { PlacedEnemy, PlacedNpc } from '../model/types'
-import { FOREST_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
+import { FOREST_ID, TERRAIN_ID, tileKey, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 
-const FIRST_TILE = tileImageUrl(TERRAIN_ID, 0)
-const SECOND_TILE = tileImageUrl(TERRAIN_ID, 1)
+const FIRST_TILE = tileKey(TERRAIN_ID, 0)
+const SECOND_TILE = tileKey(TERRAIN_ID, 1)
 const VILLAGE_TILES = ['0,0:10/0', '1,0:10/0']
 
 describe('autosave', () => {
