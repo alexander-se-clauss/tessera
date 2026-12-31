@@ -4,14 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.UUID;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs the migrations V25.1 to V27 on tiles with transitions. Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)
@@ -19,18 +16,13 @@ class TransitionRulesMigrationTest {
     private static final String STATES = "\"isStateful\": true, \"stateDefs\": [{\"id\": \"a\"}, {\"id\": \"b\"}]";
     private static final String REQUIREMENT = "{\"item\": \"small_key\", \"consume\": true}";
 
-    /** Every test gets its own empty database. */
-    @Container
-    private final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
-
     private DriverManagerDataSource dataSource;
     private JdbcTemplate jdbc;
 
     @BeforeEach
     void setUp() {
-        dataSource = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        dataSource = MigrationDatabase.at("25");
         jdbc = new JdbcTemplate(dataSource);
-        Flyway.configure().dataSource(dataSource).target("25").load().migrate();
         jdbc.update("INSERT INTO user_account (id, username, password_hash, role) VALUES (1, 'alex', '-', 'USER')");
         jdbc.update("INSERT INTO project (id, owner_id, name) VALUES (1, 1, 'One')");
         // Tile 17 has the slot 1,1 and the ID 77. Tile 0 has states without transitions.
@@ -88,7 +80,7 @@ class TransitionRulesMigrationTest {
     }
 
     private void run() {
-        Flyway.configure().dataSource(dataSource).target("27").load().migrate();
+        MigrationDatabase.migrate(dataSource, "27");
     }
 
     private String groups() {

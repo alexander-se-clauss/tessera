@@ -4,16 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.UUID;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** TESS-544: Runs migration V43 on enemies without later settings. Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)
@@ -31,18 +28,13 @@ class EnemySettingsMigrationTest {
              "immuneTags": [], "senses": null, "attacks": [], "sounds": {},
              "drops": {"heart": 0, "rupee1": 0, "rupee5": 0, "rupee10": 0}}""";
 
-    /** Every test gets its own empty database. */
-    @Container
-    private final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
-
     private DriverManagerDataSource dataSource;
     private JdbcTemplate jdbc;
 
     @BeforeEach
     void setUp() {
-        dataSource = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        dataSource = MigrationDatabase.at("42");
         jdbc = new JdbcTemplate(dataSource);
-        migrate("42?");
         jdbc.update("INSERT INTO user_account (id, username, password_hash, role) VALUES (1, 'alex', '-', 'USER')");
         jdbc.update("INSERT INTO project (id, owner_id, name) VALUES (1, 1, 'One')");
         jdbc.update("""
@@ -111,7 +103,7 @@ class EnemySettingsMigrationTest {
     }
 
     private void migrate(String target) {
-        Flyway.configure().dataSource(dataSource).target(target).load().migrate();
+        MigrationDatabase.migrate(dataSource, target);
     }
 
     private UUID type(String config) {

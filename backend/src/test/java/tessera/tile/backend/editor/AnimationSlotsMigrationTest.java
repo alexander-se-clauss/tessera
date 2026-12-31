@@ -5,23 +5,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs migration V46 on stored tilesets with 4 columns. Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)
 class AnimationSlotsMigrationTest {
-    @Container
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
-
     /** The tile 3,0 (ID 4) continues in the next row. */
     private static final String SLOTS = """
             {"3,0": {"animated": true, "frameCount": 2, "frameDuration": 90, "sourceRef": "restitch/4/0", "frameSlots": [{"col": 3, "row": 0}, {"col": 1, "row": 1}]},
@@ -34,11 +28,8 @@ class AnimationSlotsMigrationTest {
 
     @BeforeEach
     void setUp() {
-        dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        dataSource = MigrationDatabase.at("45");
         jdbc = new JdbcTemplate(dataSource);
-        jdbc.execute("DROP SCHEMA public CASCADE");
-        jdbc.execute("CREATE SCHEMA public");
-        Flyway.configure().dataSource(dataSource).target("45").load().migrate();
         jdbc.update("INSERT INTO user_account (id, username, password_hash, role) VALUES (1, 'alex', '-', 'USER')");
         jdbc.update("INSERT INTO project (id, owner_id, name) VALUES (1, 1, 'One')");
     }
@@ -155,7 +146,7 @@ class AnimationSlotsMigrationTest {
     }
 
     private void migrate() {
-        Flyway.configure().dataSource(dataSource).target("46").load().migrate();
+        MigrationDatabase.migrate(dataSource, "46");
     }
 
     private static String group(String tiles, String refs, String settings) {

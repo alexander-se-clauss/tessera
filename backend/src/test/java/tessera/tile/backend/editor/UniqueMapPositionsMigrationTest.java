@@ -7,24 +7,17 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs migration V20 on data with duplicates. Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)
 class UniqueMapPositionsMigrationTest {
-    @Container
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
-
     private JdbcTemplate jdbc;
 
     @Test
     void cleansUpDuplicatesAndPreventsNewOnes() {
-        var dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        var dataSource = MigrationDatabase.at("19");
         jdbc = new JdbcTemplate(dataSource);
-        Flyway.configure().dataSource(dataSource).target("19").load().migrate();
         jdbc.update("INSERT INTO user_account (id, username, password_hash, role) VALUES (1, 'alex', '-', 'USER')");
         jdbc.update("INSERT INTO project (id, owner_id, name) VALUES (1, 1, 'One'), (2, 1, 'Two')");
         group(1, 1, true, 10);

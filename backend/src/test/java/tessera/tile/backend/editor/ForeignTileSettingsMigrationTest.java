@@ -2,13 +2,9 @@ package tessera.tile.backend.editor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs migration V22 on groups with settings of other groups. Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)
@@ -24,16 +20,12 @@ class ForeignTileSettingsMigrationTest {
             {"id": "plain", "tiles": ["0,0"], "metadata": {"width": 1}}""";
     private static final String TILE_MAP = "{\"2,0\": {\"animated\": false}, \"1,1\": {\"animated\": false}}";
 
-    @Container
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
-
     private JdbcTemplate jdbc;
 
     @Test
     void removesOnlyTheSettingsOfOtherGroups() {
-        var dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        var dataSource = MigrationDatabase.at("21");
         jdbc = new JdbcTemplate(dataSource);
-        Flyway.configure().dataSource(dataSource).target("21").load().migrate();
         jdbc.update("INSERT INTO user_account (id, username, password_hash, role) VALUES (1, 'alex', '-', 'USER')");
         jdbc.update("INSERT INTO project (id, owner_id, name) VALUES (1, 1, 'One')");
         String before = "[" + GROUP.formatted(FOREIGN) + "," + EMPTY.formatted("\"1\": {\"solid\": true}") + "," + WITHOUT_SETTINGS + "]";
@@ -42,7 +34,7 @@ class ForeignTileSettingsMigrationTest {
         tileset(2, before, "{}");
         tileset(3, "[]", TILE_MAP);
 
-        Flyway.configure().dataSource(dataSource).target("22").load().migrate();
+        MigrationDatabase.migrate(dataSource, "22");
 
         assertGroups(1, expected);
         assertGroups(2, before);

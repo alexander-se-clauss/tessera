@@ -4,14 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.UUID;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs migration V24 on placed doors. Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)
@@ -24,18 +21,13 @@ class DoorMigrationTest {
     private static final String CLOSE = """
             {"id": "close", "fromStateId": "open", "toStateId": "closed", "condition": "on_trigger"}""";
 
-    /** Every test gets its own empty database. */
-    @Container
-    private final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
-
     private DriverManagerDataSource dataSource;
     private JdbcTemplate jdbc;
 
     @BeforeEach
     void setUp() {
-        dataSource = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        dataSource = MigrationDatabase.at("23");
         jdbc = new JdbcTemplate(dataSource);
-        Flyway.configure().dataSource(dataSource).target("23").load().migrate();
         jdbc.update("INSERT INTO user_account (id, username, password_hash, role) VALUES (1, 'alex', '-', 'USER')");
         jdbc.update("INSERT INTO project (id, owner_id, name) VALUES (1, 1, 'One')");
         // Tile 17 has the slot 1,1 and the ID 77. Tile 5 is in no group, tile 6 not even in the image.
@@ -148,7 +140,7 @@ class DoorMigrationTest {
     }
 
     private void run() {
-        Flyway.configure().dataSource(dataSource).target("24").load().migrate();
+        MigrationDatabase.migrate(dataSource, "24");
     }
 
     private List<String> properties() {

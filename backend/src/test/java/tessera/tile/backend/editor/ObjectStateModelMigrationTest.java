@@ -4,14 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs the migration V42 on placed objects, story phases and tile settings. Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)
@@ -24,18 +21,13 @@ class ObjectStateModelMigrationTest {
     private static final String BUSH = "00000000-0000-0000-0000-000000000003";
     private static final String MISSING = "00000000-0000-0000-0000-000000000099";
 
-    /** Every test gets its own empty database. */
-    @Container
-    private final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
-
     private DriverManagerDataSource dataSource;
     private JdbcTemplate jdbc;
 
     @BeforeEach
     void setUp() {
-        dataSource = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        dataSource = MigrationDatabase.at("39");
         jdbc = new JdbcTemplate(dataSource);
-        Flyway.configure().dataSource(dataSource).target("39").load().migrate();
         jdbc.update("INSERT INTO user_account (id, username, password_hash, role) VALUES (1, 'alex', '-', 'USER')");
         jdbc.update("INSERT INTO project (id, owner_id, name, story) VALUES (1, 1, 'One', ?::jsonb)",
                 json("{'revision': 1, 'phases': [{'id': 'p1', 'name': 'One'}, {'id': 'p2', 'name': 'Two'}]}"));
@@ -220,7 +212,7 @@ class ObjectStateModelMigrationTest {
     }
 
     private void run() {
-        Flyway.configure().dataSource(dataSource).target("42").load().migrate();
+        MigrationDatabase.migrate(dataSource, "42");
     }
 
     private String properties(long map, int index) {
