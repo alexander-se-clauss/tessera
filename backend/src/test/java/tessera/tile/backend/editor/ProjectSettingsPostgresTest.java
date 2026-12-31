@@ -82,7 +82,7 @@ class ProjectSettingsPostgresTest {
 
         jdbc.update("DELETE FROM tileset WHERE id = ?", spriteId);
         jdbc.execute(sql);
-        var project = service.getProject(projectId, "alex");
+        var project = StoredProjects.find(service, projectId, "alex");
         assertThat(project.playerConfig()).isNull();
         assertThat(project.entryPoint()).isEqualTo(new EntryPointData(mapId, 1, 0, null));
     }
@@ -90,10 +90,10 @@ class ProjectSettingsPostgresTest {
     @Test
     void readsAnEntryPointWithoutADirectionAndStoresOne() {
         jdbc.update("UPDATE project SET entry_point = jsonb_build_object('mapId', ?::bigint, 'x', 1, 'y', 0) WHERE id = ?", mapId, projectId);
-        assertThat(service.getProject(projectId, "alex").entryPoint()).isEqualTo(new EntryPointData(mapId, 1, 0, null));
+        assertThat(StoredProjects.find(service, projectId, "alex").entryPoint()).isEqualTo(new EntryPointData(mapId, 1, 0, null));
 
         service.updateEntryPoint(projectId, "alex", new EntryPointRequest(mapId, 1, 0, Facing.LEFT));
-        assertThat(service.getProject(projectId, "alex").entryPoint()).isEqualTo(new EntryPointData(mapId, 1, 0, Facing.LEFT));
+        assertThat(StoredProjects.find(service, projectId, "alex").entryPoint()).isEqualTo(new EntryPointData(mapId, 1, 0, Facing.LEFT));
         assertThat(jdbc.queryForObject("SELECT entry_point ->> 'facing' FROM project WHERE id = ?", String.class, projectId)).isEqualTo("left");
     }
 
@@ -103,11 +103,11 @@ class ProjectSettingsPostgresTest {
         assertStored(1, 1);
         tilesets.deleteTileset(spriteId, "alex");
 
-        var reloaded = service.getProject(projectId, "alex");
+        var reloaded = StoredProjects.find(service, projectId, "alex");
         assertThat(reloaded.entryPoint()).isEqualTo(new EntryPointData(mapId, 1, 0, null));
         assertThat(reloaded.playerConfig()).isNull();
         service.updateEntryPoint(projectId, "alex", entryPoint(2));
-        var edited = service.getProject(projectId, "alex");
+        var edited = StoredProjects.find(service, projectId, "alex");
         assertThat(edited.entryPoint()).isEqualTo(new EntryPointData(mapId, 2, 0, null));
         assertThat(edited.playerConfig()).isNull();
     }
@@ -128,7 +128,7 @@ class ProjectSettingsPostgresTest {
         service.updateEntryPoint(projectId, "alex", null);
         service.updatePlayerConfig(projectId, "alex", player(2));
 
-        var project = service.getProject(projectId, "alex");
+        var project = StoredProjects.find(service, projectId, "alex");
         assertThat(project.entryPoint()).isNull();
         assertThat(project.playerConfig().moveSpeed()).isEqualTo(2);
     }
@@ -141,7 +141,7 @@ class ProjectSettingsPostgresTest {
 
         outer.executeWithoutResult(status -> {
             // Loads the project before the other request changes it.
-            service.getProject(projectId, "alex");
+            StoredProjects.find(service, projectId, "alex");
             parallel.executeWithoutResult(other -> service.updateEntryPoint(projectId, "alex", entryPoint(2)));
             service.updatePlayerConfig(projectId, "alex", player(2));
         });
@@ -151,41 +151,41 @@ class ProjectSettingsPostgresTest {
 
     @Test
     void storesThePushDuration() {
-        assertThat(service.getProject(projectId, "alex").playerConfig().pushDuration()).isEqualTo(0.15);
+        assertThat(StoredProjects.find(service, projectId, "alex").playerConfig().pushDuration()).isEqualTo(0.15);
 
         var request = new PlayerConfigRequest(spriteId, 2, 0.4, 1.5, new CollisionBoxRequest(8, 6, 1, 2), null, null, null);
         service.updatePlayerConfig(projectId, "alex", request);
-        assertThat(service.getProject(projectId, "alex").playerConfig().pushDuration()).isEqualTo(0.4);
+        assertThat(StoredProjects.find(service, projectId, "alex").playerConfig().pushDuration()).isEqualTo(0.4);
     }
 
     @Test
     void storesTheWalkingArea() {
-        assertThat(service.getProject(projectId, "alex").playerConfig().walkingArea()).isNull();
+        assertThat(StoredProjects.find(service, projectId, "alex").playerConfig().walkingArea()).isNull();
 
         var request = new PlayerConfigRequest(spriteId, 2, 0.15, 0.8, new CollisionBoxRequest(8, 6, 1, 2), new CollisionBoxRequest(6, 3, 2, 5), null, null);
         service.updatePlayerConfig(projectId, "alex", request);
-        assertThat(service.getProject(projectId, "alex").playerConfig().walkingArea()).isEqualTo(new CollisionBoxData(6, 3, 2, 5));
+        assertThat(StoredProjects.find(service, projectId, "alex").playerConfig().walkingArea()).isEqualTo(new CollisionBoxData(6, 3, 2, 5));
 
         // Stored before the setting existed.
         jdbc.update("UPDATE project SET player_config = (player_config::jsonb - 'walkingArea') WHERE id = ?", projectId);
-        assertThat(service.getProject(projectId, "alex").playerConfig().walkingArea()).isNull();
+        assertThat(StoredProjects.find(service, projectId, "alex").playerConfig().walkingArea()).isNull();
     }
 
     @Test
     void storesTheSwimSkill() {
-        assertThat(service.getProject(projectId, "alex").playerConfig().canSwim()).isNull();
+        assertThat(StoredProjects.find(service, projectId, "alex").playerConfig().canSwim()).isNull();
 
         var request = new PlayerConfigRequest(spriteId, 2, 0.15, 0.8, new CollisionBoxRequest(8, 6, 1, 2), null, true, null);
         service.updatePlayerConfig(projectId, "alex", request);
-        assertThat(service.getProject(projectId, "alex").playerConfig().canSwim()).isTrue();
+        assertThat(StoredProjects.find(service, projectId, "alex").playerConfig().canSwim()).isTrue();
 
         // Stored before the setting existed.
         jdbc.update("UPDATE project SET player_config = (player_config::jsonb - 'canSwim') WHERE id = ?", projectId);
-        assertThat(service.getProject(projectId, "alex").playerConfig().canSwim()).isNull();
+        assertThat(StoredProjects.find(service, projectId, "alex").playerConfig().canSwim()).isNull();
     }
 
     private void assertStored(int entryPointX, double moveSpeed) {
-        var project = service.getProject(projectId, "alex");
+        var project = StoredProjects.find(service, projectId, "alex");
         assertThat(project.entryPoint()).isEqualTo(new EntryPointData(mapId, entryPointX, 0, null));
         assertThat(project.playerConfig().moveSpeed()).isEqualTo(moveSpeed);
     }

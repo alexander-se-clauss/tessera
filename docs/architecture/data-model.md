@@ -52,7 +52,7 @@ The database does not check references inside JSON:
 
 - The dialog of a message event refers to items of the project and to checkpoint events, see [Dialogs](#dialogs).
 
-An object type cannot be deleted while a map contains such an object, neither directly nor together with its tileset. A state of a tile or of an object type cannot be removed while an object refers to it, neither directly nor together with the tile or its group. In all cases, the API answers 409 and names the maps (`ObjectTypeUsage`).
+A tileset cannot be deleted while a map contains an object of one of its types. A state of a tile cannot be removed while an object refers to it, neither directly nor together with the tile or its group. In all cases, the API answers 409 and names the maps (`ObjectTypeUsage`).
 
 An enemy type cannot be deleted while it is placed on a map, and a sprite cannot be deleted while an enemy type uses it. The API answers 409 and names the maps or the enemy types (`EnemyTypeUsage`). A sprite can also not be deleted while an NPC uses it. The answer is 409 with the names of the maps (`NpcUsage`). The same applies while other sprites use its image in [parts](#parts-of-sprites) (`SpritePartUsage`).
 

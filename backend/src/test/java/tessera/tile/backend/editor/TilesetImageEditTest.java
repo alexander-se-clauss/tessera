@@ -362,12 +362,9 @@ class TilesetImageEditTest {
     void removingClearsPixelsButKeepsTheSize() throws IOException {
         var sheet = sheet(1, "{" + ANIMATION + ",'1,0':{}}", "RRGGBB..", "RRGGBB..", "WWWWWWWW");
         sheet.setRows(9);
-        service.removeTile(1L, 0, 0, "alex");
+        service.removeTileFromTilesetGroup(1L, "a", 0, 0, "alex");
         assertPixels(sheet, "..GG....", "..GG....", "WWWWWWWW");
         assertSize(sheet, 3, 9);
-        assertTileMap(sheet, "{'1,0':{}}");
-
-        service.removeTile(1L, 3, 0, "alex");
         assertTileMap(sheet, "{'1,0':{}}");
     }
 
@@ -407,7 +404,7 @@ class TilesetImageEditTest {
         var source = sheet(1, "{'0,0':{}}", "RR......", "RR......");
         sheet(2, "{}", "........", "........");
         doThrow(new IllegalStateException()).when(usage).requireNoRemovedTileStateInUse(eq(source), any());
-        assertThatThrownBy(() -> service.removeTile(1L, 0, 0, "alex")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.removeTileFromTilesetGroup(1L, "a", 0, 0, "alex")).isInstanceOf(IllegalStateException.class);
         verify(storage, times(0)).writeImage(any(), any(), any());
 
         assertThatThrownBy(() -> service.moveTileToTilesetGroup(1L, "a", 0, 0, "alex", new MoveTileRequest(2L, "a", false)))
@@ -421,7 +418,7 @@ class TilesetImageEditTest {
         List<Runnable> edits = List.of(
                 () -> service.addTiles(1L, "alex", png, List.of(tile(0))),
                 () -> service.restitchTile(1L, 0, 0, "alex", png, tile(0)),
-                () -> service.removeTile(1L, 0, 0, "alex"));
+                () -> service.removeTileFromTilesetGroup(1L, "a", 0, 0, "alex"));
         for (Runnable edit : edits) {
             Path before = file(sheet);
             clearInvocations(storage, repository);

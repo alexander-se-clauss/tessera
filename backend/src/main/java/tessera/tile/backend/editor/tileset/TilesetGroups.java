@@ -28,13 +28,6 @@ public final class TilesetGroups {
         return group.get("tiles") instanceof List<?> tiles && tiles.contains(slot);
     }
 
-    /** Appends an empty group. */
-    public static List<Map<String, Object>> create(List<Map<String, Object>> groups, String groupId, TilesetGroupRequest request) {
-        List<Map<String, Object>> next = new ArrayList<>(orEmpty(groups));
-        next.add(fromRequest(groupId, request, next.size()));
-        return next;
-    }
-
     /** Values that are missing in the request stay as they are. */
     public static List<Map<String, Object>> update(List<Map<String, Object>> groups, String groupId, TilesetGroupRequest request) {
         return orEmpty(groups).stream().map(group -> hasId(group, groupId) ? merge(group, request) : group).toList();
@@ -71,22 +64,6 @@ public final class TilesetGroups {
 
     private static boolean hasId(Map<String, Object> group, String groupId) {
         return groupId.equals(String.valueOf(group.get("id")));
-    }
-
-    private static Map<String, Object> fromRequest(String id, TilesetGroupRequest request, int orderIndex) {
-        String type = isBlank(request.type()) ? "floor" : request.type();
-        Map<String, Object> metadata = new LinkedHashMap<>(request.metadata() == null ? Map.of() : request.metadata());
-        metadata.put("width", request.width() == null ? 1 : Math.max(1, request.width()));
-        metadata.put("height", request.height() == null ? 1 : Math.max(1, request.height()));
-        metadata.put("tileType", type);
-        Map<String, Object> group = new LinkedHashMap<>();
-        group.put("id", id);
-        group.put("name", isBlank(request.name()) ? "Group" : request.name().trim());
-        group.put("type", type);
-        group.put("orderIndex", request.orderIndex() == null ? orderIndex : request.orderIndex());
-        group.put("metadata", metadata);
-        group.put("tiles", List.of());
-        return group;
     }
 
     @SuppressWarnings("unchecked")

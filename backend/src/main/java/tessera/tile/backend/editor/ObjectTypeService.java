@@ -10,7 +10,6 @@ import tessera.tile.backend.editor.model.TilesetEntity;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,16 +18,13 @@ public class ObjectTypeService {
 
     private final ObjectTypeRepository objectTypeRepository;
     private final EditorAccessService editorAccessService;
-    private final ObjectTypeUsage objectTypeUsage;
 
     public ObjectTypeService(
             ObjectTypeRepository objectTypeRepository,
-            EditorAccessService editorAccessService,
-            ObjectTypeUsage objectTypeUsage
+            EditorAccessService editorAccessService
     ) {
         this.objectTypeRepository = objectTypeRepository;
         this.editorAccessService = editorAccessService;
-        this.objectTypeUsage = objectTypeUsage;
     }
 
     @Transactional(readOnly = true)
@@ -52,18 +48,6 @@ public class ObjectTypeService {
         objectType.setProject(project);
         applyObjectType(objectType, request);
         return EditorMapper.toObjectTypeResponse(objectTypeRepository.save(objectType));
-    }
-
-    @Transactional(readOnly = true)
-    public ObjectTypeResponse getObjectType(UUID id, String username) {
-        return EditorMapper.toObjectTypeResponse(editorAccessService.requireOwnedObjectType(id, username));
-    }
-
-    @Transactional
-    public void deleteObjectType(UUID id, String username) {
-        ObjectTypeEntity objectType = editorAccessService.requireOwnedObjectType(id, username);
-        objectTypeUsage.requireUnused(objectType);
-        objectTypeRepository.delete(objectType);
     }
 
     private void applyObjectType(ObjectTypeEntity objectType, ObjectTypeRequest request) {

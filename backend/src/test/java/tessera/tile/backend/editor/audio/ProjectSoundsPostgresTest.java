@@ -40,6 +40,7 @@ import tessera.tile.backend.editor.MapEventService;
 import tessera.tile.backend.editor.MapGroupService;
 import tessera.tile.backend.editor.MapService;
 import tessera.tile.backend.editor.ProjectService;
+import tessera.tile.backend.editor.StoredProjects;
 import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.editor.audio.AudioDtos.AudioClipResponse;
 import tessera.tile.backend.editor.model.AssetType;
@@ -247,7 +248,7 @@ class ProjectSoundsPostgresTest {
         assertThatIllegalArgumentException().isThrownBy(() -> projects.updatePlayerSetup(projectId, "alex", sword(sprite, 0, Map.of("swing", foreign))));
 
         var slime = enemyTypes.createEnemyType(projectId, "alex", slime(sprite, Map.of("enemyHurt", roar.reference())));
-        assertThat(enemyTypes.getEnemyType(slime.id(), "alex").config().sounds()).containsExactly(Map.entry("enemyHurt", roar.reference()));
+        assertThat(enemyTypes.listEnemyTypes(projectId, "alex").getFirst().config().sounds()).containsExactly(Map.entry("enemyHurt", roar.reference()));
         projects.updatePlayerSetup(projectId, "alex", sword(sprite, 0, Map.of("swing", swing.reference())));
         assertInUse(roar, "Enemy \"Slime\"");
         assertInUse(swing, "Item action \"Slash\"");
@@ -277,14 +278,15 @@ class ProjectSoundsPostgresTest {
     void aStateTransitionOfATileKeepsItsClip() {
         long sheet = tilesets.createTileset(projectId, "alex", new TilesetRequest(
                 "Doors", "data:image/png;base64,AA==", AssetType.ENVIRONMENT, null, null, null, null, null, null, null, null)).id();
+        tilesets.updateTilesetGroups(sheet, "alex", List.of(Map.of("id", "doors", "name", "Doors", "tiles", List.of())));
         AudioClipResponse creak = clip(projectId);
         String foreign = clip(otherProjectId).reference();
-        assertThatIllegalArgumentException().isThrownBy(() -> tilesets.createTilesetGroup(sheet, "alex", door(foreign)));
-        assertThatIllegalArgumentException().isThrownBy(() -> tilesets.createTilesetGroup(sheet, "alex", door(5)));
+        assertThatIllegalArgumentException().isThrownBy(() -> tilesets.updateTilesetGroup(sheet, "doors", "alex", door(foreign)));
+        assertThatIllegalArgumentException().isThrownBy(() -> tilesets.updateTilesetGroup(sheet, "doors", "alex", door(5)));
 
-        String group = String.valueOf(tilesets.createTilesetGroup(sheet, "alex", door(creak.reference())).groups().getFirst().get("id"));
+        tilesets.updateTilesetGroup(sheet, "doors", "alex", door(creak.reference()));
         assertInUse(creak, "A tile of \"Doors\"");
-        tilesets.updateTilesetGroup(sheet, group, "alex", door("off"));
+        tilesets.updateTilesetGroup(sheet, "doors", "alex", door("off"));
         clips.deleteClip(creak.id(), "alex");
     }
 
@@ -346,6 +348,6 @@ class ProjectSoundsPostgresTest {
     }
 
     private Map<String, String> reload() {
-        return projects.getProject(projectId, "alex").sounds();
+        return StoredProjects.find(projects, projectId, "alex").sounds();
     }
 }

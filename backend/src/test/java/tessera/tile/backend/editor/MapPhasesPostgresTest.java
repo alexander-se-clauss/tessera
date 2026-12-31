@@ -329,10 +329,10 @@ class MapPhasesPostgresTest {
                 new PlacementEditsData<>(List.of(crate), null, null), new PlacementEditsData<>(List.of(boss), null, null), change(scout, Map.of("spriteId", (int) innkeeper))))));
 
         assertConflict(() -> tilesets.deleteTileset(innkeeper, "alex"), "Town");
-        assertConflict(() -> objectTypes.deleteObjectType(type, "alex"), "Town");
+        assertConflict(() -> tilesets.deleteTileset(objectTypes.listObjectTypes(projectId, null, "alex").getFirst().tilesetId(), "alex"), "Town");
         assertConflict(() -> enemyTypes.deleteEnemyType(boss.enemyTypeId(), "alex"), "Town");
         assertConflict(() -> clips.deleteClip(clip.id(), "alex"), "Town");
-        var story = projects.getProject(projectId, "alex").story();
+        var story = StoredProjects.find(projects, projectId, "alex").story();
         assertConflict(() -> projects.updateStory(projectId, "alex", new StoryData(story.revision(), List.of(story.phases().getLast()))), "\"Search\"", "Town");
 
         save(List.of(scout), List.of());
@@ -358,7 +358,7 @@ class MapPhasesPostgresTest {
     @Test
     void theSourceOfAnEventCannotBeDeletedAndCanBecomeTheLastPhase() {
         long eventId = events.createEvent(town.id(), "alex", milestone(SEARCH)).id();
-        var story = projects.getProject(projectId, "alex").story();
+        var story = StoredProjects.find(projects, projectId, "alex").story();
         assertConflict(() -> projects.updateStory(projectId, "alex", new StoryData(story.revision(), List.of(story.phases().getLast()))),
                 "\"Search\"", "Milestone", "Town");
 
@@ -380,7 +380,7 @@ class MapPhasesPostgresTest {
         assertProblem(() -> events.createEvent(town.id(), "alex", question(SEARCH, HOMECOMING)), "Dialog step 1, answer 2", "last");
         assertProblem(() -> events.createEvent(town.id(), "alex", question("gone", SEARCH)), "Dialog step 1, answer 1", "Choose a phase");
 
-        var story = projects.getProject(projectId, "alex").story();
+        var story = StoredProjects.find(projects, projectId, "alex").story();
         assertConflict(() -> projects.updateStory(projectId, "alex", new StoryData(story.revision(), List.of(story.phases().getLast()))),
                 "\"Search\"", "Elder", "Town");
         projects.updateStory(projectId, "alex", new StoryData(story.revision(), List.of(story.phases().getFirst())));

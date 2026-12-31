@@ -23,7 +23,7 @@
 **Tilesets** are split into three layers. Each one imports only from the ones above it:
 
 1. `model/tileset.ts` has the domain types, and `tileSlots.ts` and `tileCollision.ts` the rules. They use neither React nor requests. `model/types.ts` exports the types again.
-2. `editor:tilesets` has the requests. `tilesetApi.ts` adds its endpoints to `editorApi`, so there is one cache, and other endpoints such as `deleteProject` can invalidate tilesets. `editorApi.ts` must not import from here.
+2. `editor:tilesets` has the requests. `tilesetApi.ts` adds its endpoints to `editorApi`, so there is one cache. `editorApi.ts` must not import from here.
 3. `editor:assets`, `sprites`, `hooks` and `components` use the hooks. Code without React, such as `TilesetPersistence`, imports only types from `editor:tilesets` and gets the requests as parameters.
 
 ## Routes

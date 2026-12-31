@@ -40,17 +40,10 @@ class TilesetGroupsTest {
         assertThat(TilesetGroups.addSlot(null, "a", "0,0")).isEmpty();
         assertThat(TilesetGroups.removeSlot(null, "0,0")).isEmpty();
         assertThat(TilesetGroups.moveSlot(null, "a", "b", "0,0")).isEmpty();
-        assertThat(TilesetGroups.create(null, "a", request)).containsExactly(Map.of(
-                "id", "a", "name", "Water", "type", "water", "orderIndex", 0, "tiles", List.of(),
-                "metadata", Map.of("width", 2, "height", 3, "tileType", "water")));
     }
 
     @Test
-    void createsUpdatesAndDeletesOneGroup() {
-        var created = TilesetGroups.create(GROUPS, "new", new TilesetGroupRequest(null, null, null, null, null, null));
-        assertThat(created).hasSize(4).startsWith(GROUPS.toArray(Map[]::new));
-        assertThat(created.getLast()).containsEntry("orderIndex", 3);
-
+    void updatesAndDeletesOneGroup() {
         var updated = TilesetGroups.update(GROUPS, "5", new TilesetGroupRequest("Five", 0, null, null, null, null));
         assertThat(updated.get(1)).isEqualTo(Map.of(
                 "id", 5, "name", "Five", "tiles", List.of("0,0"), "metadata", Map.of("width", 1)));

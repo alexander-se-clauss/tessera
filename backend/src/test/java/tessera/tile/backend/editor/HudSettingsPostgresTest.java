@@ -85,7 +85,7 @@ class HudSettingsPostgresTest {
         var complete = new HudSettingsData(new Icons(icon, icon, icon, icon, icon, icon), true, false, true, true, false);
         save(complete);
         assertThat(reload().hudSettings()).isEqualTo(complete);
-        assertThat(projects.getProject(otherProjectId, "other").hudSettings()).isNull();
+        assertThat(StoredProjects.find(projects, otherProjectId, "other").hudSettings()).isNull();
     }
 
     @Test
@@ -168,7 +168,7 @@ class HudSettingsPostgresTest {
     }
 
     private ProjectResponse reload() {
-        return projects.getProject(projectId, "alex");
+        return StoredProjects.find(projects, projectId, "alex");
     }
 
     private PlayerConfigRequest player(double moveSpeed) {

@@ -94,6 +94,17 @@ class TilesetServiceTest {
                 List.of(Map.of("id", "ground", "name", "Ground", "tiles", List.of())));
     }
 
+    /** Removes a tile of the group "ground". A tile without a group is added to it first. */
+    private TilesetResponse remove(long id, int col) {
+        String slot = col + ",0";
+        Map<String, Object> ground = new java.util.LinkedHashMap<>(service.getTileset(id, "owner").groups().getFirst());
+        if (!((List<?>) ground.get("tiles")).contains(slot)) {
+            ground.put("tiles", java.util.stream.Stream.concat(((List<?>) ground.get("tiles")).stream(), java.util.stream.Stream.of(slot)).toList());
+            service.updateTilesetGroups(id, "owner", List.of(ground));
+        }
+        return service.removeTileFromTilesetGroup(id, "ground", col, 0, "owner");
+    }
+
     private BufferedImage pixels(String url) {
         return storage.read(url);
     }
@@ -155,7 +166,7 @@ class TilesetServiceTest {
 
         List<org.assertj.core.api.ThrowableAssert.ThrowingCallable> edits = List.of(
                 () -> service.addTiles(1L, "owner", png, List.of(red)),
-                () -> service.removeTile(1L, 0, 0, "owner"),
+                () -> service.removeTileFromTilesetGroup(1L, "ground", 0, 0, "owner"),
                 () -> service.restitchTile(1L, 0, 0, "owner", png, red),
                 () -> service.moveTileToTilesetGroup(1L, "ground", 0, 0, "owner", new MoveTileRequest(2L, "ground", false)),
                 () -> service.moveTileToTilesetGroup(2L, "ground", 0, 0, "owner", new MoveTileRequest(1L, "ground", false)));
@@ -228,7 +239,7 @@ class TilesetServiceTest {
                 "id", "ground", "tiles", List.of("0,0", "1,0"),
                 "tileRefs", List.of(Map.of("tileId", 1), Map.of("tileId", 2)),
                 "metadata", Map.of("tileOverrides", Map.of("1", Map.of("solid", true), "2", Map.of("solid", false))))));
-        service.removeTile(1L, 0, 0, "owner");
+        remove(1L, 0);
         var group = service.assignTileToTilesetGroup(1L, "ground", "owner", png, red).groups().getFirst();
         assertThat(group).containsEntry("tiles", List.of("1,0", "0,0"))
                 .containsEntry("tileRefSlots", List.of("1,0"))
@@ -244,8 +255,8 @@ class TilesetServiceTest {
         service.updateTilesetGroups(1L, "owner", List.of(Map.of(
                 "id", "ground", "tiles", List.of("0,0", "1,0", "2,0"),
                 "tileRefs", List.of(Map.of("tileId", 1, "x", 0, "y", 0), Map.of("tileId", 2, "x", 1, "y", 0), third))));
-        service.removeTile(1L, 1, 0, "owner");
-        var group = service.removeTile(1L, 0, 0, "owner").groups().getFirst();
+        remove(1L, 1);
+        var group = remove(1L, 0).groups().getFirst();
         assertThat(group).containsEntry("tiles", List.of("2,0")).containsEntry("tileRefs", List.of(third));
     }
 
@@ -335,7 +346,7 @@ class TilesetServiceTest {
     private void createWithSplitAnimation() {
         createWithGroup();
         service.addTiles(1L, "owner", png, List.of(red, red, region(1)));
-        service.removeTile(1L, 1, 0, "owner");
+        remove(1L, 1);
         service.assignTileToTilesetGroup(1L, "ground", "owner", png, animation());
     }
 
@@ -357,10 +368,10 @@ class TilesetServiceTest {
     @Test
     void removalKeepsATileThatReusedAFrameSlot() {
         createWithSplitAnimation();
-        service.removeTile(1L, 3, 0, "owner");
+        remove(1L, 3);
         service.addTiles(1L, "owner", png, List.of(red));
 
-        var sheet = service.removeTile(1L, 1, 0, "owner");
+        var sheet = remove(1L, 1);
         assertThat(sheet.tileMap()).containsOnlyKeys("0,0", "2,0", "3,0");
         assertThat(row(sheet)).containsExactly(RED, 0, BLUE, RED);
     }
@@ -374,9 +385,8 @@ class TilesetServiceTest {
     @Test
     void groupLifecycle() {
         assertThat(create().groups()).isEmpty();
-        var group = service.createTilesetGroup(1L, "owner",
-                new TilesetGroupRequest("Grass", null, null, null, null, null)).groups().getLast();
-        var id = (String) group.get("id");
+        var id = "grass";
+        var group = service.updateTilesetGroups(1L, "owner", List.of(Map.of("id", id, "name", "Grass", "tiles", List.of()))).groups().getLast();
         assertThat(group).containsEntry("name", "Grass");
         var assigned = service.assignTileToTilesetGroup(1L, id, "owner", png, red);
         assertThat(assigned.groups().getLast()).containsEntry("tiles", List.of("0,0"));
@@ -436,7 +446,7 @@ class TilesetServiceTest {
         var before = service.getTileset(1L, "owner");
         createWithGroup();
         service.addTiles(2L, "owner", png, List.of(red, red, red));
-        service.removeTile(2L, 0, 0, "owner");
+        remove(2L, 0);
 
         service.moveTileToTilesetGroup(1L, "ground", 1, 0, "owner", new MoveTileRequest(2L, "ground", duplicate));
 
@@ -460,13 +470,13 @@ class TilesetServiceTest {
         }
 
         // The moved frames belong together, so removing the tile frees all of them.
-        assertThat(service.removeTile(2L, 0, 0, "owner").tileMap()).containsOnlyKeys("1,0", "2,0");
+        assertThat(remove(2L, 0).tileMap()).containsOnlyKeys("1,0", "2,0");
     }
 
     @Test
     void movingKeepsATileThatReusedAFrameSlot() {
         createWithSplitAnimation();
-        service.removeTile(1L, 3, 0, "owner");
+        remove(1L, 3);
         service.addTiles(1L, "owner", png, List.of(red));
         createWithGroup();
         service.moveTileToTilesetGroup(1L, "ground", 1, 0, "owner", new MoveTileRequest(2L, "ground", false));
@@ -566,10 +576,8 @@ class TilesetServiceTest {
                 () -> service.updateTileset(1L, "x", defaults),
                 () -> service.deleteTileset(1L, "x"),
                 () -> service.addTiles(1L, "x", png, List.of(red)),
-                () -> service.removeTile(1L, 0, 0, "x"),
                 () -> service.restitchTile(1L, 0, 0, "x", png, red),
                 () -> service.updateTilesetGroups(1L, "x", List.of()),
-                () -> service.createTilesetGroup(1L, "x", null),
                 () -> service.updateTilesetGroup(1L, "g", "x", null),
                 () -> service.deleteTilesetGroup(1L, "g", "x"),
                 () -> service.assignTileToTilesetGroup(1L, "g", "x", png, red),

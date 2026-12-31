@@ -97,7 +97,7 @@ class AssetAccessPostgresTest {
         assertThat(image("/assets/projects/999/tilesets/a.png", owner.cookie())).isEqualTo(403);
         assertThat(image("/assets/imports/00000000-0000-0000-0000-000000000000/source.png", owner.cookie())).isEqualTo(403);
 
-        send(request(projectPath).header("Authorization", "Bearer " + owner.token()).DELETE());
+        jdbc.update("DELETE FROM project");
         assertThat(image(url, owner.cookie())).isEqualTo(403);
     }
 

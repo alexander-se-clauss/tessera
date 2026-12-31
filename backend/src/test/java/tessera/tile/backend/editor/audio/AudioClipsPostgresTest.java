@@ -154,7 +154,7 @@ class AudioClipsPostgresTest {
     }
 
     @Test
-    void deletingAClipOrItsProjectRemovesTheFiles() {
+    void deletingAClipRemovesItsFile() {
         AudioClipResponse first = store(AudioKind.MUSIC, "a.wav", AudioFiles.wav());
         AudioClipResponse second = store(AudioKind.MUSIC, "b.wav", AudioFiles.wav());
 
@@ -162,10 +162,6 @@ class AudioClipsPostgresTest {
         assertThat(file(first)).doesNotExist();
         assertThat(clips.listClips(projectId, "alex")).containsExactly(second);
         assertThatExceptionOfType(NotFoundException.class).isThrownBy(() -> clips.deleteClip(first.id(), "alex"));
-
-        projects.deleteProject(projectId, "alex");
-        assertThat(file(second)).doesNotExist();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM audio_clip", Integer.class)).isZero();
     }
 
     @Test

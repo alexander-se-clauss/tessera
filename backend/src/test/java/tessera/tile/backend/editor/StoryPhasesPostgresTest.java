@@ -85,7 +85,7 @@ class StoryPhasesPostgresTest {
 
         projects.updateEntryPoint(projectId, "alex", null);
         assertThat(reload().phases()).hasSize(2);
-        assertThat(projects.getProject(otherProjectId, "alex").story()).isEqualTo(StoryData.EMPTY);
+        assertThat(StoredProjects.find(projects, otherProjectId, "alex").story()).isEqualTo(StoryData.EMPTY);
     }
 
     @Test
@@ -158,6 +158,6 @@ class StoryPhasesPostgresTest {
     }
 
     private StoryData reload() {
-        return projects.getProject(projectId, "alex").story();
+        return StoredProjects.find(projects, projectId, "alex").story();
     }
 }

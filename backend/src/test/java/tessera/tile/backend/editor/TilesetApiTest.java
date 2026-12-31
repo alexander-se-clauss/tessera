@@ -124,7 +124,6 @@ class TilesetApiTest {
                 "[GET] /api/projects/{projectId}/audio-clips",
                 "[POST] /api/projects/{projectId}/audio-clips [multipart/form-data]",
                 "[PUT] /api/audio-clips/{clipId}", "[DELETE] /api/audio-clips/{clipId}",
-                "[GET] /api/projects/{projectId}", "[DELETE] /api/projects/{projectId}",
                 "[PUT] /api/projects/{projectId}/entry-point", "[DELETE] /api/projects/{projectId}/entry-point",
                 "[PUT] /api/projects/{projectId}/player-config",
                 "[PUT] /api/projects/{projectId}/player-setup",
@@ -135,14 +134,13 @@ class TilesetApiTest {
                 "[GET] /api/maps/{mapId}", "[PUT] /api/maps/{mapId}", "[DELETE] /api/maps/{mapId}",
                 "[PUT] /api/maps/{mapId}/group", "[PUT] /api/maps/{mapId}/music", "[PUT] /api/maps/{mapId}/fight-music", "[PUT] /api/map-groups/{groupId}/music",
                 "[GET] /api/projects/{projectId}/map-groups", "[POST] /api/projects/{projectId}/map-groups",
-                "[GET] /api/map-groups/{groupId}", "[PUT] /api/map-groups/{groupId}", "[DELETE] /api/map-groups/{groupId}",
+                "[PUT] /api/map-groups/{groupId}", "[DELETE] /api/map-groups/{groupId}",
                 "[GET] /api/map-groups/{groupId}/neighbors",
                 "[GET] /api/projects/{projectId}/tilesets", "[POST] /api/projects/{projectId}/tilesets",
                 "[GET] /api/tilesets/{tilesetId}", "[PUT] /api/tilesets/{tilesetId}", "[DELETE] /api/tilesets/{tilesetId}",
                 "[POST] /api/tilesets/{tilesetId}/tiles [multipart/form-data]",
-                "[DELETE] /api/tilesets/{tilesetId}/tiles/{col}/{row}",
                 "[PUT] /api/tilesets/{tilesetId}/tiles/{col}/{row} [multipart/form-data]",
-                "[PUT] /api/tilesets/{tilesetId}/groups", "[POST] /api/tilesets/{tilesetId}/groups",
+                "[PUT] /api/tilesets/{tilesetId}/groups",
                 "[PUT] /api/tilesets/{tilesetId}/groups/{groupId}", "[DELETE] /api/tilesets/{tilesetId}/groups/{groupId}",
                 "[POST] /api/tilesets/{tilesetId}/groups/{groupId}/tiles [multipart/form-data]",
                 "[DELETE] /api/tilesets/{tilesetId}/groups/{groupId}/tiles/{col}/{row}",
@@ -150,9 +148,8 @@ class TilesetApiTest {
                 "[GET] /api/maps/{mapId}/events", "[POST] /api/maps/{mapId}/events",
                 "[PUT] /api/events/{eventId}", "[DELETE] /api/events/{eventId}",
                 "[GET] /api/projects/{projectId}/object-types", "[POST] /api/projects/{projectId}/object-types",
-                "[GET] /api/object-types/{id}", "[DELETE] /api/object-types/{id}",
                 "[GET] /api/projects/{projectId}/enemy-types", "[POST] /api/projects/{projectId}/enemy-types",
-                "[GET] /api/enemy-types/{id}", "[PUT] /api/enemy-types/{id}", "[DELETE] /api/enemy-types/{id}",
+                "[PUT] /api/enemy-types/{id}", "[DELETE] /api/enemy-types/{id}",
                 "[GET] /api/projects/{projectId}/source-images",
                 "[POST] /api/projects/{projectId}/source-images [multipart/form-data]");
     }
@@ -181,13 +178,11 @@ class TilesetApiTest {
                 1L, "/new.png", List.of(new AddedTileResponse("a", 2, 3, List.of(Map.of("col", 2)))), 32, 2));
         when(tilesets.restitchTile(eq(1L), eq(2), eq(3), eq("alex"),
                 argThat(file -> "a.png".equals(file.getOriginalFilename()) && file.getSize() == 3), eq(TILE))).thenReturn(tileset());
-        when(tilesets.removeTile(1L, 2, 3, "alex")).thenReturn(tileset());
 
         assertResponse(multipart("POST", "/api/tilesets/1/tiles", "tiles", "[" + TILE_JSON + "]", false), 200,
                 "{\"tilesetId\":1,\"composedImageUrl\":\"/new.png\",\"addedTiles\":[{\"clientId\":\"a\",\"col\":2,\"row\":3,"
                         + "\"frameSlots\":[{\"col\":2}]}],\"newComposedHeight\":32,\"newRows\":2}");
         assertResponse(multipart("PUT", "/api/tilesets/1/tiles/2/3", "tile", TILE_JSON, true), 200, TILESET_JSON);
-        assertResponse(json("DELETE", "/api/tilesets/1/tiles/2/3", null), 200, TILESET_JSON);
     }
 
     @Test
@@ -195,7 +190,6 @@ class TilesetApiTest {
         String body = "{\"name\":\"G\",\"width\":1,\"height\":2,\"type\":\"wall\",\"orderIndex\":3,\"metadata\":{\"a\":1}}";
         var request = new TilesetGroupRequest("G", 1, 2, "wall", 3, Map.of("a", 1));
         when(tilesets.updateTilesetGroups(1L, "alex", List.of(Map.of("id", "g", "n", 1)))).thenReturn(tileset());
-        when(tilesets.createTilesetGroup(1L, "alex", request)).thenReturn(tileset());
         when(tilesets.updateTilesetGroup(1L, "g h", "alex", request)).thenReturn(tileset());
         when(tilesets.deleteTilesetGroup(1L, "g", "alex")).thenReturn(tileset());
         when(tilesets.assignTileToTilesetGroup(eq(1L), eq("g"), eq("alex"), isNull(), eq(TILE))).thenReturn(tileset());
@@ -203,7 +197,6 @@ class TilesetApiTest {
         when(tilesets.moveTileToTilesetGroup(1L, "g", 2, 3, "alex", new MoveTileRequest(4L, "h", true))).thenReturn(tileset());
 
         assertResponse(json("PUT", "/api/tilesets/1/groups", "[{\"id\":\"g\",\"n\":1}]"), 200, TILESET_JSON);
-        assertResponse(json("POST", "/api/tilesets/1/groups", body), 201, TILESET_JSON);
         assertResponse(json("PUT", "/api/tilesets/1/groups/g%20h", body), 200, TILESET_JSON);
         assertResponse(json("DELETE", "/api/tilesets/1/groups/g", null), 200, TILESET_JSON);
         assertResponse(multipart("POST", "/api/tilesets/1/groups/g/tiles", "tile", TILE_JSON, false), 200, TILESET_JSON);
@@ -246,11 +239,11 @@ class TilesetApiTest {
     void rejectsRequestsThatDoNotFit() throws Exception {
         String unknownField = TILE_JSON.replace("\"clientId\"", "\"client\"");
         assertError(multipart("PUT", "/api/tilesets/1/tiles/0/0", "tile", unknownField, true), 400, "Malformed request body.");
-        assertError(json("POST", "/api/tilesets/1/groups", "{"), 400, "Malformed request body.");
+        assertError(json("PUT", "/api/tilesets/1/groups/g", "{"), 400, "Malformed request body.");
         assertError(json("POST", "/api/tilesets/1/groups/g/tiles/0/0/move", "[]"), 400, "Malformed request body.");
         assertThat(multipart("POST", "/api/tilesets/1/tiles", "tile", "[]", true).statusCode()).isEqualTo(400);
         assertThat(multipart("PUT", "/api/tilesets/1/tiles/0/0", "tiles", TILE_JSON, true).statusCode()).isEqualTo(400);
-        assertThat(json("DELETE", "/api/tilesets/1/tiles/a/0", null).statusCode()).isEqualTo(400);
+        assertThat(json("DELETE", "/api/tilesets/1/groups/g/tiles/a/0", null).statusCode()).isEqualTo(400);
         assertThat(json("POST", "/api/tilesets/1/tiles", "[]").statusCode()).isEqualTo(415);
         assertThat(json("POST", "/api/tilesets/1/groups/g/tiles", "{}").statusCode()).isEqualTo(415);
         verifyNoInteractions(tilesets);

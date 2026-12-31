@@ -66,11 +66,6 @@ public class MapGroupService {
         return EditorMapper.toMapGroupResponse(saved);
     }
 
-    @Transactional(readOnly = true)
-    public MapGroupResponse getMapGroup(Long groupId, String username) {
-        return EditorMapper.toMapGroupResponse(editorAccessService.requireOwnedMapGroup(groupId, username));
-    }
-
     @Transactional
     public MapGroupResponse updateMapGroup(Long groupId, String username, MapGroupRequest request) {
         MapGroupEntity group = editorAccessService.requireOwnedMapGroup(groupId, username);

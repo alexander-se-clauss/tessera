@@ -243,7 +243,7 @@ class EquipmentPostgresTest {
     }
 
     private ProjectResponse reload() {
-        return projects.getProject(projectId, "alex");
+        return StoredProjects.find(projects, projectId, "alex");
     }
 
     private long project(String username) {

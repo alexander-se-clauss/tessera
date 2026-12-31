@@ -82,11 +82,6 @@ public class TilesetController {
         return tilesetService.addTiles(tilesetId, principal.getName(), sourceImage, parseJson(tiles, TILE_REGION_LIST));
     }
 
-    @DeleteMapping("/tilesets/{tilesetId}/tiles/{col}/{row}")
-    public TilesetResponse removeTile(@PathVariable Long tilesetId, @PathVariable int col, @PathVariable int row, Principal principal) {
-        return tilesetService.removeTile(tilesetId, col, row, principal.getName());
-    }
-
     @PutMapping(value = "/tilesets/{tilesetId}/tiles/{col}/{row}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public TilesetResponse restitchTile(
             @PathVariable Long tilesetId,
@@ -102,12 +97,6 @@ public class TilesetController {
     @PutMapping("/tilesets/{tilesetId}/groups")
     public TilesetResponse updateTilesetGroups(@PathVariable Long tilesetId, Principal principal, @RequestBody String body) {
         return tilesetService.updateTilesetGroups(tilesetId, principal.getName(), parseJson(body, GROUP_LIST));
-    }
-
-    @PostMapping("/tilesets/{tilesetId}/groups")
-    @ResponseStatus(HttpStatus.CREATED)
-    public TilesetResponse createTilesetGroup(@PathVariable Long tilesetId, Principal principal, @RequestBody TilesetGroupRequest request) {
-        return tilesetService.createTilesetGroup(tilesetId, principal.getName(), request);
     }
 
     @PutMapping("/tilesets/{tilesetId}/groups/{groupId}")

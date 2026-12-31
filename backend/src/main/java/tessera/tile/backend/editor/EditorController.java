@@ -83,11 +83,6 @@ public class EditorController {
         return projectService.createProject(principal.getName(), request);
     }
 
-    @GetMapping("/projects/{projectId}")
-    public ProjectResponse getProject(@PathVariable Long projectId, Principal principal) {
-        return projectService.getProject(projectId, principal.getName());
-    }
-
     @PutMapping("/projects/{projectId}/entry-point")
     public ProjectResponse updateEntryPoint(
             @PathVariable Long projectId, Principal principal, @Valid @RequestBody EntryPointRequest request) {
@@ -134,12 +129,6 @@ public class EditorController {
     public ProjectResponse updateStory(
             @PathVariable Long projectId, Principal principal, @RequestBody StoryData request) {
         return projectService.updateStory(projectId, principal.getName(), request);
-    }
-
-    @DeleteMapping("/projects/{projectId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteProject(@PathVariable Long projectId, Principal principal) {
-        projectService.deleteProject(projectId, principal.getName());
     }
 
     // ── Maps ─────────────────────────────────────────────────────────────────
@@ -201,11 +190,6 @@ public class EditorController {
     public MapGroupResponse createMapGroup(
             @PathVariable Long projectId, Principal principal, @Valid @RequestBody MapGroupRequest request) {
         return mapGroupService.createMapGroup(projectId, principal.getName(), request);
-    }
-
-    @GetMapping("/map-groups/{groupId}")
-    public MapGroupResponse getMapGroup(@PathVariable Long groupId, Principal principal) {
-        return mapGroupService.getMapGroup(groupId, principal.getName());
     }
 
     @PutMapping("/map-groups/{groupId}")
@@ -277,17 +261,6 @@ public class EditorController {
         return objectTypeService.createObjectType(projectId, principal.getName(), request);
     }
 
-    @GetMapping("/object-types/{id}")
-    public ObjectTypeResponse getObjectType(@PathVariable UUID id, Principal principal) {
-        return objectTypeService.getObjectType(id, principal.getName());
-    }
-
-    @DeleteMapping("/object-types/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteObjectType(@PathVariable UUID id, Principal principal) {
-        objectTypeService.deleteObjectType(id, principal.getName());
-    }
-
     // ── Enemy types ───────────────────────────────────────────────────────────
 
     @GetMapping("/projects/{projectId}/enemy-types")
@@ -300,11 +273,6 @@ public class EditorController {
     public EnemyTypeResponse createEnemyType(
             @PathVariable Long projectId, Principal principal, @Valid @RequestBody EnemyTypeRequest request) {
         return enemyTypeService.createEnemyType(projectId, principal.getName(), request);
-    }
-
-    @GetMapping("/enemy-types/{id}")
-    public EnemyTypeResponse getEnemyType(@PathVariable UUID id, Principal principal) {
-        return enemyTypeService.getEnemyType(id, principal.getName());
     }
 
     @PutMapping("/enemy-types/{id}")
