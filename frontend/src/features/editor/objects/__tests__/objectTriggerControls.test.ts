@@ -284,7 +284,7 @@ describe('listening for a trigger', () => {
   })
 
   it('TESS-159: offers the triggers of events, each ID once', async () => {
-    const trigger = (id: number, triggerId: string) => makeEvent(id, 0, 0, { properties: { interaction: { type: 'trigger', triggerId } } })
+    const trigger = (id: number, triggerId: string) => makeEvent(id, 0, 0, { type: 'trigger', properties: { interaction: { type: 'trigger', triggerId } } })
     const inspector = await renderObjectInspector({
       config: STATEFUL,
       properties: { listener: { triggerId: 'gate' } },

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
 import { makeEvent, makeMap, makeObject, makeObjectType, withRules } from '../../../__tests__/harness/fixtures'
-import type { EventType, MapObject, ObjectStateTransitionCondition, ObjectType, TransitionRule } from '../../../model/types'
+import type { MapObject, ObjectStateTransitionCondition, ObjectType, TransitionRule } from '../../../model/types'
 import { createEngine } from './harness/createEngine'
 
 const FRAME = 0.02
@@ -36,7 +36,7 @@ function object(id: string, type: string, x: number, properties: Record<string, 
 function setup(objects: MapObject[], events: Array<Record<string, unknown>> = []) {
   const game = createEngine({
     map: makeMap(1, 'Test', { mapGroupId: 7, objects }), objectTypes: TYPES,
-    events: events.map((properties, index) => makeEvent(index + 1, 1, 0, { properties })),
+    events: events.map((properties, index) => makeEvent(index + 1, 1, 0, { type: 'trigger', properties })),
   })
   game.player.direction = 'right'
   const log: string[] = []
@@ -56,30 +56,6 @@ function setup(objects: MapObject[], events: Array<Record<string, unknown>> = []
 }
 
 const triggerEvent = (triggerId?: string, properties: Record<string, unknown> = {}) => ({ interaction: { type: 'trigger', triggerId }, ...properties })
-
-describe('TESS-424: events that can no longer be placed', () => {
-  const use = (type: EventType, properties: Record<string, unknown>) => {
-    const game = createEngine({
-      map: makeMap(1, 'Test', { mapGroupId: 7, objects: [object('lamp', 'lamp', 3, { listener: { triggerId: 'light' } })] }), objectTypes: TYPES,
-      events: [makeEvent(1, 1, 0, { type, properties })],
-    })
-    game.player.direction = 'right'
-    return { ...game, act: () => { game.tap('k'); game.advance(1); return game.find('lamp').properties.currentState } }
-  }
-
-  it.each<EventType>(['door', 'item', 'npc', 'custom'])('a saved "%s" event still uses up its item and sends its trigger', (type) => {
-    const { act, engine, state } = use(type, { interaction: { type: 'item', itemType: 'small_key', amount: 1, consume: true, triggerId: 'light' } })
-    expect(act()).toBeNull()
-    engine['playerState'].addSmallKey(7)
-    expect(act()).toBe('on')
-    expect(state.inventory.smallKeys).toEqual({ 7: 0 })
-  })
-
-  it.each<EventType>(['door', 'item', 'npc', 'custom'])('a saved "%s" event still sends its trigger without an item', (type) => {
-    const { act } = use(type, triggerEvent('light'))
-    expect(act()).toBe('on')
-  })
-})
 
 describe('the target of an action', () => {
   it('is the topmost object that can be used', () => {
@@ -135,8 +111,7 @@ describe('the target of an action', () => {
 
 describe('events', () => {
   it.each([
-    ['their own trigger', triggerEvent('own', { firesTriggerId: 'old' }), ['own']],
-    ['the older trigger', triggerEvent(undefined, { firesTriggerId: 'old' }), ['old']],
+    ['their trigger', triggerEvent('own'), ['own']],
     ['no trigger', triggerEvent(), []],
     ['nothing without the item', { interaction: { type: 'item', itemType: 'rupee', triggerId: 'own' } }, []],
   ])('send %s', (_name, properties, expected) => {
@@ -146,13 +121,23 @@ describe('events', () => {
   })
 
   it('use up an item once per action and need it again', () => {
-    const { act, sent, engine } = setup([], [{ interaction: { type: 'item', itemType: 'rupee', amount: 2 }, firesTriggerId: 'old' }])
+    const { act, sent, engine } = setup([], [{ interaction: { type: 'item', itemType: 'rupee', amount: 2, triggerId: 'own' } }])
     engine['playerState'].addRupees(5)
     act()
     act()
     act()
-    expect(sent()).toEqual(['old', 'old'])
+    expect(sent()).toEqual(['own', 'own'])
     expect(engine['playerState'].inventory.rupees).toBe(1)
+  })
+
+  it.each(['warp', 'checkpoint'] as const)('TESS-542: a %s does not run an interaction', (type) => {
+    const game = createEngine({ map: makeMap(1, 'Test'), events: [makeEvent(1, 1, 0, { type, properties: triggerEvent('go') })] })
+    const sent = vi.spyOn(game.engine as unknown as { fireTrigger: () => void }, 'fireTrigger')
+    game.player.direction = 'right'
+    game.tap('k')
+    game.advance(FRAME)
+    expect(sent).not.toHaveBeenCalled()
+    expect(game.engine['checkpoint'] !== null).toBe(type === 'checkpoint')
   })
 })
 

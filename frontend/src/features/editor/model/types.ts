@@ -12,7 +12,7 @@ export * from './tileset'
 
 export type LayerType = 'background' | 'foreground' | 'object' | 'collision' | 'event'
 export type EditorTab = 'background' | 'objects' | 'enemies' | 'npcs' | 'events' | 'collision'
-export type EventType = 'game_end' | 'advance_story' | 'npc' | 'door' | 'teleport' | 'trigger' | 'item' | 'script' | 'warp' | 'checkpoint' | 'message' | 'sound' | 'custom'
+export type EventType = 'game_end' | 'advance_story' | 'trigger' | 'warp' | 'checkpoint' | 'message' | 'sound'
 /** What the brush of the Events tab places. Game Start is the entry point of the project and no event of a map. */
 export type EventTool = EventType | 'game_start'
 export type MapGroupType = 'world' | 'dungeon' | 'area'

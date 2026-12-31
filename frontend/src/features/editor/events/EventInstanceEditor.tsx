@@ -43,6 +43,7 @@ export function EventInstanceEditor({ event, mapEvents, spokenIds, mapGroups, ma
   const isMessage = event.type === 'message'
   const isSound = event.type === 'sound'
   const isStory = event.type === 'advance_story'
+  const isTrigger = event.type === 'trigger'
   const speaker = map?.npcs?.find((npc) => npcMessage(npc, [event]))
   const speakerText = speaker ? `The NPC at ${tileText(speaker)} says this message, so it cannot be read here.`
     : spokenIds.has(event.id) && canBeSpoken(event) ? 'An NPC says this message in another phase, so it cannot be read here.'
@@ -51,7 +52,6 @@ export function EventInstanceEditor({ event, mapEvents, spokenIds, mapGroups, ma
   const interactionKind: EventInteractionKind = interaction?.type ?? 'none'
   const itemType = String(interaction?.itemType ?? 'small_key')
   const required = { itemType, itemId: interaction?.itemId ? String(interaction.itemId) : undefined }
-  const hasInteraction = event.type !== 'game_end' && !isMessage && !isSound && !isStory && (event.type !== 'checkpoint' || interactionKind !== 'none')
   const interactionFields = (
     <>
       <TextField select label="Interaction" fullWidth value={interactionKind} onChange={(event) => setInteractionKind(event.target.value as EventInteractionKind)}>
@@ -91,7 +91,7 @@ export function EventInstanceEditor({ event, mapEvents, spokenIds, mapGroups, ma
   )
   const activationFields = (
     <>
-      <PlacementHelp label="checkpoints" detail={event.type === 'checkpoint' && interactionKind === 'none' ? 'Respawn here until another checkpoint is activated or the run ends.' : undefined}>
+      <PlacementHelp label="checkpoints" detail={event.type === 'checkpoint' ? 'Respawn here until another checkpoint is activated or the run ends.' : undefined}>
         <TextField
           select label="Runs" fullWidth value={eventActivation(draft)} onChange={(event) => setActivation(event.target.value as EventActivation)}
           slotProps={{ select: { renderValue: (activation) => ACTIVATIONS.find(({ value }) => value === activation)?.shortLabel } }}
@@ -114,7 +114,6 @@ export function EventInstanceEditor({ event, mapEvents, spokenIds, mapGroups, ma
     return (
       <WarpEditor
         event={event} mapGroups={mapGroups} maps={maps} tilesets={tilesets} position={position} availableTriggerIds={availableTriggerIds}
-        interaction={<>{interactionFields}{interactionKind !== 'none' && activationFields}</>}
         onChangeDestination={setDestination}
         onChangeActivation={setActivation}
         onChangeTriggerIds={setTriggerIds}
@@ -145,8 +144,8 @@ export function EventInstanceEditor({ event, mapEvents, spokenIds, mapGroups, ma
 
       {isStory && <AdvanceStoryFields properties={draft} storyPhases={storyPhases} onChange={(fromPhase) => updateProperties({ ...draft, fromPhase })} />}
 
-      {hasInteraction && interactionFields}
-      {(event.type === 'game_end' || isMessage || isSound || isStory || event.type === 'checkpoint' || interactionKind !== 'none') && activationFields}
+      {isTrigger && interactionFields}
+      {(!isTrigger || interactionKind !== 'none') && activationFields}
     </Box>
   )
 

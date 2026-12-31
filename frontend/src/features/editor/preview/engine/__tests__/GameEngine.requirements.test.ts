@@ -13,7 +13,7 @@ function setup({ requiredItem = 'small_key', consume = true, event }: { required
   const game = createEngine({
     map: makeMap(1, 'Test', { mapGroupId: 7, objects: doors }),
     objectTypes: [makeKeyDoorType('door', requiredItem, consume)],
-    events: event ? [makeEvent(1, 1, 0, { properties: { interaction: { type: 'item', triggerId: 'go', ...event } } })] : [],
+    events: event ? [makeEvent(1, 1, 0, { type: 'trigger', properties: { interaction: { type: 'item', triggerId: 'go', ...event } } })] : [],
   })
   return {
     ...game,

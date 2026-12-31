@@ -145,9 +145,9 @@ export class EventActivations {
     if (this.perform(event, chain) && isOneTimeEvent(event.properties)) this.used.add(event.id)
   }
 
-  /** Returns whether the action succeeded. Legacy interactions on checkpoint placements retain their original effect. */
+  /** Returns whether the action succeeded. */
   private perform({ id, type, x, y, properties }: MapEvent, chain: TriggerChain): boolean {
-    if (type === 'checkpoint' && !properties.interaction) {
+    if (type === 'checkpoint') {
       this.effects.checkpoint({ id, x, y })
       return true
     }
@@ -167,6 +167,7 @@ export class EventActivations {
       if (action) this.effects.playSound(action)
       return action !== null
     }
+    if (type !== 'trigger') return false
     const interaction = properties.interaction as Record<string, unknown> | null | undefined
     if (interaction?.type !== 'item' && interaction?.type !== 'trigger') return false
 
@@ -178,7 +179,7 @@ export class EventActivations {
       }
       if (!this.effects.useItem(requirement, typeof interaction.amount === 'number' ? interaction.amount : 1)) return false
     }
-    const triggerId = readStringProperty(interaction, 'triggerId') ?? readStringProperty(properties, 'firesTriggerId')
+    const triggerId = readStringProperty(interaction, 'triggerId')
     if (triggerId) this.effects.send(triggerId, chain)
     // Without an ID, the event has still taken the item.
     return triggerId !== null || interaction.type === 'item'

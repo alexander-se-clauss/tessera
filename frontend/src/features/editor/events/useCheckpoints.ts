@@ -10,11 +10,11 @@ export type Checkpoints = {
   retry: () => void
 }
 
-/** The checkpoints of all maps. An old one with an interaction is no place to reach. */
+/** The checkpoints of all maps. */
 export function useCheckpoints(maps: GameMap[], mapId: number, mapEvents: MapEvent[]): Checkpoints {
   const { events, hasFailed, retry } = useEventsOfMaps(maps.map(({ id }) => id).sort((a, b) => a - b))
   const options = maps.flatMap((map) => (map.id === mapId ? mapEvents : events.get(map.id) ?? [])
-    .filter(({ type, properties }) => type === 'checkpoint' && !properties.interaction)
+    .filter(({ type }) => type === 'checkpoint')
     .map((event) => ({ id: event.id, label: `${map.name}: ${event.name}, ${tileText(event)}` })))
   return { options, hasFailed, isComplete: maps.every(({ id }) => id === mapId || events.has(id)), retry }
 }

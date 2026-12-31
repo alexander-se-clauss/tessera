@@ -419,12 +419,16 @@ function PropRow({ label, value, valueColor }: { label: string; value: string; v
 
 function RequiredItemIcon({ event, projectItems }: { event: MapEvent; projectItems: ProjectItems }) {
   const interaction = event.properties.interaction as Record<string, unknown> | undefined
-  if (interaction?.type !== 'item') return null
+  if (event.type !== 'trigger' || interaction?.type !== 'item') return null
   const item = { itemType: String(interaction.itemType ?? 'item'), itemId: String(interaction.itemId ?? '') }
   return <InlineIcon><GameItemIcon item={item} projectItems={projectItems} size={16} /></InlineIcon>
 }
 
 function eventSubtext(event: MapEvent, items: ProjectItems['items']) {
+  if (event.type === 'checkpoint') return 'Sets the respawn point'
+  if (event.type === 'game_end') return 'Victory'
+  if (event.type === 'advance_story') return 'Advances the story'
+  if (event.type !== 'trigger') return event.type
   const interaction = event.properties.interaction as Record<string, unknown> | undefined
   if (interaction?.type === 'item') {
     const itemType = String(interaction.itemType ?? 'item')
@@ -436,15 +440,5 @@ function eventSubtext(event: MapEvent, items: ProjectItems['items']) {
     return `requires: ${name}${amount > 1 ? ` x${amount}` : ''}`
   }
   if (interaction?.type === 'trigger') return `fires: ${String(interaction.triggerId ?? 'trigger')}`
-  if (event.type === 'npc') return 'npc interaction'
-  if (event.type === 'checkpoint') return 'Sets the respawn point'
-  if (event.type === 'game_end') return 'Victory'
-  if (event.type === 'advance_story') return 'Advances the story'
-  if (event.type === 'door') return 'door event'
-  if (event.type === 'teleport' || event.type === 'warp') return 'warp'
-  if (event.type === 'trigger') return 'trigger'
-  if (event.type === 'message') return 'message'
-  if (event.type === 'sound') return 'sound'
-  if (event.type === 'item') return 'item event'
-  return 'script: custom handler'
+  return 'trigger'
 }

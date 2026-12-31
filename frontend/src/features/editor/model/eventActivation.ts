@@ -9,7 +9,7 @@ export type EventActivation = 'on_interact' | 'on_enter' | 'on_trigger' | 'on_al
 
 type EventProperties = Record<string, unknown>
 
-/** Older events have no activation. They run with the action key. */
+/** New triggers and messages have no activation. They run with the action key. */
 export function eventActivation({ activation }: EventProperties): EventActivation {
   return activation === 'on_enter' || activation === 'on_trigger' || activation === 'on_all_defeated' ? activation : 'on_interact'
 }

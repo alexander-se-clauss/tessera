@@ -19,7 +19,7 @@ function setup(...events: Array<Record<string, unknown>>) {
   const game = createEngine({
     map: maps[0], maps, spawn: { x: 1, y: 1 },
     events: events.map((properties, index) => makeEvent(index + 1, EVENT.x, EVENT.y, {
-      properties: { interaction: { type: 'trigger', triggerId: 'go' }, ...properties },
+      type: 'trigger', properties: { interaction: { type: 'trigger', triggerId: 'go' }, ...properties },
     })),
   })
   game.player.direction = 'right'
