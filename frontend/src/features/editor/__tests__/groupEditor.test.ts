@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
+import { findNeighborMaps } from '../model/mapNeighbors'
 import { editorApi } from '../api/editorApi'
 import type { EditorData } from './harness/fixtures'
 import { FOREST_ID, makeGroup, makeMap, makeTileset, OVERWORLD_ID, PROJECT_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
@@ -43,6 +44,41 @@ describe('grid', () => {
     const { editor } = await openGroup((data) => place(data, VILLAGE_ID, null, null))
     expect(editor.tree().slice(0, 2)).toEqual(['Overworld 1', 'Village'])
     expect(editor.groupGrid()).toEqual(EMPTY_GRID)
+  })
+})
+
+describe('TESS-151: moving maps', () => {
+  it('ignores occupied cells and keeps the map selected at its destination', async () => {
+    const { editor, api, store } = await openGroup(data => {
+      place(data, VILLAGE_ID, 0, 0)
+      place(data, FOREST_ID, 1, 0)
+    })
+    await editor.clickGroupCell('Village')
+    await editor.clickButton('Move map')
+    await editor.clickGroupCell('Forest')
+    expect(api.requests(ASSIGN_VILLAGE)).toEqual([])
+    await editor.clickGroupCell('1,1')
+    await editor.wait(100)
+    expect(api.requests(ASSIGN_VILLAGE)).toEqual([{ mapGroupId: OVERWORLD_ID, gridCol: 1, gridRow: 1 }])
+    expect(editor.groupGrid()).toEqual(['0,0 | Forest', '0,1 | Village'])
+    expect(editor.hasText('Open map')).toBe(true)
+    const maps = editorApi.endpoints.listMaps.select(PROJECT_ID)(store.getState()).data!
+    const village = maps.find(map => map.id === VILLAGE_ID)!
+    expect(findNeighborMaps(village, maps).north?.id).toBe(FOREST_ID)
+  })
+
+  it('preserves the original cell on cancel and on failure', async () => {
+    const { editor, api } = await openGroup(data => place(data, VILLAGE_ID, 0, 0))
+    await editor.clickGroupCell('Village')
+    await editor.clickButton('Move map')
+    await editor.clickButton('Cancel')
+    expect(api.requests(ASSIGN_VILLAGE)).toEqual([])
+    api.when(ASSIGN_VILLAGE, { status: 500 })
+    await editor.clickButton('Move map')
+    await editor.clickGroupCell('1,1')
+    await editor.wait(100)
+    expect(editor.groupGrid()[0]).toBe('Village | 1,0')
+    expect(errors()).toEqual([`Could not move the map. ${CHECK_CONNECTION}`])
   })
 })
 

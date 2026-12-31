@@ -1,5 +1,5 @@
 import { Box } from '@mui/material'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
 import type { EnemyEditing } from '../enemies'
 import type { NpcEditing } from '../npcs'
@@ -18,7 +18,6 @@ import type { PhaseEditing } from './PhaseChanges'
 import { PlayMessage } from './PlayMessage'
 import { ProjectTreePanel } from './ProjectTreePanel'
 import { GroupEditor } from '../groups/GroupEditor'
-import { GroupDetailPanel } from '../groups/GroupDetailPanel'
 import { EditorTools } from './EditorTools'
 import type { StartPositions } from './StartMenu'
 
@@ -153,13 +152,8 @@ export function EditorBody(props: EditorBodyProps) {
   const items = activeProject?.equipment?.items
   const projectItems = useMemo(() => ({ items: items ?? [], sprites: props.sprites.map(toSpriteOption) }), [items, props.sprites])
   const [showGrid, setShowGrid] = useState(true)
-  const [selectedGroupCell, setSelectedGroupCell] = useState<{ col: number; row: number } | null>(null)
 
   const isGroupMode = activeGroup != null && activeProject != null
-
-  useEffect(() => {
-    setSelectedGroupCell(null)
-  }, [activeGroupId])
 
   return (
     <Box
@@ -202,18 +196,10 @@ export function EditorBody(props: EditorBodyProps) {
             group={activeGroup}
             maps={maps}
             tilesets={tilesets}
-            selectedCell={selectedGroupCell}
-            onSelectCell={(col, row) => setSelectedGroupCell({ col, row })}
-          />
-          <GroupDetailPanel
             key={activeGroup.id}
-            group={activeGroup}
             projectId={activeProject.id}
             projectSounds={activeProject.sounds}
-            maps={maps}
-            selectedCell={selectedGroupCell}
             onOpenMap={onSelectMap}
-            onCellDeselect={() => setSelectedGroupCell(null)}
           />
         </>
       ) : (
