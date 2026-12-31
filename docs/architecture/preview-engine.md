@@ -102,6 +102,14 @@ See [dialogs](../features/dialogs.md), [item execution](../features/items.md), [
 | `mapCrossing` | When the player leaves the map, and where and whether the next map can be entered |
 | `screenTransition` | Start, progress, camera and player position of the slide between two maps |
 
+## Drawing sprites
+
+`editor:model/actionDrawing.ts` draws the steps of actions for the editor and the game, and the other frames of sprites in the game.
+
+- **Places.** `resolveSpriteAction` has already reflected everything. A `PlacedFrame` says where a frame is relative to the base frame and how it is flipped.
+- **One frame.** `drawPlacedFrame` draws it on whole pixels.
+- **Several frames.** `drawParts` draws a list of placed frames with their images, from back to front. `drawActionStep` builds this list from the pose and the held art of a step. The [rules for actions](../features/sprites.md) say what a step shows.
+
 ## Visual effects
 
 A visual effect shows a state of a project sprite once at a place in the world. `VisualEffect` in `editor:model/visualEffects.ts` refers to it by sprite ID and state ID, with an offset in pixels. `GameEngine.playEffect` starts it.
