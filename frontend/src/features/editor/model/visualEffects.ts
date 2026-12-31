@@ -1,5 +1,6 @@
 import type { SpriteDefinition } from './sprite'
 import type { PlacedFrame, Size } from './spriteActions'
+import type { Tileset } from './types'
 import { baseFrameOf, placeFrame, stateArt } from './spriteAnimation'
 
 /** Shows a state of a sprite of the project once at a place in the world, without an actor. */
@@ -19,6 +20,19 @@ export function effectFrames({ states, ...sprite }: Pick<SpriteDefinition, 'stat
   const state = states.find(({ id }) => id === stateId)
   const art = state && stateArt(states, state)
   return art ? art.source.frames.map((frame) => placeFrame(frame, art, baseFrameOf(sprite))) : []
+}
+
+const COPY_SUFFIX = ' effect'
+const MAX_NAME_LENGTH = 120
+
+/** An effect sprite with the same sheet and states, for an effect that still uses a character sprite. Actions belong to characters. */
+export function effectCopy({ name, imageUrl, tileWidth, tileHeight, columns, rows, margin, spacing, metadata }: Tileset) {
+  const shared: Record<string, unknown> = { ...metadata, category: 'effect' }
+  delete shared.actions
+  return {
+    name: name.slice(0, MAX_NAME_LENGTH - COPY_SUFFIX.length) + COPY_SUFFIX, imageUrl, assetType: 'character' as const,
+    tileWidth, tileHeight, columns, rows, margin, spacing, metadata: shared,
+  }
 }
 
 /** Where the base frame of an effect is without its offset, so that it is in the middle of something with these bounds. */

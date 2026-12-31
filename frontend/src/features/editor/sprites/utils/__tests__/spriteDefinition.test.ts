@@ -15,7 +15,7 @@ const sprite = (metadata: Tileset['metadata']) => makeTileset(HERO_ID, 'Hero', 0
 
 describe('readSpriteDraft', () => {
   it('reads complete metadata', () => {
-    expect(readSpriteDraft(sprite(COMPLETE))).toEqual(COMPLETE)
+    expect(readSpriteDraft(sprite(COMPLETE))).toEqual({ ...COMPLETE, category: 'character' })
   })
 
   it.each([
@@ -23,12 +23,17 @@ describe('readSpriteDraft', () => {
     ['empty', {}],
     ['without states', { states: [] }],
   ])('starts with an empty idle state and the tile size when the metadata is %s', (_, metadata) => {
-    expect(readSpriteDraft(sprite(metadata))).toEqual({ states: INITIAL_STATES, actions: [], blockedColors: [], baseFrameWidth: 12, baseFrameHeight: 14 })
+    expect(readSpriteDraft(sprite(metadata))).toEqual({ category: 'character', states: INITIAL_STATES, actions: [], blockedColors: [], baseFrameWidth: 12, baseFrameHeight: 14 })
   })
 
   it('replaces wrong types and converts sizes to numbers', () => {
     expect(readSpriteDraft(sprite({ states: 'idle', actions: 'swing', blockedColors: ['#ff00ff', 1, null], baseFrameWidth: '24', baseFrameHeight: 'tall' })))
-      .toEqual({ states: INITIAL_STATES, actions: [], blockedColors: ['#ff00ff'], baseFrameWidth: 24, baseFrameHeight: NaN })
+      .toEqual({ category: 'character', states: INITIAL_STATES, actions: [], blockedColors: ['#ff00ff'], baseFrameWidth: 24, baseFrameHeight: NaN })
     expect(readSpriteDraft(sprite({ blockedColors: '#ff00ff' })).blockedColors).toEqual([])
+  })
+
+  it('TESS-528: reads the category, and starts an empty effect with a state of its own', () => {
+    expect(readSpriteDraft(sprite({ category: 'effect' }))).toMatchObject({ category: 'effect', states: [{ name: 'effect', tag: 'custom', frames: [] }] })
+    expect(readSpriteDraft(sprite({ category: 'other' })).category).toBe('character')
   })
 })

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { makeFrame, makeState } from '../../__tests__/harness/spriteDialog'
-import { effectFrames, effectOrigin } from '../visualEffects'
+import { makeFrame, makeSprite, makeState } from '../../__tests__/harness/spriteDialog'
+import { effectCopy, effectFrames, effectOrigin } from '../visualEffects'
 
 const states = [
   makeState('idle', [makeFrame(0, 0)]),
@@ -42,4 +42,13 @@ it('TESS-524: the base frame is in the middle of the bounds, also if it is large
   expect(origin(32, 16, 16, 16)).toEqual([40, 48])
   // Whole pixels, so that the picture is not blurred.
   expect(origin(16, 16, 9, 9)).toEqual([36, 52])
+})
+
+it('TESS-528: an effect copy has the sheet and states of the character, but not its actions', () => {
+  const hero = makeSprite(30, 'H'.repeat(118), states, { blockedColors: ['#ff00ff'], actions: [{ id: 'swing', name: 'Swing', sequences: {} }] })
+  const before = structuredClone(hero)
+  const copy = effectCopy(hero)
+  expect(copy).toMatchObject({ name: `${'H'.repeat(113)} effect`, imageUrl: hero.imageUrl, assetType: 'character', columns: 4, rows: 2 })
+  expect(copy.metadata).toEqual({ kind: 'sprite', category: 'effect', states, blockedColors: ['#ff00ff'], baseFrameWidth: 16, baseFrameHeight: 16 })
+  expect(hero).toEqual(before)
 })

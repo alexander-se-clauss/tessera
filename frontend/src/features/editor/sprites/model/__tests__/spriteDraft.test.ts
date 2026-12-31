@@ -8,7 +8,7 @@ const walk = { ...idle, id: 'b', name: 'walk' }
 const frameSize = { baseFrameWidth: 10, baseFrameHeight: 20 }
 const validate = (states: SpriteState[], imageSize = { width: 100, height: 100 }) => validateStates(states, [], frameSize, imageSize)
 const metadata = { states: [idle], baseFrameWidth: 10, baseFrameHeight: 20, blockedColors: ['#abcdef'] }
-const loaded = reduce(initialDraft(), { type: 'load', draft: { ...metadata, actions: [] } })
+const loaded = reduce(initialDraft(), { type: 'load', draft: { ...metadata, category: 'character', actions: [] } })
 
 it('preserves stored dimensions and resets to a fresh 16×16 idle state', () => {
   expect(loaded).toMatchObject({ ...metadata, activeStateId: 'a' })
@@ -131,7 +131,7 @@ it('names all frames outside the image', () => {
 
 it('keeps the actions of a sprite', () => {
   const actions = [{ id: 'swing', name: 'Swing', sequences: { right: { steps: [{ id: 's1', duration: 90, body: null, held: null }] }, left: { mirrorOf: 'right' as const } } }]
-  const draft = reduce(initialDraft(), { type: 'load', draft: { ...metadata, actions } })
+  const draft = reduce(initialDraft(), { type: 'load', draft: { ...metadata, category: 'character', actions } })
   expect(spriteRequest(draft, 'Hero', 'image', { width: 29, height: 5 }).metadata).toEqual({ ...metadata, actions, kind: 'sprite' })
 })
 
@@ -140,4 +140,25 @@ it('TESS-525: an unlinked state keeps its parts within the limits', () => {
   const left = { ...walk, id: 'l', name: 'walk_left', frames: [{ ...frame, parts: [part] }] }
   const unlinked = reduce({ ...loaded, states: [idle, left, { ...walk, id: 'r', name: 'walk_right', frames: [], mirrorOf: 'l' }] }, { type: 'unlinkState', id: 'r' })
   expect(unlinked.states[2].frames[0].parts).toEqual([{ ...part, offsetX: -512, flip: true }])
+})
+
+it('TESS-528: a sprite without frames gets the first state of its category', () => {
+  const effect = reduce(initialDraft(), { type: 'setCategory', category: 'effect' })
+  expect(effect).toMatchObject({ category: 'effect', states: [{ name: 'effect', tag: 'custom' }], activeStateId: effect.states[0].id })
+  expect(reduce(effect, { type: 'setCategory', category: 'character' })).toMatchObject({ category: 'character', states: [{ name: 'idle', tag: 'idle' }] })
+})
+
+it('TESS-528: another category keeps everything that was drawn', () => {
+  const actions = [{ id: 'swing', name: 'Swing', sequences: {} }]
+  const effect = reduce({ ...loaded, actions }, { type: 'setCategory', category: 'effect' })
+  expect(effect).toEqual({ ...loaded, actions, category: 'effect' })
+  expect(draftContent(effect)).not.toBe(draftContent({ ...loaded, actions }))
+  expect(spriteRequest(effect, 'Puff', 'image', { width: 29, height: 5 }).metadata).toEqual({ ...metadata, actions, kind: 'sprite', category: 'effect' })
+})
+
+it('TESS-528: only characters need an idle state', () => {
+  const blocker = (states: SpriteState[], category: 'character' | 'effect') => validateStates(states, [], frameSize, { width: 100, height: 100 }, category).blocker
+  expect(blocker([walk], 'effect')).toBeNull()
+  expect(blocker([walk], 'character')).toBe('A state named "idle" is required.')
+  expect(blocker([], 'effect')).toBe('Add a state first.')
 })

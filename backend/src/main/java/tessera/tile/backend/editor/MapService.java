@@ -261,7 +261,7 @@ public class MapService {
         }
         soundReferences.requireValid(projectId, musicOf(enemies), musicOf(MapPlacements.everywhere(stored, MapPlacements::enemies)));
         List<PlacedNpcData> npcs = MapPlacements.everywhere(resolved, MapPlacements::npcs);
-        spriteReferences.requireValid(map.getProject(), npcs.stream().map(PlacedNpcData::spriteId).collect(Collectors.toSet()), Set.of());
+        spriteReferences.requireCharacters(map.getProject(), npcs.stream().map(PlacedNpcData::spriteId).collect(Collectors.toSet()));
         validateMessages(map, npcs);
         return normalized;
     }
@@ -324,7 +324,7 @@ public class MapService {
             if (!ids.add(npc.id())) throw new IllegalArgumentException("NPCs must have unique IDs.");
             spriteIds.add(npc.spriteId());
         }
-        spriteReferences.requireValid(map.getProject(), spriteIds, Set.of());
+        spriteReferences.requireCharacters(map.getProject(), spriteIds);
         validateMessages(map, npcs);
         return npcs;
     }

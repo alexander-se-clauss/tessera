@@ -1,6 +1,7 @@
 import { Box, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { SettingRow, WholeNumberField } from '../components/actor-settings/SettingFields'
+import { selectableSprites } from '../components/actor-settings/spriteOptions'
 import { SpriteSelectControl } from '../components/actor-settings/SpriteSelectControl'
 import type { GameMap, PlacedNpc } from '../model/types'
 import { DirectionPicker } from '../sprites/components/DirectionPicker'
@@ -21,7 +22,7 @@ export function NpcInstanceEditor({ npc, looks, map, onUpdate, children }: NpcIn
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
       <SpriteSelectControl
-        label="NPC sprite" id="npc-sprite" sprites={[...looks.values()]} value={npc.spriteId}
+        label="NPC sprite" id="npc-sprite" sprites={selectableSprites([...looks.values()], 'character', npc.spriteId)} value={npc.spriteId}
         onChange={(spriteId) => { if (spriteId !== '') onUpdate(npc.id, { spriteId }) }}
       />
       <SettingRow label="Position" columns="1fr 1fr">

@@ -4,11 +4,13 @@ import CloseIcon from '@mui/icons-material/Close'
 import type { SpriteAction } from '../../model/spriteActions'
 import { actionHint } from '../model/actionDraft'
 import type { StateGroup } from '../model/stateGroups'
+import type { SpriteCategory } from '../types/sprite'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { sectionLabelSx } from './action/actionStyles'
 
 type StatesSidebarProps = {
   imageControls: React.ReactNode
+  category: SpriteCategory
   groups: StateGroup[]
   activeStateId: string
   actions: SpriteAction[]
@@ -68,6 +70,7 @@ function AnimationRow({ kind, name, active, warning, onSelect, onDelete }: Anima
 
 export function StatesSidebar({
   imageControls,
+  category,
   groups,
   activeStateId,
   actions,
@@ -81,19 +84,21 @@ export function StatesSidebar({
   onDeleteAction,
 }: StatesSidebarProps) {
   const headingSx = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 0.5, height: 34, flexShrink: 0 }
+  // Effects only play states. Actions from before the sprite became an effect are kept until they are deleted.
+  const canAddActions = category === 'character'
   const heading = (kind: 'state' | 'action') => (
     <Box sx={headingSx}>
       <Typography sx={sectionLabelSx}>
         {kind === 'state' ? 'States' : 'Actions'}
       </Typography>
-      <Tooltip title={`Add ${kind}`}>
+      {(kind === 'state' || canAddActions) && <Tooltip title={`Add ${kind}`}>
         <IconButton
           aria-label={`Add ${kind}`} size="small" onClick={() => onAdd(kind)}
           sx={{ color: 'text.secondary', p: 0.5, '&:hover': { color: '#e6edf3', background: 'rgba(255,255,255,0.055)' } }}
         >
           <AddIcon sx={{ fontSize: 18 }} />
         </IconButton>
-      </Tooltip>
+      </Tooltip>}
     </Box>
   )
 
@@ -118,7 +123,7 @@ export function StatesSidebar({
           const state = selected ?? invalid ?? members[0]
           const grouped = members.length > 1
           const title = grouped ? name : state.name
-          const deletable = !grouped && !(index === 0 && state.tag === 'idle')
+          const deletable = !grouped && (category === 'effect' ? groups.length > 1 : !(index === 0 && state.tag === 'idle'))
           const ambiguous = grouped && groups.some(other => other.members.length === 1 && other.members[0].name === title)
           const warnings = members.flatMap(member => {
             const error = validationErrors.get(member.id)
@@ -134,7 +139,7 @@ export function StatesSidebar({
           )
         })}
       </Box>
-      <Box sx={{ mt: 2 }}>{heading('action')}</Box>
+      {(canAddActions || actions.length > 0) && <Box sx={{ mt: 2 }}>{heading('action')}</Box>}
       <Box sx={listSx}>
         {actions.map(action => (
           <AnimationRow

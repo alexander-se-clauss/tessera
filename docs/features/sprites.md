@@ -7,13 +7,27 @@ If the player uses it, choose and save another sprite in **Player → Configure 
 If enemy types or NPCs use it, the dialog names the enemy types or maps and keeps the sprite.
 The same applies to other sprites that use its image as held art or as a part.
 
-Import a character sheet with **Assets → Import Sprite…**. Upload a PNG or choose a saved sheet by the name of a sprite that uses it. A new upload suggests the filename without the extension. Enter a sprite name and pick frames. Each import starts with its own idle state and no actions. **Edit Sprite…** changes only the selected sprite, even when others use the same image.
+Import a character sheet with **Assets → Import Sprite…**. Upload a PNG or choose a saved sheet by the name of a sprite that uses it. A new upload suggests the filename without the extension. Enter a sprite name, choose its [category](#characters-and-effects) and pick frames. Each import starts with one empty state of its own and no actions. **Edit Sprite…** changes only the selected sprite, even when others use the same image.
 
-Use **Rename state** in the State inspector to change the selected animation name. Names must be unique and nonempty. The required `idle` state keeps its name. Renaming preserves the tag, frames and mirror links. Direction groups follow the new name.
+Use **Rename state** in the State inspector to change the selected animation name. Names must be unique and nonempty. The required `idle` state of a character keeps its name. Renaming preserves the tag, frames and mirror links. Direction groups follow the new name.
 
 In a state, select a frame and press **+** at the end of the timeline to append a copy with the same timing and sheet region. Enable **Flip this frame horizontally** on the copy to alternate the same artwork with its reflection. A linked left or right direction reverses each frame again, so the two horizontal flips cancel.
 
 The game plays the states `idle`, `walk` and `push`, `swim` in [water](player.md#water), and `die` and `drown` once. The other presets are not used yet. A [visual effect](../architecture/preview-engine.md#visual-effects) can play any state once, whatever its name is.
+
+## Characters and effects
+
+A sprite is a **Character** or an **Effect**. Choose the category under **Image** in the sprite dialog, for a new sprite or later. The list of **Edit Sprite…** shows it.
+
+| | Character | Effect |
+|---|---|---|
+| Can be chosen for | The [player](player.md), [enemies](enemies.md) and [NPCs](npcs.md) | The [destruction effect](objects.md#destruction-effect) of a tile |
+| States | Needs `idle` | At least one, with any name |
+| Actions | Yes | None. The ones from before it became an effect are kept |
+
+- Everything else is the same: sheets, frames, mirroring, sizes and parts. Sprites of both categories can use the same sheet, and parts, held art and icons can come from either.
+- The category of a used sprite cannot change if its use would no longer be allowed. The message names what uses it.
+- Sprites from before there were categories are characters. A destruction effect that uses one still works, and is marked in the **Reactions** tab. **Create effect copy** there makes an effect sprite with the same sheet and states and uses it, without changing the character. If only effects use the sprite, change its category instead.
 
 ## Frames with parts
 

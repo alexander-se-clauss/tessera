@@ -21,6 +21,7 @@ import { SensesSettings } from './SensesSettings'
 const MOVEMENTS: Record<EnemyForm['movement'], string> = { stand: 'Stand', wander: 'Wander', patrol: 'Patrol' }
 
 type EnemyInspectorPanelProps = {
+  /** The ones that the enemy can have. */
   sprites: SpriteOption[]
   project: SoundProject
   /** The tags of the items of the project. */

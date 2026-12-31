@@ -193,6 +193,17 @@ class ProjectServiceTest {
         reject(update, message);
     }
 
+    @Test
+    void rejectsAnEffectSpriteForThePlayer() {
+        var puff = new TilesetEntity();
+        puff.setProject(project);
+        puff.setName("Puff");
+        puff.setAssetType(AssetType.CHARACTER);
+        puff.setMetadata(Map.of("category", "effect"));
+        when(sprites.findById(8L)).thenReturn(Optional.of(puff));
+        reject(request(null, player(), null), "\"Puff\" is an effect sprite. Choose a character sprite.");
+    }
+
     private Path createImage(Path root, long id) {
         when(storage.ensureBasePath()).thenReturn(root);
         String url = new TilesetImageStorage(storage).createBlankImage(id, 8, 8);

@@ -23,7 +23,6 @@ import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
 import tessera.tile.backend.editor.EditorDtos.PlayerSetupRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectResponse;
-import tessera.tile.backend.editor.model.AssetType;
 import tessera.tile.backend.editor.model.EntryPointData;
 import tessera.tile.backend.editor.model.EquipmentData;
 import tessera.tile.backend.editor.model.EquipmentData.Icon;
@@ -228,11 +227,8 @@ public class ProjectService {
 
     private PlayerConfigData validateAndMapPlayerConfig(ProjectEntity project, PlayerConfigRequest request) {
         if (request == null) return null;
-        TilesetEntity sprite = tilesetRepository.findById(request.spriteId())
-                .filter(t -> t.getProject().getId().equals(project.getId()))
-                .filter(t -> t.getAssetType() == AssetType.CHARACTER)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Sprite %d does not belong to this project or is not a character sprite.".formatted(request.spriteId())));
+        spriteReferences.requireCharacters(project, Set.of(request.spriteId()));
+        TilesetEntity sprite = tilesetRepository.findById(request.spriteId()).orElseThrow();
         LoadoutData stored = project.getPlayerConfig() == null ? null : project.getPlayerConfig().loadout();
         LoadoutData loadout = request.loadout() == null ? stored : request.loadout();
         if (loadout != null) {

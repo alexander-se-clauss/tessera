@@ -131,8 +131,8 @@ describe('reactions of an object to items', () => {
 describe('TESS-524: destruction effect', () => {
   const PUFF = makeSprite(81, 'Puff', [
     makeState('empty', []), makeState('puff_right', [makeFrame(0, 0, { duration: 1000 }), makeFrame(16, 0, { duration: 1000 })]), { ...makeState('puff_left', []), mirrorOf: 'state-puff_right' }, { ...makeState('lost', []), mirrorOf: 'gone' },
-  ])
-  const LEAVES = makeSprite(82, 'Leaves', [makeState('fall', [makeFrame(32, 0)])])
+  ], { category: 'effect' })
+  const LEAVES = makeSprite(82, 'Leaves', [makeState('fall', [makeFrame(32, 0)])], { category: 'effect' })
   const older = { destructible: true, hitPoints: 2, defeatStateId: null, responses: [{ contactTag: 'blade', type: 'damage' }] }
   const effect = { spriteId: 81, stateId: 'state-puff_left', offsetX: 3, offsetY: -8 }
 

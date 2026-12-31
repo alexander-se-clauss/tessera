@@ -13,6 +13,7 @@ import type { SpriteOption } from '../actor-settings/types'
 import { fieldId, type PlayerGroups } from './playerDraft'
 
 type PlayerInspectorPanelProps = {
+  /** The ones that the player can have. */
   sprites: SpriteOption[]
   form: PlayerConfigForm
   groups: PlayerGroups

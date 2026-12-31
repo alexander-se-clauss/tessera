@@ -6,7 +6,7 @@ import { DirectionPicker } from './DirectionPicker'
 import type { SpriteAction, SpritePart } from '../../model/spriteActions'
 import { usePartSelection } from '../hooks/usePartSelection'
 import { SingleFramePicker, SpriteFramePicker } from './SingleFramePicker'
-import type { SpriteDefinition, SpriteFrame, SpriteState } from '../types/sprite'
+import type { SpriteCategory, SpriteDefinition, SpriteFrame, SpriteState } from '../types/sprite'
 import type { SelectionMode } from '../hooks/useFrameSelection'
 import { mirrorSource, shownFrames } from '../../model/stateMirror'
 import { facingLabel } from '../model/actionDraft'
@@ -20,6 +20,7 @@ import { LinkedHint, MirrorButton, MirroredSide } from './inspector/MirrorLink'
 
 type SpriteWorkspaceProps = {
   imageControls: React.ReactNode
+  category: SpriteCategory
   imageUrl: string
   baseFrameWidth: number
   baseFrameHeight: number
@@ -56,6 +57,7 @@ type SpriteWorkspaceProps = {
 
 export function SpriteWorkspace({
   imageControls,
+  category,
   imageUrl,
   baseFrameWidth,
   baseFrameHeight,
@@ -115,7 +117,7 @@ export function SpriteWorkspace({
     const side = facing && oppositeSide(facing)
     return side && group?.directions[side]?.id === state.id ? side : state.name
   }
-  const canDeleteDirection = !!group && group.members.length > 1 && !(states[0] === activeState && activeState?.tag === 'idle')
+  const canDeleteDirection = !!group && group.members.length > 1 && !(category === 'character' && states[0] === activeState && activeState?.tag === 'idle')
   const activeAction = actions.find((action) => action.id === activeActionId)
   const heldSpriteIds = useMemo(() => new Set(heldSprites.map(({ id }) => Number(id))), [heldSprites])
 
@@ -135,12 +137,14 @@ export function SpriteWorkspace({
       {adding ? (
         <PresetPicker
           kind={adding}
+          category={category}
           existingNames={states.map(state => state.name)}
           onAdd={onAddStates} onAddAction={onAddAction} onClose={() => setAdding(null)}
         />
       ) : (
         <StatesSidebar
           imageControls={imageControls}
+          category={category}
           groups={groups}
           activeStateId={activeStateId}
           actions={actions}
@@ -211,7 +215,7 @@ export function SpriteWorkspace({
         onRemoveBlockedColor={onRemoveBlockedColor}
       />}
       <StateDetail
-        renameControl={activeState && <RenameState key={activeState.id} state={activeState} states={states} onRename={onRenameState} />}
+        renameControl={activeState && <RenameState key={activeState.id} state={activeState} states={states} isFixed={category === 'character' && activeState.name === 'idle'} onRename={onRenameState} />}
         frames={frames}
         mirrorControls={activeState && linkable ? (
           <MirrorButton

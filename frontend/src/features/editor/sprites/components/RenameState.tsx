@@ -8,12 +8,14 @@ import type { SpriteState } from '../types/sprite'
 type Props = {
   state: SpriteState
   states: SpriteState[]
+  /** Whether the state has to keep its name. */
+  isFixed: boolean
   onRename: (id: string, name: string) => void
 }
 
-export function RenameState({ state, states, onRename }: Props) {
+export function RenameState({ state, states, isFixed, onRename }: Props) {
   const [draft, setDraft] = useState<string | null>(null)
-  if (state.name === 'idle') return null
+  if (isFixed) return null
 
   const name = draft?.trim() ?? state.name
   const error = stateNameError(name, new Set(states.filter(other => other.id !== state.id).map(other => other.name)))
