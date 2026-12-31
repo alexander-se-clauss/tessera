@@ -1,6 +1,6 @@
 import type { ProjectQuery } from './ProjectList'
 import { Button, Typography } from '@mui/material'
-import { useAppDispatch, useAppSelector } from '../../../app/hooks'
+import { useAppDispatch } from '../../../app/hooks'
 import {
   useCreateMapGroupMutation,
   useCreateMapMutation,
@@ -14,17 +14,14 @@ import {
   useUpdatePlayerConfigMutation,
   useUpdatePlayerSetupMutation,
 } from '../api/editorApi'
-import { useCreateTilesetMutation } from '../tilesets'
 import { CreateTilesetDialog } from '../assets/components/CreateTilesetDialog'
 import { TilesetDialog } from '../assets/components/TilesetDialog'
 import { AudioLibraryDialog, ConfigureSoundsDialog } from '../audio'
 import { useDialogAction } from '../hooks/useDialogAction'
 import type { EditorDialogsState } from '../hooks/useEditorDialogs'
 import {
-  selectActiveTab,
   setActiveGroupId,
   setActiveMapId,
-  setActiveTilesetId,
   setSelectedCell,
   setSelectedEventId,
 } from '../model/editorSlice'
@@ -40,7 +37,6 @@ import { AppDialog } from './AppDialog'
 import { ConfigureEnemiesDialog } from './configure-enemies/ConfigureEnemiesDialog'
 import { ConfigurePlayerDialog } from './configure-player/ConfigurePlayerDialog'
 import { type PlayerSetup, storedPlayer } from './configure-player/playerDraft'
-import { tilesetsForTab } from './palette/tiles'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from './dialogButtonStyles'
 import { AssetChooserDialog } from './dialogs/AssetChooserDialog'
 import { CreateGroupDialog } from './dialogs/CreateGroupDialog'
@@ -107,7 +103,6 @@ export function EditorDialogs({
   onPlayerConfigSaved,
 }: EditorDialogsProps) {
   const dispatch = useAppDispatch()
-  const activeTab = useAppSelector(selectActiveTab)
   const [createProject, { isLoading: isCreatingProject }] = useCreateProjectMutation()
   const [updatePlayerConfig] = useUpdatePlayerConfigMutation()
   const [updatePlayerSetup] = useUpdatePlayerSetupMutation()
@@ -119,7 +114,6 @@ export function EditorDialogs({
   const [updateMapMusic] = useUpdateMapMusicMutation()
   const [updateMapFightMusic] = useUpdateMapFightMusicMutation()
   const [createMapGroup, { isLoading: isCreatingGroup }] = useCreateMapGroupMutation()
-  const [createTileset] = useCreateTilesetMutation()
 
   const playerAction = useDialogAction(dialogs.isOpen('playerConfig'), 'Could not save the player configuration.')
   const hudAction = useDialogAction(dialogs.isOpen('playerMenu'), 'Could not save the player menu.')
@@ -225,16 +219,6 @@ export function EditorDialogs({
     dispatch(setActiveGroupId(group.id))
   }
 
-  const handleCreateTileset = async (body: { name: string; type: 'background' | 'object'; tileWidth: number; tileHeight: number }) => {
-    if (!activeProjectId) return
-    const tileset = await createTileset({ projectId: activeProjectId, body }).unwrap()
-    // A tab only offers its own type of tilesets.
-    const fitsTab = tilesetsForTab([tileset], activeTab)?.length !== 0
-    if (!fitsTab) onSelectTab(body.type === 'object' ? 'objects' : 'background')
-    dispatch(setActiveTilesetId(tileset.id))
-    dialogs.open('tileset', { editing: null })
-  }
-
   const contactTags = activeProject?.equipment?.actionSets.map(({ behavior }) => behavior.contactTag)
 
   return (
@@ -313,7 +297,9 @@ export function EditorDialogs({
         open={dialogs.isOpen('createTileset')}
         initialType={dialogs.data.createTileset?.type}
         onClose={() => dialogs.close('createTileset')}
-        onCreate={handleCreateTileset}
+        projectId={activeProjectId}
+        onSelectTab={onSelectTab}
+        onCreated={() => dialogs.open('tileset', { editing: null })}
       />
 
       <ImportSpriteDialog

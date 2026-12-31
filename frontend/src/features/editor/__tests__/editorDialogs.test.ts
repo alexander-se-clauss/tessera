@@ -175,6 +175,57 @@ describe('creating and loading', () => {
     expect(selectActiveTilesetId(store.getState())).toBe(api.data.tilesets.at(-1)!.id)
   })
 
+  describe('while a new tileset is being created', () => {
+    const CREATE = 'POST /api/projects/1/tilesets'
+
+    async function startCreating(rule: { delay: number; status?: number }) {
+      const app = await renderEditor()
+      app.api.when(CREATE, rule)
+      await app.editor.openMenu('Assets', 'New Tileset…')
+      await app.editor.typeInto('Name', 'Desert')
+      await app.editor.clickButton('Create')
+      await app.editor.wait(TRANSITION)
+      return { ...app, activeTilesetId: () => selectActiveTilesetId(app.store.getState()) }
+    }
+
+    it('the dialog waits for the answer and cannot send twice', async () => {
+      const { activeTilesetId, api, editor } = await startCreating({ delay: 2000 })
+      expect(openDialogs(editor)).toEqual(['New Tileset'])
+      expect(editor.isButtonDisabled('Create')).toBe(true)
+      expect(editor.fieldValue('Name')).toBe('Desert')
+      expect(activeTilesetId()).toBe(TERRAIN_ID)
+
+      await editor.wait(3000)
+      expect(openDialogs(editor)).toEqual(['Import tiles'])
+      expect(activeTilesetId()).toBe(api.data.tilesets.at(-1)!.id)
+      expect(api.requests(CREATE)).toHaveLength(1)
+    })
+
+    it('"Cancel" closes the dialog, but the tileset is still selected and opened', async () => {
+      const { activeTilesetId, api, editor } = await startCreating({ delay: 2000 })
+      await editor.clickButton('Cancel')
+      await editor.wait(TRANSITION)
+      expect(openDialogs(editor)).toEqual([])
+
+      await editor.wait(3000)
+      expect(openDialogs(editor)).toEqual(['Import tiles'])
+      expect(activeTilesetId()).toBe(api.data.tilesets.at(-1)!.id)
+    })
+
+    it('a rejection after "Cancel" changes nothing, and the next dialog keeps the input without the error', async () => {
+      const { activeTilesetId, editor } = await startCreating({ delay: 2000, status: 500 })
+      await editor.clickButton('Cancel')
+      await editor.wait(4000)
+      expect(openDialogs(editor)).toEqual([])
+      expect(activeTilesetId()).toBe(TERRAIN_ID)
+
+      await editor.openMenu('Assets', 'New Tileset…')
+      expect(document.querySelector('[role="alert"]')).toBeNull()
+      expect(editor.fieldValue('Name')).toBe('Desert')
+      expect(editor.isButtonDisabled('Create')).toBe(false)
+    })
+  })
+
   it('selects another tileset when the selected one no longer exists', async () => {
     const { api, editor, store } = await renderEditor()
     await editor.selectTab('Events')

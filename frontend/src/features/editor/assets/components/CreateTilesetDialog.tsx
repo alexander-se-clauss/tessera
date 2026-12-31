@@ -2,21 +2,25 @@ import { Box, Button, MenuItem, TextField } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { AppDialog } from '../../components/AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
-import { useDialogAction } from '../../hooks/useDialogAction'
 import { useInitialFocus } from '../../hooks/useInitialFocus'
+import type { EditorTab } from '../../model/types'
+import { type NewTileset, useCreateTileset } from './useCreateTileset'
 
-type TilesetType = 'background' | 'object'
+type TilesetType = NewTileset['type']
 
 type CreateTilesetDialogProps = {
   open: boolean
   /** Preselected when the dialog opens. */
   initialType?: TilesetType
   onClose: () => void
-  onCreate: (payload: { name: string; type: TilesetType; tileWidth: number; tileHeight: number }) => Promise<void>
+  projectId: number | null
+  onSelectTab: (tab: EditorTab) => void
+  /** The tileset exists and is selected. */
+  onCreated: () => void
 }
 
-export function CreateTilesetDialog({ open, initialType, onClose, onCreate }: CreateTilesetDialogProps) {
-  const { error, run } = useDialogAction(open, 'Could not create the tileset.')
+export function CreateTilesetDialog({ open, initialType, onClose, projectId, onSelectTab, onCreated }: CreateTilesetDialogProps) {
+  const { create, error, isCreating } = useCreateTileset({ projectId, open, onSelectTab, onCreated })
   const firstField = useInitialFocus(open)
   const [name, setName] = useState('')
   const [type, setType] = useState<TilesetType>('background')
@@ -25,26 +29,21 @@ export function CreateTilesetDialog({ open, initialType, onClose, onCreate }: Cr
   }, [initialType, open])
   const [tileWidth, setTileWidth] = useState(16)
   const [tileHeight, setTileHeight] = useState(16)
-  const [saving, setSaving] = useState(false)
 
   const submit = async () => {
     if (!name.trim()) return
-    setSaving(true)
-    try {
-      await onCreate({
-        name: name.trim(),
-        type,
-        tileWidth: Math.max(8, Math.min(64, tileWidth || 16)),
-        tileHeight: Math.max(8, Math.min(64, tileHeight || 16)),
-      })
+    await create({
+      name: name.trim(),
+      type,
+      tileWidth: Math.max(8, Math.min(64, tileWidth || 16)),
+      tileHeight: Math.max(8, Math.min(64, tileHeight || 16)),
+    }, () => {
       setName('')
       setType('background')
       setTileWidth(16)
       setTileHeight(16)
       onClose()
-    } finally {
-      setSaving(false)
-    }
+    })
   }
 
   return (
@@ -57,7 +56,7 @@ export function CreateTilesetDialog({ open, initialType, onClose, onCreate }: Cr
       actions={
         <>
           <Button onClick={onClose} sx={dialogCancelButtonSx}>Cancel</Button>
-          <Button variant="contained" disabled={!name.trim() || saving} onClick={() => void run(submit)} sx={dialogPrimaryButtonSx}>
+          <Button variant="contained" disabled={!name.trim() || isCreating} onClick={() => void submit()} sx={dialogPrimaryButtonSx}>
             Create
           </Button>
         </>
