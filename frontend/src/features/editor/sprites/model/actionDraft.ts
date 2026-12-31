@@ -1,6 +1,5 @@
-import {
-  type Facing, FACINGS, mirrorAxis, type MirrorAxis, oppositeSide, type Size, type SpriteAction, type SpriteActionSequence, type SpriteActionStep,
-} from '../../model/spriteActions'
+import { type Facing, FACINGS, mirrorAxis, oppositeSide, type SpriteAction, type SpriteActionSequence, type SpriteActionStep } from '../../model/spriteActions'
+import type { MirrorAxis, Size } from '../../model/spritePlacement'
 import { actionSpriteIds, mirroredPart } from '../../model/spriteParts'
 
 /** The same limits as in the backend. */

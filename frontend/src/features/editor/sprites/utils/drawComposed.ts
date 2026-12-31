@@ -1,5 +1,5 @@
 import { type ActorImages, drawFrame, frameBounds } from '../../model/actionDrawing'
-import type { PlacedFrame, Size } from '../../model/spriteActions'
+import type { PlacedFrame, Size } from '../../model/spritePlacement'
 
 type Area = Size & { x: number; y: number }
 

@@ -3,7 +3,8 @@ import { expect, it } from 'vitest'
 import { makeFrame } from '../../__tests__/harness/spriteDialog'
 import { type ActorImages, canShowHeldArt, drawActionStep, type SpriteImage } from '../actionDrawing'
 import { type ActionSet, resolveItemAction } from '../itemActions'
-import { type Facing, resolveSpriteAction, type SpriteAction, type SpriteActionStep, type SpritePart } from '../spriteActions'
+import { type Facing, resolveSpriteAction, type SpriteAction, type SpriteActionStep } from '../spriteActions'
+import type { SpritePart } from '../spritePlacement'
 
 const BASE = { width: 16, height: 16 }
 const frame = (x: number, y: number, width: number, height: number) => makeFrame(x, y, { pixelW: width, pixelH: height })

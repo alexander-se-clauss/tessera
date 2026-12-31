@@ -1,4 +1,5 @@
-import type { SpriteAction, SpritePart } from './spriteActions'
+import type { SpriteAction } from './spriteActions'
+import type { SpritePart } from './spritePlacement'
 import type { Tileset } from './types'
 
 export type SpriteStateTag =

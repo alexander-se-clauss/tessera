@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { type ActorImages, drawActionStep } from '../../../model/actionDrawing'
-import type { PlacedFrame, ResolvedVisualStep, Size } from '../../../model/spriteActions'
+import type { ResolvedVisualStep } from '../../../model/spriteActions'
+import type { PlacedFrame, Size } from '../../../model/spritePlacement'
 
 /** What is needed to draw the steps of an action. */
 export type StepScene = { images: ActorImages | null; idle: PlacedFrame | null; baseFrame: Size }

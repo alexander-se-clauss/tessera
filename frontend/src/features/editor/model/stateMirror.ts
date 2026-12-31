@@ -1,5 +1,5 @@
 import { getSpriteFrameSourceRect, type SpriteFrame, type SpriteState } from './sprite'
-import { type MirrorAxis, mirrorRect, type Size } from './spriteActions'
+import { type MirrorAxis, mirrorRect, type Size } from './spritePlacement'
 import { isComposed, mirroredPart } from './spriteParts'
 
 /** The state whose frames a linked state shows mirrored. Null if it is not linked, or if the link is broken. */

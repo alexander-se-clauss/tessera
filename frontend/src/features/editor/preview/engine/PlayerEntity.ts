@@ -1,6 +1,7 @@
 import { type ActorImages, drawFrame, type SpriteImage } from '../../model/actionDrawing'
 import type { SpriteDefinition } from '../../model/sprite'
-import type { Facing, PlacedFrame } from '../../model/spriteActions'
+import type { Facing } from '../../model/spriteActions'
+import type { PlacedFrame } from '../../model/spritePlacement'
 import { baseFrameOf, frameAt, framesToPlayOnce, pushAnimation, swimAnimation } from '../../model/spriteAnimation'
 import type { MapObject, PlayerConfig } from '../../model/types'
 import { walkingAreaOf } from '../../model/walkingArea'

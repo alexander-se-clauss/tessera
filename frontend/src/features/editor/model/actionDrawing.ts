@@ -1,5 +1,6 @@
 import { getSpriteFrameSourceRect } from './sprite'
-import type { PlacedFrame, PlacedPart, ResolvedVisualStep, Size } from './spriteActions'
+import type { ResolvedVisualStep } from './spriteActions'
+import type { PlacedFrame, PlacedPart, Size } from './spritePlacement'
 
 export type SpriteImage = HTMLImageElement | HTMLCanvasElement
 

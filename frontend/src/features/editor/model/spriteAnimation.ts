@@ -1,6 +1,7 @@
 import { getSpriteFrameSourceRect, type SpriteDefinition, type SpriteFrame, type SpriteState } from './sprite'
-import { FACINGS, type Facing, mirrorRect, type PlacedFrame, type Size } from './spriteActions'
-import { isComposed, placePart } from './spriteParts'
+import { FACINGS, type Facing } from './spriteActions'
+import { mirrorRect, type PlacedFrame, placePart, type Size } from './spritePlacement'
+import { isComposed } from './spriteParts'
 import { mirrorSource, stateMirrorAxis } from './stateMirror'
 
 export type ResolvedAnimation = Reflection & {

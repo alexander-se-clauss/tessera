@@ -4,7 +4,7 @@ import type { SpriteFrame } from '../types/sprite'
 import { getSpriteFrameSourceRect } from '../types/sprite'
 import { drawSpriteFrame } from '../utils/drawSpriteFrame'
 import type { ActorImages } from '../../model/actionDrawing'
-import type { PlacedFrame } from '../../model/spriteActions'
+import type { PlacedFrame } from '../../model/spritePlacement'
 import { drawComposed, framesArea } from '../utils/drawComposed'
 import { fitScale, type Size } from '../utils/frameGeometry'
 

@@ -1,5 +1,6 @@
 import type { Rect } from './itemActions'
-import { type Facing, mirrorAxis, mirrorRect, oppositeSide, type Size, type SpriteAction, type SpriteActionStep } from './spriteActions'
+import { type Facing, mirrorAxis, oppositeSide, type SpriteAction, type SpriteActionStep } from './spriteActions'
+import { mirrorRect, type Size } from './spritePlacement'
 
 /** The active areas by the ID of the step, as authored for the facing that owns the step. */
 export type ContactAreas = Record<string, Rect>

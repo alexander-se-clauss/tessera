@@ -1,14 +1,6 @@
 import type { ProjectSounds } from './soundCues'
-import {
-  type Facing,
-  type MirrorAxis,
-  mirrorRect,
-  resolveSpriteAction,
-  type ResolvedVisualStep,
-  type Size,
-  type SpriteAction,
-  type SpriteActionProblem,
-} from './spriteActions'
+import { type Facing, resolveSpriteAction, type ResolvedVisualStep, type SpriteAction, type SpriteActionProblem } from './spriteActions'
+import { type MirrorAxis, mirrorRect, type Size } from './spritePlacement'
 
 export type Rect = { x: number; y: number; width: number; height: number }
 

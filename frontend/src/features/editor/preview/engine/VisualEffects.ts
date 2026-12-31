@@ -1,6 +1,6 @@
 import { type ActorImages, drawFrame, type SpriteImage } from '../../model/actionDrawing'
 import type { SpriteDefinition } from '../../model/sprite'
-import type { PlacedFrame } from '../../model/spriteActions'
+import type { PlacedFrame } from '../../model/spritePlacement'
 import { baseFrameOf, frameAt } from '../../model/spriteAnimation'
 import { effectFrames, effectOrigin, type VisualEffect } from '../../model/visualEffects'
 import type { Rect } from '../../model/itemActions'
