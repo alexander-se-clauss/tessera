@@ -36,6 +36,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
+import tessera.tile.backend.editor.tileset.DestructionEffects;
 import tessera.tile.backend.editor.tileset.NpcUsage;
 import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.assets.AssetStorageConfig;
@@ -70,7 +71,7 @@ class TilesetImageEditTest {
         properties.setBasePath(root.toString());
         storage = spy(new TilesetImageStorage(new AssetStorageConfig(properties)));
         service = new TilesetService(
-                repository, mock(), mock(), access, storage, mock(), mock(), usage, sourceImages, new SpriteReferences(repository), mock(EnemyTypeUsage.class), mock(NpcUsage.class), mock(SoundReferences.class));
+                repository, mock(), mock(), access, storage, mock(), mock(), usage, sourceImages, new SpriteReferences(repository), mock(EnemyTypeUsage.class), mock(NpcUsage.class), mock(SoundReferences.class), mock(DestructionEffects.class));
         ReflectionTestUtils.setField(project, "id", 7L);
         when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
         png = png("RGBW");

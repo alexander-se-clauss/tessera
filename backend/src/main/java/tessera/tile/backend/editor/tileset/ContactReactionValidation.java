@@ -15,6 +15,7 @@ public final class ContactReactionValidation {
     private static final int MAX_RESPONSES = 50;
     private static final int MAX_TAG = 120;
     private static final int MAX_HIT_POINTS = 999;
+    private static final int MAX_EFFECT_OFFSET = 512;
 
     private ContactReactionValidation() {
     }
@@ -51,6 +52,7 @@ public final class ContactReactionValidation {
         require(defeatState == null || states.contains(defeatState), "The state after the destruction does not exist.");
 
         ResetBehaviorValidation.requireValid(reactions.get("resetBehavior"), "a tile");
+        requireValidEffect(reactions.get("destructionEffect"));
 
         Set<String> tags = new HashSet<>();
         for (Object value : responses) {
@@ -65,6 +67,19 @@ public final class ContactReactionValidation {
                         "The state for contact tag '%s' does not exist.".formatted(tag));
                 default -> throw new IllegalArgumentException("The reaction to contact tag '%s' is unknown.".formatted(tag));
             }
+        }
+    }
+
+    /** Only the form. {@link DestructionEffects} checks that the sprite and its state exist. */
+    private static void requireValidEffect(Object value) {
+        if (value == null) return;
+        require(value instanceof Map<?, ?> effect
+                        && (effect.get("spriteId") instanceof Integer || effect.get("spriteId") instanceof Long)
+                        && effect.get("stateId") instanceof String stateId && !stateId.isBlank(),
+                "A destruction effect needs a sprite and a state.");
+        for (String key : List.of("offsetX", "offsetY")) {
+            require(((Map<?, ?>) value).get(key) instanceof Integer offset && Math.abs((long) offset) <= MAX_EFFECT_OFFSET,
+                    "The offset of a destruction effect must be a whole number from -%1$d to %1$d.".formatted(MAX_EFFECT_OFFSET));
         }
     }
 

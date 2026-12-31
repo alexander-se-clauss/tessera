@@ -1,4 +1,5 @@
 import type { ResetBehavior } from './types'
+import type { VisualEffect } from './visualEffects'
 
 /** How an object reacts to an item action with this contact tag. */
 export type ContactResponse = { contactTag: string } & (
@@ -20,6 +21,8 @@ export type ContactReactions = {
   defeatStateId: string | null
   /** When objects of a destructible tile are back. Missing in older projects. Use `tileResetBehavior`. */
   resetBehavior?: ResetBehavior
+  /** Is shown once where an object was destroyed. Missing means no effect. */
+  destructionEffect?: VisualEffect | null
   /** Tags that are not listed are ignored. */
   responses: ContactResponse[]
 }

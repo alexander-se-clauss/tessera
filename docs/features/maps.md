@@ -38,6 +38,8 @@ The Collision tab only shows what is solid: tiles, hitboxes, solid objects and t
 
 ## Neighboring maps
 
+In the group editor, select a placed map and choose **Move map**. Activate an empty cell to move the map within its group, or choose **Cancel** to keep its position.
+
 A map in a [map group](../product.md) shows the maps around it on the grid of the group, also the four diagonal ones (`findNeighborMaps`). An edge shows the nearest three rows or columns, a corner the nearest three of both. A click on one opens that map, and pending changes are saved as usual. Corners only help to find the way in the editor: in the game, the player crosses edges.
 
 ## Keyboard

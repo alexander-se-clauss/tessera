@@ -88,15 +88,14 @@ describe('TESS-154: properties without a control', () => {
 })
 
 describe('TESS-273: states of the tile', () => {
-  it('are shown read-only instead of the collision of the object', async () => {
+  it('TESS-519: show only the selected initial state', async () => {
     const inspector = await renderObjectInspector({
       config: { ...STATEFUL, stateTransitions: [{ id: 't', fromStateId: 'closed', toStateId: 'open' }] },
     })
     expect(inspector.hasSection('Collision')).toBe(false)
-    expect(['Closed', 'Solid', 'Open', 'Passable'].filter((text) => !inspector.hasText(text))).toEqual([])
+    expect(inspector.hasText('Passable')).toBe(false)
+    expect(inspector.hasText('1 transition')).toBe(true)
     expect(inspector.fields('State')).toEqual(['Initial state'])
-    await inspector.click('State', 'Edit states in the tileset')
-    expect(inspector.onEditTile).toHaveBeenCalledWith(expect.objectContaining({ id: '100' }))
     expect(inspector.onUpdate).not.toHaveBeenCalled()
   })
 
@@ -183,7 +182,8 @@ describe('TESS-442: what starts the transitions', () => {
 
   it('is set once for the object, whatever the number of transitions is', async () => {
     const inspector = await renderObjectInspector({ config })
-    expect(['Closed → Open', 'Open → Closed'].filter(inspector.hasText)).toHaveLength(2)
+    expect(inspector.hasText('2 transitions')).toBe(true)
+    expect(['Closed → Open', 'Open → Closed'].filter(inspector.hasText)).toHaveLength(0)
     expect(inspector.fields(NAME)).toEqual([CONDITION])
     expect(inspector.value(NAME, CONDITION)).toBe('never')
     expect(await inspector.options(NAME, CONDITION)).toEqual(['Never', 'On interact', 'On touched', 'On trigger'])
@@ -261,7 +261,9 @@ describe('TESS-442: what starts the transitions', () => {
     const transitionRules = { t1: { condition: 'on_interact' as const, requirement: { item: 'equipment', itemId: 'sword', consume: true } }, t2: { condition: 'on_trigger' as const } }
     const inspector = await renderObjectInspector({ config, items: ITEMS, properties: { transitionRules } })
     expect(inspector.fields(NAME)).toEqual([])
-    expect(['Closed → Open', 'On interact, needs Iron sword (used up)', 'Open → Closed', 'On trigger', NO_LISTENER].filter((text) => !inspector.hasText(text))).toEqual([])
+    expect(inspector.section(NAME).textContent).toContain('different rules')
+    expect(inspector.section(NAME).textContent).toContain('On interact, needs Iron sword (used up)')
+    expect(inspector.hasText(NO_LISTENER)).toBe(true)
     await inspector.toggle('Listens to trigger')
     expect(inspector.hasText(NO_TRIGGER_TRANSITION)).toBe(false)
     expect(inspector.updated().transitionRules).toEqual(transitionRules)
@@ -271,9 +273,9 @@ describe('TESS-442: what starts the transitions', () => {
     expect(inspector.fields(NAME)).toEqual([CONDITION, 'Required item', 'Item', 'Use up'])
   })
 
-  it('shows "Never" for one transition as different rules, and takes over no item for a trigger', async () => {
+  it('treats "Never" for one transition as different rules, and takes over no item for a trigger', async () => {
     const inspector = await renderObjectInspector({ config, properties: { transitionRules: { t2: { condition: 'on_trigger', requirement: KEY } } } })
-    expect(['Never', 'On trigger, needs Small key (used up)'].filter(inspector.hasText)).toHaveLength(2)
+    expect(inspector.section(NAME).textContent).toContain('different rules')
     expect(inspector.onUpdate).not.toHaveBeenCalled()
     await inspector.click(NAME, REPLACE)
     expect(inspector.updated().transitionRule).toStrictEqual({ condition: 'on_trigger' })

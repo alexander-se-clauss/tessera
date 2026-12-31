@@ -10,6 +10,7 @@ import { canShowHeldArt } from '../../model/actionDrawing'
 import type { ProjectSounds, SoundChoice, SoundCue } from '../../model/soundCues'
 import { type ActionActor, type Rect, resolveItemAction, type ResolvedAction, type ResolvedActionStep, type ResolvedItemAction } from '../../model/itemActions'
 import type { SpriteDefinition } from '../../model/sprite'
+import type { VisualEffect } from '../../model/visualEffects'
 import { ActionRunner } from './ActionRunner'
 import type { Point, ReachWorld } from './actionReach'
 import { ContactCues } from './ContactCues'
@@ -64,6 +65,7 @@ import type { TriggerChain } from './stateRuns'
 import { STANDARD_PHASE_ID } from '../../model/story'
 import { StoryProgress } from './StoryProgress'
 import { type CameraView, TileRenderer } from './TileRenderer'
+import { VisualEffects } from './VisualEffects'
 import { WaterCells } from './WaterCells'
 import { type Contacts, updateContacts } from './touchContacts'
 import type {
@@ -231,6 +233,7 @@ export class GameEngine {
   private isLeavingMap = false
   private readonly responses: ContactResponses
   private readonly cues = new ContactCues()
+  private readonly effects: VisualEffects
   private readonly loot = new LootDrops()
   private readonly overlay = new CombatOverlay()
   private readonly actor: ActionActor
@@ -270,11 +273,12 @@ export class GameEngine {
         this.soundWorld('break')
         this.removeObject(object)
       },
-      onDestroyed: (object) => {
-        this.dropLootOf(object)
-        api.onObjectDestroyed?.({
-          mapId: this.map.id, object, position: { x: object.x * this.map.tileWidth, y: object.y * this.map.tileHeight },
-        })
+      boundsOf: (object) => this.objectBounds(object),
+      onDestroyed: (object, bounds) => {
+        const { drops, contactReactions } = typeOfObject(object, this.objectTypeMap)?.config ?? {}
+        this.dropLoot(bounds, effectiveDrops(drops, object.properties.drops))
+        if (contactReactions?.destructionEffect) this.effects.playOn(contactReactions.destructionEffect, bounds)
+        api.onObjectDestroyed?.({ mapId: this.map.id, object, position: { x: bounds.x, y: bounds.y } })
       },
     })
     this.triggers = new ObjectTriggers(this.objectTypeMap, {
@@ -296,6 +300,7 @@ export class GameEngine {
 
     this.enemyKinds = assets.enemyKinds ?? new Map()
     this.npcSprites = assets.npcSprites ?? new Map()
+    this.effects = new VisualEffects(assets.effectSprites)
     this.random = assets.random ?? Math.random
 
     this.camera = new Camera(VIEWPORT_W, GAME_VIEWPORT_H)
@@ -377,8 +382,14 @@ export class GameEngine {
     this.overlay.show(isOn)
   }
 
+  /** Shows a visual effect once on the current map. `origin` is a place in the pixels of the map. The game itself stays the same. */
+  playEffect(effect: VisualEffect, origin: Point): void {
+    this.effects.play(effect, origin)
+  }
+
   stop(): void {
     this.running = false
+    this.effects.clear()
     cancelAnimationFrame(this.rafId)
     this.cancelAction()
     this.input.destroy()
@@ -457,6 +468,7 @@ export class GameEngine {
     this.updateSpawnAnimations(dt)
     this.checkpointNotice = Math.max(0, this.checkpointNotice - dt)
     this.cues.update(dt)
+    this.effects.update(dt)
     this.overlay.update(dt)
     this.triggers.update(dt)
     // A trigger can end play, start a warp or show a message. Nothing else may happen to the player then.
@@ -768,13 +780,12 @@ export class GameEngine {
     return result
   }
 
-  private dropLootOf(object: MapObject): void {
+  /** All cells of the object, in the pixels of the map. */
+  private objectBounds(object: MapObject): Rect {
     const { tileWidth, tileHeight } = this.map
-    const objectType = this.objectTypeMap.get(String(object.objectTypeId))
-    const { visual, drops } = objectType?.config ?? {}
-    const [spanX, spanY] = [visual?.spanX ?? objectType?.spanX ?? 1, visual?.spanY ?? objectType?.spanY ?? 1]
-    const source = { x: object.x * tileWidth, y: object.y * tileHeight, width: spanX * tileWidth, height: spanY * tileHeight }
-    this.dropLoot(source, effectiveDrops(drops, object.properties.drops))
+    const objectType = typeOfObject(object, this.objectTypeMap)
+    const span = objectType ? objectSpan(objectType) : { x: 1, y: 1 }
+    return { x: object.x * tileWidth, y: object.y * tileHeight, width: span.x * tileWidth, height: span.y * tileHeight }
   }
 
   /** Rolls once for something that was just destroyed or defeated. What is left of it already counts as an obstacle. */
@@ -857,6 +868,7 @@ export class GameEngine {
     this.defeatedEnemies.leaveMap(this.map.id)
     this.map = map
     this.loot.clear()
+    this.effects.clear()
     this.waitingEnemies = []
     this.passableNpcIds.clear()
     this.setEnemies(enemies)
@@ -944,6 +956,7 @@ export class GameEngine {
       { actor: this.player, image: this.spriteImage, x: this.player.pixelX, y: this.player.pixelY },
     ], this.camera))
     this.renderAbovePlayer(this.map, this.camera)
+    if (!this.effects.isEmpty) this.clipToPlayfield(() => this.effects.draw(this.ctx, this.camera))
     if (!this.cues.isEmpty) this.clipToPlayfield(() => this.cues.draw(this.ctx, this.camera))
     this.ctx.restore()
   }
@@ -1479,6 +1492,7 @@ export class GameEngine {
     this.input.clear()
     this.cancelAction()
     this.cues.clear()
+    this.effects.clear()
     this.overlay.clear()
     this.playerState.heal(this.playerState.health.maxHalfHearts)
     this.player.invincibleTimer = 0
@@ -1713,6 +1727,7 @@ export class GameEngine {
     }
     this.cancelAction()
     this.cues.clear()
+    this.effects.clear()
     this.overlay.clear()
     if (this.activeSlide) this.activeSlide.hasPlayer = false
     this.nextEnemies = nextEnemies

@@ -33,6 +33,7 @@ export function draftContent({ baseFrameWidth, baseFrameHeight, blockedColors, s
 type Action =
   | { type: 'reset'; draft: Draft }
   | { type: 'load'; draft: SpriteDraft }
+  | { type: 'renameState'; id: string; name: string }
   | { type: 'addStates'; states: SpriteState[] }
   | { type: 'selectState' | 'deleteState'; id: string }
   | { type: 'linkState'; id: string; sourceId: string }
@@ -57,6 +58,8 @@ export function spriteDraftReducer(draft: Draft, action: Action): Draft {
         ...action.draft, activeStateId: action.draft.states[0]?.id ?? '', activeActionId: null,
         currentFrameIndexByState: {},
       }
+    case 'renameState':
+      return { ...draft, states: states.map(state => state.id === action.id ? { ...state, name: action.name } : state) }
     case 'addStates':
       return { ...draft, states: [...states, ...action.states], activeStateId: action.states[0]?.id ?? activeStateId, activeActionId: null }
     case 'selectState': return { ...draft, activeStateId: action.id, activeActionId: null }
@@ -151,14 +154,19 @@ function framesOutside(frames: SpriteFrame[], { baseFrameWidth, baseFrameHeight 
   })
 }
 
+export function stateNameError(name: string, otherNames: Set<string>) {
+  if (!name.trim()) return 'Name is empty'
+  return otherNames.has(name) ? 'Duplicate name' : null
+}
+
 /** Problems of each state and action by its ID, and the first reason why saving is blocked. */
 export function validateStates(states: SpriteState[], actions: SpriteAction[], frameSize: FrameSize, imageSize: ImageSize) {
   const validationErrors = new Map<string, string>()
   const names = new Set<string>()
   for (const state of states) {
-    if (!state.name.trim()) { validationErrors.set(state.id, 'Name is empty'); continue }
-    const errors: string[] = []
-    if (names.has(state.name)) errors.push('Duplicate name')
+    const error = stateNameError(state.name, names)
+    if (error && !state.name.trim()) { validationErrors.set(state.id, error); continue }
+    const errors: string[] = error ? [error] : []
     names.add(state.name)
     if (state.mirrorOf !== undefined) {
       const source = states.find(({ id }) => id === state.mirrorOf)

@@ -13,10 +13,11 @@ type GroupEditorCanvasProps = {
   maps: GameMap[]
   tilesets: Tileset[]
   selectedCell: { col: number; row: number } | null
+  moving?: boolean
   onSelectCell: (col: number, row: number) => void
 }
 
-export function GroupEditorCanvas({ group, maps, tilesets, selectedCell, onSelectCell }: GroupEditorCanvasProps) {
+export function GroupEditorCanvas({ group, maps, tilesets, selectedCell, moving, onSelectCell }: GroupEditorCanvasProps) {
   const placedMaps = placedMapsOf(group, maps)
   const { scale, width: cellW, height: cellH } = gridCellSize(placedMaps)
   const { minCol, maxCol, minRow, maxRow } = gridBounds(group, placedMaps)
@@ -83,6 +84,7 @@ export function GroupEditorCanvas({ group, maps, tilesets, selectedCell, onSelec
                     map={map}
                     tilesets={tilesets}
                     scale={scale}
+                    disabled={moving}
                     selected={isSelected}
                     cellW={cellW}
                     cellH={cellH}
@@ -92,6 +94,8 @@ export function GroupEditorCanvas({ group, maps, tilesets, selectedCell, onSelec
               }
               return (
                 <Box
+                  component="button"
+                  type="button"
                   key={`${col},${row}`}
                   onClick={() => onSelectCell(col, row)}
                   sx={{

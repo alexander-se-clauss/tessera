@@ -80,11 +80,14 @@ type OpenTileOptions = {
   objectsWidth?: number
   /** Shows the source image "tiles.png". Tests that do not click it are faster without. */
   hasImage?: boolean
+  /** More sprites of the project. */
+  sprites?: Tileset[]
 }
 
 /** Opens "Outdoor" with the first tile of a group selected. */
-export async function openTile({ group = 'Ground', tab = 'Pixels', settings = {}, states = {}, sparse = false, objectsWidth = 1, hasImage = true }: OpenTileOptions = {}) {
+export async function openTile({ group = 'Ground', tab = 'Pixels', settings = {}, states = {}, sparse = false, objectsWidth = 1, hasImage = true, sprites = [] }: OpenTileOptions = {}) {
   const app = await setupTilesets({
+    changeData: (data) => { data.tilesets.push(...sprites) },
     outdoor: sparse ? { tileMap: { '0,0': {}, '2,0': {}, '3,0': {} } } : undefined,
     outdoorGroups: [
       makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '1,0'], { tileOverrides: settings }),
@@ -506,6 +509,12 @@ export function createTilesetDialogDriver(editor: EditorDriver, canvas: CanvasSt
     typeTag: async (reaction: number, value: string) => type(required(reactionRows()[reaction - 1]?.querySelector('input'), `tag ${reaction}`), value),
     chooseReaction: (reaction: number, option: string) => choose(control('Reaction', reaction - 1), option),
     chooseIn: (label: string, option: string) => choose(control(label), option),
+    typeEffectOffset: async (axis: 'X' | 'Y', value: string) => type(required(dialog().querySelector<HTMLInputElement>(`[aria-label="Effect offset ${axis}"]`), `effect offset ${axis}`), value),
+    /** Sections of sprites on the preview of the destruction effect. Null without a preview. */
+    effectPreview: () => {
+      const preview = dialog().querySelector<HTMLCanvasElement>('canvas[aria-label="Destruction effect"]')
+      return preview && canvas.sectionsOn(preview)
+    },
     typeHitPoints: async (value: string) => type(input('Hit points'), value),
     addTransition: () => click(addButton('Transitions')),
     canAddTransition: () => !addButton('Transitions').disabled,

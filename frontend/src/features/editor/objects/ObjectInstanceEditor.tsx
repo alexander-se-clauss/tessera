@@ -30,7 +30,6 @@ import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gamepla
 import { transitionRuleOf } from '../model/objectTransitions'
 import { withoutDefaults } from '../model/phases'
 import { sectionLabelSx } from './objectInspectorStyles'
-import { ObjectStateSummary } from './ObjectStateSummary'
 import { ObjectTransitionRules } from './ObjectTransitionRules'
 import { ObjectTriggerControls } from './ObjectTriggerControls'
 
@@ -43,8 +42,6 @@ type ObjectInstanceEditorProps = {
   mapEnemies?: PlacedEnemy[]
   projectItems: ProjectItems
   hideHeader?: boolean
-  /** Opens the tile of the object in the tileset dialog. */
-  onEditTile: (objectType: ObjectType) => void
   /** Leaves out default values that the user did not change, because a phase stores every difference. */
   omitsDefaults?: boolean
   onUpdate: (objectId: string, updates: Partial<MapObject>) => void
@@ -53,7 +50,7 @@ type ObjectInstanceEditorProps = {
 type InteractionKind = 'none' | 'collect' | 'talk' | 'toggle_state' | 'trigger'
 type MovementKind = 'fixed' | MovementPattern
 
-export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects = [], mapEvents = [], mapEnemies = [], projectItems, hideHeader = false, omitsDefaults = false, onEditTile, onUpdate }: ObjectInstanceEditorProps) {
+export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects = [], mapEvents = [], mapEnemies = [], projectItems, hideHeader = false, omitsDefaults = false, onUpdate }: ObjectInstanceEditorProps) {
   const initial = useMemo(
     () => object && objectType ? normalizeProperties(object, objectType) : null,
     [object, objectType],
@@ -82,6 +79,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
   const isStateful = Boolean(objectType.config.isStateful)
   const stateDefs: ObjectStateDef[] = objectType.config.stateDefs ?? []
   const stateTransitions = objectType.config.stateTransitions ?? []
+  const initialState = stateDefs.find(state => state.id === draft.initialStateId) ?? stateDefs[0]
   const hasStates = isStateful && stateDefs.length > 0
   const isPushable = movementKind === 'push_once' || movementKind === 'push_infinite'
   const { contactReactions } = objectType.config
@@ -137,18 +135,17 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
           <TextField
             select label="Initial state" fullWidth
             value={draft.initialStateId ?? stateDefs[0]?.id ?? ''}
+            helperText={initialState.absent ? 'Absent' : initialState.collision === 'solid' ? 'Solid' : 'Passable'}
             onChange={(event) => updateProperties({ ...draft, initialStateId: event.target.value, currentState: event.target.value })}
           >
             {stateDefs.map((state) => <MenuItem key={state.id} value={state.id}><IconLabel icon={<StatePicture state={state} tileset={tileset} />} size={20}>{state.name}</IconLabel></MenuItem>)}
           </TextField>
-          <ObjectStateSummary stateDefs={stateDefs} tileset={tileset} hasTransitions={stateTransitions.length > 0} onEdit={() => onEditTile(objectType)} />
+          {stateTransitions.length === 0 && <Typography sx={{ fontSize: 11, color: 'text.disabled' }}>No transitions defined.</Typography>}
         </Box>
       ) : null}
 
       {hasStates && stateTransitions.length > 0 ? (
         <ObjectTransitionRules
-          stateDefs={stateDefs}
-          tileset={tileset}
           transitions={stateTransitions}
           draft={draft}
           isPushable={isPushable}

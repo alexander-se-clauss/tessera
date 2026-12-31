@@ -10,6 +10,25 @@ const SHEET = makePng('sheet.png')
 const SHEET_DATA_URL = `data:image/png;base64,${btoa('content of sheet.png')}`
 
 describe('editing a sprite', () => {
+  it('TESS-250: renames a state without losing its selected frame or tag', async () => {
+    const walk = { ...WALK, frames: [...WALK.frames, makeFrame(16, 16, { duration: 150, offsetX: 2 })] }
+    const { editor, dialog, api } = await openEdit([IDLE, walk])
+    expect(editor.hasButton('Rename state')).toBe(false)
+    await dialog.selectState('walk_down')
+    await dialog.selectFrame(2)
+    await editor.clickButton('Rename state')
+    await editor.typeInto('State name', ' ')
+    expect(editor.hasText('Name is empty')).toBe(true)
+    await editor.typeInto('State name', 'idle')
+    expect(editor.hasText('Duplicate name')).toBe(true)
+    await editor.typeInto('State name', 'run_down')
+    await editor.clickButton('Rename')
+    await editor.wait(300)
+    expect(dialog.selectedFrame()).toBe(2)
+    await save({ editor })
+    expect(api.requests<TilesetRequest>(UPDATE)[0].metadata?.states).toEqual([IDLE, { ...walk, name: 'run_down' }])
+  })
+
   it('TESS-423: appends the same region and flips only the selected copy', async () => {
     const frame = makeFrame(16, 0, { duration: 150 })
     const { api, editor, dialog, canvas } = await openEdit([makeState('idle', [frame])])

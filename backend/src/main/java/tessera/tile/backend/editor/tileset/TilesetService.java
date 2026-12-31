@@ -59,6 +59,7 @@ public class TilesetService {
     private final EnemyTypeUsage enemyTypeUsage;
     private final NpcUsage npcUsage;
     private final SoundReferences soundReferences;
+    private final DestructionEffects destructionEffects;
 
     public TilesetService(
             TilesetRepository tilesetRepository,
@@ -73,7 +74,8 @@ public class TilesetService {
             SpriteReferences spriteReferences,
             EnemyTypeUsage enemyTypeUsage,
             NpcUsage npcUsage,
-            SoundReferences soundReferences
+            SoundReferences soundReferences,
+            DestructionEffects destructionEffects
     ) {
         this.tilesetRepository = tilesetRepository;
         this.tilesetTileRepository = tilesetTileRepository;
@@ -88,6 +90,7 @@ public class TilesetService {
         this.enemyTypeUsage = enemyTypeUsage;
         this.npcUsage = npcUsage;
         this.soundReferences = soundReferences;
+        this.destructionEffects = destructionEffects;
     }
 
     // ── Tilesets ─────────────────────────────────────────────────────────────
@@ -143,6 +146,7 @@ public class TilesetService {
         objectTypeRepository.findByTilesetIdOrderByCreatedAtAsc(tilesetId).forEach(objectTypeUsage::requireUnused);
         enemyTypeUsage.requireSpriteUnused(tileset);
         npcUsage.requireSpriteUnused(tileset);
+        destructionEffects.requireSpriteUnused(tileset);
         ProjectEntity project = tileset.getProject();
         if (project.getPlayerConfig() != null && tilesetId.equals(project.getPlayerConfig().spriteId())) {
             project.setPlayerConfig(null);
@@ -327,6 +331,9 @@ public class TilesetService {
     }
 
     private void applyTileset(TilesetEntity tileset, String username, TilesetRequest request) {
+        Map<String, Object> metadata = request.metadata() == null ? Map.of() : request.metadata();
+        AssetType assetType = request.assetType() == null ? AssetType.ENVIRONMENT : request.assetType();
+        destructionEffects.requireNoUsedStateLost(tileset, assetType, metadata);
         tileset.setName(normalizeName(request.name()));
         if (request.imageUrl() != null && !request.imageUrl().isBlank()) {
             String imageUrl = request.imageUrl().trim();
@@ -337,7 +344,7 @@ public class TilesetService {
             }
             tileset.setImageUrl(imageUrl);
         }
-        tileset.setAssetType(request.assetType() == null ? AssetType.ENVIRONMENT : request.assetType());
+        tileset.setAssetType(assetType);
         tileset.setType(normalizeTilesetType(request.type()));
         tileset.setTileWidth(request.tileWidth() == null ? 16 : request.tileWidth());
         tileset.setTileHeight(request.tileHeight() == null ? 16 : request.tileHeight());
@@ -347,7 +354,6 @@ public class TilesetService {
         tileset.setComposedHeight(Math.max(1, tileset.getRows()) * tileset.getTileHeight());
         tileset.setMargin(request.margin() == null ? 0 : request.margin());
         tileset.setSpacing(request.spacing() == null ? 0 : request.spacing());
-        Map<String, Object> metadata = request.metadata() == null ? Map.of() : request.metadata();
         SpriteStateValidation.validate(metadata);
         validateSpriteActions(tileset, metadata);
         tileset.setMetadata(metadata);
@@ -370,6 +376,7 @@ public class TilesetService {
     private void requireValidSettings(TilesetEntity tileset, List<Map<String, Object>> groups) {
         ContactReactionValidation.requireValid(groups);
         DropValidation.requireValidTiles(groups);
+        destructionEffects.requireValid(tileset.getProject(), groups, tileset.getEditorGroups());
         Set<String> sounds = TransitionSounds.of(groups);
         if (!sounds.isEmpty()) soundReferences.requireValid(tileset.getProject().getId(), sounds, TransitionSounds.of(tileset.getEditorGroups()));
     }

@@ -8,9 +8,11 @@ If enemy types or NPCs use it, the dialog names the enemy types or maps and keep
 
 Import a character sheet with **Assets → Import Sprite…**. Upload a PNG or choose a saved sheet by the name of a sprite that uses it. A new upload suggests the filename without the extension. Enter a sprite name and pick frames. Each import starts with its own idle state and no actions. **Edit Sprite…** changes only the selected sprite, even when others use the same image.
 
+Use **Rename state** in the State inspector to change the selected animation name. Names must be unique and nonempty. The required `idle` state keeps its name. Renaming preserves the tag, frames and mirror links. Direction groups follow the new name.
+
 In a state, select a frame and press **+** at the end of the timeline to append a copy with the same timing and sheet region. Enable **Flip this frame horizontally** on the copy to alternate the same artwork with its reflection. A linked left or right direction reverses each frame again, so the two horizontal flips cancel.
 
-The game plays the states `idle`, `walk` and `push`, `swim` in [water](player.md#water), and `die` and `drown` once. The other presets are not used yet.
+The game plays the states `idle`, `walk` and `push`, `swim` in [water](player.md#water), and `die` and `drown` once. The other presets are not used yet. A [visual effect](../architecture/preview-engine.md#visual-effects) can play any state once, whatever its name is.
 
 Define actions as timed steps for each facing. The actor binds the animation to an [item action](items.md).
 

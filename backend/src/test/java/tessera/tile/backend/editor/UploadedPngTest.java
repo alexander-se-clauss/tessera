@@ -25,6 +25,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import tessera.tile.backend.editor.tileset.DestructionEffects;
 import tessera.tile.backend.editor.tileset.NpcUsage;
 import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.assets.AssetStorageConfig;
@@ -64,7 +65,7 @@ class UploadedPngTest {
         importService = new AssetImportService(
                 imports, mock(), mock(), tilesets, mock(), access, properties);
         tilesetService = new TilesetService(tilesets, mock(), mock(), access,
-                new TilesetImageStorage(new AssetStorageConfig(properties)), mock(), mock(), mock(), mock(), new SpriteReferences(tilesets), mock(EnemyTypeUsage.class), mock(NpcUsage.class), mock(SoundReferences.class));
+                new TilesetImageStorage(new AssetStorageConfig(properties)), mock(), mock(), mock(), mock(), new SpriteReferences(tilesets), mock(EnemyTypeUsage.class), mock(NpcUsage.class), mock(SoundReferences.class), mock(DestructionEffects.class));
         tilesetService.createTileset(1L, "alex",
                 new TilesetRequest("Sheet", null, null, null, null, null, null, null, null, null, null));
         when(access.requireOwnedTileset(2L, "alex")).thenReturn(sheet);

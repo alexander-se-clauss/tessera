@@ -23,7 +23,7 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 | Story phases | Names and order of the project. The phase that the editor shows is not used |
 | Token | For loading neighboring maps |
 
-If the sprite of the player or an enemy or the composed image of a tileset cannot be loaded, `GameOverlay` shows an error with "Try again" instead of the game. Single tile images that fail are not drawn. It shows the same error if the events of the other maps cannot be loaded, because return routes would be missing.
+If the sprite of the player or an enemy or the composed image of a tileset cannot be loaded, `GameOverlay` shows an error with "Try again" instead of the game. Single tile images that fail are not drawn, and neither are items, NPCs and [visual effects](#visual-effects) whose sprite fails. It shows the same error if the events of the other maps cannot be loaded, because return routes would be missing.
 
 These values are read once. Later editor changes do not affect a running preview. The engine works on a copy of the map, so gameplay never changes editor data.
 
@@ -52,7 +52,7 @@ If the first tileset has a different tile size than the map, `GameOverlay` uses 
 
 In cases 4, 6, 7 and 8, the enemies move after the player. A touch is checked before and after that, because both can walk against each other. A shift also goes on in case 4.
 
-`render` draws the background, objects, player with enemies and foreground, followed by the menu, the dialogue, the HUD and the pause overlay. During a screen transition, it draws both maps in the same way. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers. The dialog frame stays on this canvas. `DialogueBox` measures and draws the text on a transparent canvas at device resolution, using the same logical coordinates at every scale. Resizing leaves the session and its page boundaries intact.
+`render` draws the background, objects, player with enemies and foreground, [visual effects](#visual-effects) and contact cues, followed by the menu, the dialogue, the HUD and the pause overlay. During a screen transition, it draws both maps in the same way. The canvas is 160×144 px, with the top 16 px used by the HUD. `GameOverlay` scales it by whole numbers. The dialog frame stays on this canvas. `DialogueBox` measures and draws the text on a transparent canvas at device resolution, using the same logical coordinates at every scale. Resizing leaves the session and its page boundaries intact.
 
 See [dialogs](../features/dialogs.md), [item execution](../features/items.md), [player controls](../features/player.md) and [object triggers](../features/objects.md).
 
@@ -85,6 +85,7 @@ See [dialogs](../features/dialogs.md), [item execution](../features/items.md), [
 | `ContactResponses` | What an object does when it is reached, found by contact tag. Keeps the hit points of the placed objects, which start with those of the tile and exist only while the preview runs. A reset restores them. It destroys an object by damage or at once, and reports that once until the reset. An object in its outcome state cannot be destroyed |
 | `LootDrops` | The pickups that destroyed objects and defeated enemies have left on the current map, and where they lie. `GameEngine.dropLoot` rolls once per destruction or defeat, with the [chances](data-model.md#drops) of the placement. They are not placed objects, so they do not block, and no reset touches them. `enterMap` removes them. `GameEngine.collectLoot` takes them away before it gives the reward, so each one counts once |
 | `ContactCues` | Short pictures for a hit with an effect and for something solid that does not react, and object blinking and timed color inversion for damaged actors. Without influence on the game |
+| `VisualEffects` | The [visual effects](#visual-effects) that are shown at the moment. Without influence on the game |
 | `CombatOverlay` | Optional view for creators ("Show contacts" in the preview): both boxes of the player, the boxes of objects and enemies, the ranges of enemies, the authored area of the last strike of the player and of each enemy with its reachable and covered parts, and its outcome. Only reads `Strike` and the outcomes, and is not saved |
 | `equipmentSlots`, `ItemMenu` | Owned items and the two slots: start, pickup, assignment, use, and what the button of a slot does right now. `ItemMenu` has the selection in the menu, without drawing. In a project without items, it shows demo items (`demoItems`) with slots of their own until the player picks up a real one. They never get into the inventory |
 | `InputHandler`, `controls` | Keyboard state, and all keys |
@@ -100,6 +101,17 @@ See [dialogs](../features/dialogs.md), [item execution](../features/items.md), [
 | `DialogueBox` | Breaks the texts of the session into lines and draws the visible ones |
 | `mapCrossing` | When the player leaves the map, and where and whether the next map can be entered |
 | `screenTransition` | Start, progress, camera and player position of the slide between two maps |
+
+## Visual effects
+
+A visual effect shows a state of a project sprite once at a place in the world. `VisualEffect` in `editor:model/visualEffects.ts` refers to it by sprite ID and state ID, with an offset in pixels. `GameEngine.playEffect` starts it.
+
+- **Art.** `effectFrames` takes exactly the state with the ID, or the frames of its valid mirror source. Unlike for actors, no other state replaces a missing one: the effect is left out. The sheets are shared with items and NPCs (`loadSpriteImages`).
+- **Place.** The origin plus the offset is the upper left corner of the base frame. Both are copied at the start, so nothing that happens later moves the effect.
+- **Destroyed objects.** `ContactResponses` takes the bounds of all cells before the object changes and passes them to `onDestroyed`, which runs once until the reset. `VisualEffects.playOn` centers the base frame on them (`effectOrigin`, also used by the editor). The drops use the same bounds. `GameOverlay` loads the sheets for the tiles of all object types, so the effects of later maps are ready.
+- **Time.** Every effect has its own time and ends after the duration of its last frame. The time stands still in dialogs, the menu, a pause, a warp fade and after the end of a run.
+- **Layer.** Above the foreground, below the contact cues and the HUD, clipped to the playfield. The latest effect is in front.
+- **End.** All effects are gone when a slide to another map starts, on the arrival on another map, after a respawn and when the engine stops. A warp within the map keeps them.
 
 ## Sound
 

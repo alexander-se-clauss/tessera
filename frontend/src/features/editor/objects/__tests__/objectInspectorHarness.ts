@@ -39,7 +39,6 @@ export async function renderObjectInspector({ properties, config, others = [], e
   const type = makeObjectType('100', 'Crate', 0)
   const objectType = { ...type, config: { ...type.config, ...config } }
   const object = makeObject(OBJECT_ID, '100', 1, 2)
-  const onEditTile = vi.fn()
   const onUpdate = vi.fn<(objectId: string, updates: Partial<MapObject>) => void>()
 
   function Host() {
@@ -53,7 +52,6 @@ export async function renderObjectInspector({ properties, config, others = [], e
       mapEnemies: enemies,
       projectItems: { items, sprites: [] },
       hideHeader: true,
-      onEditTile,
       onUpdate: (objectId, updates) => {
         onUpdate(objectId, updates)
         setCurrent((previous) => ({ ...previous, ...updates }))
@@ -107,7 +105,6 @@ export async function renderObjectInspector({ properties, config, others = [], e
 
   return {
     onUpdate,
-    onEditTile,
     /** Properties sent by the last change. */
     updated(): ObjectInstanceProperties {
       const [objectId, updates] = required(onUpdate.mock.calls.at(-1), 'update')

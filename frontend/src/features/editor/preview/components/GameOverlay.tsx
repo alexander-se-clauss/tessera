@@ -26,7 +26,7 @@ import { RunOutcomeDialog } from './RunOutcomeDialog'
 import { PreviewMapLoader } from '../engine/PreviewMapLoader'
 import type { RunOutcome, TileImageMap } from '../engine/types'
 import { hudIconImages, hudIconSpriteIds } from '../hudIconImages'
-import { enemyHeldSpriteIds, heldSpriteIds, iconSpriteIds, itemIcons, loadEnemyKinds, loadSpriteImages, npcSpriteIds } from '../spriteImages'
+import { destructionEffectSpriteIds, enemyHeldSpriteIds, heldSpriteIds, iconSpriteIds, itemIcons, loadEnemyKinds, loadSpriteImages, npcSpriteIds } from '../spriteImages'
 import { ImageLoadError, loadImage } from '../loadImage'
 import { mapWithTileSize, tileImageSources } from '../runtimeTiles'
 import { loadEventsOfMaps } from '../loadEventsOfMaps'
@@ -140,8 +140,9 @@ export function GameOverlay(props: GameOverlayProps) {
     audioRef.current = audio
     if (pausedRef.current) audio.pause()
     const soundtrack = new GameSoundtrack({ sounds, audio })
+    const runtimeObjectTypes = resolveObjectTypes(objectTypes, tilesets)
     // The first swing would otherwise be too late to be heard.
-    audio.preloadEffects([...transitionClips(resolveObjectTypes(objectTypes, tilesets)), ...effectClips([sounds, ...[...equipment.items, ...equipment.actionSets].map((owner) => owner.sounds), ...enemyTypes.map(({ config }) => config.sounds)])])
+    audio.preloadEffects([...transitionClips(runtimeObjectTypes), ...effectClips([sounds, ...[...equipment.items, ...equipment.actionSets].map((owner) => owner.sounds), ...enemyTypes.map(({ config }) => config.sounds)])])
     const enterMap = (entered: GameMap, projectEvents: MapEvent[]) => {
       // The list has the latest music. An open map with unsaved changes can have an older one.
       const listed = maps.find(({ id }) => id === entered.id) ?? entered
@@ -182,7 +183,7 @@ export function GameOverlay(props: GameOverlayProps) {
       const spriteImages = await loadSpriteImages([
         ...iconSpriteIds(equipment.items), ...heldSpriteIds(sprite, boundActionIds), ...enemyHeldSpriteIds(enemyTypes, sprites), ...hudIconSpriteIds(hudSettings),
         // The player can get to other maps.
-        ...[map, startMap, ...maps].flatMap(npcSpriteIds),
+        ...[map, startMap, ...maps].flatMap(npcSpriteIds), ...destructionEffectSpriteIds(runtimeObjectTypes),
       ], sprites, loadImage)
 
       const enemyKinds = await loadEnemyKinds(enemyTypes, sprites, loadImage)
@@ -219,12 +220,13 @@ export function GameOverlay(props: GameOverlayProps) {
         mapWithTileSize(startMap, tilesets),
         startEvents,
         {
-          tilesets, objectTypes: resolveObjectTypes(objectTypes, tilesets), tileImages, tileHitboxes: buildTileHitboxMap(tilesets), waterTiles: findWaterTiles(tilesets),
+          tilesets, objectTypes: runtimeObjectTypes, tileImages, tileHitboxes: buildTileHitboxMap(tilesets), waterTiles: findWaterTiles(tilesets),
           mapGroups, maps, projectEvents, storyPhases,
           equipment, itemIcons: itemIcons(equipment.items, spriteImages),
           hudIcons: hudIconImages(hudSettings, spriteImages), hudOptions: hudOptions(hudSettings),
           enemyKinds,
           npcSprites: spriteImages,
+          effectSprites: spriteImages,
           heldImages: new Map([...spriteImages].map(([id, { image }]) => [id, image])),
         },
         {
