@@ -17,7 +17,6 @@ type EditorMenuBarProps = {
   gamePaused: boolean
   onOpenCreateProject: () => void
   onOpenLoadProject: () => void
-  onOpenProjectProperties: () => void
   onOpenSounds: () => void
   onOpenStory: () => void
   onCloseProject: () => void
@@ -108,7 +107,6 @@ export function EditorMenuBar(props: EditorMenuBarProps) {
     hasBrokenItems,
     onOpenCreateProject,
     onOpenLoadProject,
-    onOpenProjectProperties,
     onOpenSounds,
     onOpenStory,
     onCloseProject,
@@ -149,9 +147,6 @@ export function EditorMenuBar(props: EditorMenuBarProps) {
           Load Project…
         </MenuItem>
         <Box component="li" sx={{ borderTop: '1px solid', borderColor: 'divider', my: 0.5, listStyle: 'none' }} />
-        <MenuItem dense disabled={!hasActiveProject} onClick={() => { setProjectAnchor(null); onOpenProjectProperties() }}>
-          Project Properties…
-        </MenuItem>
         <MenuItem dense disabled={!hasActiveProject} onClick={() => { setProjectAnchor(null); onOpenStory() }}>
           Story…
         </MenuItem>

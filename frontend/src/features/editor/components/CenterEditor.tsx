@@ -1,4 +1,4 @@
-import { Box, Tab, Tabs, Typography } from '@mui/material'
+import { Box, Tab, Tabs } from '@mui/material'
 import type { ReactNode } from 'react'
 import { editorTokens as tok } from '../../../app/theme'
 import type { DrawMode, EditorTab, EntryPoint, EventTool, GameMap, MapEvent, ObjectType, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model/types'
@@ -20,12 +20,6 @@ import { TilesetSelector } from './palette/TilesetSelector'
 import { tilesetsForTab } from './palette/tiles'
 
 const submenuHeight = 160
-
-/** What the tab edits is not part of a phase. */
-const SHARED_TEXT: Partial<Record<EditorTab, string>> = {
-  background: 'Tiles are the same in all phases.',
-  events: 'Events are the same in all phases.',
-}
 
 type CenterEditorProps = {
   /** Floats above the canvas. */
@@ -80,7 +74,6 @@ type CenterEditorProps = {
 export function CenterEditor(props: CenterEditorProps) {
   const { activeMap, enemies, npcs, storyPhases } = props
   const hasPhases = storyPhases.length > 0
-  const sharedText = hasPhases && SHARED_TEXT[props.activeTab]
   const tilesetOptions = tilesetsForTab(props.tilesets, props.activeTab)
 
   return (
@@ -187,7 +180,6 @@ export function CenterEditor(props: CenterEditorProps) {
               onSelectEventType={props.onSelectEventType}
             />
           ) : null}
-          {sharedText && <Typography sx={{ flexShrink: 0, px: 1.5, pb: 1, fontSize: 12, color: 'text.secondary' }}>{sharedText}</Typography>}
         </Box>
       )}
 

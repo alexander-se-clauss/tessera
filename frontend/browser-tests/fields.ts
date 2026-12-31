@@ -62,7 +62,7 @@ export function neighbors(fields: Field[]): Array<[Field, Field]> {
 /** The look of the field that has the name, as the browser computed it. */
 export const readLook = (page: Page, name: string) => page.waitFor(`field "${name}"`, () => page.evaluate((name) => {
   const control = [...document.querySelectorAll<HTMLElement>('.MuiFormControl-root')]
-    .find((element) => element.querySelector('.MuiInputLabel-root')?.textContent?.startsWith(name))
+    .find((element) => element.querySelector('.MuiInputLabel-root')?.textContent?.startsWith(name) || element.querySelector('input')?.getAttribute('aria-label') === name)
   if (!control) return null
   const frame = control.querySelector('.MuiOutlinedInput-root')!
   const outline = getComputedStyle(frame.querySelector('fieldset')!)

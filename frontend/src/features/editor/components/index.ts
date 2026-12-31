@@ -24,7 +24,6 @@ export { CreateGroupDialog } from './dialogs/CreateGroupDialog'
 export { AssetChooserDialog } from './dialogs/AssetChooserDialog'
 export { CreateProjectDialog } from './dialogs/CreateProjectDialog'
 export { LoadProjectDialog } from './dialogs/LoadProjectDialog'
-export { ProjectPropertiesDialog } from './dialogs/ProjectPropertiesDialog'
 
 // Sub-feature components
 export { ConfigurePlayerDialog } from './configure-player/ConfigurePlayerDialog'

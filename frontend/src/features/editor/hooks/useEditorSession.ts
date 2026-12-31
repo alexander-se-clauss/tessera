@@ -76,7 +76,7 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
   // Unlike `data`, this contains a change that was just stored while the list is reloaded.
   const { currentData: loadedEvents } = useListEventsQuery(activeMapId as number, { skip: !activeMapId })
   const serverEvents = loadedEvents ?? NO_EVENTS
-  const { events, withUnsavedChanges, gameStartEdit, saveGameStart, discardGameStart, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, hasPendingEvents, discardEvents, retryEventSaves } = useEventSaves(serverEvents, selectedEventId)
+  const { events, withUnsavedChanges, gameStartEdit, saveGameStart, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, hasPendingEvents, discardEvents, retryEventSaves } = useEventSaves(serverEvents, selectedEventId)
 
   const storedProject = projects.find((project) => project.id === activeProjectId) ?? null
   /** With a Game Start that is not stored yet. */
@@ -221,7 +221,6 @@ export function useEditorSession({ onConflict }: UseEditorSessionParams) {
     deleteEvent,
     /** Null removes it. */
     updateGameStart: (entryPoint: EntryPoint | null) => { if (activeProject) saveGameStart(activeProject.id, entryPoint) },
-    discardGameStart,
 
     // Saving
     /** Null while there is nothing to report. */

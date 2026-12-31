@@ -118,15 +118,6 @@ describe('TESS-426: Game Start', () => {
     expect(await play()).toEqual(start)
   })
 
-  it('keeps its direction when Project Properties change the cell', async () => {
-    const { editor, stored } = await openEvents((data) => { data.projects[0].entryPoint = { mapId: VILLAGE_ID, x: 1, y: 1, facing: 'up' } })
-    await editor.openMenu('Project', 'Project Properties…')
-    await editor.typeInto('X', '4')
-    await editor.clickButton('Save')
-    await editor.wait(500)
-    expect(stored()).toEqual({ mapId: VILLAGE_ID, x: 4, y: 1, facing: 'up' })
-  })
-
   it('stays where it was placed when saving fails, and is saved again', async () => {
     const { api, editor, place, stored } = await openEvents()
     api.when(SAVE, { status: 500 })
@@ -136,18 +127,6 @@ describe('TESS-426: Game Start', () => {
     api.when(SAVE, {})
     await editor.wait(3000)
     expect([alert(), stored()]).toEqual([null, { mapId: VILLAGE_ID, x: 3, y: 2, facing: 'down' }])
-  })
-
-  it('does not overwrite Project Properties with an older failed change', async () => {
-    const { api, editor, place, stored } = await openEvents()
-    api.when(SAVE, { status: 400 })
-    await place(3, 2)
-    api.when(SAVE, {})
-    await editor.openMenu('Project', 'Project Properties…')
-    await editor.typeInto('X', '4')
-    await editor.clickButton('Save')
-    await editor.wait(500)
-    expect([alert(), stored(), editor.cellText([4, 2])]).toEqual([null, { mapId: VILLAGE_ID, x: 4, y: 2, facing: 'down' }, 'S'])
   })
 })
 

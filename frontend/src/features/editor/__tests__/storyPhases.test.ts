@@ -58,15 +58,14 @@ describe('TESS-501: the story phase of the map area', () => {
     expect(phase()).toBe('Homecoming')
   })
 
-  it.each([
-    ['Background', 'Tiles are the same in all phases.'],
-    ['Events', 'Events are the same in all phases.'],
-    ['NPCs', null],
-  ] as const)('TESS-504: tells on the tab %s what is shared', async (tab, text) => {
+
+  it('omits shared phase hints when switching tabs', async () => {
     const { editor } = await openStory()
-    await editor.selectTab(tab)
-    const texts = ['Tiles are the same in all phases.', 'Events are the same in all phases.']
-    expect(texts.filter((shared) => editor.hasText(shared))).toEqual(text ? [text] : [])
+    for (const tab of ['Background', 'Events'] as const) {
+      await editor.selectTab(tab)
+      expect(editor.hasText('Tiles are the same in all phases.')).toBe(false)
+      expect(editor.hasText('Events are the same in all phases.')).toBe(false)
+    }
   })
 
   it('starts in Standard, stays on other maps, and saves nothing by switching', async () => {
@@ -167,10 +166,10 @@ describe('TESS-501: the story phase of the map area', () => {
     expect(stored('homecoming').npcs).toEqual([SCOUT])
   })
 
-  it('paints tiles in all phases and says so', async () => {
+  it('paints tiles in all phases', async () => {
     const { editor, selectPhase, stored, save } = await openStory()
     await selectPhase('Search')
-    expect(editor.hasText('Tiles are the same in all phases.')).toBe(true)
+    expect(editor.hasText('Tiles are the same in all phases.')).toBe(false)
     await editor.selectTile(2)
     await editor.click([2, 1])
     await save()

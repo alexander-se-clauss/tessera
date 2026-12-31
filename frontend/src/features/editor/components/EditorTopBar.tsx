@@ -29,7 +29,6 @@ type EditorTopBarProps = {
   onLogout: () => void
   onOpenCreateProject?: () => void
   onOpenLoadProject?: () => void
-  onOpenProjectProperties?: () => void
   onOpenSounds?: () => void
   onOpenStory?: () => void
   onCloseProject?: () => void
@@ -65,7 +64,6 @@ export function EditorTopBar({
   onLogout,
   onOpenCreateProject,
   onOpenLoadProject,
-  onOpenProjectProperties,
   onOpenSounds,
   onOpenStory,
   onCloseProject,
@@ -121,7 +119,6 @@ export function EditorTopBar({
                 gamePaused={gamePaused}
                 onOpenCreateProject={onOpenCreateProject ?? (() => {})}
                 onOpenLoadProject={onOpenLoadProject ?? (() => {})}
-                onOpenProjectProperties={onOpenProjectProperties ?? (() => {})}
                 onOpenSounds={onOpenSounds ?? (() => {})}
                 onOpenStory={onOpenStory ?? (() => {})}
                 onCloseProject={onCloseProject ?? (() => {})}

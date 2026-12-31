@@ -97,12 +97,6 @@ export function useEventSaves(serverEvents: MapEvent[], selectedEventId: number 
     void save(extraKey(`game-start:${projectId}`), change)
   }
 
-  /** For an entry point that was stored in another way after a failed change. */
-  const discardGameStart = () => {
-    setGameStartEdit(null)
-    queue.dropAll(({ type }) => type === 'gameStart')
-  }
-
   const cancelTimer = (eventId: number) => {
     clearTimeout(waitingRef.current.get(eventId)?.timer)
     waitingRef.current.delete(eventId)
@@ -190,5 +184,5 @@ export function useEventSaves(serverEvents: MapEvent[], selectedEventId: number 
     failedEventNames: queueState.failed.map((change) => (change.type === 'gameStart' ? 'Game Start' : change.event.name)),
   }
 
-  return { events, withUnsavedChanges, gameStartEdit, saveGameStart, discardGameStart, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, hasPendingEvents, discardEvents, retryEventSaves: queue.retry }
+  return { events, withUnsavedChanges, gameStartEdit, saveGameStart, eventSaveState, createEvent, updateEvent, deleteEvent, finishEventSaves, hasPendingEvents, discardEvents, retryEventSaves: queue.retry }
 }
