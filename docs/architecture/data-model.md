@@ -62,7 +62,7 @@ The database does not check references inside JSON:
 
 An object type cannot be deleted while a map contains such an object, neither directly nor together with its tileset. A state of a tile or of an object type cannot be removed while an object refers to it, neither directly nor together with the tile or its group. In all cases, the API answers 409 and names the maps (`ObjectTypeUsage`).
 
-An enemy type cannot be deleted while it is placed on a map, and a sprite cannot be deleted while an enemy type uses it. The API answers 409 and names the maps or the enemy types (`EnemyTypeUsage`). A sprite can also not be deleted while an NPC uses it. The answer is 409 with the names of the maps (`NpcUsage`).
+An enemy type cannot be deleted while it is placed on a map, and a sprite cannot be deleted while an enemy type uses it. The API answers 409 and names the maps or the enemy types (`EnemyTypeUsage`). A sprite can also not be deleted while an NPC uses it. The answer is 409 with the names of the maps (`NpcUsage`). The same applies while other sprites use its image in [parts](#parts-of-sprites) (`SpritePartUsage`).
 
 **Gap:** Deleting an environment tileset through the API leaves the references of tile cells behind. Every later save of a map that uses it then fails with 404. The UI only offers [sprite deletion](../features/sprites.md).
 
@@ -163,3 +163,11 @@ Migrations are read from the source folder and the classpath. Identical copies c
 ## Legacy tilesets
 
 V3 used `environment` as the default asset type. The entity expects `ENVIRONMENT`. Compatibility with tilesets created before V3 is unverified.
+
+## Parts of sprites
+
+The states and actions in `tileset.metadata` of a sprite can combine pictures (`SpritePart` in `editor:model/spriteActions.ts`). A part is `{ spriteId, frame, offsetX, offsetY, order, flip, flipY }`. Without a `spriteId`, it is cut from the sheet of the sprite itself. `order` is `front` or `back`, and later parts are in front of earlier ones.
+
+- A frame of a state has `parts`, and `placeX` and `placeY` for its own picture. All are optional.
+- A step of an action has its first part in `held` and the others in `parts`. Metadata from before there were several parts is therefore still valid, and needs no migration.
+- `SpritePartValidation` checks the number of parts, their offsets and that their sprites belong to the project. A reference that the sprite already has is accepted, also if it is broken.

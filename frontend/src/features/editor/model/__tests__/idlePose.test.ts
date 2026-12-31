@@ -15,7 +15,7 @@ const IDLE_SIDES = DIRECTIONS.map((direction, index) => state(`idle_${direction}
 
 /** The state of the pose, e.g. "walk_left" or "walk_left mirrored". It is always the first frame. */
 function pose(states: SpriteState[], facing: Facing) {
-  const placed = idlePose({ states }, facing)
+  const placed = idlePose({ states, baseFrameWidth: 16, baseFrameHeight: 16 }, facing)
   if (!placed) return null
   expect(placed.frame.col).toBe(0)
   const name = states.find(({ frames }) => frames.includes(placed.frame))!.name

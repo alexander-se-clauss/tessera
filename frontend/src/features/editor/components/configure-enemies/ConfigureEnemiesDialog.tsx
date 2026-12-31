@@ -11,7 +11,7 @@ import { collisionBoxToForm, formToCollisionBox } from '../actor-settings/actorF
 import { MissingSprite } from '../actor-settings/MissingSprite'
 import { hintSx, panelSx } from '../actor-settings/panelStyles'
 import { SectionTabs } from '../actor-settings/SectionTabs'
-import { toSpriteOption } from '../actor-settings/spriteOptions'
+import { toSpriteOptions } from '../actor-settings/spriteOptions'
 import { useGroups } from '../actor-settings/useGroups'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } from '../dialogButtonStyles'
@@ -57,7 +57,7 @@ export function ConfigureEnemiesDialog({ open, project, sprites, areSpritesLoade
   const [createEnemyType] = useCreateEnemyTypeMutation()
   const [updateEnemyType] = useUpdateEnemyTypeMutation()
   const [deleteEnemyType] = useDeleteEnemyTypeMutation()
-  const spriteOptions = useMemo(() => sprites.map(toSpriteOption), [sprites])
+  const spriteOptions = useMemo(() => toSpriteOptions(sprites), [sprites])
 
   /** Null until the user selects or changes something. */
   const [edited, setEdited] = useState<EnemyDraft | null>(null)
@@ -228,6 +228,7 @@ export function ConfigureEnemiesDialog({ open, project, sprites, areSpritesLoade
                       <EnemyPreviewPanel
                         key={`preview-${draft.key}`}
                         sprite={selectedSprite}
+                        sprites={spriteOptions}
                         collisionBox={formToCollisionBox(draft.form)}
                         onResizeBox={(box) => change(collisionBoxToForm(box))}
                         onEditSprite={editSprite}

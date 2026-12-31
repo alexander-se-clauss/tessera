@@ -159,3 +159,28 @@ it('TESS-522: changes nothing for the player, a fight and its signs', () => {
   }
   expect(play(true)).toEqual(play(false))
 })
+
+it('TESS-525: an effect shows all pictures of a frame for the same time', () => {
+  const part = { spriteId: 8, frame: makeFrame(0, 0), offsetX: -7, offsetY: 3, order: 'back' as const }
+  const composed = new Map([
+    [7, { ...effectSprites.get(7)!, sprite: { ...sprite, states: [makeState('puff', [makeFrame(0, 0, { duration: 100, parts: [part] }), makeFrame(16, 0, { duration: 100 })])] } }],
+    [8, { sprite, image: { name: 'smoke', width: 32, height: 32 } as unknown as HTMLCanvasElement }],
+  ])
+  const game = createEngine({ map: groupMap(1, 0, 0), spawn: { x: 2, y: 2 }, effectSprites: composed })
+  const shown = () => game.drawn().filter(({ name }) => name === 'puff' || name === 'smoke').map(({ name, x, y }) => [name, x, y])
+  game.engine.playEffect(PUFF, { x: 3 * TILE, y: 2 * TILE })
+  expect(shown()).toEqual([['smoke', 43, 32], ['puff', 50, 29]])
+  game.advance(0.12)
+  expect(shown()).toEqual([['puff', 50, 29]])
+})
+
+it('TESS-525: the player, enemies and NPCs show the parts of their states', () => {
+  const states = [makeState('idle', [makeFrame(0, 0, { parts: [{ spriteId: 8, frame: makeFrame(0, 0), offsetX: 5, offsetY: -2, order: 'front' }] })])]
+  const hat = { name: 'hat', width: 32, height: 32 } as unknown as HTMLCanvasElement
+  const map = { ...groupMap(1, 0, 0), enemies: [enemy('slime', 4, 3)], npcs: [{ id: 'n', spriteId: 5, x: 5, y: 5, facing: 'down' as const }] }
+  const game = createEngine({
+    map, spawn: { x: 1, y: 1 }, states, heldImages: new Map([[8, hat]]), enemyKinds: new Map([['slime', kind({ type: 'stand' }, { sprite: { ...sprite, states } })]]),
+    npcSprites: new Map([[5, { sprite: { ...sprite, states }, image: { name: 'npc' } as unknown as HTMLCanvasElement }], [8, { sprite, image: hat }]]),
+  })
+  expect(game.drawn().filter(({ name }) => name === 'hat').map(({ x, y }) => [x, y]).toSorted()).toEqual([[21, 14], [69, 46], [85, 78]])
+})

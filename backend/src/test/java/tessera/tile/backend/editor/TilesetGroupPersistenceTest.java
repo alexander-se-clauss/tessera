@@ -28,6 +28,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import tessera.tile.backend.editor.tileset.DestructionEffects;
 import tessera.tile.backend.editor.tileset.NpcUsage;
+import tessera.tile.backend.editor.tileset.SpritePartUsage;
 import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.editor.tileset.TilesetDtos.MoveTileRequest;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
@@ -45,7 +46,7 @@ class TilesetGroupPersistenceTest {
     private final EditorAccessService access = mock();
     private final ObjectTypeUsage usage = mock();
     private final TilesetService service = new TilesetService(
-            repository, mock(), mock(), access, storage, mock(), mock(), usage, mock(), new SpriteReferences(repository), mock(EnemyTypeUsage.class), mock(NpcUsage.class), mock(SoundReferences.class), mock(DestructionEffects.class));
+            repository, mock(), mock(), access, storage, mock(), mock(), usage, mock(), new SpriteReferences(repository), mock(EnemyTypeUsage.class), mock(NpcUsage.class), mock(SoundReferences.class), mock(DestructionEffects.class), mock(SpritePartUsage.class));
     private final TileRegionRequest region =
             new TileRegionRequest("tile", 0, 0, 1, 1, null, null, false, null, null, null);
     private MockMultipartFile png;

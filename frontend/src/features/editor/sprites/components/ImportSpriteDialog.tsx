@@ -9,7 +9,7 @@ import {
 import { UploadImageButton } from '../../components/SourceImageInput'
 import { SettingSelect, ShortLabel } from '../../components/actor-settings/SettingFields'
 import { SpriteLabel } from '../../components/actor-settings/SpriteLabel'
-import { toSpriteOption } from '../../components/actor-settings/spriteOptions'
+import { toSpriteOptions } from '../../components/actor-settings/spriteOptions'
 import { AppDialog } from '../../components/AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx } from '../../components/dialogButtonStyles'
 import { useEffect, useMemo, useReducer, useState } from 'react'
@@ -71,11 +71,11 @@ export function ImportSpriteDialog({
   const spriteName = editingSprite?.name ?? name.trim()
   const sheets = useMemo(() => {
     const seen = new Set<string>()
-    return sprites.filter(({ imageUrl }) => {
+    return toSpriteOptions(sprites).filter(({ tileset: { imageUrl } }) => {
       if (!imageUrl || seen.has(imageUrl)) return false
       seen.add(imageUrl)
       return true
-    }).map(toSpriteOption)
+    })
   }, [sprites])
   const sheet = sheets.find(({ tileset }) => tileset.imageUrl === imageUrl)
   const problem = imageUrl ? imageProblem(spriteName, draft, imageSize, file ? dataUrlLength(file) : imageUrl.length) : null

@@ -5,7 +5,7 @@ import type { EnemyEditing } from '../enemies'
 import type { NpcEditing } from '../npcs'
 import type { DrawMode, EditorTab, EntryPoint, EventTool, GameMap, MapEvent, MapGroup, MapObject, ObjectType, Project, SelectedArea, SelectedCell, SpawnPoint, Tileset } from '../model'
 import type { StoryPhase } from '../model/story'
-import { toSpriteOption } from './actor-settings/spriteOptions'
+import { toSpriteOptions } from './actor-settings/spriteOptions'
 import type { ListState } from '../hooks/useEditorSession'
 import type { BlockedEditNotice } from '../hooks/usePhaseMap'
 import type { MapLoadState } from '../hooks/useMapAutosave'
@@ -149,7 +149,7 @@ export function EditorBody(props: EditorBodyProps) {
     activeGroupId,
   } = props
   const items = activeProject?.equipment?.items
-  const projectItems = useMemo(() => ({ items: items ?? [], sprites: props.sprites.map(toSpriteOption) }), [items, props.sprites])
+  const projectItems = useMemo(() => ({ items: items ?? [], sprites: toSpriteOptions(props.sprites) }), [items, props.sprites])
   const [showGrid, setShowGrid] = useState(true)
 
   const isGroupMode = activeGroup != null && activeProject != null

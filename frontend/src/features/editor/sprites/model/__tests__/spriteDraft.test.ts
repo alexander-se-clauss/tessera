@@ -134,3 +134,10 @@ it('keeps the actions of a sprite', () => {
   const draft = reduce(initialDraft(), { type: 'load', draft: { ...metadata, actions } })
   expect(spriteRequest(draft, 'Hero', 'image', { width: 29, height: 5 }).metadata).toEqual({ ...metadata, actions, kind: 'sprite' })
 })
+
+it('TESS-525: an unlinked state keeps its parts within the limits', () => {
+  const part = { spriteId: 7, frame: { ...frame, spanX: 3 }, offsetX: 512, offsetY: 0, order: 'front' as const }
+  const left = { ...walk, id: 'l', name: 'walk_left', frames: [{ ...frame, parts: [part] }] }
+  const unlinked = reduce({ ...loaded, states: [idle, left, { ...walk, id: 'r', name: 'walk_right', frames: [], mirrorOf: 'l' }] }, { type: 'unlinkState', id: 'r' })
+  expect(unlinked.states[2].frames[0].parts).toEqual([{ ...part, offsetX: -512, flip: true }])
+})

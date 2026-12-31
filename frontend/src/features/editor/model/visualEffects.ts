@@ -1,6 +1,6 @@
 import type { SpriteDefinition } from './sprite'
 import type { PlacedFrame, Size } from './spriteActions'
-import { placeFrame, stateArt } from './spriteAnimation'
+import { baseFrameOf, placeFrame, stateArt } from './spriteAnimation'
 
 /** Shows a state of a sprite of the project once at a place in the world, without an actor. */
 export type VisualEffect = {
@@ -15,10 +15,10 @@ export type VisualEffect = {
 export const MAX_EFFECT_OFFSET = 512
 
 /** The frames of exactly this state, or none if it is missing, empty or a broken link. Another state would show wrong art. */
-export function effectFrames({ states }: Pick<SpriteDefinition, 'states'>, stateId: string): PlacedFrame[] {
+export function effectFrames({ states, ...sprite }: Pick<SpriteDefinition, 'states' | 'baseFrameWidth' | 'baseFrameHeight'>, stateId: string): PlacedFrame[] {
   const state = states.find(({ id }) => id === stateId)
   const art = state && stateArt(states, state)
-  return art ? art.source.frames.map((frame) => placeFrame(frame, art)) : []
+  return art ? art.source.frames.map((frame) => placeFrame(frame, art, baseFrameOf(sprite))) : []
 }
 
 /** Where the base frame of an effect is without its offset, so that it is in the middle of something with these bounds. */

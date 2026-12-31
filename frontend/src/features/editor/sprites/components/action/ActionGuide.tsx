@@ -5,7 +5,7 @@ import { Box } from '@mui/material'
 import { type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useEffectEvent, useState } from 'react'
 import { useCanvasViewport } from '../../../hooks/useCanvasViewport'
 import { getSpriteFrameSourceRect } from '../../../model/sprite'
-import type { ResolvedVisualStep } from '../../../model/spriteActions'
+import type { PlacedPart, ResolvedVisualStep } from '../../../model/spriteActions'
 import { PreviewArea, PreviewButton } from '../inspector/PreviewArea'
 import { StepCanvas, type StepScene } from './StepCanvas'
 
@@ -15,7 +15,9 @@ type Point = { x: number; y: number }
 
 type ActionGuideProps = StepScene & {
   step: ResolvedVisualStep | null
-  /** Reports the new offset while the held art is dragged. Without it, the art cannot be moved. */
+  /** The part that can be dragged. */
+  art?: PlacedPart
+  /** Reports the new offset while the art is dragged. Without it, the art cannot be moved. */
   onMoveArt?: (offset: Point) => void
   height?: number
   /** Drawn above the step. Its origin is the upper left corner of the middle frame. */
@@ -23,7 +25,7 @@ type ActionGuideProps = StepScene & {
 }
 
 /** Shows a step on 3×3 base frames. The actor stands in the middle one. */
-export function ActionGuide({ step, onMoveArt, height: viewHeight, renderOverlay, ...scene }: ActionGuideProps) {
+export function ActionGuide({ step, art: held, onMoveArt, height: viewHeight, renderOverlay, ...scene }: ActionGuideProps) {
   const { width, height } = scene.baseFrame
   const { viewportRef, zoom, panX, panY, panning, fitToView, updateZoom, clientToContentPoint, startPan, movePan, stopPan } = useCanvasViewport({
     contentWidth: width * 3, contentHeight: height * 3, maxZoom: 24, zoomStep: 1, fitScale: 1,
@@ -39,7 +41,6 @@ export function ActionGuide({ step, onMoveArt, height: viewHeight, renderOverlay
 
   const handleMouseDown = (event: ReactMouseEvent) => {
     const point = pointAt(event)
-    const held = step?.held
     if (event.button === 0 && point && held && onMoveArt) {
       const art = getSpriteFrameSourceRect(held.frame, width, height)
       if (point.x >= held.x && point.x < held.x + art.width && point.y >= held.y && point.y < held.y + art.height) {

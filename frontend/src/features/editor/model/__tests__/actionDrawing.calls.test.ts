@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { makeFrame } from '../../__tests__/harness/spriteDialog'
 import { type ActorImages, canShowHeldArt, drawActionStep, type SpriteImage } from '../actionDrawing'
 import { type ActionSet, resolveItemAction } from '../itemActions'
-import { type Facing, type HeldFrame, resolveSpriteAction, type SpriteAction, type SpriteActionStep } from '../spriteActions'
+import { type Facing, resolveSpriteAction, type SpriteAction, type SpriteActionStep, type SpritePart } from '../spriteActions'
 
 const BASE = { width: 16, height: 16 }
 const frame = (x: number, y: number, width: number, height: number) => makeFrame(x, y, { pixelW: width, pixelH: height })
@@ -13,7 +13,7 @@ const IDLE = { frame: frame(0, 0, 16, 16), x: 0, y: 0, mirrorX: true }
 
 /** Larger than the base frame, flipped and moved. */
 const POSE = { body: frame(16, 0, 24, 20), flipBody: true, flipBodyY: true, bodyOffsetX: 3, bodyOffsetY: -5 }
-const HELD: HeldFrame = { spriteId: 7, frame: frame(4, 8, 6, 11), offsetX: 13, offsetY: -2, order: 'front', flip: true }
+const HELD: SpritePart = { spriteId: 7, frame: frame(4, 8, 6, 11), offsetX: 13, offsetY: -2, order: 'front', flip: true }
 
 const STEPS: Record<string, Partial<SpriteActionStep>> = {
   'pose': POSE,

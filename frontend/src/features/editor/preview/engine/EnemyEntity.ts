@@ -1,9 +1,9 @@
-import { type ActorImages, drawPlacedFrame, type SpriteImage } from '../../model/actionDrawing'
+import { type ActorImages, drawFrame, type SpriteImage } from '../../model/actionDrawing'
 import type { DropChances } from '../../model/drops'
 import type { ProjectSounds } from '../../model/soundCues'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { Facing, PlacedFrame } from '../../model/spriteActions'
-import { dieFrames, frameAt } from '../../model/spriteAnimation'
+import { baseFrameOf, dieFrames, frameAt } from '../../model/spriteAnimation'
 import type { CollisionBox, EnemyAttack, EnemyMovement, EnemyReturn, EnemySenses, PlacedEnemy } from '../../model/types'
 import { Actor } from './Actor'
 import { areTouching, directionAway, distanceToBorder, gapInLine } from './boxes'
@@ -191,7 +191,7 @@ export class EnemyEntity extends Actor {
       return
     }
     const frame = this.dyingFrame()
-    if (frame) drawPlacedFrame(ctx, spriteImage, frame, { width: this.sprite.baseFrameWidth, height: this.sprite.baseFrameHeight }, { x: screenX, y: screenY })
+    if (frame) drawFrame(ctx, frame, { images: { sprite: spriteImage, held: this.heldImages }, baseFrame: baseFrameOf(this.sprite), origin: { x: screenX, y: screenY } })
   }
 
   /** The state is played once. */

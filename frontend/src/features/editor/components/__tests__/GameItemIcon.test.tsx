@@ -7,11 +7,11 @@ import { makeFrame, makeSprite } from '../../__tests__/harness/spriteDialog'
 import { GAMEPLAY_ITEM_OPTIONS, type ItemRef } from '../../model/gameplayItems'
 import type { Item } from '../../model/equipment'
 import type { HudIconImages } from '../../preview/engine/hudIcons'
-import { toSpriteOption } from '../actor-settings/spriteOptions'
+import { toSpriteOptions } from '../actor-settings/spriteOptions'
 import { GameItemIcon, ItemTypeLabel } from '../GameItemIcon'
 import { HudArtContext } from '../hudArt'
 
-const SPRITES = [toSpriteOption(makeSprite(30, 'Hero', []))]
+const SPRITES = [toSpriteOptions([makeSprite(30, 'Hero', [])])[0]]
 const sword = (x: number): Item => ({ id: 'sword', name: 'Sword', icon: { spriteId: 30, frame: makeFrame(x, 0) }, actionSetId: null })
 
 function setup() {

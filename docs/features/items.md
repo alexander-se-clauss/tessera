@@ -43,7 +43,7 @@ ActionSet ── binding of the actor ──▶ SpriteAction ── facing ─�
 
 | Part | Owner | Content |
 |---|---|---|
-| `SpriteAction` (`spriteActions.ts`) | Sprite | Name and one sequence per facing. A step has a stable ID, a duration, an optional body pose and an optional held frame, each with its offset and draw order |
+| `SpriteAction` (`spriteActions.ts`) | Sprite | Name and one sequence per facing. A step has a stable ID, a duration, an optional body pose and optional held art of one or [more parts](sprites.md#frames-with-parts), each with its offset and draw order |
 | `ActionSet` (`itemActions.ts`) | Project | The behavior with its settings, and optionally its own [sounds](audio.md#combat-sounds). Several items can share a set |
 | `ActionBinding` | Actor | Which animation of its sprite an actor uses for an action set |
 
@@ -51,7 +51,7 @@ ActionSet ── binding of the actor ──▶ SpriteAction ── facing ─�
 
 - **IDs only.** Names, item identity and the old `attack` tag of sprite states have no meaning. A broken link gives a reason (`ItemActionProblem`) and is never replaced by something similar.
 - **Origin.** All positions are pixels relative to the upper left corner of the unmirrored base frame of the actor, and can be negative. `contactWorldRect` adds the position of the actor. Areas that only touch at an edge do not overlap (`rectsOverlap`).
-- **Art and reach are separate.** The offsets of the pose and the held frame only move the picture. The offset of a flipped pose still has the direction that is shown. The contact area belongs to the action set and refers to the step by its ID.
+- **Art and reach are separate.** The offsets of the pose and the held art only move the picture. The offset of a flipped pose still has the direction that is shown. The contact area belongs to the action set and refers to the step by its ID.
 - See [sprite editing and mirroring](sprites.md).
 - **Steps.** A sequence can have any number of steps. There are no fixed phases. A step without a contact area hits nothing.
 
@@ -86,7 +86,7 @@ To extend this:
 - `itemDraft.ts` has the changes of items and action sets in this draft, and `contactAreas.ts` in `editor:model` those of contact areas. Their controls and the preview of an action are in `components/actor-settings`, because the attacks of enemies use them too. Invalid input never gets into it (`useDraftText`). An area is stored for the side with the steps, so the mirrored side is read-only.
 - A new project has no items, and nothing is created for it. `equipment` is `NULL` until the first save, and the API then returns empty lists.
 - `EquipmentValidation` and `SpriteActionValidation` check IDs, ranges and references. Sprites must belong to the project (`SpriteReferences`). A mirrored side needs an opposite side with its own steps. Step IDs are unique in the whole sprite, because contact areas name only the step.
-- A stored reference can break later, for example when a sprite or an animation is deleted. It can still be saved unchanged, so that it does not block other edits, but a new one is rejected. Nothing replaces it.
+- A stored reference can break later, for example when an animation is deleted. It can still be saved unchanged, so that it does not block other edits, but a new one is rejected. Nothing replaces it.
 - Contact areas of deleted steps stay stored. `deletedContactSteps` in `editor:model/equipment.ts` finds them for repair.
 - `itemLinks.ts` in `editor:model` checks the links between items and the player sprite. `itemLosses` compares the sprite before and after a change, and `ImportSpriteDialog` asks before it saves a loss. `itemProblem` finds broken links on load: a missing animation, missing held art or contact areas without a step. They are marked in the menu and in `ConfigurePlayerDialog`. All repairs there are explicit. A missing menu icon is not a broken link, because the item still works.
 - The item ID of a pickup does not have to exist in the equipment. Older pickups keep working for the inventory checks.
@@ -98,7 +98,7 @@ To extend this:
 
 ## Running an action
 
-A press of `J` or `L` resolves slot, owned item, action set, binding and direction once. The action keeps this result until it ends, whatever happens to the slots. If a link or the held art of any step is missing, nothing starts. If `K` is pressed in the same tick, only `K` counts. States with the tag "attack" are never used.
+A press of `J` or `L` resolves slot, owned item, action set, binding and direction once. The action keeps this result until it ends, whatever happens to the slots. If a link or any part of the held art of a step is missing, nothing starts. If `K` is pressed in the same tick, only `K` counts. States with the tag "attack" are never used.
 
 What happens to a running action:
 

@@ -1,6 +1,8 @@
 import { getSpriteFrameSourceRect, tilesetToSpriteDefinition, type SpriteDefinition, type SpriteFrame } from '../../model/sprite'
 import type { PlacedFrame } from '../../model/spriteActions'
-import { idlePose } from '../../model/spriteAnimation'
+import { baseFrameOf, idlePose, placeFrame } from '../../model/spriteAnimation'
+import { frameBounds } from '../../model/actionDrawing'
+import { isComposed } from '../../model/spriteParts'
 import type { Tileset } from '../../model/types'
 import type { SpriteFrameSource, SpriteOption } from './types'
 
@@ -15,7 +17,8 @@ export function previewArea(frames: SpriteFrameSource[]) {
   const [first] = frames
   const width = Math.max(first?.frameW ?? 16, ...frames.map(({ srcW }) => srcW))
   const height = Math.max(first?.frameH ?? 16, ...frames.map(({ srcH }) => srcH))
-  const fit = PREVIEW_SIZE / Math.max(width, height)
+  const composed = frames.flatMap(({ composed }) => (composed ? [frameBounds(composed.placed, composed.baseFrame)] : []))
+  const fit = PREVIEW_SIZE / Math.max(width, height, ...composed.flatMap((bounds) => [bounds.width, bounds.height]))
   const scale = fit >= 1 ? Math.floor(fit) : fit
   return { width: width * scale, height: height * scale, scale }
 }
@@ -46,21 +49,31 @@ export function resolveFrameSource(sprite: SpriteDefinition, frame: SpriteFrame 
   }
 }
 
-/** The same for a frame that was resolved for a direction. Its reflection already includes the flips of the frame. */
-export function placedFrameSource(sprite: SpriteDefinition, { frame, mirrorX, mirrorY }: PlacedFrame): SpriteFrameSource {
-  return resolveFrameSource(sprite, { ...frame, flipX: mirrorX, flipY: mirrorY })
+/**
+ * The same for a frame that was resolved for a direction. Its reflection already includes the flips of the frame.
+ * `sprites` are the ones that its parts can be cut from.
+ */
+export function placedFrameSource(sprite: SpriteDefinition, placed: PlacedFrame, sprites: SpriteDefinition[]): SpriteFrameSource {
+  const { frame, mirrorX, mirrorY } = placed
+  const source = resolveFrameSource(sprite, { ...frame, flipX: mirrorX, flipY: mirrorY })
+  return isComposed(frame) ? { ...source, composed: { placed, baseFrame: baseFrameOf(sprite), sprites } } : source
 }
 
 /** A mirrored state only repeats another one. */
 const ownStates = ({ states }: SpriteDefinition) => states.filter(({ mirrorOf }) => mirrorOf === undefined)
 
+/** A frame of a state as it is, without a direction. */
+const ownFrameSource = (sprite: SpriteDefinition, frame: SpriteFrame | undefined, sprites: SpriteDefinition[]) => (
+  frame ? placedFrameSource(sprite, placeFrame(frame, { mirrorX: false }, baseFrameOf(sprite)), sprites) : resolveFrameSource(sprite, null)
+)
+
 /** The front-facing idle pose, or the first frame of a sprite without one. */
-export function pickPreviewFrame(sprite: SpriteDefinition): SpriteFrameSource {
+export function pickPreviewFrame(sprite: SpriteDefinition, sprites: SpriteDefinition[]): SpriteFrameSource {
   const placed = idlePose(sprite, 'down')
-  return placed ? placedFrameSource(sprite, placed) : resolveFrameSource(sprite, ownStates(sprite).find(({ frames }) => frames.length > 0)?.frames[0])
+  return placed ? placedFrameSource(sprite, placed, sprites) : ownFrameSource(sprite, ownStates(sprite).find(({ frames }) => frames.length > 0)?.frames[0], sprites)
 }
 
-function pickMovementFrames(sprite: SpriteDefinition) {
+function pickMovementFrames(sprite: SpriteDefinition, sprites: SpriteDefinition[]) {
   const states = ownStates(sprite)
   const walkState =
     states.find((state) => state.name === 'walk_down') ??
@@ -73,17 +86,18 @@ function pickMovementFrames(sprite: SpriteDefinition) {
     return Array.from({ length: 4 }, () => resolveFrameSource(sprite, null))
   }
 
-  return Array.from({ length: 4 }, (_, index) => resolveFrameSource(sprite, frames[index % frames.length]))
+  return Array.from({ length: 4 }, (_, index) => ownFrameSource(sprite, frames[index % frames.length], sprites))
 }
 
-export function toSpriteOption(tileset: Tileset): SpriteOption {
-  const sprite = tilesetToSpriteDefinition(tileset)
-  return {
+/** The sprites of a project. Their pictures can have parts of each other. */
+export function toSpriteOptions(tilesets: Tileset[]): SpriteOption[] {
+  const sprites = tilesets.map(tilesetToSpriteDefinition)
+  return tilesets.map((tileset, index) => ({
     id: tileset.id,
     name: tileset.name,
     tileset,
-    sprite,
-    previewFrame: pickPreviewFrame(sprite),
-    movementFrames: pickMovementFrames(sprite),
-  }
+    sprite: sprites[index],
+    previewFrame: pickPreviewFrame(sprites[index], sprites),
+    movementFrames: pickMovementFrames(sprites[index], sprites),
+  }))
 }

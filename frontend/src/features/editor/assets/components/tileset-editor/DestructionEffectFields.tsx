@@ -2,7 +2,7 @@ import { Box, MenuItem, TextField } from '@mui/material'
 import { useMemo } from 'react'
 import { WholeNumberField } from '../../../components/actor-settings/SettingFields'
 import { SpriteLabel } from '../../../components/actor-settings/SpriteLabel'
-import { toSpriteOption } from '../../../components/actor-settings/spriteOptions'
+import { toSpriteOptions } from '../../../components/actor-settings/spriteOptions'
 import type { SpriteDefinition } from '../../../model/sprite'
 import type { ExtractedTile, Tileset } from '../../../model/types'
 import { effectFrames, MAX_EFFECT_OFFSET, type VisualEffect } from '../../../model/visualEffects'
@@ -22,7 +22,8 @@ export function DestructionEffectFields({ value, sprites, target, onChange }: {
   target: EffectTarget
   onChange: (effect: VisualEffect | null) => void
 }) {
-  const options = useMemo(() => sprites.map(toSpriteOption).map((option) => ({ ...option, states: playableStates(option.sprite) })), [sprites])
+  const options = useMemo(() => toSpriteOptions(sprites).map((option) => ({ ...option, states: playableStates(option.sprite) })), [sprites])
+  const definitions = useMemo(() => options.map(({ sprite }) => sprite), [options])
   const chosen = options.find(({ id }) => id === value?.spriteId)
   const isPlayable = !!value && !!chosen?.states.some(({ id }) => id === value.stateId)
 
@@ -62,7 +63,7 @@ export function DestructionEffectFields({ value, sprites, target, onChange }: {
           <WholeNumberField label="Effect offset Y" shortLabel="Y" unit="px" value={value.offsetY} min={-MAX_EFFECT_OFFSET} max={MAX_EFFECT_OFFSET} onChange={(offsetY) => onChange({ ...value, offsetY })} />
         </Box>
       )}
-      {value && chosen && isPlayable && <EffectPreview key={`${value.spriteId} ${value.stateId}`} effect={value} sprite={chosen.sprite} target={target} />}
+      {value && chosen && isPlayable && <EffectPreview key={`${value.spriteId} ${value.stateId}`} effect={value} sprite={chosen.sprite} sprites={definitions} target={target} />}
     </Box>
   )
 }

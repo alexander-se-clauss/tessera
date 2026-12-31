@@ -98,6 +98,12 @@ data.objectTypes.push({ ...makeObjectType('102', 'Chest', 3), tilesetId: 40 })
 const placedChest = makeObject('chest-1', '102', 2, 1)
 data.maps[0].objects!.push({ ...placedChest, properties: { ...placedChest.properties, transitionRule: { condition: 'on_interact' } } })
 
+// A frame with three pictures, only on request.
+if (path.includes('parts=1')) {
+  const part = (x: number, offsetX: number, offsetY: number, order: string) => ({ spriteId: null, frame: tileFrame(x), offsetX, offsetY, order })
+  data.tilesets.find(({ id }) => id === HERO_ID)!.metadata!.states = [{ id: 'idle', name: 'idle', tag: 'idle', frames: [{ ...tileFrame(0), parts: [part(16, 9, -5, 'front'), part(32, -7, 4, 'back')] }] }]
+}
+
 // Three objects of one tile and three enemies of one type, only on request.
 if (path.includes('drops=siblings')) {
   data.maps[0].objects!.push(...[0, 1, 2].map((x) => ({ ...makeObject(`bush-${x}`, '102', x, 0) })))

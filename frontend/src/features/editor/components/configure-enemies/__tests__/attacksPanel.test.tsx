@@ -7,7 +7,7 @@ import { required } from '../../../__tests__/harness/elements'
 import { makeFrame, makeSprite, makeState } from '../../../__tests__/harness/spriteDialog'
 import type { SpriteAction, SpriteActionStep } from '../../../model/spriteActions'
 import type { AttackAction, EnemyAttack } from '../../../model/types'
-import { toSpriteOption } from '../../actor-settings/spriteOptions'
+import { toSpriteOptions } from '../../actor-settings/spriteOptions'
 import { type AttackSelection, AttacksPanel } from '../AttacksPanel'
 
 const step = (id: string): SpriteActionStep => ({ id, duration: 100, body: null, held: null })
@@ -18,7 +18,7 @@ const attack = (id: string, ...sequence: EnemyAttack['sequence']): EnemyAttack =
 async function render(initial: EnemyAttack[], { noticesPlayer = true, actions = [BITE] } = {}) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   stubCanvas()
-  const sprite = toSpriteOption(makeSprite(30, 'Slime', [makeState('idle', [makeFrame(0, 0)])], { actions }))
+  const sprite = toSpriteOptions([makeSprite(30, 'Slime', [makeState('idle', [makeFrame(0, 0)])], { actions })])[0]
   const onShowSenses = vi.fn()
   const onEditSprite = vi.fn()
   let current = initial

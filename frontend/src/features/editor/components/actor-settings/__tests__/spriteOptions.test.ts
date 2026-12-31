@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeFrame, makeSprite, makeState } from '../../../__tests__/harness/spriteDialog'
 import type { SpriteState } from '../../../model/sprite'
-import { previewArea, toSpriteOption } from '../spriteOptions'
+import { previewArea, toSpriteOptions } from '../spriteOptions'
 
 function source(srcW: number, srcH: number, frameW = 16, frameH = 16) {
   return { imageUrl: '', blockedColors: [], srcX: 0, srcY: 0, srcW, srcH, frameW, frameH }
@@ -34,7 +34,7 @@ it('has one scale for all frames of an animation', () => {
 
 describe('TESS-475: the picture of a sprite', () => {
   const pictureOf = (states: SpriteState[]) => {
-    const { srcX, srcY, mirrorX } = toSpriteOption(makeSprite(30, 'Hero', states)).previewFrame
+    const { srcX, srcY, mirrorX } = toSpriteOptions([makeSprite(30, 'Hero', states)])[0].previewFrame
     return `${srcX},${srcY}${mirrorX ? ' mirrored' : ''}`
   }
 

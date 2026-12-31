@@ -1,7 +1,7 @@
-import { type ActorImages, drawPlacedFrame, type SpriteImage } from '../../model/actionDrawing'
+import { type ActorImages, drawFrame, type SpriteImage } from '../../model/actionDrawing'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { Facing, PlacedFrame } from '../../model/spriteActions'
-import { frameAt, framesToPlayOnce, pushAnimation, swimAnimation } from '../../model/spriteAnimation'
+import { baseFrameOf, frameAt, framesToPlayOnce, pushAnimation, swimAnimation } from '../../model/spriteAnimation'
 import type { MapObject, PlayerConfig } from '../../model/types'
 import { walkingAreaOf } from '../../model/walkingArea'
 import { Actor, type Obstacle } from './Actor'
@@ -77,7 +77,7 @@ export class PlayerEntity extends Actor {
       super.drawAt(ctx, spriteImage, screenX, screenY)
       return
     }
-    drawPlacedFrame(ctx, spriteImage, frame, { width: this.sprite.baseFrameWidth, height: this.sprite.baseFrameHeight }, { x: screenX, y: screenY })
+    drawFrame(ctx, frame, { images: { sprite: spriteImage, held: this.heldImages }, baseFrame: baseFrameOf(this.sprite), origin: { x: screenX, y: screenY } })
   }
 
   /** For a tick in which the player can neither move nor turn. */

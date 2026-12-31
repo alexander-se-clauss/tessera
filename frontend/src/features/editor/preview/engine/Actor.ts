@@ -1,4 +1,4 @@
-import { type ActorImages, drawActionStep, drawPlacedFrame, type SpriteImage } from '../../model/actionDrawing'
+import { type ActorImages, drawActionStep, drawFrame, type SpriteImage } from '../../model/actionDrawing'
 import type { SpriteDefinition, SpriteFrame } from '../../model/sprite'
 import type { Facing, ResolvedVisualStep } from '../../model/spriteActions'
 import { animationFrames, idlePose, placeFrame, type ResolvedAnimation, resolveAnimation, stillWalkAnimation } from '../../model/spriteAnimation'
@@ -50,7 +50,7 @@ export class Actor {
   private readonly boxOffsetX: number
   private readonly boxOffsetY: number
   private readonly area: CollisionBox
-  private readonly heldImages: ActorImages['held']
+  protected readonly heldImages: ActorImages['held']
 
   constructor({ sprite, collisionBox, walkingArea = collisionBox, tileW, tileH, heldImages = new Map() }: ActorOptions) {
     this.sprite = sprite
@@ -294,16 +294,16 @@ export class Actor {
 
   drawAt(ctx: CanvasRenderingContext2D, spriteImage: SpriteImage, screenX: number, screenY: number): void {
     const baseFrame = { width: this.sprite.baseFrameWidth, height: this.sprite.baseFrameHeight }
-    const origin = { x: screenX, y: screenY }
+    const scene = { images: { sprite: spriteImage, held: this.heldImages }, baseFrame, origin: { x: screenX, y: screenY } }
     if (this.actionStep) {
       const idle = idlePose(this.sprite, this.direction)
-      drawActionStep(ctx, this.actionStep, { images: { sprite: spriteImage, held: this.heldImages }, idle, baseFrame, origin })
+      drawActionStep(ctx, this.actionStep, { ...scene, idle })
       return
     }
 
     const frames = this.currentFrames()
     const frame = frames[Math.min(this.frameIndex, frames.length - 1)]
-    if (frame) drawPlacedFrame(ctx, spriteImage, placeFrame(frame, this.animMirror), baseFrame, origin)
+    if (frame) drawFrame(ctx, placeFrame(frame, this.animMirror, baseFrame), scene)
   }
 
   private collidesAt(boxLeft: number, boxTop: number, collision: CollisionMap): boolean {

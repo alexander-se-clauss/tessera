@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import tessera.tile.backend.editor.tileset.DestructionEffects;
 import tessera.tile.backend.editor.tileset.NpcUsage;
+import tessera.tile.backend.editor.tileset.SpritePartUsage;
 import tessera.tile.backend.editor.tileset.TilesetService;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TileFrameRequest;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
@@ -28,7 +29,7 @@ class ComposedSlotsTest {
     private final EditorAccessService access = mock(EditorAccessService.class);
     private final TilesetService service = new TilesetService(repository, mock(TilesetTileRepository.class),
             mock(TileGroupRepository.class),
-            access, storage, mock(AssetAccessService.class), mock(ObjectTypeRepository.class), mock(ObjectTypeUsage.class), mock(SourceImageService.class), new SpriteReferences(repository), mock(EnemyTypeUsage.class), mock(NpcUsage.class), mock(SoundReferences.class), mock(DestructionEffects.class));
+            access, storage, mock(AssetAccessService.class), mock(ObjectTypeRepository.class), mock(ObjectTypeUsage.class), mock(SourceImageService.class), new SpriteReferences(repository), mock(EnemyTypeUsage.class), mock(NpcUsage.class), mock(SoundReferences.class), mock(DestructionEffects.class), mock(SpritePartUsage.class));
     private MockMultipartFile source;
 
     @BeforeEach

@@ -1,4 +1,4 @@
-import { placedFrameSource, toSpriteOption } from '../components/actor-settings/spriteOptions'
+import { placedFrameSource, toSpriteOptions } from '../components/actor-settings/spriteOptions'
 import type { SpriteFrameSource, SpriteOption } from '../components/actor-settings/types'
 import { FACINGS, type Facing } from '../model/spriteActions'
 import { idlePose } from '../model/spriteAnimation'
@@ -12,12 +12,13 @@ export type NpcLook = SpriteOption & {
 
 /** The looks by the ID of the sprite, in the order of the sprites. */
 export function npcLooks(sprites: Tileset[]): ReadonlyMap<number, NpcLook> {
-  return new Map(sprites.map((tileset) => {
-    const option = toSpriteOption(tileset)
+  const options = toSpriteOptions(sprites)
+  const definitions = options.map(({ sprite }) => sprite)
+  return new Map(options.map((option) => {
     const frames = Object.fromEntries(FACINGS.map((facing) => {
       const placed = idlePose(option.sprite, facing)
-      return [facing, placed ? placedFrameSource(option.sprite, placed) : null]
+      return [facing, placed ? placedFrameSource(option.sprite, placed, definitions) : null]
     })) as NpcLook['frames']
-    return [tileset.id, { ...option, frames }]
+    return [option.id, { ...option, frames }]
   }))
 }

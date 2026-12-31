@@ -17,12 +17,12 @@ export type EnemyLook = {
 
 /** The looks by the ID of the enemy type. */
 export function enemyLooks(enemyTypes: EnemyType[], sprites: Tileset[]): ReadonlyMap<string, EnemyLook> {
+  const definitions = sprites.map(tilesetToSpriteDefinition)
   return new Map(enemyTypes.map(({ id, name, spriteId, config }) => {
-    const tileset = sprites.find((sprite) => sprite.id === spriteId)
-    const sprite = tileset ? tilesetToSpriteDefinition(tileset) : null
+    const sprite = definitions.find((definition) => Number(definition.id) === spriteId)
     const frames = Object.fromEntries(FACINGS.map((facing) => {
       const placed = sprite && standingFrame(sprite, facing)
-      return [facing, placed ? placedFrameSource(sprite, placed) : null]
+      return [facing, placed ? placedFrameSource(sprite, placed, definitions) : null]
     })) as EnemyLook['frames']
     const { collisionBox, senses } = completeEnemyConfig(config)
     return [id, { name, collisionBox, senses, frames }]

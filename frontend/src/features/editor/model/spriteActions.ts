@@ -1,4 +1,5 @@
 import { getSpriteFrameSourceRect, type SpriteFrame } from './sprite'
+import { placePart } from './spriteParts'
 
 export type Facing = 'up' | 'down' | 'left' | 'right'
 export const FACINGS: readonly Facing[] = ['up', 'down', 'left', 'right']
@@ -13,13 +14,15 @@ export const oppositeSide = (facing: Facing): Facing => OPPOSITE[facing]
 
 export const mirrorAxis = (facing: Facing): MirrorAxis => (facing === 'left' || facing === 'right' ? 'x' : 'y')
 
-export type HeldFrame = {
-  /** The sprite whose image the frame is cut from. Null is the sprite that owns the action. */
+/** A picture beside the pose of a step or the frame of a state, such as held art. */
+export type SpritePart = {
+  /** The sprite whose image the frame is cut from. Null is the sprite that owns the action or the state. */
   spriteId: number | null
   frame: SpriteFrame
   /** Upper left corner of the art, relative to the upper left corner of the base frame. Can be negative. */
   offsetX: number
   offsetY: number
+  /** Relative to the pose or the frame. Of several parts on the same side, a later one is in front of an earlier one. */
   order: 'front' | 'back'
   /** Shows the art mirrored, at the same place. */
   flip?: boolean
@@ -41,7 +44,9 @@ export type SpriteActionStep = {
   /** Moves the pose from its place at the upper left corner of the base frame. Can be negative. */
   bodyOffsetX?: number
   bodyOffsetY?: number
-  held: HeldFrame | null
+  held: SpritePart | null
+  /** More parts after the held art, see `stepArt`. */
+  parts?: SpritePart[]
 }
 
 /** Only the opposite side can be mirrored, and it must have its own steps. */
@@ -65,13 +70,18 @@ export type PlacedFrame = {
   y: number
   mirrorX: boolean
   mirrorY?: boolean
+  /** More pictures that belong to the frame. */
+  parts?: PlacedPart[]
 }
+
+export type PlacedPart = Omit<PlacedFrame, 'parts'> & Pick<SpritePart, 'spriteId' | 'order'>
 
 export type ResolvedVisualStep = {
   id: string
   duration: number
   body: PlacedFrame | null
-  held: (PlacedFrame & Pick<HeldFrame, 'spriteId' | 'order'>) | null
+  held: PlacedPart | null
+  parts?: PlacedPart[]
 }
 
 export type SpriteActionProblem = 'missing_sequence' | 'broken_mirror'
@@ -114,11 +124,10 @@ function mirrorSource(action: SpriteAction, facing: Facing, mirrorOf: Facing): {
 }
 
 function resolveStep(step: SpriteActionStep, axis: MirrorAxis | null, baseFrame: Size): ResolvedVisualStep {
-  const { id, duration, body, flipBody = false, flipBodyY = false, bodyOffsetX = 0, bodyOffsetY = 0, held } = step
-  const sizeOf = (frame: SpriteFrame) => getSpriteFrameSourceRect(frame, baseFrame.width, baseFrame.height)
+  const { id, duration, body, flipBody = false, flipBodyY = false, bodyOffsetX = 0, bodyOffsetY = 0, held, parts } = step
 
   const placeBody = (frame: SpriteFrame): PlacedFrame => {
-    const { width, height } = sizeOf(frame)
+    const { width, height } = getSpriteFrameSourceRect(frame, baseFrame.width, baseFrame.height)
     // A flipped pose that is mirrored again looks like the original.
     const mirrorX = flipBody !== (axis === 'x')
     const mirrorY = flipBodyY !== (axis === 'y')
@@ -131,12 +140,6 @@ function resolveStep(step: SpriteActionStep, axis: MirrorAxis | null, baseFrame:
       ...(mirrorY && { mirrorY }),
     }
   }
-  const placeHeld = ({ frame, offsetX, offsetY, flip = false, flipY = false, spriteId, order }: HeldFrame): ResolvedVisualStep['held'] => {
-    const { width, height } = sizeOf(frame)
-    const { x, y } = mirrorRect({ x: offsetX, y: offsetY, width, height }, axis, baseFrame)
-    const mirrorY = flipY !== (axis === 'y')
-    return { frame, x, y, mirrorX: flip !== (axis === 'x'), ...(mirrorY && { mirrorY }), spriteId, order }
-  }
-
-  return { id, duration, body: body && placeBody(body), held: held && placeHeld(held) }
+  const place = (part: SpritePart) => placePart(part, axis, baseFrame)
+  return { id, duration, body: body && placeBody(body), held: held && place(held), ...(parts && { parts: parts.map(place) }) }
 }

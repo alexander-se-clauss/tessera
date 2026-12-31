@@ -65,7 +65,7 @@ function draw(spriteAction: SpriteAction, facing: Facing, { isIdleMirrored = fal
   const canvas = createCanvas(9, 2)
   const idleRight = makeState('idle_right', [IDLE_RIGHT])
   const sprite = { states: isIdleMirrored ? [idleRight, { ...makeState('idle_left', []), mirrorOf: idleRight.id }] : [idleRight] }
-  drawActionStep(canvas.ctx, resolved.steps[0], { images, idle: idlePose(sprite, facing), baseFrame: BASE, origin })
+  drawActionStep(canvas.ctx, resolved.steps[0], { images, idle: idlePose({ ...sprite, baseFrameWidth: BASE.width, baseFrameHeight: BASE.height }, facing), baseFrame: BASE, origin })
   expect(canvas.isUnchanged()).toBe(true)
   return canvas.shown()
 }

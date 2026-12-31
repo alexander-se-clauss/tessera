@@ -3,6 +3,7 @@ package tessera.tile.backend.editor.model;
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /** An animation in the {@code actions} of the sprite metadata. Used only to check it; the metadata is stored as sent. */
 public record SpriteActionData(String id, String name, Map<String, Sequence> sequences) {
@@ -12,11 +13,12 @@ public record SpriteActionData(String id, String name, Map<String, Sequence> seq
     }
 
     public record Step(
-            String id, int duration, SpriteFrameData body, boolean flipBody, boolean flipBodyY, int bodyOffsetX, int bodyOffsetY, Held held) {
-    }
+            String id, int duration, SpriteFrameData body, boolean flipBody, boolean flipBodyY, int bodyOffsetX, int bodyOffsetY, SpritePartData held, List<SpritePartData> parts) {
 
-    /** Without a sprite ID, the frame is on the image of the sprite that owns the action. */
-    public record Held(Long spriteId, SpriteFrameData frame, int offsetX, int offsetY, String order, boolean flip, boolean flipY) {
+        /** The held art and the parts after it. */
+        public List<SpritePartData> allParts() {
+            return Stream.concat(Stream.ofNullable(held), parts == null ? Stream.empty() : parts.stream()).toList();
+        }
     }
 
     public static List<SpriteActionData> fromMetadata(Map<String, Object> metadata) {

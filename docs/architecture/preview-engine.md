@@ -104,17 +104,17 @@ See [dialogs](../features/dialogs.md), [item execution](../features/items.md), [
 
 ## Drawing sprites
 
-`editor:model/actionDrawing.ts` draws the steps of actions for the editor and the game, and the other frames of sprites in the game.
+`editor:model/actionDrawing.ts` draws the steps of actions and frames with parts for the editor and the game, and the other frames of sprites in the game.
 
-- **Places.** `resolveSpriteAction` has already reflected everything. A `PlacedFrame` says where a frame is relative to the base frame and how it is flipped.
+- **Places.** `resolveSpriteAction` and `placeFrame` have already reflected everything, including the parts (`placePart`). A `PlacedFrame` says where a frame is relative to the base frame and how it is flipped.
 - **One frame.** `drawPlacedFrame` draws it on whole pixels.
-- **Several frames.** `drawParts` draws a list of placed frames with their images, from back to front. `drawActionStep` builds this list from the pose and the held art of a step. The [rules for actions](../features/sprites.md) say what a step shows.
+- **Several frames.** `drawParts` draws a list of placed frames with their images, from back to front. `drawFrame` builds this list from a frame and its [parts](../features/sprites.md#frames-with-parts), and `drawActionStep` from the pose and the held art of a step. Parts without a usable image are left out. The [rules for actions](../features/sprites.md#actions) say what a step shows.
 
 ## Visual effects
 
 A visual effect shows a state of a project sprite once at a place in the world. `VisualEffect` in `editor:model/visualEffects.ts` refers to it by sprite ID and state ID, with an offset in pixels. `GameEngine.playEffect` starts it.
 
-- **Art.** `effectFrames` takes exactly the state with the ID, or the frames of its valid mirror source. Unlike for actors, no other state replaces a missing one: the effect is left out. The sheets are shared with items and NPCs (`loadSpriteImages`).
+- **Art.** `effectFrames` takes exactly the state with the ID, or the frames of its valid mirror source. Unlike for actors, no other state replaces a missing one: the effect is left out. The sheets are shared with items and NPCs (`loadSpriteImages`), including the ones that only parts are cut from (`withPartSprites`).
 - **Place.** The origin plus the offset is the upper left corner of the base frame. Both are copied at the start, so nothing that happens later moves the effect.
 - **Destroyed objects.** `ContactResponses` takes the bounds of all cells before the object changes and passes them to `onDestroyed`, which runs once until the reset. `VisualEffects.playOn` centers the base frame on them (`effectOrigin`, also used by the editor). The drops use the same bounds. `GameOverlay` loads the sheets for the tiles of all object types, so the effects of later maps are ready.
 - **Time.** Every effect has its own time and ends after the duration of its last frame. The time stands still in dialogs, the menu, a pause, a warp fade and after the end of a run.
