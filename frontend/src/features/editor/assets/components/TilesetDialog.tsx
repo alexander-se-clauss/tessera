@@ -193,7 +193,8 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
       }
       error={saveError ?? error}
       errorAction={saveError && <Button color="inherit" size="small" onClick={retry}>Try again</Button>}
-      maxWidth={isSourceOpen ? 'xl' : 'lg'}
+      maxWidth={false}
+      paperSx={{ maxWidth: 1800 }}
       height="min(900px, calc(100vh - 40px))"
       contentSx={{ p: '0 !important', overflowX: 'auto', overflowY: 'hidden' }}
     >
@@ -298,13 +299,16 @@ const groupLayoutSx = {
   bgcolor: 'rgba(93,158,255,0.05)',
 }
 
+// Share the width beyond the former dialog limits with the Inspector.
+const inspectorWidth = (limit: number) => `clamp(360px, 360px + (100% - ${limit}px) / 3, 480px)`
+
 /** The source image needs the width, so the groups are above their layout. */
 const withSourceSx = {
   minWidth: 1140,
-  gridTemplateColumns: 'minmax(0, 1fr) 312px 360px',
+  gridTemplateColumns: `minmax(0, 1fr) 312px ${inspectorWidth(1536)}`,
 }
 
 const withoutSourceSx = {
   minWidth: 900,
-  gridTemplateColumns: 'minmax(0, 1fr) 360px',
+  gridTemplateColumns: `minmax(0, 1fr) ${inspectorWidth(1200)}`,
 }
