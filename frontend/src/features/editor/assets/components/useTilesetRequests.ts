@@ -8,9 +8,9 @@ import {
   useUploadStateSpriteMutation,
 } from '../../tilesets'
 import { slotOfTile, slotPosition } from '../../model/tileSlots'
+import { tilesetKind } from '../../model/tilesetKind'
 import type { ExtractedTile } from '../../model/types'
 import { animationFrameTilesReady, createAnimationBlob, pixelSettings, resolveAnimationFrames, tileOverridesForFrames } from './animationFrames'
-import { tilesetKind } from './groupEdits'
 import { tileOverridesOf } from './tileOverrideEdits'
 import type { TilesetRequests } from './tilesetPersistence'
 import { hasKnownSource, isUploaded, regionToUpload, withUploadedFrames } from './uploadedTile'
@@ -91,14 +91,13 @@ export function useTilesetRequests(projectId: number): TilesetRequests {
       return (await getTileset(sourceTilesetId)).data
     },
     saveDetails: async (tileset, changes) => {
-      const type = changes.type ?? tilesetKind(tileset)
       // The request replaces the number of rows as well, which grows with each new tile.
       const { data: latest = tileset } = await getTileset(tileset.id)
       return updateTileset({
         tilesetId: tileset.id,
         body: {
           name: changes.name ?? latest.name,
-          type,
+          type: changes.type ?? tilesetKind(tileset),
           assetType: latest.assetType,
           tileWidth: latest.tileWidth,
           tileHeight: latest.tileHeight,
@@ -106,7 +105,7 @@ export function useTilesetRequests(projectId: number): TilesetRequests {
           rows: latest.rows,
           margin: latest.margin,
           spacing: latest.spacing,
-          metadata: { ...(latest.metadata ?? {}), type },
+          metadata: latest.metadata ?? {},
         },
       }).unwrap()
     },

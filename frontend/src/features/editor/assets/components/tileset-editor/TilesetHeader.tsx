@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { IconLabel } from '../../../components/IconLabel'
 import { TilesetPicture } from '../../../components/TilePicture'
 import type { Tileset } from '../../../model/types'
-import type { TilesetKind } from '../groupEdits'
+import type { TilesetKind } from '../../../model/tilesetKind'
 import type { TilesetDetails } from '../useTilesetDetails'
 import { headerButtonSx } from './tilesetEditorStyles'
 

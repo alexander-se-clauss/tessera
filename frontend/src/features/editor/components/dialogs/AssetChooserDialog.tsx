@@ -4,12 +4,13 @@ import { DeleteSpriteButton } from './DeleteSpriteButton'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx } from '../dialogButtonStyles'
 import { spriteCategory } from '../../model/sprite'
+import { tilesetKind, type TilesetKind } from '../../model/tilesetKind'
 import type { Tileset } from '../../model/types'
 import { FittedSpriteFrame } from '../actor-settings/SpriteFrameCanvas'
 import { toSpriteOptions } from '../actor-settings/spriteOptions'
 import { TilesetPicture } from '../TilePicture'
 
-type TilesetTypeFilter = 'all' | 'background' | 'object'
+type TilesetTypeFilter = 'all' | TilesetKind
 
 type AssetChooserDialogProps = {
   open: boolean
@@ -31,7 +32,7 @@ export function AssetChooserDialog({
   const items = useMemo(() => {
     if (assetType !== 'environment') return sprites
     if (tilesetFilter === 'all') return environmentTilesets
-    return environmentTilesets.filter((tileset) => tilesetType(tileset) === tilesetFilter)
+    return environmentTilesets.filter((tileset) => tilesetKind(tileset) === tilesetFilter)
   }, [assetType, environmentTilesets, sprites, tilesetFilter])
   const frames = useMemo(() => new Map(toSpriteOptions(sprites).map(({ id, previewFrame }) => [id, previewFrame])), [sprites])
   const showTilesetType = assetType === 'environment' && tilesetFilter === 'all'
@@ -101,10 +102,6 @@ export function AssetChooserDialog({
   )
 }
 
-function tilesetType(tileset: Tileset): Exclude<TilesetTypeFilter, 'all'> {
-  return (tileset.type ?? tileset.metadata?.type) === 'object' ? 'object' : 'background'
-}
-
 function formatTilesetType(tileset: Tileset): string {
-  return tilesetType(tileset) === 'object' ? 'Object' : 'Background'
+  return tilesetKind(tileset) === 'object' ? 'Object' : 'Background'
 }

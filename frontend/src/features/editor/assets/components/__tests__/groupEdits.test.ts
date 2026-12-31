@@ -11,7 +11,6 @@ import {
   removeTile,
   removeTileFromGroupDraft,
   restoreTile,
-  tilesetKind,
   updateGroupDimension,
   updateGroupTileType,
 } from '../groupEdits'
@@ -232,13 +231,5 @@ describe('groupDraftsToServerGroups', () => {
   it('keeps the groups of an object tileset', () => {
     const [saved] = groupDraftsToServerGroups([group('a', [[1]], { tileType: 'floor' })], tileset({ type: 'object' }), tiles)
     expect(saved).toMatchObject({ id: 'a', name: 'a', type: 'object' })
-  })
-})
-
-describe('tilesetKind', () => {
-  it('prefers the type over the metadata', () => {
-    expect(tilesetKind(tileset())).toBe('background')
-    expect(tilesetKind(tileset({ metadata: { type: 'object' } }))).toBe('object')
-    expect(tilesetKind(tileset({ type: 'background', metadata: { type: 'object' } }))).toBe('background')
   })
 })

@@ -1,5 +1,6 @@
 import { placedRefs } from '../../model/groupLayout'
 import { slotOfTile } from '../../model/tileSlots'
+import { tilesetKind } from '../../model/tilesetKind'
 import type { ExtractedTile, TileRef, TileType, Tileset } from '../../model/types'
 import { cleanAnimationRefs, tileOverridesOf } from './tileOverrideEdits'
 import { applyBlockToLayout, applyTilesToLayout, moveLayoutItem } from './tilesetImportUtils'
@@ -7,12 +8,6 @@ import type { GroupDraft, TileOverride } from './types'
 import { isUploaded } from './uploadedTile'
 
 export type LayoutItem = { tileId: number | null; x: number; y: number }
-
-export type TilesetKind = 'background' | 'object'
-
-export function tilesetKind(tileset: Tileset): TilesetKind {
-  return (tileset.type ?? tileset.metadata?.type) === 'object' ? 'object' : 'background'
-}
 
 export function createGroupDraft(id: string, name: string, tileType: TileType | 'object', width: number, height: number): GroupDraft {
   const solid = tileType === 'wall' || tileType === 'object'
