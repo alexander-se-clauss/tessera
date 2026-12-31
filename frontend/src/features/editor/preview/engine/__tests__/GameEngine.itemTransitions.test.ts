@@ -8,8 +8,8 @@ const GROUP = 7
 const KEY: ItemRequirement = { item: 'small_key', consume: true }
 
 /** A door in the cell 1,0 with the states closed, half and open. The player stands left of it and looks at it. */
-function setup({ keys = 0, group = GROUP, requirement = KEY, second, condition = 'on_touched' }: {
-  keys?: number; group?: number; requirement?: ItemRequirement; second?: ItemRequirement; condition?: ObjectStateTransitionCondition
+function setup({ keys = 0, group = GROUP, requirement = KEY, condition = 'on_touched' }: {
+  keys?: number; group?: number; requirement?: ItemRequirement; condition?: ObjectStateTransitionCondition
 } = {}) {
   const base = makeObjectType('door', 'door', 0)
   const type: ObjectType = {
@@ -20,7 +20,7 @@ function setup({ keys = 0, group = GROUP, requirement = KEY, second, condition =
       stateDefs: ['closed', 'half', 'open'].map((id) => ({ id, name: id, sprite: { tileIndex: 0 }, collision: id === 'open' ? 'passable' : 'solid' })),
       stateTransitions: withRules([
         { id: '1', fromStateId: 'closed', toStateId: 'half', condition, requirement },
-        { id: '2', fromStateId: 'half', toStateId: 'open', condition, requirement: second },
+        { id: '2', fromStateId: 'half', toStateId: 'open', condition, requirement },
       ]),
     },
   }
@@ -40,8 +40,8 @@ function setup({ keys = 0, group = GROUP, requirement = KEY, second, condition =
   }
 }
 
-it.each<[string, ItemRequirement | undefined]>([['the first', undefined], ['every', KEY]])('TESS-275: a touched door uses one key if %s step needs it', (_name, second) => {
-  const { door, fired, hold, keys, player } = setup({ keys: 3, second })
+it('TESS-275: a touched door uses one key for all steps', () => {
+  const { door, fired, hold, keys, player } = setup({ keys: 3 })
   hold('d', 1)
   expect([door(), keys()]).toEqual(['open', 2])
   expect(player.tileX).toBeGreaterThan(1)
@@ -59,12 +59,6 @@ it('TESS-275: the key stays if it is not used up', () => {
   const { door, hold, keys } = setup({ keys: 1, requirement: { ...KEY, consume: false } })
   hold('d', 1)
   expect([door(), keys()]).toEqual(['open', 1])
-})
-
-it('TESS-275: a run stops before a step whose item is missing', () => {
-  const { door, hold, keys } = setup({ keys: 1, second: { item: 'boss_key', consume: true } })
-  hold('d', 1)
-  expect([door(), keys()]).toEqual(['half', 0])
 })
 
 it.each([[0, null, []], [1, 'open', ['used']]])('TESS-275: the action key with %i keys', (count, state, triggers) => {

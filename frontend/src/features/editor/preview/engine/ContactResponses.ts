@@ -1,4 +1,4 @@
-import { type ContactReactions, isDestructible, responseTo } from '../../model/contactReactions'
+import { type ContactReactions, responseTo } from '../../model/contactReactions'
 import type { Rect } from '../../model/itemActions'
 import { currentStateDef } from '../../model/objectSolidity'
 import type { MapObject } from '../../model/types'
@@ -77,10 +77,9 @@ export class ContactResponses {
   }
 
   /** What is left of a destroyed object cannot be destroyed again. */
-  private canBeDestroyed(object: MapObject, reactions: ContactReactions): boolean {
-    const { defeatStateId } = reactions
+  private canBeDestroyed(object: MapObject, { destructible, defeatStateId }: ContactReactions): boolean {
     const isLeftOver = defeatStateId !== null && currentStateDef(object, typeOfObject(object, this.objectTypes))?.id === defeatStateId
-    return isDestructible(reactions) && !isLeftOver
+    return destructible && !isLeftOver
   }
 
   private destroy(object: MapObject, { defeatStateId }: ContactReactions): void {

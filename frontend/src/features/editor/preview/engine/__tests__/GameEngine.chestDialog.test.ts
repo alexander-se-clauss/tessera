@@ -103,7 +103,7 @@ describe('TESS-464: a chest with a dialog', () => {
   })
 
   it.each<[string, Partial<ObjectInstanceProperties>]>([
-    ['is already open and empty', { initialStateId: 'open', currentState: 'open', interaction: null }],
+    ['is already open and empty', { initialStateId: 'open', interaction: null }],
     ['was opened by something else', { listener: { triggerId: 'lever', targetStateId: 'open' } }],
   ])('says nothing when it %s', (_name, properties) => {
     const { act, advance, engine, text } = setup(properties)

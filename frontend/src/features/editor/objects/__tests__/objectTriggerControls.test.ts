@@ -25,12 +25,10 @@ describe('emitting a trigger', () => {
     await inspector.toggle(EMITS)
     expect(inspector.updated()).toEqual({
       objectTypeId: '100',
-      currentState: null,
       visible: null,
       movement: null,
       interaction: { type: 'talk' },
       solidOverride: true,
-      resetBehavior: 'never',
       emitter: { triggerId: 'trigger_1', condition: 'on_touched' },
     })
     expect(inspector.onUpdate).toHaveBeenCalledTimes(1)
@@ -226,13 +224,11 @@ describe('listening for a trigger', () => {
     await inspector.toggle(LISTENS)
     expect(inspector.updated()).toEqual({
       objectTypeId: '100',
-      currentState: 'closed',
       visible: null,
       movement: null,
       interaction: null,
       solidOverride: null,
       initialStateId: 'closed',
-      resetBehavior: 'never',
       listener: { triggerId: 'lever', targetStateId: undefined },
     })
     expect(inspector.hasText(NO_TRANSITION)).toBe(true)

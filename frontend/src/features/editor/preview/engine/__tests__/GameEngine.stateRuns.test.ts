@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
 import { makeMap, makeObject, makeObjectType, withRules } from '../../../__tests__/harness/fixtures'
-import type { MapObject, ObjectStateDef, ObjectStateTransitionCondition, ObjectType } from '../../../model/types'
+import type { MapObject, ObjectStateDef, ObjectType } from '../../../model/types'
 import { createEngine, groupMap } from './harness/createEngine'
 
-type Step = [from: string, to: string, condition?: ObjectStateTransitionCondition]
+type Step = [from: string, to: string]
 
 function stateful(id: string, states: Array<Partial<ObjectStateDef> & { id: string }>, steps: Step[]): ObjectType {
   const type = makeObjectType(id, id, 0)
@@ -14,14 +14,14 @@ function stateful(id: string, states: Array<Partial<ObjectStateDef> & { id: stri
       ...type.config,
       isStateful: true,
       stateDefs: states.map((state) => ({ name: state.id, sprite: { tileIndex: 0 }, collision: 'passable', ...state })),
-      stateTransitions: withRules(steps.map(([fromStateId, toStateId, condition = 'on_trigger'], index) => ({ id: String(index), fromStateId, toStateId, condition }))),
+      stateTransitions: withRules(steps.map(([fromStateId, toStateId], index) => ({ id: String(index), fromStateId, toStateId, condition: 'on_trigger' as const }))),
     },
   }
 }
 
 const TYPES = [
   stateful('door', [{ id: 'closed', collision: 'solid' }, { id: 'half', collision: 'solid' }, { id: 'open', absent: true }], [['closed', 'half'], ['half', 'open']]),
-  stateful('lamp', [{ id: 'off' }, { id: 'on' }], [['off', 'on'], ['on', 'off'], ['off', 'on', 'on_touched'], ['on', 'off', 'on_touched']]),
+  stateful('lamp', [{ id: 'off' }, { id: 'on' }], [['off', 'on'], ['on', 'off']]),
   stateful('maze', [{ id: 'a' }, { id: 'b' }, { id: 'c' }], [['a', 'b'], ['b', 'a'], ['b', 'c']]),
 ]
 
@@ -60,7 +60,7 @@ describe('TESS-220: a trigger', () => {
   })
 
   it('changes nothing with another ID or without a transition from the current state', () => {
-    const { advance, fire, state } = setup([object('d', 'door', 2), object('e', 'door', 3, { currentState: 'open' })])
+    const { advance, fire, state } = setup([object('d', 'door', 2), object('e', 'door', 3, { initialStateId: 'open' })])
     fire('other')
     advance(1)
     expect(state()).toBeNull()
@@ -111,7 +111,7 @@ describe('TESS-220: a trigger', () => {
 it('TESS-220: a touched switch opens a door that can be walked through', () => {
   const { find, hold, player, state } = (() => {
     const game = setup([
-      object('switch', 'lamp', 1, { listener: undefined, emitter: { triggerId: 'go', condition: 'on_touched' } }), object('d', 'door', 3),
+      object('switch', 'lamp', 1, { listener: undefined, transitionRule: { condition: 'on_touched' }, emitter: { triggerId: 'go', condition: 'on_touched' } }), object('d', 'door', 3),
     ])
     return { ...game, hold: (seconds: number) => { game.press('d'); game.advance(seconds) } }
   })()

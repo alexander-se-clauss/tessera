@@ -186,7 +186,7 @@ class DestructionEffectsPostgresTest {
     }
 
     private static Map<String, Object> groupWithTiles(String name, Map<String, Object> effect, String... tileIds) {
-        var reactions = new HashMap<String, Object>(Map.of("hitPoints", 1, "responses", List.of()));
+        var reactions = new HashMap<String, Object>(Map.of("destructible", false, "hitPoints", 1, "responses", List.of()));
         reactions.put("destructionEffect", effect);
         return Map.of("id", name, "name", name, "tiles", List.of(), "metadata", Map.of("tileOverrides",
                 Stream.of(tileIds).collect(Collectors.toMap(id -> id, id -> Map.of("contactReactions", reactions)))));

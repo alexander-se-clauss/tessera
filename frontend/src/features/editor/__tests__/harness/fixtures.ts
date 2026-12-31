@@ -173,7 +173,7 @@ export function makeObject(id: string, objectTypeId: string, x: number, y: numbe
     objectTypeId,
     x,
     y,
-    properties: { objectTypeId, currentState: null, movement: null, interaction: null, solidOverride: null },
+    properties: { objectTypeId, movement: null, interaction: null, solidOverride: null },
   }
 }
 
@@ -254,4 +254,15 @@ export function makeSourceImage(id: number, fileName: string): SourceImage {
 
 export function makeAudioClip(id: string, name: string, kind: AudioKind): AudioClip {
   return { id, reference: `custom:${id}`, name, kind, format: 'mp3', sizeBytes: 2048, audioUrl: `/assets/projects/${PROJECT_ID}/audio/${id}.mp3` }
+}
+
+/** The tile of "Props" with the object type of the crate. */
+export const CRATE_TILE = 0
+
+/** Makes a tile of "Props" an object with states, like the tab "States" of the tileset. */
+export function defineStates(data: EditorData, tileIndex: number, states: Record<string, unknown>) {
+  const slots = ['0,0', '1,0', '2,0']
+  data.tilesets = data.tilesets.map((tileset) => (tileset.id !== PROPS_ID ? tileset : makeComposedTileset(PROPS_ID, 'Props', slots, [
+    makeTileGroup('props', 'Props', 'object', 3, 1, slots, { tileOverrides: { [tileIndex + 1]: { isStateful: true, ...states } } }),
+  ], { type: 'object' })))
 }

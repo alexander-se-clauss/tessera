@@ -22,7 +22,7 @@ function object(id: string, type: string, properties: Record<string, unknown> = 
 
 const rules = (condition: ObjectStateTransitionCondition, needsKey = false) => {
   const rule = { condition, requirement: needsKey ? { item: 'small_key', consume: true } : undefined }
-  return { transitionRules: { 1: rule, 2: rule } }
+  return { transitionRule: rule }
 }
 const emitter = (triggerId: string, condition = 'on_state_change') => ({ emitter: { triggerId, condition } })
 
@@ -67,13 +67,13 @@ describe('receive', () => {
     expect(log).toEqual([])
   })
 
-  it('shows older objects before the collision changes', () => {
-    const old = object('a', 'plain', { respondsToTriggerId: 'go', visible: false })
-    const { log, receive } = setup([old])
+  it('shows an object without states before the collision changes', () => {
+    const gate = object('a', 'plain', { listener: { triggerId: 'go' }, visible: false })
+    const { log, receive } = setup([gate])
     receive('go')
     receive('go')
     expect(log).toEqual(['appear a', '-', '-'])
-    expect(old.properties).toMatchObject({ visible: true, solidOverride: false })
+    expect(gate.properties).toMatchObject({ visible: true, solidOverride: false })
   })
 })
 
@@ -151,7 +151,7 @@ describe('touch and push', () => {
       byTouch.triggers.touch(touched)
       expect(byTouch.log).toEqual(expected)
 
-      const pushed = object('a', 'door', { ...rules('on_pushed', true), firesTriggerId: 'go' })
+      const pushed = object('a', 'door', { ...rules('on_pushed', true), ...emitter('go', 'on_pushed') })
       const byPush = setup([pushed], hasKey)
       byPush.triggers.push(pushed)
       expect(byPush.log).toEqual(expected)

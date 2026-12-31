@@ -179,11 +179,9 @@ describe('convertTileToObject', () => {
 })
 
 describe('makeMapObject', () => {
-  it('starts in the default state of its type', () => {
-    const lamp = { ...CRATE, config: { ...CRATE.config, defaultState: 'lit' } }
-    const properties = { objectTypeId: '100', currentState: null, movement: null, interaction: null, solidOverride: null }
+  it('stores no state, so that the object starts in the first one of its tile', () => {
+    const properties = { objectTypeId: '100', movement: null, interaction: null, solidOverride: null }
     expect(makeMapObject('new', CRATE, 1, 2)).toEqual({ id: 'new', objectTypeId: '100', x: 1, y: 2, properties })
-    expect(makeMapObject('new', lamp, 1, 2).properties).toEqual({ ...properties, currentState: 'lit' })
   })
 })
 

@@ -72,8 +72,8 @@ class ObjectTypeServiceTest {
         assertThat(result.spanY()).isEqualTo(3);
         assertThat(result.config()).containsExactlyInAnyOrderEntriesOf(Map.of(
                 "visual", Map.of("tileIndex", 8, "spanX", 2, "spanY", 3, "extra", true),
-                "defaultSolid", false, "objectKind", "door", "animation", List.of(1), "states", List.of("open"),
-                "defaultState", "open", "isStateful", true, "stateDefs", List.of(), "stateTransitions", List.of()));
+                "defaultSolid", false, "objectKind", "door", "animation", List.of(1),
+                "isStateful", true, "stateDefs", List.of(), "stateTransitions", List.of()));
     }
 
     @Test
@@ -98,21 +98,21 @@ class ObjectTypeServiceTest {
     }
 
     @Test
-    void keepsNamedStatesOfOlderTypesThatAreInUse() {
-        type.setConfig(Map.of("states", List.of(Map.of("name", "lit"), Map.of("name", "dark"))));
+    void keepsStatesOfTypesThatAreInUse() {
+        type.setConfig(Map.of("stateDefs", List.of(Map.of("id", "lit"), Map.of("id", "dark"))));
         var map = map("Town", id);
-        map.setObjects(List.of(new MapObjectData(UUID.randomUUID(), id, 0, 0, Map.of("currentState", "lit"))));
+        map.setObjects(List.of(new MapObjectData(UUID.randomUUID(), id, 0, 0, Map.of("initialStateId", "lit"))));
         when(maps.findByProjectIdOrderByUpdatedAtDesc(1L)).thenReturn(List.of(map));
 
         assertThatThrownBy(() -> service.updateObjectType(id, "owner", withStates("dark")))
                 .isInstanceOf(ResponseStatusException.class).hasMessageContaining("Town");
         verify(types, never()).save(any());
         assertThat(service.updateObjectType(id, "owner", withStates("lit")).config())
-                .containsEntry("states", List.of(Map.of("name", "lit")));
+                .containsEntry("stateDefs", List.of(Map.of("id", "lit")));
     }
 
-    private ObjectTypeRequest withStates(String name) {
-        return new ObjectTypeRequest("Lamp", "decoration", 2L, null, null, Map.of("states", List.of(Map.of("name", name))));
+    private ObjectTypeRequest withStates(String stateId) {
+        return new ObjectTypeRequest("Lamp", "decoration", 2L, null, null, Map.of("stateDefs", List.of(Map.of("id", stateId))));
     }
 
     private GameMapEntity map(String name, UUID typeId) {

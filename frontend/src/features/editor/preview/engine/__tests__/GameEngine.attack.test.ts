@@ -29,7 +29,7 @@ const EQUIPMENT: Equipment = {
 }
 const LOADOUT = { actionBindings: [{ actionSetId: 'slash', spriteActionId: 'swing' }], ownedItemIds: ['sword'], startingSlots: ['sword', null] as [string, null] }
 const crate = makeObjectType('crate', 'crate', 0)
-const TYPES = [{ ...crate, config: { ...crate.config, defaultSolid: true, contactReactions: { hitPoints: 1, defeatStateId: null, responses: [{ contactTag: 'enemy', type: 'damage' as const }] } } }]
+const TYPES = [{ ...crate, config: { ...crate.config, defaultSolid: true, contactReactions: { destructible: true, hitPoints: 1, defeatStateId: null, responses: [{ contactTag: 'enemy', type: 'damage' as const }] } } }]
 
 type Options = {
   placed?: PlacedEnemy[]

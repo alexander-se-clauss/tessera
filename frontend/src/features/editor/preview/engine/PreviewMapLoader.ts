@@ -160,13 +160,13 @@ export class PreviewMapLoader {
 }
 
 /**
- * Older objects have only a current state. It is remembered as the initial one, because it changes in the preview.
+ * The state of an object changes in the game, starting with the initial one, which a reset needs again.
  * Objects that spawn are not there at first, also after a reset.
  */
 function preparedObjects(map: Partial<Pick<LoadedMap, 'objects'>>): MapObject[] {
   const objects = structuredClone(map.objects ?? [])
   for (const { properties } of objects) {
-    if (properties?.currentState) properties.initialStateId ??= properties.currentState
+    if (properties) properties.currentState = properties.initialStateId ?? null
     if (properties?.listener?.spawns) properties.visible = false
   }
   return objects

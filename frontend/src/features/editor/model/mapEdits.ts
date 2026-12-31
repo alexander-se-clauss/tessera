@@ -106,7 +106,6 @@ export function makeMapObject(id: string, objectType: ObjectType, x: number, y: 
 function makeObjectProperties(objectType: ObjectType): ObjectInstanceProperties {
   return {
     objectTypeId: objectType.id,
-    currentState: objectType.config.defaultState ?? null,
     movement: null,
     interaction: null,
     solidOverride: null,

@@ -128,13 +128,14 @@ export function createEngine({
   }
 }
 
-/** Gives the rules of `withRules` to the objects that have none. */
+/** Gives the rule of `withRules` to the objects that have none. An object has one rule for all transitions. */
 export function withTestRules(map: GameMap, objectTypes: ObjectType[]): GameMap {
   const objects = map.objects.map((object) => {
     const transitions = (objectTypes.find(({ id }) => id === object.objectTypeId)?.config.stateTransitions ?? []) as Array<ObjectStateTransition & Partial<TransitionRule>>
-    const rules = transitions.flatMap(({ id, condition, requirement }) => (condition ? [[id, { condition, requirement }] as const] : []))
-    if (object.properties.transitionRules || rules.length === 0) return object
-    return { ...object, properties: { ...object.properties, transitionRules: Object.fromEntries(rules) } }
+    const rules = transitions.flatMap(({ condition, requirement }) => (condition ? [{ condition, requirement }] : []))
+    if (object.properties.transitionRule || rules.length === 0) return object
+    if (rules.length < transitions.length || new Set(rules.map((rule) => JSON.stringify(rule))).size > 1) throw new Error(`The transitions of "${object.id}" need the same rule`)
+    return { ...object, properties: { ...object.properties, transitionRule: rules[0] } }
   })
   return { ...map, objects }
 }

@@ -93,7 +93,7 @@ describe('the target of an action', () => {
     locked.act()
     expect([locked.state('a'), locked.sent()]).toEqual([null, []])
 
-    const sender = setup([object('a', 'lever', 1, { currentState: 'on', emitter: { triggerId: 'own', condition: 'on_interact' } })], below)
+    const sender = setup([object('a', 'lever', 1, { initialStateId: 'on', emitter: { triggerId: 'own', condition: 'on_interact' } })], below)
     sender.act()
     expect(sender.sent()).toEqual(['own'])
   })
@@ -142,24 +142,6 @@ describe('events', () => {
 })
 
 describe('interactions of objects', () => {
-  it('toggle the state before the trigger is sent, every time', () => {
-    const { act, sent, state } = setup([
-      object('a', 'sign', 1, { interaction: { type: 'toggle_state', targetState: 'used', triggerId: 'go' }, listener: { triggerId: 'go', targetStateId: 'x' } }),
-    ])
-    act()
-    act()
-    expect([state('a'), sent()]).toEqual(['used', ['go', 'go']])
-  })
-
-  it.each([
-    ['the older trigger first', { targetState: 'used', triggerId: 'go' }, { firesTriggerId: 'old' }, ['old']],
-    ['nothing without a target state', { triggerId: 'go' }, { firesTriggerId: 'old' }, []],
-  ])('toggle a state and send %s', (_name, interaction, properties, expected) => {
-    const { act, sent } = setup([object('a', 'sign', 1, { interaction: { type: 'toggle_state', ...interaction }, ...properties })])
-    act()
-    expect(sent()).toEqual(expected)
-  })
-
   it('collect the object, send its trigger and then the one of the action', () => {
     const { act, engine, sent } = setup([object('a', 'sign', 1, {
       interaction: { type: 'collect', lootType: 'rupee', triggerId: 'collected' }, emitter: { triggerId: 'used', condition: 'on_interact' },
@@ -247,7 +229,7 @@ describe('listeners', () => {
     expect([state('a'), state('b')]).toEqual([null, null])
   })
 
-  it('stay closed without the required item, without the reaction of older objects', () => {
+  it('stay closed without the required item, without the reaction of objects without states', () => {
     const { engine, find, fire, state } = setup([object('a', 'fuse', 3, { listener: { triggerId: 'go' }, visible: false })])
     fire('go')
     expect([state('a'), find('a').properties.visible]).toEqual([null, false])
@@ -256,10 +238,10 @@ describe('listeners', () => {
     expect([state('a'), find('a').properties.visible]).toEqual(['on', false])
   })
 
-  it('react like older objects when no transition follows', () => {
-    const { find, fire } = setup([object('a', 'lamp', 3, { listener: { triggerId: 'go' }, currentState: 'on', visible: false })])
+  it('react like objects without states when no transition follows', () => {
+    const { find, fire } = setup([object('a', 'lamp', 3, { listener: { triggerId: 'go' }, initialStateId: 'on', visible: false })])
     fire('go')
-    expect(find('a').properties).toMatchObject({ currentState: 'on', visible: true, solidOverride: false })
+    expect(find('a').properties).toMatchObject({ initialStateId: 'on', visible: true, solidOverride: false })
   })
 
   it.each([['with a target state', 'on'], ['through a transition', undefined]])('change the collision before they send their trigger: %s', (_name, targetStateId) => {
@@ -273,7 +255,7 @@ describe('listeners', () => {
     expect(solidAtSending).toEqual([['go', false], ['changed', true]])
   })
 
-  it('without states ignore the target state and react like older objects', () => {
+  it('without states ignore the target state, appear and are not solid anymore', () => {
     const { find, fire, isSolid } = setup([object('a', 'gate', 3, { listener: { triggerId: 'go', targetStateId: 'on' } })])
     expect(isSolid(3)).toBe(true)
     fire('go')
@@ -281,23 +263,11 @@ describe('listeners', () => {
     expect(isSolid(3)).toBe(false)
   })
 
-  it('have priority over the older property of the same object', () => {
-    const { find, fire } = setup([object('a', 'lamp', 3, { listener: { triggerId: 'go', targetStateId: 'on' }, respondsToTriggerId: 'go', visible: false })])
-    fire('go')
-    expect(find('a').properties).toMatchObject({ currentState: 'on', visible: false, solidOverride: null })
-  })
 })
 
-describe('older objects', () => {
-  it('take the state of their interaction and stop being solid', () => {
-    const { find, fire, isSolid } = setup([object('a', 'gate', 3, { respondsToTriggerId: 'go', interaction: { type: 'toggle_state', targetState: 'open' } })])
-    fire('go')
-    expect(find('a').properties).toMatchObject({ currentState: 'open', solidOverride: false })
-    expect(isSolid(3)).toBe(false)
-  })
-
+describe('hidden objects', () => {
   it('appear with an animation of 0.4 s', () => {
-    const { advance, engine, fire } = setup([object('a', 'button', 3, { respondsToTriggerId: 'go', visible: false })])
+    const { advance, engine, fire } = setup([object('a', 'button', 3, { listener: { triggerId: 'go' }, visible: false })])
     const isSolid = () => engine['objectCollision'].isSolid(3, 0)
     fire('go')
     expect([engine['spawnAnimations'].length, isSolid()]).toEqual([1, false])
@@ -322,23 +292,23 @@ describe('pushed objects', () => {
   }
 
   it.each([
-    ['their emitter first', { emitter: { triggerId: 'new', condition: 'on_pushed' }, firesTriggerId: 'old', interaction: { type: 'trigger', triggerId: 'oldest' } }, ['new']],
-    ['the older property instead of an empty emitter', { emitter: { triggerId: '', condition: 'on_pushed' }, firesTriggerId: 'old', interaction: { type: 'trigger', triggerId: 'oldest' } }, ['old']],
+    ['their emitter first', { emitter: { triggerId: 'new', condition: 'on_pushed' }, interaction: { type: 'trigger', triggerId: 'used' } }, ['new']],
+    ['the trigger of their interaction instead of an empty emitter', { emitter: { triggerId: '', condition: 'on_pushed' }, interaction: { type: 'trigger', triggerId: 'used' } }, ['used']],
     // The first one is from touching the object at the start of the push.
-    ['the trigger of their interaction last', { emitter: { triggerId: 'new', condition: 'on_touched' }, interaction: { type: 'trigger', triggerId: 'oldest' } }, ['new', 'oldest']],
+    ['the trigger of their interaction last', { emitter: { triggerId: 'new', condition: 'on_touched' }, interaction: { type: 'trigger', triggerId: 'used' } }, ['new', 'used']],
   ])('send %s', (_name, properties, expected) => {
     expect(push([crate('gate', properties)]).sent()).toEqual(expected)
   })
 
   it('change their state before the trigger, and arrive before both', () => {
     const { isSolid, sent, state } = push([
-      crate('button', { firesTriggerId: 'pushed', emitter: { triggerId: 'changed', condition: 'on_state_change' } }),
+      crate('button', { interaction: { type: 'trigger', triggerId: 'pushed' }, emitter: { triggerId: 'changed', condition: 'on_state_change' } }),
     ])
     expect([state('a'), sent(), isSolid(1), isSolid(2)]).toEqual(['on', ['changed', 'pushed'], false, true])
   })
 
   it('send nothing without the required item', () => {
-    const { find, sent, state } = push([crate('stiffButton', { firesTriggerId: 'pushed' })])
+    const { find, sent, state } = push([crate('stiffButton', { emitter: { triggerId: 'pushed', condition: 'on_pushed' } })])
     expect([state('a'), sent(), find('a').x]).toEqual([null, [], 2])
   })
 })

@@ -35,9 +35,9 @@ public class ObjectTypeUsage {
 
     /** The states of a tile apply to all objects of its type, so a change of the groups must not remove a used one. */
     public void requireNoRemovedTileStateInUse(TilesetEntity tileset, List<Map<String, Object>> newGroups) {
-        Map<String, Set<String>> before = stateKeysBySlot(tileset.getEditorGroups(), tileset.getColumns());
+        Map<String, Set<String>> before = stateIdsBySlot(tileset.getEditorGroups(), tileset.getColumns());
         if (before.isEmpty()) return;
-        Map<String, Set<String>> after = stateKeysBySlot(newGroups, tileset.getColumns());
+        Map<String, Set<String>> after = stateIdsBySlot(newGroups, tileset.getColumns());
         for (ObjectTypeEntity type : types.findByTilesetIdOrderByCreatedAtAsc(tileset.getId())) {
             String slot = slotOf(type, tileset.getColumns());
             requireNoReference(type, before.getOrDefault(slot, Set.of()), after.getOrDefault(slot, Set.of()));
@@ -54,9 +54,9 @@ public class ObjectTypeUsage {
     }
 
     /** The settings of a tile are stored by its ID, which is connected to the slot by its position in the group. */
-    private static Map<String, Set<String>> stateKeysBySlot(List<Map<String, Object>> groups, int columns) {
-        Map<String, Set<String>> keys = new HashMap<>();
-        if (groups == null) return keys;
+    private static Map<String, Set<String>> stateIdsBySlot(List<Map<String, Object>> groups, int columns) {
+        Map<String, Set<String>> ids = new HashMap<>();
+        if (groups == null) return ids;
         for (Map<String, Object> group : groups) {
             if (!(group.get("metadata") instanceof Map<?, ?> metadata)
                     || !(metadata.get("tileOverrides") instanceof Map<?, ?> settings)
@@ -71,17 +71,17 @@ public class ObjectTypeUsage {
                     boolean isTile = tileId != null ? id.equals(String.valueOf(tileId))
                             : id instanceof String text && text.matches("[1-9]\\d{0,8}")
                                     && slot(Integer.parseInt(text) - 1, columns).equals(value);
-                    Set<String> found = isTile ? stateKeys(tile) : Set.of();
-                    if (!found.isEmpty()) keys.computeIfAbsent(String.valueOf(value), key -> new HashSet<>()).addAll(found);
+                    Set<String> found = isTile ? stateIds(tile) : Set.of();
+                    if (!found.isEmpty()) ids.computeIfAbsent(String.valueOf(value), key -> new HashSet<>()).addAll(found);
                 });
             }
         }
-        return keys;
+        return ids;
     }
 
     /** The preview cannot show an object whose state is missing. Renaming a state is fine if its ID stays. */
     void requireNoRemovedStateInUse(ObjectTypeEntity type, Map<String, Object> newConfig) {
-        requireNoReference(type, stateKeys(type.getConfig()), stateKeys(newConfig));
+        requireNoReference(type, stateIds(type.getConfig()), stateIds(newConfig));
     }
 
     private void requireNoReference(ObjectTypeEntity type, Set<String> before, Set<String> after) {
@@ -95,25 +95,19 @@ public class ObjectTypeUsage {
                 "Choose another state for these objects first.");
     }
 
-    /** Objects refer to a state by its ID. The editor and the preview also accept the name, which older types use. */
-    private static Set<String> stateKeys(Object settings) {
-        Set<String> keys = new HashSet<>();
-        if (!(settings instanceof Map<?, ?> config)) return keys;
-        for (String list : List.of("stateDefs", "states")) {
-            if (!(config.get(list) instanceof List<?> states)) continue;
-            for (Object state : states) {
-                if (!(state instanceof Map<?, ?> values)) continue;
-                if (values.get("id") instanceof String id) keys.add(id);
-                if (values.get("name") instanceof String name) keys.add(name);
-            }
+    private static Set<String> stateIds(Object settings) {
+        Set<String> ids = new HashSet<>();
+        if (!(settings instanceof Map<?, ?> config) || !(config.get("stateDefs") instanceof List<?> states)) return ids;
+        for (Object state : states) {
+            if (state instanceof Map<?, ?> values && values.get("id") instanceof String id) ids.add(id);
         }
-        return keys;
+        return ids;
     }
 
     private static Stream<Object> stateReferences(Map<String, Object> properties) {
         if (properties == null) return Stream.empty();
         Object target = properties.get("listener") instanceof Map<?, ?> listener ? listener.get("targetStateId") : null;
-        return Stream.of(properties.get("currentState"), properties.get("initialStateId"), target).filter(Objects::nonNull);
+        return Stream.of(properties.get("initialStateId"), target).filter(Objects::nonNull);
     }
 
     private void requireNoObject(Long projectId, Predicate<MapObjectData> isAffected, String problem, String solution) {

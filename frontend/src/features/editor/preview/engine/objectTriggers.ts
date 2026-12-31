@@ -2,7 +2,6 @@ import { currentStateDef } from '../../model/objectSolidity'
 import { listenedTriggerIds } from '../../model/triggerIds'
 import type { ItemRequirement, MapObject, ObjectStateTransitionCondition, TriggerCondition, TriggerListener } from '../../model/types'
 import { type ObjectTypes, typeOfObject } from './mapObjects'
-import { readStringProperty } from './readProperty'
 import { ReceivedTriggers } from './ReceivedTriggers'
 import { type StartResult, StateRuns, type TriggerChain } from './stateRuns'
 import type { StateChange } from './worldSounds'
@@ -68,8 +67,7 @@ export class ObjectTriggers {
   /** For an object that has arrived in the cell to which it was pushed. */
   push(object: MapObject): void {
     const { emitter, interaction } = object.properties
-    const triggerId = (emitter?.condition === 'on_pushed' && emitter.triggerId)
-      || (readStringProperty(object.properties, 'firesTriggerId') ?? readStringProperty(interaction, 'triggerId'))
+    const triggerId = (emitter?.condition === 'on_pushed' && emitter.triggerId) || interaction?.triggerId
     if (this.runTransition(object, 'on_pushed') !== 'locked') this.effects.send(triggerId)
   }
 
@@ -92,9 +90,8 @@ export class ObjectTriggers {
 
     for (const object of objects) {
       const { listener } = object.properties
-      if (listener && listenedTriggerIds(listener).includes(triggerId)) {
-        if (this.received.receive(object, listenedTriggerIds(listener), triggerId)) this.reactAsListener(object, listener, chain)
-      } else if (readStringProperty(object.properties, 'respondsToTriggerId') === triggerId) this.reactWithoutStates(object)
+      if (!listener || !listenedTriggerIds(listener).includes(triggerId)) continue
+      if (this.received.receive(object, listenedTriggerIds(listener), triggerId)) this.reactAsListener(object, listener, chain)
     }
   }
 
@@ -140,12 +137,8 @@ export class ObjectTriggers {
 
   /** The object appears and is not solid any more. */
   private reactWithoutStates(object: MapObject): void {
-    const { properties } = object
-    if (properties.interaction?.type === 'toggle_state' && properties.interaction.targetState) {
-      properties.currentState = properties.interaction.targetState
-    }
     this.appear(object)
-    properties.solidOverride = false
+    object.properties.solidOverride = false
     this.effects.onObjectsChanged()
   }
 

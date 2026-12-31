@@ -13,9 +13,8 @@ const event = (properties: Record<string, unknown>) => makeEvent(1, 0, 0, { type
 it.each([
   ['an emitter', { emitter: { triggerId: 'x', condition: 'on_touched' } }, ['x']],
   ['an interaction', { interaction: { type: 'trigger', triggerId: 'x' } }, ['x']],
-  ['the legacy field', { firesTriggerId: 'x' }, ['x']],
   ['empty IDs', { emitter: { triggerId: '', condition: 'on_touched' }, interaction: { type: 'trigger', triggerId: '' } }, []],
-  ['a listener', { listener: { triggerId: 'x' }, respondsToTriggerId: 'x' }, []],
+  ['a listener', { listener: { triggerId: 'x' } }, []],
 ])('reads %s of an object', (_name, properties, ids) => {
   expect(firedTriggerIds([object(properties)], [], [])).toEqual(ids)
 })
@@ -45,7 +44,6 @@ it.each([
   ['a listener of a deleted emitter', [object({ listener: { triggerId: 'trigger_1' } })], [], 'trigger_2'],
   ['the further triggers of a listener', [object({ listener: { triggerId: 'x', furtherTriggerIds: ['trigger_1'] } })], [], 'trigger_2'],
   ['the listener of an event', [], [event({ activation: 'on_trigger', listener: { triggerId: 'trigger_1' } })], 'trigger_2'],
-  ['a legacy listener', [object({ respondsToTriggerId: 'trigger_1' })], [], 'trigger_2'],
 ])('TESS-156: finds an unused ID with %s', (_name, objects, events, id) => {
   expect(unusedTriggerId(objects, events, [])).toBe(id)
 })

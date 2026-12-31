@@ -1,16 +1,16 @@
-import { type ContactReactions, isDestructible } from './contactReactions'
+import type { ContactReactions } from './contactReactions'
 import type { ObjectInstanceProperties, ResetBehavior } from './types'
 
-/** When the objects of a destructible tile reset. Tiles from before the setting do not have it. */
+/** When the objects of a destructible tile reset. It is only stored once the creator chooses it. */
 export function tileResetBehavior({ resetBehavior }: ContactReactions): ResetBehavior {
   return resetBehavior ?? 'on_room_exit'
 }
 
 /**
- * When a placed object resets. A destructible one follows its tile unless it has an override. Its own `resetBehavior` is
- * from before the tile had a default, when it was also stored without a choice, so it does not count anymore.
+ * When a placed object resets. A destructible one follows its tile unless it has an override. A `resetBehavior` that it
+ * has from the time when its tile was not destructible does not count.
  */
 export function effectiveResetBehavior(properties: Pick<ObjectInstanceProperties, 'resetBehavior' | 'resetOverride'>, reactions: ContactReactions | undefined): ResetBehavior {
-  if (reactions && isDestructible(reactions)) return properties.resetOverride ?? tileResetBehavior(reactions)
+  if (reactions?.destructible) return properties.resetOverride ?? tileResetBehavior(reactions)
   return properties.resetBehavior ?? 'never'
 }

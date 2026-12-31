@@ -6,7 +6,7 @@ import { emptyEquipment, type Item } from '../model/equipment'
 import type { ContactReactions } from '../model/contactReactions'
 import type { MapEvent, ResetBehavior } from '../model/types'
 import { LABELS } from './harness/elements'
-import { type EditorData, makeAudioClip, makeEvent, makeObject, makeTileGroup, PROPS_ID, VILLAGE_ID } from './harness/fixtures'
+import { CRATE_TILE, defineStates, type EditorData, makeAudioClip, makeEvent, makeObject, makeTileGroup, PROPS_ID, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor } from './harness/renderEditor'
 
 const ITEMS: Item[] = [['sword', 'Iron sword'], ['bow', 'Bow']].map(([id, name]) => ({ id, name, icon: null, actionSetId: null }))
@@ -47,6 +47,34 @@ async function setup(tab: 'Objects' | 'Events', events: MapEvent[] = [], items: 
 }
 
 describe('object settings', () => {
+  it('TESS-442, TESS-543: keep the transition rule and the initial state after a reload', async () => {
+    const requirement = { item: 'small_key', consume: true }
+    const { api, choose, chosen, editor, hasField, store } = await setup('Objects', [], [], (data) => {
+      defineStates(data, CRATE_TILE, {
+        stateDefs: ['Closed', 'Open'].map((name) => ({ id: name.toLowerCase(), name, sprite: { tileIndex: 0 }, collision: 'solid' })),
+        stateTransitions: [{ id: 'opens', fromStateId: 'closed', toStateId: 'open' }, { id: 'closes', fromStateId: 'open', toStateId: 'closed' }],
+      })
+      const crate = data.maps.find(({ id }) => id === VILLAGE_ID)!.objects.find(({ id }) => id === 'crate-1')!
+      crate.properties.transitionRule = { condition: 'on_interact', requirement }
+    })
+    await editor.click(CRATE)
+    expect([chosen('Condition'), chosen('Initial state'), hasField('Required item')]).toEqual(['On interact', 'Closed', true])
+    await editor.wait(AUTOSAVE_DELAY + 100)
+    expect(api.calls).toEqual([])
+    await choose('Condition', 'On touched')
+    await choose('Initial state', 'Open')
+    await editor.wait(AUTOSAVE_DELAY + 100)
+    const { properties } = api.saves(VILLAGE_ID).at(-1)!.objects.find(({ id }) => id === 'crate-1')!
+    expect(properties).toMatchObject({ initialStateId: 'open', transitionRule: { condition: 'on_touched', requirement } })
+    for (const key of ['currentState', 'resetBehavior']) expect(properties).not.toHaveProperty(key)
+
+    await editor.click(EMPTY)
+    await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
+    await editor.wait(1000)
+    await editor.click(CRATE)
+    expect([chosen('Condition'), chosen('Initial state'), hasField('Required item')]).toEqual(['On touched', 'Open', true])
+  })
+
   it('belong to the selected object, and are saved with the map', async () => {
     const { api, choose, chosen, editor } = await setup('Objects')
     await editor.click(CRATE)

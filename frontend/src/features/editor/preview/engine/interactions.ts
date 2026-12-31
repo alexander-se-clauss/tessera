@@ -18,10 +18,8 @@ type InteractionEffects = {
   collect: (object: MapObject) => void
   /** Gives the loot of an object that stays on the map, such as a chest. */
   loot: (object: MapObject) => void
-  /** After a change that can make an object solid or passable. */
-  onObjectsChanged: () => void
   send: (triggerId: string | null | undefined) => void
-  /** An object without own states was switched. */
+  /** An object that only sends a trigger was used. */
   onSwitch?: () => void
   /** Shows a text to the player. */
   say: (text: string) => void
@@ -55,19 +53,12 @@ function isUsable(object: MapObject, objectTypes: ObjectTypes): boolean {
     ruledTransitions(object, typeOfObject(object, objectTypes)).some(({ condition }) => condition === 'on_interact')
 }
 
-function activateObject(object: MapObject, { collect, onObjectsChanged, onSwitch, send, say }: InteractionEffects): void {
+function activateObject(object: MapObject, { collect, onSwitch, send, say }: InteractionEffects): void {
   const { properties } = object
   const { interaction } = properties
   switch (interaction?.type) {
     case 'collect':
       collect(object)
-      break
-    case 'toggle_state':
-      if (!interaction.targetState) break
-      if (properties.currentState !== interaction.targetState) onSwitch?.()
-      properties.currentState = interaction.targetState
-      onObjectsChanged()
-      send(readStringProperty(properties, 'firesTriggerId') ?? interaction.triggerId)
       break
     case 'talk': {
       const dialogue = readStringProperty(properties, 'dialogue')

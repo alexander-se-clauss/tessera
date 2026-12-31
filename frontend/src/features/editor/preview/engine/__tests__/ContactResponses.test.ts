@@ -8,7 +8,7 @@ const states = [{ id: 'whole', name: 'Whole' }, { id: 'broken', name: 'Broken' }
 
 function setup(reactions: Partial<ContactReactions> | null) {
   const type = makeObjectType('dummy', 'Dummy', 0)
-  type.config = { ...type.config, isStateful: true, stateDefs: states, ...(reactions && { contactReactions: { hitPoints: 3, defeatStateId: null, responses: [{ contactTag: 'blade', type: 'damage' }], ...reactions } }) }
+  type.config = { ...type.config, isStateful: true, stateDefs: states, ...(reactions && { contactReactions: { destructible: true, hitPoints: 3, defeatStateId: null, responses: [{ contactTag: 'blade', type: 'damage' }], ...reactions } }) }
   const switchState = vi.fn((object: MapObject, stateId: string) => {
     if (object.properties.currentState === stateId || !states.some(({ id }) => id === stateId)) return false
     object.properties.currentState = stateId

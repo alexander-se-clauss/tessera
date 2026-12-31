@@ -1326,7 +1326,6 @@ export class GameEngine {
       useEvent: () => this.eventActivations.interact(eventsWithoutSpeaker(this.events, this.mapLoader.spokenMessages(this.map.id)), cell),
       collect: (object) => this.collectObject(object),
       loot: (object) => this.lootObject(object),
-      onObjectsChanged: () => this.rebuildObjectCollisionMap(),
       onSwitch: () => this.soundWorld('switch'),
       send: (triggerId) => this.fireTrigger(triggerId),
       say: (text) => this.say(text),
@@ -1432,11 +1431,7 @@ export class GameEngine {
   }
 
   private objectBaseTileIndex(object: MapObject, objectType: ObjectType): number {
-    const stateDef = currentStateDef(object, objectType)
-    if (stateDef) return stateDef.sprite.tileIndex
-
-    const state = objectType.config.states?.find((candidate) => candidate.name === object.properties.currentState)
-    return state?.tileIndex ?? objectType.config.visual.tileIndex
+    return currentStateDef(object, objectType)?.sprite.tileIndex ?? objectType.config.visual.tileIndex
   }
 
   private startSpawnAnimation(object: MapObject): void {
