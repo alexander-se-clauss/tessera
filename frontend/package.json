@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint .",
+    "lint": "eslint . && npm run check:imports",
+    "check:imports": "node scripts/checkImports.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

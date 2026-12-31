@@ -26,6 +26,15 @@
 2. `editor:tilesets` has the requests. `tilesetApi.ts` adds its endpoints to `editorApi`, so there is one cache. `editorApi.ts` must not import from here.
 3. `editor:assets`, `sprites`, `hooks` and `components` use the hooks. Code without React, such as `TilesetPersistence`, imports only types from `editor:tilesets` and gets the requests as parameters.
 
+## Import rules
+
+`npm run check:imports` checks what the modules in `frontend/src` load at runtime, without tests. It is part of `npm run lint` and prints the import path of each problem.
+
+- **No cycles.** Modules must not load each other, not even through others.
+- **The editor model loads no UI code**, directly or through other modules. The model is each `model` directory in `frontend/src/features/editor`. UI code is a `.tsx` file, a module in a `components`, `hooks` or `pages` directory, or a package of React, Redux for React, React Router, MUI or Emotion, including the React part of RTK Query.
+
+`import type { A }` is always allowed, because nothing is left of it at runtime. `import { type A }` still loads the module and counts. There are no exceptions. The rules are in `frontend/scripts/importRules.ts`.
+
 ## Routes
 
 Defined in `frontend/src/app/router.tsx`. `app/routes.tsx` puts them into a data router, which `useBlocker` needs:

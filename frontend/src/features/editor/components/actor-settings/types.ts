@@ -1,6 +1,6 @@
 import type { Tileset } from '../../model/types'
 import type { SpriteDefinition } from '../../model/sprite'
-import type { PlacedFrame, Size } from '../../model/spriteActions'
+import type { PlacedFrame, Size } from '../../model/spritePlacement'
 
 export type SpriteFrameSource = {
   imageUrl: string

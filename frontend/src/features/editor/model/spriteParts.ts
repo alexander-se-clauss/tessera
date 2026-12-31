@@ -1,19 +1,12 @@
-import { getSpriteFrameSourceRect, type SpriteFrame, type SpriteState } from './sprite'
-import { type MirrorAxis, mirrorRect, type PlacedPart, type Size, type SpriteAction, type SpritePart } from './spriteActions'
+import type { SpriteFrame, SpriteState } from './sprite'
+import type { SpriteAction } from './spriteActions'
+import { type MirrorAxis, placePart, type Size, type SpritePart } from './spritePlacement'
 
 /** The most parts that a frame or a step can have. The same limit as in the backend. */
 export const MAX_PARTS = 16
 
 /** Whether a frame of a state shows more than one picture at its usual place. */
 export const isComposed = ({ parts, placeX, placeY }: SpriteFrame) => !!parts?.length || !!placeX || !!placeY
-
-/** Where a part is drawn. A mirrored side reflects its area about the base frame. A flipped part that is mirrored looks like the original. */
-export function placePart({ frame, offsetX, offsetY, flip = false, flipY = false, spriteId, order }: SpritePart, axis: MirrorAxis | null, baseFrame: Size): PlacedPart {
-  const { width, height } = getSpriteFrameSourceRect(frame, baseFrame.width, baseFrame.height)
-  const { x, y } = mirrorRect({ x: offsetX, y: offsetY, width, height }, axis, baseFrame)
-  const mirrorY = flipY !== (axis === 'y')
-  return { frame, x, y, mirrorX: flip !== (axis === 'x'), ...(mirrorY && { mirrorY }), spriteId, order }
-}
 
 /** A part that looks like the mirrored one without a link. */
 export function mirroredPart(part: SpritePart, axis: MirrorAxis, baseFrame: Size): SpritePart {
