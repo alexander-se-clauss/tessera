@@ -60,7 +60,7 @@ it('TESS-475: states of an object have the picture of their tile, and an absent 
   await openSelect('Initial state')
   expect(picture(option('Open'))).toBe(tileImageUrl(PROPS_ID, 2))
   expect(picture(option('Gone'))).toBeNull()
-  expect(editor.hasText('Closed → Open')).toBe(true)
+  expect(editor.hasText('Closed → Open')).toBe(false)
 })
 
 it('TESS-475: enemy types are shown with the idle frame of their sprite', async () => {

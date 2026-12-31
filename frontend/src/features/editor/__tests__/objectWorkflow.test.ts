@@ -227,20 +227,11 @@ describe('TESS-261: from the tileset to the preview', { timeout: 30_000 }, () =>
     expect(isThere()).toBe(true)
   })
 
-  it('TESS-276: the inspector opens the states of the tile', async () => {
+  it('TESS-519: the placement inspector omits the former TESS-276 shortcut', async () => {
     const { defineStates, dialog, editor, place } = await setup()
     await defineStates(1, async () => { await dialog.typeInState(1, 'name', 'Closed') })
     await place(1, [1, 0])
-    await editor.clickButton('Edit states in the tileset')
-    await editor.wait(500)
-    expect(editor.openDialogs()).toEqual(['Edit tileset'])
-    expect([dialog.selectedTileset(), dialog.selectedGroup(), dialog.selectedTab()]).toEqual(['Outdoor', 'Objects', 'States'])
-    expect(dialog.states()).toEqual(['Closed 3,0 Solid'])
-
-    await dialog.typeInState(1, 'name', 'Locked')
-    await dialog.close()
-    expect(editor.hasText('Locked')).toBe(true)
-    await dialog.openEdit('Outdoor')
-    expect(dialog.hasText('Select a tile of the group to edit it.')).toBe(true)
+    expect(editor.hasButton('Edit states in the tileset')).toBe(false)
+    expect(editor.hasText('Closed')).toBe(true)
   })
 })

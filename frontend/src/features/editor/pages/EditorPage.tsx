@@ -321,10 +321,6 @@ export function EditorPage() {
             if (eventType === 'game_start' || selectedEventId === GAME_START_SELECTION) dispatch(setSelectedEventId(null))
           }}
           onUpdateObject={painter.handleUpdateObject}
-          onEditObjectTile={({ tilesetId, config }) => {
-            const tileset = environmentTilesets.find((candidate) => candidate.id === tilesetId)
-            if (tileset) dialogs.open('tileset', { editing: tileset, tileIndex: config.visual.tileIndex })
-          }}
           spawnPoint={preview.mapEntryPoint}
           temporaryEntryPoint={preview.mapTemporaryEntryPoint}
           onCellMouseDown={painter.handleAreaSelectionStart}
