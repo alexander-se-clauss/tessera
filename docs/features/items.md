@@ -61,6 +61,7 @@ ActionSet ── binding of the actor ──▶ SpriteAction ── facing ─�
   - **Destructible** (`destructible`) decides whether items can destroy the object. If it is off, the hit points, the outcome and the responses stay stored. A tile without the flag is older: it is destructible if one of its responses is `damage` (`isDestructible`). The next change in the tab stores the flag.
   - Each contact tag has one response: `ignore`, `damage`, `destroy` or `switch_state` with a state. `destroy` needs no damage, so an effect with damage 0 can use it. `damage` and `destroy` can only be chosen for a destructible tile. Tags are compared exactly. A tag that is not listed is ignored, so older objects do not react. Items, slots and names are never compared.
   - `hitPoints` and `defeatStateId` belong to the tile and not to a tag. All damage takes from the same hit points. `defeatStateId` is the outcome **When destroyed**, for `damage` and `destroy`: a state with its sprite and collision, or `null` for **Empty**, which leaves nothing and needs no states. The outcome must be stored for a destructible tile.
+  - `destructionEffect` is the state of a sprite that is shown once [where the object was](objects.md#destruction-effect). Missing or `null` means no effect.
   - `resetBehavior` is when destructible objects of the tile [come back](objects.md#destructible-objects).
   - Deleting a state removes it from the reactions: a switch becomes `ignore`, and the outcome becomes Empty. While states are turned off, the references stay stored but have no effect.
 

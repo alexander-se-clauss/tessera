@@ -2,7 +2,8 @@ import { drawPlacedFrame, type SpriteImage } from '../../model/actionDrawing'
 import type { SpriteDefinition } from '../../model/sprite'
 import type { PlacedFrame } from '../../model/spriteActions'
 import { frameAt } from '../../model/spriteAnimation'
-import { effectFrames, type VisualEffect } from '../../model/visualEffects'
+import { effectFrames, effectOrigin, type VisualEffect } from '../../model/visualEffects'
+import type { Rect } from '../../model/itemActions'
 import type { Point } from './actionReach'
 
 type EffectSprite = { sprite: SpriteDefinition; image: SpriteImage }
@@ -36,6 +37,12 @@ export class VisualEffects {
     const frames = source ? effectFrames(source.sprite, stateId) : []
     if (!source || frames.length === 0) return
     this.active.push({ ...source, frames, origin: { x: origin.x + offsetX, y: origin.y + offsetY }, elapsed: 0 })
+  }
+
+  /** With its base frame in the middle of the bounds of something. */
+  playOn(effect: VisualEffect, bounds: Rect): void {
+    const source = this.sprites.get(effect.spriteId)
+    if (source) this.play(effect, effectOrigin(bounds, source.sprite))
   }
 
   update(dt: number): void {

@@ -229,6 +229,21 @@ describe('TESS-452: NPCs', () => {
   })
 })
 
+describe('TESS-524: destruction effects', () => {
+  const effect = (spriteId: number) => ({ destructible: true, hitPoints: 1, defeatStateId: null, responses: [], destructionEffect: { spriteId, stateId: 'puff', offsetX: 0, offsetY: 0 } })
+  const types = [makeObjectType('bush', 'Bush', 0), makeObjectType('pot', 'Pot', 1), makeObjectType('jar', 'Jar', 2)].map((type) => ({ ...type, tilesetId: 20 }))
+  const plants = makeComposedTileset(20, 'Plants', ['0,0', '1,0', '2,0'], [makeTileGroup('g', 'Plants', 'object', 3, 1, ['0,0', '1,0', '2,0'], {
+    tileOverrides: { 1: { contactReactions: effect(5) }, 2: { contactReactions: effect(5) }, 3: { contactReactions: effect(6) } },
+  })])
+  const [puff, dust, unused] = ['puff', 'dust', 'unused'].map((name, index) => ({ ...sprite, id: String(5 + index), name, imageUrl: `/assets/${name}.png` }))
+
+  it('of all tiles are loaded once, and a damaged sheet does not keep the preview from starting', async () => {
+    const { requested } = await openPreview({ tilesets: [plants], objectTypes: types, sprites: [puff, dust, unused] }, { damaged: ['/assets/dust.png'] })
+    expect([...engines[0][3].effectSprites!.keys()]).toEqual([5])
+    expect(requested.filter((path) => /puff|dust|unused/.test(path)).toSorted()).toEqual(['/assets/dust.png', '/assets/puff.png'])
+  })
+})
+
 describe('the icons of the HUD', () => {
   const icon = (spriteId: number, changes = {}) => ({ spriteId, frame: makeFrame(4, 8, { pixelW: 16, pixelH: 16, ...changes }) })
   const sprites = [{ ...sprite, id: '7', imageUrl: '/assets/icons.png' }, { ...sprite, id: '8', imageUrl: '/assets/broken.png' }]

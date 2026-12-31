@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { makeFrame, makeState } from '../../__tests__/harness/spriteDialog'
-import { effectFrames } from '../visualEffects'
+import { effectFrames, effectOrigin } from '../visualEffects'
 
 const states = [
   makeState('idle', [makeFrame(0, 0)]),
@@ -30,4 +30,16 @@ it('TESS-522: mirrors a linked state about its axis, and a flipped frame looks l
 
 it.each(['state-empty', 'state-lost', 'state-chain', 'unknown', 'idle', ''])('TESS-522: shows nothing instead of another state for "%s"', (stateId) => {
   expect(shown(stateId)).toEqual([])
+})
+
+it('TESS-524: the base frame is in the middle of the bounds, also if it is larger', () => {
+  const origin = (width: number, height: number, baseFrameWidth: number, baseFrameHeight: number) => {
+    const { x, y } = effectOrigin({ x: 32, y: 48, width, height }, { baseFrameWidth, baseFrameHeight })
+    return [x, y]
+  }
+  expect(origin(16, 16, 16, 16)).toEqual([32, 48])
+  expect(origin(16, 16, 32, 24)).toEqual([24, 44])
+  expect(origin(32, 16, 16, 16)).toEqual([40, 48])
+  // Whole pixels, so that the picture is not blurred.
+  expect(origin(16, 16, 9, 9)).toEqual([36, 52])
 })
