@@ -46,7 +46,58 @@ Test a rule at the lowest layer that can show it. Add a test at a higher layer o
 - **Assert behavior**: stored data, visible texts, enabled actions. Find controls by role, accessible name or an existing `data-testid`, not by size, sibling order or icon. Assert an exact list of requests only if the order or the number of requests is the requirement.
 - **Removing or moving a test**: name in the pull request, for each one, the test that still fails when the behavior breaks. If there is none, explain why the test checked no required behavior. Break the production code locally to verify this when in doubt. Do not remove a test with a ticket key unless its scenario is still tested. There is no quota.
 - **Many failures at once in CI**: look for a test that timed out first. It goes on in the background and breaks React's `act` for all later files of the same shared worker, so the other failures are only its consequences.
-- **Measuring**: run `npm test` three times on an otherwise idle machine and compare the median with `main` on the same machine. For times per test, add `-- --reporter=json --outputFile=<file>`.
+- **Measuring**: see [elapsed and summed time](#elapsed-and-summed-time).
+
+## Tests in a pull request
+
+The [layers and rules above](#frontend-tests) say where a test belongs. The pull request says why its new tests are needed, so that a reviewer does not have to find out. Changed logic needs [focused tests](../../AGENTS.md#conventions), but there is no number to reach, and existing tests count.
+
+State for new or changed tests, in a line or two each:
+
+- **Failure:** what breaks in the product if only this test fails. If another test fails for the same defect, say what this one adds.
+- **Layer:** why a lower one cannot show it. Not needed for a model test.
+- **Cost:** the change of the number of tests, and of the time if you add workflow, browser or end-to-end tests. A new one of these needs a reason, such as a connection, a request or a rendered size that nothing cheaper checks.
+
+**Refactorings** usually need no new tests. Name the existing ones that pin the behavior. When in doubt, break the code temporarily and check that they fail. Add a test only for a gap, and before the change.
+
+**Reviewers** can ask of each case in a workflow or in `test.each`: which defect fails here, but not in the others?
+
+- *Connection:* the case goes through another component, request or error path. Keep it.
+- *Permutation:* only the input differs, and the same code decides. One case is enough here, and the others belong in the model or hook test.
+
+### Elapsed and summed time
+
+Vitest ends with a line like this:
+
+```
+Duration  50.14s (transform 14.94s, setup 0ms, import 32.34s, tests 413.31s, environment 34.93s)
+```
+
+- **Elapsed**, the first number, is how long you wait. It depends on the machine, the number of workers and the slowest file.
+- **Summed**, `tests`, is the time of all tests added up over the parallel workers. It shows what a test costs, also if the elapsed time hides it in a free worker.
+
+Compare elapsed with elapsed and summed with summed, on the same machine: run the suite three times on an otherwise idle machine, and take the medians of the branch and of `main`. Differences within the spread of the runs mean nothing. In CI, compare the longest job and the sum of all jobs in the same way.
+
+For the summed time per file in milliseconds, in `frontend/`:
+
+```bash
+npm test -- --reporter=json --outputFile=/tmp/tests.json
+jq -r '.testResults[] | [([.assertionResults[].duration // 0] | add // 0 | round), .name] | @tsv' /tmp/tests.json | sort -rn | head
+```
+
+### Examples
+
+**A refactoring** (TESS-536 moves the placement of sprite pictures into another module):
+
+> No new tests. Seven temporary defects in the moved functions, such as a part that is not mirrored, were each found by the existing tests, before and after the move. Count and time are unchanged.
+
+**A feature that needs a browser** (TESS-520 makes the tile dialogs wider):
+
+> - Failure: on a wide screen, the Inspector does not grow, or the dialog overflows or hides its close button on a laptop.
+> - Layer: the widths come from CSS `clamp()` and the grid. The unit tests have no layout, so they cannot show it.
+> - Cost: 2 browser tests, 18 s summed. `npm test` is unchanged.
+
+A reviewer can ask here why there are two. Both menu entries open the same dialog with the same two layouts, so the second entry is a permutation for the widths. One would be enough, unless the entries get different layouts.
 
 ## End-to-end tests
 
