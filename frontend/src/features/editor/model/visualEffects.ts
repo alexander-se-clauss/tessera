@@ -1,5 +1,5 @@
 import type { SpriteDefinition } from './sprite'
-import type { PlacedFrame, Size } from './spriteActions'
+import type { PlacedFrame, Size } from './spritePlacement'
 import { baseFrameOf, placeFrame, stateArt } from './spriteAnimation'
 
 /** Shows a state of a sprite of the project once at a place in the world, without an actor. */

@@ -1,5 +1,5 @@
 import { getSpriteFrameSourceRect, spriteCategory, tilesetToSpriteDefinition, type SpriteCategory, type SpriteDefinition, type SpriteFrame } from '../../model/sprite'
-import type { PlacedFrame } from '../../model/spriteActions'
+import type { PlacedFrame } from '../../model/spritePlacement'
 import { baseFrameOf, idlePose, placeFrame } from '../../model/spriteAnimation'
 import { frameBounds } from '../../model/actionDrawing'
 import { isComposed } from '../../model/spriteParts'

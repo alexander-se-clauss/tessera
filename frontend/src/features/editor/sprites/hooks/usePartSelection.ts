@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { SpriteFrame } from '../../model/sprite'
-import type { SpritePart } from '../../model/spriteActions'
+import type { SpritePart } from '../../model/spritePlacement'
 
 type Selection = { owner: string; index: number; /** Undefined follows the part. */ sheet?: number | null }
 

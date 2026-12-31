@@ -161,7 +161,7 @@ There is no baseline migration (`B<version>__*.sql`). Do not add one next to the
 
 ## Parts of sprites
 
-The states and actions in `tileset.metadata` of a sprite can combine pictures (`SpritePart` in `editor:model/spriteActions.ts`). A part is `{ spriteId, frame, offsetX, offsetY, order, flip, flipY }`. Without a `spriteId`, it is cut from the sheet of the sprite itself. `order` is `front` or `back`, and later parts are in front of earlier ones.
+The states and actions in `tileset.metadata` of a sprite can combine pictures (`SpritePart` in `editor:model/spritePlacement.ts`). A part is `{ spriteId, frame, offsetX, offsetY, order, flip, flipY }`. Without a `spriteId`, it is cut from the sheet of the sprite itself. `order` is `front` or `back`, and later parts are in front of earlier ones.
 
 - A frame of a state has `parts`, and `placeX` and `placeY` for its own picture. All are optional.
 - A step of an action always has the list `parts`, which is empty without held art. `SpriteActionValidation` rejects a step without it.

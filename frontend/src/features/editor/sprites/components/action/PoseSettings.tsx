@@ -1,5 +1,6 @@
 import { Box, Typography } from '@mui/material'
-import type { Size, SpriteActionStep } from '../../../model/spriteActions'
+import type { SpriteActionStep } from '../../../model/spriteActions'
+import type { Size } from '../../../model/spritePlacement'
 import { ACTION_LIMITS, NO_POSE } from '../../model/actionDraft'
 import { FlipButton, RemoveButton, SheetRow } from '../inspector/PartSettings'
 import { PositionRow } from '../inspector/PositionRow'

@@ -1,7 +1,7 @@
 import { type ActorImages, drawFrame, type SpriteImage } from '../../model/actionDrawing'
 import { npcFrameOffset } from '../../model/npcs'
 import { getSpriteFrameSourceRect, type SpriteDefinition } from '../../model/sprite'
-import type { PlacedFrame } from '../../model/spriteActions'
+import type { PlacedFrame } from '../../model/spritePlacement'
 import { idlePose } from '../../model/spriteAnimation'
 import type { GameMap, PlacedNpc } from '../../model/types'
 
