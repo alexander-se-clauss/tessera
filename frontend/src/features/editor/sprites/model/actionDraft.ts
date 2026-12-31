@@ -1,7 +1,7 @@
 import {
-  type Facing, FACINGS, mirrorAxis, type MirrorAxis, oppositeSide, type Size, type SpriteAction, type SpriteActionSequence, type SpriteActionStep, type SpritePart,
+  type Facing, FACINGS, mirrorAxis, type MirrorAxis, oppositeSide, type Size, type SpriteAction, type SpriteActionSequence, type SpriteActionStep,
 } from '../../model/spriteActions'
-import { actionSpriteIds, mirroredPart, stepArt, withStepArt } from '../../model/spriteParts'
+import { actionSpriteIds, mirroredPart } from '../../model/spriteParts'
 
 /** The same limits as in the backend. */
 export const ACTION_LIMITS = { name: 120, duration: 10_000, offset: 512 }
@@ -27,7 +27,7 @@ export function linkedSide({ sequences }: SpriteAction, facing: Facing): Facing 
 /** The other side, if the facing can mirror it. Steps that only show the idle pose are nothing to mirror. */
 export function linkableSide(action: SpriteAction, facing: Facing): Facing | null {
   const side = oppositeSide(facing)
-  return ownSteps(action, side).some((step) => step.body || stepArt(step).length > 0) && linkedSide(action, facing) === null ? side : null
+  return ownSteps(action, side).some((step) => step.body || step.parts.length > 0) && linkedSide(action, facing) === null ? side : null
 }
 
 export const linkSide = (action: SpriteAction, facing: Facing, mirrorOf: Facing) => withSequence(action, facing, { mirrorOf })
@@ -38,16 +38,16 @@ export function unlinkSide(action: SpriteAction, facing: Facing, baseFrame: Size
   return side ? withSteps(action, facing, ownSteps(action, side).map((step) => mirroredCopy(step, mirrorAxis(facing), baseFrame))) : action
 }
 
-function mirroredCopy({ flipBody, flipBodyY, bodyOffsetX = 0, bodyOffsetY = 0, held, parts, ...step }: SpriteActionStep, axis: MirrorAxis, baseFrame: Size): SpriteActionStep {
-  const copy: SpriteActionStep = { ...step, id: crypto.randomUUID(), held: null }
+function mirroredCopy({ flipBody, flipBodyY, bodyOffsetX = 0, bodyOffsetY = 0, parts, ...step }: SpriteActionStep, axis: MirrorAxis, baseFrame: Size): SpriteActionStep {
+  const mirroredParts = parts.map((part) => {
+    const mirrored = mirroredPart(part, axis, baseFrame)
+    return { ...mirrored, offsetX: limitOffset(mirrored.offsetX), offsetY: limitOffset(mirrored.offsetY) }
+  })
+  const copy: SpriteActionStep = { ...step, id: crypto.randomUUID(), parts: mirroredParts }
   if (step.body && !flipBody === (axis === 'x')) copy.flipBody = true
   if (step.body && !flipBodyY === (axis === 'y')) copy.flipBodyY = true
   if (bodyOffsetX) copy.bodyOffsetX = axis === 'x' ? -bodyOffsetX : bodyOffsetX
   if (bodyOffsetY) copy.bodyOffsetY = axis === 'y' ? -bodyOffsetY : bodyOffsetY
-  Object.assign(copy, withStepArt(stepArt<SpritePart>({ held, parts }).map((part) => {
-    const mirrored = mirroredPart(part, axis, baseFrame)
-    return { ...mirrored, offsetX: limitOffset(mirrored.offsetX), offsetY: limitOffset(mirrored.offsetY) }
-  })))
   return copy
 }
 
@@ -60,7 +60,7 @@ export const NO_POSE: Partial<SpriteActionStep> = { body: null, flipBody: false,
 export function addStep(action: SpriteAction, facing: Facing, index: number, changes: Partial<SpriteActionStep> = {}): SpriteAction {
   const steps = ownSteps(action, facing)
   const duration = steps[index]?.duration ?? DEFAULT_DURATION
-  const step = { duration, body: null, held: null, ...changes, id: crypto.randomUUID() }
+  const step = { duration, body: null, parts: [], ...changes, id: crypto.randomUUID() }
   return withSteps(action, facing, steps.toSpliced(index + 1, 0, step))
 }
 
@@ -108,7 +108,7 @@ export function actionContent({ name, sequences }: SpriteAction) {
   return [name, FACINGS.map((facing) => {
     const sequence = sequences[facing]
     return sequence && 'steps' in sequence
-      ? sequence.steps.map(({ duration, body, flipBody, flipBodyY, bodyOffsetX, bodyOffsetY, held, parts = [] }) => [duration, body, flipBody ?? false, flipBodyY ?? false, bodyOffsetX ?? 0, bodyOffsetY ?? 0, held, ...parts])
+      ? sequence.steps.map(({ duration, body, flipBody, flipBodyY, bodyOffsetX, bodyOffsetY, parts }) => [duration, body, flipBody ?? false, flipBodyY ?? false, bodyOffsetX ?? 0, bodyOffsetY ?? 0, ...parts])
       : sequence ?? null
   })]
 }

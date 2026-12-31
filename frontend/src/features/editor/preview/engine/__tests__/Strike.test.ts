@@ -4,7 +4,7 @@ import type { Rect, ResolvedItemAction } from '../../../model/itemActions'
 import { CollisionMap } from '../CollisionMap'
 import { Strike } from '../Strike'
 
-const step = (id: string, contactArea: Rect | null) => ({ id, duration: 50, body: null, held: null, contactArea })
+const step = (id: string, contactArea: Rect | null) => ({ id, duration: 50, body: null, parts: [], contactArea })
 const ACTION: ResolvedItemAction = {
   actionSetId: 'a', spriteActionId: 's', facing: 'right',
   behavior: { type: 'directional_contact', contactTag: 'blade', damage: 3, contactAreas: {} },

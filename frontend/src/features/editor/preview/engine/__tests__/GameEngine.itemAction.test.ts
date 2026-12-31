@@ -9,7 +9,7 @@ import { createEngine } from './harness/createEngine'
 
 const SWORD_SHEET = 7
 const step = (id: string, changes: Partial<SpriteActionStep> = {}): SpriteActionStep => ({
-  id, duration: 100, body: null, held: { spriteId: SWORD_SHEET, frame: makeFrame(0, 0), offsetX: 12, offsetY: 3, order: 'front' }, ...changes,
+  id, duration: 100, body: null, parts: [{ spriteId: SWORD_SHEET, frame: makeFrame(0, 0), offsetX: 12, offsetY: 3, order: 'front' }], ...changes,
 })
 const SWING: SpriteAction = {
   id: 'swing', name: 'Swing',
@@ -82,7 +82,7 @@ it('uses the facing of a turn in the same frame, with the mirrored art', () => {
   advance(0.02)
   expect([player.direction, running()]).toEqual(['left', 'r1'])
   const step = player.actionStep!
-  expect(step.held).toMatchObject({ x: 16 - 12 - 16, y: 3, mirrorX: true })
+  expect(step.parts[0]).toMatchObject({ x: 16 - 12 - 16, y: 3, mirrorX: true })
   expect(drawn()).toHaveLength(2)
 })
 
@@ -107,7 +107,7 @@ it.each<[string, Parameters<typeof createEngine>[0]]>([
   ['steps for the direction', withSwing({ sequences: { up: SWING.sequences.up } })],
   ['the image of the held art', { heldImages: new Map() }],
   ['held art inside the image, in a later step', withSwing({
-    sequences: { down: { steps: [step('d1'), step('d2', { held: { ...step('x').held!, frame: makeFrame(64, 0) } })] } },
+    sequences: { down: { steps: [step('d1'), step('d2', { parts: [{ ...step('x').parts[0], frame: makeFrame(64, 0) }] })] } },
   })],
 ])('does nothing without %s', (_case, options) => {
   const { engine, tap, advance, running, player } = setup(options)
@@ -118,7 +118,7 @@ it.each<[string, Parameters<typeof createEngine>[0]]>([
 })
 
 it('works without held art, if none was chosen', () => {
-  const { tap, advance, running } = setup(withSwing({ sequences: { down: { steps: [step('d1', { held: null })] } } }))
+  const { tap, advance, running } = setup(withSwing({ sequences: { down: { steps: [step('d1', { parts: [] })] } } }))
   tap('j')
   advance(0.02)
   expect(running()).toBe('d1')

@@ -92,8 +92,8 @@ it('TESS-525: a linked direction shows the parts mirrored and keeps them after u
 })
 
 it('TESS-525: a step of an action gets more parts beside its held art', async () => {
-  const held = { spriteId: null, frame: makeFrame(16, 0), offsetX: 12, offsetY: 0, order: 'front' as const }
-  const swing: SpriteAction = { id: 'swing', name: 'Swing', sequences: { right: { steps: [{ id: 'r', duration: 80, body: makeFrame(0, 0), held }] } } }
+  const first = { spriteId: null, frame: makeFrame(16, 0), offsetX: 12, offsetY: 0, order: 'front' as const }
+  const swing: SpriteAction = { id: 'swing', name: 'Swing', sequences: { right: { steps: [{ id: 'r', duration: 80, body: makeFrame(0, 0), parts: [first] }] } } }
   const app = await openEdit([IDLE], undefined, { actions: [swing] })
   const { editor, dialog } = app
   await editor.clickButton('Action Swing')
@@ -107,7 +107,7 @@ it('TESS-525: a step of an action gets more parts beside its held art', async ()
   expect(document.querySelectorAll('button[aria-label^="Step "]')).toHaveLength(1)
   await editor.clickButton('Move backward')
   await save(app)
-  expect(lastSaved(app).actions![0].sequences.right).toMatchObject({ steps: [{ id: 'r', held: { frame: { pixelX: 48 } }, parts: [held] }] })
+  expect(lastSaved(app).actions![0].sequences.right).toMatchObject({ steps: [{ id: 'r', parts: [{ frame: { pixelX: 48 } }, first] }] })
 })
 
 it('TESS-525: a part outside of the image blocks saving', async () => {

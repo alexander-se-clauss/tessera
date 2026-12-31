@@ -49,7 +49,7 @@ describe('TESS-528: the category of a sprite', () => {
   })
 
   it('can be changed later without losing anything', async () => {
-    const swing = { id: 'swing', name: 'Swing', sequences: { down: { steps: [{ id: 'd1', duration: 100, body: null, held: null }] } } }
+    const swing = { id: 'swing', name: 'Swing', sequences: { down: { steps: [{ id: 'd1', duration: 100, body: null, parts: [] }] } } }
     const { api, editor, dialog } = await openEdit([IDLE, DIE], undefined, { actions: [swing] })
     await editor.clickButton('Effect')
     expect(dialog.states()).toEqual(['idle', 'die'])

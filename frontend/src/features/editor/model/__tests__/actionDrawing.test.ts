@@ -53,7 +53,7 @@ const images: ActorImages = { sprite: SHEET, held: new Map([[7, WEAPONS]]) }
 
 const BLADE = { spriteId: 7, frame: frame(0, 0, 3, 1), offsetX: 2, offsetY: 1, order: 'front' as const }
 
-const step = (changes: Partial<SpriteActionStep> = {}): SpriteActionStep => ({ id: 's', duration: 100, body: STRIKE, held: BLADE, ...changes })
+const step = (changes: Partial<SpriteActionStep> = {}): SpriteActionStep => ({ id: 's', duration: 100, body: STRIKE, parts: [BLADE], ...changes })
 const action = (right: SpriteActionStep, left: SpriteAction['sequences']['left'] = { mirrorOf: 'right' }): SpriteAction => ({
   id: 'swing', name: 'Swing', sequences: { right: { steps: [right] }, left },
 })
@@ -76,23 +76,23 @@ describe('drawActionStep', () => {
   })
 
   it('draws held art behind the body', () => {
-    expect(draw(action(step({ held: { ...BLADE, order: 'back' } })), 'right')).toEqual(['...ABC...', '...123yz.'])
+    expect(draw(action(step({ parts: [{ ...BLADE, order: 'back' }] })), 'right')).toEqual(['...ABC...', '...123yz.'])
   })
 
   it('mirrors the body, the art and its offset about the centerline', () => {
     expect(draw(action(step()), 'left')).toEqual(['...CBA...', '.zyx21...'])
-    expect(draw(action(step({ held: { ...BLADE, order: 'back' } })), 'left')).toEqual(['...CBA...', '.zy321...'])
+    expect(draw(action(step({ parts: [{ ...BLADE, order: 'back' }] })), 'left')).toEqual(['...CBA...', '.zy321...'])
   })
 
   it.each([['up', 'down'], ['down', 'up']] as const)('TESS-417: turns the body, the art and its offset upside down: %s', (facing, source) => {
-    const vertical = (held: SpriteActionStep['held']): SpriteAction => ({ id: 'swing', name: 'Swing', sequences: { [source]: { steps: [step({ held })] }, [facing]: { mirrorOf: source } } })
+    const vertical = (part: SpriteActionStep['parts'][number]): SpriteAction => ({ id: 'swing', name: 'Swing', sequences: { [source]: { steps: [step({ parts: [part] })] }, [facing]: { mirrorOf: source } } })
     expect(draw(vertical(BLADE), source)).toEqual(['...ABC...', '...12xyz.'])
     expect(draw(vertical(BLADE), facing)).toEqual(['...12xyz.', '...ABC...'])
     expect(draw(vertical({ ...BLADE, order: 'back' }), facing)).toEqual(['...123yz.', '...ABC...'])
   })
 
   it('shows the own art of both sides without a link', () => {
-    const left = { steps: [step({ held: { ...BLADE, offsetX: -2, offsetY: 0 } })] }
+    const left = { steps: [step({ parts: [{ ...BLADE, offsetX: -2, offsetY: 0 }] })] }
     expect(draw(action(step(), left), 'left')).toEqual(['.xyzBC...', '...123...'])
   })
 
@@ -122,15 +122,15 @@ describe('drawActionStep', () => {
   it.each([
     ['of a deleted sprite', { ...BLADE, spriteId: 8 }, 'missing_image'],
     ['beside the image', { ...BLADE, frame: frame(3, 0, 3, 1) }, 'outside_image'],
-  ])('leaves out held art %s and reports it', (_case, held, problem) => {
-    const spriteAction = action(step({ held }))
+  ])('leaves out held art %s and reports it', (_case, part, problem) => {
+    const spriteAction = action(step({ parts: [part] }))
     expect(draw(spriteAction, 'right')).toEqual(['...ABC...', '...123...'])
     const resolved = resolveSpriteAction(spriteAction, 'right', BASE)
-    expect(resolved.ok && heldArtProblem(resolved.steps[0].held!, images, BASE)).toBe(problem)
+    expect(resolved.ok && heldArtProblem(resolved.steps[0].parts[0], images, BASE)).toBe(problem)
   })
 
   it('can take held art from the sprite itself', () => {
     const own = { ...BLADE, spriteId: null, frame: frame(0, 0, 1, 1) }
-    expect(draw(action(step({ held: own })), 'right')).toEqual(['...ABC...', '...12a...'])
+    expect(draw(action(step({ parts: [own] })), 'right')).toEqual(['...ABC...', '...12a...'])
   })
 })

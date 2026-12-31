@@ -15,12 +15,12 @@ export const VILLAIN_ID = 31
 export const SWING: SpriteAction = {
   id: 'swing', name: 'Swing',
   sequences: {
-    down: { steps: [{ id: 'd1', duration: 100, body: null, held: null }, { id: 'd2', duration: 200, body: null, held: null }] },
-    right: { steps: [{ id: 'r1', duration: 100, body: null, held: null }] },
+    down: { steps: [{ id: 'd1', duration: 100, body: null, parts: [] }, { id: 'd2', duration: 200, body: null, parts: [] }] },
+    right: { steps: [{ id: 'r1', duration: 100, body: null, parts: [] }] },
     left: { mirrorOf: 'right' },
   },
 }
-export const STAB: SpriteAction = { id: 'stab', name: 'Stab', sequences: { down: { steps: [{ id: 's1', duration: 100, body: null, held: null }] } } }
+export const STAB: SpriteAction = { id: 'stab', name: 'Stab', sequences: { down: { steps: [{ id: 's1', duration: 100, body: null, parts: [] }] } } }
 const actionSet = (id: string, name: string, contactAreas = {}) => (
   { id, name, behavior: { type: 'directional_contact' as const, contactTag: id, damage: 1, contactAreas } }
 )

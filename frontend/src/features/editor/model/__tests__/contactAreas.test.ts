@@ -20,7 +20,7 @@ describe('changes', () => {
 })
 
 describe('repair', () => {
-  const step = (id: string): SpriteActionStep => ({ id, duration: 100, body: null, held: null })
+  const step = (id: string): SpriteActionStep => ({ id, duration: 100, body: null, parts: [] })
   const right = { steps: [step('r1'), step('r2')] }
   const swing = (left: SpriteAction['sequences']['left']): SpriteAction => ({ id: 'swing', name: 'Swing', sequences: { down: { steps: [step('d1'), step('d2')] }, right, left } })
 

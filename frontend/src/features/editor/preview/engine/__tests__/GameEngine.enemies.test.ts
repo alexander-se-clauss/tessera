@@ -172,7 +172,7 @@ describe('enemies stand still', () => {
       revision: 1, items: [{ id: 'sword', name: 'Sword', icon: null, actionSetId: 'slash' }],
       actionSets: [{ id: 'slash', name: 'slash', behavior: { type: 'directional_contact', contactTag: 'slash', damage: 1, contactAreas: {} } }],
     }
-    const step = { id: 's', duration: 500, body: null, held: null }
+    const step = { id: 's', duration: 500, body: null, parts: [] }
     const game = start({
       map: withPatrol(), equipment,
       actions: [{ id: 'swing', name: 'Swing', sequences: { up: { steps: [step] }, down: { steps: [step] }, left: { steps: [step] }, right: { steps: [step] } } }],

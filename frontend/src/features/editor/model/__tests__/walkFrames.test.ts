@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import type { SpriteFrame, SpriteState } from '../sprite'
 import { missingWalkDirections, walkFrames } from '../spriteAnimation'
 
-const frame = (col: number, flip?: boolean): SpriteFrame => ({ col, row: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 100, ...(flip && { flip }) })
+const frame = (col: number, flipX?: boolean): SpriteFrame => ({ col, row: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 100, ...(flipX && { flipX }) })
 const state = (name: string, frames: SpriteFrame[], mirrorOf?: string): SpriteState => ({ id: name, name, tag: name.startsWith('walk') ? 'walk' : 'idle', frames, ...(mirrorOf && { mirrorOf }) })
 const shown = (states: SpriteState[], facing: Parameters<typeof walkFrames>[1]) => walkFrames({ states, baseFrameWidth: 16, baseFrameHeight: 16 }, facing).map(({ frame: { col }, mirrorX }) => [col, mirrorX])
 

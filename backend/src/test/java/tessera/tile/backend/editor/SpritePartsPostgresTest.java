@@ -125,10 +125,9 @@ class SpritePartsPostgresTest {
         return List.of(Map.of("id", "s", "name", "idle", "frames", List.of(Map.of("duration", 100, "placeX", -3, "parts", List.of(parts)))));
     }
 
-    /** The first part is the held art. */
     @SafeVarargs
     private static List<Map<String, Object>> actions(Map<String, Object>... parts) {
-        var step = Map.of("id", "r", "duration", 80, "held", parts[0], "parts", List.of(parts).subList(1, parts.length));
+        var step = Map.of("id", "r", "duration", 80, "parts", List.of(parts));
         return List.of(Map.of("id", "swing", "name", "Swing", "sequences", Map.of("right", Map.of("steps", List.of(step)))));
     }
 

@@ -8,7 +8,7 @@ import { OVERLAY_COLORS } from '../CombatOverlay'
 import { createEngine, groupMap } from './harness/createEngine'
 
 const HUD = 16
-const step = (id: string) => ({ id, duration: 100, body: null, held: null })
+const step = (id: string) => ({ id, duration: 100, body: null, parts: [] })
 const SWING: SpriteAction = { id: 'swing', name: 'Swing', sequences: { down: { steps: [step('d1'), step('d2')] }, right: { steps: [step('r1')] }, left: { mirrorOf: 'right' } } }
 /** Two cells to the right of the player, but only one below. */
 const contactAreas = { d1: { x: 4, y: 16, width: 8, height: 16 }, r1: { x: 16, y: 4, width: 32, height: 8 } }

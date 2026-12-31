@@ -1,14 +1,8 @@
 import { getSpriteFrameSourceRect, type SpriteFrame, type SpriteState } from './sprite'
-import { type MirrorAxis, mirrorRect, type PlacedPart, type Size, type SpriteAction, type SpriteActionStep, type SpritePart } from './spriteActions'
+import { type MirrorAxis, mirrorRect, type PlacedPart, type Size, type SpriteAction, type SpritePart } from './spriteActions'
 
-/** The most parts that a frame or a step can have, the held art included. The same limit as in the backend. */
+/** The most parts that a frame or a step can have. The same limit as in the backend. */
 export const MAX_PARTS = 16
-
-/** All parts of a step in their order. The first one is stored as held art, as it was before there could be more. */
-export const stepArt = <T extends SpritePart | PlacedPart>({ held, parts = [] }: { held: T | null; parts?: T[] }): T[] => (held ? [held, ...parts] : parts)
-
-/** The change of a step that has exactly these parts. */
-export const withStepArt = ([held, ...parts]: Array<SpritePart | undefined>): Pick<SpriteActionStep, 'held' | 'parts'> => ({ held: held ?? null, parts: parts.length > 0 ? parts as SpritePart[] : undefined })
 
 /** Whether a frame of a state shows more than one picture at its usual place. */
 export const isComposed = ({ parts, placeX, placeY }: SpriteFrame) => !!parts?.length || !!placeX || !!placeY
@@ -49,5 +43,5 @@ export const stateSpriteIds = (states: Array<Pick<SpriteState, 'frames'>>): numb
 
 /** The other sprites that the parts of these actions are cut from. */
 export const actionSpriteIds = (actions: SpriteAction[]): number[] => actions.flatMap(({ sequences }) => Object.values(sequences)).flatMap((sequence) => (
-  'steps' in sequence ? sequence.steps.flatMap(stepArt<SpritePart>).flatMap(({ spriteId }) => spriteId ?? []) : []
+  'steps' in sequence ? sequence.steps.flatMap(({ parts }) => parts.flatMap(({ spriteId }) => spriteId ?? [])) : []
 ))

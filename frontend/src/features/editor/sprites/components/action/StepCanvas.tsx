@@ -25,7 +25,7 @@ export function StepCanvas({ step, images, idle, baseFrame, scale, label }: Step
     canvas.height = height * 3
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     if (!images) return
-    drawActionStep(ctx, step ?? { body: null, held: null }, { images, idle, baseFrame: { width, height }, origin: { x: width, y: height } })
+    drawActionStep(ctx, step ?? { body: null, parts: [] }, { images, idle, baseFrame: { width, height }, origin: { x: width, y: height } })
   }, [height, idle, images, step, width])
 
   return (

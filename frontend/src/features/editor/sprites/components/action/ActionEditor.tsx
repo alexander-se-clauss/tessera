@@ -1,9 +1,9 @@
 import { Box, TextField, Typography } from '@mui/material'
 import { useMemo, useState } from 'react'
 import { imageSize } from '../../../model/actionDrawing'
-import { type Facing, resolveSpriteAction, type SpriteAction, type SpriteActionStep, type SpritePart, type PlacedPart } from '../../../model/spriteActions'
+import { type Facing, resolveSpriteAction, type SpriteAction, type SpriteActionStep, type SpritePart } from '../../../model/spriteActions'
 import { idlePose } from '../../../model/spriteAnimation'
-import { actionSpriteIds, stateSpriteIds, stepArt, withStepArt } from '../../../model/spriteParts'
+import { actionSpriteIds, stateSpriteIds } from '../../../model/spriteParts'
 import { useActorImages } from '../../hooks/useActorImages'
 import { usePartSelection } from '../../hooks/usePartSelection'
 import type { SelectionMode } from '../../hooks/useFrameSelection'
@@ -66,7 +66,7 @@ export function ActionEditor({
   const linkable = linkableSide(action, facing)
   const own = ownSteps(action, facing)
   const step: SpriteActionStep | undefined = own[index]
-  const art = step ? stepArt<SpritePart>(step) : []
+  const art = step?.parts ?? []
   const selection = usePartSelection(art, `${facing} ${step?.id}`)
   const { part, sheetId } = selection
   const shownIndex = player.index ?? index
@@ -89,7 +89,7 @@ export function ActionEditor({
     if (step) onChange(changeStep(action, facing, index, changes))
   }
 
-  const changeArt = (parts: SpritePart[]) => change(withStepArt(parts))
+  const changeArt = (parts: SpritePart[]) => change({ parts })
   const removePart = () => {
     changeArt(art.toSpliced(selection.index, 1))
     selection.select(selection.index - 1)
@@ -98,12 +98,12 @@ export function ActionEditor({
   const pickFrame = (frame: SpriteFrame) => {
     const isOpen = layer === 'pose' ? !step?.body : !part || art.length > 1
     if (step && isOpen) {
-      change(layer === 'pose' ? { body: frame, flipBody: false } : withStepArt(selection.withPicture(frame)))
+      change(layer === 'pose' ? { body: frame, flipBody: false } : { parts: selection.withPicture(frame) })
       return
     }
     onChange(addStep(action, facing, own.length - 1, layer === 'pose'
       ? { body: frame, flipBody: false }
-      : { held: { offsetX: 0, offsetY: 0, order: 'front', flip: false, spriteId: sheetId, frame } }))
+      : { parts: [{ offsetX: 0, offsetY: 0, order: 'front', flip: false, spriteId: sheetId, frame }] }))
     selectStep(own.length)
   }
 
@@ -158,7 +158,7 @@ export function ActionEditor({
         />
         <ActionGuide
           {...scene} step={steps[shownIndex] ?? null}
-          art={part ? stepArt<PlacedPart>(steps[index])[selection.index] : undefined}
+          art={part ? steps[index].parts[selection.index] : undefined}
           onMoveArt={part && !player.isPlaying ? ({ x, y }) => changeArt(art.with(selection.index, { ...part, offsetX: limitOffset(x), offsetY: limitOffset(y) })) : undefined}
         />
         <ActionTimeline

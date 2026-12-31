@@ -5,7 +5,7 @@ import { type ActorImages, drawActionStep, drawFrame, frameBounds, type SpriteIm
 import type { SpriteFrame } from '../sprite'
 import { type PlacedFrame, resolveSpriteAction, type SpriteAction, type SpritePart } from '../spriteActions'
 import { frameAt, placeFrame } from '../spriteAnimation'
-import { actionSpriteIds, movePart, stateSpriteIds, stepArt, withStepArt } from '../spriteParts'
+import { actionSpriteIds, movePart, stateSpriteIds } from '../spriteParts'
 import { shownFrames } from '../stateMirror'
 
 const BASE = { width: 16, height: 16 }
@@ -71,6 +71,11 @@ describe('TESS-525: a frame with parts', () => {
     expect(placeFrame(wide, { mirrorX: true }, BASE)).toEqual({ frame: wide, x: 0, y: 0, mirrorX: true })
   })
 
+  it('TESS-548: flips a part only by its own setting, not by the one of the frame inside', () => {
+    const parts = [{ ...SWORD, frame: { ...SWORD.frame, flipX: true } }, { ...GLOW, frame: { ...GLOW.frame, flipX: true } }]
+    expect(drawn(placeFrame({ ...COMPOSED, parts }, { mirrorX: false }, BASE)).map(({ mirrored }) => mirrored)).toEqual([true, true, false])
+  })
+
   it('leaves out only the parts that cannot be shown', () => {
     const parts = [{ ...SWORD, spriteId: 9 }, { ...GLOW, frame: cut(64, 0, 8, 8) }, CAPE]
     expect(drawn(placeFrame({ ...COMPOSED, parts }, { mirrorX: false }, BASE)).map(({ at }) => at)).toEqual([[-3, -1, 20, 18], [2, -4, 12, 16]])
@@ -87,7 +92,7 @@ describe('TESS-525: a frame with parts', () => {
 })
 
 describe('TESS-525: a step with several parts', () => {
-  const step = (art: SpritePart[]) => ({ id: 'r', duration: 80, body: cut(16, 0, 12, 16), ...withStepArt(art) })
+  const step = (art: SpritePart[]) => ({ id: 'r', duration: 80, body: cut(16, 0, 12, 16), parts: art })
   const action = (art: SpritePart[]): SpriteAction => ({ id: 'swing', name: 'Swing', sequences: { right: { steps: [step(art)] }, left: { mirrorOf: 'right' } } })
   const shown = (facing: 'left' | 'right', idle: PlacedFrame | null = null, body = true) => {
     const resolved = resolveSpriteAction(action(PARTS), facing, BASE)
@@ -109,12 +114,6 @@ describe('TESS-525: a step with several parts', () => {
     const idle = placeFrame({ ...cut(0, 0, 16, 16), parts: [GLOW] }, { mirrorX: false }, BASE)
     expect(shown('right', idle, false).map(({ name }) => name)).toEqual(['hero', 'hero', 'effects', 'weapons', 'effects'])
   })
-
-  it('stores the first part as held art, as before', () => {
-    expect(withStepArt([SWORD])).toEqual({ held: SWORD, parts: undefined })
-    expect(withStepArt([])).toEqual({ held: null, parts: undefined })
-    expect(stepArt(step(PARTS))).toEqual(PARTS)
-  })
 })
 
 it('TESS-525: a part moves one place at a time, also past the main picture', () => {
@@ -129,5 +128,5 @@ it('TESS-525: a part moves one place at a time, also past the main picture', () 
 
 it('TESS-525: finds the other sprites that parts are cut from', () => {
   expect(stateSpriteIds([makeState('idle', [COMPOSED, cut(0, 0, 16, 16)])])).toEqual([7, 8])
-  expect(actionSpriteIds([{ id: 'a', name: 'A', sequences: { right: { steps: [{ id: 'r', duration: 80, body: null, ...withStepArt(PARTS) }] }, left: { mirrorOf: 'right' } } }])).toEqual([7, 8])
+  expect(actionSpriteIds([{ id: 'a', name: 'A', sequences: { right: { steps: [{ id: 'r', duration: 80, body: null, parts: PARTS }] }, left: { mirrorOf: 'right' } } }])).toEqual([7, 8])
 })

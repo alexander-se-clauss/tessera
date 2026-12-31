@@ -95,7 +95,7 @@ describe('saving a sprite whose steps have contact areas', () => {
 })
 
 it('copies the contact areas for a side that is not mirrored any more', async () => {
-  const unlinked: SpriteAction = { ...SWING, sequences: { ...SWING.sequences, left: { steps: [{ id: 'l1', duration: 100, body: null, held: null }] } } }
+  const unlinked: SpriteAction = { ...SWING, sequences: { ...SWING.sequences, left: { steps: [{ id: 'l1', duration: 100, body: null, parts: [] }] } } }
   const player = await openPlayer({ heroActions: [unlinked] })
   await player.show('Items & Actions')
   await player.show('Left')
@@ -143,8 +143,8 @@ it('does not offer to replace the area that a step already has', async () => {
 })
 
 it('tells missing held art apart from a missing menu icon', async () => {
-  const held = { spriteId: 99, frame: makeFrame(0, 0), offsetX: 0, offsetY: 0, order: 'front' as const }
-  const player = await openPlayer({ heroActions: [{ ...SWING, sequences: { down: { steps: [{ id: 'd2', duration: 100, body: null, held }] }, right: SWING.sequences.right } }] })
+  const part = { spriteId: 99, frame: makeFrame(0, 0), offsetX: 0, offsetY: 0, order: 'front' as const }
+  const player = await openPlayer({ heroActions: [{ ...SWING, sequences: { down: { steps: [{ id: 'd2', duration: 100, body: null, parts: [part] }] }, right: SWING.sequences.right } }] })
   await player.show('Items & Actions')
   expect(player.editor.hasText('The held art of this animation is missing. The item does nothing until the art is replaced in the sprite.')).toBe(true)
   expect(player.editor.hasButton('Edit sprite')).toBe(true)

@@ -1,6 +1,5 @@
 import { getSpriteFrameSourceRect } from './sprite'
 import type { PlacedFrame, PlacedPart, ResolvedVisualStep, Size } from './spriteActions'
-import { stepArt } from './spriteParts'
 
 export type SpriteImage = HTMLImageElement | HTMLCanvasElement
 
@@ -70,12 +69,12 @@ export function drawFrame(ctx: CanvasRenderingContext2D, placed: PlacedFrame, sc
  */
 export function drawActionStep(
   ctx: CanvasRenderingContext2D,
-  step: Pick<ResolvedVisualStep, 'body' | 'held' | 'parts'>,
+  step: Pick<ResolvedVisualStep, 'body' | 'parts'>,
   { idle, ...scene }: Scene & { idle: PlacedFrame | null },
 ): void {
   const { images, baseFrame } = scene
   const pose = step.body ?? idle
-  drawParts(ctx, layered(pose ? frameParts(pose, images, baseFrame) : [], stepArt(step), images, baseFrame), scene)
+  drawParts(ctx, layered(pose ? frameParts(pose, images, baseFrame) : [], step.parts, images, baseFrame), scene)
 }
 
 /** The area of a frame with all of its parts, relative to the upper left corner of the base frame. */
@@ -100,8 +99,8 @@ export function heldArtProblem(held: PlacedPart, images: ActorImages, baseFrame:
 }
 
 /** Whether all held art and other parts of the steps can be shown. Without it, an action would have an effect that nobody can see. */
-export function canShowHeldArt(steps: Array<Pick<ResolvedVisualStep, 'held' | 'parts'>>, images: ActorImages, baseFrame: Size): boolean {
-  return steps.every((step) => stepArt(step).every((part) => heldArtProblem(part, images, baseFrame) === null))
+export function canShowHeldArt(steps: Array<Pick<ResolvedVisualStep, 'parts'>>, images: ActorImages, baseFrame: Size): boolean {
+  return steps.every(({ parts }) => parts.every((part) => heldArtProblem(part, images, baseFrame) === null))
 }
 
 function partImage({ spriteId }: { spriteId: number | null }, images: ActorImages): SpriteImage | undefined {

@@ -6,11 +6,11 @@ import type { SpriteAction, SpriteActionStep } from '../spriteActions'
 
 const step = (id: string, spriteId?: number): SpriteActionStep => ({
   id, duration: 100, body: null,
-  held: spriteId === undefined ? null : { spriteId, frame: { col: 0, row: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 100 }, offsetX: 0, offsetY: 0, order: 'front' },
+  parts: spriteId === undefined ? [] : [{ spriteId, frame: { col: 0, row: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 100 }, offsetX: 0, offsetY: 0, order: 'front' }],
 })
 const area = { x: 16, y: 2, width: 10, height: 12 }
 const set = (contactAreas: ActionSet['behavior']['contactAreas']): ActionSet => ({ id: 'slash', name: 'Slash', behavior: { type: 'directional_contact', contactTag: 'blade', damage: 1, contactAreas } })
-const item = (id: string, actionSetId: string | null = 'slash'): Item => ({ id, name: id, icon: { spriteId: 99, frame: step('x', 1).held!.frame }, actionSetId })
+const item = (id: string, actionSetId: string | null = 'slash'): Item => ({ id, name: id, icon: { spriteId: 99, frame: step('x', 1).parts[0].frame }, actionSetId })
 const swing = (sequences: SpriteAction['sequences'], id = 'swing'): SpriteAction => ({ id, name: 'Swing', sequences })
 const SWING = swing({ down: { steps: [step('d1'), step('d2')] }, right: { steps: [step('r1'), step('r2')] }, left: { mirrorOf: 'right' } })
 const links: ItemLinks = {
@@ -38,7 +38,7 @@ describe('problems of an item', () => {
   it('finds held art of a deleted sprite, but not the art of an existing one', () => {
     const withArt = (spriteId: number) => swing({ down: { steps: [step('d2', spriteId), step('r1')] } })
     expect(problem([withArt(8)])).toBe('missing_held_art')
-    const withPart = swing({ down: { steps: [{ ...step('d2', 7), parts: [step('x', 8).held!] }, step('r1')] } })
+    const withPart = swing({ down: { steps: [{ ...step('d2'), parts: [...step('x', 7).parts, ...step('x', 8).parts] }, step('r1')] } })
     expect(problem([withPart])).toBe('missing_held_art')
     expect(problem([withArt(7)])).toBeNull()
   })

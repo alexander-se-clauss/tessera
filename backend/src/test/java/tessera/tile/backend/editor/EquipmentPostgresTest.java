@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static tessera.tile.backend.editor.SpriteActionValidationTest.action;
-import static tessera.tile.backend.editor.SpriteActionValidationTest.held;
+import static tessera.tile.backend.editor.SpriteActionValidationTest.part;
 import static tessera.tile.backend.editor.SpriteActionValidationTest.metadata;
 import static tessera.tile.backend.editor.SpriteActionValidationTest.step;
 
@@ -226,8 +226,8 @@ class EquipmentPostgresTest {
     }
 
     private static Map<String, Object> actions(long artId) {
-        return metadata(action("'up':{'steps':[" + step("u", "null") + "]},"
-                + "'right':{'steps':[" + step("r", held(artId, -5, "back")) + "]},'left':{'mirrorOf':'right'}"));
+        return metadata(action("'up':{'steps':[" + step("u") + "]},"
+                + "'right':{'steps':[" + step("r", part(artId, -5, "back")) + "]},'left':{'mirrorOf':'right'}"));
     }
 
     private static TilesetRequest sprite(String name, Map<String, Object> metadata) {

@@ -3,7 +3,7 @@ import { attackLosses, attackProblem, canHit, resolveAttackAction, sequenceFrame
 import type { SpriteAction } from '../spriteActions'
 import type { AttackAction, EnemyAttack, EnemyType } from '../types'
 
-const step = (id: string) => ({ id, duration: 100, body: null, held: null })
+const step = (id: string) => ({ id, duration: 100, body: null, parts: [] })
 const BITE: SpriteAction = { id: 'bite', name: 'Bite', sequences: { right: { steps: [step('r1'), step('r2')] }, left: { mirrorOf: 'right' } } }
 const action = (changes: Partial<AttackAction> = {}): AttackAction => ({ type: 'action', spriteActionId: 'bite', damage: 3, contactAreas: { r2: { x: 14, y: 2, width: 10, height: 6 } }, ...changes })
 const attack = (...sequence: EnemyAttack['sequence']): EnemyAttack => ({ id: 'a', name: 'Bite', range: 1, cooldown: 0, sequence })
@@ -29,8 +29,8 @@ it('finds a broken link anywhere in the sequence', () => {
 })
 
 it('finds held art of a deleted sprite only if the sprites are known', () => {
-  const held = { spriteId: 8, frame: { col: 0, row: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 100 }, offsetX: 0, offsetY: 0, order: 'front' as const }
-  const withArt: SpriteAction = { ...BITE, sequences: { right: { steps: [step('r1'), { ...step('r2'), held }] } } }
+  const part = { spriteId: 8, frame: { col: 0, row: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, duration: 100 }, offsetX: 0, offsetY: 0, order: 'front' as const }
+  const withArt: SpriteAction = { ...BITE, sequences: { right: { steps: [step('r1'), { ...step('r2'), parts: [part] }] } } }
   expect(attackProblem(attack(action()), [withArt])).toBeNull()
   expect(attackProblem(attack(action()), [withArt], new Set([8]))).toBeNull()
   expect(attackProblem(attack(action()), [withArt], new Set([7]))).toBe('missing_held_art')

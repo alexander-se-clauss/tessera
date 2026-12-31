@@ -4,9 +4,9 @@ import type { ContactAreas } from '../../model/contactAreas'
 import { deletedContactSteps } from '../../model/equipment'
 import { type ActionResult, resolveAction } from '../../model/itemActions'
 import type { ItemProblem } from '../../model/itemLinks'
-import type { Facing, PlacedPart } from '../../model/spriteActions'
+import type { Facing } from '../../model/spriteActions'
 import { idlePose } from '../../model/spriteAnimation'
-import { actionSpriteIds, stateSpriteIds, stepArt } from '../../model/spriteParts'
+import { actionSpriteIds, stateSpriteIds } from '../../model/spriteParts'
 import { useActorImages } from '../../sprites/hooks/useActorImages'
 import { useStepPlayer } from '../../sprites/hooks/useStepPlayer'
 import { linkedSide } from '../../sprites/model/actionDraft'
@@ -57,8 +57,8 @@ export function useActionPreview({ action, sprite, sprites, otherActionIds = NO_
   const player = useStepPlayer(steps)
   const shownIndex = player.index ?? Math.max(0, Math.min(selectedIndex, steps.length - 1))
 
-  const hasLostArt = steps.flatMap(stepArt<PlacedPart>).some((held) => (
-    (held.spriteId !== null && !sprites.some(({ id }) => id === held.spriteId)) || (images !== null && heldArtProblem(held, images, baseFrame) === 'outside_image')
+  const hasLostArt = steps.flatMap(({ parts }) => parts).some((part) => (
+    (part.spriteId !== null && !sprites.some(({ id }) => id === part.spriteId)) || (images !== null && heldArtProblem(part, images, baseFrame) === 'outside_image')
   ))
   const lostSteps = contactAreas && usedAction ? deletedContactSteps({ behavior: { contactAreas } }, usedAction) : []
   const problem = ((): Exclude<ItemProblem, 'missing_action_set'> | null => {

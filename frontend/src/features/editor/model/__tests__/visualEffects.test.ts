@@ -4,7 +4,7 @@ import { effectCopy, effectFrames, effectOrigin } from '../visualEffects'
 
 const states = [
   makeState('idle', [makeFrame(0, 0)]),
-  makeState('puff_right', [makeFrame(16, 0), makeFrame(32, 0, { flipX: true }), makeFrame(48, 0, { flip: true })]),
+  makeState('puff_right', [makeFrame(16, 0), makeFrame(32, 0, { flipX: true }), makeFrame(48, 0, { flipX: false })]),
   { ...makeState('puff_left', []), mirrorOf: 'state-puff_right' },
   makeState('puff_down', [makeFrame(16, 16), makeFrame(32, 16, { flipY: true })]),
   { ...makeState('puff_up', []), mirrorOf: 'state-puff_down' },
@@ -22,8 +22,8 @@ it('TESS-522: takes exactly the state with the ID', () => {
 })
 
 it('TESS-522: mirrors a linked state about its axis, and a flipped frame looks like the original then', () => {
-  expect(shown('state-puff_right')).toEqual([[16, 0, 0, false, false], [32, 0, 0, true, false], [48, 0, 0, true, false]])
-  expect(shown('state-puff_left')).toEqual([[16, 0, 0, true, false], [32, 0, 0, false, false], [48, 0, 0, false, false]])
+  expect(shown('state-puff_right')).toEqual([[16, 0, 0, false, false], [32, 0, 0, true, false], [48, 0, 0, false, false]])
+  expect(shown('state-puff_left')).toEqual([[16, 0, 0, true, false], [32, 0, 0, false, false], [48, 0, 0, true, false]])
   expect(shown('state-puff_down')).toEqual([[16, 0, 0, false, false], [32, 0, 0, false, true]])
   expect(shown('state-puff_up')).toEqual([[16, 0, 0, false, true], [32, 0, 0, false, false]])
 })

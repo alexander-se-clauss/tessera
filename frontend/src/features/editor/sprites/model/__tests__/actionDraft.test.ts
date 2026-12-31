@@ -7,15 +7,15 @@ const BASE = { width: 16, height: 24 }
 const frame = (pixelX: number, pixelW = 16): SpriteFrame => ({
   col: 0, row: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, pixelX, pixelY: 0, pixelW, pixelH: 24, duration: 150,
 })
-const POSE: SpriteActionStep = { id: 'pose', duration: 80, body: frame(0, 20), held: { spriteId: 7, frame: frame(3, 11), offsetX: 12, offsetY: -4, order: 'back' } }
-const IDLE: SpriteActionStep = { id: 'idle', duration: 120, body: null, held: { spriteId: 7, frame: frame(9, 5), offsetX: -5, offsetY: 2, order: 'front', flip: true } }
+const POSE: SpriteActionStep = { id: 'pose', duration: 80, body: frame(0, 20), parts: [{ spriteId: 7, frame: frame(3, 11), offsetX: 12, offsetY: -4, order: 'back' }] }
+const IDLE: SpriteActionStep = { id: 'idle', duration: 120, body: null, parts: [{ spriteId: 7, frame: frame(9, 5), offsetX: -5, offsetY: 2, order: 'front', flip: true }] }
 const action = (sequences: SpriteAction['sequences']): SpriteAction => ({ id: 'swing', name: 'Swing', sequences })
 const linked = () => linkSide(action({ right: { steps: [POSE, IDLE] } }), 'left', 'right')
 
 const visuals = (value: SpriteAction, facing: Facing) => {
   const resolved = resolveSpriteAction(value, facing, BASE)
   if (!resolved.ok) throw new Error(resolved.problem)
-  return resolved.steps.map(({ duration, body, held }) => ({ duration, body, held }))
+  return resolved.steps.map(({ duration, body, parts }) => ({ duration, body, parts }))
 }
 
 describe('linking sides', () => {
@@ -26,7 +26,7 @@ describe('linking sides', () => {
     expect(linkableSide(action({ [source]: { steps: [POSE] } }), facing)).toBe(source)
     expect(offered({ [source]: { steps: [POSE] } })).toEqual([facing])
     expect(offered({ [source]: { steps: [IDLE] } })).toEqual([facing])
-    expect(offered({ [source]: { steps: [{ id: 'empty', duration: 80, body: null, held: null }] } })).toEqual([])
+    expect(offered({ [source]: { steps: [{ id: 'empty', duration: 80, body: null, parts: [] }] } })).toEqual([])
     expect(offered({ [source]: { steps: [POSE] }, [facing]: { steps: [IDLE] } }).toSorted()).toEqual([facing, source].toSorted())
     expect(offered({ [source]: { steps: [POSE] }, [facing]: { mirrorOf: source } })).toEqual([])
   })
@@ -42,9 +42,9 @@ describe('linking sides', () => {
 
   it('TESS-417: reflects a tall pose and held art about the horizontal centerline', () => {
     const tall = { ...POSE, body: { ...frame(0), pixelH: 32 }, bodyOffsetX: 3, bodyOffsetY: -5 }
-    const [{ body, held }] = visuals(linkSide(action({ down: { steps: [tall] } }), 'up', 'down'), 'up')
+    const [{ body, parts: [art] }] = visuals(linkSide(action({ down: { steps: [tall] } }), 'up', 'down'), 'up')
     expect(body).toMatchObject({ x: 3, y: -8 + 5, mirrorX: false, mirrorY: true })
-    expect(held).toMatchObject({ x: 12, y: 24 + 4 - 24, mirrorX: false, mirrorY: true, order: 'back' })
+    expect(art).toMatchObject({ x: 12, y: 24 + 4 - 24, mirrorX: false, mirrorY: true, order: 'back' })
   })
 
   it('follows later changes of the other side', () => {
@@ -72,7 +72,7 @@ describe('linking sides', () => {
 })
 
 describe('TESS-392: a pose with an offset', () => {
-  const moved = (changes: Partial<SpriteActionStep> = {}): SpriteActionStep => ({ id: 'big', duration: 80, body: frame(0, 32), bodyOffsetX: -10, bodyOffsetY: -8, held: null, ...changes })
+  const moved = (changes: Partial<SpriteActionStep> = {}): SpriteActionStep => ({ id: 'big', duration: 80, body: frame(0, 32), bodyOffsetX: -10, bodyOffsetY: -8, parts: [], ...changes })
   const placed = (value: SpriteAction, facing: Facing) => visuals(value, facing).map(({ body }) => [body?.x, body?.y, body?.mirrorX])
 
   it('moves in the direction that is shown, also if it is flipped, and is reflected on a mirrored side', () => {
@@ -87,7 +87,7 @@ describe('TESS-392: a pose with an offset', () => {
   it('is a change, and is not left over for the idle pose', () => {
     const value = action({ up: { steps: [moved()] } })
     expect(actionContent(changeStep(value, 'up', 0, { bodyOffsetY: 0 }))).not.toEqual(actionContent(value))
-    const without = action({ up: { steps: [{ id: 'big', duration: 80, body: null, held: null }] } })
+    const without = action({ up: { steps: [{ id: 'big', duration: 80, body: null, parts: [] }] } })
     expect(actionContent(changeStep(value, 'up', 0, NO_POSE))).toEqual(actionContent(without))
   })
 })
@@ -95,10 +95,10 @@ describe('TESS-392: a pose with an offset', () => {
 describe('steps', () => {
   it('TESS-393: keeps timing but starts each step without pose or held art', () => {
     const first = addStep(makeAction('Swing'), 'up', 0)
-    expect(ownSteps(first, 'up')).toMatchObject([{ duration: 100, body: null, held: null }])
+    expect(ownSteps(first, 'up')).toMatchObject([{ duration: 100, body: null, parts: [] }])
     const second = addStep(action({ up: { steps: [POSE, IDLE] } }), 'up', 0)
     expect(ownSteps(second, 'up').map(({ duration }) => duration)).toEqual([80, 80, 120])
-    expect(ownSteps(second, 'up')[1]).toEqual({ id: expect.any(String), duration: 80, body: null, held: null })
+    expect(ownSteps(second, 'up')[1]).toEqual({ id: expect.any(String), duration: 80, body: null, parts: [] })
     expect(ownSteps(second, 'up')[1].id).not.toBe('pose')
   })
 

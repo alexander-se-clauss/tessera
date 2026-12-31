@@ -5,7 +5,7 @@ import { ActionRunner } from '../ActionRunner'
 const action = (...durations: number[]): ResolvedAction => ({
   spriteActionId: 's', facing: 'up',
   behavior: { type: 'directional_contact', contactTag: 'blade', damage: 1, contactAreas: {} },
-  steps: durations.map((duration, index) => ({ id: String(index), duration, body: null, held: null, contactArea: null })),
+  steps: durations.map((duration, index) => ({ id: String(index), duration, body: null, parts: [], contactArea: null })),
 })
 
 function start(...durations: number[]) {

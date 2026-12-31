@@ -24,7 +24,7 @@ const crate = makeObjectType('crate', 'crate', 0)
 const TYPES = [spikes, { ...crate, config: { ...crate.config, defaultSolid: true } }]
 
 /** Swings to all sides, two cells far, with two active steps. */
-const step = (id: string) => ({ id, duration: 100, body: null, held: null })
+const step = (id: string) => ({ id, duration: 100, body: null, parts: [] })
 const SWING: SpriteAction = {
   id: 'swing', name: 'Swing',
   sequences: { right: { steps: [step('r1'), step('r2')] }, down: { steps: [step('d1')] }, left: { steps: [step('l1')] }, up: { steps: [step('u1')] } },

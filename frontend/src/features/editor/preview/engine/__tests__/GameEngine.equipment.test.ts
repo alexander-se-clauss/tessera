@@ -12,7 +12,7 @@ const EQUIPMENT: Equipment = {
 }
 /** One short step without art in every direction. */
 const ACTION: SpriteAction = {
-  id: 'use', name: '', sequences: Object.fromEntries(FACINGS.map((facing) => [facing, { steps: [{ id: facing, duration: 10, body: null, held: null }] }])),
+  id: 'use', name: '', sequences: Object.fromEntries(FACINGS.map((facing) => [facing, { steps: [{ id: facing, duration: 10, body: null, parts: [] }] }])),
 }
 const LOADOUT: Loadout = { actionBindings: ['a1', 'a2', 'a3'].map((actionSetId) => ({ actionSetId, spriteActionId: 'use' })), ownedItemIds: ['i1', 'i2', 'i3'], startingSlots: ['i1', 'i2'] }
 

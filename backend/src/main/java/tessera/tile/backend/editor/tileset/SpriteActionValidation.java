@@ -74,6 +74,7 @@ public final class SpriteActionValidation {
         requireRange(step.duration(), 1, MAX_STEP_DURATION, "Step duration");
         requireRange(step.bodyOffsetX(), -SpritePartValidation.MAX_OFFSET, SpritePartValidation.MAX_OFFSET, "Pose offsetX");
         requireRange(step.bodyOffsetY(), -SpritePartValidation.MAX_OFFSET, SpritePartValidation.MAX_OFFSET, "Pose offsetY");
-        SpritePartValidation.validate(step.allParts());
+        if (step.parts() == null) throw new IllegalArgumentException("Step parts are missing.");
+        SpritePartValidation.validate(step.parts());
     }
 }

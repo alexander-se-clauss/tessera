@@ -41,7 +41,7 @@ hero.imageUrl = `/assets/${HERO_ID}.png`
 hero.metadata = {
   frameWidth: 16, frameHeight: 16,
   states: [{ id: 'idle', name: 'idle', tag: 'idle', frames: [tileFrame(0), tileFrame(16)] }],
-  actions: [{ id: 'swing', name: 'Swing', sequences: { down: { steps: [{ id: 'd1', duration: 100, body: null, held: null }] } } }],
+  actions: [{ id: 'swing', name: 'Swing', sequences: { down: { steps: [{ id: 'd1', duration: 100, body: null, parts: [] }] } } }],
 }
 
 const slime = makeEnemyType('7', 'Slime')

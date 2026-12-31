@@ -236,7 +236,7 @@ describe('an action step', () => {
   it('replaces the animation until it is over', () => {
     const { player, play, draw, shown } = createPlayer([state('idle', 'idle'), ...WALK_STATES])
     play('up', true, 1)
-    player.actionStep = { id: 'strike', duration: 100, body: pose, held: null }
+    player.actionStep = { id: 'strike', duration: 100, body: pose, parts: [] }
     expect(draw().drawImage).toHaveBeenCalledExactlyOnceWith(expect.anything(), 16, 24, 16, 24, 53, 58, 16, 24)
     player.actionStep = null
     expect(shown()).toBe('walk_up 2')
@@ -245,7 +245,7 @@ describe('an action step', () => {
   it.each(DIRECTIONS)('without a pose shows the first idle frame of the direction: %s', (direction) => {
     const { player, play, shown } = createPlayer([state('idle', 'idle'), ...WALK_STATES, ...IDLE_STATES])
     play(direction, true, 1)
-    player.actionStep = { id: 'strike', duration: 100, body: null, held: null }
+    player.actionStep = { id: 'strike', duration: 100, body: null, parts: [] }
     expect(shown()).toBe(`idle_${direction} 1`)
   })
 })

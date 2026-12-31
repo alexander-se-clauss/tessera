@@ -176,7 +176,7 @@ describe('TESS-410: enemies', () => {
 
   it('TESS-413: get the held art of their attacks, but not that of other actions', async () => {
     const holding = (id: string, spriteId: number) => ({
-      id, name: id, sequences: { right: { steps: [{ id: `${id}1`, duration: 100, body: null, held: { spriteId, frame: makeFrame(0, 0), offsetX: 0, offsetY: 0, order: 'front' as const } }] } },
+      id, name: id, sequences: { right: { steps: [{ id: `${id}1`, duration: 100, body: null, parts: [{ spriteId, frame: makeFrame(0, 0), offsetX: 0, offsetY: 0, order: 'front' as const }] }] } },
     })
     const attacks = [{ id: 'a', name: 'Stab', range: 1, cooldown: 0, sequence: [{ type: 'pause' as const, duration: 100 }, { type: 'action' as const, spriteActionId: 'stab', damage: 1, contactAreas: {} }] }]
     const type = makeEnemyType('7', 'Slime', { spriteId: 5 })

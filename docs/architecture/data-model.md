@@ -164,5 +164,6 @@ Migrations are read from the source folder and the classpath. Identical copies c
 The states and actions in `tileset.metadata` of a sprite can combine pictures (`SpritePart` in `editor:model/spriteActions.ts`). A part is `{ spriteId, frame, offsetX, offsetY, order, flip, flipY }`. Without a `spriteId`, it is cut from the sheet of the sprite itself. `order` is `front` or `back`, and later parts are in front of earlier ones.
 
 - A frame of a state has `parts`, and `placeX` and `placeY` for its own picture. All are optional.
-- A step of an action has its first part in `held` and the others in `parts`. Metadata from before there were several parts is therefore still valid, and needs no migration.
+- A step of an action always has the list `parts`, which is empty without held art. `SpriteActionValidation` rejects a step without it.
+- Only `flip` and `flipY` of a part flip it. A frame of a state has `flipX` and `flipY` instead. The backend rejects these in a pose or in the frame inside a part.
 - `SpritePartValidation` checks the number of parts, their offsets and that their sprites belong to the project. A reference that the sprite already has is accepted, also if it is broken.

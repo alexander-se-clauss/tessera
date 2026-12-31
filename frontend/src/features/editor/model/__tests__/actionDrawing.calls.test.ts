@@ -19,16 +19,16 @@ const STEPS: Record<string, Partial<SpriteActionStep>> = {
   'pose': POSE,
   'pose flipped on X': { ...POSE, flipBodyY: false },
   'nothing': {},
-  'held in front': { ...POSE, held: HELD },
-  'held behind': { ...POSE, held: { ...HELD, order: 'back', flip: false, flipY: true } },
-  'held without pose': { held: { ...HELD, order: 'back' } },
-  'held of the own sheet': { ...POSE, held: { ...HELD, spriteId: null } },
-  'held without image': { ...POSE, held: { ...HELD, spriteId: 8 } },
-  'held outside': { ...POSE, held: { ...HELD, frame: frame(32, 0, 6, 11) } },
-  'held partly outside': { ...POSE, held: { ...HELD, frame: frame(30, 0, 6, 11) } },
+  'held in front': { ...POSE, parts: [HELD] },
+  'held behind': { ...POSE, parts: [{ ...HELD, order: 'back', flip: false, flipY: true }] },
+  'held without pose': { parts: [{ ...HELD, order: 'back' }] },
+  'held of the own sheet': { ...POSE, parts: [{ ...HELD, spriteId: null }] },
+  'held without image': { ...POSE, parts: [{ ...HELD, spriteId: 8 }] },
+  'held outside': { ...POSE, parts: [{ ...HELD, frame: frame(32, 0, 6, 11) }] },
+  'held partly outside': { ...POSE, parts: [{ ...HELD, frame: frame(30, 0, 6, 11) }] },
   'pose outside': { body: frame(64, 0, 16, 16) },
 }
-const steps = Object.entries(STEPS).map(([id, changes], index): SpriteActionStep => ({ id, duration: 50 + index, body: null, held: null, ...changes }))
+const steps = Object.entries(STEPS).map(([id, changes], index): SpriteActionStep => ({ id, duration: 50 + index, body: null, parts: [], ...changes }))
 const ACTION: SpriteAction = {
   id: 'swing', name: 'Swing', sequences: { right: { steps }, left: { mirrorOf: 'right' }, down: { steps }, up: { mirrorOf: 'down' } },
 }
@@ -54,7 +54,7 @@ it.each<Facing>(['right', 'left', 'down', 'up'])('TESS-523: draws the same calls
 })
 
 it('TESS-523: draws nothing without a pose and an idle pose', () => {
-  expect(record((ctx) => drawActionStep(ctx, { body: null, held: null }, { images, idle: null, baseFrame: BASE, origin: { x: 0, y: 0 } }))).toBe('')
+  expect(record((ctx) => drawActionStep(ctx, { body: null, parts: [] }, { images, idle: null, baseFrame: BASE, origin: { x: 0, y: 0 } }))).toBe('')
 })
 
 it.each<Facing>(['right', 'left', 'down', 'up'])('TESS-523: resolves the same places, times and contact areas: %s', (facing) => {

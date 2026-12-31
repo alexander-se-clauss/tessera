@@ -11,7 +11,7 @@ const pixels = (x: number, y: number, width: number, height: number): SpriteFram
 })
 
 const step = (id: string, changes: Partial<SpriteActionStep> = {}): SpriteActionStep => ({
-  id, duration: 100, body: null, held: null, ...changes,
+  id, duration: 100, body: null, parts: [], ...changes,
 })
 
 /** 6×11 px of art, held to the right of the body. */
@@ -24,7 +24,7 @@ const ACTION: SpriteAction = {
   sequences: {
     up: { steps: [step('up-1')] },
     down: { steps: [step('down-1'), step('down-2')] },
-    right: { steps: [step('right-1', { duration: 80 }), step('right-2', { duration: 120, body: makeFrame(1, 0), held: heldRight }), step('right-3')] },
+    right: { steps: [step('right-1', { duration: 80 }), step('right-2', { duration: 120, body: makeFrame(1, 0), parts: [heldRight] }), step('right-3')] },
     left: { mirrorOf: 'right' },
   },
 }
@@ -76,15 +76,15 @@ describe('resolveItemAction', () => {
   ])('mirrors about the centerline of a body of %o', (baseFrame, areaX, heldX) => {
     const mirrored = resolve('left', actorWith({ baseFrame })).steps[1]
     expect(mirrored.contactArea).toEqual({ x: areaX, y: 3, width: 11, height: 6 })
-    expect(mirrored.held).toMatchObject({ x: heldX, y: -2, mirrorX: true })
+    expect(mirrored.parts[0]).toMatchObject({ x: heldX, y: -2, mirrorX: true })
   })
 
   it.each([['up', 'down'], ['down', 'up']] as const)('TESS-417: mirrors an area beside the center, art and pose from top to bottom: %s', (facing, source) => {
-    const own = step('right-2', { duration: 120, body: pixels(0, 0, 16, 20), held: heldRight })
+    const own = step('right-2', { duration: 120, body: pixels(0, 0, 16, 20), parts: [heldRight] })
     const actor = withSequences({ [source]: { steps: [own] }, [facing]: { mirrorOf: source } })
     const [mirrored] = resolve(facing, actor).steps
     expect(mirrored).toMatchObject({ id: 'right-2', duration: 120, contactArea: { x: 14, y: 16 - 3 - 6, width: 11, height: 6 } })
-    expect(mirrored.held).toMatchObject({ x: 13, y: 16 + 2 - 11, mirrorX: false, mirrorY: true, order: 'back' })
+    expect(mirrored.parts[0]).toMatchObject({ x: 13, y: 16 + 2 - 11, mirrorX: false, mirrorY: true, order: 'back' })
     expect(mirrored.body).toMatchObject({ x: 0, y: -4, mirrorX: false, mirrorY: true })
     expect(resolve(source, actor).steps[0].contactArea).toEqual(AREAS['right-2'])
   })
@@ -93,8 +93,8 @@ describe('resolveItemAction', () => {
     const left = resolve('left').steps
     const right = resolve('right').steps
     expect(left.map(({ id, duration }) => [id, duration])).toEqual(right.map(({ id, duration }) => [id, duration]))
-    expect(left[1].held).toMatchObject({ spriteId: 7, frame: BLADE, order: 'back' })
-    expect(right[1].held).toMatchObject({ x: 13, y: -2, mirrorX: false })
+    expect(left[1].parts[0]).toMatchObject({ spriteId: 7, frame: BLADE, order: 'back' })
+    expect(right[1].parts[0]).toMatchObject({ x: 13, y: -2, mirrorX: false })
     expect(left[1].body).toMatchObject({ frame: makeFrame(1, 0), x: 0, mirrorX: true })
   })
 
@@ -106,8 +106,8 @@ describe('resolveItemAction', () => {
   })
 
   it('can mirror from left to right', () => {
-    const actor = withSequences({ left: { steps: [step('right-2', { held: { ...heldRight, offsetX: -5 } })] }, right: { mirrorOf: 'left' } })
-    expect(resolve('right', actor).steps[0]).toMatchObject({ held: { x: 15 }, contactArea: { x: -9 } })
+    const actor = withSequences({ left: { steps: [step('right-2', { parts: [{ ...heldRight, offsetX: -5 }] })] }, right: { mirrorOf: 'left' } })
+    expect(resolve('right', actor).steps[0]).toMatchObject({ parts: [{ x: 15 }], contactArea: { x: -9 } })
   })
 
   it('follows changes of the source, but not when the side has its own steps', () => {
@@ -117,12 +117,12 @@ describe('resolveItemAction', () => {
 
     const own = withSequences({ right: changed, left: { steps: [step('left-1', { duration: 300, body: makeFrame(3, 0) })] } })
     expect(resolve('left', own).steps).toEqual([
-      { id: 'left-1', duration: 300, body: { frame: makeFrame(3, 0), x: 0, y: 0, mirrorX: false }, held: null, contactArea: null },
+      { id: 'left-1', duration: 300, body: { frame: makeFrame(3, 0), x: 0, y: 0, mirrorX: false }, parts: [], contactArea: null },
     ])
   })
 
   it('keeps the reach when only the art moves', () => {
-    const moved = withSequences({ right: { steps: [step('right-2', { held: { ...heldRight, offsetX: 40, offsetY: 9 } })] } })
+    const moved = withSequences({ right: { steps: [step('right-2', { parts: [{ ...heldRight, offsetX: 40, offsetY: 9 }] })] } })
     expect(areas('right', moved)).toEqual([AREAS['right-2']])
     expect(areas('left', moved)).toEqual([{ ...AREAS['right-2'], x: -9 }])
   })
