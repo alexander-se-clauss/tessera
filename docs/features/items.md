@@ -95,6 +95,7 @@ To extend this:
   - "Quest item (counted)" (`custom`) has an ID that the creator makes up. It is only counted for requirements and not shown in the menu.
   - The type alone decides which of the two is meant, whatever the ID is. A quest item can have the ID of a project item or a name such as `rupee` and is still only counted.
   - Only the types in `GAMEPLAY_ITEM_OPTIONS` (`editor:model/gameplayItems.ts`) exist, without other names for them. `ItemTypeValidation` rejects others in loot, transitions and item events, and `DialogValidation` in dialogs. A type or an ID that was not chosen yet can be saved.
+  - The editor marks a missing ID (`ItemIdField`). In the game, a pickup without one gives nothing and disappears, and a requirement without one is never met.
 - Deleting the player sprite removes the whole player configuration including the loadout. The items and action sets stay.
 
 ## Running an action

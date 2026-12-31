@@ -25,7 +25,7 @@ function setup({ objects = [], events = [], needs = 'small_key' }: { objects?: M
   const own: Array<ProjectSounds | null | undefined> = []
   const game = createEngine({
     map: groupMap(1, 0, 0, { objects }), events, spawn: { x: 1, y: 1 },
-    objectTypes: [makeObjectType('plain', 'plain', 0), makeKeyDoorType('door', needs, true)],
+    objectTypes: [makeObjectType('plain', 'plain', 0), makeKeyDoorType('door', needs, true, needs === 'custom' ? 'herb' : undefined)],
     equipment: { revision: 1, items: [{ id: 'sword', name: 'Sword', icon: null, actionSetId: null, sounds: OWN }], actionSets: [] },
     api: { sounds: { play: (cue, sounds) => { if (cue !== 'dialogAdvance') { heard.push(cue); own.push(sounds) } }, changeFights: () => {}, run: () => {}, finish: () => {}, reset: () => {} } },
   })
@@ -134,7 +134,7 @@ describe('TESS-484: using items', () => {
     game.act()
     expect(game.heard.splice(0)).toEqual(['locked'])
     game.state.addSmallKey(GROUP)
-    game.inventory.customItems.set('custom', 1)
+    game.inventory.customItems.set('herb', 1)
     game.act()
     game.advance(1)
     expect(game.find('door').properties.currentState).toBe('open')

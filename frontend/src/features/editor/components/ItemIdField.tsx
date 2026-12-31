@@ -19,12 +19,13 @@ type ItemIdFieldProps = {
 export function ItemIdField({ value, projectItems: { items, sprites }, onChange }: ItemIdFieldProps) {
   const id = useId()
   const itemId = value.itemId ?? ''
+  const isUnfinished = itemId.trim() === ''
 
   if (value.itemType === 'custom') {
     return (
       <TextField
-        id={id} fullWidth label="Item ID" value={itemId}
-        helperText="Quest items are not shown in the inventory."
+        id={id} fullWidth label="Item ID" value={itemId} error={isUnfinished}
+        helperText={`${isUnfinished ? 'Enter the ID of the quest item. ' : ''}Quest items are not shown in the inventory.`}
         onChange={({ target }) => onChange({ itemType: 'custom', itemId: target.value || undefined })}
       />
     )
@@ -35,11 +36,12 @@ export function ItemIdField({ value, projectItems: { items, sprites }, onChange 
   const isMissing = itemId !== '' && !chosen
   const hints = [
     isMissing && 'This item does not exist in the project.',
+    isUnfinished && items.length > 0 && 'Choose an item.',
     items.length === 0 && 'Create items in Player → Configure player….',
   ].filter(Boolean)
   return (
     <TextField
-      id={id} select label="Item" fullWidth disabled={items.length === 0} error={isMissing}
+      id={id} select label="Item" fullWidth disabled={items.length === 0} error={isMissing || isUnfinished}
       value={itemId}
       onChange={({ target }) => onChange({ itemType: 'equipment', itemId: target.value })}
       helperText={hints.join(' ')}

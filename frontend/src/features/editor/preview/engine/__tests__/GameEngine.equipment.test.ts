@@ -123,6 +123,15 @@ it('stops using an item that was consumed, until it is picked up again', () => {
   expect(use('j')).toBe('Sword')
 })
 
+it.each(['equipment', 'custom'])('TESS-554: a pickup of the type "%s" without an ID gives nothing, but disappears', (lootType) => {
+  const pickup = makeObject('p', 'loot', 5, 5)
+  pickup.properties.interaction = { type: 'collect', lootType } as never
+  const { engine, state } = setup({ map: makeMap(1, 'Test', { objects: [pickup] }) })
+  const owned = [...state.inventory.ownedItems]
+  engine['collectObject'](pickup)
+  expect([[...state.inventory.ownedItems], state.inventory.customItems.size, engine['map'].objects]).toEqual([owned, 0, []])
+})
+
 it('starts a new preview with the settings of the project', () => {
   setup().menu('1')
   expect(setup().slots()).toEqual(['i1', 'i2'])

@@ -32,7 +32,7 @@ export function canGrantItem(state: PlayerState, scopeId: number, item: ItemRef,
   const { itemType: kind, itemId } = item
   const { health, inventory } = state
   if (kind === 'equipment' || kind === 'custom') {
-    if (!itemId?.trim()) return false
+    if (!hasId(itemId)) return false
     if (kind === 'custom') return Number.isSafeInteger((inventory.customItems.get(itemId) ?? 0) + amount)
     return amount === 1 && items.some(({ id }) => id === itemId) && !inventory.ownedItems.has(itemId)
   }
@@ -120,12 +120,13 @@ function applyGrant(state: PlayerState, scopeId: number, itemType: string, amoun
     owned[scopeId] = true
     return received
   } else if (itemType === 'equipment') {
-    if (inventory.ownedItems.has(itemId || 'equipment')) return null
-    pickUpItem(inventory, itemId || 'equipment')
+    if (!hasId(itemId) || inventory.ownedItems.has(itemId)) return null
+    pickUpItem(inventory, itemId)
     return received
   } else if (itemType === 'custom') {
+    if (!hasId(itemId)) return null
     const { customItems } = inventory
-    customItems.set(itemId || 'custom', (customItems.get(itemId || 'custom') ?? 0) + amount)
+    customItems.set(itemId, (customItems.get(itemId) ?? 0) + amount)
     return received
   }
   const after = [inventory.rupees, health.currentHalfHearts, health.maxHalfHearts]
@@ -164,21 +165,27 @@ export function tryUseInventoryItem(
   }
 
   if (itemType === 'equipment') {
-    if (!state.inventory.ownedItems.has(itemId || 'equipment')) return false
-    if (consume) removeItem(state.inventory, itemId || 'equipment')
+    if (!hasId(itemId) || !state.inventory.ownedItems.has(itemId)) return false
+    if (consume) removeItem(state.inventory, itemId)
     return true
   }
 
   if (itemType === 'custom') {
+    if (!hasId(itemId)) return false
     const { customItems } = state.inventory
-    const count = customItems.get(itemId || 'custom') ?? 0
+    const count = customItems.get(itemId) ?? 0
     if (count < 1) return false
-    if (consume) customItems.set(itemId || 'custom', count - 1)
+    if (consume) customItems.set(itemId, count - 1)
     return true
   }
 
   // The inventory does not track this item, so the player cannot have it.
   return false
+}
+
+/** An unfinished pickup or requirement has no ID. It gives nothing and is never met. */
+function hasId(itemId: string | null | undefined): itemId is string {
+  return Boolean(itemId?.trim())
 }
 
 type GroupItem = 'boss_key' | 'map' | 'compass'

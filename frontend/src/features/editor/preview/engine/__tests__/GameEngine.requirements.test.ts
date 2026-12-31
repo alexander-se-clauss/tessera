@@ -46,6 +46,19 @@ describe('doors', () => {
   })
 })
 
+describe('TESS-554: requirements without an ID', () => {
+  it.each(['equipment', 'custom'])('"%s" is never met', (kind) => {
+    for (const options of [{ requiredItem: kind }, { event: { itemType: kind } }]) {
+      const { act, find, state } = setup(options)
+      // The ID that the preview made up before.
+      state.inventory.ownedItems.add('equipment')
+      state.inventory.customItems.set('custom', 1)
+      act('right')
+      expect(find('event' in options ? 'c' : 'a').properties.currentState).not.toBe('open')
+    }
+  })
+})
+
 describe('item events', () => {
   it.each(NOT_OWNED)('fire nothing when they need "%s"', (itemType) => {
     const { act, isOpen } = setup({ event: { itemType } })
