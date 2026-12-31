@@ -56,6 +56,17 @@ In cases 4, 6, 7 and 8, the enemies move after the player. A touch is checked be
 
 See [dialogs](../features/dialogs.md), [item execution](../features/items.md), [player controls](../features/player.md) and [object triggers](../features/objects.md).
 
+## Observing a game
+
+Tests and tools play and watch a game from the outside, without the private members of the engine. The contract is in `observation.ts`:
+
+- **Time.** `GameEngine.step(seconds)` advances the game by one frame. The loop calls it, too, so there is only one way through the rules. An engine that was not started is advanced by nothing else. With the same steps, keys and answers of the server, and a fixed `random` where chance matters, a game always goes the same way.
+- **Input.** The keyboard, as for the player. What a scenario needs besides that is placed on the map: a lever, a hazard, a warp.
+- **State.** `GameEngine.observe()` returns what can be seen right now. It is a copy, so nobody can change the game with it. Add a field when a scenario or tool needs one, for something the player could notice and not for how the engine keeps it.
+- **Events.** `GameEngineApi.onEvent` reports what happens in the order of the rules. The preview does not use it.
+
+`startScenario` in `engine/__tests__/harness/scenario.ts` puts this together for tests. Its frame moves the player by exactly one pixel. A player who walks against the border leaves the map, so keep the outer cells of a scenario free. `createEngine` still hands out internals for the tests that have not been moved.
+
 ## Classes
 
 | Class | Responsibility |
