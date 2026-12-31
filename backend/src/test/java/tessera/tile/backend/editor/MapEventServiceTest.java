@@ -37,7 +37,7 @@ class MapEventServiceTest {
     }
 
     private EventRequest request(int x, int y, IconTileRequest icon) {
-        return new EventRequest(" Door ", x, y, null, icon, null, null);
+        return new EventRequest(" Door ", x, y, MapEventType.TRIGGER, icon, null, null);
     }
 
     @Test
@@ -54,15 +54,20 @@ class MapEventServiceTest {
         verifyNoInteractions(events);
     }
 
-    /** The editor no longer places all of these types, but saved events still have them. */
     @ParameterizedTest
-    @ValueSource(strings = {"npc", "door", "warp", "teleport", "trigger", "checkpoint", "message", "sound", "item", "script", "custom"})
+    @ValueSource(strings = {"warp", "trigger", "checkpoint", "message", "sound"})
     void updateKeepsEverySavedType(String type) {
         Map<String, Object> properties = Map.of("note", "kept");
         var result = service.updateEvent(3L, "owner",
                 new EventRequest("Old", 1, 2, MapEventType.fromValue(type), null, properties, null));
         assertThat(result.type().getValue()).isEqualTo(type);
         assertThat(result.properties()).isEqualTo(properties);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"npc", "door", "item", "teleport", "script", "custom", ""})
+    void hasNoRetiredTypes(String type) {
+        assertThatIllegalArgumentException().isThrownBy(() -> MapEventType.fromValue(type)).withMessage("Unknown event type: " + type);
     }
 
     @Test
@@ -80,7 +85,6 @@ class MapEventServiceTest {
         assertThat(result.name()).isEqualTo("Door");
         assertThat(result.x()).isEqualTo(4);
         assertThat(result.y()).isEqualTo(2);
-        assertThat(result.type()).isEqualTo(MapEventType.TRIGGER);
         assertThat(result.properties()).isEmpty();
         assertThat(result.objectTypeId()).isNull();
     }
@@ -190,7 +194,7 @@ class MapEventServiceTest {
     @Test
     void checksDialogsOnlyInMessages() {
         Map<String, Object> properties = Map.of("dialog", "old");
-        assertThat(service.updateEvent(3L, "owner", new EventRequest("Old", 0, 0, MapEventType.NPC, null, properties, null)).properties())
+        assertThat(service.updateEvent(3L, "owner", new EventRequest("Old", 0, 0, MapEventType.TRIGGER, null, properties, null)).properties())
                 .isEqualTo(properties);
         assertThatIllegalArgumentException().isThrownBy(() -> service.updateEvent(3L, "owner",
                 new EventRequest("Old", 0, 0, MapEventType.MESSAGE, null, properties, null)));

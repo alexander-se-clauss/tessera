@@ -81,11 +81,11 @@ const screens: Screen[] = [
     },
   },
   {
-    name: 'event inspector', kinds: ['select'],
+    name: 'event inspector', kinds: ['text', 'select'],
     show: async (page) => {
       await page.click('tab', 'Events')
       await page.click('button', 'Select')
-      await page.clickElement('[data-cx="2"][data-cy="2"]')
+      await page.clickElement('[data-cx="3"][data-cy="3"]')
     },
   },
   {

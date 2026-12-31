@@ -146,9 +146,7 @@ function findGameStartProblems(content: ProjectContent): FlowProblem[] {
 
 function warpProblem({ properties }: MapEvent, content: ProjectContent): string | null {
   const target = warpDestination(properties.destination)
-  // Without a destination, older warps run their interaction.
-  if (!target) return properties.interaction ? null : 'It has no destination.'
-  return arrivalProblem(target, content)
+  return target ? arrivalProblem(target, content) : 'It has no destination.'
 }
 
 /** Only for bidirectional warps. Without a place to return from, the destination itself is the problem. */

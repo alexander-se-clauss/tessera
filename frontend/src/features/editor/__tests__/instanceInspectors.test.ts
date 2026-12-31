@@ -134,7 +134,7 @@ describe('event settings', () => {
   }
 
   async function openEvent(properties: Record<string, unknown>, items = ITEMS) {
-    const app = await setup('Events', [makeEvent(500, 2, 2, { properties })], items)
+    const app = await setup('Events', [makeEvent(500, 2, 2, { type: 'trigger', properties })], items)
     await app.editor.click([2, 2])
     return { ...app, saved: savedProperties(app) }
   }
@@ -217,6 +217,14 @@ describe('event settings', () => {
     expect([hasField('Runs'), hasField('Reset behavior')]).toEqual([false, false])
   })
 
+  it.each(['warp', 'checkpoint'] as const)('TESS-542: have no interaction for a %s', async (type) => {
+    const { editor, hasField } = await setup('Events', [makeEvent(500, 2, 2, { type, properties: { interaction: { type: 'trigger', triggerId: 'gate' } } })])
+    await editor.click([2, 2])
+    expect([hasField('Interaction'), hasField('Fire trigger ID'), editor.hasText('fires: gate')]).toEqual([false, false, false])
+    // A warp runs only with a destination.
+    expect(hasField('Runs')).toBe(type === 'checkpoint')
+  })
+
   it('TESS-429: have the text of a message and when it is shown, also after a reload', async () => {
     const text = 'Beware of the slime!\n\n  <b>Turn back</b>, or bring a "sword" …'
     const app = await setup('Events', [makeEvent(500, 2, 2, { type: 'message', properties: { text: '' } })])
@@ -255,7 +263,7 @@ describe('event settings', () => {
   })
 
   it('TESS-427: wait for triggers that something else on the map sends', async () => {
-    const trigger = (id: number, x: number, triggerId: string) => makeEvent(id, x, 2, { properties: { interaction: { type: 'trigger', triggerId } } })
+    const trigger = (id: number, x: number, triggerId: string) => makeEvent(id, x, 2, { type: 'trigger', properties: { interaction: { type: 'trigger', triggerId } } })
     const app = await setup('Events', [trigger(500, 2, 'own'), trigger(501, 3, 'plate')])
     const { api, choose, chosen, editor, hasField } = app
     const saved = savedProperties(app)
@@ -279,7 +287,7 @@ describe('event settings', () => {
   })
 
   it('belong to the selected event', async () => {
-    const trigger = (id: number, x: number, triggerId: string) => makeEvent(id, x, 2, { properties: { interaction: { type: 'trigger', triggerId } } })
+    const trigger = (id: number, x: number, triggerId: string) => makeEvent(id, x, 2, { type: 'trigger', properties: { interaction: { type: 'trigger', triggerId } } })
     const { editor } = await setup('Events', [trigger(500, 2, 'a'), trigger(501, 3, 'b')])
     await editor.click([2, 2])
     await editor.typeInto('Fire trigger ID', 'changed')

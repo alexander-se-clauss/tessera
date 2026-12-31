@@ -92,7 +92,7 @@ public class MapEventService {
         event.setName(normalizeName(request.name()));
         event.setX(request.x());
         event.setY(request.y());
-        event.setType(request.type() == null ? MapEventType.TRIGGER : request.type());
+        event.setType(request.type());
         event.setIconTile(EditorMapper.toIconTileData(request.iconTile()));
         Map<String, Object> properties = request.properties() == null ? Map.of() : request.properties();
         if (event.getType() == MapEventType.MESSAGE) validateDialog(event, properties);

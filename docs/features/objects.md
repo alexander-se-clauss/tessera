@@ -82,13 +82,13 @@ The object inspector (`ObjectInstanceEditor`) sets the initial state and the rul
 
 The Events tab places only what has no other home: [Game Start](player.md#game-start), `warp`, `trigger`, `checkpoint`, `message`, [`sound`](audio.md#fights-and-sound-events), [Advance Story](story.md#advancing-the-story) and Game End (`EventsPalette`). Doors are objects with states, loot belongs to objects, and enemies have their own tab.
 
-Older maps can contain events of the types `door`, `item`, `npc`, `custom`, `teleport` and `script`. They are still loaded, shown, edited and saved with their type. Without a warp destination, the inspector and the preview still use the saved `interaction`, so an old `door` or `item` event still checks its item and sends its trigger.
+These are the only event types (`MapEventType`). The API answers 400 for any other one. Only a `trigger` event has an `interaction`: it sends a trigger, or first checks an item.
 
 ### When an event runs
 
-The inspector offers this for Game End, checkpoints, messages, sounds, Advance Story (without the action key) and events with an interaction or a warp destination. It is stored in the properties of the event and read with `editor:model/eventActivation.ts`:
+The inspector offers this for Game End, checkpoints, messages, sounds, Advance Story (without the action key), trigger events with an interaction and warps with a destination. It is stored in the properties of the event and read with `editor:model/eventActivation.ts`:
 
-| Property | Meaning | Older events |
+| Property | Meaning | If missing |
 |---|---|---|
 | `activation` | `on_interact`: one press of the action key in front of the event. `on_enter`: the player enters its cell, which counts once until the player leaves it. `on_trigger`: the event receives its triggers. `on_all_defeated`: the last enemy on the map is defeated, only offered for [sounds](audio.md#fights-and-sound-events) | `on_interact` |
 | `listener` | The trigger IDs for `on_trigger`, in the same fields as for [objects](#listeners). With several IDs, the event waits for all of them | None |
@@ -101,7 +101,7 @@ An event with `on_trigger` runs wherever the player is, but only on the current 
 
 ### Checkpoints
 
-See [respawning](player.md#respawning) for checkpoint behavior. Older checkpoint placements with an item or trigger interaction retain that behavior until the interaction is cleared.
+See [respawning](player.md#respawning) for checkpoint behavior.
 
 ### Messages
 
@@ -119,7 +119,7 @@ The first victory stops play and shows the message. Restart begins a fresh run a
 
 Place a Warp. The inspector shows its route (source, destination and direction) and when it runs. Choose **Edit destination** to open the current destination or start on the source map. Choose a map group (including **Ungrouped**) and a map, then click the arrival tile in the preview. Changing maps removes the previous tile selection. Choose **Save destination** to apply the selection or **Cancel** to discard it. To remove the destination, choose **Clear destination** and then **Save destination**.
 
-A destination takes precedence over a legacy interaction. Clearing it restores that interaction. A newly configured warp defaults to activation on entry unless the event already has an activation setting.
+A warp without a destination does nothing. A newly configured warp defaults to activation on entry unless the event already has an activation setting.
 
 The preview fades out and back in. Arriving on another automatic warp does not activate it until the player leaves the tile and comes back. Missing maps, failed loads and blocked destinations leave the player in place and allow another attempt.
 

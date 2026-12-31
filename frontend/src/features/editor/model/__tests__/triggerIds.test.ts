@@ -8,7 +8,7 @@ const object = (properties: Record<string, unknown>) => {
   return { ...base, properties: { ...base.properties, ...properties } }
 }
 const slime = (triggerId?: string | null): PlacedEnemy => ({ id: 'e', enemyTypeId: '7', x: 0, y: 0, facing: 'down', returns: 'on_room_exit', triggerId })
-const event = (properties: Record<string, unknown>) => makeEvent(1, 0, 0, { properties })
+const event = (properties: Record<string, unknown>) => makeEvent(1, 0, 0, { type: 'trigger', properties })
 
 it.each([
   ['an emitter', { emitter: { triggerId: 'x', condition: 'on_touched' } }, ['x']],
@@ -23,9 +23,7 @@ it.each([
 it.each([
   ['a trigger', { interaction: { type: 'trigger', triggerId: 'x' } }, ['x']],
   ['an item', { interaction: { type: 'item', triggerId: 'x' } }, ['x']],
-  ['the legacy field', { interaction: { type: 'trigger', triggerId: '' }, firesTriggerId: 'x' }, ['x']],
-  ['only the ID that is fired', { interaction: { type: 'trigger', triggerId: 'x' }, firesTriggerId: 'y' }, ['x']],
-  ['no interaction', { firesTriggerId: 'x' }, []],
+  ['no interaction', {}, []],
   ['an unknown interaction', { interaction: { type: 'warp', triggerId: 'x' } }, []],
 ])('reads %s of an event', (_name, properties, ids) => {
   expect(firedTriggerIds([], [event(properties)], [])).toEqual(ids)

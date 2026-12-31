@@ -313,7 +313,7 @@ describe('Objects tab', () => {
 
 describe('TESS-159: listening for the trigger of an event', () => {
   const MISSING = 'Trigger no longer exists'
-  const gateEvent = (id: number, mapId: number) => makeEvent(id, 2, 2, { mapId, properties: { interaction: { type: 'trigger', triggerId: 'gate' } } })
+  const gateEvent = (id: number, mapId: number) => makeEvent(id, 2, 2, { mapId, type: 'trigger', properties: { interaction: { type: 'trigger', triggerId: 'gate' } } })
 
   /** Selects the crate, which listens for the trigger "gate". */
   async function openListener(events: ReturnType<typeof makeEvent>[]) {
@@ -691,49 +691,50 @@ describe('Events tab', () => {
   })
 })
 
-describe('TESS-424: events that can no longer be placed', () => {
+describe('TESS-424: placed events', () => {
   const item = { type: 'item', itemType: 'small_key', amount: 1, consume: true }
-  const LEGACY = [
-    makeEvent(500, 0, 0, { name: 'vault', type: 'door', properties: { interaction: { ...item, triggerId: 'open' }, note: 'kept' } }),
-    makeEvent(501, 1, 0, { name: 'gift', type: 'item', properties: { interaction: item, firesTriggerId: 'old' } }),
-    makeEvent(502, 2, 0, { name: 'elder', type: 'npc', iconTile: { tilesetId: PROPS_ID, tileIndex: 1 }, properties: { dialogue: 'Hi' } }),
-    makeEvent(503, 3, 0, { name: 'ritual', type: 'custom', properties: { script: { steps: [1, 2] } } }),
-    makeEvent(504, 4, 0, { name: 'portal', type: 'teleport', properties: { target: 7 } }),
-    makeEvent(505, 0, 1, { name: 'intro', type: 'script' }),
+  const PLACED = [
+    makeEvent(500, 0, 0, { name: 'vault', type: 'trigger', properties: { interaction: { ...item, triggerId: 'open' }, note: 'kept' } }),
+    makeEvent(501, 1, 0, { name: 'lever', type: 'trigger', iconTile: { tilesetId: PROPS_ID, tileIndex: 1 }, properties: {} }),
+    makeEvent(502, 2, 0, { name: 'elder', type: 'message', properties: { text: 'Hi' } }),
+    makeEvent(503, 3, 0, { name: 'well', type: 'checkpoint', properties: { activation: 'on_enter' } }),
+    makeEvent(504, 4, 0, { name: 'portal', type: 'warp', properties: { destination: { mapId: FOREST_ID, x: 1, y: 1 } } }),
+    makeEvent(505, 0, 1, { name: 'bell', type: 'sound', properties: { activation: 'on_enter', sound: { action: 'effect' } } }),
+    makeEvent(506, 1, 1, { name: 'goal', type: 'game_end', properties: { activation: 'on_enter', victoryMessage: 'Done' } }),
   ]
-  const openLegacy = () => openTab('Events', { data: (data) => { data.events = structuredClone(LEGACY) } })
+  const openPlaced = () => openTab('Events', { data: (data) => { data.events = structuredClone(PLACED) } })
 
-  it('are not offered in the palette', async () => {
+  it('have no retired types in the palette', async () => {
     const { editor } = await openTab('Events', { data: (data) => { data.events = [] } })
-    const offered = ['Warp', 'Trigger', 'Checkpoint', 'Message', 'Door', 'Item', 'NPC', 'Custom'].filter((label) => editor.hasButton(label))
+    const offered = ['Warp', 'Trigger', 'Checkpoint', 'Message', 'Door', 'Item', 'NPC', 'Teleport', 'Script', 'Custom'].filter((label) => editor.hasButton(label))
     expect(offered).toEqual(['Warp', 'Trigger', 'Checkpoint', 'Message'])
   })
 
   it('stay as they are when something else is edited, saved and reloaded', async () => {
-    const { api, editor, store } = await openLegacy()
+    const { api, editor, store } = await openPlaced()
     await editor.selectTab('Background')
     await editor.selectTile(1)
     await editor.click([1, 2])
     await editor.wait(AUTOSAVE_DELAY + 100)
     expect(api.saves(VILLAGE_ID)).toHaveLength(1)
-    expect(api.data.events).toEqual(LEGACY)
+    expect(api.data.events).toEqual(PLACED)
 
     await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
     await editor.wait(1000)
     await editor.selectTab('Events')
-    for (const { name } of LEGACY) expect(editor.hasText(name), name).toBe(true)
-    expect(api.data.events).toEqual(LEGACY)
+    for (const { name } of PLACED) expect(editor.hasText(name), name).toBe(true)
+    expect(api.data.events).toEqual(PLACED)
   })
 
   it('can be edited, and keep their type and all other data', async () => {
-    const { api, editor } = await openLegacy()
+    const { api, editor } = await openPlaced()
     await editor.selectTool('Select')
     await editor.click([0, 0])
     await editor.typeInto('Fire trigger ID', 'gate')
     await editor.wait(1000)
 
-    const [door, ...others] = LEGACY
-    const { name, x, y, type, iconTile, properties } = door
+    const [vault, ...others] = PLACED
+    const { name, x, y, type, iconTile, properties } = vault
     const changed = { name, x, y, type, iconTile, properties: { ...properties, interaction: { ...item, triggerId: 'gate' } } }
     expect(api.requests('PUT /api/events/500')).toEqual([changed])
     expect(api.data.events[0]).toMatchObject(changed)
@@ -745,7 +746,7 @@ describe('TESS-158: editing an event', () => {
   const SAVE_DELAY = 500
   const TRIGGER_ID = 'Fire trigger ID'
   const triggerEvent = (id: number, x: number, y: number, triggerId: string) => (
-    makeEvent(id, x, y, { properties: { interaction: { type: 'trigger', triggerId } } })
+    makeEvent(id, x, y, { type: 'trigger', properties: { interaction: { type: 'trigger', triggerId } } })
   )
 
   /** Opens event 500 at (2,2) in the inspector. Event 501 is at (3,3). */
@@ -860,7 +861,7 @@ describe('TESS-243: event changes that are not stored', () => {
 
   async function openEvent() {
     const app = await openTab('Events', {
-      data: (data) => { data.events = [makeEvent(500, 2, 2, { name: 'gate', properties: { interaction: { type: 'trigger', triggerId: 'a' } } })] },
+      data: (data) => { data.events = [makeEvent(500, 2, 2, { name: 'gate', type: 'trigger', properties: { interaction: { type: 'trigger', triggerId: 'a' } } })] },
     })
     await app.editor.selectTool('Select')
     await app.editor.click([2, 2])

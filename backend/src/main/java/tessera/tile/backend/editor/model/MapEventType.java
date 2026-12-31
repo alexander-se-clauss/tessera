@@ -6,17 +6,11 @@ import com.fasterxml.jackson.annotation.JsonValue;
 public enum MapEventType {
     GAME_END("game_end"),
     ADVANCE_STORY("advance_story"),
-    NPC("npc"),
-    DOOR("door"),
     WARP("warp"),
-    TELEPORT("teleport"),
     TRIGGER("trigger"),
     CHECKPOINT("checkpoint"),
     MESSAGE("message"),
-    SOUND("sound"),
-    ITEM("item"),
-    SCRIPT("script"),
-    CUSTOM("custom");
+    SOUND("sound");
 
     private final String value;
 

@@ -1,7 +1,7 @@
 import EditIcon from '@mui/icons-material/Edit'
 import MapIcon from '@mui/icons-material/Map'
 import { Box, Button, MenuItem } from '@mui/material'
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 import { SettingRow, SettingSelect, SettingSwitch } from '../components/actor-settings/SettingFields'
 import { useGroups } from '../components/actor-settings/useGroups'
 import { dialogSecondaryButtonSx } from '../components/dialogButtonStyles'
@@ -23,8 +23,6 @@ type WarpEditorProps = {
   /** Null while its tile is in view. */
   position: string | null
   availableTriggerIds: string[]
-  /** The settings of a warp without a destination, which can still have the interaction of an older map. */
-  interaction: ReactNode
   /** Null clears the destination, and with it the return route. */
   onChangeDestination: (destination: WarpDestination | null, bidirectional: boolean) => void
   onChangeActivation: (activation: EventActivation) => void
@@ -34,10 +32,10 @@ type WarpEditorProps = {
 
 /** Edits a warp: where it leads, and when it runs. */
 export function WarpEditor({
-  event, mapGroups, maps, tilesets, position, availableTriggerIds, interaction, onChangeDestination, onChangeActivation, onChangeTriggerIds, onChange,
+  event, mapGroups, maps, tilesets, position, availableTriggerIds, onChangeDestination, onChangeActivation, onChangeTriggerIds, onChange,
 }: WarpEditorProps) {
   const { properties } = event
-  const { groups } = useGroups<'route' | 'activation' | 'interaction'>()
+  const { groups } = useGroups<'route' | 'activation'>()
   const [isChoosing, setIsChoosing] = useState(false)
   const destination = warpDestination(properties.destination)
   /** Then only the coordinates tell the two ends apart. */
@@ -68,7 +66,7 @@ export function WarpEditor({
         </Button>
       </InspectorGroup>
 
-      {destination ? (
+      {destination && (
         <InspectorGroup title="Activation" summary={activationText} {...groups('activation')}>
           <SettingRow label="Runs">
             <SettingSelect label="Runs" value={activation} renderValue={() => activationText} onChange={(value) => onChangeActivation(value as EventActivation)}>
@@ -88,10 +86,6 @@ export function WarpEditor({
               </SettingSelect>
             </SettingRow>
           )}
-        </InspectorGroup>
-      ) : (
-        <InspectorGroup title="Interaction" {...groups('interaction')}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, pt: 1 }}>{interaction}</Box>
         </InspectorGroup>
       )}
 

@@ -122,6 +122,23 @@ class ApiErrorTest {
         else assertError(response, 400, message);
     }
 
+    /** A retired or missing type must never be stored as another one. */
+    @ParameterizedTest
+    @CsvSource(quoteCharacter = '`', value = {
+            "\"npc\", Malformed request body.", "\"door\", Malformed request body.", "\"item\", Malformed request body.",
+            "\"teleport\", Malformed request body.", "\"script\", Malformed request body.", "\"custom\", Malformed request body.",
+            "\"\", Malformed request body.", "3, Malformed request body.", "null, Event type is required."
+    })
+    void rejectsAnUnknownEventType(String type, String message) throws Exception {
+        String body = "{\"name\":\"Gate\",\"x\":1,\"y\":2,\"type\":%s,\"properties\":{}}".formatted(type);
+        var created = send(authorized("/api/maps/1/events").header("Content-Type", "application/json").POST(BodyPublishers.ofString(body)));
+        var updated = send(authorized("/api/events/1").header("Content-Type", "application/json").PUT(BodyPublishers.ofString(body)));
+
+        assertError(created, 400, message);
+        assertError(updated, 400, message);
+        verifyNoInteractions(mapEventService);
+    }
+
     @Test
     void returnsConflictForSimultaneousChanges() throws Exception {
         when(mapGroupService.createMapGroup(anyLong(), anyString(), any()))

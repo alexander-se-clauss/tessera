@@ -140,7 +140,7 @@ describe('TESS-484: using items', () => {
   })
 
   it.each<[string, SoundCue[]]>([['rupee', []], ['custom', ['itemUse']]])('an event that takes "%s" plays %j', (itemType, expected) => {
-    const game = setup({ events: [makeEvent(1, 2, 1, { properties: { interaction: { type: 'item', itemType, itemId: itemType === 'custom' ? 'herb' : undefined, triggerId: 'go' } } })] })
+    const game = setup({ events: [makeEvent(1, 2, 1, { type: 'trigger', properties: { interaction: { type: 'item', itemType, itemId: itemType === 'custom' ? 'herb' : undefined, triggerId: 'go' } } })] })
     game.act()
     expect(game.heard.splice(0)).toEqual(['locked'])
     game.state.addRupees(1)

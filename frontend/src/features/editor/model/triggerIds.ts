@@ -23,10 +23,9 @@ export function firedTriggerIds(objects: MapObject[], events: MapEvent[], enemie
       readText(properties, 'firesTriggerId'),
       readText(properties.interaction, 'triggerId'),
     ]),
-    ...events.map(({ properties }) => {
-      const type = readText(properties.interaction, 'type')
-      if (type !== 'item' && type !== 'trigger') return null
-      return readText(properties.interaction, 'triggerId') ?? readText(properties, 'firesTriggerId')
+    ...events.map(({ type, properties }) => {
+      const interaction = type === 'trigger' ? readText(properties.interaction, 'type') : null
+      return interaction === 'item' || interaction === 'trigger' ? readText(properties.interaction, 'triggerId') : null
     }),
     ...enemies.map(({ triggerId }) => triggerId),
   ]

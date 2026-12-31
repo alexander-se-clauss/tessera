@@ -24,7 +24,6 @@ async function setup(properties: Record<string, unknown>, phases: StoryPhase[] =
     data.events = [
       makeEvent(500, 2, 2, { type: 'message', name: 'Seller', properties }),
       makeEvent(501, 1, 1, { type: 'checkpoint', name: 'Well', mapId: FOREST_ID }),
-      makeEvent(502, 1, 2, { type: 'checkpoint', name: 'Old gate', mapId: FOREST_ID, properties: { interaction: { type: 'trigger' } } }),
     ]
     data.projects[0].equipment = { ...emptyEquipment, items: [{ id: 'bottle', name: 'Bottle', icon: null, actionSetId: null }] }
   } })

@@ -78,7 +78,6 @@ describe('TESS-432: warps', () => {
     ['a wall', { events: [warpTo(2, 2, 2)], cave: makeMap(2, 'Cave', {}, wall(2, 2)) }, ['warning: Solid terrain or the border blocks the arrival: Cave, col 2, row 2.']],
     ['a solid object', { events: [warpTo(2, 2, 2)], cave: makeMap(2, 'Cave', { objects: [placed('rock', 2, 2)] }) }, ['warning: An object or enemy can block the arrival, depending on the game: Cave, col 2, row 2.']],
     ['nothing', { events: [makeEvent(1, 1, 1)] }, ['warning: It has no destination.']],
-    ['nothing, with an older interaction', { events: [makeEvent(1, 1, 1, { properties: { interaction: { type: 'trigger', triggerId: 'a' } } })] }, []],
   ])('to %s', (_name, options, expected) => {
     expect(texts(options)).toEqual(expected)
   })

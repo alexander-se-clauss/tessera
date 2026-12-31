@@ -203,8 +203,8 @@ describe('TESS-452: combat and triggers', () => {
     expect(game.engine['cues'].isEmpty).toBe(true)
   })
 
-  it('leaves a saved "npc" event in the same cell usable', () => {
-    const event = makeEvent(1, 2, 1, { type: 'npc', name: 'npc', properties: { interaction: { type: 'trigger', triggerId: 'talked' } } })
+  it('leaves an event in the same cell usable', () => {
+    const event = makeEvent(1, 2, 1, { type: 'trigger', properties: { interaction: { type: 'trigger', triggerId: 'talked' } } })
     const game = start({ npcs: [npc(2, 1)] }, { spawn: { x: 1, y: 1 }, events: [event] })
     const received = vi.spyOn(game.engine as unknown as { fireTrigger: (id: string) => void }, 'fireTrigger')
     game.player.direction = 'right'

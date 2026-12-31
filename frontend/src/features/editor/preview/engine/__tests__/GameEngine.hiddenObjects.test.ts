@@ -65,7 +65,7 @@ describe('hidden objects', () => {
 
     const event = setup(
       [object('b', 'lever', 3, { listener: { triggerId: 'go', targetStateId: 'on' } }), loot('a', 1, { visible: false })],
-      [{ properties: { interaction: { type: 'trigger', triggerId: 'go' } } }],
+      [{ type: 'trigger', properties: { interaction: { type: 'trigger', triggerId: 'go' } } }],
     )
     event.act()
     expect(event.stateOf('b')).toBe('on')

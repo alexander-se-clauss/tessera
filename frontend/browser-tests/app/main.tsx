@@ -90,6 +90,7 @@ const statue = makeEnemyType('8', 'Statue')
 data.enemyTypes.push({ ...statue, config: { ...statue.config, movement: { type: 'stand' }, touchDamage: 0 } })
 data.maps[0].enemies = [{ id: 'statue', enemyTypeId: '8', x: 4, y: 2, facing: 'down', returns: 'never', isBoss: true }]
 data.events.push(makeEvent(601, 4, 3, { type: 'sound', name: 'sound', properties: { activation: 'on_enter', sound: { action: 'music' } } }))
+data.events.push(makeEvent(602, 3, 3, { type: 'trigger', name: 'Lock', properties: { interaction: { type: 'item', itemType: 'small_key', triggerId: 'unlocked' } } }))
 
 data.maps[0].npcs = [{ id: 'seller', spriteId: HERO_ID, x: 0, y: 2, facing: 'down', messageId: 600 }]
 

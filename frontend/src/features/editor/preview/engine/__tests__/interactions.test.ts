@@ -21,7 +21,7 @@ function run({ objects = [], events = [], transition = 'none', hasItem = true }:
   objects?: MapObject[]; events?: Array<Record<string, unknown>>; transition?: StartResult | 'running'; hasItem?: boolean
 }) {
   const log: string[] = []
-  const placed = events.map((properties, index) => makeEvent(index, CELL.x, CELL.y, { properties }))
+  const placed = events.map((properties, index) => makeEvent(index, CELL.x, CELL.y, { type: 'trigger', properties }))
   const activations = new EventActivations({
     say: () => {},
     checkpoint: () => {}, isBusy: () => false,
@@ -62,7 +62,7 @@ it.each<[string, Parameters<typeof run>[0], string[]]>([
   ['an object without a text', { objects: [sign('a', { interaction: { type: 'talk' }, dialogue: '' })] }, ['transition a', 'emitter a on_interact']],
   ['the topmost event', { events: [trigger('low'), trigger('high')] }, ['send high']],
   ['an event of another kind', { events: [{ interaction: { type: 'warp', triggerId: 'go' } }] }, []],
-  ['an item event', { events: [{ interaction: { type: 'item', itemType: 'equipment', itemId: 'bow', consume: false, amount: 2 }, firesTriggerId: 'old' }] }, ['item 2 equipment bow false', 'send old']],
+  ['an item event', { events: [{ interaction: { type: 'item', itemType: 'equipment', itemId: 'bow', consume: false, amount: 2, triggerId: 'go' } }] }, ['item 2 equipment bow false', 'send go']],
   ['an item event without the item', { events: [{ interaction: { type: 'item', triggerId: 'go' } }], hasItem: false }, ['item 1  undefined true']],
 ])('%s', (_name, input, expected) => {
   expect(run(input)).toEqual(expected)
