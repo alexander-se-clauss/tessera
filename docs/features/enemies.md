@@ -8,7 +8,7 @@ An enemy type belongs to the project. It has a name, a sprite, a movement with a
 
 - One enemy type is edited at a time. **Save Changes** stores it and the dialog stays open. A new or duplicated enemy exists only in the dialog until it is saved. The dialog asks before unsaved changes are lost.
 - The preview shows the walk animation of each direction with the same rules as the engine (`walkFrames` in `model/spriteAnimation.ts`), so mirrored directions and replacements for missing ones look as in the game.
-- **Movement** is what an enemy does on its own. The speed is shown only if it walks. Enemy types that were stored before this setting existed stand.
+- **Movement** is what an enemy does on its own. The speed is shown only if it walks.
 - Directions without a walk animation are only a hint. They do not keep the enemy from being saved.
 - An enemy type that is placed on a map cannot be deleted. The dialog names these maps. A sprite that an enemy type uses cannot be deleted either.
 - Without a sprite in the project, the dialog leads to the sprite import.
@@ -59,8 +59,6 @@ The map shows both ranges around the selected enemy, the second one dashed. "Sho
 | Damage on touch | Half hearts that the player loses, 0 to 40. With 0, the enemy only blocks |
 | Hit points | 1 to 999, for each placed enemy. An item takes its damage from them |
 | Immune to | Contact tags of items without effect. All other tags hurt |
-
-Enemy types that were stored before these settings existed have no damage on touch and one hit point.
 
 - The player and the enemies block each other with their collision boxes. Enemies do not block one another. Two that overlap do not block until they are apart.
 - It is a touch when one walks against the other, or when both stand side by side without a visible gap. Two corners that meet do not touch.

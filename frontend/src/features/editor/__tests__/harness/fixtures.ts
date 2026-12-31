@@ -1,4 +1,5 @@
 import type { AudioClip, AudioKind } from '../../model/audioClips'
+import { NO_DROPS } from '../../model/drops'
 import { emptyEquipment } from '../../model/equipment'
 import { emptyStory } from '../../model/story'
 import { slotOfTile } from '../../model/tileSlots'
@@ -162,7 +163,7 @@ export function makeObjectType(id: string, name: string, tileIndex: number, span
 export function makeEnemyType(id: string, name: string, overrides: Partial<EnemyType> = {}): EnemyType {
   return {
     id, projectId: PROJECT_ID, spriteId: HERO_ID, name,
-    config: { moveSpeed: 2, collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 }, movement: { type: 'wander', radius: 3 }, touchDamage: 1, hitPoints: 1, immuneTags: [], senses: null, attacks: [] },
+    config: { moveSpeed: 2, collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 }, movement: { type: 'wander', radius: 3 }, touchDamage: 1, hitPoints: 1, immuneTags: [], senses: null, attacks: [], sounds: {}, drops: NO_DROPS },
     ...timestamps, ...overrides,
   }
 }

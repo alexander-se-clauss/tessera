@@ -231,25 +231,25 @@ export type ResetBehavior = 'never' | 'on_room_exit' | 'on_group_exit' | 'on_res
 /** When a defeated enemy is back. The same moments as for the reset of objects. */
 export type EnemyReturn = 'never' | 'on_room_exit' | 'on_respawn'
 
-/** Enemy types that were stored before a setting existed do not have it. */
+/** Every setting is stored. */
 export type EnemyConfig = {
   /** In tiles per second. */
-  moveSpeed: number | null
-  collisionBox: CollisionBox | null
-  movement: EnemyMovement | null
+  moveSpeed: number
+  collisionBox: CollisionBox
+  movement: EnemyMovement
   /** Half hearts that the player loses. 0 if the enemy only blocks. */
-  touchDamage: number | null
-  hitPoints: number | null
+  touchDamage: number
+  hitPoints: number
   /** Contact tags that do not hurt the enemy. All others take the damage of the item from the hit points. */
-  immuneTags: string[] | null
+  immuneTags: string[]
   /** Null if the enemy does not notice the player. */
   senses: EnemySenses | null
   /** The first one that is possible is used. Without senses, none is. */
-  attacks: EnemyAttack[] | null
+  attacks: EnemyAttack[]
   /** Replaces sounds of the project. */
-  sounds?: ProjectSounds | null
+  sounds: ProjectSounds
   /** What it can leave when it is defeated. */
-  drops?: DropChances | null
+  drops: DropChances
 }
 
 /** Template for the enemies on the maps of a project. */
@@ -266,7 +266,7 @@ export type EnemyType = {
 export type EnemyTypeRequest = {
   name: string
   spriteId: number
-  config: { [Setting in Exclude<keyof EnemyConfig, 'senses'>]: NonNullable<EnemyConfig[Setting]> } & Pick<EnemyConfig, 'senses'>
+  config: EnemyConfig
 }
 
 export type IconTile = {

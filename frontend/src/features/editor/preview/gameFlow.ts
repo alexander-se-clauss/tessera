@@ -1,4 +1,3 @@
-import { completeEnemyConfig } from '../model/enemies'
 import { eventActivation, eventTriggerIds } from '../model/eventActivation'
 import { objectIsPresent } from '../model/objectSolidity'
 import { npcMessage } from '../model/npcs'
@@ -177,7 +176,7 @@ function arrivalProblem(target: WarpDestination, content: ProjectContent): strin
   const enemies = map.enemies.flatMap(({ enemyTypeId, x, y }) => {
     const type = content.enemyTypes.find(({ id }) => id === enemyTypeId)
     if (!type) return []
-    const { width, height } = completeEnemyConfig(type.config).collisionBox
+    const { width, height } = type.config.collisionBox
     return [{ collisionBox: { x: x * map.tileWidth, y: y * map.tileHeight, width, height } }]
   })
   const types = new Map(content.objectTypes.map((type) => [String(type.id), type]))

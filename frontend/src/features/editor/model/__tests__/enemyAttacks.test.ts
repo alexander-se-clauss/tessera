@@ -54,8 +54,8 @@ it('lists what a sequence shows, and nothing for a direction in which it does no
 describe('what attacks lose with a changed sprite', () => {
   const area = { x: 0, y: 0, width: 1, height: 1 }
   const CLAW: SpriteAction = { ...BITE, id: 'claw', name: 'Claw' }
-  const enemy = (name: string, attacks: EnemyAttack[] | null) => ({ name, config: { attacks } }) as EnemyType
-  const losses = (attacks: EnemyAttack[] | null, after: SpriteAction[]) => attackLosses([enemy('Slime', attacks)], [BITE, CLAW], after)
+  const enemy = (name: string, attacks: EnemyAttack[]) => ({ name, config: { attacks } }) as EnemyType
+  const losses = (attacks: EnemyAttack[], after: SpriteAction[]) => attackLosses([enemy('Slime', attacks)], [BITE, CLAW], after)
     .map(({ enemy: { name }, attack: { name: attackName }, animation, facings, areas }) => [name, attackName, animation, facings, areas])
 
   it('names each deleted animation once', () => {
@@ -70,6 +70,6 @@ describe('what attacks lose with a changed sprite', () => {
 
   it('is nothing for unused animations, a new name and enemies without attacks', () => {
     expect(losses([attack(action())], [{ ...BITE, name: 'Snap' }])).toEqual([])
-    expect(losses(null, [])).toEqual([])
+    expect(losses([], [])).toEqual([])
   })
 })

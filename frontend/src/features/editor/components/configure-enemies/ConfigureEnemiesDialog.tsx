@@ -110,9 +110,9 @@ export function ConfigureEnemiesDialog({ open, project, sprites, areSpritesLoade
 
   const frameOf = (spriteId: number | '') => spriteOptions.find(({ id }) => id === spriteId)?.previewFrame ?? null
   /** Whether an attack lost something that it uses. A missing sprite is shown on its own. */
-  const isBroken = (spriteId: number | '', attacks: EnemyAttack[] | null) => {
+  const isBroken = (spriteId: number | '', attacks: EnemyAttack[]) => {
     const actions = spriteId === '' ? undefined : spriteActions.get(spriteId)
-    return actions !== undefined && (attacks ?? []).some((attack) => attackProblem(attack, actions, new Set(spriteActions.keys())) !== null)
+    return actions !== undefined && attacks.some((attack) => attackProblem(attack, actions, new Set(spriteActions.keys())) !== null)
   }
   const rowOfDraft = ({ key, form }: EnemyDraft) => ({ key, name: form.name, frame: frameOf(form.spriteId), isUnsaved, isBroken: isBroken(form.spriteId, form.attacks) })
   const rows = enemyTypes.map(({ id, name, spriteId, config }) => (

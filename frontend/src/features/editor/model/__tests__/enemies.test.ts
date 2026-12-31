@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeEnemyType, makeMap, makeObject, makeObjectType, makeTileGroup, makeTileset, PROPS_ID, TERRAIN_ID } from '../../__tests__/harness/fixtures'
-import { changeEnemy, eraseEnemiesInArea, findBlockedEnemies, moveEnemy, placeEnemy } from '../enemies'
+import { changeEnemy, eraseEnemiesInArea, findBlockedEnemies, moveEnemy, NEW_ENEMY_CONFIG, placeEnemy } from '../enemies'
 import type { GameMap, LayerType, PlacedEnemy, TileCell, TileHitbox } from '../types'
 
 const enemy = (id: string, x: number, y: number): PlacedEnemy => ({ id, enemyTypeId: '7', x, y, facing: 'left', returns: 'on_room_exit' })
@@ -48,7 +48,7 @@ it('deletes the enemies of an area, whatever the direction it was dragged in', (
 })
 
 describe('enemies that cannot stand at their place', () => {
-  const boxOf = (width: number, height: number) => [makeEnemyType('7', 'Slime', { config: { moveSpeed: 2, collisionBox: { width, height, offsetX: 2, offsetY: 6 }, movement: null, touchDamage: null, hitPoints: null, immuneTags: null, senses: null, attacks: null } })]
+  const boxOf = (width: number, height: number) => [makeEnemyType('7', 'Slime', { config: { ...NEW_ENEMY_CONFIG, collisionBox: { width, height, offsetX: 2, offsetY: 6 } } })]
   const solidTileset = (hitbox?: TileHitbox) => makeTileset(TERRAIN_ID, 'Terrain', 1, {
     groups: [{ ...makeTileGroup('g', 'Rock', 'wall', 1, 1, ['0,0'], { tileOverrides: { 1: { hitbox } } }), tileRefs: [{ tileId: 1, x: 0, y: 0 }] }],
   })
@@ -85,6 +85,11 @@ describe('enemies that cannot stand at their place', () => {
     expect(blocked({}, { at: [4, 3], box: [16, 16] })).toBeNull()
     expect(blocked({}, { at: [4, 3], box: [17, 16] })).toBe('border')
     expect(blocked({}, { at: [4, 3], box: [16, 17] })).toBe('border')
+  })
+
+  it('TESS-544: also checks an enemy whose type is missing', () => {
+    const map = makeMap(1, 'Map', { width: 5, height: 4, enemies: [enemy('a', 1, 1), enemy('b', 3, 3)] }, { collision: [cell(1, 1)] })
+    expect([...findBlockedEnemies(map, [], [], [])]).toEqual([['a', 'solid']])
   })
 
   it('finds a solid object', () => {

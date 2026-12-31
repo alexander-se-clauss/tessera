@@ -14,10 +14,6 @@ import java.util.UUID;
 public record PlacedEnemyData(
         UUID id, UUID enemyTypeId, int x, int y, Facing facing, String triggerId, EnemyReturn returns, String music, boolean isBoss,
         Map<String, Object> drops) implements Placement {
-    public PlacedEnemyData {
-        if (returns == null) returns = EnemyReturn.ON_ROOM_EXIT;
-    }
-
     /** An enemy with the drops of its type. */
     public PlacedEnemyData(UUID id, UUID enemyTypeId, int x, int y, Facing facing, String triggerId, EnemyReturn returns, String music, boolean isBoss) {
         this(id, enemyTypeId, x, y, facing, triggerId, returns, music, isBoss, null);

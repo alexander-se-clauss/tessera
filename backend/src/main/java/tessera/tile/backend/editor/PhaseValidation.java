@@ -135,6 +135,7 @@ final class PhaseValidation {
     private void requireComplete(Placement placement, Place place) {
         Place here = place.at(new Cell(placement.x(), placement.y()));
         if (placement.x() < 0 || placement.x() >= width || placement.y() < 0 || placement.y() >= height) throw here.problem("is outside of the map");
+        if (placement instanceof PlacedEnemyData enemy && enemy.returns() == null) throw here.problem("needs a setting for when it returns");
         boolean isComplete = switch (placement) {
             case MapObjectData object -> object.objectTypeId() != null;
             case PlacedEnemyData enemy -> enemy.enemyTypeId() != null && enemy.facing() != null

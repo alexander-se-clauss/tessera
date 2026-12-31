@@ -39,11 +39,11 @@ import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetRequest;
 class EnemyTypesPostgresTest {
     @Container
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    private static final Map<String, Object> NO_DROPS = Map.of("heart", 0, "rupee1", 0, "rupee5", 0, "rupee10", 0);
+    private static final Map<String, Object> DROPS = Map.of("heart", 25, "rupee1", 6, "rupee5", 3, "rupee10", 1);
     private static final EnemyConfigRequest CONFIG = new EnemyConfigRequest(2.5, new CollisionBoxRequest(12, 10, 2, 6),
             new EnemyMovementRequest(EnemyMovementType.WANDER, 3, PatrolAxis.VERTICAL, 5), 1, 3, List.of("fire"),
-            new EnemySensesRequest(4, 6, true, EnemyReaction.FOLLOW, 2.5), List.of());
-
-    private static final Map<String, Object> DROPS = Map.of("heart", 25, "rupee1", 6, "rupee5", 3, "rupee10", 1);
+            new EnemySensesRequest(4, 6, true, EnemyReaction.FOLLOW, 2.5), List.of(), Map.of(), NO_DROPS);
 
     @Autowired private EnemyTypeService types;
     @Autowired private TilesetService tilesets;
@@ -78,29 +78,23 @@ class EnemyTypesPostgresTest {
         assertThat(List.of(slime.name(), slime.projectId(), slime.spriteId())).isEqualTo(List.of("Slime", projectId, spriteId));
         assertThat(slime.config()).isEqualTo(new EnemyConfigData(2.5, new CollisionBoxData(12, 10, 2, 6),
                 new EnemyMovementData(EnemyMovementType.WANDER, 3, null, null), 1, 3, List.of("fire"),
-                new EnemySensesData(4, 6, true, EnemyReaction.FOLLOW, 2.5), List.of()));
+                new EnemySensesData(4, 6, true, EnemyReaction.FOLLOW, 2.5), List.of(), Map.of(), NO_DROPS));
         assertThat(types.getEnemyType(slime.id(), "alex").config()).isEqualTo(slime.config());
 
         long otherSprite = createTileset(projectId, AssetType.CHARACTER);
         types.updateEnemyType(slime.id(), "alex", new EnemyTypeRequest(
                 "Bat", otherSprite, new EnemyConfigRequest(4.0, new CollisionBoxRequest(8, 8, 0, 0),
-                new EnemyMovementRequest(EnemyMovementType.PATROL, null, PatrolAxis.VERTICAL, 5), 0, 1, List.of(), null, List.of())));
+                new EnemyMovementRequest(EnemyMovementType.PATROL, null, PatrolAxis.VERTICAL, 5), 0, 1, List.of(), null, List.of(), Map.of(), NO_DROPS)));
         assertThat(types.listEnemyTypes(projectId, "alex")).singleElement().satisfies(bat -> {
             assertThat(bat.id()).isEqualTo(slime.id());
             assertThat(List.of(bat.name(), bat.spriteId())).isEqualTo(List.of("Bat", otherSprite));
             assertThat(bat.config()).isEqualTo(new EnemyConfigData(4.0, new CollisionBoxData(8, 8, 0, 0),
-                    new EnemyMovementData(EnemyMovementType.PATROL, null, PatrolAxis.VERTICAL, 5), 0, 1, List.of(), null, List.of()));
+                    new EnemyMovementData(EnemyMovementType.PATROL, null, PatrolAxis.VERTICAL, 5), 0, 1, List.of(), null, List.of(), Map.of(), NO_DROPS));
         });
         assertThat(types.listEnemyTypes(otherProjectId, "alex")).isEmpty();
 
         types.deleteEnemyType(slime.id(), "alex");
         assertThat(types.listEnemyTypes(projectId, "alex")).isEmpty();
-    }
-
-    @Test
-    void readsConfigurationsWithoutLaterSettings() {
-        jdbc.update("UPDATE enemy_type SET config = '{}'");
-        assertThat(types.getEnemyType(slime.id(), "alex").config()).isEqualTo(new EnemyConfigData(null, null, null, null, null, null, null, null));
     }
 
     @Test
@@ -132,7 +126,7 @@ class EnemyTypesPostgresTest {
 
     private EnemyTypeRequest withDrops(Map<String, Object> drops) {
         return new EnemyTypeRequest("Slime", spriteId, new EnemyConfigRequest(CONFIG.moveSpeed(), CONFIG.collisionBox(), CONFIG.movement(),
-                CONFIG.touchDamage(), CONFIG.hitPoints(), CONFIG.immuneTags(), CONFIG.senses(), List.of(), null, drops));
+                CONFIG.touchDamage(), CONFIG.hitPoints(), CONFIG.immuneTags(), CONFIG.senses(), List.of(), Map.of(), drops));
     }
 
     @Test
@@ -200,7 +194,7 @@ class EnemyTypesPostgresTest {
 
         assertThat(save(saved, null).enemies()).isEqualTo(enemies);
 
-        // As stored before enemies could send a trigger.
+        // These are optional.
         jdbc.update("UPDATE game_map SET enemies = jsonb_build_array((enemies -> 0) - 'triggerId' - 'music' - 'isBoss' - 'drops')");
         assertThat(maps.getMap(town.id(), "alex").enemies()).singleElement()
                 .isEqualTo(new PlacedEnemyData(enemies.getFirst().id(), slime.id(), 1, 2, Facing.LEFT, null, EnemyReturn.NEVER));
@@ -248,7 +242,7 @@ class EnemyTypesPostgresTest {
 
     private static EnemyTypeRequest withAttacks(long sprite, EnemyAttackData... attacks) {
         return new EnemyTypeRequest("Slime", sprite, new EnemyConfigRequest(CONFIG.moveSpeed(), CONFIG.collisionBox(), CONFIG.movement(),
-                CONFIG.touchDamage(), CONFIG.hitPoints(), CONFIG.immuneTags(), CONFIG.senses(), List.of(attacks)));
+                CONFIG.touchDamage(), CONFIG.hitPoints(), CONFIG.immuneTags(), CONFIG.senses(), List.of(attacks), Map.of(), NO_DROPS));
     }
 
     private PlacedEnemyData enemy(int x, int y, Facing facing) {

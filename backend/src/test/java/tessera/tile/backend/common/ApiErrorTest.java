@@ -115,7 +115,7 @@ class ApiErrorTest {
         var response = send(authorized("/api/maps/1").header("Content-Type", "application/json")
                 .PUT(BodyPublishers.ofString("""
                         {"name":"Town","width":5,"height":5,"tileWidth":16,"tileHeight":16,"layers":[],"version":0,
-                         "enemies":[{"enemyTypeId":"00000000-0000-0000-0000-000000000001","x":1,"y":2,"facing":"%s"}]}
+                         "enemies":[{"enemyTypeId":"00000000-0000-0000-0000-000000000001","x":1,"y":2,"facing":"%s","returns":"never"}]}
                         """.formatted(facing))));
 
         if (message == null) assertThat(response.statusCode()).isEqualTo(200);
@@ -137,6 +137,34 @@ class ApiErrorTest {
         assertError(created, 400, message);
         assertError(updated, 400, message);
         verifyNoInteractions(mapEventService);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"moveSpeed, Move speed is required.", "movement, Movement is required.", "attacks, Attacks are required.",
+        "sounds, Sounds are required.", "drops, Drops are required."})
+    void namesTheMissingSettingOfAnEnemyType(String setting, String message) throws Exception {
+        String config = """
+                {"moveSpeed":2,"collisionBox":{"width":12,"height":10,"offsetX":2,"offsetY":6},"movement":{"type":"stand"},"touchDamage":0,
+                 "hitPoints":1,"immuneTags":[],"senses":null,"attacks":[],"sounds":{},"drops":{"heart":0,"rupee1":0,"rupee5":0,"rupee10":0}}
+                """;
+        for (String method : List.of("POST", "PUT")) {
+            var path = method.equals("POST") ? "/api/projects/1/enemy-types" : "/api/enemy-types/00000000-0000-0000-0000-000000000001";
+            var response = send(authorized(path).header("Content-Type", "application/json").method(method, BodyPublishers.ofString(
+                    "{\"name\":\"Slime\",\"spriteId\":1,\"config\":" + config.replace("\"" + setting + "\"", "\"unknown\"") + "}")));
+            assertError(response, 400, message);
+        }
+        verifyNoInteractions(enemyTypeService);
+    }
+
+    @Test
+    void requiresTheReturnSettingOfAnEnemy() throws Exception {
+        var response = send(authorized("/api/maps/1").header("Content-Type", "application/json")
+                .PUT(BodyPublishers.ofString("""
+                        {"name":"Town","width":5,"height":5,"tileWidth":16,"tileHeight":16,"layers":[],"version":0,
+                         "enemies":[{"enemyTypeId":"00000000-0000-0000-0000-000000000001","x":1,"y":2,"facing":"left"}]}
+                        """)));
+        assertError(response, 400, "Enemy return setting is required.");
+        verifyNoInteractions(mapService);
     }
 
     @Test

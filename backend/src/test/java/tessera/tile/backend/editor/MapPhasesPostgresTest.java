@@ -157,6 +157,19 @@ class MapPhasesPostgresTest {
     }
 
     @Test
+    void enemiesOfAPhaseNeedAReturnSetting() {
+        var slime = enemy(0, 0, null);
+        var added = new PlacedEnemyData(UUID.randomUUID(), slime.enemyTypeId(), 4, 3, Facing.DOWN, null, null);
+        var fields = new HashMap<String, Object>();
+        fields.put("returns", null);
+        for (var edits : List.of(new PlacementEditsData<>(List.of(added), null, null),
+                new PlacementEditsData<PlacedEnemyData>(null, List.of(new Change(slime.id(), fields)), null))) {
+            assertProblem(() -> maps.updateMap(town.id(), "alex", request(List.of(), List.of(slime), List.of(),
+                    List.of(new PhaseEditsData(SEARCH, null, edits, null)))), "\"Search\"", "needs a setting for when it returns");
+        }
+    }
+
+    @Test
     void aPhaseCanChangeAndResetTheDropsOfAPlacement() {
         Map<String, Object> many = Map.of("heart", 25, "rupee1", 6, "rupee5", 3, "rupee10", 1);
         Map<String, Object> none = Map.of("heart", 0, "rupee1", 0, "rupee5", 0, "rupee10", 0);
@@ -291,7 +304,7 @@ class MapPhasesPostgresTest {
         for (Map<String, Object> fields : List.<Map<String, Object>>of(Map.of("spriteId", foreign), Map.of("messageId", checkpoint))) {
             assertThatIllegalArgumentException().isThrownBy(() -> save(List.of(scout), List.of(npcs(SEARCH, change(scout, fields)))));
         }
-        var ghost = new PlacedEnemyData(UUID.randomUUID(), UUID.randomUUID(), 0, 0, Facing.DOWN, null, null);
+        var ghost = new PlacedEnemyData(UUID.randomUUID(), UUID.randomUUID(), 0, 0, Facing.DOWN, null, EnemyReturn.NEVER);
         assertThatThrownBy(() -> maps.updateMap(town.id(), "alex", request(List.of(), List.of(), List.of(), List.of(
                 new PhaseEditsData(SEARCH, null, new PlacementEditsData<>(List.of(ghost), null, null), null))))).isInstanceOf(NotFoundException.class);
     }
@@ -413,7 +426,7 @@ class MapPhasesPostgresTest {
 
     private PlacedEnemyData enemy(int x, int y, String music) {
         var config = new EnemyConfigRequest(2.0, new CollisionBoxRequest(8, 8, 0, 0),
-                new EnemyMovementRequest(EnemyMovementType.STAND, null, null, null), 1, 1, List.of(), null, List.of(), null, null);
+                new EnemyMovementRequest(EnemyMovementType.STAND, null, null, null), 1, 1, List.of(), null, List.of(), Map.of(), Map.of("heart", 0, "rupee1", 0, "rupee5", 0, "rupee10", 0));
         var type = enemyTypes.createEnemyType(projectId, "alex", new EnemyTypeRequest("Slime", spriteId, config));
         return new PlacedEnemyData(UUID.randomUUID(), type.id(), x, y, Facing.DOWN, null, EnemyReturn.NEVER, music, false);
     }

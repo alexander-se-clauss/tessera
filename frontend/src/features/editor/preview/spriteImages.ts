@@ -1,5 +1,4 @@
 import { withoutBlockedColors } from '../model/colorRemoval'
-import { completeEnemyConfig } from '../model/enemies'
 import type { Item } from '../model/equipment'
 import { getSpriteFrameSourceRect, type SpriteDefinition } from '../model/sprite'
 import { actionSpriteIds, stateSpriteIds } from '../model/spriteParts'
@@ -27,7 +26,7 @@ export async function loadEnemyKinds(enemyTypes: EnemyType[], sprites: SpriteDef
   ))))
   return new Map(enemyTypes.flatMap(({ id, spriteId, config }) => {
     const source = loaded.get(spriteId)
-    return source ? [[id, { ...source, ...completeEnemyConfig(config) }] as const] : []
+    return source ? [[id, { ...source, ...config }] as const] : []
   }))
 }
 
@@ -61,7 +60,7 @@ export function withPartSprites(ids: number[], sprites: SpriteDefinition[]): num
 export function enemyHeldSpriteIds(enemyTypes: EnemyType[], sprites: SpriteDefinition[]): number[] {
   return enemyTypes.flatMap(({ spriteId, config }) => {
     const sprite = sprites.find(({ id }) => Number(id) === spriteId)
-    const entries = completeEnemyConfig(config).attacks.flatMap(({ sequence }) => sequence)
+    const entries = config.attacks.flatMap(({ sequence }) => sequence)
     return sprite ? [...stateSpriteIds(sprite.states), ...heldSpriteIds(sprite, entries.flatMap((entry) => (entry.type === 'action' ? [entry.spriteActionId] : [])))] : []
   })
 }

@@ -253,7 +253,7 @@ class ProjectSoundsPostgresTest {
         assertInUse(roar, "Enemy \"Slime\"");
         assertInUse(swing, "Item action \"Slash\"");
 
-        enemyTypes.updateEnemyType(slime.id(), "alex", slime(sprite, null));
+        enemyTypes.updateEnemyType(slime.id(), "alex", slime(sprite, Map.of()));
         projects.updatePlayerSetup(projectId, "alex", sword(sprite, 1, null));
         clips.deleteClip(roar.id(), "alex");
         clips.deleteClip(swing.id(), "alex");
@@ -310,7 +310,8 @@ class ProjectSoundsPostgresTest {
 
     private static EnemyTypeRequest slime(long sprite, Map<String, String> sounds) {
         return new EnemyTypeRequest("Slime", sprite, new EnemyConfigRequest(2.0, new CollisionBoxRequest(8, 8, 0, 0),
-                new EnemyMovementRequest(EnemyMovementType.STAND, null, null, null), 1, 1, List.of(), null, List.of(), sounds, null));
+                new EnemyMovementRequest(EnemyMovementType.STAND, null, null, null), 1, 1, List.of(), null, List.of(), sounds,
+                Map.of("heart", 0, "rupee1", 0, "rupee5", 0, "rupee10", 0)));
     }
 
     private static PlayerSetupRequest sword(long sprite, long revision, Map<String, String> sounds) {

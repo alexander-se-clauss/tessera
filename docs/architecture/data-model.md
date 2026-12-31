@@ -21,7 +21,7 @@ Solid lines are parents whose deletion also deletes the children in the database
 - **`map_groups`**: Arranges maps on a grid (`grid_col`, `grid_row` on the map). At most one group per project is the overworld, and each cell holds at most one map. The service checks both rules, and unique indexes stop simultaneous requests. Both answer 409. The only stored designation is `map_groups.is_overworld`. Project responses derive `overworldGroupId` from that flag. Project settings ignore the ID sent by older clients.
 - **`map_event`**: Has its own table and endpoints, unlike placed objects.
 - **`object_type`**: Template for placed objects. Its ID is a UUID.
-- **`enemy_type`**: Template for placed enemies: a character sprite and a configuration with collision box and speed. Its ID is a UUID. Its [attacks](../features/enemies.md#attacks) refer to actions and steps of the sprite. Settings that were added after a type was stored are missing in its configuration.
+- **`enemy_type`**: Template for placed enemies: a character sprite and a configuration with collision box and speed. Its ID is a UUID. Its [attacks](../features/enemies.md#attacks) refer to actions and steps of the sprite. Every setting is required, and only `senses` can be null, for an enemy that does not notice the player. A new setting needs a migration that adds it to the stored types.
 - **`audio_clip`**: Uploaded music or a sound effect (`kind`). Its ID is a UUID. Settings refer to a clip as `custom:<id>`, or as `bundled:<id>` for one that the frontend ships. `AudioClipReferences` in `backend:editor/audio` finds the settings that use a clip. Everything that stores such a reference must implement it, because a clip in use cannot be deleted (409).
 - **`tileset`**: Represents both environment tilesets and character sprites, distinguished by `asset_type` (`ENVIRONMENT` or `CHARACTER`).
 
@@ -97,11 +97,11 @@ drops  { heart, rupee1, rupee5, rupee10 }
 | Place | Meaning |
 |---|---|
 | `tileOverrides` of a tile group, next to the states of the tile | Default for all objects of the tile |
-| `config` of an enemy type | Default for all enemies of the type |
+| `config` of an enemy type | Default for all enemies of the type. Required, with four zeros for no drops |
 | `properties` of a placed object, and a placed enemy | Replaces all four chances for this one. Missing or `null` follows the current default, and four zeros drop nothing |
 
 - All four chances are required. They are whole percentages from 0 to 100 and add up to at most 100. The rest is the chance for nothing. Other amounts of rupees do not exist.
-- Without any `drops`, nothing is left. Projects from before have none.
+- A tile without `drops` leaves nothing.
 - `DropValidation` checks every place, also in each story phase, and answers 400. `dropProblem` in `editor:model/drops.ts` has the same rules for the editor.
 - `effectiveDrops` finds the chances of a placement. `rollDrop` rolls once and returns one heart, one pickup of 1, 5 or 10 rupees, or nothing.
 
@@ -139,6 +139,7 @@ edits: { added: [placement], changed: [{ id, fields }], removed: [id] }
 - `fields` has only the changed fields. `null` sets a field to nothing. `x` and `y` are always sent together. The keys of `properties` are changed one by one, and `null` removes one.
 - IDs are unique for each kind on the map, over all phases. A map with phases needs them, although older maps can have duplicates.
 - `PhaseValidation` checks every phase after each change of the map and answers 400 with the phase and, if known, the cell. `findPhaseConflicts` finds the same problems with places in the editor. Two placements that already share a cell in Standard are accepted.
+- A placed enemy needs its type, a cell, a direction and `returns`. `triggerId`, `music`, `isBoss` and `drops` are optional.
 - The phases are saved with the whole map, so the version of the map protects them from outdated tabs. A map that is saved without `phases` keeps the stored ones.
 - The rules above for deleting object types, states, enemy types, sprites and audio clips also count what only a phase uses. `MapPlacements.everywhere` finds it.
 
