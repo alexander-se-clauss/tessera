@@ -1,5 +1,6 @@
 import type { HudOptions } from '../../model/hudSettings'
 import type { HudIconImages } from './hudIcons'
+import type { GameEvent } from './observation'
 import type { ActorImages } from '../../model/actionDrawing'
 import type { Equipment } from '../../model/equipment'
 import type { NpcSprites } from './NpcFigure'
@@ -116,6 +117,8 @@ export type GameEngineApi = {
   onMapChange?: (map: LoadedMap) => void
   /** Called once for each destroyed object until it is reset. Not when it is collected or only switches its state. */
   onObjectDestroyed?: (destruction: Destruction) => void
+  /** What happens in the game, in its order. For tests and tools. The callback must not change the game. */
+  onEvent?: (event: GameEvent) => void
 }
 
 export type NeighborCacheKey = `${number}:${number}:${number}`

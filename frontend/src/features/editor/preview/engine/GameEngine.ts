@@ -54,6 +54,7 @@ import { PauseMenu } from './PauseMenu'
 import { ObjectCollisionMap } from './ObjectCollisionMap'
 import { type ResetMoment, resetObjects } from './objectReset'
 import { ObjectTriggers } from './objectTriggers'
+import type { GameObservation, ObservedObject, Travel } from './observation'
 import { type Direction, PlayerEntity } from './PlayerEntity'
 import { giveItems, inventoryScopeId, type Received, tryUseInventoryItem } from './inventory'
 import { ownTransitionSound, type StateChange, stateChangeCue } from './worldSounds'
@@ -139,6 +140,7 @@ export class GameEngine {
   private readonly onOutcome: GameEngineApi['onOutcome']
   private readonly onMapChange: GameEngineApi['onMapChange']
   private readonly sounds: GameEngineApi['sounds']
+  private readonly onEvent: GameEngineApi['onEvent']
 
   private readonly enemyKinds: NonNullable<GameEngineAssets['enemyKinds']>
   private readonly npcSprites: NpcSprites
@@ -257,6 +259,7 @@ export class GameEngine {
     this.onOutcome = api.onOutcome
     this.onMapChange = api.onMapChange
     this.sounds = api.sounds
+    this.onEvent = api.onEvent
     this.ctx = ctx
     this.map = this.mapLoader.initialMap
     this.projectEvents = assets.projectEvents ?? events
@@ -401,13 +404,54 @@ export class GameEngine {
     if (!this.running) return
 
     if (!this.paused) {
-      const dt = Math.min((timestamp - this.lastTimestamp) / 1000, 0.1)
+      const seconds = (timestamp - this.lastTimestamp) / 1000
       this.lastTimestamp = timestamp
-      this.update(dt)
+      this.step(seconds)
     }
 
     this.render()
     this.rafId = requestAnimationFrame((t) => this.loop(t))
+  }
+
+  /**
+   * Advances the game by one frame, as the loop does with the time since the last one. Without `start`, nothing else
+   * advances it, so the same steps and keys always lead to the same game. Does nothing while the game is paused.
+   */
+  step(seconds: number): void {
+    if (!this.paused) this.update(Math.min(seconds, 0.1))
+  }
+
+  /** What can be seen of the game right now. The result is a copy. */
+  observe(): GameObservation {
+    const { x, y } = this.player.walkingArea
+    const { inventory, health } = this.playerState
+    const cells = Array.from({ length: this.map.width * this.map.height }, (_, index) => ({ x: index % this.map.width, y: Math.floor(index / this.map.width) }))
+    return {
+      mapId: this.map.id,
+      travel: this.travel,
+      outcome: this.outcome?.kind ?? null,
+      player: { x, y, cell: { x: this.player.tileX, y: this.player.tileY }, direction: this.player.direction, halfHearts: health.currentHalfHearts, rupees: inventory.rupees },
+      objectsByMap: Object.fromEntries(this.mapLoader.loadedMaps().map((map) => [map.id, (map.objects ?? []).map((object) => this.observeObject(object))])),
+      solidCells: cells.filter((cell) => this.objectCollision.isSolid(cell.x, cell.y)).map((cell) => `${cell.x},${cell.y}`),
+    }
+  }
+
+  private observeObject(object: MapObject): ObservedObject {
+    const objectType = typeOfObject(object, this.objectTypeMap)
+    return {
+      id: object.id,
+      x: object.x,
+      y: object.y,
+      stateId: currentStateDef(object, objectType)?.id ?? null,
+      isPresent: isPresent(object, this.objectTypeMap),
+      canBePushed: Boolean(object.properties.movement),
+    }
+  }
+
+  private get travel(): Travel | null {
+    if (this.loadingWarp || this.warpFade) return 'warping'
+    if (this.activeTransition) return 'sliding'
+    return this.pendingTransition ? 'loading' : null
   }
 
   private update(dt: number): void {
@@ -879,6 +923,7 @@ export class GameEngine {
     this.placePlayer(this.entrance)
     this.updateCamera()
     this.fighting = []
+    this.onEvent?.({ type: 'mapEntered', mapId: this.map.id })
     this.onMapChange?.(this.map)
     // The music of a boss begins with the arrival, not after the fade of a warp.
     this.reportFights()
@@ -1400,6 +1445,7 @@ export class GameEngine {
     this.mapLoader.markCollected(this.map.id, target.id)
     this.map.objects = (this.map.objects ?? []).filter((object) => object.id !== target.id)
     this.rebuildObjectCollisionMap()
+    this.onEvent?.({ type: 'objectRemoved', mapId: this.map.id, objectId: target.id })
   }
 
   private collectObject(target: MapObject): void {
@@ -1424,6 +1470,7 @@ export class GameEngine {
   /** Every trigger goes through here, to the objects and then to the events of the current map. */
   private fireTrigger(triggerId: string | null | undefined, chain: TriggerChain = new Set()): void {
     if (!triggerId || this.outcome) return
+    this.onEvent?.({ type: 'triggerSent', triggerId })
     this.triggers.receive(triggerId, this.map.objects ?? [], chain)
     this.eventActivations.receive(triggerId, this.events, chain)
   }
@@ -1449,6 +1496,7 @@ export class GameEngine {
   finishRun(outcome: RunOutcome): void {
     if (this.outcome) return
     this.outcome = outcome
+    this.onEvent?.({ type: 'runEnded', outcome: outcome.kind })
     this.cancelCrossing()
     this.activeTransition = null
     this.nextEnemies = []
@@ -1526,11 +1574,13 @@ export class GameEngine {
   private resetMaps(maps: LoadedMap[], moment: ResetMoment): void {
     for (const map of maps) {
       this.eventActivations.reset(this.eventsOn(map.id), moment)
-      for (const object of resetObjects(map, this.mapLoader.initialObjects(map.id), this.objectTypeMap, moment)) {
+      const objects = resetObjects(map, this.mapLoader.initialObjects(map.id), this.objectTypeMap, moment)
+      for (const object of objects) {
         this.mapLoader.unmarkCollected(map.id, object.id)
         this.stopObject(object)
         this.responses.restore(object)
       }
+      if (objects.length > 0) this.onEvent?.({ type: 'objectsReset', mapId: map.id, moment, objectIds: objects.map(({ id }) => id) })
     }
     this.rebuildObjectCollisionMap()
   }
