@@ -45,7 +45,7 @@ export type EntryPoint = {
   mapId: number
   x: number
   y: number
-  /** Older projects and test positions have none. The player then looks down. */
+  /** Missing for a test position, and until a direction is chosen. The player then looks down. */
   facing?: Facing | null
 }
 
@@ -64,7 +64,7 @@ export type PlayerConfig = {
   /** Seconds after every damage. Projects from before this setting have none. */
   invincibleDuration?: number | null
   collisionBox: CollisionBox
-  /** Around the feet, for walls and solid objects. Projects from before this setting have none, see `walkingAreaOf`. */
+  /** Around the feet, for walls and solid objects. Without it, it follows the collision box, see `walkingAreaOf`. */
   walkingArea?: CollisionBox | null
   /** Off if it is missing. An item can also give the skill, see `Item.grantsSwimming`. */
   canSwim?: boolean | null
@@ -307,10 +307,8 @@ export type ObjectInteraction =
       triggerId?: string
     }
 
-export type AnimFrame = { tileIndex: number; duration: number }
 export type ObjectTypeConfig = {
   visual: { tileIndex: number; spanX: number; spanY: number }
-  animation?: { frames: AnimFrame[]; loop: boolean }
   defaultSolid: boolean
   // Added by `resolveObjectTypes` from the settings of the tile, and never stored in the object type.
   isStateful?: boolean

@@ -6,7 +6,7 @@ type MapSize = { width: number; height: number; tileWidth: number; tileHeight: n
 /** The boxes of the player, without the rest of the configuration. */
 export type PlayerBoxes = Pick<PlayerConfig, 'collisionBox' | 'walkingArea'>
 
-/** The lower half of the collision box, for projects from before this setting. */
+/** The lower half of the collision box, until the player has an own area. */
 export function defaultWalkingArea({ offsetX, offsetY, width, height }: CollisionBox): CollisionBox {
   const half = Math.ceil(height / 2)
   return { offsetX, offsetY: offsetY + height - half, width, height: half }

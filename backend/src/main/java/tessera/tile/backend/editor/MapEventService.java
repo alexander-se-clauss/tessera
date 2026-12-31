@@ -12,7 +12,6 @@ import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

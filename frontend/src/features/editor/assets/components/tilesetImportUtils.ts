@@ -5,10 +5,6 @@ import type { AssetType } from '../../model/types'
 import type { GroupDraft, TileOverride } from './types'
 import { storedTile } from './uploadedTile'
 
-export function normalizeGroupList(groups: GroupDraft[]): GroupDraft[] {
-  return groups
-}
-
 export function mapExistingGroupToDraft(group: TileGroup): GroupDraft {
   const isObjectGroup = group.type === 'object'
   return {
@@ -95,7 +91,7 @@ export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): Gro
   const animations = animationsByTileId(tileset, tileIdBySlot)
   const baseSlots = baseSlotByFrameSlot(tileset)
 
-  const drafts = tileset.groups
+  return tileset.groups
     .map((group) => {
       const visibleSlots = Array.from(new Set((group.tiles ?? []).map((slot) => baseSlots.get(slot) ?? slot)))
       const slotLayout = layoutSlots(group, visibleSlots.filter((slot) => tileIdBySlot.has(slot)))
@@ -124,8 +120,6 @@ export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): Gro
       }
     })
     .map((draft) => withPixelSettings(draft, tileset, tiles))
-
-  return normalizeGroupList(drafts)
 }
 
 /** The slots decide which frames a tile has, as in the preview. */

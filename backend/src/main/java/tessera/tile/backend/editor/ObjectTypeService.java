@@ -92,15 +92,7 @@ public class ObjectTypeService {
         visual.put("spanX", spanX);
         visual.put("spanY", spanY);
         sanitized.put("visual", visual);
-        copyIfPresent(source, sanitized, "objectKind");
-        copyIfPresent(source, sanitized, "animation");
         sanitized.put("defaultSolid", source.containsKey("defaultSolid") ? Boolean.TRUE.equals(source.get("defaultSolid")) : true);
         return sanitized;
-    }
-
-    private void copyIfPresent(Map<String, Object> source, Map<String, Object> target, String key) {
-        if (source.containsKey(key)) {
-            target.put(key, source.get(key));
-        }
     }
 }

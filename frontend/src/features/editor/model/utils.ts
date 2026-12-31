@@ -1,4 +1,4 @@
-import type { GameMap, LayerType, MapEvent, MapLayer, MapObject, ObjectType, SelectedArea, TileCell, Tileset } from './types'
+import type { GameMap, LayerType, MapEvent, MapLayer, MapObject, ObjectType, SelectedArea, TileCell } from './types'
 
 export const layerTypes: LayerType[] = ['background', 'object', 'foreground', 'collision', 'event']
 
@@ -28,14 +28,6 @@ export function getTileAt(layer: MapLayer | null, x: number, y: number) {
 
 export function findEventAt(events: MapEvent[], x: number, y: number) {
   return events.find((event) => event.x === x && event.y === y) ?? null
-}
-
-export function buildTilePalette(tileset: Tileset | null) {
-  if (!tileset) {
-    return []
-  }
-
-  return Array.from({ length: tileset.columns * tileset.rows }, (_, tileIndex) => tileIndex)
 }
 
 export function objectTypeForTile(objectTypes: ObjectType[], tilesetId: number | null | undefined, tileIndex: number) {

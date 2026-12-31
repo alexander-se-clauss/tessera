@@ -66,5 +66,4 @@ An NPC can say something else from a [phase](story.md#editing-maps-in-a-phase) o
 
 ## Limitations
 
-- Older projects can contain `npc` events. They work as before and have nothing to do with placed NPCs.
 - The Collision tab does not mark the cells of NPCs, although they block.

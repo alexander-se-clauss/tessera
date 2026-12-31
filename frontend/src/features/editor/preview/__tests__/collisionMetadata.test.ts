@@ -41,16 +41,15 @@ it('applies the object sheet default only to objects and keeps existing solid ob
 })
 
 it('rounds sparse mask origins down and extents up unless a hitbox takes precedence', () => {
-  const collisionMask = Array<boolean>(9).fill(false)
-  collisionMask[4] = collisionMask[8] = true
+  const collisionMask = Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => x === y && (x === 5 || x === 15)))
   const masked = sheet({ solid: true, metadata: { tileOverrides: { 77: { collisionMask } } } })
   expect(buildTileHitboxMap([masked]).get('20:5')).toEqual({ offsetX: 3, offsetY: 2, width: 7, height: 6 })
   const explicit = sheet({ solid: true, metadata: { tileOverrides: { 77: { collisionMask, hitbox: box } } } })
   expect(buildTileHitboxMap([explicit]).get('20:5')).toEqual(box)
 })
 
-it.each([[], [false, false, false, false], [true, false, true]].map(collisionMask => ({ collisionMask })))(
-  'uses the whole tile for an empty or invalid mask $collisionMask', ({ collisionMask }) => {
+it.each([[], [[false, false], [false, false]]].map(collisionMask => ({ collisionMask })))(
+  'uses the whole tile for an empty mask $collisionMask', ({ collisionMask }) => {
     const tileset = sheet({ solid: true, metadata: { tileOverrides: { 77: { collisionMask } } } })
     expect(buildTileHitboxMap([tileset]).get('20:5')).toEqual(fullTile)
   },
