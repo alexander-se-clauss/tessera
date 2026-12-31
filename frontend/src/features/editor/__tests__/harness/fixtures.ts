@@ -128,7 +128,7 @@ export function withRules(transitions: Array<ObjectStateTransition & TransitionR
   return transitions
 }
 
-export function makeKeyDoorType(id: string, item = 'small_key', consume = true): ObjectType {
+export function makeKeyDoorType(id: string, item = 'small_key', consume = true, itemId?: string): ObjectType {
   const type = makeObjectType(id, id, 0)
   return {
     ...type,
@@ -140,7 +140,7 @@ export function makeKeyDoorType(id: string, item = 'small_key', consume = true):
         { id: 'open', name: 'Open', collision: 'passable', sprite: { tileIndex: 0, x: 0, y: 0 }, absent: true },
       ],
       stateTransitions: withRules([
-        { id: 'use-item', fromStateId: 'closed', toStateId: 'open', condition: 'on_interact', requirement: { item, consume } },
+        { id: 'use-item', fromStateId: 'closed', toStateId: 'open', condition: 'on_interact', requirement: { item, itemId, consume } },
       ]),
     },
   }

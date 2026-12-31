@@ -65,9 +65,9 @@ it.each<[number | null, number]>([[7, 7], [0, 0], [null, -12]])('scopes keys for
 
 it('checks owned equipment, whether it is in a slot or not', () => {
   const { state, add, use } = inventory()
-  for (const id of [undefined, 'axe', 'bow']) add('equipment', 1, id)
-  expect(state.inventory.equipment).toEqual(['equipment', 'axe'])
-  expect([undefined, 'axe', 'bow', 'hammer'].map((id) => use('equipment', 1, false, id))).toEqual([true, true, true, false])
+  for (const id of ['lamp', 'axe', 'bow']) add('equipment', 1, id)
+  expect(state.inventory.equipment).toEqual(['lamp', 'axe'])
+  expect(['lamp', 'axe', 'bow', 'hammer'].map((id) => use('equipment', 1, false, id))).toEqual([true, true, true, false])
 })
 
 it('consumes only the matching piece of equipment', () => {
@@ -105,14 +105,11 @@ it('tells custom items apart by their ID and uses up one at a time, in every map
   add('custom', 5, 'gem')
   add('custom', 1, 'gem')
   add('custom', 1, 'constructor')
-  add('custom', 1)
   expect(use('custom', 1, true, 'rope')).toBe(false)
   expect(tryUseInventoryItem(state, 8, 'custom', 3, true, 'gem')).toBe(true)
   expect(use('custom', 1, false, 'gem')).toBe(true)
   expect(use('custom', 1, true, 'gem')).toBe(true)
   expect(use('custom', 1, true, 'gem')).toBe(false)
-  expect(use('custom', 1, true)).toBe(true)
-  expect(use('custom', 1, true)).toBe(false)
   expect(use('custom', 1, true, 'constructor')).toBe(true)
 })
 
@@ -121,6 +118,16 @@ it.each(['heart', 'mystery', ''])('rejects the requirement "%s", also after a pi
   expect(use(itemType, 1, true)).toBe(false)
   add(itemType, 1)
   expect(use(itemType, 1, false)).toBe(false)
+})
+
+describe.each(['equipment', 'custom'])('TESS-554: "%s" without an ID', (itemType) => {
+  it.each([undefined, '', ' '])('gives nothing and is never met: %j', (id) => {
+    const { state, add, use } = inventory()
+    expect(add(itemType, 1, id)).toBeNull()
+    expect(structuredClone(state)).toEqual(structuredClone(new PlayerState()))
+    add(itemType, 1, itemType)
+    expect([use(itemType, 1, false, id), use(itemType, 1, true, id), use(itemType, 1, false, itemType)]).toEqual([false, false, true])
+  })
 })
 
 describe('TESS-546: the type alone decides what an item is', () => {

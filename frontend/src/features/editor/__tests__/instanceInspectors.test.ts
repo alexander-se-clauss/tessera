@@ -206,11 +206,22 @@ describe('event settings', () => {
     expect([isDisabled('Item'), editor.hasText('Create items in Player → Configure player….')]).toEqual([true, true])
   })
 
+  it('TESS-554: mark an item that was not chosen yet, but save it', async () => {
+    const draft = { interaction: { type: 'item', itemType: 'equipment' } }
+    const { choose, editor, saved } = await openEvent({ ...draft, note: 'kept' })
+    expect(editor.hasText('Choose an item.')).toBe(true)
+    await editor.typeInto('Fire trigger ID', 'gate')
+    expect(await saved()).toEqual({ note: 'kept', interaction: { ...draft.interaction, triggerId: 'gate' } })
+    await choose('Item', 'Bow')
+    expect(editor.hasText('Choose an item.')).toBe(false)
+  })
+
   it('TESS-422: have a free ID and a hint for a quest item', async () => {
     const { choose, editor, saved } = await openEvent({ interaction: { type: 'item', itemType: 'equipment', itemId: 'sword' } })
     await choose('Required item', 'Quest item (counted)')
-    expect([editor.fieldValue('Item ID'), editor.hasText('Quest items are not shown in the inventory.')]).toEqual(['', true])
+    expect([editor.fieldValue('Item ID'), editor.hasText('Enter the ID of the quest item. Quest items are not shown in the inventory.')]).toEqual(['', true])
     await editor.typeInto('Item ID', 'gem')
+    expect(editor.hasText('Quest items are not shown in the inventory.')).toBe(true)
     expect(await saved()).toEqual({ interaction: { type: 'item', itemType: 'custom', itemId: 'gem' } })
   })
 
