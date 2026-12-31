@@ -8,6 +8,7 @@
 |---|---|
 | `frontend/src/app` | Store, router, theme, API base query, route guards |
 | `frontend/src/features/auth`, `landing` | Login, registration, landing page |
+| `editor:maps` | Endpoints and request types for maps, also added to `editorApi`. A test checks the types against the [contract with the backend](backend.md#contract-with-the-frontend). Other folders import only from `index.ts` |
 | `editor:tilesets` | Endpoints and request types for tilesets and source images. Other folders import only from `index.ts` |
 | `editor:audio` | Endpoints for uploaded clips, the dialogs "Music & sounds" and "Configure Sounds", and `SoundChoiceField` for settings that can replace a sound of the project. Other folders import only from `index.ts` |
 | `editor:pages` | `ProjectsStartPage` and `EditorPage` |
@@ -46,7 +47,7 @@ Unknown paths redirect to `/`. The active project is not part of the URL, so rel
 | Session: token, user, status | `authSlice` | Token only, in `localStorage` |
 | Selection: project, map, story phase, group, tileset, tab, tile, cell, event, object, enemy, NPC | `editorSlice` | No |
 | Recent projects | `recentProjectsSlice` | Yes, in `localStorage` |
-| Server data | RTK Query: `authApi`, `editorApi` (with the endpoints of `tilesetApi`) | No |
+| Server data | RTK Query: `authApi`, `editorApi` (with the endpoints of `mapApi` and `tilesetApi`) | No |
 | Map being edited (`draftMap`) | `useMapAutosave`, used by `useEditorSession` | No |
 | Event changes that are not stored yet | `useEventSaves`, used by `useEditorSession` | No |
 | Open dialogs | `useEditorDialogs`, used by `EditorPage` | No |
@@ -58,7 +59,7 @@ On startup, `AppShell` loads the current user if a token is stored. If that fail
 
 `useActiveTileset` is the only place that selects a tileset automatically. It does so when the active one does not fit the open tab, and selects none if the project has no matching tileset.
 
-Mutations in `editorApi` invalidate tags, which refetches the affected queries. `assignMapToGroup` is the only optimistic update. All requests, including uploads, use the shared base query, which logs out after status 401 and closes the project after 403.
+Mutations in `editorApi` and `mapApi` invalidate tags, which refetches the affected queries. `assignMapToGroup` is the only optimistic update. All requests, including uploads, use the shared base query, which logs out after status 401 and closes the project after 403.
 
 `createApiBaseQuery` adds the token to each request. On 401, it clears the session and the project selection, which logs the user out. On 403, it clears only the project selection, which leads back to the project list.
 

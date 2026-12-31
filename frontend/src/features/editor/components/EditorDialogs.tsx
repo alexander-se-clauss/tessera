@@ -3,17 +3,14 @@ import { Button, Typography } from '@mui/material'
 import { useAppDispatch, useAppSelector } from '../../../app/hooks'
 import {
   useCreateMapGroupMutation,
-  useCreateMapMutation,
   useCreateProjectMutation,
-  useDeleteMapMutation,
   useUpdateHudSettingsMutation,
   useUpdateSoundsMutation,
   useUpdateStoryMutation,
-  useUpdateMapFightMusicMutation,
-  useUpdateMapMusicMutation,
   useUpdatePlayerConfigMutation,
   useUpdatePlayerSetupMutation,
 } from '../api/editorApi'
+import { useCreateMapMutation, useDeleteMapMutation, useUpdateMapFightMusicMutation, useUpdateMapMusicMutation } from '../maps'
 import { useCreateTilesetMutation } from '../tilesets'
 import { CreateTilesetDialog } from '../assets/components/CreateTilesetDialog'
 import { TilesetDialog } from '../assets/components/TilesetDialog'

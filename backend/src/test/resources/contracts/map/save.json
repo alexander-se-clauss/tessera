@@ -1,0 +1,156 @@
+{
+  "name": "Town",
+  "width": 5,
+  "height": 4,
+  "tileWidth": 16,
+  "tileHeight": 8,
+  "layers": [
+    {
+      "id": 1,
+      "name": "Background",
+      "type": "background",
+      "visible": true,
+      "locked": false,
+      "order": 0,
+      "tiles": [
+        {
+          "x": 1,
+          "y": 2,
+          "tilesetId": 4,
+          "tileIndex": 3
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "tilesetId": null,
+          "tileIndex": 0
+        }
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "objectTypeId": "00000000-0000-0000-0000-000000000100",
+      "x": 3,
+      "y": 1,
+      "properties": {
+        "objectTypeId": "00000000-0000-0000-0000-000000000100",
+        "movement": {
+          "pattern": "push_once"
+        },
+        "resetBehavior": "on_room_exit"
+      }
+    }
+  ],
+  "enemies": [
+    {
+      "id": "00000000-0000-0000-0000-000000000002",
+      "enemyTypeId": "00000000-0000-0000-0000-000000000200",
+      "x": 4,
+      "y": 1,
+      "facing": "left",
+      "triggerId": "gate",
+      "returns": "on_respawn",
+      "music": "battle",
+      "isBoss": true,
+      "drops": {
+        "heart": 50,
+        "rupee1": 0,
+        "rupee5": 10,
+        "rupee10": 0
+      }
+    }
+  ],
+  "npcs": [
+    {
+      "id": "00000000-0000-0000-0000-000000000003",
+      "spriteId": 5,
+      "x": 0,
+      "y": 3,
+      "facing": "up",
+      "messageId": 6
+    }
+  ],
+  "phases": [
+    {
+      "phaseId": "rescue",
+      "objects": {
+        "added": [
+          {
+            "id": "00000000-0000-0000-0000-000000000004",
+            "objectTypeId": "00000000-0000-0000-0000-000000000100",
+            "x": 3,
+            "y": 1,
+            "properties": {
+              "objectTypeId": "00000000-0000-0000-0000-000000000100",
+              "movement": {
+                "pattern": "push_once"
+              },
+              "resetBehavior": "on_room_exit"
+            }
+          }
+        ],
+        "changed": [
+          {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "fields": {
+              "x": 2,
+              "y": 1,
+              "properties": {
+                "resetBehavior": null
+              }
+            }
+          }
+        ],
+        "removed": []
+      },
+      "enemies": {
+        "added": [
+          {
+            "id": "00000000-0000-0000-0000-000000000005",
+            "enemyTypeId": "00000000-0000-0000-0000-000000000200",
+            "x": 4,
+            "y": 1,
+            "facing": "left",
+            "triggerId": "gate",
+            "returns": "on_respawn",
+            "music": "battle",
+            "isBoss": true,
+            "drops": {
+              "heart": 50,
+              "rupee1": 0,
+              "rupee5": 10,
+              "rupee10": 0
+            }
+          }
+        ],
+        "changed": [],
+        "removed": [
+          "00000000-0000-0000-0000-000000000002"
+        ]
+      },
+      "npcs": {
+        "added": [
+          {
+            "id": "00000000-0000-0000-0000-000000000006",
+            "spriteId": 5,
+            "x": 0,
+            "y": 3,
+            "facing": "up",
+            "messageId": 6
+          }
+        ],
+        "changed": [],
+        "removed": [
+          "00000000-0000-0000-0000-000000000003"
+        ]
+      }
+    }
+  ],
+  "spawnPoint": {
+    "x": 1,
+    "y": 3
+  },
+  "version": 7
+}

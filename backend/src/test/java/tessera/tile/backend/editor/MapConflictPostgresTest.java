@@ -21,6 +21,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tessera.tile.backend.editor.EditorDtos.*;
+import tessera.tile.backend.editor.MapDtos.*;
 
 /** Runs concurrent changes of a map on PostgreSQL. Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)

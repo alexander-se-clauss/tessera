@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { findNeighborMaps } from '../model/mapNeighbors'
-import { editorApi } from '../api/editorApi'
+import { mapApi } from '../maps'
 import type { EditorData } from './harness/fixtures'
 import { FOREST_ID, makeGroup, makeMap, makeTileset, OVERWORLD_ID, PROJECT_ID, TERRAIN_ID, tileKey, VILLAGE_ID } from './harness/fixtures'
 import { stubCanvas } from './harness/canvasStub'
@@ -62,7 +62,7 @@ describe('TESS-151: moving maps', () => {
     expect(api.requests(ASSIGN_VILLAGE)).toEqual([{ mapGroupId: OVERWORLD_ID, gridCol: 1, gridRow: 1 }])
     expect(editor.groupGrid()).toEqual(['0,0 | Forest', '0,1 | Village'])
     expect(editor.hasText('Open map')).toBe(true)
-    const maps = editorApi.endpoints.listMaps.select(PROJECT_ID)(store.getState()).data!
+    const maps = mapApi.endpoints.listMaps.select(PROJECT_ID)(store.getState()).data!
     const village = maps.find(map => map.id === VILLAGE_ID)!
     expect(findNeighborMaps(village, maps).north?.id).toBe(FOREST_ID)
   })
@@ -105,7 +105,7 @@ describe('placing maps', () => {
     api.when(ASSIGN_VILLAGE, { delay: 500, status: 500 })
     api.when('GET /api/projects/1/maps', { delay: 500 })
     const cachedVillage = () => {
-      const maps = editorApi.endpoints.listMaps.select(PROJECT_ID)(store.getState()).data
+      const maps = mapApi.endpoints.listMaps.select(PROJECT_ID)(store.getState()).data
       return maps?.find((map) => map.id === VILLAGE_ID)
     }
     await editor.clickGroupCell('1,0')
