@@ -21,16 +21,11 @@ export const GAMEPLAY_ITEM_OPTIONS: Array<{ value: GameplayItemType; label: stri
   { value: 'custom', label: 'Quest item (counted)', hasAmount: false },
 ]
 
-/** An item as it is saved in loot and requirements. Only items of the project and quest items have an ID. */
-export type ItemRef = { itemType: string; itemId?: string }
-
 /**
- * Older maps can have an item of the project as "custom". The editor and the game treat it as this item,
- * so that it gets into the inventory. Every other "custom" item is only counted.
+ * An item as it is saved in loot and requirements. Only items of the project ("equipment") and quest items ("custom")
+ * have an ID. The type alone decides which of them is meant, whatever the ID is.
  */
-export function itemKind({ itemType, itemId }: ItemRef, projectItems: ReadonlyArray<{ id: string }>): string {
-  return itemType === 'custom' && projectItems.some(({ id }) => id === itemId) ? 'equipment' : itemType
-}
+export type ItemRef = { itemType: string; itemId?: string }
 
 export function itemHasAmount(itemType: string | undefined | null): boolean {
   return GAMEPLAY_ITEM_OPTIONS.find((option) => option.value === itemType)?.hasAmount ?? false

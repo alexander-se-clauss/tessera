@@ -3,7 +3,6 @@ import type { MapObject } from '../../model/types'
 import { addInventoryItem, type Received } from './inventory'
 import { type Box, isPresent, type ObjectTypes, type TileSize, typeOfObject } from './mapObjects'
 import type { PlayerState } from './PlayerState'
-import { readNumberProperty, readStringProperty } from './readProperty'
 
 const MAX_HITBOX_SIZE = 8
 
@@ -18,14 +17,13 @@ export function findCollectible(objects: MapObject[], objectTypes: ObjectTypes, 
 }
 
 /** Gives the item to the player. Returns the trigger that the object sends and what the player has received, or null if it cannot be collected. */
-export function collectReward(object: MapObject, state: PlayerState, inventoryScope: number, projectItems: Array<{ id: string }> = []): { triggerId: string | undefined; received: Received | null } | null {
+export function collectReward(object: MapObject, state: PlayerState, inventoryScope: number): { triggerId: string | undefined; received: Received | null } | null {
   const { interaction } = object.properties
   if (interaction?.type !== 'collect') return null
 
-  const itemType = interaction.lootType ?? readStringProperty(interaction, 'itemType')
-  const amount = interaction.lootAmount ?? readNumberProperty(interaction, 'amount') ?? 1
-  const received = addInventoryItem(state, inventoryScope, itemType ?? undefined, amount, readStringProperty(interaction, 'itemId'), projectItems)
-  return { triggerId: interaction.triggerId, received }
+  const { lootType, lootAmount = 1, itemId, triggerId } = interaction
+  const received = addInventoryItem(state, inventoryScope, lootType, lootAmount, itemId)
+  return { triggerId, received }
 }
 
 /** In the middle of the first cell of the object. */

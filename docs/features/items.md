@@ -93,7 +93,8 @@ To extend this:
 - Loot and requirements save the kind of an item and, for two kinds, an ID:
   - "Item" (`equipment`) is an item of the project. The player owns it once, sees it in the menu and can put it into a slot.
   - "Quest item (counted)" (`custom`) has an ID that the creator makes up. It is only counted for requirements and not shown in the menu.
-  - A saved `custom` with the ID of a project item is treated as this item by the inspectors and the game (`itemKind` in `editor:model/gameplayItems.ts`). The saved data stays as it is.
+  - The type alone decides which of the two is meant, whatever the ID is. A quest item can have the ID of a project item or a name such as `rupee` and is still only counted.
+  - Only the types in `GAMEPLAY_ITEM_OPTIONS` (`editor:model/gameplayItems.ts`) exist, without other names for them. `ItemTypeValidation` rejects others in loot, transitions and item events, and `DialogValidation` in dialogs. A type or an ID that was not chosen yet can be saved.
 - Deleting the player sprite removes the whole player configuration including the loadout. The items and action sets stay.
 
 ## Running an action

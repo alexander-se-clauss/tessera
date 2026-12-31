@@ -8,7 +8,7 @@ const FRAME = 0.02
 const SELLER = makeEvent(1, 2, 1, { type: 'message', properties: { dialog: {
   entryId: 'offer',
   nodes: [
-    { id: 'offer', text: 'Offer', choices: [{ id: 'buy', label: 'Buy', nextId: 'thanks', failureId: 'poor', cost: 10, requires: { itemId: 'bottle', checkpointId: 5 } }] },
+    { id: 'offer', text: 'Offer', choices: [{ id: 'buy', label: 'Buy', nextId: 'thanks', failureId: 'poor', checkpointId: 5, requests: [{ itemType: 'equipment', itemId: 'bottle', amount: 1, action: 'check' }, { itemType: 'rupee', amount: 10, action: 'handover' }] }] },
     { id: 'thanks', text: 'Thanks' },
     { id: 'poor', text: 'No' },
   ],

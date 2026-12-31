@@ -1,6 +1,6 @@
 import { MenuItem, TextField } from '@mui/material'
 import { useId } from 'react'
-import { itemKind, type ItemRef } from '../model/gameplayItems'
+import type { ItemRef } from '../model/gameplayItems'
 import type { Item } from '../model/equipment'
 import type { SpriteOption } from './actor-settings/types'
 import { ItemIcon } from './configure-player/ItemIcon'
@@ -19,9 +19,8 @@ type ItemIdFieldProps = {
 export function ItemIdField({ value, projectItems: { items, sprites }, onChange }: ItemIdFieldProps) {
   const id = useId()
   const itemId = value.itemId ?? ''
-  const kind = itemKind(value, items)
 
-  if (kind === 'custom') {
+  if (value.itemType === 'custom') {
     return (
       <TextField
         id={id} fullWidth label="Item ID" value={itemId}
@@ -30,7 +29,7 @@ export function ItemIdField({ value, projectItems: { items, sprites }, onChange 
       />
     )
   }
-  if (kind !== 'equipment') return null
+  if (value.itemType !== 'equipment') return null
 
   const chosen = items.find((item) => item.id === itemId)
   const isMissing = itemId !== '' && !chosen

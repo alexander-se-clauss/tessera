@@ -13,13 +13,11 @@ export type Dialog = {
 export type DialogExchange = {
   /** What the player must have. Only a handover is used up. */
   requests?: DialogRequest[] | null
+  /** A checkpoint event on any map of the project that the player must have reached. It is no item, so it is not one of the requests. */
+  checkpointId?: number | null
   rewards?: DialogItem[] | null
   /** Where it leads if it has no checks or all of them are met. Without a value, the dialog ends. */
   nextId?: string | null
-  /** All of them must be met. Nothing of it is used up. */
-  requires?: DialogRequirements | null
-  /** The rupees that the player pays, and must have. */
-  cost?: number | null
   /** Where it leads if a check is not met. Without a value, the dialog ends. */
   failureId?: string | null
 }
@@ -44,20 +42,12 @@ export type DialogChoice = DialogExchange & {
   fromPhase?: string | null
 }
 
-export type DialogRequirements = {
-  /** An item of the project that the player must own. */
-  itemId?: string | null
-  /** The ID of a checkpoint event on any map of the project that the player must have reached. */
-  checkpointId?: number | null
-  minRupees?: number | null
-}
-
 /** A broken part of a dialog. Without a node, it concerns the whole dialog. */
 export type DialogProblem = {
   nodeId?: string
   choiceId?: string
   /** The value that is wrong, if it is a single one. */
-  field?: 'text' | 'nextId' | 'failureId' | 'rupees' | 'items'
+  field?: 'text' | 'nextId' | 'failureId' | 'items'
   message: string
 }
 
@@ -81,19 +71,8 @@ export function readableDialog({ dialog }: Record<string, unknown>): Dialog | nu
   return isDialog(dialog) ? dialog : null
 }
 
-/** What the player must have and hands over, with the single item and the rupees that older dialogs store in their own fields. */
-export function allRequests({ requires, cost, requests }: DialogExchange): DialogRequest[] {
-  const { itemId, minRupees } = requires ?? {}
-  return [
-    ...(itemId ? [{ itemType: 'equipment', itemId, amount: 1, action: 'check' as const }] : []),
-    ...(minRupees ? [{ itemType: 'rupee', amount: minRupees, action: 'check' as const }] : []),
-    ...(cost ? [{ itemType: 'rupee', amount: cost, action: 'handover' as const }] : []),
-    ...(requests ?? []),
-  ]
-}
-
 export function hasConditions(exchange: DialogExchange): boolean {
-  return allRequests(exchange).length > 0 || exchange.requires?.checkpointId != null
+  return !!exchange.requests?.length || exchange.checkpointId != null
 }
 
 /** Whether a choice can lead to its failure target. A reward can fail, too, because it has to fit completely. */
@@ -103,7 +82,7 @@ export function canFail(choice: DialogChoice): boolean {
 
 /** Whether it checks something that stays with the player. A payment is none, because a trade takes and gives at once. */
 export function hasChecks(exchange: DialogExchange): boolean {
-  return exchange.requires?.checkpointId != null || allRequests(exchange).some(({ action }) => action === 'check')
+  return exchange.checkpointId != null || !!exchange.requests?.some(({ action }) => action === 'check')
 }
 
 /** What a node and its choices do together. Only one of both is allowed. */
@@ -112,24 +91,7 @@ export function nodeEffects({ choices, ...node }: DialogNode): { checks: boolean
   return { checks: exchanges.some(hasChecks), rewards: exchanges.some(({ rewards }) => !!rewards?.length) }
 }
 
-/**
- * What has to be corrected before a dialog can be saved: what keeps it from being played, and effects at a place where
- * they are no longer allowed. Older dialogs can have such effects, and are still played with all of them.
- */
-export function draftProblems(dialog: Dialog): DialogProblem[] {
-  const problems = dialogProblems(dialog)
-  for (const node of dialog.nodes) {
-    const { checks, rewards } = nodeEffects(node)
-    if (checks && rewards) problems.push({ nodeId: node.id, message: 'A step and its answers can check something or give a reward, but not both. Let the check lead to a last step that gives the reward.' })
-    if (node.rewards?.length && node.nextId != null) problems.push({ nodeId: node.id, message: 'This step gives a reward, so the dialog has to end after it. Move the reward to the last step, or end the dialog here.' })
-    for (const choice of node.choices ?? []) {
-      if (choice.rewards?.length && choice.nextId != null) problems.push({ nodeId: node.id, choiceId: choice.id, message: 'An answer that gives a reward has to end the dialog. Move the reward to the last step, or end the dialog with the answer.' })
-    }
-  }
-  return problems
-}
-
-/** Everything that keeps a dialog from being played, except for references to items and checkpoints. The server has the same rules, and the ones of `draftProblems`, in `DialogValidation`. */
+/** Everything that keeps a dialog from being saved and played, except for references to items and checkpoints. The server has the same rules in `DialogValidation`. */
 export function dialogProblems({ entryId, nodes }: Dialog): DialogProblem[] {
   const problems: DialogProblem[] = []
   const nodeIds = new Set(nodes.map(({ id }) => id))
@@ -142,13 +104,11 @@ export function dialogProblems({ entryId, nodes }: Dialog): DialogProblem[] {
   for (const node of nodes) {
     const add = (message: string, field?: DialogProblem['field'], choiceId?: string) => problems.push({ nodeId: node.id, choiceId, field, message })
     const choices = node.choices ?? []
-    const checkExchange = ({ nextId, failureId, cost, requires, requests, rewards }: DialogExchange, choiceId?: string) => {
+    const checkExchange = ({ nextId, failureId, requests, rewards }: DialogExchange, choiceId?: string) => {
       const itemProblem = itemsProblem(requests) ?? itemsProblem(rewards)
       if (itemProblem) add(itemProblem, 'items', choiceId)
-      if (cost && requests?.some((item) => item.itemType === 'rupee' && item.action === 'handover')) add('Use only one way to charge rupees.', 'rupees', choiceId)
       if (isBrokenLink(nextId)) add('The next step does not exist.', 'nextId', choiceId)
       if (isBrokenLink(failureId)) add('The step for a failed check does not exist.', 'failureId', choiceId)
-      if (!isAmount(cost) || !isAmount(requires?.minRupees)) add(`Rupees must be a whole number from 0 to ${MAX_RUPEES}.`, 'rupees', choiceId)
     }
     if (choices.length > 0 && (node.rewards?.length || hasConditions(node))) add('Put conditions and rewards on the answers of this step.')
     checkExchange(node)
@@ -174,6 +134,18 @@ export function dialogProblems({ entryId, nodes }: Dialog): DialogProblem[] {
       if (!leaving.has(id)) problems.push({ nodeId: id, message: 'The dialog can never end from here. Add an answer or a next step that ends it, also if a check fails.' })
     }
   }
+  return [...problems, ...nodes.flatMap(placeProblems)]
+}
+
+/** Checks and rewards at a place where they are not allowed. */
+function placeProblems(node: DialogNode): DialogProblem[] {
+  const problems: DialogProblem[] = []
+  const { checks, rewards } = nodeEffects(node)
+  if (checks && rewards) problems.push({ nodeId: node.id, message: 'A step and its answers can check something or give a reward, but not both. Let the check lead to a last step that gives the reward.' })
+  if (node.rewards?.length && node.nextId != null) problems.push({ nodeId: node.id, message: 'This step gives a reward, so the dialog has to end after it. Move the reward to the last step, or end the dialog here.' })
+  for (const choice of node.choices ?? []) {
+    if (choice.rewards?.length && choice.nextId != null) problems.push({ nodeId: node.id, choiceId: choice.id, message: 'An answer that gives a reward has to end the dialog. Move the reward to the last step, or end the dialog with the answer.' })
+  }
   return problems
 }
 
@@ -194,10 +166,6 @@ function nodesWithExit(nodes: DialogNode[]): Set<string> {
 
 function isId(id: string) {
   return id.trim() !== '' && id.length <= MAX_ID
-}
-
-function isAmount(value: number | null | undefined) {
-  return value == null || (Number.isInteger(value) && value >= 0 && value <= MAX_RUPEES)
 }
 
 /** Checks only the types, so that the rules can read any stored value. */
@@ -247,10 +215,9 @@ function isChoice(value: unknown): boolean {
   return isRecord(value) && typeof value.id === 'string' && typeof value.label === 'string' && isOptional(value.fromPhase, 'string') && isExchange(value)
 }
 
-function isExchange({ nextId, failureId, cost, requires, requests, rewards }: Record<string, unknown>): boolean {
-  return isOptional(nextId, 'string') && isOptional(failureId, 'string') && isOptional(cost, 'number')
+function isExchange({ nextId, failureId, requests, checkpointId, rewards }: Record<string, unknown>): boolean {
+  return isOptional(nextId, 'string') && isOptional(failureId, 'string') && isOptional(checkpointId, 'number')
     && isItemList(requests, true) && isItemList(rewards)
-    && (requires == null || (isRecord(requires) && isOptional(requires.itemId, 'string') && isOptional(requires.checkpointId, 'number') && isOptional(requires.minRupees, 'number')))
 }
 
 function isOptional(value: unknown, type: 'string' | 'number') {

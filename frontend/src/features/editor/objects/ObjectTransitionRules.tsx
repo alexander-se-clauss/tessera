@@ -4,7 +4,7 @@ import { GameItemIcon, ItemTypeLabel } from '../components/GameItemIcon'
 import { InlineIcon } from '../components/IconLabel'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
 import { miniActionSx } from '../components/miniActionSx'
-import { GAMEPLAY_ITEM_OPTIONS, itemKind } from '../model/gameplayItems'
+import { GAMEPLAY_ITEM_OPTIONS } from '../model/gameplayItems'
 import { ruleFor, withTransitionRule } from '../model/objectTransitions'
 import { hintSx, sectionLabelSx } from './objectInspectorStyles'
 
@@ -74,14 +74,13 @@ function RuleFields({ rule, isPushable, projectItems, onChange }: { rule: Transi
   )
 }
 
-function RequirementText({ requirement: { item, itemId, consume }, projectItems }: { requirement: ItemRequirement; projectItems: ProjectItems }) {
+function RequirementText({ requirement: { item: kind, itemId, consume }, projectItems }: { requirement: ItemRequirement; projectItems: ProjectItems }) {
   const { items } = projectItems
-  const kind = itemKind({ itemType: item, itemId }, items)
   const label = GAMEPLAY_ITEM_OPTIONS.find(({ value }) => value === kind)?.label ?? kind
   const name = kind === 'equipment' ? items.find(({ id }) => id === itemId)?.name ?? `Missing: ${itemId ?? ''}`
     : kind === 'custom' ? `Quest item ${itemId ?? ''}`.trim()
       : label
-  return <><InlineIcon><GameItemIcon item={{ itemType: item, itemId }} projectItems={projectItems} size={16} /></InlineIcon>{consume ? `${name} (used up)` : name}</>
+  return <><InlineIcon><GameItemIcon item={{ itemType: kind, itemId }} projectItems={projectItems} size={16} /></InlineIcon>{consume ? `${name} (used up)` : name}</>
 }
 
 function RequirementFields({ value, projectItems, onChange }: { value: ItemRequirement | undefined; projectItems: ProjectItems; onChange: (value: ItemRequirement | undefined) => void }) {
@@ -90,7 +89,7 @@ function RequirementFields({ value, projectItems, onChange }: { value: ItemRequi
     <>
       <TextField
         select label="Required item" fullWidth
-        value={saved ? itemKind(saved, projectItems.items) : NO_ITEM}
+        value={value?.item ?? NO_ITEM}
         onChange={({ target }) => onChange(target.value === NO_ITEM ? undefined : { item: target.value, consume: value?.consume ?? true })}
       >
         <MenuItem value={NO_ITEM}>None</MenuItem>

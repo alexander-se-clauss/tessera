@@ -50,20 +50,19 @@ describe('answers', () => {
     expect(setTarget(setTarget(choice, 'failureId', 'b'), 'failureId', null)).toEqual(choice)
     const herb = { itemType: 'custom', itemId: 'herb', amount: 3 }
     const required = setRequests(setCheckpoint(setRewards(choice, [herb]), 7), 'check', [herb])
-    expect(required).toEqual({ ...choice, rewards: [herb], requires: { checkpointId: 7 }, requests: [{ ...herb, action: 'check' }] })
+    expect(required).toEqual({ ...choice, rewards: [herb], checkpointId: 7, requests: [{ ...herb, action: 'check' }] })
     expect(setRewards(setRequests(setCheckpoint(required, null), 'check', []), [])).toEqual(choice)
     expect(changeChoice(NODE, 'y', () => ({ id: 'y', label: 'Leave' })).choices![1].label).toBe('Leave')
   })
 })
 
-it('TESS-469 takes the fields of an older answer over when its items change, and only then', () => {
-  const old = { id: 'x', label: 'Buy', cost: 5, requires: { itemId: 'bow', checkpointId: 7, minRupees: 20 } }
+it('TESS-469 keeps checks before payments, and the checkpoint, when one of the lists changes', () => {
   const rupees = (amount: number, action: 'check' | 'handover') => ({ itemType: 'rupee', amount, action })
-  const bow = { itemType: 'equipment', itemId: 'bow', amount: 1, action: 'check' }
-  expect(setCheckpoint(old, 8)).toEqual({ ...old, requires: { ...old.requires, checkpointId: 8 } })
-  expect(setRequests(old, 'handover', [{ itemType: 'rupee', amount: 6 }]))
-    .toEqual({ id: 'x', label: 'Buy', requires: { checkpointId: 7 }, requests: [bow, rupees(20, 'check'), rupees(6, 'handover')] })
-  expect(setRequests(old, 'check', [])).toEqual({ id: 'x', label: 'Buy', requires: { checkpointId: 7 }, requests: [rupees(5, 'handover')] })
+  const buy = { id: 'x', label: 'Buy', checkpointId: 7, requests: [rupees(20, 'check'), rupees(5, 'handover')] }
+  expect(setCheckpoint(buy, 8)).toEqual({ ...buy, checkpointId: 8 })
+  expect(setRequests(buy, 'handover', [{ itemType: 'rupee', amount: 6 }])).toEqual({ ...buy, requests: [rupees(20, 'check'), rupees(6, 'handover')] })
+  expect(setRequests({ ...buy, requests: [rupees(5, 'handover')] }, 'check', [{ itemType: 'rupee', amount: 20 }])).toEqual(buy)
+  expect(setRequests(buy, 'check', [])).toEqual({ ...buy, requests: [rupees(5, 'handover')] })
 })
 
 it('TESS-469 moves the gift of a step to its first answer, because only one of them can give it', () => {

@@ -407,6 +407,27 @@ class MapServiceTest {
                 .withMessage("The reset behavior of the object at (3, 2) is unknown.");
     }
 
+    @Test
+    void storesOnlyCurrentItemTypesInLootAndRequirements() {
+        objectType(project);
+        for (Map<String, Object> properties : List.of(
+                Map.<String, Object>of("interaction", Map.of("type", "collect", "lootType", "custom", "itemId", "rubie")),
+                Map.<String, Object>of("interaction", Map.of("type", "collect")),
+                Map.<String, Object>of("transitionRule", Map.of("condition", "on_interact", "requirement", Map.of("item", "small_key", "consume", true))))) {
+            assertThat(updateObject(properties).objects().getFirst().properties()).isEqualTo(properties);
+        }
+        for (Object type : List.of("rubie", "Rupee", "", 5)) {
+            assertThatIllegalArgumentException().isThrownBy(() -> updateObject(Map.of("interaction", Map.of("type", "collect", "lootType", type))))
+                    .withMessage("The type of the loot of the object at (3, 2) is unknown.");
+            assertThatIllegalArgumentException().isThrownBy(() -> updateObject(Map.of("transitionRule", Map.of("requirement", Map.of("item", type)))))
+                    .withMessage("The type of the required item of the object at (3, 2) is unknown.");
+        }
+    }
+
+    private MapResponse updateObject(Map<String, Object> properties) {
+        return service.updateMap(7L, "alex", update(layers(), List.of(new MapObjectRequest(null, TYPE_ID, 3, 2, properties)), null));
+    }
+
     private PlacedEnemyRequest enemyWithDrops(Map<String, Object> drops) {
         return new PlacedEnemyRequest(ENEMY_ID, TYPE_ID, 3, 2, Facing.LEFT, null, EnemyReturn.ON_ROOM_EXIT, null, false, drops);
     }

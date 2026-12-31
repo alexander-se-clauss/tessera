@@ -67,7 +67,7 @@ data.events.push(makeEvent(600, 4, 0, { type: 'message', name: 'Seller', propert
   nodes: [
     {
       id: 'offer', text: 'A potion?', choices: [
-        { id: 'buy', label: 'Buy', nextId: 'thanks', failureId: 'poor', cost: 10 }, { id: 'leave', label: 'Leave' },
+        { id: 'buy', label: 'Buy', nextId: 'thanks', failureId: 'poor', requests: [{ itemType: 'rupee', amount: 10, action: 'handover' }] }, { id: 'leave', label: 'Leave' },
       ],
     },
     { id: 'thanks', text: 'Thank you!' },

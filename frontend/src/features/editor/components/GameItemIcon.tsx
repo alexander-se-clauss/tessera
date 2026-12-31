@@ -1,5 +1,5 @@
 import QuestItemIcon from '@mui/icons-material/Inventory2Outlined'
-import { type GAMEPLAY_ITEM_OPTIONS, itemKind, type ItemRef } from '../model/gameplayItems'
+import { type GAMEPLAY_ITEM_OPTIONS, type ItemRef } from '../model/gameplayItems'
 import type { HudIconName } from '../model/hudSettings'
 import { COMPASS_ART, DUNGEON_MAP_ART } from '../preview/engine/mapPage'
 import type { PixelArt } from '../preview/engine/pixelArt'
@@ -24,7 +24,7 @@ type GameItemIconProps = {
 
 /** What an item looks like in the game, or a symbol for its type. Shows nothing for an unknown type. */
 export function GameItemIcon({ item, projectItems: { items, sprites } = NO_ITEMS, size = 24 }: GameItemIconProps) {
-  const kind = itemKind(item, items)
+  const { itemType: kind } = item
   const hudIcon = HUD_ICON_OF[kind]
   const art = ART_OF[kind]
   if (hudIcon) return <HudIcon name={hudIcon} size={size} />

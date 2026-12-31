@@ -1,4 +1,4 @@
-import { allRequests, type Dialog, type DialogChoice, type DialogExchange, type DialogItem, type DialogNode, type DialogRequest, hasConditions } from '../model/dialog'
+import { type Dialog, type DialogChoice, type DialogExchange, type DialogItem, type DialogNode, type DialogRequest, hasConditions } from '../model/dialog'
 
 /** Steps that lead to the end are stored without a target. */
 export type StepTarget = string | null
@@ -69,13 +69,12 @@ export function setTarget<T extends DialogNode | DialogChoice>(owner: T, field: 
   return withFields(owner, { [field]: target })
 }
 
-/** Replaces what the player must have, or what the player gives. The fields of older dialogs are taken over into the list. */
+/** Replaces what the player must have, or what the player gives. */
 export function setRequests<T extends DialogNode | DialogChoice>(owner: T, action: DialogRequest['action'], items: DialogItem[]): T {
-  const others = allRequests(owner).filter((request) => request.action !== action)
+  const others = (owner.requests ?? []).filter((request) => request.action !== action)
   const changed = items.map((item) => ({ ...item, action }))
   const requests = action === 'check' ? [...changed, ...others] : [...others, ...changed]
-  const checkpointId = owner.requires?.checkpointId
-  return withFields(owner, { cost: null, requires: checkpointId != null ? { checkpointId } : null, requests: requests.length > 0 ? requests : null })
+  return withFields(owner, { requests: requests.length > 0 ? requests : null })
 }
 
 export function setRewards<T extends DialogNode | DialogChoice>(owner: T, rewards: DialogItem[]): T {
@@ -83,10 +82,7 @@ export function setRewards<T extends DialogNode | DialogChoice>(owner: T, reward
 }
 
 export function setCheckpoint<T extends DialogNode | DialogChoice>(owner: T, checkpointId: number | null): T {
-  const requires = { ...owner.requires }
-  delete requires.checkpointId
-  if (checkpointId !== null) requires.checkpointId = checkpointId
-  return withFields(owner, { requires: Object.keys(requires).length > 0 ? requires : null })
+  return withFields(owner, { checkpointId })
 }
 
 /** Null if the answer does not advance the story. */

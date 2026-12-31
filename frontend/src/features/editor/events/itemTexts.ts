@@ -1,6 +1,6 @@
-import { allRequests, type DialogExchange, type DialogItem, type DialogRequest } from '../model/dialog'
+import type { DialogExchange, DialogItem, DialogRequest } from '../model/dialog'
 import type { Item } from '../model/equipment'
-import { GAMEPLAY_ITEM_OPTIONS, itemKind } from '../model/gameplayItems'
+import { GAMEPLAY_ITEM_OPTIONS } from '../model/gameplayItems'
 
 /** A piece of a text, and what it names if there is a picture for it. */
 export type TextPart = { text: string; item?: DialogItem; isCheckpoint?: true }
@@ -10,8 +10,8 @@ export const rewardText = (rewards: DialogItem[], projectItems: Item[]): TextPar
 
 /** What the player must have and gives, such as "Must have Small key · Gives 5 × Rupee". */
 export function conditionText(exchange: DialogExchange, projectItems: Item[]): TextPart[] {
-  const parts = (action: DialogRequest['action']) => allRequests(exchange).filter((request) => request.action === action).map((request) => itemPart(request, projectItems))
-  const checks = [...parts('check'), ...(exchange.requires?.checkpointId != null ? [{ text: 'a checkpoint', isCheckpoint: true as const }] : [])]
+  const parts = (action: DialogRequest['action']) => (exchange.requests ?? []).filter((request) => request.action === action).map((request) => itemPart(request, projectItems))
+  const checks = [...parts('check'), ...(exchange.checkpointId != null ? [{ text: 'a checkpoint', isCheckpoint: true as const }] : [])]
   const payments = parts('handover')
   return [
     ...(checks.length > 0 ? list('Must have', checks) : []),
@@ -25,7 +25,7 @@ function list(verb: string, parts: TextPart[]): TextPart[] {
 }
 
 function itemPart(item: DialogItem, projectItems: Item[]): TextPart {
-  const kind = itemKind(item, projectItems)
+  const { itemType: kind } = item
   const label = GAMEPLAY_ITEM_OPTIONS.find(({ value }) => value === kind)?.label ?? 'Unknown item'
   const name = kind === 'equipment' ? projectItems.find(({ id }) => id === item.itemId)?.name ?? 'missing item'
     : kind === 'custom' ? item.itemId || 'quest item' : label

@@ -9,7 +9,7 @@ import type { MapEvent, GameMap, MapGroup, Tileset } from '../model/types'
 import { ItemTypeLabel } from '../components/GameItemIcon'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
 import { type EventActivation, eventActivation, eventTriggerIds } from '../model/eventActivation'
-import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
+import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount } from '../model/gameplayItems'
 import { firedTriggerIds, withTriggerIds } from '../model/triggerIds'
 import { TriggerIdsField } from '../objects'
 import { MessageFields } from './MessageFields'
@@ -62,7 +62,7 @@ export function EventInstanceEditor({ event, mapEvents, spokenIds, mapGroups, ma
 
       {interactionKind === 'item' ? (
         <>
-          <TextField select label="Required item" fullWidth value={itemKind(required, projectItems.items)} onChange={(event) => updateInteraction({ itemType: event.target.value, itemId: undefined })}>
+          <TextField select label="Required item" fullWidth value={itemType} onChange={(event) => updateInteraction({ itemType: event.target.value, itemId: undefined })}>
             {GAMEPLAY_ITEM_OPTIONS.map((option) => (
               <MenuItem key={option.value} value={option.value}><ItemTypeLabel option={option} /></MenuItem>
             ))}

@@ -95,6 +95,7 @@ public class MapEventService {
         event.setType(request.type());
         event.setIconTile(EditorMapper.toIconTileData(request.iconTile()));
         Map<String, Object> properties = request.properties() == null ? Map.of() : request.properties();
+        if (event.getType() == MapEventType.TRIGGER) ItemTypeValidation.requireValidEvent(properties);
         if (event.getType() == MapEventType.MESSAGE) validateDialog(event, properties);
         if (event.getType() == MapEventType.SOUND) {
             soundReferences.requireValid(event.getMap().getProject().getId(), clipOf(properties), clipOf(event.getProperties()));
@@ -124,12 +125,9 @@ public class MapEventService {
     /**
      * A stored reference to an item or a checkpoint that was deleted later is accepted, so that other changes can be saved.
      * The same is true for a phase that has become the last one.
-     * So is an older dialog with rewards at a place where they are no longer allowed, as long as it does not change.
      */
     private void validateDialog(MapEventEntity event, Map<String, Object> properties) {
         DialogValidation.References references = DialogValidation.validate(properties);
-        Object storedDialog = event.getProperties() == null ? null : event.getProperties().get(DialogValidation.PROPERTY);
-        if (!Objects.equals(properties.get(DialogValidation.PROPERTY), storedDialog)) DialogValidation.requireSeparateRewards(properties);
         DialogValidation.References stored = DialogValidation.stored(event.getProperties());
         ProjectEntity project = event.getMap().getProject();
         references.items().forEach((itemId, place) -> {

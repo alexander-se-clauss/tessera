@@ -20,7 +20,7 @@ final class DialogValidation {
     private static final int MAX_ID = 120;
     private static final int MAX_TEXT = 5000;
     private static final int MAX_LABEL = 200;
-    /** The player cannot carry more rupees. */
+    /** The player cannot carry more. */
     private static final int MAX_RUPEES = 9999;
 
     private DialogValidation() {
@@ -63,16 +63,12 @@ final class DialogValidation {
             ways.put(id, waysOut(node, places.get(id), places.keySet(), references));
         }
         requireExits(ways, places);
+        requireSeparateRewards(nodes);
         return references;
     }
 
-    /**
-     * A step and its answers either check something or give a reward, and a reward is only given where the dialog ends.
-     * Only for a valid dialog. Older dialogs can break these rules, and are still played.
-     */
-    static void requireSeparateRewards(Map<String, Object> properties) {
-        if (!(properties.get(PROPERTY) instanceof Map<?, ?> dialog)) return;
-        List<?> nodes = (List<?>) dialog.get("nodes");
+    /** A step and its answers either check something or give a reward, and a reward is only given where the dialog ends. */
+    private static void requireSeparateRewards(List<?> nodes) {
         for (int index = 0; index < nodes.size(); index++) {
             Map<?, ?> node = (Map<?, ?>) nodes.get(index);
             String place = "Dialog step %d".formatted(index + 1);
@@ -100,9 +96,8 @@ final class DialogValidation {
 
     /** Whether it checks something that stays with the player. A payment is none, because a trade takes and gives at once. */
     private static boolean hasChecks(Map<?, ?> owner) {
-        if (owner.get("requires") instanceof Map<?, ?> requires && (requires.get("itemId") != null || requires.get("checkpointId") != null
-                || requires.get("minRupees") instanceof Number minimum && minimum.longValue() > 0)) return true;
-        return entries(owner, "requests").stream().anyMatch(request -> "check".equals(((Map<?, ?>) request).get("action")));
+        return owner.get("checkpointId") != null
+                || entries(owner, "requests").stream().anyMatch(request -> "check".equals(((Map<?, ?>) request).get("action")));
     }
 
     private static List<?> entries(Map<?, ?> owner, String field) {
@@ -124,7 +119,7 @@ final class DialogValidation {
         String nextId = target(node.get("nextId"), place, nodeIds);
         String failureId = target(node.get("failureId"), place, nodeIds);
         boolean hasConditions = checkConditions(node, place, references);
-        boolean hasRewards = items(node, "rewards", place, references, 0);
+        boolean hasRewards = items(node, "rewards", place, references);
         if (!choices.isEmpty() && (hasConditions || hasRewards)) {
             throw new IllegalArgumentException(place + ": Put conditions and rewards on the answers of this step.");
         }
@@ -145,13 +140,13 @@ final class DialogValidation {
             String failure = target(choice.get("failureId"), choicePlace, nodeIds);
             boolean hasChecks = checkConditions(choice, choicePlace, references);
             // A reward of an answer has to fit completely.
-            boolean canFail = items(choice, "rewards", choicePlace, references, 0) || hasChecks;
+            boolean canFail = items(choice, "rewards", choicePlace, references) || hasChecks;
             ways.add(canFail ? way(success, failure) : way(success));
         }
         return ways;
     }
 
-    private static boolean items(Map<?, ?> owner, String field, String place, References references, long cost) {
+    private static boolean items(Map<?, ?> owner, String field, String place, References references) {
         List<?> entries = list(owner.get(field), place, field, 20);
         for (int i = 0; i < entries.size(); i++) {
             String at = "%s, %s entry %d".formatted(place, field, i + 1);
@@ -177,9 +172,6 @@ final class DialogValidation {
                 if (kind.equals("heart") || kind.equals("heart_container") || !("check".equals(action) || "handover".equals(action))) {
                     throw new IllegalArgumentException(at + ": Invalid item request.");
                 }
-                if (cost > 0 && kind.equals("rupee") && "handover".equals(action)) {
-                    throw new IllegalArgumentException(at + ": Use only one way to charge rupees.");
-                }
             } else if (item.containsKey("action")) {
                 throw new IllegalArgumentException(at + ": Unexpected reward action.");
             }
@@ -189,20 +181,12 @@ final class DialogValidation {
 
     /** What a choice, or a node without choices, checks and takes. Returns whether there is anything. */
     private static boolean checkConditions(Map<?, ?> owner, String place, References references) {
-        long cost = rupees(owner.get("cost"), place, "cost");
-        boolean requests = items(owner, "requests", place, references, cost);
-        boolean hasConditions = cost > 0 || requests;
-        if (owner.get("requires") == null) return hasConditions;
-        Map<?, ?> requires = object(owner.get("requires"), place + ": The requirements");
-        long minimum = rupees(requires.get("minRupees"), place, "minimum of rupees");
-        Object itemId = requires.get("itemId");
-        if (itemId != null) references.items().putIfAbsent(text(itemId, place, "item", MAX_ID), place);
-        Object checkpointId = requires.get("checkpointId");
-        if (checkpointId != null) {
-            if (!isWhole(checkpointId)) throw new IllegalArgumentException("%s: The checkpoint must be the ID of an event.".formatted(place));
-            references.checkpoints().putIfAbsent(((Number) checkpointId).longValue(), place);
-        }
-        return hasConditions || minimum > 0 || itemId != null || checkpointId != null;
+        boolean requests = items(owner, "requests", place, references);
+        Object checkpointId = owner.get("checkpointId");
+        if (checkpointId == null) return requests;
+        if (!isWhole(checkpointId)) throw new IllegalArgumentException("%s: The checkpoint must be the ID of an event.".formatted(place));
+        references.checkpoints().putIfAbsent(((Number) checkpointId).longValue(), place);
+        return true;
     }
 
     /** Whatever the checks answer, the player must be able to finish. Otherwise the game would never go on. */
@@ -259,14 +243,6 @@ final class DialogValidation {
             throw new IllegalArgumentException("%s: The %s must be at most %d characters.".formatted(place, label, max));
         }
         return text;
-    }
-
-    private static long rupees(Object value, String place, String label) {
-        if (value == null) return 0;
-        if (!isWhole(value) || ((Number) value).longValue() < 0 || ((Number) value).longValue() > MAX_RUPEES) {
-            throw new IllegalArgumentException("%s: The %s must be a whole number from 0 to %d.".formatted(place, label, MAX_RUPEES));
-        }
-        return ((Number) value).longValue();
     }
 
     private static boolean isWhole(Object value) {

@@ -168,7 +168,7 @@ class MapEventServiceTest {
     void rejectsADialogWithAnUnknownItem() {
         addCheckpoint(map.getProject(), MapEventType.CHECKPOINT);
         assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(2L, "owner", shop()))
-                .withMessage("Dialog step 2, answer 1 requires an item that the project does not have.");
+                .withMessage("Dialog step 2, answer 1, requests entry 1 requires an item that the project does not have.");
         verify(events, never()).save(any());
     }
 
@@ -201,6 +201,18 @@ class MapEventServiceTest {
     }
 
     @Test
+    void storesOnlyCurrentItemTypes() {
+        for (Map<String, Object> interaction : List.of(Map.<String, Object>of("type", "item"), Map.<String, Object>of("type", "item", "itemType", "custom", "itemId", "rubie"))) {
+            Map<String, Object> properties = Map.of("interaction", interaction);
+            var request = new EventRequest("Gate", 0, 0, MapEventType.TRIGGER, null, properties, null);
+            assertThat(service.updateEvent(3L, "owner", request).properties()).isEqualTo(properties);
+        }
+        var request = new EventRequest("Gate", 0, 0, MapEventType.TRIGGER, null, Map.of("interaction", Map.of("type", "item", "itemType", "smallkey")), null);
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(2L, "owner", request))
+                .withMessage("The type of the required item of the event is unknown.");
+    }
+
+    @Test
     void rejectsUnknownGiftEquipment() {
         var properties = DialogValidationTest.properties("""
                 {"entryId":"a","nodes":[{"id":"a","text":"Gift","rewards":[{"itemType":"equipment","itemId":"missing","amount":1}]}]}
@@ -211,15 +223,12 @@ class MapEventServiceTest {
     }
 
     @Test
-    void keepsAnOlderDialogWithACheckAndARewardOnlyWhileItIsUnchanged() {
-        String older = """
+    void rejectsAStoredDialogWithACheckAndAReward() {
+        String invalid = """
                 {"entryId":"a","nodes":[{"id":"a","text":"Key?","requests":[{"itemType":"small_key","amount":1,"action":"check"}],"rewards":[{"itemType":"rupee","amount":5}]}]}
                 """;
-        var request = new EventRequest("Moved", 1, 1, MapEventType.MESSAGE, null, DialogValidationTest.properties(older), null);
-        assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(2L, "owner", request));
-        event.setProperties(DialogValidationTest.properties(older));
-        assertThat(service.updateEvent(3L, "owner", request).properties()).isEqualTo(request.properties());
-        var changed = new EventRequest("Moved", 1, 1, MapEventType.MESSAGE, null, DialogValidationTest.properties(older.replace("Key?", "The key?")), null);
-        assertThatIllegalArgumentException().isThrownBy(() -> service.updateEvent(3L, "owner", changed)).withMessageContaining("but not both");
+        var request = new EventRequest("Moved", 1, 1, MapEventType.MESSAGE, null, DialogValidationTest.properties(invalid), null);
+        event.setProperties(DialogValidationTest.properties(invalid));
+        assertThatIllegalArgumentException().isThrownBy(() -> service.updateEvent(3L, "owner", request)).withMessageContaining("but not both");
     }
 }

@@ -319,7 +319,7 @@ export class GameEngine {
         const { items } = this.equipment
         const received = tryExchange(exchange, { state: this.playerState, scopeId: inventoryScopeId(this.map), items, reachedCheckpoints: this.reachedCheckpoints })
         if (!received) return false
-        const given = handedOver(exchange, items)
+        const given = handedOver(exchange)
         // In a trade, only the reward can be heard.
         if (received.length > 0) this.soundReward(received)
         else if (given) this.soundItemUse({ item: given.itemType, itemId: given.itemId })
@@ -1333,7 +1333,7 @@ export class GameEngine {
   }
 
   private useItem({ item, itemId, consume }: ItemRequirement, amount = 1): boolean {
-    return tryUseInventoryItem(this.playerState, inventoryScopeId(this.map), item, amount, consume, itemId, this.equipment.items)
+    return tryUseInventoryItem(this.playerState, inventoryScopeId(this.map), item, amount, consume, itemId)
   }
 
   /** Everything that the player receives at once has one sound. */
@@ -1346,7 +1346,7 @@ export class GameEngine {
 
   /** Returns false if the item has no sound of its own. */
   private soundItemUse({ item, itemId }: Pick<ItemRequirement, 'item' | 'itemId'>): boolean {
-    const cue = cueOfUse({ itemType: item, itemId }, this.equipment.items)
+    const cue = cueOfUse({ itemType: item, itemId })
     if (!cue) return false
     this.hasItemSounded = true
     this.soundWorld(cue, this.soundsOfItem(itemId)?.[cue])
@@ -1403,7 +1403,7 @@ export class GameEngine {
   }
 
   private collectObject(target: MapObject): void {
-    const reward = collectReward(target, this.playerState, inventoryScopeId(this.map), this.equipment.items)
+    const reward = collectReward(target, this.playerState, inventoryScopeId(this.map))
     if (!reward) return
 
     if (reward.received) this.soundReward([reward.received])
@@ -1414,7 +1414,7 @@ export class GameEngine {
 
   /** The object stays on the map, but has no loot any more. */
   private lootObject(target: MapObject): void {
-    const reward = collectReward(target, this.playerState, inventoryScopeId(this.map), this.equipment.items)
+    const reward = collectReward(target, this.playerState, inventoryScopeId(this.map))
     if (!reward) return
 
     if (reward.received) this.soundReward([reward.received])

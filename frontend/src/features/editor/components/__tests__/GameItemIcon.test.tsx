@@ -56,12 +56,14 @@ it('TESS-475: uses the icons that the project has chosen for the HUD, and new on
   expect(icon.picture()).toBe('')
 })
 
-it('TESS-475: shows the icon of an item of the project, also in the older form, and its change', async () => {
+it('TESS-475: shows the icon of an item of the project and its change, but not for a quest item with its ID', async () => {
   const icon = setup()
   await icon.show({ itemType: 'equipment', itemId: 'sword' }, { items: [sword(16)] })
   expect(icon.picture()).toBe('/assets/30.png 16,0 16x16')
-  await icon.show({ itemType: 'custom', itemId: 'sword' }, { items: [sword(32)] })
+  await icon.show({ itemType: 'equipment', itemId: 'sword' }, { items: [sword(32)] })
   expect(icon.picture()).toBe('/assets/30.png 32,0 16x16')
+  await icon.show({ itemType: 'custom', itemId: 'sword' }, { items: [sword(32)] })
+  expect(icon.host.querySelector('[data-testid="Inventory2OutlinedIcon"]')).not.toBeNull()
 })
 
 it('TESS-475: shows a symbol for a deleted item, and nothing for an unknown type', async () => {

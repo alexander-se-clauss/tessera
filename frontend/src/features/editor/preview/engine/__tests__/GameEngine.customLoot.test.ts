@@ -39,6 +39,8 @@ it.each<[string, Item, Item, boolean]>([
   ['a dungeon map', { type: 'map' }, { type: 'map' }, true],
   ['a compass', { type: 'compass' }, { type: 'compass' }, true],
   ['a custom item', { type: 'custom', id: 'gem' }, { type: 'custom', id: 'gem' }, true],
+  ['a quest item that is named like rupees', { type: 'custom', id: 'rubie' }, { type: 'custom', id: 'rubie' }, true],
+  ['a quest item with the ID of the needed equipment', { type: 'custom', id: 'sword' }, { type: 'equipment', id: 'sword' }, false],
   ['a custom item with another ID', { type: 'custom', id: 'gem' }, { type: 'custom', id: 'rope' }, false],
 ])('TESS-221: %s is collected, and the door that needs an item opens only if it matches', (_name, item, required, opens) => {
   const { engine, hold, useDoor } = setup(item, required)
@@ -66,9 +68,9 @@ it('TESS-221: a collected item is still there after a visit to another map, and 
   expect(engine['playerState'].inventory.customItems.get('gem')).toBe(0)
 })
 
-it.each(['custom', 'equipment'])('TESS-422: a project item in a chest saved as "custom" is in the menu, fits a slot and opens the door that needs it as "%s"', (required) => {
+it('TESS-422: a project item in a chest is in the menu, fits a slot and opens the door that needs it', () => {
   const sword = { id: 'sword', name: 'Iron sword', icon: null, actionSetId: null }
-  const { engine, find, tap, advance, useDoor } = setup({ type: 'custom', id: 'sword' }, { type: required, id: 'sword' }, { revision: 1, items: [sword], actionSets: [] })
+  const { engine, find, tap, advance, useDoor } = setup({ type: 'equipment', id: 'sword' }, { type: 'equipment', id: 'sword' }, { revision: 1, items: [sword], actionSets: [] })
   // What a chest does when it opens. The workflow test opens one with the key.
   const chest = find('loot')
   engine['lootObject'](chest)

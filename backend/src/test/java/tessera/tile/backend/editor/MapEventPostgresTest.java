@@ -140,23 +140,6 @@ class MapEventPostgresTest {
                 .satisfies(event -> assertThat(event.properties()).isEqualTo(properties));
     }
 
-    /** Stored before checks and rewards were separated. */
-    @Test
-    void movesAnOlderDialogWithoutChangingItsEffects() {
-        String older = """
-                {"entryId": "a", "nodes": [{"id": "a", "text": "Key?", "nextId": "b", "rewards": [{"itemType": "rupee", "amount": 5}],
-                  "requests": [{"itemType": "small_key", "amount": 1, "action": "check"}]}, {"id": "b", "text": "Welcome"}]}
-                """;
-        long eventId = service.createEvent(mapId, "alex", new EventRequest("Old", 1, 2, MapEventType.MESSAGE, null, Map.of(), null)).id();
-        jdbc.update("UPDATE map_event SET properties = ?::jsonb WHERE id = ?", "{\"dialog\": %s}".formatted(older), eventId);
-        var properties = DialogValidationTest.properties(older);
-        service.updateEvent(eventId, "alex", new EventRequest("Old", 2, 2, MapEventType.MESSAGE, null, properties, null));
-        assertThat(service.listEvents(mapId, "alex")).singleElement().satisfies(event -> {
-            assertThat(event.x()).isEqualTo(2);
-            assertThat(event.properties()).isEqualTo(properties);
-        });
-    }
-
     @Test
     void reloadsGameEndWithVictoryMessageAndTrigger() {
         Map<String, Object> properties = Map.of("activation", "on_trigger",

@@ -60,7 +60,7 @@ An NPC can say something else from a [phase](story.md#editing-maps-in-a-phase) o
 - In Standard, a change of a message applies to everyone who says it, and to later phases that inherit it.
 - A message that an NPC says in any phase is never a sign, also while its speaker is gone or silent. A new message or copy of a named phase does not become a sign later either (`properties.onlySpoken`). It stays in the list of **Says**.
 - **Only once** counts for each message. An inherited message stays used in the next phase. A copy can be heard again.
-- A dialog that refers to a deleted item cannot be copied. Repair it in Standard first. The same is true for an older dialog with rewards at places that are no longer allowed.
+- A dialog that refers to a deleted item cannot be copied. Repair it in Standard first.
 
 `npcMessage` and `eventsWithoutSpeaker` in `model/npcs.ts` hold these rules for the editor and the game.
 

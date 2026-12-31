@@ -402,8 +402,13 @@ describe.each([
     expect(saved(inspector.updated())).toEqual(['custom', 'rope'])
   })
 
-  it('shows a project item that was saved as "Custom", and can become a quest item', async () => {
+  it('TESS-546: shows a quest item as one, also with the ID of a project item', async () => {
     const inspector = await open('custom', 'sword')
+    expect([inspector.value(section, kind), inspector.value(section, 'Item ID'), inspector.onUpdate.mock.calls]).toEqual(['custom', 'sword', []])
+  })
+
+  it('shows a project item, and can become a quest item', async () => {
+    const inspector = await open('equipment', 'sword')
     expect([inspector.value(section, kind), inspector.value(section, 'Item'), inspector.onUpdate.mock.calls]).toEqual(['equipment', 'sword', []])
     await inspector.choose(section, kind, 'Quest item (counted)')
     expect(saved(inspector.updated())).toEqual(['custom', undefined])

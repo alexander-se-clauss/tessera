@@ -98,8 +98,7 @@ describe('collectibles', () => {
   })
 
   it.each([
-    ['the older properties', { itemType: 'rupee', amount: 3 }, 3],
-    ['the newer properties first', { lootType: 'rupee', lootAmount: 2, itemType: 'heart', amount: 3 }, 2],
+    ['several at once', { lootType: 'rupee', lootAmount: 2 }, 2],
     ['one without an amount', { lootType: 'rupee' }, 1],
     ['nothing without an item', {}, 0],
   ])('give %s and disappear', (_name, interaction, expected) => {

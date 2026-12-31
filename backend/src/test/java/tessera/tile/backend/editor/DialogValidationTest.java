@@ -17,8 +17,9 @@ class DialogValidationTest {
             {"entryId": "hello", "nodes": [
               {"id": "thanks", "text": "Thank you!", "nextId": null},
               {"id": "hello", "text": "A potion?", "choices": [
-                {"id": "buy", "label": "Buy", "nextId": "thanks", "failureId": "poor", "cost": 10,
-                 "requires": {"itemId": "bottle", "checkpointId": 7, "minRupees": 20}},
+                {"id": "buy", "label": "Buy", "nextId": "thanks", "failureId": "poor", "checkpointId": 7,
+                 "requests": [{"itemType": "equipment", "itemId": "bottle", "amount": 1, "action": "check"},
+                              {"itemType": "rupee", "amount": 20, "action": "check"}, {"itemType": "rupee", "amount": 10, "action": "handover"}]},
                 {"id": "leave", "label": "Leave"}]},
               {"id": "poor", "text": "Come back later.", "nextId": "hello"}]}
             """;
@@ -53,7 +54,7 @@ class DialogValidationTest {
     @Test
     void acceptsAShopAndReturnsItsReferences() {
         var references = DialogValidation.validate(properties(SHOP));
-        assertThat(references.items()).containsExactly(Map.entry("bottle", "Dialog step 2, answer 1"));
+        assertThat(references.items()).containsExactly(Map.entry("bottle", "Dialog step 2, answer 1, requests entry 1"));
         assertThat(references.checkpoints()).containsExactly(Map.entry(7L, "Dialog step 2, answer 1"));
     }
 
@@ -64,7 +65,7 @@ class DialogValidationTest {
         rejects("{\"entryId\": \"a\", \"nodes\": [{\"id\": \"a\", \"text\": \"Hi\", \"nextId\": \"b\"}]}",
                 "Dialog step 1 leads to a step that does not exist.");
         rejects(withChoice(", \"nextId\": \"b\""), "Dialog step 1, answer 1 leads to a step that does not exist.");
-        rejects(withChoice(", \"cost\": 1, \"failureId\": \"b\""), "Dialog step 1, answer 1 leads to a step that does not exist.");
+        rejects(withChoice(", \"checkpointId\": 7, \"failureId\": \"b\""), "Dialog step 1, answer 1 leads to a step that does not exist.");
     }
 
     @Test
@@ -75,16 +76,21 @@ class DialogValidationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"-1", "10000", "1.5", "\"5\"", "true", "99999999999999999999"})
+    @ValueSource(strings = {"0", "-1", "10000", "1.5", "\"5\"", "true", "99999999999999999999"})
     void rejectsInvalidAmounts(String amount) {
-        rejects(withChoice(", \"cost\": " + amount), "Dialog step 1, answer 1: The cost must be a whole number from 0 to 9999.");
-        rejects(withChoice(", \"requires\": {\"minRupees\": %s}".formatted(amount)),
-                "Dialog step 1, answer 1: The minimum of rupees must be a whole number from 0 to 9999.");
+        rejects(withChoice(", \"requests\": [{\"itemType\": \"rupee\", \"amount\": %s, \"action\": \"handover\"}]".formatted(amount)),
+                "Dialog step 1, answer 1, requests entry 1: Invalid item amount.");
     }
 
     @Test
-    void acceptsAnswersWithoutCost() {
-        DialogValidation.validate(properties(withChoice(", \"cost\": 0, \"requires\": {}")));
+    void acceptsAnswersWithoutConditions() {
+        DialogValidation.validate(properties(withChoice(", \"requests\": [], \"checkpointId\": null")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1.5", "\"7\"", "true", "{}"})
+    void rejectsInvalidCheckpoints(String id) {
+        rejects(withChoice(", \"checkpointId\": " + id), "Dialog step 1, answer 1: The checkpoint must be the ID of an event.");
     }
 
     @Test
@@ -95,10 +101,9 @@ class DialogValidationTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "\"cost\": 5",
-            "\"requires\": {\"minRupees\": 5}",
-            "\"requires\": {\"itemId\": \"bottle\"}",
-            "\"requires\": {\"checkpointId\": 7}",
+            "\"requests\": [{\"itemType\": \"rupee\", \"amount\": 5, \"action\": \"handover\"}]",
+            "\"requests\": [{\"itemType\": \"rupee\", \"amount\": 5, \"action\": \"check\"}]",
+            "\"checkpointId\": 7",
     })
     void rejectsAnExitThatARequirementCanClose(String gate) {
         String gated = withChoice(", \"failureId\": \"a\", " + gate);
@@ -133,9 +138,6 @@ class DialogValidationTest {
             "requests":[{"itemType":"heart","amount":1,"action":"check"}]
             """,
             """
-            "requests":[{"itemType":"rupee","amount":1,"action":"handover"}],"cost":1
-            """,
-            """
             "requests":[{"itemType":"small_key","amount":1,"action":"check"}],"failureId":"a"
             """
     })
@@ -154,8 +156,8 @@ class DialogValidationTest {
     @Test
     void acceptsAStepThatChecksAndReturnsItsReferences() {
         var references = DialogValidation.validate(properties(withStep("""
-                , "nextId": null, "failureId": "b", "requires": {"checkpointId": 7},
-                "requests": [{"itemType": "equipment", "itemId": "key", "amount": 1, "action": "check"}], "rewards": [{"itemType": "rupee", "amount": 5}]
+                , "nextId": null, "failureId": "b", "checkpointId": 7,
+                "requests": [{"itemType": "equipment", "itemId": "key", "amount": 1, "action": "check"}]
                 """)));
         assertThat(references.items()).containsExactly(Map.entry("key", "Dialog step 1, requests entry 1"));
         assertThat(references.checkpoints()).containsExactly(Map.entry(7L, "Dialog step 1"));
@@ -175,7 +177,7 @@ class DialogValidationTest {
     @ValueSource(strings = {
             "\"requests\": [{\"itemType\": \"small_key\", \"amount\": 1, \"action\": \"check\"}]",
             "\"rewards\": [{\"itemType\": \"heart\", \"amount\": 1}]",
-            "\"requires\": {\"checkpointId\": 7}"
+            "\"checkpointId\": 7"
     })
     void rejectsConditionsAndRewardsNextToAnswers(String values) {
         rejects(withStep(", %s, \"choices\": [{\"id\": \"x\", \"label\": \"Go\"}]".formatted(values)),
@@ -186,36 +188,27 @@ class DialogValidationTest {
     private static final String PRICE = "\"requests\": [{\"itemType\": \"small_key\", \"amount\": 1, \"action\": \"handover\"}]";
     private static final String GIFT = "\"rewards\": [{\"itemType\": \"rupee\", \"amount\": 5}]";
 
-    private static void rejectsRewards(String dialog, String message) {
-        var properties = properties(dialog);
-        // It is still a dialog that can be played.
-        DialogValidation.validate(properties);
-        assertThatIllegalArgumentException().isThrownBy(() -> DialogValidation.requireSeparateRewards(properties)).withMessage(message);
-    }
-
     @Test
     void acceptsChecksAndRewardsAtTheirPlaces() {
-        DialogValidation.requireSeparateRewards(Map.of("text", "Beware!"));
         for (String dialog : new String[] {SHOP, withStep(", \"nextId\": \"b\""), withStep(", \"nextId\": \"b\", " + KEY), withStep(", " + GIFT),
-                withStep(", \"failureId\": \"b\", " + PRICE + ", " + GIFT), withChoice(", \"cost\": 5, " + GIFT),
+                withStep(", \"failureId\": \"b\", " + PRICE + ", " + GIFT), withChoice(", \"requests\": [{\"itemType\": \"rupee\", \"amount\": 5, \"action\": \"handover\"}], " + GIFT),
                 withChoice(", " + GIFT + "}, {\"id\": \"y\", \"label\": \"Leave\"")}) {
             DialogValidation.validate(properties(dialog));
-            DialogValidation.requireSeparateRewards(properties(dialog));
         }
     }
 
     @Test
     void rejectsChecksNextToRewards() {
         String message = "Dialog step 1: A step and its answers can check something or give a reward, but not both.";
-        rejectsRewards(withStep(", " + KEY + ", " + GIFT), message);
-        rejectsRewards(withChoice(", \"requires\": {\"checkpointId\": 7}, " + GIFT), message);
-        rejectsRewards(withChoice(", " + GIFT + "}, {\"id\": \"y\", \"label\": \"Show\", \"requires\": {\"minRupees\": 5}"), message);
+        rejects(withStep(", " + KEY + ", " + GIFT), message);
+        rejects(withChoice(", \"checkpointId\": 7, " + GIFT), message);
+        rejects(withChoice(", " + GIFT + "}, {\"id\": \"y\", \"label\": \"Show\", \"requests\": [{\"itemType\": \"rupee\", \"amount\": 5, \"action\": \"check\"}]"), message);
     }
 
     @Test
     void rejectsRewardsBeforeAnotherStep() {
-        rejectsRewards(withStep(", \"nextId\": \"b\", " + GIFT), "Dialog step 1: A reward can only be given where the dialog ends.");
-        rejectsRewards("""
+        rejects(withStep(", \"nextId\": \"b\", " + GIFT), "Dialog step 1: A reward can only be given where the dialog ends.");
+        rejects("""
                 {"entryId": "a", "nodes": [{"id": "a", "text": "Hi", "choices": [{"id": "x", "label": "Go", "nextId": "b", %s, %s}]}, {"id": "b", "text": "Bye"}]}
                 """.formatted(PRICE, GIFT), "Dialog step 1, answer 1: A reward can only be given where the dialog ends.");
     }
