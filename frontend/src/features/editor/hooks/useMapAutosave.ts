@@ -1,31 +1,14 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type SetStateAction } from 'react'
 import { useAppDispatch } from '../../../app/hooks'
 import { createSaveQueue, errorStatus, isTemporaryError, type SaveQueueState } from '../model/saveQueue'
-import { editorApi, useGetMapQuery, useUpdateMapMutation } from '../api/editorApi'
-import type { GameMap, MapUpdateRequest } from '../model/types'
+import { mapApi, toMapUpdateRequest, useGetMapQuery, useUpdateMapMutation } from '../maps'
+import type { GameMap } from '../model/types'
 
 const AUTOSAVE_DELAY_MS = 800
 const LEAVE_TIMEOUT_MS = 5000
 
 /** The map was changed elsewhere since this version was loaded. */
 const isConflict = (error: unknown) => errorStatus(error) === 409
-
-function toMapUpdateRequest(map: GameMap, version: number): MapUpdateRequest {
-  return {
-    name: map.name,
-    width: map.width,
-    height: map.height,
-    tileWidth: map.tileWidth,
-    tileHeight: map.tileHeight,
-    layers: map.layers,
-    objects: map.objects ?? [],
-    enemies: map.enemies,
-    npcs: map.npcs,
-    phases: map.phases,
-    spawnPoint: map.spawnPoint ?? null,
-    version,
-  }
-}
 
 /** Why the active map is not shown. */
 export type MapLoadState = 'loading' | 'failed'
@@ -183,7 +166,7 @@ export function useMapAutosave(activeMapId: number | null) {
 
   /** Replaces the version that was stored elsewhere, or drops the own changes. Rejects if a request fails. */
   const resolveConflict = async (mapId: number, choice: ConflictChoice) => {
-    const stored = await dispatch(editorApi.endpoints.getMap.initiate(mapId, { forceRefetch: true, subscribe: false })).unwrap()
+    const stored = await dispatch(mapApi.endpoints.getMap.initiate(mapId, { forceRefetch: true, subscribe: false })).unwrap()
     const draft = draftMapRef.current?.id === mapId ? draftMapRef.current : null
     if (choice === 'loadOther') {
       saveQueue.drop(mapId)

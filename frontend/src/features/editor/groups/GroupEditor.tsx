@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Box } from '@mui/material'
-import { useAssignMapToGroupMutation } from '../api/editorApi'
+import { useAssignMapToGroupMutation } from '../maps'
 import { useDialogAction } from '../hooks/useDialogAction'
 import { placedMapsOf } from '../model/mapGroups'
 import type { ProjectSounds } from '../model/soundCues'

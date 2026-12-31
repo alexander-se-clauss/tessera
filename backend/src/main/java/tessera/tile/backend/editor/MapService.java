@@ -3,12 +3,12 @@ package tessera.tile.backend.editor;
 import static tessera.tile.backend.editor.EditorValidation.normalizeName;
 import static tessera.tile.backend.editor.EditorValidation.validateCoordinates;
 
-import tessera.tile.backend.editor.EditorDtos.LayerRequest;
-import tessera.tile.backend.editor.EditorDtos.MapCreateRequest;
-import tessera.tile.backend.editor.EditorDtos.MapResponse;
-import tessera.tile.backend.editor.EditorDtos.MapUpdateRequest;
-import tessera.tile.backend.editor.EditorDtos.PlacedEnemyRequest;
-import tessera.tile.backend.editor.EditorDtos.PlacedNpcRequest;
+import tessera.tile.backend.editor.MapDtos.LayerRequest;
+import tessera.tile.backend.editor.MapDtos.MapCreateRequest;
+import tessera.tile.backend.editor.MapDtos.MapResponse;
+import tessera.tile.backend.editor.MapDtos.MapUpdateRequest;
+import tessera.tile.backend.editor.MapDtos.PlacedEnemyRequest;
+import tessera.tile.backend.editor.MapDtos.PlacedNpcRequest;
 import tessera.tile.backend.editor.model.GameMapEntity;
 import tessera.tile.backend.editor.model.MapLayerData;
 import tessera.tile.backend.editor.model.MapLayerType;
@@ -221,7 +221,7 @@ public class MapService {
         );
     }
 
-    private List<MapObjectData> validateAndMapObjects(List<EditorDtos.MapObjectRequest> objects, int width, int height, Long projectId, String username) {
+    private List<MapObjectData> validateAndMapObjects(List<MapDtos.MapObjectRequest> objects, int width, int height, Long projectId, String username) {
         if (objects == null) return List.of();
         return objects.stream().map(object -> {
             validateCoordinates(object.x(), object.y(), width, height, "Object");

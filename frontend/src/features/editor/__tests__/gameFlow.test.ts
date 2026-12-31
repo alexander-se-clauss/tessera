@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { editorApi } from '../api/editorApi'
+import { mapApi } from '../maps'
 import { type EditorData, FOREST_ID, makeEvent, VILLAGE_ID } from './harness/fixtures'
 import { renderEditor } from './harness/renderEditor'
 
@@ -38,7 +39,7 @@ describe('TESS-432: problems in the Events tab', () => {
   it('show a warp to a deleted map until it has another destination', async () => {
     const { editor, store } = await openEvents()
     expect(editor.hasText(NO_PROBLEMS)).toBe(true)
-    await act(async () => { await store.dispatch(editorApi.endpoints.deleteMap.initiate({ mapId: FOREST_ID, projectId: 1 })) })
+    await act(async () => { await store.dispatch(mapApi.endpoints.deleteMap.initiate({ mapId: FOREST_ID, projectId: 1 })) })
     await editor.wait(500)
     expect(texts('Warnings')).toEqual(['warp · Village, col 2, row 2The destination map no longer exists.'])
 
@@ -106,7 +107,7 @@ describe('TESS-505: the section "Problems"', () => {
   it('is closed without a problem, and opens with the first one', async () => {
     const { editor, store } = await openEvents()
     expect([header().textContent, header().getAttribute('aria-expanded')]).toEqual(['ProblemsNone', 'false'])
-    await act(async () => { await store.dispatch(editorApi.endpoints.deleteMap.initiate({ mapId: FOREST_ID, projectId: 1 })) })
+    await act(async () => { await store.dispatch(mapApi.endpoints.deleteMap.initiate({ mapId: FOREST_ID, projectId: 1 })) })
     await editor.wait(500)
     expect([header().textContent, header().getAttribute('aria-expanded')]).toEqual(['Problems1', 'true'])
   })

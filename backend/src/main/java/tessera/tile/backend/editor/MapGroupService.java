@@ -7,7 +7,7 @@ import tessera.tile.backend.editor.EditorDtos.GroupNeighborCell;
 import tessera.tile.backend.editor.EditorDtos.GroupNeighborsResponse;
 import tessera.tile.backend.editor.EditorDtos.MapGroupRequest;
 import tessera.tile.backend.editor.EditorDtos.MapGroupResponse;
-import tessera.tile.backend.editor.EditorDtos.MapResponse;
+import tessera.tile.backend.editor.MapDtos.MapResponse;
 import tessera.tile.backend.editor.model.GameMapEntity;
 import tessera.tile.backend.editor.model.MapGroupEntity;
 import tessera.tile.backend.editor.model.MapGroupType;

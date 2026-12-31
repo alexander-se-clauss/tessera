@@ -1,0 +1,69 @@
+{
+  "id": 1,
+  "projectId": 2,
+  "name": "Town",
+  "width": 5,
+  "height": 4,
+  "tileWidth": 16,
+  "tileHeight": 8,
+  "layers": [
+    {
+      "id": 1,
+      "name": "Background",
+      "type": "background",
+      "visible": true,
+      "locked": false,
+      "order": 0,
+      "tiles": []
+    }
+  ],
+  "objects": [
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "objectTypeId": "00000000-0000-0000-0000-000000000100",
+      "x": 3,
+      "y": 1,
+      "properties": {
+        "objectTypeId": "00000000-0000-0000-0000-000000000100",
+        "movement": {
+          "pattern": "push_once"
+        },
+        "resetBehavior": "on_room_exit"
+      }
+    }
+  ],
+  "enemies": [
+    {
+      "id": "00000000-0000-0000-0000-000000000002",
+      "enemyTypeId": "00000000-0000-0000-0000-000000000200",
+      "x": 4,
+      "y": 1,
+      "facing": "left",
+      "triggerId": null,
+      "returns": "on_respawn",
+      "music": null,
+      "isBoss": false,
+      "drops": null
+    }
+  ],
+  "npcs": [
+    {
+      "id": "00000000-0000-0000-0000-000000000003",
+      "spriteId": 5,
+      "x": 0,
+      "y": 3,
+      "facing": "up",
+      "messageId": null
+    }
+  ],
+  "phases": [],
+  "spawnPoint": null,
+  "mapGroupId": null,
+  "gridCol": null,
+  "gridRow": null,
+  "music": null,
+  "fightMusic": null,
+  "version": 0,
+  "createdAt": "2026-01-02T03:04:05Z",
+  "updatedAt": "2026-01-02T03:04:06Z"
+}

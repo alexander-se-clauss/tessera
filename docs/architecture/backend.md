@@ -20,9 +20,9 @@
 
 1. `JwtAuthenticationFilter` reads the `Authorization: Bearer` header. For a valid token, it sets the username and role from the token without a database lookup. An invalid token is ignored, so the request continues as anonymous.
 2. `SecurityConfig` allows login, registration, logout and `/actuator/health` without a token. `/assets/**` has [its own rule](assets.md). Everything else needs authentication. There are no server sessions. The health endpoint includes the database and shows no details.
-3. `EditorController`, or `TilesetController` for tilesets with their tiles and tile groups, validates the request body and passes the username to a service.
+3. `MapController` for maps, `TilesetController` for tilesets with their tiles and tile groups, or `EditorController` for the rest validates the request body and passes the username to a service.
 4. `ProjectService` handles projects, `MapService` handles maps, and `MapGroupService` handles map groups, including the group of a map. `TilesetService` handles tilesets and tile groups. `TilesetGroups` computes the changed groups, without access to the database or to images. `TilesetComposer` changes the image and the slots of a tileset in memory, while `TilesetService` loads and stores them. `MapEventService` handles map events and `ObjectTypeService` handles object types. `EnemyTypeService` handles enemy types. Their public methods are transactional.
-5. `EditorMapper` turns entities into the response records in `EditorDtos`. The requests and other responses of the tileset endpoints are in `TilesetDtos`. `TilesetResponse` is in `EditorDtos`.
+5. `EditorMapper` turns entities into the response records in `EditorDtos`. The requests and other responses of the tileset endpoints are in `TilesetDtos`. `TilesetResponse` is in `EditorDtos`. Those of maps are in `MapDtos`.
 
 Tokens are signed with HS256 and expire after 8 hours (`app.jwt.expiration`). There is no refresh or revocation. All accounts get the role `USER`, and no endpoint checks roles.
 
@@ -51,6 +51,23 @@ There is no central enforcement. Each service method must call the matching `req
 | Sprite | `flip` of a frame of a state, `held` of a step of an action |
 
 A map, the equipment and the story are saved with the version or revision that the change is based on. An outdated one answers 409.
+
+## Contract with the frontend
+
+The records of the backend and the types of the frontend are written by hand. For loading and saving a map, both are checked with the same JSON files in `backend/src/test/resources/contracts/map`:
+
+| File | Content |
+|---|---|
+| `load.json`, `save.json` | Every field has a value |
+| `load-minimal.json` | Every field that can be null is null |
+| `save-minimal.json` | The optional fields are missing, and `spawnPoint` is null |
+
+- `MapContractTest` sends and reads them over HTTP. It fails if a record has a field that the file does not have, or the other way round.
+- `editor:maps/__tests__/mapContract.test.ts` compares them with objects of the frontend types. `npm run build` fails if a type and its object have different fields, and `npm test` if the object and the file differ.
+
+To change a field, change the files, the record and the type together. A new optional field belongs in the full files, and a nullable one also as null in `load-minimal.json`. The keys of free-form JSON (`properties`, and `fields` of a phase) are only examples and are not compared with the types.
+
+To add another request or domain, put its files in `contracts/<domain>` and check them with one test on each side, like the maps.
 
 ## Error handling
 

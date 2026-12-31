@@ -19,6 +19,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.security.access.AccessDeniedException;
 import tessera.tile.backend.editor.EditorDtos.*;
+import tessera.tile.backend.editor.MapDtos.*;
 import tessera.tile.backend.editor.model.*;
 
 class MapServiceTest {

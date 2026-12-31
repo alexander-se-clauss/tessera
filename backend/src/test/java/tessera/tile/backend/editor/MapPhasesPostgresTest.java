@@ -24,6 +24,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.json.JsonMapper;
 import tessera.tile.backend.editor.EditorDtos.*;
+import tessera.tile.backend.editor.MapDtos.*;
 import tessera.tile.backend.common.NotFoundException;
 import tessera.tile.backend.editor.audio.AudioClipService;
 import tessera.tile.backend.editor.audio.AudioFiles;

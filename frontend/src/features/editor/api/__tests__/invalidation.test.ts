@@ -1,5 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit'
 import { afterEach, expect, it, vi } from 'vitest'
+import { mapApi } from '../../maps'
 import { editorApi } from '../editorApi'
 
 const PROJECT_ID = 1
@@ -29,7 +30,7 @@ function setup() {
     reducer: { auth: () => ({ token: null }), [editorApi.reducerPath]: editorApi.reducer },
     middleware: (getDefault) => getDefault().concat(editorApi.middleware),
   })
-  const { listMaps, listMapGroups, createMap } = editorApi.endpoints
+  const { listMaps, listMapGroups, createMap } = mapApi.endpoints
   return {
     answer: () => { for (const resolve of waiting) resolve() },
     names: () => listMaps.select(PROJECT_ID)(store.getState() as never).data?.map(({ name }) => name),

@@ -451,39 +451,6 @@ export type MapGroupRequest = {
   minRows?: number
 }
 
-export type AssignMapToGroupRequest = {
-  mapGroupId: number | null
-  gridCol: number | null
-  gridRow: number | null
-}
-
-export type MapCreateRequest = {
-  name: string
-  width?: number
-  height?: number
-  tileWidth?: number
-  tileHeight?: number
-  layers?: MapLayer[]
-  objects?: MapObject[]
-  mapGroupId?: number | null
-}
-
-export type MapUpdateRequest = {
-  name: string
-  width: number
-  height: number
-  tileWidth: number
-  tileHeight: number
-  layers: MapLayer[]
-  objects: MapObject[]
-  enemies: PlacedEnemy[]
-  npcs: PlacedNpc[]
-  phases: PhaseEdits[]
-  spawnPoint: SpawnPoint | null
-  /** The version that the changes are based on. */
-  version: number
-}
-
 export type EventRequest = {
   name: string
   x: number
