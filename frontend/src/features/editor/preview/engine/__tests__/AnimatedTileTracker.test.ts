@@ -16,7 +16,7 @@ function play(tileMap: Record<string, ComposedTileMetadata>, tileIndex: number, 
 
 /** An animation with 100 ms per frame. The first slot is the tile itself. */
 const animated = (...slots: Array<[col: number, row: number]>): ComposedTileMetadata => ({
-  animated: true, frameCount: slots.length, frameDuration: 100, frameSlots: slots.map(([col, row]) => ({ col, row })),
+  animated: true, frameDuration: 100, frameSlots: slots.map(([col, row]) => ({ col, row })),
 })
 
 it('shows the slots of the frames in a loop, also in other rows', () => {

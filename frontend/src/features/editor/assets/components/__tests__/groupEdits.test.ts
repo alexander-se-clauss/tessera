@@ -11,7 +11,6 @@ import {
   removeTile,
   removeTileFromGroupDraft,
   restoreTile,
-  tilesetKind,
   updateGroupDimension,
   updateGroupTileType,
 } from '../groupEdits'
@@ -210,14 +209,14 @@ describe('groupDraftsToServerGroups', () => {
     expect(saved.metadata.tileOverrides).toEqual({ 1: { solid: true } })
   })
 
-  it('leaves out tiles that are not uploaded yet, also as animation frames, and frames without a tile', () => {
+  it('leaves out tiles that are not uploaded yet, and the frames, which the slots store', () => {
     const pending: ExtractedTile = { id: 3, index: -1, hash: 'source-0-0-16-16', imageUrl: '', sourceOccurrences: [] }
     const frame = (tileId: number, tileIndex: number) => ({ tileId, tileIndex, x: 0, y: 0 })
-    const tileOverrides = { 1: { animationFrames: [frame(1, 0), frame(2, -1), frame(3, -1), frame(9, 8)] } }
+    const tileOverrides = { 1: { animationFrames: [frame(1, 0), frame(2, -1), frame(3, -1)], animationFrameDuration: 80 } }
     const [saved] = groupDraftsToServerGroups([group('a', [[1, 3]], { tileOverrides })], tileset(), [...tiles, pending])
     expect(saved).toMatchObject({ tiles: ['0,1'], tileRefs: [{ tileId: 1 }] })
     expect(saved.tileRefs).toHaveLength(1)
-    expect(saved.metadata.tileOverrides).toEqual({ 1: { animationFrames: [frame(1, 4), frame(2, 5)] } })
+    expect(saved.metadata.tileOverrides).toEqual({ 1: { animationFrameDuration: 80 } })
   })
 
   it('sends an empty group as floor', () => {
@@ -232,13 +231,5 @@ describe('groupDraftsToServerGroups', () => {
   it('keeps the groups of an object tileset', () => {
     const [saved] = groupDraftsToServerGroups([group('a', [[1]], { tileType: 'floor' })], tileset({ type: 'object' }), tiles)
     expect(saved).toMatchObject({ id: 'a', name: 'a', type: 'object' })
-  })
-})
-
-describe('tilesetKind', () => {
-  it('prefers the type over the metadata', () => {
-    expect(tilesetKind(tileset())).toBe('background')
-    expect(tilesetKind(tileset({ metadata: { type: 'object' } }))).toBe('object')
-    expect(tilesetKind(tileset({ type: 'background', metadata: { type: 'object' } }))).toBe('background')
   })
 })

@@ -88,7 +88,7 @@ describe('object settings', () => {
 
     await editor.wait(AUTOSAVE_DELAY + 100)
     const objects = api.storedMap(VILLAGE_ID).objects
-    expect(objects.map(({ id, properties }) => [id, properties.interaction?.triggerId])).toEqual([['crate-1', 'gate'], ['table-1', undefined]])
+    expect(objects.map(({ id, properties }) => [id, properties.interaction])).toEqual([['crate-1', { type: 'trigger', triggerId: 'gate' }], ['table-1', null]])
   })
 
   it('TESS-526: follow the reset of the tile unless they have an override, also after a reload', async () => {

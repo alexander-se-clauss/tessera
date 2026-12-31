@@ -35,7 +35,6 @@ import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -174,16 +173,6 @@ public class TilesetService {
     }
 
     @Transactional
-    public TilesetResponse removeTile(Long tilesetId, int col, int row, String username) {
-        TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        TilesetComposer.RemovedTile removed = TilesetComposer.removeTile(readSheet(tileset), col, row);
-        removed.freedSlots().forEach(slot -> removeGroupSlot(tileset, slot));
-        tileset.setTileMap(removed.sheet().tileMap());
-        replaceImage(tileset, removed.sheet().image());
-        return toTilesetResponse(tilesetRepository.save(tileset));
-    }
-
-    @Transactional
     public TilesetResponse restitchTile(Long tilesetId, int col, int row, String username, MultipartFile sourceImage, TileRegionRequest region) {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
         TileSourceReader source = new TileSourceReader(sourceImageService, tileset.getProject().getId(), sourceImage);
@@ -196,15 +185,6 @@ public class TilesetService {
         TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
         changeGroups(tileset, groups == null ? List.of() : groups);
         tileset.setTileMap(TilePixelSettings.fromGroups(tileset.getEditorGroups(), tileset.getTileMap()));
-        return toTilesetResponse(tilesetRepository.save(tileset));
-    }
-
-    @Transactional
-    public TilesetResponse createTilesetGroup(Long tilesetId, String username, TilesetGroupRequest request) {
-        TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
-        List<Map<String, Object>> groups = TilesetGroups.create(tileset.getEditorGroups(), UUID.randomUUID().toString(), request);
-        requireValidSettings(tileset, groups);
-        tileset.setEditorGroups(groups);
         return toTilesetResponse(tilesetRepository.save(tileset));
     }
 
@@ -236,8 +216,13 @@ public class TilesetService {
 
     @Transactional
     public TilesetResponse removeTileFromTilesetGroup(Long tilesetId, String groupId, int col, int row, String username) {
-        requireTileInGroup(editorAccessService.requireOwnedTileset(tilesetId, username), groupId, col + "," + row);
-        return removeTile(tilesetId, col, row, username);
+        TilesetEntity tileset = editorAccessService.requireOwnedTileset(tilesetId, username);
+        requireTileInGroup(tileset, groupId, col + "," + row);
+        TilesetComposer.RemovedTile removed = TilesetComposer.removeTile(readSheet(tileset), col, row);
+        removed.freedSlots().forEach(slot -> removeGroupSlot(tileset, slot));
+        tileset.setTileMap(removed.sheet().tileMap());
+        replaceImage(tileset, removed.sheet().image());
+        return toTilesetResponse(tilesetRepository.save(tileset));
     }
 
     @Transactional

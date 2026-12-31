@@ -49,7 +49,7 @@ describe('tilesFromTileset', () => {
     const tileset = makeTileset({
       columns: 4,
       tileMap: {
-        '0,0': { animated: true, frameCount: 2, frameDuration: 120, frameSlots: [{ col: 0, row: 0 }, { col: 1, row: 0 }] },
+        '0,0': { animated: true, frameDuration: 120, frameSlots: [{ col: 0, row: 0 }, { col: 1, row: 0 }] },
         '1,0': {},
       },
     })
@@ -77,10 +77,10 @@ describe('groupsFromTileset', () => {
     const tileset = makeTileset({ tileMap, groups })
     return (groupsFromTileset(tileset, tilesFromTileset(tileset))[0].metadata.tileOverrides as Record<string, unknown>)[4]
   }
-  const animation: ComposedTileMetadata = { animated: true, frameCount: 3, frameDuration: 80, frameSlots: [{ col: 3, row: 0 }, { col: 0, row: 0 }, { col: 1, row: 2 }] }
+  const animation: ComposedTileMetadata = { animated: true, frameDuration: 80, frameSlots: [{ col: 3, row: 0 }, { col: 0, row: 0 }, { col: 1, row: 2 }] }
 
   it('takes the frames and the duration from the slots, also in other rows and in the slot 0,0', () => {
-    expect(settings({ '3,0': animation, '0,0': {}, '1,2': {} }, { solid: true, animationFrames: [frame(4)], animationFrameDuration: 300 }))
+    expect(settings({ '3,0': animation, '0,0': {}, '1,2': {} }, { solid: true, animationFrameDuration: 300 }))
       .toEqual({ solid: true, animationFrames: [frame(4), frame(1), frame(10)], animationFrameDuration: 80, animationLoop: true })
   })
 
@@ -89,7 +89,7 @@ describe('groupsFromTileset', () => {
   })
 
   it('has no frames without an animation in the slots, but keeps the duration', () => {
-    expect(settings({ '3,0': {}, '0,0': {} }, { animationFrames: [frame(4), frame(1)], animationFrameDuration: 300 })).toEqual({ animationFrameDuration: 300 })
+    expect(settings({ '3,0': {}, '0,0': {} }, { animationFrameDuration: 300 })).toEqual({ animationFrameDuration: 300 })
   })
 })
 

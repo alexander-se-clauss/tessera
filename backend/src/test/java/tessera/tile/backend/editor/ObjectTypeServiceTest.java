@@ -21,7 +21,7 @@ class ObjectTypeServiceTest {
     private final EditorAccessService access = mock(EditorAccessService.class);
     private final ObjectTypeRepository types = mock(ObjectTypeRepository.class);
     private final GameMapRepository maps = mock(GameMapRepository.class);
-    private final ObjectTypeService service = new ObjectTypeService(types, access, new ObjectTypeUsage(maps, types));
+    private final ObjectTypeService service = new ObjectTypeService(types, access);
     private final UUID id = UUID.randomUUID();
     private final ObjectTypeEntity type = new ObjectTypeEntity();
     private final ObjectTypeRequest defaults = new ObjectTypeRequest(" Door ", " Exit ", 2L, null, null, null);
@@ -37,7 +37,6 @@ class ObjectTypeServiceTest {
         ReflectionTestUtils.setField(type, "id", id);
         when(access.requireOwnedProject(1L, "owner")).thenReturn(project);
         when(access.requireOwnedTileset(2L, "owner")).thenReturn(tileset);
-        when(access.requireOwnedObjectType(id, "owner")).thenReturn(type);
         when(types.save(any(ObjectTypeEntity.class))).thenAnswer(call -> call.getArgument(0));
     }
 
@@ -76,24 +75,16 @@ class ObjectTypeServiceTest {
     }
 
     @Test
-    void keepsTypesThatAreStillPlaced() {
+    void namesTheMapsWithObjectsOfAType() {
         type.setName("Door");
         var used = java.util.stream.Stream.of("G", "B", "A", "F", "E", "D", "C").map(name -> map(name, id)).toList();
         when(maps.findByProjectIdOrderByUpdatedAtDesc(1L)).thenReturn(used);
-        assertThatThrownBy(() -> service.deleteObjectType(id, "owner"))
+        assertThatThrownBy(() -> new ObjectTypeUsage(maps, types).requireUnused(type))
                 .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
                     assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
                     assertThat(error.getReason()).isEqualTo("Object type \"Door\" is still used on these maps: "
                             + "A, B, C, D, E and 2 more. Remove these objects first.");
                 });
-        verify(types, never()).delete(any());
-    }
-
-    @Test
-    void deletesTypesThatNoMapUses() {
-        when(maps.findByProjectIdOrderByUpdatedAtDesc(1L)).thenReturn(List.of(map("Town", UUID.randomUUID())));
-        service.deleteObjectType(id, "owner");
-        verify(types).delete(type);
     }
 
     /** The states are settings of the tile. */
@@ -114,14 +105,11 @@ class ObjectTypeServiceTest {
     }
 
     @Test
-    void deniesUnownedProjectsAndTypes() {
+    void deniesUnownedProjects() {
         var denied = new SecurityException();
         when(access.requireOwnedProject(1L, "other")).thenThrow(denied);
-        when(access.requireOwnedObjectType(id, "other")).thenThrow(denied);
         assertThatThrownBy(() -> service.listObjectTypes(1L, null, "other")).isSameAs(denied);
         assertThatThrownBy(() -> service.createObjectType(1L, "other", defaults)).isSameAs(denied);
-        assertThatThrownBy(() -> service.getObjectType(id, "other")).isSameAs(denied);
-        assertThatThrownBy(() -> service.deleteObjectType(id, "other")).isSameAs(denied);
         verifyNoInteractions(types);
     }
 }

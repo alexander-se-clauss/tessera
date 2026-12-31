@@ -46,7 +46,7 @@ async function open({ damaged = [], maps = [makeMap(1, 'Village')], mapGroups = 
       sprite={{ id: '1', projectId: '1', name: 'Hero', imageUrl: '/hero.png', blockedColors: [], actions: [],
         baseFrameWidth: 16, baseFrameHeight: 16, columns: 1, rows: 1, states: [], createdAt: '', updatedAt: '' }}
       sprites={[]} enemyTypes={[]} equipment={emptyEquipment} hudSettings={null} audioClips={CLIPS} sounds={sounds} spriteImageSrc="/hero.png"
-      spawnPoint={{ x: 0, y: 0 }} playerConfig={{ spriteId: 1, moveSpeed: 3, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 } }}
+      spawnPoint={{ x: 0, y: 0 }} playerConfig={{ spriteId: 1, moveSpeed: 3, pushDuration: 0.15, invincibleDuration: 0.8, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 } }}
       paused={paused} projectStart={{ mapId: maps[0].id, x: 0, y: 0 }} onClose={() => {}} />
   </Provider>))
   await render()

@@ -59,10 +59,10 @@ export type CollisionBox = {
 export type PlayerConfig = {
   spriteId: number
   moveSpeed: number
-  /** Seconds per tile for all pushed blocks. Projects from before this setting have none. */
-  pushDuration?: number | null
-  /** Seconds after every damage. Projects from before this setting have none. */
-  invincibleDuration?: number | null
+  /** Seconds per tile for all pushed blocks. */
+  pushDuration: number
+  /** Seconds after every damage. */
+  invincibleDuration: number
   collisionBox: CollisionBox
   /** Around the feet, for walls and solid objects. Without it, it follows the collision box, see `walkingAreaOf`. */
   walkingArea?: CollisionBox | null
@@ -287,20 +287,17 @@ export type MapEvent = {
 }
 
 export type ObjectTypeCategory = 'item' | 'decoration' | 'hazard' | 'interactive'
-export type MovementPattern = 'push_once' | 'push_infinite' | 'patrol' | 'bounce'
-export type MovementDirection = 'horizontal' | 'vertical' | 'any'
+export type MovementPattern = 'push_once' | 'push_infinite'
 export type InteractionType = 'collect' | 'talk' | 'trigger'
 export type ObjectInteraction =
   | {
       type: 'collect'
       lootType?: string
       lootAmount?: number
-      triggerId?: string
       itemId?: string
     }
   | {
       type: 'talk'
-      triggerId?: string
     }
   | {
       type: 'trigger'
@@ -383,13 +380,9 @@ export type ObjectInstanceProperties = {
   objectTypeId: string
   /** Only in the preview: the state in the running game. It starts with `initialStateId` and is never stored. */
   currentState?: string | null
+  /** Only in the preview: false until the object appears. Never stored. */
   visible?: boolean | null
-  movement?: {
-    pattern: MovementPattern
-    direction?: MovementDirection
-    speed?: number
-    patrolDistance?: number
-  } | null
+  movement?: { pattern: MovementPattern } | null
   interaction?: ObjectInteraction | null
   /** What the object says with the interaction "talk". */
   dialogue?: string

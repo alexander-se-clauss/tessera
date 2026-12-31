@@ -79,7 +79,7 @@ class EnemyTypesPostgresTest {
         assertThat(slime.config()).isEqualTo(new EnemyConfigData(2.5, new CollisionBoxData(12, 10, 2, 6),
                 new EnemyMovementData(EnemyMovementType.WANDER, 3, null, null), 1, 3, List.of("fire"),
                 new EnemySensesData(4, 6, true, EnemyReaction.FOLLOW, 2.5), List.of(), Map.of(), NO_DROPS));
-        assertThat(types.getEnemyType(slime.id(), "alex").config()).isEqualTo(slime.config());
+        assertThat(storedSlime().config()).isEqualTo(slime.config());
 
         long otherSprite = createTileset(projectId, AssetType.CHARACTER);
         types.updateEnemyType(slime.id(), "alex", new EnemyTypeRequest(
@@ -105,7 +105,7 @@ class EnemyTypesPostgresTest {
                 EnemyAttackData.Entry.action("bite", 2, Map.of("r1", new EquipmentData.Area(16, 0, 8, 8)))));
         var saved = types.updateEnemyType(slime.id(), "alex", withAttacks(spriteId, attack));
         assertThat(saved.config().attacks()).containsExactly(attack);
-        assertThat(types.getEnemyType(slime.id(), "alex").config().attacks()).containsExactly(attack);
+        assertThat(storedSlime().config().attacks()).containsExactly(attack);
         assertThat(jdbc.queryForObject("SELECT config -> 'attacks' -> 0 -> 'sequence' ->> 0 FROM enemy_type", String.class))
                 .isEqualTo("{\"type\": \"pause\", \"duration\": 200}");
 
@@ -118,15 +118,19 @@ class EnemyTypesPostgresTest {
     @Test
     void storesAndChecksDrops() {
         assertThat(types.updateEnemyType(slime.id(), "alex", withDrops(DROPS)).config().drops()).isEqualTo(DROPS);
-        assertThat(types.getEnemyType(slime.id(), "alex").config().drops()).isEqualTo(DROPS);
+        assertThat(storedSlime().config().drops()).isEqualTo(DROPS);
         assertThatIllegalArgumentException().isThrownBy(() -> types.updateEnemyType(slime.id(), "alex",
                 withDrops(Map.of("heart", 100, "rupee1", 1, "rupee5", 0, "rupee10", 0)))).withMessageContaining("more than 100%");
-        assertThat(types.getEnemyType(slime.id(), "alex").config().drops()).isEqualTo(DROPS);
+        assertThat(storedSlime().config().drops()).isEqualTo(DROPS);
     }
 
     private EnemyTypeRequest withDrops(Map<String, Object> drops) {
         return new EnemyTypeRequest("Slime", spriteId, new EnemyConfigRequest(CONFIG.moveSpeed(), CONFIG.collisionBox(), CONFIG.movement(),
                 CONFIG.touchDamage(), CONFIG.hitPoints(), CONFIG.immuneTags(), CONFIG.senses(), List.of(), Map.of(), drops));
+    }
+
+    private EnemyTypeResponse storedSlime() {
+        return types.listEnemyTypes(projectId, "alex").stream().filter(type -> type.id().equals(slime.id())).findFirst().orElseThrow();
     }
 
     @Test
@@ -135,12 +139,11 @@ class EnemyTypesPostgresTest {
         for (ThrowingCallable access : List.<ThrowingCallable>of(
                 () -> types.listEnemyTypes(projectId, "eve"),
                 () -> types.createEnemyType(projectId, "eve", request),
-                () -> types.getEnemyType(slime.id(), "eve"),
                 () -> types.updateEnemyType(slime.id(), "eve", request),
                 () -> types.deleteEnemyType(slime.id(), "eve"))) {
             assertThatThrownBy(access).isInstanceOf(AccessDeniedException.class);
         }
-        assertThat(types.getEnemyType(slime.id(), "alex").name()).isEqualTo("Slime");
+        assertThat(storedSlime().name()).isEqualTo("Slime");
     }
 
     @Test
@@ -220,13 +223,6 @@ class EnemyTypesPostgresTest {
         types.listEnemyTypes(projectId, "alex").forEach(type -> types.deleteEnemyType(type.id(), "alex"));
         tilesets.deleteTileset(spriteId, "alex");
         assertThat(tilesets.listTilesets(projectId, "alex")).isEmpty();
-    }
-
-    @Test
-    void aProjectWithEnemiesCanBeDeleted() {
-        save(createMap("Town"), List.of(enemy(1, 2, Facing.DOWN)));
-        projects.deleteProject(projectId, "alex");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM enemy_type", Long.class)).isZero();
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────

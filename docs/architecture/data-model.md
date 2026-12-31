@@ -52,7 +52,7 @@ The database does not check references inside JSON:
 
 - The dialog of a message event refers to items of the project and to checkpoint events, see [Dialogs](#dialogs).
 
-An object type cannot be deleted while a map contains such an object, neither directly nor together with its tileset. A state of a tile or of an object type cannot be removed while an object refers to it, neither directly nor together with the tile or its group. In all cases, the API answers 409 and names the maps (`ObjectTypeUsage`).
+A tileset cannot be deleted while a map contains an object of one of its types. A state of a tile cannot be removed while an object refers to it, neither directly nor together with the tile or its group. In all cases, the API answers 409 and names the maps (`ObjectTypeUsage`).
 
 An enemy type cannot be deleted while it is placed on a map, and a sprite cannot be deleted while an enemy type uses it. The API answers 409 and names the maps or the enemy types (`EnemyTypeUsage`). A sprite can also not be deleted while an NPC uses it. The answer is 409 with the names of the maps (`NpcUsage`). The same applies while other sprites use its image in [parts](#parts-of-sprites) (`SpritePartUsage`).
 
@@ -119,7 +119,7 @@ The inspector stores `resetBehavior` only when it is chosen. If a tile becomes d
 
 The reference is inside JSON, so the database does not protect it. `DestructionEffects` in the backend does:
 
-- When groups are saved, a new reference needs an [effect sprite](#categories-of-sprites) of the same project and a state with frames, its own or those of its mirror source. A reference that the tileset already has is accepted, also if it is broken. Otherwise, it would block all other changes. If it still uses a character sprite, the number of tiles with it cannot grow.
+- When groups are saved, a new reference needs an [effect sprite](#categories-of-sprites) of the same project and a state with frames, its own or those of its mirror source. A reference that the tileset already has is accepted, also if it is broken. Otherwise, it would block all other changes. A character sprite is never accepted.
 - Deleting a used sprite is a conflict (409). So is saving a sprite if a used state loses its frames, its mirror source or itself.
 
 ## Placements of story phases
@@ -155,7 +155,7 @@ There is no baseline migration (`B<version>__*.sql`). Do not add one next to the
 
 `category` in `tileset.metadata` of a sprite is `character` or `effect`. Missing means `character`, so sprites from before there were categories need no migration. The asset type is `character` for both.
 
-- `SpriteReferences.requireCharacters` rejects an effect sprite for the player, enemy types and NPCs. `DestructionEffects` rejects a character sprite for new destruction effects.
+- `SpriteReferences.requireCharacters` rejects an effect sprite for the player, enemy types and NPCs. `DestructionEffects` rejects a character sprite for destruction effects.
 - A sprite cannot become an effect while the player, an enemy type or an NPC uses it, or a character while a destruction effect uses it (409).
 - Parts, held art and icons accept both categories.
 

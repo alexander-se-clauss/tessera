@@ -22,8 +22,6 @@ import java.util.Map;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import tessera.tile.backend.editor.tileset.DestructionEffects;
@@ -96,7 +94,11 @@ class TilesetGroupPersistenceTest {
     }
 
     private void remove(int col) {
-        service.removeTile(1L, col, 0, "alex");
+        String slot = col + ",0";
+        String group = sheet.getEditorGroups().stream()
+                .filter(candidate -> candidate.get("tiles") instanceof List<?> tiles && tiles.contains(slot))
+                .map(candidate -> String.valueOf(candidate.get("id"))).findFirst().orElseThrow();
+        service.removeTileFromTilesetGroup(1L, group, col, 0, "alex");
     }
 
     private void move(String from, int col, String to) {
@@ -148,10 +150,9 @@ class TilesetGroupPersistenceTest {
     }
 
     @Test
-    void appendAndCreateDoNotCheckUsedStates() {
+    void appendDoesNotCheckUsedStates() {
         given("[{'id':'a','tiles':[]}]");
         assign("a");
-        service.createTilesetGroup(1L, "alex", new TilesetGroupRequest(null, null, null, null, null, null));
         verify(usage, never()).requireNoRemovedTileStateInUse(any(), any());
     }
 
@@ -278,27 +279,6 @@ class TilesetGroupPersistenceTest {
         }
         verify(usage, times(changes.size())).requireNoRemovedTileStateInUse(any(), any());
         verify(storage, never()).writeImage(any(), any(), any());
-    }
-
-    @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void createFillsMissingValues(boolean blank) throws Exception {
-        given("[{'id':'a'}]");
-        String text = blank ? " " : null;
-        service.createTilesetGroup(1L, "alex", new TilesetGroupRequest(text, blank ? 0 : null, null, text, null, null));
-        var id = sheet.getEditorGroups().getLast().get("id");
-        assertThat(id).asString().hasSize(36);
-        assertGroups("[{'id':'a'},{'id':'" + id + "','name':'Group','type':'floor','orderIndex':1,"
-                + "'metadata':{'width':1,'height':1,'tileType':'floor'},'tiles':[]}]");
-    }
-
-    @Test
-    void createReplacesTheReservedMetadata() throws Exception {
-        given("[]");
-        service.createTilesetGroup(1L, "alex", new TilesetGroupRequest(" Walls ", 3, -2, "wall", 7,
-                JSON.readValue("{\"width\":9,\"note\":\"x\"}", new TypeReference<>() {})));
-        assertGroups("[{'id':'" + sheet.getEditorGroups().getLast().get("id") + "','name':'Walls','type':'wall','orderIndex':7,"
-                + "'metadata':{'width':3,'note':'x','height':1,'tileType':'wall'},'tiles':[]}]");
     }
 
     @Test

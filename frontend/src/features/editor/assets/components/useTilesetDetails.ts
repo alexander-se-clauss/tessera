@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useAuthErrorMessage } from '../../../auth/hooks/useAuthErrorMessage'
 import { requestErrorMessage } from '../../model/requestErrorMessage'
-import { tilesetKind, type TilesetKind } from './groupEdits'
+import { tilesetKind, type TilesetKind } from '../../model/tilesetKind'
 import type { TilesetDetailChanges } from './tilesetPersistence'
 import type { TilesetWorkspace } from './useTilesetWorkspace'
 

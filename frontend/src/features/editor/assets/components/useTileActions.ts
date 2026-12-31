@@ -80,8 +80,6 @@ export function useTileActions({ workspace, sourceImage = null, setError }: Tile
         return withRegionAt(tile, position, workspace.sourceImages.find((image) => image.id === imageId)?.imageUrl)
       }))
       requestUpload(ownerId)
-      // In older data, a frame can be a tile of a group as well.
-      if (tileId !== ownerId) requestUpload(tileId)
     },
     addFrame,
     /** Adds a copy of a tile of the active group as a frame. The copy gets its own slot, so it does not depend on the original. */

@@ -56,7 +56,7 @@ describe('TESS-442: the rule of an object', () => {
   })
 })
 
-it('TESS-442: an item that is stored for a trigger is still needed and used up', () => {
+it('TESS-442: an item that is chosen for a trigger is needed and used up', () => {
   const rule = { transitionRule: { condition: 'on_trigger' as const, requirement: KEY } }
   expect(setup(rule).trigger()).toBe('closed')
   const door = setup(rule, { keys: 2 })

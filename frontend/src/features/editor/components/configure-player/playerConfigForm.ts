@@ -1,14 +1,14 @@
 import type { PlayerConfig } from '../../model/types'
 import { defaultWalkingArea } from '../../model/walkingArea'
-import { DEFAULT_PUSH_DURATION } from '../../preview/engine/blockSlide'
-import { DEFAULT_INVINCIBLE_DURATION } from '../../preview/engine/hurtReaction'
 import { clampSpeed, collisionBoxToForm, type CollisionForm, formToCollisionBox, storedBoxToForm } from '../actor-settings/actorForm'
 
 /** Seconds per tile. The same limits as `PlayerConfigRequest` in the backend. */
 export const pushDurationLimits = { min: 0.05, max: 2 }
+const DEFAULT_PUSH_DURATION = 0.15
 
 /** In seconds. The same limits as `PlayerConfigRequest` in the backend. */
 export const invincibleDurationLimits = { min: 0.2, max: 5 }
+const DEFAULT_INVINCIBLE_DURATION = 0.8
 
 export function defaultPlayerForm(spriteId: number | '' = '') {
   return {
@@ -33,8 +33,8 @@ export function configToForm(config: PlayerConfig): PlayerConfigForm {
   return {
     spriteId: config.spriteId,
     moveSpeed: String(config.moveSpeed),
-    pushDuration: String(config.pushDuration ?? DEFAULT_PUSH_DURATION),
-    invincibleDuration: String(config.invincibleDuration ?? DEFAULT_INVINCIBLE_DURATION),
+    pushDuration: String(config.pushDuration),
+    invincibleDuration: String(config.invincibleDuration),
     ...storedBoxToForm(collisionBox),
     walkingArea: config.walkingArea ? storedBoxToForm(config.walkingArea) : null,
     canSwim: config.canSwim ?? false,

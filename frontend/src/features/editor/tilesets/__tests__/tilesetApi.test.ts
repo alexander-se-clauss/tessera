@@ -126,13 +126,6 @@ describe('edits', () => {
     expect(sent).toEqual({ request, body, token: `Bearer ${TEST_TOKEN}` })
     expect(others.map((call) => call.request).sort()).toEqual([...reloaded].sort())
   })
-
-  it('are reloaded when their project is deleted', async () => {
-    await openEditor()
-    await store.dispatch(editorApi.endpoints.deleteProject.initiate(PROJECT))
-    await settle()
-    expect(calls.slice(1).map((call) => call.request).sort()).toEqual([PROJECTS, LIST].sort())
-  })
 })
 
 describe('the list of tilesets', () => {

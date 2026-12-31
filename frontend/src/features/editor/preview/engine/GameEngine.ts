@@ -123,7 +123,7 @@ export class GameEngine {
   private readonly menu: PauseMenu
   private readonly equipment: NonNullable<GameEngineAssets['equipment']>
   /** Seconds per tile. */
-  private readonly pushDuration: number | undefined
+  private readonly pushDuration: number
   private readonly dialogue: DialogueSession
   private readonly dialogueBox: DialogueBox
   private readonly mapLoader: PreviewMapLoader
@@ -309,7 +309,7 @@ export class GameEngine {
     this.input = new InputHandler()
     this.playerState = new PlayerState()
     this.equipment = assets.equipment ?? { items: [], actionSets: [] }
-    this.pushDuration = playerConfig.pushDuration ?? undefined
+    this.pushDuration = playerConfig.pushDuration
     applyLoadout(this.playerState.inventory, this.equipment, playerConfig.loadout)
     this.menu = new PauseMenu(new ItemMenu(this.playerState, this.equipment.items, assets.itemIcons), (sound) => this.soundWorld(sound))
     this.renderer = new TileRenderer()
@@ -1408,7 +1408,6 @@ export class GameEngine {
 
     if (reward.received) this.soundReward([reward.received])
     this.removeObject(target)
-    this.fireTrigger(reward.triggerId)
     this.triggers.sendFromEmitter(target, 'on_collected')
   }
 
@@ -1419,7 +1418,6 @@ export class GameEngine {
 
     if (reward.received) this.soundReward([reward.received])
     target.properties = { ...target.properties, interaction: null }
-    this.fireTrigger(reward.triggerId)
     this.triggers.sendFromEmitter(target, 'on_collected')
   }
 

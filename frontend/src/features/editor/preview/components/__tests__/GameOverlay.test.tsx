@@ -72,7 +72,7 @@ async function openPreview({ damaged = [], hold, tileMap }: { damaged?: string[]
         sprite={sprite}
         spriteImageSrc={SPRITE_URL}
         spawnPoint={{ x: 0, y: 0 }}
-        playerConfig={{ spriteId: 1, moveSpeed: 3, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 } }}
+        playerConfig={{ spriteId: 1, moveSpeed: 3, pushDuration: 0.15, invincibleDuration: 0.8, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 } }}
         paused={paused}
         onClose={onClose}
       />

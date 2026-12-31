@@ -55,11 +55,6 @@ public class EnemyTypeService {
         return save(type, request);
     }
 
-    @Transactional(readOnly = true)
-    public EnemyTypeResponse getEnemyType(UUID id, String username) {
-        return EditorMapper.toEnemyTypeResponse(access.requireOwnedEnemyType(id, username));
-    }
-
     @Transactional
     public EnemyTypeResponse updateEnemyType(UUID id, String username, EnemyTypeRequest request) {
         return save(access.requireOwnedEnemyType(id, username), request);

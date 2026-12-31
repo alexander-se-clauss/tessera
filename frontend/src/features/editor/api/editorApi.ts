@@ -60,10 +60,6 @@ export const editorApi = createApi({
       },
       invalidatesTags: [{ type: 'Project', id: 'LIST' }],
     }),
-    getProject: builder.query<Project, number>({
-      query: (projectId) => `/projects/${projectId}`,
-      providesTags: (_result, _error, projectId) => [{ type: 'Project', id: projectId }],
-    }),
     updateEntryPoint: builder.mutation<Project, { projectId: number; entryPoint: EntryPoint | null }>({
       query: ({ projectId, entryPoint }) => ({
         url: `/projects/${projectId}/entry-point`,
@@ -158,19 +154,6 @@ export const editorApi = createApi({
       invalidatesTags: (_result, _error, { projectId }) => [
         { type: 'Project', id: projectId },
         { type: 'Project', id: 'LIST' },
-      ],
-    }),
-    deleteProject: builder.mutation<void, number>({
-      query: (projectId) => ({
-        url: `/projects/${projectId}`,
-        method: 'DELETE',
-      }),
-      invalidatesTags: (_result, _error, projectId) => [
-        { type: 'Project', id: projectId },
-        { type: 'Project', id: 'LIST' },
-        { type: 'Map', id: `PROJECT-${projectId}` },
-        { type: 'MapGroup', id: `PROJECT-${projectId}` },
-        { type: 'Tileset', id: `PROJECT-${projectId}` },
       ],
     }),
     listMaps: builder.query<GameMap[], number>({
@@ -416,17 +399,6 @@ export const editorApi = createApi({
       query: ({ projectId, body }) => ({ url: `/projects/${projectId}/object-types`, method: 'POST', body }),
       invalidatesTags: (_r, _e, { projectId }) => [{ type: 'ObjectType' as const, id: `PROJECT-${projectId}` }],
     }),
-    getObjectType: builder.query<ObjectType, string>({
-      query: (id) => `/object-types/${id}`,
-      providesTags: (_r, _e, id) => [{ type: 'ObjectType' as const, id }],
-    }),
-    deleteObjectType: builder.mutation<void, { id: string; projectId: number }>({
-      query: ({ id }) => ({ url: `/object-types/${id}`, method: 'DELETE' }),
-      invalidatesTags: (_r, _e, { id, projectId }) => [
-        { type: 'ObjectType' as const, id },
-        { type: 'ObjectType' as const, id: `PROJECT-${projectId}` },
-      ],
-    }),
     listEnemyTypes: builder.query<EnemyType[], number>({
       query: (projectId) => `/projects/${projectId}/enemy-types`,
       providesTags: (_result, _error, projectId) => [{ type: 'EnemyType', id: `PROJECT-${projectId}` }],
@@ -449,14 +421,12 @@ export const editorApi = createApi({
 export const {
   useListProjectsQuery,
   useCreateProjectMutation,
-  useGetProjectQuery,
   useUpdateEntryPointMutation,
   useUpdatePlayerConfigMutation,
   useUpdatePlayerSetupMutation,
   useUpdateHudSettingsMutation,
   useUpdateSoundsMutation,
   useUpdateStoryMutation,
-  useDeleteProjectMutation,
   useListMapsQuery,
   useCreateMapMutation,
   useGetMapQuery,
@@ -476,8 +446,6 @@ export const {
   useDeleteEventMutation,
   useListObjectTypesQuery,
   useCreateObjectTypeMutation,
-  useGetObjectTypeQuery,
-  useDeleteObjectTypeMutation,
   useListEnemyTypesQuery,
   useCreateEnemyTypeMutation,
   useUpdateEnemyTypeMutation,

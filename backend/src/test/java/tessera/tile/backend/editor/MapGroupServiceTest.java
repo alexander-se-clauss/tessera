@@ -49,12 +49,12 @@ class MapGroupServiceTest {
     }
 
     @Test
-    void listsAndGetsGroups() {
+    void listsGroups() {
         when(groups.findByProjectIdOrderByCreatedAtAsc(1L)).thenReturn(List.of(group, group(OTHER_GROUP_ID, project)));
 
         assertThat(service.listMapGroups(1L, "alex")).extracting(MapGroupResponse::id)
                 .containsExactly(GROUP_ID, OTHER_GROUP_ID);
-        assertThat(service.getMapGroup(GROUP_ID, "alex"))
+        assertThat(service.listMapGroups(1L, "alex").getFirst())
                 .isEqualTo(new MapGroupResponse(GROUP_ID, 1L, "Group", "world", false, 4, 4, null, null, null));
     }
 
@@ -67,7 +67,6 @@ class MapGroupServiceTest {
 
         assertThatThrownBy(() -> service.listMapGroups(1L, "other")).isSameAs(denied);
         assertThatThrownBy(() -> service.createMapGroup(1L, "other", request(false))).isSameAs(denied);
-        assertThatThrownBy(() -> service.getMapGroup(GROUP_ID, "other")).isSameAs(denied);
         assertThatThrownBy(() -> service.updateMapGroup(GROUP_ID, "other", request(false))).isSameAs(denied);
         assertThatThrownBy(() -> service.deleteMapGroup(GROUP_ID, "other")).isSameAs(denied);
         assertThatThrownBy(() -> service.assignMapToGroup(7L, "other", assign(GROUP_ID, 0, 0))).isSameAs(denied);

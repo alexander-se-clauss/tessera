@@ -217,7 +217,8 @@ describe('TESS-261: from the tileset to the preview', { timeout: 30_000 }, () =>
     // The object stays on the map in the editor.
     const map = structuredClone(api.storedMap(VILLAGE_ID))
     const chest = map.objects.at(-1)!
-    expect(chest.properties).toMatchObject({ visible: null, listener: { triggerId: 'trigger_1', furtherTriggerIds: ['trigger_2', 'trigger_3'], spawns: true } })
+    expect(chest.properties).toMatchObject({ listener: { triggerId: 'trigger_1', furtherTriggerIds: ['trigger_2', 'trigger_3'], spawns: true } })
+    expect(chest.properties).not.toHaveProperty('visible')
 
     onTestFinished(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true) })
     const game = createEngine({ map, objectTypes: resolveObjectTypes(api.data.objectTypes, api.data.tilesets) })

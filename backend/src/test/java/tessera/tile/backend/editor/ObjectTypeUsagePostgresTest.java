@@ -75,27 +75,20 @@ class ObjectTypeUsagePostgresTest {
     }
 
     @Test
-    void bothRoutesKeepPlacedTypesAndTheMapsStaySaveable() {
-        for (ThrowingCallable deletion : List.<ThrowingCallable>of(
-                () -> types.deleteObjectType(typeId, "alex"),
-                () -> tilesets.deleteTileset(tilesetId, "alex"))) {
-            assertThatThrownBy(deletion).isInstanceOfSatisfying(ResponseStatusException.class, error -> {
-                assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-                assertThat(error.getReason()).contains("\"Crate\"", "Cave, Town");
-            });
-            for (MapResponse map : List.of(town, cave)) {
-                assertThat(save(map, map.objects()).objects()).isEqualTo(map.objects());
-                assertThat(maps.getMap(map.id(), "alex").objects()).isEqualTo(map.objects());
-            }
+    void aTilesetWithPlacedTypesStaysAndTheMapsStaySaveable() {
+        assertThatThrownBy(() -> tilesets.deleteTileset(tilesetId, "alex")).isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+            assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+            assertThat(error.getReason()).contains("\"Crate\"", "Cave, Town");
+        });
+        for (MapResponse map : List.of(town, cave)) {
+            assertThat(save(map, map.objects()).objects()).isEqualTo(map.objects());
+            assertThat(maps.getMap(map.id(), "alex").objects()).isEqualTo(map.objects());
         }
     }
 
     @Test
-    void typesCanBeDeletedOnceNoMapUsesThem() {
-        UUID unused = createType("Barrel");
-        types.deleteObjectType(unused, "alex");
-        assertThat(types.listObjectTypes(projectId, null, "alex")).extracting(type -> type.id()).containsExactly(typeId);
-
+    void typesAreDeletedWithTheirTilesetOnceNoMapUsesThem() {
+        createType("Barrel");
         save(town, List.of());
         assertThatThrownBy(() -> tilesets.deleteTileset(tilesetId, "alex")).hasMessageContaining("Cave");
         save(cave, List.of());

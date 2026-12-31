@@ -1,7 +1,8 @@
 import { slotKey } from '../../model/tileSlots'
+import type { TilesetKind } from '../../model/tilesetKind'
 import type { ExtractedTile, Tileset } from '../../model/types'
 import type { TileInstruction } from '../../tilesets'
-import { groupDraftsToServerGroups, type TilesetKind } from './groupEdits'
+import { groupDraftsToServerGroups } from './groupEdits'
 import type { GroupDraft, TileOverride } from './types'
 import { nextTileId, storedTile, withSlot, withTilesetImage } from './uploadedTile'
 

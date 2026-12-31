@@ -126,7 +126,6 @@ public final class TilesetComposer {
         }
         // The record of the source can name slots that are not its own anymore.
         if (tileData.containsKey("frameSlots")) {
-            tileData.put("frameCount", targetSlots.size());
             tileData.put("frameSlots", positions(targetSlots));
         }
         return new CopiedTile(next, key(targetSlots.getFirst()));
@@ -153,7 +152,6 @@ public final class TilesetComposer {
             data.put("sourceRef", refPrefix + region.clientId() + "/" + i);
             data.put("animated", animated && i == 0);
             if (animated && i == 0) {
-                data.put("frameCount", frames.size());
                 data.put("frameDuration", region.frameDuration() != null && region.frameDuration() > 0
                         ? region.frameDuration() : DEFAULT_FRAME_DURATION);
                 data.put("frameSlots", positions(slots));

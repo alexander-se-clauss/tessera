@@ -70,7 +70,7 @@ export const UNKNOWN_SOURCE = 'The position cannot be changed, because the sourc
 
 /** The first tile of "Ground" has a second frame in the slot 4,0, which belongs to no group. */
 export const ANIMATED_SLOTS: NonNullable<Tileset['tileMap']> = {
-  '0,0': { animated: true, frameCount: 2, frameDuration: 200, frameSlots: [{ col: 0, row: 0 }, { col: 4, row: 0 }] },
+  '0,0': { animated: true, frameDuration: 200, frameSlots: [{ col: 0, row: 0 }, { col: 4, row: 0 }] },
   '4,0': {},
 }
 

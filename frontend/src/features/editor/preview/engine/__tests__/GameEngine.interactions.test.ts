@@ -142,17 +142,17 @@ describe('events', () => {
 })
 
 describe('interactions of objects', () => {
-  it('collect the object, send its trigger and then the one of the action', () => {
+  it('collect the object and send the trigger of the action', () => {
     const { act, engine, sent } = setup([object('a', 'sign', 1, {
-      interaction: { type: 'collect', lootType: 'rupee', triggerId: 'collected' }, emitter: { triggerId: 'used', condition: 'on_interact' },
+      interaction: { type: 'collect', lootType: 'rupee' }, emitter: { triggerId: 'used', condition: 'on_interact' },
     })])
     act()
-    expect([engine['map'].objects, engine['playerState'].inventory.rupees, sent()]).toEqual([[], 1, ['collected', 'used']])
+    expect([engine['map'].objects, engine['playerState'].inventory.rupees, sent()]).toEqual([[], 1, ['used']])
   })
 })
 
 describe('TESS-344: chests', () => {
-  const loot = { interaction: { type: 'collect', lootType: 'small_key', lootAmount: 1, triggerId: 'looted' } }
+  const loot = { interaction: { type: 'collect', lootType: 'small_key', lootAmount: 1 }, emitter: { triggerId: 'looted', condition: 'on_collected' as const } }
   const keys = (game: ReturnType<typeof setup>) => game.engine['playerState'].inventory.smallKeys[7] ?? 0
   const showsKey = (game: ReturnType<typeof setup>) => game.hud().findText('1') !== null
 

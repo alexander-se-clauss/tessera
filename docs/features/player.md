@@ -45,7 +45,7 @@ A cell with a painted [water tile](tilesets.md#water) that is not solid is water
 
 ## Damage
 
-Hazards and [enemies](enemies.md#fight) take half hearts. The reaction is the same for all damage: a running action ends, and the player cannot be hurt for the **Invincible** time of the player dialog (0.2 to 5 s, 0.8 s without a value). The sprite stays visible and flashes in inverted colors three times, alternating every 50 ms regardless of the invincible time.
+Hazards and [enemies](enemies.md#fight) take half hearts. The reaction is the same for all damage: a running action ends, and the player cannot be hurt for the **Invincible** time of the player dialog (0.2 to 5 s, 0.8 s for a new player). The sprite stays visible and flashes in inverted colors three times, alternating every 50 ms regardless of the invincible time.
 
 An enemy also shifts the player away from it by half a tile in 0.1 s. The player keeps the facing and cannot act meanwhile. The shift stops at terrain, solid objects, enemies and the border of the map. It lets go of a pushed block and cancels a map change that has not started yet. Hazards do not shift the player.
 

@@ -7,10 +7,10 @@ import { ANIMATED_SLOTS, openTile, OUTDOOR_ID, PUT_GROUPS, UNKNOWN_SOURCE, type 
 const UPLOAD = `PUT /api/tilesets/${OUTDOOR_ID}/tiles/0/0`
 
 describe('animation', () => {
-  const FRAMES = {
-    animationFrames: [{ tileId: 1, tileIndex: 0, x: 0, y: 0 }, { tileId: 5, tileIndex: 4, x: 0, y: 0 }],
-    animationFrameDuration: 200,
-    animationLoop: true,
+  /** The frames of the first tile. Only its slot stores them. */
+  const storedFrames = (api: Awaited<ReturnType<typeof openTile>>['api']) => {
+    const slot = api.data.tilesets.find(({ id }) => id === OUTDOOR_ID)!.tileMap!['0,0']
+    return slot.animated ? slot.frameSlots.map(({ col, row }) => `${col},${row}`) : null
   }
 
   it('starts with the tile itself, which cannot be deleted', async () => {
@@ -28,12 +28,8 @@ describe('animation', () => {
 
     expect(dialog.hasText('Click the image or a tile of any group to add it as a frame.')).toBe(false)
     expect(dialog.frames()).toEqual(['0,0', 'tiles.png@32,16'])
-    expect(savedSettings('ground', 1)).toEqual({
-      animationFrames: [{ tileId: 1, tileIndex: 0, x: 0, y: 0 }, { tileId: 5, tileIndex: 4, x: 0, y: 0 }],
-      animationFrameDuration: 120,
-      animationLoop: true,
-    })
-    // The groups are saved after the upload, because the slot of the frame is not known before.
+    expect(savedSettings('ground', 1)).toEqual({ animationFrameDuration: 120, animationLoop: true })
+    expect(storedFrames(api)).toEqual(['0,0', '4,0'])
     expect(changes()).toEqual([UPLOAD, PUT_GROUPS])
     const frame = { sourceY: 0, width: 16, height: 16, blockedColors: [], deletedPixels: [] }
     expect(api.requests(UPLOAD)).toEqual([{
@@ -82,14 +78,14 @@ describe('animation', () => {
   })
 
   it('moves the region of the selected frame', async () => {
-    const { api, dialog, savedSettings } = await openTile({ tab: 'Animation' })
+    const { api, dialog } = await openTile({ tab: 'Animation' })
     await dialog.click('Add frame')
     await dialog.clickSource([32, 16])
     expect(dialog.preview()).toBe('tiles.png@32,16')
     await dialog.type('X', '36')
     expect(dialog.preview()).toBe('tiles.png@36,16')
     // The position is saved with the slot of the frame.
-    expect(savedSettings('ground', 1)!.animationFrames).toEqual([{ tileId: 1, tileIndex: 0, x: 0, y: 0 }, { tileId: 5, tileIndex: 4, x: 0, y: 0 }])
+    expect(storedFrames(api)).toEqual(['0,0', '4,0'])
     const moved = () => api.requests<TileUpload>(UPLOAD).at(-1)!.tile.frames!.map((frame) => frame.source)
     expect(moved()).toEqual([undefined, { imageId: api.data.sourceImages[0].id, x: 36, y: 16 }])
 
@@ -149,7 +145,8 @@ describe('animation', () => {
     const { api, dialog, savedSettings } = await openTile({ tab: 'Animation', slots: ANIMATED_SLOTS })
     for (const [value, duration] of [['300', 300], ['5', 20], ['', 120]] as const) {
       await dialog.type('Frame duration (ms)', value)
-      expect(savedSettings('ground', 1)).toEqual({ ...FRAMES, animationFrameDuration: duration })
+      expect(savedSettings('ground', 1)).toEqual({ animationFrameDuration: duration, animationLoop: true })
+      expect(storedFrames(api)).toEqual(['0,0', '4,0'])
       expect(api.requests<TileUpload>(UPLOAD).at(-1)!.tile).toMatchObject({ frameDuration: duration })
     }
   })
@@ -158,7 +155,8 @@ describe('animation', () => {
     const { api, dialog, savedSettings } = await openTile({ tab: 'Animation', slots: ANIMATED_SLOTS })
     await dialog.deleteFrame(2)
     expect(dialog.frames()).toEqual(['0,0'])
-    expect(savedSettings('ground', 1)).toMatchObject({ animationFrames: [FRAMES.animationFrames[0]] })
+    expect(savedSettings('ground', 1)).not.toHaveProperty('animationFrames')
+    expect(storedFrames(api)).toBeNull()
     expect(api.requests<TileUpload>(UPLOAD).at(-1)!.tile).toMatchObject({ animated: false, frames: null })
   })
 

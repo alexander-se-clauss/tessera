@@ -1,9 +1,7 @@
-import { Box, Button, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material'
+import { Box, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material'
 import type { ItemRequirement, ObjectInstanceProperties, ObjectStateTransition, ObjectStateTransitionCondition, TransitionRule } from '../model/types'
-import { GameItemIcon, ItemTypeLabel } from '../components/GameItemIcon'
-import { InlineIcon } from '../components/IconLabel'
+import { ItemTypeLabel } from '../components/GameItemIcon'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
-import { miniActionSx } from '../components/miniActionSx'
 import { GAMEPLAY_ITEM_OPTIONS } from '../model/gameplayItems'
 import { ruleFor, withTransitionRule } from '../model/objectTransitions'
 import { hintSx, sectionLabelSx } from './objectInspectorStyles'
@@ -16,7 +14,6 @@ const CONDITIONS: Array<{ value: ObjectStateTransitionCondition; label: string }
 ]
 const NEVER = 'never'
 const NO_ITEM = 'none'
-const actionSx = { ...miniActionSx, alignSelf: 'flex-start' }
 
 type ObjectTransitionRulesProps = {
   /** The transitions of the tile. At least one. */
@@ -60,27 +57,14 @@ function RuleFields({ rule, isPushable, projectItems, onChange }: { rule: Transi
         {CONDITIONS.filter(({ value }) => value !== 'on_pushed' || isPushable || rule?.condition === value)
           .map(({ value, label }) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
       </TextField>
-      {rule && rule.condition !== 'on_trigger' ? (
+      {rule ? (
         <RequirementFields value={rule.requirement} projectItems={projectItems} onChange={(requirement) => onChange(ruleFor(rule.condition, requirement))} />
       ) : null}
-      {/* No longer offered for a trigger. A saved item still has its effect until it is removed. */}
       {rule?.condition === 'on_trigger' && rule.requirement ? (
-        <>
-          <Typography sx={hintSx}>Required item: <RequirementText requirement={rule.requirement} projectItems={projectItems} /></Typography>
-          <Button onClick={() => onChange(ruleFor(rule.condition, undefined))} sx={actionSx}>Remove required item</Button>
-        </>
+        <Typography sx={hintSx}>The player needs it when the trigger arrives.</Typography>
       ) : null}
     </>
   )
-}
-
-function RequirementText({ requirement: { item: kind, itemId, consume }, projectItems }: { requirement: ItemRequirement; projectItems: ProjectItems }) {
-  const { items } = projectItems
-  const label = GAMEPLAY_ITEM_OPTIONS.find(({ value }) => value === kind)?.label ?? kind
-  const name = kind === 'equipment' ? items.find(({ id }) => id === itemId)?.name ?? `Missing: ${itemId ?? ''}`
-    : kind === 'custom' ? `Quest item ${itemId ?? ''}`.trim()
-      : label
-  return <><InlineIcon><GameItemIcon item={{ itemType: kind, itemId }} projectItems={projectItems} size={16} /></InlineIcon>{consume ? `${name} (used up)` : name}</>
 }
 
 function RequirementFields({ value, projectItems, onChange }: { value: ItemRequirement | undefined; projectItems: ProjectItems; onChange: (value: ItemRequirement | undefined) => void }) {

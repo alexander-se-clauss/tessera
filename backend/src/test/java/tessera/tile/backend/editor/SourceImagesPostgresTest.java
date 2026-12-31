@@ -51,7 +51,6 @@ class SourceImagesPostgresTest {
 
     @Autowired private SourceImageService images;
     @Autowired private TilesetService tilesets;
-    @Autowired private ProjectService projects;
     @Autowired private AssetAccessService access;
     @Autowired private JdbcTemplate jdbc;
 
@@ -217,17 +216,13 @@ class SourceImagesPostgresTest {
     }
 
     @Test
-    void imagesStayWithoutTilesAndGoWithTheirProject() {
+    void imagesStayWithoutTiles() {
         SourceImageResponse forest = store(projectId, "forest.png", 1);
         long tileset = createTileset(projectId);
         assign(tileset, forest, 0, 0);
         tilesets.deleteTileset(tileset, "alex");
         assertThat(images.listSourceImages(projectId, "alex")).containsExactly(forest);
         assertThat(file(forest.imageUrl())).isRegularFile();
-
-        projects.deleteProject(projectId, "alex");
-        assertThat(file(forest.imageUrl())).doesNotExist();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM source_image", Integer.class)).isZero();
     }
 
     private TilesetResponse assign(long tilesetId, SourceImageResponse image, int x, int y) {

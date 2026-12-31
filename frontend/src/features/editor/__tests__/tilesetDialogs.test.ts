@@ -293,7 +293,7 @@ describe('editing a tileset', () => {
       rows: 1,
       margin: 0,
       spacing: 0,
-      metadata: { type: 'background' },
+      metadata: {},
     }])
     expect(dialog.value('Tileset name')).toBe('Meadow')
   })
@@ -317,7 +317,7 @@ describe('editing a tileset', () => {
   it('changes the type of the tileset, after which all groups are object groups', async () => {
     const { api, changes, dialog, savedGroups } = await openEdit()
     await dialog.choose('Tileset type', 'Object')
-    expect(api.requests<TilesetRequest>(UPDATE)).toMatchObject([{ name: 'Outdoor', type: 'object', metadata: { type: 'object' } }])
+    expect(api.requests<TilesetRequest>(UPDATE)).toMatchObject([{ name: 'Outdoor', type: 'object', metadata: {} }])
     expect(changes()).toEqual([UPDATE])
     expect(dialog.value('Tileset type')).toBe('Object')
 

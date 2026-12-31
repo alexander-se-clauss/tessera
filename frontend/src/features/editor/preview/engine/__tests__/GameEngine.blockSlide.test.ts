@@ -25,7 +25,7 @@ function block(id: string, x: number, y: number, pattern: MovementPattern | null
 }
 
 /** A running preview of a map with 6x3 tiles. The player is in the upper left corner. */
-function setup(objects: MapObject[], { walls = [], tiles = [], pushDuration }: { walls?: Array<[number, number]>; tiles?: Array<[number, number]>; pushDuration?: number } = {}) {
+function setup(objects: MapObject[], { walls = [], tiles = [], pushDuration = 0.15 }: { walls?: Array<[number, number]>; tiles?: Array<[number, number]>; pushDuration?: number } = {}) {
   const canvas = { getContext: () => ({}) } as unknown as HTMLCanvasElement
   const map = makeMap(1, 'Test', { width: 6, height: 3, objects }, {
     collision: walls.map(([x, y]) => ({ x, y, tilesetId: null, tileIndex: 0 })),
@@ -47,7 +47,7 @@ function setup(objects: MapObject[], { walls = [], tiles = [], pushDuration }: {
   const engine = new GameEngine(
     canvas, withTestRules(map, objectTypes), [], { tilesets: [], objectTypes, tileImages: new Map(), tileHitboxes: new Map([['1:5', FULL_TILE]]) },
     { authToken: null }, sprite, document.createElement('canvas'), { x: 0, y: 0 },
-    { spriteId: 1, moveSpeed: 4, pushDuration, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE } },
+    { spriteId: 1, moveSpeed: 4, pushDuration, invincibleDuration: 0.8, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE } },
   )
   onTestFinished(() => engine.stop())
 
@@ -184,8 +184,8 @@ describe.each(['push_once', 'push_infinite'] as const)('rejections of %s', (patt
   })
 })
 
-it.each([null, 'patrol', 'bounce'] as const)('does not push an object with the movement %s', (pattern) => {
-  const { push, slide } = setup([block('a', 2, 1, pattern)])
+it('does not push an object without a movement', () => {
+  const { push, slide } = setup([block('a', 2, 1, null)])
   expect(push('a', 'right')).toBe(false)
   expect(slide()).toBeNull()
 })

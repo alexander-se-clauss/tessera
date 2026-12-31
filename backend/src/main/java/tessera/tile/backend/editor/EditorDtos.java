@@ -82,11 +82,13 @@ public final class EditorDtos {
             @DecimalMin(value = "0.1", message = "Move speed must be at least 0.1.")
             @DecimalMax(value = "20.0", message = "Move speed must be at most 20.")
             double moveSpeed,
-            /** Seconds per tile for all pushed blocks. Null means the default of the editor. */
+            /** Seconds per tile for all pushed blocks. */
+            @NotNull(message = "Push duration is required.")
             @DecimalMin(value = "0.05", message = "Push duration must be at least 0.05.")
             @DecimalMax(value = "2.0", message = "Push duration must be at most 2.")
             Double pushDuration,
-            /** Seconds without further damage after a damage. Null means the default of the editor. */
+            /** Seconds without further damage after a damage. */
+            @NotNull(message = "Invincible duration is required.")
             @DecimalMin(value = "0.2", message = "Invincible duration must be at least 0.2.")
             @DecimalMax(value = "5.0", message = "Invincible duration must be at most 5.")
             Double invincibleDuration,

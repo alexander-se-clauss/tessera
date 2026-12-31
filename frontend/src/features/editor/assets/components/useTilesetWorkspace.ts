@@ -1,12 +1,12 @@
 import { useEffect, useEffectEvent, useState, type Dispatch, type SetStateAction } from 'react'
 import { useListSourceImagesQuery } from '../../tilesets'
+import { tilesetKind } from '../../model/tilesetKind'
 import type { Tileset, TileType } from '../../model/types'
 import {
   createGroupDraft,
   moveItemInGroup,
   removeTile,
   renameGroup,
-  tilesetKind,
   updateGroupDimension,
   updateGroupSolid,
   updateGroupTileType,

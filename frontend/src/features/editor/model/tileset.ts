@@ -26,7 +26,6 @@ export type Tileset = {
 /** The slots of all frames in their order. The first one is the tile itself. */
 type TileAnimation = {
   animated: true
-  frameCount: number
   frameDuration: number
   frameSlots: Array<{ col: number; row: number }>
 }

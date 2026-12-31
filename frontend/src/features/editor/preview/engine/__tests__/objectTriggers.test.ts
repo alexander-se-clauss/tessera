@@ -158,6 +158,16 @@ describe('touch and push', () => {
     }
   })
 
+  it('TESS-559: send the trigger of an interaction only with the type "trigger"', () => {
+    const crate = (type: string) => object('a', 'plain', { interaction: { type, triggerId: 'go' } as never })
+    const logOf = (pushed: MapObject) => {
+      const { log, triggers } = setup([pushed])
+      triggers.push(pushed)
+      return log.filter((entry) => entry === 'send go')
+    }
+    expect([logOf(crate('trigger')), logOf(crate('collect')), logOf(crate('talk'))]).toEqual([['send go'], [], []])
+  })
+
   it('send only the trigger of an object without states', () => {
     const crate = object('a', 'plain', emitter('go', 'on_pushed'))
     const { log, triggers } = setup([crate])

@@ -2,14 +2,12 @@
 import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { TilesetRequest } from '../tilesets'
-import type { SpriteDefinition } from '../model/sprite'
-import type { Tileset } from '../model/types'
 import { makePng, stubCanvas } from './harness/canvasStub'
 import { required } from './harness/elements'
-import { HERO_ID, makeEnemyType, makeTileGroup, VILLAGE_ID } from './harness/fixtures'
+import { HERO_ID, makeEnemyType, VILLAGE_ID } from './harness/fixtures'
 import { renderEditor } from './harness/renderEditor'
-import { createSpriteDialogDriver, makeFrame, makeSprite, makeState, openEdit, openImport, save, setHero } from './harness/spriteDialog'
-import { addTilesets, openTile, reopen, setupTilesets } from './harness/tilesetDialog'
+import { makeFrame, makeSprite, makeState, openEdit, openImport, save, setHero } from './harness/spriteDialog'
+import { openTile } from './harness/tilesetDialog'
 
 const CREATE = 'POST /api/projects/1/tilesets'
 const UPDATE = `PUT /api/tilesets/${HERO_ID}`
@@ -123,85 +121,5 @@ describe('TESS-528: the selectors', () => {
     await dialog.chooseIn('Effect', 'Puff')
     await dialog.chooseIn('Effect state', 'smoke')
     expect(savedSettings('objects', 4)?.contactReactions).toMatchObject({ destructionEffect: { spriteId: PUFF_ID, stateId: 'state-smoke' } })
-  })
-})
-
-describe('TESS-528: a project from before there were effect sprites', () => {
-  const LEGACY = { spriteId: HERO_ID, stateId: 'state-die', offsetX: 2, offsetY: 0 }
-  const reactions = { destructible: true, hitPoints: 1, defeatStateId: null, responses: [{ contactTag: 'blade', type: 'damage' }], destructionEffect: LEGACY }
-
-  /** The sprite of the player is also the effect of a tile. */
-  async function open() {
-    const app = await setupTilesets({
-      changeData: (data) => {
-        setHero(data, makeSprite(HERO_ID, 'Hero', [IDLE, DIE]), PUFF)
-        data.tilesets = data.tilesets.filter(({ name }) => !['Outdoor', 'Cave', 'Furniture'].includes(name))
-        addTilesets(data, { outdoorGroups: [makeTileGroup('objects', 'Objects', 'object', 1, 1, ['3,0'], { tileOverrides: { 4: { contactReactions: reactions } } })] })
-      },
-    })
-    const showEffect = async () => {
-      await app.dialog.selectGroup('Objects')
-      await app.dialog.selectTile([0, 0])
-      await app.dialog.openTab('Reactions')
-    }
-    await app.dialog.openImport('Outdoor')
-    await showEffect()
-    app.api.calls.length = 0
-    return {
-      ...app, showEffect,
-      savedEffect: () => (app.savedSettings('objects', 4)?.contactReactions as typeof reactions | undefined)?.destructionEffect,
-      hero: () => structuredClone(required(app.api.data.tilesets.find(({ id }) => id === HERO_ID), 'hero')),
-    }
-  }
-
-  it('shows the effect, marks it and keeps it when something else changes', async () => {
-    const { api, dialog, savedEffect } = await open()
-    expect(dialog.hasText('This is a character sprite.')).toBe(true)
-    expect(dialog.effectPreview()).not.toBeNull()
-    expect(api.calls).toEqual([])
-    await dialog.typeEffectOffset('Y', '-3')
-    expect(savedEffect()).toEqual({ ...LEGACY, offsetY: -3 })
-    // The backend does not accept another state of a character sprite.
-    await expect(dialog.chooseIn('Effect state', 'idle')).rejects.toThrow('option "idle"')
-  })
-
-  it('is corrected with a copy, and the character stays as it was', async () => {
-    const { api, editor, dialog, savedEffect, hero, showEffect, ...app } = await open()
-    const before = hero()
-    await editor.clickButton('Create effect copy')
-    await editor.wait(1000)
-    const copy = required(api.data.tilesets.find(({ name }) => name === 'Hero effect'), 'copy') as Tileset
-    expect(copy).toMatchObject({ imageUrl: before.imageUrl, metadata: { category: 'effect', states: (before.metadata as unknown as SpriteDefinition).states } })
-    expect(savedEffect()).toEqual({ ...LEGACY, spriteId: copy.id })
-    expect(hero()).toEqual(before)
-    expect(dialog.hasText('This is a character sprite.')).toBe(false)
-
-    await reopen({ ...app, dialog })
-    await showEffect()
-    expect([dialog.hasText('Hero effect'), dialog.hasText('This is a character sprite.')]).toEqual([true, false])
-  })
-
-  it('keeps the effect and explains why the copy failed', async () => {
-    const { api, editor, dialog } = await open()
-    api.when(CREATE, { status: 400, body: { message: 'No more sprites.' } })
-    await editor.clickButton('Create effect copy')
-    await editor.wait(1000)
-    expect(dialog.hasText('Could not create the effect sprite. No more sprites.')).toBe(true)
-    expect(dialog.hasText('This is a character sprite.')).toBe(true)
-    expect(api.requests(`PUT /api/tilesets/40/groups`)).toEqual([])
-  })
-
-  it('is corrected by changing a sprite that no character uses', async () => {
-    const { api, editor, dialog, showEffect } = await open()
-    await dialog.close()
-    const sprites = createSpriteDialogDriver(editor)
-    await sprites.openEdit('Hero')
-    await editor.clickButton('Effect')
-    await save({ editor })
-    expect(api.requests<TilesetRequest>(UPDATE)[0].metadata).toMatchObject({ category: 'effect' })
-    await dialog.openImport('Outdoor')
-    await showEffect()
-    expect(dialog.hasText('This is a character sprite.')).toBe(false)
-    expect(dialog.effectPreview()).not.toBeNull()
   })
 })

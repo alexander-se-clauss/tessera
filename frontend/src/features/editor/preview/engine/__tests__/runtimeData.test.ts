@@ -16,7 +16,7 @@ it.each<[string, Frame, number[]]>([
 ])('draws a frame of the player from %s, with its offset', (_name, frame, area) => {
   for (const mirrored of [false, true]) {
     const player = new PlayerEntity(16, 16, {
-      spriteId: 1, moveSpeed: 3, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 },
+      spriteId: 1, moveSpeed: 3, pushDuration: 0.15, invincibleDuration: 0.8, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 },
     }, {
       id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], actions: [], baseFrameWidth: 16, baseFrameHeight: 24, columns: 1, rows: 1, createdAt: '', updatedAt: '',
       states: [{ id: 'a', name: 'idle_left', tag: 'idle', frames: [frame] }, { id: 'b', name: 'idle_right', tag: 'idle', frames: [], mirrorOf: 'a' }],
@@ -38,7 +38,7 @@ it('a neighboring map keeps its own tile size, and animated tiles continue there
   const maps = [groupMap(1, 0, 0, size, { background: tiles }), groupMap(2, 1, 0, { ...size, tileWidth: 32, tileHeight: 32 }, { background: tiles })]
   const { advance, drawn, mapId, press, settle } = createEngine({
     map: maps[0], maps, spawn: { x: 3, y: 0 },
-    tilesets: [makeTileset(1, 'Sheet', 0, { columns: 2, tileMap: { '0,0': { animated: true, frameCount: 2, frameDuration: 200, frameSlots: [{ col: 0, row: 0 }, { col: 1, row: 0 }] } } })],
+    tilesets: [makeTileset(1, 'Sheet', 0, { columns: 2, tileMap: { '0,0': { animated: true, frameDuration: 200, frameSlots: [{ col: 0, row: 0 }, { col: 1, row: 0 }] } } })],
     images: { '1:0': 'first', '1:1': 'second' },
   })
   const tile = () => drawn().filter(({ name }) => name !== 'player')

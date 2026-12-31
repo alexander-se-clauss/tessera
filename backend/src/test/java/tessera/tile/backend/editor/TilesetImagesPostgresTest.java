@@ -76,7 +76,8 @@ class TilesetImagesPostgresTest {
         assertOnlyCurrentImages(id);
         service.addTiles(id, "alex", png, List.of(region));
         service.restitchTile(id, 0, 0, "alex", png, region);
-        service.removeTile(id, 1, 0, "alex");
+        service.updateTilesetGroups(id, "alex", List.of(Map.of("id", "ground", "name", "Ground", "tiles", List.of("0,0", "1,0"))));
+        service.removeTileFromTilesetGroup(id, "ground", 1, 0, "alex");
         assertOnlyCurrentImages(id);
 
         long target = create(null).id();

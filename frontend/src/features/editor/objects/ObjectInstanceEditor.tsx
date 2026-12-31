@@ -76,7 +76,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
   const stateTransitions = objectType.config.stateTransitions ?? []
   const initialState = stateDefs.find(state => state.id === draft.initialStateId) ?? stateDefs[0]
   const hasStates = isStateful && stateDefs.length > 0
-  const isPushable = movementKind === 'push_once' || movementKind === 'push_infinite'
+  const isPushable = movementKind !== 'fixed'
   const { contactReactions } = objectType.config
   const canBeDestroyed = contactReactions?.destructible === true
   // Only these objects can change in the preview. A saved behavior is always shown.
@@ -175,13 +175,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
           <MenuItem value="fixed">Fixed</MenuItem>
           <MenuItem value="push_once">Push once</MenuItem>
           <MenuItem value="push_infinite">Push infinite</MenuItem>
-          {/* The preview does not move these objects yet, so only saved values are shown. */}
-          {movementKind === 'patrol' && <MenuItem value="patrol">Patrol</MenuItem>}
-          {movementKind === 'bounce' && <MenuItem value="bounce">Bounce</MenuItem>}
         </TextField>
-        {movementKind === 'patrol' || movementKind === 'bounce' ? (
-          <Typography sx={{ fontSize: 12, color: '#8f9baa' }}>The preview does not support this movement yet.</Typography>
-        ) : null}
         {isPushable ? (
           <Box>
             <Typography sx={sectionLabelSx}>Push direction</Typography>
@@ -281,11 +275,10 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
 
   function setMovementKind(kind: MovementKind) {
     if (!draft) return
-    const canBePushed = kind === 'push_once' || kind === 'push_infinite'
     updateProperties({
       ...draft,
       // "On pushed" is only offered for objects that can be pushed.
-      ...(!canBePushed && draft.emitter?.condition === 'on_pushed'
+      ...(kind === 'fixed' && draft.emitter?.condition === 'on_pushed'
         ? { emitter: { ...draft.emitter, condition: hasStates ? 'on_state_change' as const : 'on_touched' as const } }
         : {}),
       movement: kind === 'fixed' ? null : { pattern: kind },
@@ -380,7 +373,6 @@ function normalizeProperties(object: MapObject, objectType: ObjectType): ObjectI
   return {
     ...saved,
     objectTypeId: objectType.id,
-    visible: saved.visible ?? null,
     movement: saved.movement ?? null,
     interaction: saved.interaction ?? null,
     solidOverride: saved.solidOverride ?? null,

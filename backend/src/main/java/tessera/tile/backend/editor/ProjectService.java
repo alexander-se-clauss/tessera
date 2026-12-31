@@ -2,21 +2,14 @@ package tessera.tile.backend.editor;
 
 import static tessera.tile.backend.editor.EditorValidation.normalizeName;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.FileSystemUtils;
 import org.springframework.web.server.ResponseStatusException;
-import tessera.tile.backend.assets.AssetStorageConfig;
 import tessera.tile.backend.auth.UserAccount;
 import tessera.tile.backend.editor.EditorDtos.EntryPointRequest;
 import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
@@ -39,11 +32,8 @@ import tessera.tile.backend.editor.model.TilesetEntity;
 @Service
 public class ProjectService {
 
-    private static final Logger log = LoggerFactory.getLogger(ProjectService.class);
-
     /** The frontend decides which cues exist. */
 
-    private final AssetStorageConfig storage;
     private final ProjectRepository projectRepository;
     private final GameMapRepository gameMapRepository;
     private final TilesetRepository tilesetRepository;
@@ -57,12 +47,10 @@ public class ProjectService {
             GameMapRepository gameMapRepository,
             TilesetRepository tilesetRepository,
             EditorAccessService editorAccessService,
-            AssetStorageConfig storage,
             SpriteReferences spriteReferences,
             SoundReferences soundReferences,
             List<StoryPhaseReferences> storyPhaseReferences
     ) {
-        this.storage = storage;
         this.spriteReferences = spriteReferences;
         this.soundReferences = soundReferences;
         this.storyPhaseReferences = storyPhaseReferences;
@@ -87,11 +75,6 @@ public class ProjectService {
         project.setName(normalizeName(request.name()));
         project.setDescription(normalizeDescription(request.description()));
         return EditorMapper.toProjectResponse(projectRepository.save(project));
-    }
-
-    @Transactional(readOnly = true)
-    public ProjectResponse getProject(Long projectId, String username) {
-        return EditorMapper.toProjectResponse(editorAccessService.requireOwnedProject(projectId, username));
     }
 
     /** Changes only the entry point, so that a client with an old project cannot reset the other settings. */
@@ -177,25 +160,6 @@ public class ProjectService {
     private void requireUnused(Long projectId, StoryData.Phase phase) {
         List<String> users = storyPhaseReferences.stream().flatMap(references -> references.usersOf(projectId, phase.id()).stream()).toList();
         UsageConflict.requireNoUser(users, "The phase \"%s\" is still used".formatted(phase.name()), "Change these places first.");
-    }
-
-    @Transactional
-    public void deleteProject(Long projectId, String username) {
-        ProjectEntity project = editorAccessService.requireOwnedProject(projectId, username);
-        projectRepository.delete(project);
-        AfterCommit.run(() -> deleteProjectFiles(projectId));
-    }
-
-    private void deleteProjectFiles(Long projectId) {
-        try {
-            Path projects = storage.ensureBasePath().resolve("projects");
-            if (Files.isSymbolicLink(projects)) {
-                throw new IOException("Refusing to follow symbolic link " + projects);
-            }
-            FileSystemUtils.deleteRecursively(projects.resolve(projectId.toString()));
-        } catch (IOException | RuntimeException exception) {
-            log.warn("Failed to remove files for deleted project {}", projectId, exception);
-        }
     }
 
     private EntryPointData validateAndMapEntryPoint(Long projectId, EntryPointRequest request) {

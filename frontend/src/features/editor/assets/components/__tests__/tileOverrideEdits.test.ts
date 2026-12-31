@@ -103,7 +103,7 @@ describe('settings after a change of the slot', () => {
   it('follows the references of a dialog session and survives hidden frames and reuse of earlier slots', () => {
     const sheet = {
       columns: 4, tiles: [], tileWidth: 16, tileHeight: 16,
-      tileMap: { '1,0': { animated: true, frameCount: 2, frameDuration: 120, frameSlots: [{ col: 1, row: 0 }, { col: 2, row: 0 }] }, '2,0': {}, '1,1': {} },
+      tileMap: { '1,0': { animated: true, frameDuration: 120, frameSlots: [{ col: 1, row: 0 }, { col: 2, row: 0 }] }, '2,0': {}, '1,1': {} },
       groups: [{
         id: 'a', name: 'a', type: 'floor', tiles: ['1,0', '1,1'],
         tileRefs: [{ tileId: 1, x: 0, y: 0 }, { tileId: 3, x: 1, y: 0 }],

@@ -33,7 +33,7 @@ const ways = Object.keys(leave) as (keyof typeof leave)[]
 describe('requests that still wait while the tileset is left', () => {
   it.each(ways)('uploads a changed tile before the last save after %s', async (way) => {
     const app = await openOutdoor()
-    const { api, changes, dialog, editor, savedGroups, savedSettings } = app
+    const { api, changes, dialog, editor, savedGroups } = app
     await dialog.selectTile([0, 0])
     await dialog.openTab('Animation')
     api.when(PUT_GROUPS, { delay: 3000 })
@@ -47,7 +47,8 @@ describe('requests that still wait while the tileset is left', () => {
     expect(changes()).toEqual([PUT_GROUPS, UPLOAD, PUT_GROUPS])
     expect(savedGroups()[0]).toBe('Ground floor 3x1: 0,0>0,0 1,0>1,0')
     // The new frame has the slot that its upload got.
-    expect(savedSettings('ground', 1)?.animationFrames).toMatchObject([{ tileIndex: 0 }, { tileIndex: 4 }])
+    const slot = api.data.tilesets.find(({ id }) => id === OUTDOOR_ID)!.tileMap!['0,0']
+    expect(slot).toMatchObject({ animated: true, frameSlots: [{ col: 0, row: 0 }, { col: 4, row: 0 }] })
   })
 
   it.each(ways)('leaves out a tile whose upload fails after %s', async (way) => {

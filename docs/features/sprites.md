@@ -27,7 +27,7 @@ A sprite is a **Character** or an **Effect**. Choose the category under **Image*
 
 - Everything else is the same: sheets, frames, mirroring, sizes and parts. Sprites of both categories can use the same sheet, and parts, held art and icons can come from either.
 - The category of a used sprite cannot change if its use would no longer be allowed. The message names what uses it.
-- Sprites from before there were categories are characters. A destruction effect that uses one still works, and is marked in the **Reactions** tab. **Create effect copy** there makes an effect sprite with the same sheet and states and uses it, without changing the character. If only effects use the sprite, change its category instead.
+- Sprites from before there were categories are characters.
 
 ## Frames with parts
 

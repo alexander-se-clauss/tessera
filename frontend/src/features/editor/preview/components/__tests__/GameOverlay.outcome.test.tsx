@@ -44,7 +44,7 @@ async function open(startMap: number | null = 1, otherEvents: { status: number; 
         baseFrameWidth: 16, baseFrameHeight: 16, columns: 1, rows: 1, states: [], createdAt: '', updatedAt: '' }}
       sprites={[]} enemyTypes={[]} equipment={emptyEquipment} hudSettings={null} audioClips={[]} sounds={{}} spriteImageSrc="/hero.png"
       spawnPoint={{ x: 0, y: 0 }} projectStart={startMap ? { mapId: startMap, x: 2, y: 1, facing: 'left' } : null}
-      playerConfig={{ spriteId: 1, moveSpeed: 3, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 } }}
+      playerConfig={{ spriteId: 1, moveSpeed: 3, pushDuration: 0.15, invincibleDuration: 0.8, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 } }}
       paused={false} onClose={onClose} />
   </Provider>))
   const button = (label: string) => [...document.querySelectorAll('button')].find(b => b.textContent === label)!

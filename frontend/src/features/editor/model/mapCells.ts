@@ -52,6 +52,6 @@ export function solidObjectCells(objects: MapObject[], objectTypes: ObjectType[]
   const types = new Map(resolveObjectTypes(objectTypes, tilesets).toReversed().map((objectType) => [String(objectType.id), objectType]))
   return coveredCells(objects.filter((object) => {
     const objectType = types.get(String(object.objectTypeId))
-    return objectType !== undefined && object.properties.visible !== false && objectIsSolid(object, objectType)
+    return objectType !== undefined && objectIsSolid(object, objectType)
   }), objectTypes)
 }

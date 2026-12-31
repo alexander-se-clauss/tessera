@@ -156,7 +156,7 @@ class TilesetImageEditTest {
         return new TileRegionRequest("t", 3, 0, 1, 1, null, null, true, duration, List.of(frames), null);
     }
 
-    private static final String ANIMATION = "'0,0':{'sourceRef':'upload/x/0','animated':true,'frameCount':2,'frameDuration':90,"
+    private static final String ANIMATION = "'0,0':{'sourceRef':'upload/x/0','animated':true,'frameDuration':90,"
             + "'frameSlots':[{'col':0,'row':0},{'col':2,'row':0}]},'2,0':{'sourceRef':'upload/x/1','animated':false}";
 
     @Test
@@ -166,13 +166,13 @@ class TilesetImageEditTest {
 
         assertPixels(sheet, "WWBBWWRR", "WWBBWWRR", "GGWW....", "GGWW....");
         assertSize(sheet, 4, 2);
-        assertTileMap(sheet, "{'0,0':{},'2,0':{},'1,0':{'sourceRef':'upload/t/0','animated':true,'frameCount':3,'frameDuration':50,"
+        assertTileMap(sheet, "{'0,0':{},'2,0':{},'1,0':{'sourceRef':'upload/t/0','animated':true,'frameDuration':50,"
                 + "'frameSlots':[{'col':1,'row':0},{'col':3,'row':0},{'col':0,'row':1}]},"
                 + "'3,0':{'sourceRef':'upload/t/1','animated':false},'0,1':{'sourceRef':'upload/t/2','animated':false},"
                 + "'1,1':{'sourceRef':'upload/t/0','animated':false}}");
         assertThat(sheet.getTileMap().keySet()).containsExactly("0,0", "2,0", "1,0", "3,0", "0,1", "1,1");
         assertThat(((Map<?, ?>) sheet.getTileMap().get("1,0")).keySet().stream().map(String::valueOf))
-                .containsExactly("sourceRef", "animated", "frameCount", "frameDuration", "frameSlots");
+                .containsExactly("sourceRef", "animated", "frameDuration", "frameSlots");
         assertThat(response.addedTiles()).containsExactly(
                 new AddedTileResponse("t", 1, 0, List.of(
                         Map.of("col", 1, "row", 0), Map.of("col", 3, "row", 0), Map.of("col", 0, "row", 1))),
@@ -187,8 +187,8 @@ class TilesetImageEditTest {
         var sheet = sheet(1, "{}", "........", "........");
         service.addTiles(1L, "alex", png, List.of(animation(duration, frame(1)), animation(duration)));
         assertPixels(sheet, "GGWW....", "GGWW....");
-        assertTileMap(sheet, ("{'0,0':{'sourceRef':'upload/t/0','animated':true,'frameCount':1,'frameDuration':%d,'frameSlots':[{'col':0,'row':0}]},"
-                + "'1,0':{'sourceRef':'upload/t/0','animated':true,'frameCount':1,'frameDuration':%d,'frameSlots':[{'col':1,'row':0}]}}")
+        assertTileMap(sheet, ("{'0,0':{'sourceRef':'upload/t/0','animated':true,'frameDuration':%d,'frameSlots':[{'col':0,'row':0}]},"
+                + "'1,0':{'sourceRef':'upload/t/0','animated':true,'frameDuration':%d,'frameSlots':[{'col':1,'row':0}]}}")
                 .formatted(stored, stored));
     }
 
@@ -254,7 +254,7 @@ class TilesetImageEditTest {
 
         assertPixels(sheet, "WWGGBBGG", "WWGGBBGG", "RR......", "RR......");
         assertSize(sheet, 4, 2);
-        assertTileMap(sheet, "{'1,0':{'keep':true},'0,0':{'sourceRef':'restitch/t/0','animated':true,'frameCount':4,'frameDuration':120,"
+        assertTileMap(sheet, "{'1,0':{'keep':true},'0,0':{'sourceRef':'restitch/t/0','animated':true,'frameDuration':120,"
                 + "'frameSlots':[{'col':0,'row':0},{'col':2,'row':0},{'col':3,'row':0},{'col':0,'row':1}]},"
                 + "'2,0':{'sourceRef':'restitch/t/1','animated':false},'3,0':{'sourceRef':'restitch/t/2','animated':false},"
                 + "'0,1':{'sourceRef':'restitch/t/3','animated':false}}");
@@ -278,7 +278,7 @@ class TilesetImageEditTest {
         var sheet = sheet(1, "{" + REUSED_FRAME + "}", "RR..BB..", "RR..BB..");
         service.restitchTile(1L, 0, 0, "alex", png, animation(null, frame(1), frame(3)));
         assertPixels(sheet, "GGWWBB..", "GGWWBB..");
-        assertTileMap(sheet, "{" + OTHER_TILE + ",'0,0':{'sourceRef':'restitch/t/0','animated':true,'frameCount':2,'frameDuration':120,"
+        assertTileMap(sheet, "{" + OTHER_TILE + ",'0,0':{'sourceRef':'restitch/t/0','animated':true,'frameDuration':120,"
                 + "'frameSlots':[{'col':0,'row':0},{'col':1,'row':0}]},'1,0':{'sourceRef':'restitch/t/1','animated':false}}");
     }
 
@@ -290,7 +290,7 @@ class TilesetImageEditTest {
         assertPixels(source, "....BB..", "....BB..");
         assertTileMap(source, "{" + OTHER_TILE + "}");
         assertPixels(target, "RR......", "RR......");
-        assertTileMap(target, "{'0,0':{'sourceRef':'moved/1/0,0/0','animated':true,'frameCount':1,'frameDuration':90,"
+        assertTileMap(target, "{'0,0':{'sourceRef':'moved/1/0,0/0','animated':true,'frameDuration':90,"
                 + "'frameSlots':[{'col':0,'row':0}]}}");
     }
 
@@ -299,7 +299,7 @@ class TilesetImageEditTest {
         var sheet = sheet(1, "{" + REUSED_FRAME + "}", "RR..BB..", "RR..BB..");
         service.moveTileToTilesetGroup(1L, "a", 0, 0, "alex", new MoveTileRequest(1L, "a", true));
         assertPixels(sheet, "RRRRBB..", "RRRRBB..");
-        assertTileMap(sheet, "{" + REUSED_FRAME + ",'1,0':{'sourceRef':'moved/1/0,0/0','animated':true,'frameCount':1,'frameDuration':90,"
+        assertTileMap(sheet, "{" + REUSED_FRAME + ",'1,0':{'sourceRef':'moved/1/0,0/0','animated':true,'frameDuration':90,"
                 + "'frameSlots':[{'col':1,'row':0}]}}");
     }
 
@@ -362,12 +362,9 @@ class TilesetImageEditTest {
     void removingClearsPixelsButKeepsTheSize() throws IOException {
         var sheet = sheet(1, "{" + ANIMATION + ",'1,0':{}}", "RRGGBB..", "RRGGBB..", "WWWWWWWW");
         sheet.setRows(9);
-        service.removeTile(1L, 0, 0, "alex");
+        service.removeTileFromTilesetGroup(1L, "a", 0, 0, "alex");
         assertPixels(sheet, "..GG....", "..GG....", "WWWWWWWW");
         assertSize(sheet, 3, 9);
-        assertTileMap(sheet, "{'1,0':{}}");
-
-        service.removeTile(1L, 3, 0, "alex");
         assertTileMap(sheet, "{'1,0':{}}");
     }
 
@@ -382,7 +379,7 @@ class TilesetImageEditTest {
 
         assertPixels(target, "WWWWRRGG", "BBWW....");
         assertThat(List.of(target.getComposedHeight(), target.getRows())).containsExactly(2, 2);
-        assertTileMap(target, "{'0,0':{},'1,0':{'sourceRef':'moved/1/0,0/0','animated':true,'frameCount':2,'frameDuration':90,"
+        assertTileMap(target, "{'0,0':{},'1,0':{'sourceRef':'moved/1/0,0/0','animated':true,'frameDuration':90,"
                 + "'frameSlots':[{'col':1,'row':0},{'col':0,'row':1}]},"
                 + "'0,1':{'animated':false,'deletedPixels':['0,0'],'source':{'imageId':5},'sourceRef':'moved/1/0,0/1'}}");
         assertThat(target.getEditorGroups()).containsExactly(Map.of("id", "a", "tiles", List.of("0,0", "1,0")));
@@ -397,7 +394,7 @@ class TilesetImageEditTest {
         var sheet = sheet(1, "{" + ANIMATION + "}", "RR..BB..", "RR..BB..");
         service.moveTileToTilesetGroup(1L, "a", 0, 0, "alex", new MoveTileRequest(1L, "a", true));
         assertPixels(sheet, "RRRRBBBB", "RRRRBBBB");
-        assertTileMap(sheet, "{" + ANIMATION + ",'1,0':{'sourceRef':'moved/1/0,0/0','animated':true,'frameCount':2,'frameDuration':90,"
+        assertTileMap(sheet, "{" + ANIMATION + ",'1,0':{'sourceRef':'moved/1/0,0/0','animated':true,'frameDuration':90,"
                 + "'frameSlots':[{'col':1,'row':0},{'col':3,'row':0}]},'3,0':{'animated':false,'sourceRef':'moved/1/0,0/1'}}");
     }
 
@@ -407,7 +404,7 @@ class TilesetImageEditTest {
         var source = sheet(1, "{'0,0':{}}", "RR......", "RR......");
         sheet(2, "{}", "........", "........");
         doThrow(new IllegalStateException()).when(usage).requireNoRemovedTileStateInUse(eq(source), any());
-        assertThatThrownBy(() -> service.removeTile(1L, 0, 0, "alex")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.removeTileFromTilesetGroup(1L, "a", 0, 0, "alex")).isInstanceOf(IllegalStateException.class);
         verify(storage, times(0)).writeImage(any(), any(), any());
 
         assertThatThrownBy(() -> service.moveTileToTilesetGroup(1L, "a", 0, 0, "alex", new MoveTileRequest(2L, "a", false)))
@@ -421,7 +418,7 @@ class TilesetImageEditTest {
         List<Runnable> edits = List.of(
                 () -> service.addTiles(1L, "alex", png, List.of(tile(0))),
                 () -> service.restitchTile(1L, 0, 0, "alex", png, tile(0)),
-                () -> service.removeTile(1L, 0, 0, "alex"));
+                () -> service.removeTileFromTilesetGroup(1L, "a", 0, 0, "alex"));
         for (Runnable edit : edits) {
             Path before = file(sheet);
             clearInvocations(storage, repository);

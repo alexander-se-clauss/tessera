@@ -25,7 +25,6 @@ describe('emitting a trigger', () => {
     await inspector.toggle(EMITS)
     expect(inspector.updated()).toEqual({
       objectTypeId: '100',
-      visible: null,
       movement: null,
       interaction: { type: 'talk' },
       solidOverride: true,
@@ -46,12 +45,6 @@ describe('emitting a trigger', () => {
     await inspector.toggle(EMITS)
     expect(inspector.updated().emitter).toEqual({ triggerId: 'trigger_1', condition: 'on_pushed' })
     expect(await inspector.options(EMITS, 'Condition')).toEqual(['On pushed', 'On touched', 'On interact'])
-  })
-
-  it.each(['patrol', 'bounce'] as const)('offers no push condition for the saved movement %s', async (pattern) => {
-    const inspector = await renderObjectInspector({ properties: { movement: { pattern } } })
-    await inspector.toggle(EMITS)
-    expect(inspector.updated().emitter?.condition).toBe('on_touched')
   })
 
   it.each([
@@ -224,7 +217,6 @@ describe('listening for a trigger', () => {
     await inspector.toggle(LISTENS)
     expect(inspector.updated()).toEqual({
       objectTypeId: '100',
-      visible: null,
       movement: null,
       interaction: null,
       solidOverride: null,
