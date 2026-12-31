@@ -37,6 +37,15 @@ The inspector starts with **Use tile default** and shows what that is at the mom
 
 Objects that were placed before the tile had this setting follow the tile, whatever was chosen for them. The [data model](../architecture/data-model.md#reset-behavior-of-destructible-objects) explains why. A destructible object can come back on the cell where a [warp](#warps) arrives, which then blocks the arrival. Choose **Never** or **On respawn** for it.
 
+### Destruction effect
+
+A destructible tile can show a state of a sprite once when one of its objects is destroyed. **Destruction effect** in the **Reactions** tab chooses the sprite, the state and an offset of up to 512 px in each direction. Only states with frames are offered, also mirrored ones. Several tiles can use the same art with their own offsets. The preview shows the effect on the tile as in the game.
+
+- The base frame of the sprite is in the middle of all cells that the object had, plus the offset. This is the same for every outcome, also if nothing is left.
+- The effect changes nothing else. The outcome, the collision, the drops, triggers and sounds do not wait for it.
+- It is shown for `damage` that uses up the hit points and for `destroy`, but not for a switch to the state of the outcome. It is shown again only after the object was reset.
+- A sprite that is used cannot be deleted, and a used state must keep its frames. The message names the tilesets and tile groups. An effect whose art is missing anyway is left out in the game and marked in the tab.
+
 ## Drops
 
 A destructible object can leave a heart or a pickup of 1, 5 or 10 rupees. The **Reactions** tab of its tile has a chance for each of them, in whole percent, and shows the rest as the chance for nothing. At most one of them is left. A field takes at most what the others leave of 100%.
@@ -67,7 +76,7 @@ States and transitions (only from which state to which) are defined per tile in 
 
 Drag an object with the select tool to move it with all its settings. It stays inside the map and does not move to a cell where another object starts. In a [story phase](story.md#editing-maps-in-a-phase), objects can be added, moved, changed and removed without changing earlier phases. The tile with its states is the same in all phases.
 
-The object inspector (`ObjectInstanceEditor`) shows the states read-only, with a button that opens the tile in the tileset dialog (`tileIndex` of the dialog `tileset`), and edits the rules. Without a rule, the transitions never start (`ruledTransitions` in `editor:model/objectTransitions.ts`). Equal rules of an older object are shown as its single rule. Different ones, also "Never" for only some transitions, are read-only until **Use a single rule** replaces them with the first one. A saved item for "On trigger" is shown until it is removed. It offers only options that have an effect in the preview: an object with states sends on every state change, other objects when they are touched, used or pushed, and objects with "Collect" also when their loot is collected. Saved values that are no longer offered are kept and shown until they are changed. Loot and required items of objects and events use the same field (`ItemIdField`): items of the project are chosen by name, and an ID that the project does not define is marked as missing. See [the kinds of items](items.md#stored-item-actions). Older objects use the properties `firesTriggerId` and `respondsToTriggerId`, which the engine still supports.
+The object inspector (`ObjectInstanceEditor`) sets the initial state and the rule for all transitions of the placement. Without a rule, the transitions never start (`ruledTransitions` in `editor:model/objectTransitions.ts`). Equal rules of an older object are shown as its single rule. Different ones, also "Never" for only some transitions, are read-only until **Use a single rule** replaces them with the first one. A saved item for "On trigger" is shown until it is removed. It offers only options that have an effect in the preview: an object with states sends on every state change, other objects when they are touched, used or pushed, and objects with "Collect" also when their loot is collected. Saved values that are no longer offered are kept and shown until they are changed. Loot and required items of objects and events use the same field (`ItemIdField`): items of the project are chosen by name, and an ID that the project does not define is marked as missing. See [the kinds of items](items.md#stored-item-actions). Older objects use the properties `firesTriggerId` and `respondsToTriggerId`, which the engine still supports.
 
 ## Events
 

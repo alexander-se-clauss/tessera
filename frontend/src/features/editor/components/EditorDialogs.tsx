@@ -321,6 +321,7 @@ export function EditorDialogs({
         initialTilesetId={editingTileset?.id ?? activeTilesetId}
         initialTileIndex={dialogs.data.tileset?.tileIndex}
         contactTags={contactTags}
+        sprites={sprites}
         onClose={() => dialogs.close('tileset')}
       />
 

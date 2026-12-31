@@ -1,4 +1,5 @@
 import { type ContactReactions, isDestructible, responseTo } from '../../model/contactReactions'
+import type { Rect } from '../../model/itemActions'
 import { currentStateDef } from '../../model/objectSolidity'
 import type { MapObject } from '../../model/types'
 import { type ObjectTypes, typeOfObject } from './mapObjects'
@@ -8,8 +9,13 @@ type ResponseEffects = {
   /** Goes directly to a state. Returns false if the object does not have the state or is already in it. */
   switchState: (object: MapObject, stateId: string, cause: 'action' | 'defeat') => boolean
   remove: (object: MapObject) => void
-  /** An item action has destroyed the object. Called once until `restore`, after the object is in its outcome or gone. */
-  onDestroyed: (object: MapObject) => void
+  /** Where the object is, in the pixels of the map. */
+  boundsOf: (object: MapObject) => Rect
+  /**
+   * An item action has destroyed the object. Called once until `restore`, after the object is in its outcome or gone.
+   * The bounds are from before that.
+   */
+  onDestroyed: (object: MapObject, bounds: Rect) => void
 }
 
 /** "damaged": the object lost hit points and is still there as before. "none": the contact has no effect. */
@@ -80,9 +86,10 @@ export class ContactResponses {
   private destroy(object: MapObject, { defeatStateId }: ContactReactions): void {
     // It starts with all hit points if something brings it back.
     this.reset(object)
+    const bounds = this.effects.boundsOf(object)
     if (defeatStateId === null || !this.effects.switchState(object, defeatStateId, 'defeat')) this.effects.remove(object)
     if (this.destroyed.has(object)) return
     this.destroyed.add(object)
-    this.effects.onDestroyed(object)
+    this.effects.onDestroyed(object, bounds)
   }
 }

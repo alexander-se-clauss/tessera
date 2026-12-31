@@ -7,13 +7,14 @@ type GroupEditorCellProps = {
   map: GameMap
   tilesets: Tileset[]
   scale: number
+  disabled?: boolean
   selected: boolean
   cellW: number
   cellH: number
   onClick: () => void
 }
 
-export function GroupEditorCell({ map, tilesets, scale, selected, cellW, cellH, onClick }: GroupEditorCellProps) {
+export function GroupEditorCell({ map, tilesets, scale, disabled, selected, cellW, cellH, onClick }: GroupEditorCellProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // canvas intrinsic size = map's own pixel size
   const canvasW = Math.round(map.width * scale)
@@ -28,6 +29,9 @@ export function GroupEditorCell({ map, tilesets, scale, selected, cellW, cellH, 
 
   return (
     <Box
+      component="button"
+      type="button"
+      disabled={disabled}
       onClick={onClick}
       sx={{
         width: cellW,
@@ -37,7 +41,8 @@ export function GroupEditorCell({ map, tilesets, scale, selected, cellW, cellH, 
         justifyContent: 'center',
         position: 'relative',
         borderRadius: '2px',
-        cursor: 'pointer',
+        p: 0,
+        cursor: disabled ? 'default' : 'pointer',
         border: selected ? '2px solid #4d9cff' : '1px solid rgba(255,255,255,0.10)',
         background: selected ? 'rgba(77,156,255,0.12)' : '#0b1016',
         overflow: 'hidden',

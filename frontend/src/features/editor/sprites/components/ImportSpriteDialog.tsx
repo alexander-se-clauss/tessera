@@ -204,6 +204,7 @@ export function ImportSpriteDialog({
           states={states} activeStateId={activeStateId} actions={actions} activeActionId={activeActionId} heldSprites={heldSprites} selectionMode={selectionMode}
           validationErrors={validationErrors} currentFrameIndex={currentFrameIndexByState[activeStateId] ?? 0} onSetActiveState={(id) => dispatch({ type: 'selectState', id })}
           onSetSelectionMode={setSelectionMode}
+          onRenameState={(id, name) => dispatch({ type: 'renameState', id, name })}
           onAddStates={(states) => dispatch({ type: 'addStates', states })}
           onAddAction={(name) => dispatch({ type: 'addAction', action: makeAction(name) })}
           onSelectAction={(id) => dispatch({ type: 'selectAction', id })} onDeleteAction={(id) => dispatch({ type: 'deleteAction', id })}

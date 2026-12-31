@@ -16,7 +16,7 @@ function setup(reactions: Partial<ContactReactions> | null) {
   })
   const remove = vi.fn()
   const onDestroyed = vi.fn()
-  const responses = new ContactResponses(new Map([['dummy', type]]), { switchState, remove, onDestroyed })
+  const responses = new ContactResponses(new Map([['dummy', type]]), { switchState, remove, onDestroyed, boundsOf: ({ x, y, properties }) => ({ x: x * 16, y: y * 16, width: properties.currentState === 'broken' ? 0 : 16, height: 16 }) })
   const hit = (target: MapObject, contactTag = 'blade', damage = 1) => responses.respond({ target, contactTag, damage })
   return { responses, hit, remove, onDestroyed, first: makeObject('a', 'dummy', 0, 0), second: makeObject('b', 'dummy', 1, 0) }
 }
@@ -73,7 +73,8 @@ it('TESS-512: is destroyed at once without damage, and only once', () => {
   const { hit, remove, onDestroyed, first } = setup({ destructible: true, defeatStateId: 'broken', responses: [{ contactTag: 'song', type: 'destroy' }] })
   expect([hit(first, 'song', 0), hit(first, 'song', 0)]).toEqual(['changed', 'none'])
   expect(first.properties.currentState).toBe('broken')
-  expect(onDestroyed.mock.calls).toEqual([[first]])
+  // With the bounds from before.
+  expect(onDestroyed.mock.calls).toEqual([[first, { x: 0, y: 0, width: 16, height: 16 }]])
   expect(remove).not.toHaveBeenCalled()
 })
 

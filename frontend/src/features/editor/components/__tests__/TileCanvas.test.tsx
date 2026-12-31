@@ -54,7 +54,7 @@ const props = {
   selectedEventTypeForPlacement: null, spawnPoint: null, temporaryEntryPoint: null, gameStart: null, onUpdateGameStart: vi.fn(), isGameStartSelected: false, startPositions: null,
   onSelectTileset: noop, onSelectTab: noop, onSelectTile: noop, onSelectObjectType: noop,
   onSelectEventType: noop, onCellMouseDown: noop, onCellHover: noop, onMapLeave: noop,
-  onCellMouseUp: noop, onCellContextMenu: noop, keyboard: { onUseCell: noop, onOpenCellMenu: noop }, onUpdateObject: noop, onEditObjectTile: noop,
+  onCellMouseUp: noop, onCellContextMenu: noop, keyboard: { onUseCell: noop, onOpenCellMenu: noop }, onUpdateObject: noop,
   onUpdateEvent: async () => {}, gameFlow: { areMapsLoaded: false, playerBoxes: null, activeMap: null, onShow: noop }, phaseEditing: null, storyPhases: [], phaseId: null, onSelectPhase: noop, blockedEdit: null, onDeleteEvent: async () => {},
 }
 

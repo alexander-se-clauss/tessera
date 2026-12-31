@@ -273,11 +273,12 @@ export class GameEngine {
         this.soundWorld('break')
         this.removeObject(object)
       },
-      onDestroyed: (object) => {
-        this.dropLootOf(object)
-        api.onObjectDestroyed?.({
-          mapId: this.map.id, object, position: { x: object.x * this.map.tileWidth, y: object.y * this.map.tileHeight },
-        })
+      boundsOf: (object) => this.objectBounds(object),
+      onDestroyed: (object, bounds) => {
+        const { drops, contactReactions } = typeOfObject(object, this.objectTypeMap)?.config ?? {}
+        this.dropLoot(bounds, effectiveDrops(drops, object.properties.drops))
+        if (contactReactions?.destructionEffect) this.effects.playOn(contactReactions.destructionEffect, bounds)
+        api.onObjectDestroyed?.({ mapId: this.map.id, object, position: { x: bounds.x, y: bounds.y } })
       },
     })
     this.triggers = new ObjectTriggers(this.objectTypeMap, {
@@ -779,13 +780,12 @@ export class GameEngine {
     return result
   }
 
-  private dropLootOf(object: MapObject): void {
+  /** All cells of the object, in the pixels of the map. */
+  private objectBounds(object: MapObject): Rect {
     const { tileWidth, tileHeight } = this.map
-    const objectType = this.objectTypeMap.get(String(object.objectTypeId))
-    const { visual, drops } = objectType?.config ?? {}
-    const [spanX, spanY] = [visual?.spanX ?? objectType?.spanX ?? 1, visual?.spanY ?? objectType?.spanY ?? 1]
-    const source = { x: object.x * tileWidth, y: object.y * tileHeight, width: spanX * tileWidth, height: spanY * tileHeight }
-    this.dropLoot(source, effectiveDrops(drops, object.properties.drops))
+    const objectType = typeOfObject(object, this.objectTypeMap)
+    const span = objectType ? objectSpan(objectType) : { x: 1, y: 1 }
+    return { x: object.x * tileWidth, y: object.y * tileHeight, width: span.x * tileWidth, height: span.y * tileHeight }
   }
 
   /** Rolls once for something that was just destroyed or defeated. What is left of it already counts as an obstacle. */

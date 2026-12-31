@@ -86,8 +86,6 @@ type InspectorPanelProps = {
   isGameStartSelected: boolean
   gameFlow: GameFlowChecks
   onUpdateObject: (objectId: string, updates: Partial<MapObject>) => void
-  /** Opens the tile of an object in the tileset dialog. */
-  onEditObjectTile: (objectType: ObjectType) => void
 }
 
 export function InspectorPanel({
@@ -118,7 +116,6 @@ export function InspectorPanel({
   isGameStartSelected,
   gameFlow,
   onUpdateObject,
-  onEditObjectTile,
 }: InspectorPanelProps) {
   const display = activeMap && selectedCell ? getCellDisplay(activeMap, selectedCell.x, selectedCell.y, events) : null
   const topTile = display ? (display.foreground ?? display.background ?? display.collision) : null
@@ -250,7 +247,7 @@ export function InspectorPanel({
             </InspectorAccordion>
             {selectedObject ? (
               <InspectorAccordion label="Instance Settings" defaultExpanded>
-                <ObjectInstanceEditor key={phaseEditing?.phase.id} omitsDefaults={phaseEditing !== null} projectItems={projectItems} object={selectedObject} objectType={selectedObjectType} tilesets={tilesets} hideHeader onUpdate={onUpdateObject} onEditTile={onEditObjectTile} mapObjects={activeMap?.objects ?? []} mapEvents={events.filter((event) => event.mapId === activeMap?.id)} mapEnemies={activeMap?.enemies ?? []} />
+                <ObjectInstanceEditor key={phaseEditing?.phase.id} omitsDefaults={phaseEditing !== null} projectItems={projectItems} object={selectedObject} objectType={selectedObjectType} tilesets={tilesets} hideHeader onUpdate={onUpdateObject} mapObjects={activeMap?.objects ?? []} mapEvents={events.filter((event) => event.mapId === activeMap?.id)} mapEnemies={activeMap?.enemies ?? []} />
               </InspectorAccordion>
             ) : null}
           </>

@@ -1,6 +1,6 @@
 import { Box, Tab, Tabs } from '@mui/material'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
-import type { ExtractedTile, TileType } from '../../../model/types'
+import type { ExtractedTile, TileType, Tileset } from '../../../model/types'
 import type { GroupDraft, RenderRegion, TileOverride } from '../types'
 import { AnimationTab } from './AnimationTab'
 import { CollisionTab } from './CollisionTab'
@@ -33,6 +33,7 @@ export function TileCollisionEditor({
   onToggleStateSpritePick,
   onCancelPick,
   contactTags,
+  sprites,
 }: {
   projectId: number
   initialTab: TileTab
@@ -53,6 +54,8 @@ export function TileCollisionEditor({
   onCancelPick: () => void
   /** The tags of all item actions of the project, as suggestions. */
   contactTags: string[]
+  /** All sprites of the project. */
+  sprites: Tileset[]
 }) {
   const activeOverride = useMemo(
     () =>
@@ -172,6 +175,8 @@ export function TileCollisionEditor({
           key={selectedTileId}
           settings={activeOverride}
           contactTags={contactTags}
+          sprites={sprites}
+          effectTarget={{ tile: selectedTile, tileWidth, tileHeight, settings: activeOverride }}
           pictureOf={(state) => <DraftStatePicture state={state} group={activeGroup} tiles={allTiles} tileWidth={tileWidth} tileHeight={tileHeight} />}
           onChange={(contactReactions) => onUpdateTileOverride(selectedTileId, activeGroup.id, { contactReactions })}
           onChangeDrops={(drops) => onUpdateTileOverride(selectedTileId, activeGroup.id, { drops })}

@@ -9,15 +9,20 @@ import { useDraftText } from '../../../hooks/useDraftText'
 import { type ContactReactions, type ContactResponse, isDestructible, MAX_HIT_POINTS, MAX_TAG_LENGTH, nextContactTag, noReactions } from '../../../model/contactReactions'
 import { type DropChances, NO_DROPS } from '../../../model/drops'
 import { tileResetBehavior } from '../../../model/resetBehavior'
+import type { Tileset } from '../../../model/types'
 import type { ObjectStateDraftDef, TileOverride } from '../types'
+import { DestructionEffectFields, type EffectTarget } from './DestructionEffectFields'
 import { hintSx, sectionLabelSx } from './tilesetEditorStyles'
 
 type PictureOf = (state: ObjectStateDraftDef) => ReactNode
 
 /** How objects of the tile react when an item action reaches them. */
-export function ReactionsTab({ settings, contactTags, pictureOf, onChange, onChangeDrops }: {
+export function ReactionsTab({ settings, contactTags, sprites, effectTarget, pictureOf, onChange, onChangeDrops }: {
   settings: TileOverride
   contactTags: string[]
+  /** All sprites of the project. */
+  sprites: Tileset[]
+  effectTarget: EffectTarget
   /** What the object looks like in a state. */
   pictureOf: PictureOf
   onChange: (reactions: ContactReactions) => void
@@ -49,6 +54,8 @@ export function ReactionsTab({ settings, contactTags, pictureOf, onChange, onCha
       {destructible && !destroys && <Typography sx={hintSx}>Nothing destroys this object yet. Add a contact tag that damages or destroys it.</Typography>}
       {destructible && (
         <>
+          <Typography sx={sectionLabelSx}>Destruction effect</Typography>
+          <DestructionEffectFields value={reactions.destructionEffect ?? null} sprites={sprites} target={effectTarget} onChange={(destructionEffect) => update({ destructionEffect: destructionEffect ?? undefined })} />
           <Typography sx={sectionLabelSx}>Reset</Typography>
           <ResetBehaviorField destructible value={tileResetBehavior(reactions)} onChange={(resetBehavior) => update({ resetBehavior })} />
           <Typography sx={sectionLabelSx}>Drops</Typography>

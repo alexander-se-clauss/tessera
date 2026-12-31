@@ -1,6 +1,6 @@
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import { Box, ButtonBase, Tooltip, Typography } from '@mui/material'
-import type { TileType } from '../../../model/types'
+import type { Tileset, TileType } from '../../../model/types'
 import { tileOverridesOf } from '../tileOverrideEdits'
 import type { TileActions } from '../useTileActions'
 import type { TilePicker } from '../useTilePicker'
@@ -9,7 +9,7 @@ import { RegionFields, UnknownSourceHint } from './RegionFields'
 import { TileCollisionEditor, type TileTab } from './TileCollisionEditor'
 
 /** All settings of the selected tile, with the way back to its group. Shows nothing without a tile, but keeps the chosen tab. */
-export function TileInspector({ projectId, workspace, actions, picker, initialTab, contactTags }: { projectId: number; workspace: TilesetWorkspace; actions: TileActions; picker: TilePicker; initialTab: TileTab; contactTags: string[] }) {
+export function TileInspector({ projectId, workspace, actions, picker, initialTab, contactTags, sprites }: { projectId: number; workspace: TilesetWorkspace; actions: TileActions; picker: TilePicker; initialTab: TileTab; contactTags: string[]; sprites: Tileset[] }) {
   const { sourceImages, tileset, tiles } = workspace
   const { editedGroup: group, editedTileId: tileId } = picker
   if (!tileset) return null
@@ -60,6 +60,7 @@ export function TileInspector({ projectId, workspace, actions, picker, initialTa
       onToggleStateSpritePick={picker.toggleState}
       onCancelPick={picker.finish}
       contactTags={contactTags}
+      sprites={sprites}
     />
     </>
   )

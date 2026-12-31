@@ -42,11 +42,13 @@ type TilesetDialogProps = {
   initialTileIndex?: number
   /** The contact tags of all item actions of the project. */
   contactTags?: string[]
+  /** All sprites of the project, for the effects of its tiles. */
+  sprites: Tileset[]
   onClose: () => void
 }
 
 /** Edits a tileset, and adds tiles to it from a source image. */
-export function TilesetDialog({ open, isImport, projectId, availableTilesets, initialTilesetId, initialTileIndex, contactTags = NO_TAGS, onClose }: TilesetDialogProps) {
+export function TilesetDialog({ open, isImport, projectId, availableTilesets, initialTilesetId, initialTileIndex, contactTags = NO_TAGS, sprites, onClose }: TilesetDialogProps) {
   const [title, setTitle] = useState('')
   const [isSnapping, setIsSnapping] = useState(true)
   const [isSourceOpen, setIsSourceOpen] = useState(false)
@@ -265,7 +267,7 @@ export function TilesetDialog({ open, isImport, projectId, availableTilesets, in
           {activeGroup && (
             <Box sx={inspectorSx}>
               {picker.editedTileId === null && <GroupForm workspace={workspace} isSourceOpen={isSourceOpen} />}
-              <TileInspector projectId={projectId} contactTags={contactTags} workspace={workspace} actions={actions} picker={picker} initialTab={initialTileIndex === undefined ? 'pixels' : 'states'} />
+              <TileInspector projectId={projectId} contactTags={contactTags} sprites={sprites} workspace={workspace} actions={actions} picker={picker} initialTab={initialTileIndex === undefined ? 'pixels' : 'states'} />
             </Box>
           )}
         </Box>
