@@ -41,9 +41,9 @@ describe('resolveMap', () => {
   })
 
   it('changes the properties of an object one by one', () => {
-    const crate = { id: 'crate', objectTypeId: '100', x: 0, y: 0, properties: { currentState: 'closed', movement: null, solidOverride: true } } as unknown as MapObject
-    const map = { ...mapWith([]), objects: [crate], phases: [{ ...npcs('search', {}), objects: { ...NO_EDITS, changed: [{ id: 'crate', fields: { properties: { currentState: 'open', solidOverride: null } } }] } }] }
-    expect(resolveMap(map, STORY, 'search').objects[0].properties).toEqual({ currentState: 'open', movement: null })
+    const crate = { id: 'crate', objectTypeId: '100', x: 0, y: 0, properties: { initialStateId: 'closed', movement: null, solidOverride: true } } as unknown as MapObject
+    const map = { ...mapWith([]), objects: [crate], phases: [{ ...npcs('search', {}), objects: { ...NO_EDITS, changed: [{ id: 'crate', fields: { properties: { initialStateId: 'open', solidOverride: null } } }] } }] }
+    expect(resolveMap(map, STORY, 'search').objects[0].properties).toEqual({ initialStateId: 'open', movement: null })
   })
 })
 
@@ -128,13 +128,13 @@ describe('editInPhase', () => {
   })
 
   it('stores the changed properties of an object, and null for a removed one', () => {
-    const crate = { id: 'crate', objectTypeId: '100', x: 0, y: 0, properties: { objectTypeId: '100', dialogue: 'Hi', currentState: 'closed', movement: null } } as MapObject
+    const crate = { id: 'crate', objectTypeId: '100', x: 0, y: 0, properties: { objectTypeId: '100', dialogue: 'Hi', initialStateId: 'closed', movement: null } } as MapObject
     const map = { ...mapWith([]), objects: [crate] }
     const setProperties = (current: GameMap, properties: object) => editInPhase(current, STORY, 'search', (resolved) => (
       { ...resolved, objects: [{ ...resolved.objects[0], properties: properties as MapObject['properties'] }] }
     ))
-    const next = setProperties(map, { objectTypeId: '100', currentState: 'open', solidOverride: null })
-    expect(next.phases[0].objects.changed).toEqual([{ id: 'crate', fields: { properties: { currentState: 'open', dialogue: null } } }])
+    const next = setProperties(map, { objectTypeId: '100', initialStateId: 'open', solidOverride: null })
+    expect(next.phases[0].objects.changed).toEqual([{ id: 'crate', fields: { properties: { initialStateId: 'open', dialogue: null } } }])
     expect(next.objects).toEqual([crate])
     expect(setProperties(next, crate.properties).phases).toEqual([])
   })

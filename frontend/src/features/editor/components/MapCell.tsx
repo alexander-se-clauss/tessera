@@ -63,11 +63,6 @@ const categoryColor = (category: string) => {
   return '#2196f3'
 }
 
-function objectTileIndex(object: MapObject, objectType: ObjectType): number {
-  const state = objectType.config.states?.find((candidate) => candidate.name === object.properties.currentState)
-  return state?.tileIndex ?? objectType.config.visual.tileIndex
-}
-
 /** Renders only when its props change, because a map has thousands of cells. */
 export const MapCell = memo(function MapCell({
   x, y, background, object: objectTile, foreground, collision, objects, isCovered, hasSolidObject, hasEvent,
@@ -124,7 +119,7 @@ export const MapCell = memo(function MapCell({
       {objects.map((object) => {
         const objectType = objectTypes.find((candidate) => String(candidate.id) === String(object.objectTypeId))
         if (!objectType) return null
-        const tileIndex = objectTileIndex(object, objectType)
+        const { tileIndex } = objectType.config.visual
         const objectSource = tileRenderSource(tilesets, objectType.tilesetId, tileIndex)
         const spanX = objectType.config.visual.spanX ?? objectType.spanX ?? 1
         const spanY = objectType.config.visual.spanY ?? objectType.spanY ?? 1

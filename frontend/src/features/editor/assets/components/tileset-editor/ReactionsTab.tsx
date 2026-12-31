@@ -6,7 +6,7 @@ import { DropFields } from '../../../components/DropFields'
 import { IconLabel } from '../../../components/IconLabel'
 import { ResetBehaviorField } from '../../../components/ResetBehaviorField'
 import { useDraftText } from '../../../hooks/useDraftText'
-import { type ContactReactions, type ContactResponse, isDestructible, MAX_HIT_POINTS, MAX_TAG_LENGTH, nextContactTag, noReactions } from '../../../model/contactReactions'
+import { type ContactReactions, type ContactResponse, MAX_HIT_POINTS, MAX_TAG_LENGTH, nextContactTag, noReactions } from '../../../model/contactReactions'
 import { type DropChances, NO_DROPS } from '../../../model/drops'
 import { tileResetBehavior } from '../../../model/resetBehavior'
 import type { Tileset } from '../../../model/types'
@@ -29,11 +29,9 @@ export function ReactionsTab({ settings, contactTags, sprites, effectTarget, pic
   onChangeDrops: (drops: DropChances) => void
 }) {
   const reactions = settings.contactReactions ?? noReactions
-  const { responses, hitPoints, defeatStateId } = reactions
+  const { destructible, responses, hitPoints, defeatStateId } = reactions
   const states: ObjectStateDraftDef[] = settings.isStateful ? settings.stateDefs ?? [] : []
-  const destructible = isDestructible(reactions)
-  // Stores what an older tile only implies, so that removing its last damage does not change it.
-  const update = (changes: Partial<ContactReactions>) => onChange({ ...reactions, destructible, ...changes })
+  const update = (changes: Partial<ContactReactions>) => onChange({ ...reactions, ...changes })
   const outcome = states.find(({ id }) => id === defeatStateId)
   const destroys = responses.some(({ type }) => type === 'damage' || type === 'destroy')
   const setResponse = (index: number, response: ContactResponse) => update({ responses: responses.map((current, i) => (i === index ? response : current)) })

@@ -139,7 +139,7 @@ describe('TESS-427: an event that waits for a trigger', () => {
 
     const withDoor = object('door', 4, {
       listener: { triggerId: 'open' }, emitter: { triggerId: 'opened', condition: 'on_state_change' },
-      transitionRules: { opening: { condition: 'on_trigger' }, closing: { condition: 'on_touched' } },
+      transitionRule: { condition: 'on_trigger' },
     })
     const stateTransitions = [{ id: 'opening', fromStateId: 'closed', toStateId: 'open' }, { id: 'closing', fromStateId: 'open', toStateId: 'closed' }]
     const objectType = { ...door, config: { ...door.config, stateTransitions } }

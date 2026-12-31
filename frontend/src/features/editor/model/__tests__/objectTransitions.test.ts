@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeObject, makeObjectType } from '../../__tests__/harness/fixtures'
 import type { ObjectInstanceProperties, ObjectStateTransition, ObjectType, TransitionRule } from '../types'
-import { hasDifferentRules, ruledTransitions, ruleFor, withTransitionRule } from '../objectTransitions'
+import { ruledTransitions, ruleFor, withTransitionRule } from '../objectTransitions'
 
 const OPENS = { id: 'opens', fromStateId: 'closed', toStateId: 'half' }
 const GOES_ON = { id: 'goes-on', fromStateId: 'half', toStateId: 'open' }
@@ -35,51 +35,17 @@ describe('TESS-442: ruledTransitions', () => {
     expect(ruled({ transitionRule: TOUCHED }, typeWith([OPENS], false))).toEqual({})
   })
 
-  it.each<[string, Record<string, TransitionRule>]>([
-    ['equal rules', { opens: NEEDS_KEY, 'goes-on': NEEDS_KEY }],
-    ['different rules', { opens: NEEDS_KEY, 'goes-on': TOUCHED }],
-    ['"Never" for one transition', { opens: TOUCHED }],
-    ['an item for a trigger', { opens: { condition: 'on_trigger', requirement: KEY } }],
-  ])('keeps older objects with %s', (_name, transitionRules) => {
-    expect(ruled({ transitionRules })).toEqual(transitionRules)
-    expect(ruled({ transitionRules }, typeWith([OPENS, GOES_ON, CLOSES]))).toEqual(transitionRules)
+  it('keeps an item that is stored for a trigger', () => {
+    const rule: TransitionRule = { condition: 'on_trigger', requirement: KEY }
+    expect(ruled({ transitionRule: rule })).toEqual({ opens: rule, 'goes-on': rule })
   })
 })
 
-describe('TESS-442: hasDifferentRules', () => {
-  const isDifferent = (first?: TransitionRule, second?: TransitionRule) => (
-    hasDifferentRules(propertiesWith({ transitionRules: { ...(first && { opens: first }), ...(second && { 'goes-on': second }) } }), [OPENS, GOES_ON])
-  )
-  const needs = (requirement: TransitionRule['requirement']): TransitionRule => ({ condition: 'on_interact', requirement })
-
-  it('compares the condition and the item', () => {
-    expect(isDifferent()).toBe(false)
-    expect(isDifferent(TOUCHED, { ...TOUCHED })).toBe(false)
-    expect(isDifferent(NEEDS_KEY, needs({ consume: true, item: 'small_key', itemId: undefined }))).toBe(false)
-    expect(isDifferent(TOUCHED)).toBe(true)
-    expect(isDifferent(undefined, TOUCHED)).toBe(true)
-    expect(isDifferent(TOUCHED, { condition: 'on_trigger' })).toBe(true)
-    expect(isDifferent(NEEDS_KEY, needs(undefined))).toBe(true)
-    expect(isDifferent(NEEDS_KEY, needs({ ...KEY, consume: false }))).toBe(true)
-    expect(isDifferent(needs({ ...KEY, item: 'custom', itemId: 'gem' }), needs({ ...KEY, item: 'custom', itemId: 'rope' }))).toBe(true)
-  })
-
-  it('ignores rules of transitions that the tile no longer has', () => {
-    expect(hasDifferentRules(propertiesWith({ transitionRules: { opens: TOUCHED, removed: NEEDS_KEY } }), [OPENS])).toBe(false)
-  })
-
-  it('is false for the single rule', () => {
-    expect(hasDifferentRules(propertiesWith({ transitionRule: TOUCHED }), [OPENS, GOES_ON, CLOSES])).toBe(false)
-  })
-})
-
-it('TESS-442: a single rule replaces the older ones, also with "Never"', () => {
-  const older = propertiesWith({ transitionRules: { opens: TOUCHED }, resetBehavior: 'on_respawn' })
-  const changed = withTransitionRule(older, NEEDS_KEY)
-  expect(changed).toStrictEqual({ objectTypeId: 'door', resetBehavior: 'on_respawn', transitionRule: NEEDS_KEY })
-  expect(withTransitionRule(older, undefined)).toStrictEqual({ objectTypeId: 'door', resetBehavior: 'on_respawn' })
-  expect(withTransitionRule(changed, undefined)).toStrictEqual({ objectTypeId: 'door', resetBehavior: 'on_respawn' })
-  expect(older.transitionRules).toEqual({ opens: TOUCHED })
+it('TESS-442: a rule replaces the one before, also with "Never"', () => {
+  const before = propertiesWith({ transitionRule: TOUCHED, resetBehavior: 'on_respawn' })
+  expect(withTransitionRule(before, NEEDS_KEY)).toStrictEqual({ objectTypeId: 'door', resetBehavior: 'on_respawn', transitionRule: NEEDS_KEY })
+  expect(withTransitionRule(before, undefined)).toStrictEqual({ objectTypeId: 'door', resetBehavior: 'on_respawn' })
+  expect(before.transitionRule).toEqual(TOUCHED)
 })
 
 it('TESS-442: a rule has no item for a trigger', () => {

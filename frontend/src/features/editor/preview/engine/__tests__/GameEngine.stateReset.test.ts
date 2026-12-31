@@ -81,13 +81,22 @@ describe('TESS-219: reset behavior', () => {
   })
 
   it.each<[string, Partial<ObjectInstanceProperties>]>([
-    ['initial state', { initialStateId: 'open', currentState: 'open' }], ['saved current state', { currentState: 'open' }],
+    ['initial state', { initialStateId: 'open' }],
   ])('goes back to the %s, which can be absent', (_name, properties) => {
     const { advance, die, fire, state } = setup('on_respawn', properties)
     fire()
     advance(1)
     expect(state()).toBe('half')
     die()
+    expect(state()).toBe('open')
+  })
+
+  it('TESS-543: goes back to the initial state after leaving the room', async () => {
+    const { advance, fire, leave, state } = setup('on_room_exit', { initialStateId: 'open' })
+    fire()
+    advance(1)
+    expect(state()).toBe('half')
+    await leave()
     expect(state()).toBe('open')
   })
 

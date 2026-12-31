@@ -29,7 +29,7 @@ function targetType(reactions: Partial<ContactReactions> | null, isSolid = true)
   const state = (id: string, collision: 'solid' | 'passable') => ({ id, name: id, sprite: { tileIndex: 0 }, collision })
   type.config = {
     ...type.config, isStateful: true, stateDefs: [state('whole', isSolid ? 'solid' : 'passable'), state('cut', 'passable')],
-    ...(reactions && { contactReactions: { hitPoints: 3, defeatStateId: null, responses: [], ...reactions } }),
+    ...(reactions && { contactReactions: { destructible: reactions.responses?.some(({ type: kind }) => kind === 'damage') ?? false, hitPoints: 3, defeatStateId: null, responses: [], ...reactions } }),
   }
   return type
 }
@@ -212,7 +212,7 @@ it.each([['on_respawn', 2], ['never', 1]] as const)('TESS-512: with the reset be
 })
 
 it('TESS-512: a saved outcome and a collected object are not destroyed', () => {
-  const saved = setup({ type: targetType(DESTROY, false), properties: { currentState: 'cut' } })
+  const saved = setup({ type: targetType(DESTROY, false), properties: { initialStateId: 'cut' } })
   saved.use('l')
   const collected = setup({ type: targetType(DESTROY, false), properties: { interaction: { type: 'collect', lootType: 'rupee', lootAmount: 5 } as never } })
   collected.engine['collectObject'](collected.target()!)

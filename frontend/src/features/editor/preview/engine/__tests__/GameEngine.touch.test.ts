@@ -1,22 +1,18 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
-import { makeMap, makeObject, makeObjectType, withRules } from '../../../__tests__/harness/fixtures'
+import { makeMap, makeObject, makeObjectType } from '../../../__tests__/harness/fixtures'
 import type { MapObject, ObjectStateDef, ObjectType, TriggerCondition } from '../../../model/types'
 import { createEngine } from './harness/createEngine'
 
 function switchType(id: string, collision: ObjectStateDef['collision']): ObjectType {
   const type = makeObjectType(id, id, 0)
-  const both = ['on_touched', 'on_interact'] as const
   return {
     ...type,
     config: {
       ...type.config,
       isStateful: true,
       stateDefs: ['off', 'on'].map((name) => ({ id: name, name, sprite: { tileIndex: 0 }, collision })),
-      stateTransitions: withRules(both.flatMap((condition) => [
-        { id: `${condition}-1`, fromStateId: 'off', toStateId: 'on', condition },
-        { id: `${condition}-2`, fromStateId: 'on', toStateId: 'off', condition },
-      ])),
+      stateTransitions: [{ id: '1', fromStateId: 'off', toStateId: 'on' }, { id: '2', fromStateId: 'on', toStateId: 'off' }],
     },
   }
 }
@@ -31,7 +27,8 @@ const TYPES = [
 
 function emitter(type: string, condition: TriggerCondition, x = 1, y = 0, properties: Partial<MapObject['properties']> = {}): MapObject {
   const object = makeObject('sender', type, x, y)
-  return { ...object, properties: { ...object.properties, emitter: { triggerId: 'go', condition }, ...properties } }
+  const transitionRule = { condition: condition === 'on_interact' ? condition : 'on_touched' as const }
+  return { ...object, properties: { ...object.properties, emitter: { triggerId: 'go', condition }, transitionRule, ...properties } }
 }
 
 /** The player starts in the upper left corner. */

@@ -63,7 +63,7 @@ it('loads map then events with auth, filters collected ids by map and caches res
   collect(2, 'taken')
   request.mockResolvedValueOnce(ok(map)).mockResolvedValueOnce(ok(events))
   const loaded = await load(2)
-  expect(loaded?.objects).toEqual([keep])
+  expect(loaded?.objects).toEqual([{ ...keep, properties: { ...keep.properties, currentState: null } }])
   expect(eventsFor(2)).toEqual(events)
   expect(eventsFor(2)?.[0]).not.toBe(events[0])
   expect(await load(2)).toBe(loaded)
@@ -142,4 +142,16 @@ it('TESS-503: brings loaded maps to a phase, and loads others in it', async () =
   expect(loader.enterPhase('home').map(({ map }) => map)).toEqual([loader.initialMap])
   expect(loader.initialMap.objects.map(({ id }) => id)).toEqual(['a'])
   expect(loader.initialObjects(1).map(({ id }) => id)).toEqual(['a'])
+})
+
+it('TESS-543: objects start in their initial state, whatever current state is in the data', async () => {
+  const { request, load } = setup()
+  const placed = (id: string, properties: object) => {
+    const object = makeObject(id, 'door', 1, 1)
+    return { ...object, properties: { ...object.properties, ...properties } }
+  }
+  const objects = [placed('a', { initialStateId: 'open' }), placed('b', { initialStateId: 'open', currentState: 'closed' }), placed('c', { currentState: 'open' })]
+  request.mockResolvedValueOnce(ok(makeMap(2, 'Next', { objects }))).mockResolvedValueOnce(ok([]))
+  const loaded = await load(2)
+  expect(loaded?.objects.map(({ properties }) => properties.currentState)).toEqual(['open', 'open', null])
 })

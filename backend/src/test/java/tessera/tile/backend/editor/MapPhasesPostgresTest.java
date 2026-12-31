@@ -137,11 +137,11 @@ class MapPhasesPostgresTest {
     @Test
     void enemiesAndObjectsChangeInTheSameWay() {
         var type = objectType();
-        var barricade = new MapObjectData(UUID.randomUUID(), type, 2, 2, Map.of("currentState", "closed", "solidOverride", true));
+        var barricade = new MapObjectData(UUID.randomUUID(), type, 2, 2, Map.of("initialStateId", "closed", "solidOverride", true));
         var slime = enemy(0, 0, null);
         var boss = enemy(4, 3, "off");
         var fields = new HashMap<String, Object>();
-        fields.put("properties", properties("currentState", "open", "solidOverride", null));
+        fields.put("properties", properties("initialStateId", "open", "solidOverride", null));
         town = maps.updateMap(town.id(), "alex", request(List.of(barricade), List.of(slime), List.of(), List.of(
                 new PhaseEditsData(SEARCH, new PlacementEditsData<>(null, List.of(new Change(barricade.id(), fields)), null),
                         new PlacementEditsData<>(List.of(boss), List.of(new Change(slime.id(), Map.of("triggerId", "gate", "isBoss", true))), null), null),
@@ -149,7 +149,7 @@ class MapPhasesPostgresTest {
                         new PlacementEditsData<>(null, null, List.of(slime.id())), null))));
 
         var resolved = resolve();
-        assertThat(resolved.get(1).objects()).containsExactly(new MapObjectData(barricade.id(), type, 2, 2, Map.of("currentState", "open")));
+        assertThat(resolved.get(1).objects()).containsExactly(new MapObjectData(barricade.id(), type, 2, 2, Map.of("initialStateId", "open")));
         assertThat(resolved.get(1).enemies()).containsExactly(
                 new PlacedEnemyData(slime.id(), slime.enemyTypeId(), 0, 0, Facing.DOWN, "gate", EnemyReturn.NEVER, null, true), boss);
         assertThat(resolved.get(2).objects()).isEmpty();

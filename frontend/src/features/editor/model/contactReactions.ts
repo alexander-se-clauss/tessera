@@ -13,13 +13,13 @@ export type ContactResponse = { contactTag: string } & (
 
 /** Set for a tile, like its states, so all objects of the tile share them. The hit points that are left belong to each object. */
 export type ContactReactions = {
-  /** Missing in older projects. Use `isDestructible`. */
-  destructible?: boolean
+  /** Without it, damage and destruction have no effect. */
+  destructible: boolean
   /** Hit points at the start. All responses with damage take from the same ones. */
   hitPoints: number
   /** The state after the destruction. Without one, nothing is left of the object. */
   defeatStateId: string | null
-  /** When objects of a destructible tile are back. Missing in older projects. Use `tileResetBehavior`. */
+  /** When objects of a destructible tile are back. Read it with `tileResetBehavior`, which has the default. */
   resetBehavior?: ResetBehavior
   /** Is shown once where an object was destroyed. Missing means no effect. */
   destructionEffect?: VisualEffect | null
@@ -30,12 +30,7 @@ export type ContactReactions = {
 export const MAX_HIT_POINTS = 999
 export const MAX_TAG_LENGTH = 120
 
-export const noReactions: ContactReactions = { hitPoints: 1, defeatStateId: null, responses: [] }
-
-/** Before the setting existed, every tile that took damage could be destroyed. */
-export function isDestructible({ destructible, responses }: ContactReactions): boolean {
-  return destructible ?? responses.some(({ type }) => type === 'damage')
-}
+export const noReactions: ContactReactions = { destructible: false, hitPoints: 1, defeatStateId: null, responses: [] }
 
 export function responseTo(reactions: ContactReactions | undefined, contactTag: string): ContactResponse {
   return reactions?.responses.find((response) => response.contactTag === contactTag) ?? { contactTag, type: 'ignore' }

@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest'
 import { makeComposedTileset, makeObjectType, PROPS_ID } from '../../__tests__/harness/fixtures'
-import { type ContactReactions, isDestructible, nextContactTag, noReactions, responseTo, withoutState } from '../contactReactions'
+import { type ContactReactions, nextContactTag, noReactions, responseTo, withoutState } from '../contactReactions'
 import { resolveObjectTypes } from '../objectSolidity'
 
 const REACTIONS: ContactReactions = {
-  hitPoints: 3, defeatStateId: 'cut',
+  destructible: true, hitPoints: 3, defeatStateId: 'cut',
   responses: [{ contactTag: 'blade', type: 'damage' }, { contactTag: 'fire', type: 'switch_state', stateId: 'burnt' }],
 }
 
@@ -13,14 +13,6 @@ it('finds the response by the exact tag, and ignores all other tags', () => {
   expect(responseTo(REACTIONS, 'fire')).toEqual({ contactTag: 'fire', type: 'switch_state', stateId: 'burnt' })
   expect(responseTo(REACTIONS, 'Blade').type).toBe('ignore')
   expect(responseTo(undefined, 'blade').type).toBe('ignore')
-})
-
-it('TESS-511: an older tile is destructible if it takes damage, and the setting wins otherwise', () => {
-  expect(isDestructible(REACTIONS)).toBe(true)
-  expect(isDestructible({ ...REACTIONS, responses: [REACTIONS.responses[1]] })).toBe(false)
-  expect(isDestructible({ ...REACTIONS, destructible: false })).toBe(false)
-  expect(isDestructible({ ...noReactions, destructible: true })).toBe(true)
-  expect(isDestructible(noReactions)).toBe(false)
 })
 
 it('does not refer to a deleted state anymore', () => {

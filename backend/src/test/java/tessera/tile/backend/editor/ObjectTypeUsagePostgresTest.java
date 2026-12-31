@@ -107,7 +107,7 @@ class ObjectTypeUsagePostgresTest {
     @MethodSource("referencesToStateB")
     void statesInUseCannotBeRemoved(Map<String, Object> properties) {
         changeStates(state("a", "Closed"), state("b", "Open"), state("c", "Broken"));
-        place(town, Map.of("currentState", "a"));
+        place(town, Map.of("initialStateId", "a"));
         place(cave, properties);
 
         assertThatThrownBy(() -> changeStates(state("a", "Closed"), state("c", "Broken")))
@@ -118,23 +118,21 @@ class ObjectTypeUsagePostgresTest {
         assertThat(states()).containsExactly(state("a", "Closed"), state("b", "Open"), state("c", "Broken"));
         assertThat(maps.getMap(cave.id(), "alex").objects().getFirst().properties()).isEqualTo(properties);
 
-        place(cave, Map.of("currentState", "a"));
+        place(cave, Map.of("initialStateId", "a"));
         changeStates(state("a", "Closed"));
         assertThat(states()).containsExactly(state("a", "Closed"));
     }
 
     static Stream<Map<String, Object>> referencesToStateB() {
         return Stream.of(
-                Map.of("currentState", "b"),
-                Map.of("currentState", "Open"),
-                Map.of("currentState", "a", "initialStateId", "b"),
-                Map.of("currentState", "a", "listener", Map.of("triggerId", "t", "targetStateId", "b")));
+                Map.of("initialStateId", "b"),
+                Map.of("initialStateId", "a", "listener", Map.of("triggerId", "t", "targetStateId", "b")));
     }
 
     /** The rule is only known to the editor. */
     @Test
     void objectsKeepTheirTransitionRule() {
-        Map<String, Object> properties = Map.of("currentState", "a", "transitionRule", Map.of("condition", "on_interact",
+        Map<String, Object> properties = Map.of("initialStateId", "a", "transitionRule", Map.of("condition", "on_interact",
                 "requirement", Map.of("item", "equipment", "itemId", "sword", "consume", true)));
         place(cave, properties);
         assertThat(maps.getMap(cave.id(), "alex").objects().getFirst().properties()).isEqualTo(properties);
@@ -143,8 +141,8 @@ class ObjectTypeUsagePostgresTest {
     @Test
     void unusedStatesCanBeRemovedAndUsedOnesRenamed() {
         changeStates(state("a", "Closed"), state("b", "Open"));
-        place(town, Map.of("currentState", "a", "initialStateId", "a"));
-        place(cave, Map.of("currentState", "a"));
+        place(town, Map.of("initialStateId", "a"));
+        place(cave, Map.of("initialStateId", "a"));
 
         changeStates(state("a", "Locked"));
         assertThat(states()).containsExactly(state("a", "Locked"));
@@ -159,7 +157,7 @@ class ObjectTypeUsagePostgresTest {
         tilesets.updateTilesetGroups(tilesetId, "alex", both);
         save(cave, List.of(new MapObjectData(UUID.randomUUID(), gate, 1, 2, properties)));
         // Another tile has no states.
-        place(town, Map.of("currentState", "b"));
+        place(town, Map.of("initialStateId", "b"));
 
         for (ThrowingCallable change : List.<ThrowingCallable>of(
                 () -> tilesets.updateTilesetGroups(tilesetId, "alex", tileGroups(state("a", "Closed"))),
@@ -214,7 +212,7 @@ class ObjectTypeUsagePostgresTest {
     }
 
     private MapResponse createMap(String name) {
-        var object = new MapObjectRequest(UUID.randomUUID(), typeId, 1, 2, Map.of("currentState", "closed"));
+        var object = new MapObjectRequest(UUID.randomUUID(), typeId, 1, 2, Map.of("initialStateId", "closed"));
         return maps.createMap(projectId, "alex", new MapCreateRequest(
                 name, 5, 4, 16, 16, null, List.of(object), null));
     }

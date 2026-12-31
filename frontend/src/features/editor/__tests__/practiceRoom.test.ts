@@ -21,7 +21,7 @@ function roomType(id: string, responses: ContactResponse[]): ObjectType {
       isStateful: true,
       stateDefs: [{ id: 'before', name: 'Before', collision: 'solid', sprite }, { id: 'after', name: 'After', collision: 'passable', sprite }],
       stateTransitions: id === 'door' ? withRules([{ id: 'opens', fromStateId: 'before', toStateId: 'after', condition: 'on_trigger' }]) : [],
-      ...(responses.length > 0 && { contactReactions: { hitPoints: 2, defeatStateId: 'after', responses } }),
+      ...(responses.length > 0 && { contactReactions: { destructible: id === 'target', hitPoints: 2, defeatStateId: 'after', responses } }),
     },
   }
 }

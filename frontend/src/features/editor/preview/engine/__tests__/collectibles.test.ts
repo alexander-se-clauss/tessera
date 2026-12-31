@@ -38,8 +38,8 @@ describe('collectReward', () => {
 
   it('supports the older properties', () => {
     const state = new PlayerState()
-    const old = item('a', { firesTriggerId: 'old' }, { itemType: 'equipment', itemId: 'sword', triggerId: 'go' })
-    expect(collectReward(old, state, 7)).toMatchObject({ triggerId: 'old' })
+    const old = item('a', {}, { itemType: 'equipment', itemId: 'sword', triggerId: 'go' })
+    expect(collectReward(old, state, 7)).toMatchObject({ triggerId: 'go' })
     expect(state.inventory.equipment).toEqual(['sword', null])
   })
 

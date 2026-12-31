@@ -24,11 +24,9 @@ import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
 import { PlacementDrops } from '../components/PlacementDrops'
 import { PlacementReset } from '../components/PlacementReset'
 import { ResetBehaviorField } from '../components/ResetBehaviorField'
-import { StatePicture, TilePicture } from '../components/TilePicture'
-import { isDestructible } from '../model/contactReactions'
+import { StatePicture } from '../components/TilePicture'
 import { tileResetBehavior } from '../model/resetBehavior'
 import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
-import { transitionRuleOf } from '../model/objectTransitions'
 import { withoutDefaults } from '../model/phases'
 import { sectionLabelSx } from './objectInspectorStyles'
 import { ObjectTransitionRules } from './ObjectTransitionRules'
@@ -48,7 +46,7 @@ type ObjectInstanceEditorProps = {
   onUpdate: (objectId: string, updates: Partial<MapObject>) => void
 }
 
-type InteractionKind = 'none' | 'collect' | 'talk' | 'toggle_state' | 'trigger'
+type InteractionKind = 'none' | 'collect' | 'talk' | 'trigger'
 type MovementKind = 'fixed' | MovementPattern
 
 export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects = [], mapEvents = [], mapEnemies = [], projectItems, hideHeader = false, omitsDefaults = false, onUpdate }: ObjectInstanceEditorProps) {
@@ -67,10 +65,6 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
   }
 
   const tileset = tilesets.find(({ id }) => id === objectType.tilesetId)
-  const states = objectType.config.states ?? []
-  const visualStateOptions = states.map(({ name, tileIndex }) => (
-    <MenuItem key={name} value={name}><IconLabel icon={<TilePicture tileset={tileset} tileIndex={tileIndex} size={20} />} size={20}>{name}</IconLabel></MenuItem>
-  ))
   const solidValue = draft.solidOverride ?? objectType.config.defaultSolid
   const movementKind: MovementKind = draft.movement?.pattern ?? 'fixed'
   const interactionKind: InteractionKind = draft.interaction?.type ?? 'none'
@@ -84,7 +78,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
   const hasStates = isStateful && stateDefs.length > 0
   const isPushable = movementKind === 'push_once' || movementKind === 'push_infinite'
   const { contactReactions } = objectType.config
-  const canBeDestroyed = contactReactions != null && isDestructible(contactReactions)
+  const canBeDestroyed = contactReactions?.destructible === true
   // Only these objects can change in the preview. A saved behavior is always shown.
   const canReset = hasStates || isPushable || draft.interaction != null || draft.listener != null || canBeDestroyed || (contactReactions?.responses.length ?? 0) > 0 || (draft.resetBehavior ?? 'never') !== 'never'
   const pushDirections: PushDirections = draft.pushDirections ?? { up: true, down: true, left: true, right: true }
@@ -105,17 +99,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         </Box>
       )}
 
-      {states.length > 0 ? (
-        <TextField
-          select label="Visual state" fullWidth
-          value={draft.currentState ?? ''}
-          onChange={(event) => updateProperties({ ...draft, currentState: event.target.value || null })}
-        >
-          {visualStateOptions}
-        </TextField>
-      ) : null}
-
-      {/* Collision. Objects with states follow their current state. */}
+      {/* Collision. Objects with states follow their state. */}
       {!hasStates ? (
         <Box>
           <Typography sx={sectionLabelSx}>Collision</Typography>
@@ -134,7 +118,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
             <TextField
               select label="Initial state" fullWidth
               value={draft.initialStateId ?? stateDefs[0]?.id ?? ''}
-              onChange={(event) => updateProperties({ ...draft, initialStateId: event.target.value, currentState: event.target.value })}
+              onChange={(event) => updateProperties({ ...draft, initialStateId: event.target.value })}
             >
               {stateDefs.map((state) => <MenuItem key={state.id} value={state.id}><IconLabel icon={<StatePicture state={state} tileset={tileset} />} size={20}>{state.name}</IconLabel></MenuItem>)}
             </TextField>
@@ -162,7 +146,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         isPushable={isPushable}
         stateDefs={hasStates ? stateDefs : []}
         tileset={tileset}
-        hasTriggerTransitions={stateTransitions.some(({ id }) => transitionRuleOf(draft, id)?.condition === 'on_trigger')}
+        hasTriggerTransitions={stateTransitions.length > 0 && draft.transitionRule?.condition === 'on_trigger'}
         onChange={updateProperties}
       />
 
@@ -249,18 +233,8 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
           <MenuItem value="none">None</MenuItem>
           <MenuItem value="collect">Collect</MenuItem>
           <MenuItem value="talk">Talk</MenuItem>
-          {/* Needs the older visual states. Transitions replaced it. */}
-          {(states.length > 0 || interactionKind === 'toggle_state') && <MenuItem value="toggle_state">Toggle state</MenuItem>}
           <MenuItem value="trigger">Trigger</MenuItem>
         </TextField>
-        {draft.interaction?.type === 'toggle_state' && states.length > 0 ? (
-          <TextField select label="Transitions to" fullWidth value={draft.interaction.targetState ?? ''} onChange={(event) => updateInteraction({ targetState: event.target.value })}>
-            {visualStateOptions}
-          </TextField>
-        ) : null}
-        {draft.interaction?.type === 'toggle_state' && states.length === 0 ? (
-          <Typography sx={{ fontSize: 12, color: '#8f9baa' }}>This interaction has no effect, because the object has no visual states.</Typography>
-        ) : null}
         {draft.interaction?.type === 'collect' ? (
           <>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
@@ -402,31 +376,20 @@ function DisabledShell() {
 }
 
 function normalizeProperties(object: MapObject, objectType: ObjectType): ObjectInstanceProperties {
-  const { isStateful, stateDefs = [] } = objectType.config
   const saved = object.properties
-  const stateIdOf = (state: string | null | undefined) => stateDefs.find(({ id, name }) => id === state || name === state)?.id
-  const initialStateId = saved.initialStateId ?? stateIdOf(saved.currentState) ?? stateDefs[0]?.id
-  // The preview starts with the current state, so it must not differ from the initial state shown here.
-  const startsWithInitialState = isStateful && stateIdOf(initialStateId) && (saved.currentState == null || stateIdOf(saved.currentState))
   return {
-    // Keeps properties without a control, such as the legacy fields "firesTriggerId" and "respondsToTriggerId".
     ...saved,
     objectTypeId: objectType.id,
-    currentState: startsWithInitialState
-      ? initialStateId
-      : saved.currentState ?? (isStateful ? (initialStateId ?? null) : (objectType.config.defaultState ?? null)),
     visible: saved.visible ?? null,
     movement: saved.movement ?? null,
     interaction: saved.interaction ?? null,
     solidOverride: saved.solidOverride ?? null,
-    initialStateId,
-    resetBehavior: saved.resetBehavior ?? 'never',
+    initialStateId: saved.initialStateId ?? objectType.config.stateDefs?.[0]?.id,
   }
 }
 
 function defaultInteraction(kind: Exclude<InteractionKind, 'none'>): ObjectInteraction {
   if (kind === 'collect') return { type: 'collect', lootType: 'rupee', lootAmount: 1 }
-  if (kind === 'toggle_state') return { type: 'toggle_state' }
   if (kind === 'trigger') return { type: 'trigger', triggerId: '' }
   return { type: 'talk' }
 }

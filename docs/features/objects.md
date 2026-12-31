@@ -13,7 +13,7 @@ A placed object listens to one or more trigger IDs of its map (`listener` in its
 - A [reset](#reset-behavior) of the object also clears the triggers that it has received so far.
 - Then one reaction follows: the object goes directly to a target state (`targetStateId`), follows its transitions "On trigger", or spawns (`spawns`).
 
-An object that spawns is shown as usual in the editor. In the game, it is not there until then: it is not drawn, not solid and cannot be used. It appears at its place with its state, collision, interaction and loot. Later triggers do nothing, unless a reset has removed it again. An object without states can only spawn. An older listener of such an object makes it visible and passable, until its reaction is changed.
+An object that spawns is shown as usual in the editor. In the game, it is not there until then: it is not drawn, not solid and cannot be used. It appears at its place with its state, collision, interaction and loot. Later triggers do nothing, unless a reset has removed it again. An object without states can only spawn. A listener of such an object that was saved without a reaction makes it visible and passable, until its reaction is changed.
 
 `isComplete` in `editor:preview/engine/completion.ts` is the only rule for "all are there". It also decides when a [group of enemies](enemies.md#triggers) sends its trigger. The callers decide who is a member and when this starts again.
 
@@ -21,11 +21,9 @@ An object that spawns is shown as usual in the editor. In the game, it is not th
 
 Each placed object has one rule for all transitions of its tile (`transitionRule` in its properties), also for those that the tile gets later: the condition, and optionally an item of the current map group (`requirement`), which is needed and, if chosen, used up once per run. If the player does not have it, nothing changes and no trigger is sent. The tile alone decides which state changes exist: a door that must not close again has no transition from Open to Closed. "On trigger" has no item, because the signal can arrive while the player is somewhere else. The object that sends the trigger can require it instead. An object or event reacts only once to the same cause (`TriggerChain`), so trigger cycles end.
 
-Older objects have a rule for each transition instead (`transitionRules`, by transition ID), and possibly an item for "On trigger". These work as before until the rule of the object is changed, which replaces them.
-
 ## Reset behavior
 
-Runs that are not finished when the map changes go to their last state. Depending on its reset behavior (`objectReset.ts`), an object goes back to how it was placed when the player leaves the map or its map group, or respawns: position, state, loot and all other properties, also if it was collected. Without a reset behavior, changes stay until the preview closes. Leaving a group resets the objects of all its visited maps. The inventory is not reset. Neighbors are always in the same group, so the player leaves a group only through a [warp](#warps) or by respawning at a checkpoint in another group.
+Runs that are not finished when the map changes go to their last state. Depending on its reset behavior (`objectReset.ts`), an object goes back to how it was placed when the player leaves the map or its map group, or respawns: position, initial state, loot and all other properties, also if it was collected. Without a reset behavior, changes stay until the preview closes. Leaving a group resets the objects of all its visited maps. The inventory is not reset. Neighbors are always in the same group, so the player leaves a group only through a [warp](#warps) or by respawning at a checkpoint in another group.
 
 Each placed object has its own setting, also if several share a tile. The default is **Never**, except for destructible objects.
 
@@ -35,7 +33,7 @@ The **Reactions** tab of a destructible tile has the reset behavior for all of i
 
 The inspector starts with **Use tile default** and shows what that is at the moment. Such an object follows every later change of the tile. Any other choice, also the same one as the tile has, is kept for this object until **Use tile default** is chosen again. With **Never (destroyed only once)**, the object stays destroyed until the preview closes.
 
-Objects that were placed before the tile had this setting follow the tile, whatever was chosen for them. The [data model](../architecture/data-model.md#reset-behavior-of-destructible-objects) explains why. A destructible object can come back on the cell where a [warp](#warps) arrives, which then blocks the arrival. Choose **Never** or **On respawn** for it.
+The [data model](../architecture/data-model.md#reset-behavior-of-destructible-objects) has the stored fields. A destructible object can come back on the cell where a [warp](#warps) arrives, which then blocks the arrival. Choose **Never** or **On respawn** for it.
 
 ### Destruction effect
 
@@ -76,7 +74,7 @@ States and transitions (only from which state to which) are defined per tile in 
 
 Drag an object with the select tool to move it with all its settings. It stays inside the map and does not move to a cell where another object starts. In a [story phase](story.md#editing-maps-in-a-phase), objects can be added, moved, changed and removed without changing earlier phases. The tile with its states is the same in all phases.
 
-The object inspector (`ObjectInstanceEditor`) sets the initial state and the rule for all transitions of the placement. Without a rule, the transitions never start (`ruledTransitions` in `editor:model/objectTransitions.ts`). Equal rules of an older object are shown as its single rule. Different ones, also "Never" for only some transitions, are read-only until **Use a single rule** replaces them with the first one. A saved item for "On trigger" is shown until it is removed. It offers only options that have an effect in the preview: an object with states sends on every state change, other objects when they are touched, used or pushed, and objects with "Collect" also when their loot is collected. Saved values that are no longer offered are kept and shown until they are changed. Loot and required items of objects and events use the same field (`ItemIdField`): items of the project are chosen by name, and an ID that the project does not define is marked as missing. See [the kinds of items](items.md#stored-item-actions). Older objects use the properties `firesTriggerId` and `respondsToTriggerId`, which the engine still supports.
+The object inspector (`ObjectInstanceEditor`) sets the initial state and the rule for all transitions of the placement. Without a rule, the transitions never start (`ruledTransitions` in `editor:model/objectTransitions.ts`). The initial state is stored as `initialStateId`. Without it, the object starts in the first state of the tile. The state in the running game is never stored (`currentState`, only in the preview). A saved item for "On trigger" is shown until it is removed. It offers only options that have an effect in the preview: an object with states sends on every state change, other objects when they are touched, used or pushed, and objects with "Collect" also when their loot is collected. Saved values that are no longer offered are kept and shown until they are changed. Loot and required items of objects and events use the same field (`ItemIdField`): items of the project are chosen by name, and an ID that the project does not define is marked as missing. See [the kinds of items](items.md#stored-item-actions).
 
 ## Events
 

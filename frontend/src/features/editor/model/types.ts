@@ -291,7 +291,7 @@ export type MapEvent = {
 export type ObjectTypeCategory = 'item' | 'decoration' | 'hazard' | 'interactive'
 export type MovementPattern = 'push_once' | 'push_infinite' | 'patrol' | 'bounce'
 export type MovementDirection = 'horizontal' | 'vertical' | 'any'
-export type InteractionType = 'toggle_state' | 'collect' | 'talk' | 'trigger'
+export type InteractionType = 'collect' | 'talk' | 'trigger'
 export type ObjectInteraction =
   | {
       type: 'collect'
@@ -299,11 +299,6 @@ export type ObjectInteraction =
       lootAmount?: number
       triggerId?: string
       itemId?: string
-    }
-  | {
-      type: 'toggle_state'
-      targetState?: string
-      triggerId?: string
     }
   | {
       type: 'talk'
@@ -315,16 +310,9 @@ export type ObjectInteraction =
     }
 
 export type AnimFrame = { tileIndex: number; duration: number }
-export type ObjectStateConfig = {
-  name: string
-  tileIndex: number
-  animation?: { frames: AnimFrame[]; loop: boolean }
-}
 export type ObjectTypeConfig = {
   visual: { tileIndex: number; spanX: number; spanY: number }
   animation?: { frames: AnimFrame[]; loop: boolean }
-  states?: ObjectStateConfig[]
-  defaultState?: string
   defaultSolid: boolean
   isStateful?: boolean
   stateDefs?: ObjectStateDef[]
@@ -396,6 +384,7 @@ export type TransitionRule = {
 
 export type ObjectInstanceProperties = {
   objectTypeId: string
+  /** Only in the preview: the state in the running game. It starts with `initialStateId` and is never stored. */
   currentState?: string | null
   visible?: boolean | null
   movement?: {
@@ -415,12 +404,10 @@ export type ObjectInstanceProperties = {
   emitter?: TriggerEmitter
   // Listener: reacts to a trigger broadcast with an action.
   listener?: TriggerListener
-  // Stateful instance config (only meaningful when objectType.config.isStateful).
+  /** The state at the start and after a reset, for an object with states. Without it, the first state of the tile. */
   initialStateId?: string
   /** For all transitions of the tile. Without it, they never start. */
   transitionRule?: TransitionRule
-  /** Only in older objects, by transition ID. Used until the object gets a `transitionRule`. */
-  transitionRules?: Record<string, TransitionRule>
   /**
    * When the object goes back to how it was placed: its position, state and loot. "Room" is the map.
    * Not used for destructible objects, see `effectiveResetBehavior`.

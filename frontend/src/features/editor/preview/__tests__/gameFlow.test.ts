@@ -112,11 +112,10 @@ describe('TESS-432: triggers', () => {
     expect(texts({ events: [waiting(1, '')] })).toEqual(['warning: It waits for a trigger, but none is chosen.'])
   })
 
-  it('of an object are checked too, also of an older one', () => {
-    const objects = [placed('door', 2, 2, { listener: { triggerId: 'gone' } }), placed('old', 3, 2, { respondsToTriggerId: 'lost' } as object)]
+  it('of an object are checked too', () => {
+    const objects = [placed('door', 2, 2, { listener: { triggerId: 'gone' } })]
     expect(check({ village: { objects } })).toMatchObject([
       { title: 'Rock · Village, col 2, row 2', place: { mapId: 1, objectId: 'door' } },
-      { title: 'Rock · Village, col 3, row 2', place: { mapId: 1, objectId: 'old' } },
     ])
   })
 

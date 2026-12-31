@@ -24,8 +24,8 @@ type PhaseChangesProps = PhaseEditing & {
 
 const FIELD_NAMES: Record<string, string> = {
   x: 'Position', y: 'Position', facing: 'Direction', spriteId: 'Sprite', messageId: 'Message', enemyTypeId: 'Type', triggerId: 'Trigger',
-  isBoss: 'Boss', currentState: 'State', initialStateId: 'State', solidOverride: 'Collision', emitter: 'Sent trigger', listener: 'Received trigger',
-  transitionRule: 'Transitions', transitionRules: 'Transitions', resetBehavior: 'Reset', resetOverride: 'Reset', dialogue: 'Text',
+  isBoss: 'Boss', initialStateId: 'State', solidOverride: 'Collision', emitter: 'Sent trigger', listener: 'Received trigger',
+  transitionRule: 'Transitions', resetBehavior: 'Reset', resetOverride: 'Reset', dialogue: 'Text',
 }
 
 /** "pushDirections" becomes "Push directions". */

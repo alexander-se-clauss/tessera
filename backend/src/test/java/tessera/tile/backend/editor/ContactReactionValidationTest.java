@@ -30,8 +30,8 @@ class ContactReactionValidationTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "null",
-            "{'hitPoints': 1, 'defeatStateId': null, 'responses': []}",
-            "{'hitPoints': 999, 'defeatStateId': 'cut', 'responses': [{'contactTag': 'blade', 'type': 'damage'},"
+            "{'destructible': false, 'hitPoints': 1, 'defeatStateId': null, 'responses': []}",
+            "{'destructible': false, 'hitPoints': 999, 'defeatStateId': 'cut', 'responses': [{'contactTag': 'blade', 'type': 'damage'},"
                     + " {'contactTag': 'Blade', 'type': 'ignore'}, {'contactTag': 'fire', 'type': 'switch_state', 'stateId': 'cut'}]}",
             "{'destructible': true, 'hitPoints': 3, 'defeatStateId': null, 'responses': [{'contactTag': 'blade', 'type': 'damage'},"
                     + " {'contactTag': 'fire', 'type': 'destroy'}, {'contactTag': 'song', 'type': 'destroy'}]}",
@@ -40,9 +40,9 @@ class ContactReactionValidationTest {
             "{'destructible': true, 'hitPoints': 1, 'defeatStateId': null, 'resetBehavior': 'on_room_exit', 'responses': []}",
             "{'destructible': true, 'hitPoints': 1, 'defeatStateId': null, 'resetBehavior': 'on_group_exit', 'responses': []}",
             "{'destructible': true, 'hitPoints': 1, 'defeatStateId': null, 'resetBehavior': 'on_respawn', 'responses': []}",
-            "{'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': null}",
-            "{'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'spriteId': 3, 'stateId': 'puff', 'offsetX': -512, 'offsetY': 512}}",
-            "{'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'spriteId': 3000000000, 'stateId': 'puff', 'offsetX': 0, 'offsetY': 0}}",
+            "{'destructible': false, 'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': null}",
+            "{'destructible': false, 'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'spriteId': 3, 'stateId': 'puff', 'offsetX': -512, 'offsetY': 512}}",
+            "{'destructible': false, 'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'spriteId': 3000000000, 'stateId': 'puff', 'offsetX': 0, 'offsetY': 0}}",
     })
     void acceptsValidReactions(String reactions) {
         assertThatCode(() -> ContactReactionValidation.requireValid(groups(reactions))).doesNotThrowAnyException();
@@ -51,31 +51,32 @@ class ContactReactionValidationTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '"', value = {
             "'yes' | need a list of responses",
-            "{'hitPoints': 1} | need a list of responses",
-            "{'hitPoints': 0, 'responses': []} | Hit points",
-            "{'hitPoints': 1000, 'responses': []} | Hit points",
-            "{'hitPoints': 1.5, 'responses': []} | Hit points",
+            "{'destructible': false, 'hitPoints': 1} | need a list of responses",
+            "{'destructible': false, 'hitPoints': 0, 'responses': []} | Hit points",
+            "{'destructible': false, 'hitPoints': 1000, 'responses': []} | Hit points",
+            "{'destructible': false, 'hitPoints': 1.5, 'responses': []} | Hit points",
             "{'responses': []} | Hit points",
-            "{'hitPoints': 1, 'defeatStateId': 'gone', 'responses': []} | state after the destruction",
+            "{'destructible': false, 'hitPoints': 1, 'defeatStateId': 'gone', 'responses': []} | state after the destruction",
             "{'destructible': true, 'hitPoints': 1, 'defeatStateId': 'gone', 'responses': []} | state after the destruction",
             "{'destructible': true, 'hitPoints': 1, 'responses': []} | needs an outcome",
+            "{'hitPoints': 1, 'defeatStateId': null, 'responses': []} | must be true or false",
             "{'destructible': 'yes', 'hitPoints': 1, 'defeatStateId': null, 'responses': []} | must be true or false",
-            "{'hitPoints': 1, 'resetBehavior': 'sometimes', 'responses': []} | reset behavior of a tile is unknown",
-            "{'hitPoints': 1, 'resetBehavior': 1, 'responses': []} | reset behavior of a tile is unknown",
-            "{'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': 'puff'} | needs a sprite and a state",
-            "{'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'stateId': 'puff', 'offsetX': 0, 'offsetY': 0}} | needs a sprite and a state",
-            "{'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'spriteId': '3', 'stateId': 'puff', 'offsetX': 0, 'offsetY': 0}} | needs a sprite and a state",
-            "{'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'spriteId': 3, 'stateId': ' ', 'offsetX': 0, 'offsetY': 0}} | needs a sprite and a state",
-            "{'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'spriteId': 3, 'stateId': 'puff', 'offsetX': 0}} | offset of a destruction effect",
-            "{'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'spriteId': 3, 'stateId': 'puff', 'offsetX': 0.5, 'offsetY': 0}} | offset of a destruction effect",
-            "{'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'spriteId': 3, 'stateId': 'puff', 'offsetX': 513, 'offsetY': 0}} | offset of a destruction effect",
-            "{'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'spriteId': 3, 'stateId': 'puff', 'offsetX': 0, 'offsetY': -513}} | offset of a destruction effect",
-            "{'hitPoints': 1, 'responses': [{'type': 'damage'}]} | needs a contact tag",
-            "{'hitPoints': 1, 'responses': [{'contactTag': ' ', 'type': 'damage'}]} | needs a contact tag",
-            "{'hitPoints': 1, 'responses': [{'contactTag': 'a', 'type': 'damage'}, {'contactTag': 'a', 'type': 'ignore'}]} | used twice",
-            "{'hitPoints': 1, 'responses': [{'contactTag': 'a', 'type': 'explode'}]} | is unknown",
-            "{'hitPoints': 1, 'responses': [{'contactTag': 'a', 'type': 'switch_state'}]} | does not exist",
-            "{'hitPoints': 1, 'responses': [{'contactTag': 'a', 'type': 'switch_state', 'stateId': 'gone'}]} | does not exist",
+            "{'destructible': false, 'hitPoints': 1, 'resetBehavior': 'sometimes', 'responses': []} | reset behavior of a tile is unknown",
+            "{'destructible': false, 'hitPoints': 1, 'resetBehavior': 1, 'responses': []} | reset behavior of a tile is unknown",
+            "{'destructible': false, 'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': 'puff'} | needs a sprite and a state",
+            "{'destructible': false, 'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'stateId': 'puff', 'offsetX': 0, 'offsetY': 0}} | needs a sprite and a state",
+            "{'destructible': false, 'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'spriteId': '3', 'stateId': 'puff', 'offsetX': 0, 'offsetY': 0}} | needs a sprite and a state",
+            "{'destructible': false, 'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'spriteId': 3, 'stateId': ' ', 'offsetX': 0, 'offsetY': 0}} | needs a sprite and a state",
+            "{'destructible': false, 'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'spriteId': 3, 'stateId': 'puff', 'offsetX': 0}} | offset of a destruction effect",
+            "{'destructible': false, 'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'spriteId': 3, 'stateId': 'puff', 'offsetX': 0.5, 'offsetY': 0}} | offset of a destruction effect",
+            "{'destructible': false, 'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'spriteId': 3, 'stateId': 'puff', 'offsetX': 513, 'offsetY': 0}} | offset of a destruction effect",
+            "{'destructible': false, 'hitPoints': 1, 'defeatStateId': null, 'responses': [], 'destructionEffect': {'spriteId': 3, 'stateId': 'puff', 'offsetX': 0, 'offsetY': -513}} | offset of a destruction effect",
+            "{'destructible': false, 'hitPoints': 1, 'responses': [{'type': 'damage'}]} | needs a contact tag",
+            "{'destructible': false, 'hitPoints': 1, 'responses': [{'contactTag': ' ', 'type': 'damage'}]} | needs a contact tag",
+            "{'destructible': false, 'hitPoints': 1, 'responses': [{'contactTag': 'a', 'type': 'damage'}, {'contactTag': 'a', 'type': 'ignore'}]} | used twice",
+            "{'destructible': false, 'hitPoints': 1, 'responses': [{'contactTag': 'a', 'type': 'explode'}]} | is unknown",
+            "{'destructible': false, 'hitPoints': 1, 'responses': [{'contactTag': 'a', 'type': 'switch_state'}]} | does not exist",
+            "{'destructible': false, 'hitPoints': 1, 'responses': [{'contactTag': 'a', 'type': 'switch_state', 'stateId': 'gone'}]} | does not exist",
     })
     void rejectsInvalidReactions(String reactions, String message) {
         assertThatThrownBy(() -> ContactReactionValidation.requireValid(groups(reactions)))

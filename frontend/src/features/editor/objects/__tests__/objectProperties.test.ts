@@ -39,7 +39,7 @@ describe('TESS-153: initial state', () => {
     expect(inspector.onUpdate).not.toHaveBeenCalled()
     await inspector.choose('State', 'Initial state', 'Open')
     expect(await readPlacementHelp('initial state')).toBe('Passable')
-    expect(inspector.updated()).toMatchObject({ initialStateId: 'open', currentState: 'open' })
+    expect(inspector.updated()).toMatchObject({ initialStateId: 'open' })
     expect(previewOf(inspector.updated())).toEqual({ tileIndex: 2, solid: false })
 
     await inspector.choose('Reset', 'Reset behavior', 'On respawn')
@@ -49,54 +49,40 @@ describe('TESS-153: initial state', () => {
     expect(previewOf(inspector.updated())).toEqual({ tileIndex: 1, solid: true })
   })
 
-  it('replaces a different current state with the next edit', async () => {
-    const inspector = await renderObjectInspector({ config: STATEFUL, properties: { initialStateId: 'open', currentState: 'closed' } })
+  it('TESS-543: stores no state of the running game and no reset that nobody chose', async () => {
+    const inspector = await renderObjectInspector({ config: STATEFUL, properties: { initialStateId: 'open' } })
     expect(inspector.value('State', 'Initial state')).toBe('open')
-    await inspector.choose('Reset', 'Reset behavior', 'On respawn')
-    expect(inspector.updated().currentState).toBe('open')
-  })
-
-  it.each(['open', 'Open'])('shows the saved current state "%s" if there is no initial state', async (currentState) => {
-    const inspector = await renderObjectInspector({ config: STATEFUL, properties: { currentState } })
-    expect(inspector.value('State', 'Initial state')).toBe('open')
-    await inspector.choose('Reset', 'Reset behavior', 'On respawn')
-    expect(previewOf(inspector.updated())).toEqual({ tileIndex: 2, solid: false })
-  })
-
-  it('keeps a visual state that is not one of the states', async () => {
-    const inspector = await renderObjectInspector({
-      config: { ...STATEFUL, states: [{ name: 'broken', tileIndex: 0 }] },
-      properties: { initialStateId: 'open', currentState: 'broken' },
-    })
-    await inspector.choose('Reset', 'Reset behavior', 'On respawn')
-    expect(inspector.updated()).toMatchObject({ initialStateId: 'open', currentState: 'broken' })
+    await inspector.choose('Movement', 'Pattern', 'Push once')
+    expect(inspector.updated().initialStateId).toBe('open')
+    expect(inspector.updated()).not.toHaveProperty('currentState')
+    expect(inspector.updated()).not.toHaveProperty('resetBehavior')
   })
 })
 
 describe('TESS-154: properties without a control', () => {
-  const legacy = { firesTriggerId: 'bell', respondsToTriggerId: 'gate', dialogue: 'Hello' } as Partial<ObjectInstanceProperties>
+  const others: Partial<ObjectInstanceProperties> = { visible: false, dialogue: 'Hello' }
 
   it('are kept when the reset behavior, the state and the movement change', async () => {
-    const inspector = await renderObjectInspector({ config: STATEFUL, properties: legacy })
+    const inspector = await renderObjectInspector({ config: STATEFUL, properties: others })
     await inspector.choose('Reset', 'Reset behavior', 'On respawn')
-    expect(inspector.updated()).toMatchObject({ ...legacy, resetBehavior: 'on_respawn' })
+    expect(inspector.updated()).toMatchObject({ ...others, resetBehavior: 'on_respawn' })
     await inspector.choose('State', 'Initial state', 'Open')
-    expect(inspector.updated()).toMatchObject({ ...legacy, initialStateId: 'open' })
+    expect(inspector.updated()).toMatchObject({ ...others, initialStateId: 'open' })
     await inspector.choose('Movement', 'Pattern', 'Push once')
-    expect(inspector.updated()).toMatchObject(legacy)
+    expect(inspector.updated()).toMatchObject(others)
   })
 
   it('do not bring back a removed emitter or listener', async () => {
     const inspector = await renderObjectInspector({
       config: STATEFUL,
-      properties: { ...legacy, emitter: { triggerId: 'a', condition: 'on_touched' }, listener: { triggerId: 'b' } },
+      properties: { ...others, emitter: { triggerId: 'a', condition: 'on_touched' }, listener: { triggerId: 'b' } },
     })
     await inspector.toggle('Sends trigger')
     await inspector.toggle('Listens to trigger')
     await inspector.choose('Reset', 'Reset behavior', 'On respawn')
     expect(inspector.updated()).not.toHaveProperty('emitter')
     expect(inspector.updated()).not.toHaveProperty('listener')
-    expect(inspector.updated()).toMatchObject(legacy)
+    expect(inspector.updated()).toMatchObject(others)
   })
 })
 
@@ -175,9 +161,9 @@ describe('TESS-276: options with an effect', () => {
     expect(await inspector.options('Movement', 'Pattern')).toEqual(['Fixed', 'Push once', 'Push infinite'])
   })
 
-  it.each([[[], false], [[{ name: 'lit', tileIndex: 1 }], true]])('offers "Toggle state" only for older visual states: %j', async (states, isOffered) => {
-    const inspector = await renderObjectInspector({ config: { states } })
-    expect((await inspector.options('Interaction', 'Type')).includes('Toggle state')).toBe(isOffered)
+  it('TESS-543: does not offer to toggle a state, which transitions do', async () => {
+    const inspector = await renderObjectInspector({ config: STATEFUL })
+    expect(await inspector.options('Interaction', 'Type')).toEqual(['None', 'Collect', 'Talk', 'Trigger'])
   })
 })
 
@@ -186,7 +172,6 @@ describe('TESS-442: what starts the transitions', () => {
   const config = { ...STATEFUL, stateTransitions: TRANSITIONS }
   const NAME = 'Transitions'
   const CONDITION = 'Condition'
-  const REPLACE = 'Use a single rule'
   const REMOVE = 'Remove required item'
   const NO_LISTENER = '"On trigger" needs a trigger ID in "Listens to trigger".'
   const NO_TRIGGER_TRANSITION = 'No transition starts "On trigger". Set one above, or choose another reaction.'
@@ -256,47 +241,20 @@ describe('TESS-442: what starts the transitions', () => {
     expect(inspector.hasText('No transitions defined.')).toBe(true)
   })
 
-  it('shows equal saved rules as the single rule, and replaces them only when it is changed', async () => {
-    const saved = { condition: 'on_interact' as const, requirement: KEY }
-    const transitionRules = { t1: saved, t2: saved }
-    const inspector = await renderObjectInspector({ config, properties: { transitionRules } })
+  it('shows the saved rule, and changes it only when another one is chosen', async () => {
+    const transitionRule = { condition: 'on_interact' as const, requirement: KEY }
+    const inspector = await renderObjectInspector({ config, properties: { transitionRule } })
     expect([inspector.value(NAME, CONDITION), inspector.value(NAME, 'Required item'), buttons(inspector)]).toEqual(['on_interact', 'small_key', []])
     expect(inspector.onUpdate).not.toHaveBeenCalled()
     await inspector.choose('Reset', 'Reset behavior', 'On respawn')
-    expect(inspector.updated().transitionRules).toEqual(transitionRules)
-    expect(inspector.updated()).not.toHaveProperty('transitionRule')
+    expect(inspector.updated().transitionRule).toEqual(transitionRule)
     await inspector.choose(NAME, CONDITION, 'On touched')
     expect(inspector.updated().transitionRule).toEqual({ condition: 'on_touched', requirement: KEY })
-    expect(inspector.updated()).not.toHaveProperty('transitionRules')
-  })
-
-  it('shows different saved rules read-only until they are replaced', async () => {
-    const transitionRules = { t1: { condition: 'on_interact' as const, requirement: { item: 'equipment', itemId: 'sword', consume: true } }, t2: { condition: 'on_trigger' as const } }
-    const inspector = await renderObjectInspector({ config, items: ITEMS, properties: { transitionRules } })
-    expect(inspector.fields(NAME)).toEqual([])
-    expect(inspector.section(NAME).textContent).toContain('different rules')
-    expect(inspector.section(NAME).textContent).toContain('On interact, needs Iron sword (used up)')
-    expect(inspector.hasText(NO_LISTENER)).toBe(true)
-    await inspector.toggle('Listens to trigger')
-    expect(inspector.hasText(NO_TRIGGER_TRANSITION)).toBe(false)
-    expect(inspector.updated().transitionRules).toEqual(transitionRules)
-    await inspector.click(NAME, REPLACE)
-    expect(inspector.updated().transitionRule).toEqual(transitionRules.t1)
-    expect(inspector.updated()).not.toHaveProperty('transitionRules')
-    expect(inspector.fields(NAME)).toEqual([CONDITION, 'Required item', 'Item', 'Use up'])
-  })
-
-  it('treats "Never" for one transition as different rules, and takes over no item for a trigger', async () => {
-    const inspector = await renderObjectInspector({ config, properties: { transitionRules: { t2: { condition: 'on_trigger', requirement: KEY } } } })
-    expect(inspector.section(NAME).textContent).toContain('different rules')
-    expect(inspector.onUpdate).not.toHaveBeenCalled()
-    await inspector.click(NAME, REPLACE)
-    expect(inspector.updated().transitionRule).toStrictEqual({ condition: 'on_trigger' })
   })
 
   it('shows a saved item of "On trigger" until it is removed', async () => {
-    const saved = { condition: 'on_trigger' as const, requirement: KEY }
-    const inspector = await renderObjectInspector({ config, properties: { transitionRules: { t1: saved, t2: saved } } })
+    const transitionRule = { condition: 'on_trigger' as const, requirement: KEY }
+    const inspector = await renderObjectInspector({ config, properties: { transitionRule } })
     expect([inspector.fields(NAME), inspector.hasText('Required item: Small key (used up)'), buttons(inspector)]).toEqual([[CONDITION], true, [REMOVE]])
     expect(inspector.onUpdate).not.toHaveBeenCalled()
     await inspector.click(NAME, REMOVE)
@@ -362,7 +320,7 @@ describe('TESS-526: reset of a destructible object', () => {
 
   it('does not speak of destruction for a tile that only changes its state', async () => {
     const responses = [{ contactTag: 'fire', type: 'switch_state' as const, stateId: 'open' }]
-    const inspector = await renderObjectInspector({ config: { ...STATEFUL, contactReactions: { hitPoints: 1, defeatStateId: null, responses } } })
+    const inspector = await renderObjectInspector({ config: { ...STATEFUL, contactReactions: { destructible: false, hitPoints: 1, defeatStateId: null, responses } } })
     expect(await inspector.options('Reset', 'Reset behavior')).toEqual(['Never', 'On leaving the map', 'On leaving the map group', 'On respawn'])
   })
 })

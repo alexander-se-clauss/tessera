@@ -44,7 +44,7 @@ public final class ContactReactionValidation {
                 ? stateDefs.stream().filter(Map.class::isInstance).map(state -> ((Map<?, ?>) state).get("id")).collect(Collectors.toSet())
                 : Set.of();
         Object destructible = reactions.get("destructible");
-        require(destructible == null || destructible instanceof Boolean, "Destructible must be true or false.");
+        require(destructible instanceof Boolean, "Destructible must be true or false.");
         // Empty is stored as null, so a missing outcome is not the same.
         require(!Boolean.TRUE.equals(destructible) || reactions.containsKey("defeatStateId"),
                 "A destructible tile needs an outcome.");

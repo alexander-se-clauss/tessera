@@ -43,7 +43,7 @@ describe('reactions of an object to items', () => {
 
   it('shows saved reactions, and does not save invalid input', async () => {
     const responses = [{ contactTag: 'blade', type: 'damage' }, { contactTag: 'fire', type: 'ignore' }]
-    const { api, dialog } = await open({ contactReactions: { hitPoints: 2, defeatStateId: null, responses } })
+    const { api, dialog } = await open({ contactReactions: { destructible: true, hitPoints: 2, defeatStateId: null, responses } })
     expect(dialog.reactions()).toEqual(['blade Take damage', 'fire Ignore'])
     for (const points of ['0', '', '1000', '1.5']) await dialog.typeHitPoints(points)
     expect(dialog.hasText('Enter 1 to 999.')).toBe(true)
@@ -70,32 +70,32 @@ describe('reactions of an object to items', () => {
     })
   })
 
-  it('TESS-511: an older tile with damage is destructible, and turning that off keeps its settings', async () => {
-    const older = { hitPoints: 2, defeatStateId: 'cut', responses: [{ contactTag: 'blade', type: 'damage' }] }
-    const { api, dialog, saved } = await open({ ...STATES, contactReactions: older })
+  it('TESS-511: turning a destructible tile off keeps its settings', async () => {
+    const reactions = { destructible: true, hitPoints: 2, defeatStateId: 'cut', responses: [{ contactTag: 'blade', type: 'damage' }] }
+    const { api, dialog, saved } = await open({ ...STATES, contactReactions: reactions })
     expect(dialog.isChecked('Destructible')).toBe(true)
     expect(api.calls).toEqual([])
     await dialog.toggleOption('Destructible')
-    expect(saved()).toEqual({ ...older, destructible: false })
+    expect(saved()).toEqual({ ...reactions, destructible: false })
     expect(dialog.hasText('Damage and destruction have no effect while "Destructible" is off.')).toBe(true)
     await dialog.toggleOption('Destructible')
-    expect(saved()).toEqual({ ...older, destructible: true })
+    expect(saved()).toEqual(reactions)
   })
 
   it('TESS-511: a tile stays destructible without its last damage', async () => {
-    const { dialog, saved } = await open({ contactReactions: { hitPoints: 2, defeatStateId: null, responses: [{ contactTag: 'blade', type: 'damage' }] } })
+    const { dialog, saved } = await open({ contactReactions: { destructible: true, hitPoints: 2, defeatStateId: null, responses: [{ contactTag: 'blade', type: 'damage' }] } })
     await dialog.click('Delete reaction', 0)
     expect(saved()).toEqual({ destructible: true, hitPoints: 2, defeatStateId: null, responses: [] })
   })
 
   it('TESS-526: a destructible tile resets on leaving the map by default, and keeps another choice', async () => {
-    const older = { hitPoints: 2, defeatStateId: 'cut', responses: [{ contactTag: 'blade', type: 'damage' }] }
-    const { api, dialog, saved } = await open({ ...STATES, contactReactions: older })
+    const reactions = { destructible: true, hitPoints: 2, defeatStateId: 'cut', responses: [{ contactTag: 'blade', type: 'damage' }] }
+    const { api, dialog, saved } = await open({ ...STATES, contactReactions: reactions })
     expect(dialog.hasText('Reset')).toBe(true)
     expect(document.body.textContent).toContain('On leaving the map')
     expect(api.calls).toEqual([])
     await dialog.chooseIn('Reset behavior', 'Never (destroyed only once)')
-    const changed = { ...older, destructible: true, resetBehavior: 'never' }
+    const changed = { ...reactions, resetBehavior: 'never' }
     expect(saved()).toEqual(changed)
     await dialog.typeHitPoints('3')
     await dialog.toggleOption('Destructible')
@@ -112,17 +112,17 @@ describe('reactions of an object to items', () => {
 
   it('no longer refers to a state that is deleted', async () => {
     const responses = [{ contactTag: 'fire', type: 'switch_state', stateId: 'cut' }]
-    const { dialog, saved } = await open({ ...STATES, contactReactions: { hitPoints: 2, defeatStateId: 'cut', responses } })
+    const { dialog, saved } = await open({ ...STATES, contactReactions: { destructible: true, hitPoints: 2, defeatStateId: 'cut', responses } })
     await dialog.openTab('States')
     await dialog.click('Delete state')
-    expect(saved()).toEqual({ hitPoints: 2, defeatStateId: null, responses: [{ contactTag: 'fire', type: 'ignore' }] })
+    expect(saved()).toEqual({ destructible: true, hitPoints: 2, defeatStateId: null, responses: [{ contactTag: 'fire', type: 'ignore' }] })
     await dialog.openTab('Reactions')
     expect(dialog.reactions()).toEqual(['fire Ignore'])
   })
 
   it('explains why a chosen state has no effect while states are off', async () => {
     const responses = [{ contactTag: 'fire', type: 'switch_state', stateId: 'cut' }]
-    const { dialog } = await open({ ...STATES, isStateful: false, contactReactions: { hitPoints: 1, defeatStateId: null, responses } })
+    const { dialog } = await open({ ...STATES, isStateful: false, contactReactions: { destructible: false, hitPoints: 1, defeatStateId: null, responses } })
     expect(dialog.reactions()).toEqual(['fire Switch state State is off'])
     expect(dialog.hasText('The chosen states have no effect while "Stateful object" is off in the States tab.')).toBe(true)
   })

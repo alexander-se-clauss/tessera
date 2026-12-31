@@ -2,12 +2,11 @@
 import { act } from 'react'
 import { readPlacementHelp } from './harness/placementHelp'
 import { describe, expect, it } from 'vitest'
-import { type EditorData, FOREST_ID, makeMap, OVERWORLD_ID, makeComposedTileset, makeEvent, makeTileGroup, PROPS_ID, VILLAGE_ID } from './harness/fixtures'
+import { CRATE_TILE, defineStates, FOREST_ID, makeMap, OVERWORLD_ID, makeEvent, PROPS_ID, VILLAGE_ID } from './harness/fixtures'
 import { editorApi } from '../api/editorApi'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 import type { GameMap, MapEvent, MapObject } from '../model/types'
 
-const CRATE_TILE = 0
 const TILE_WITHOUT_OBJECT_TYPE = 2
 const VILLAGE_OBJECTS = ['0,3:101', '3,1:100']
 
@@ -27,14 +26,6 @@ async function openTab(tab: 'Objects' | 'Events', options?: Parameters<typeof re
 async function savedMap({ api, editor }: Awaited<ReturnType<typeof renderEditor>>): Promise<GameMap> {
   await editor.wait(AUTOSAVE_DELAY + 100)
   return api.storedMap(VILLAGE_ID)
-}
-
-/** Makes a tile of "Props" an object with states, like the tab "States" of the tileset. */
-function defineStates(data: EditorData, tileIndex: number, states: Record<string, unknown>) {
-  const slots = ['0,0', '1,0', '2,0']
-  data.tilesets = data.tilesets.map((tileset) => (tileset.id !== PROPS_ID ? tileset : makeComposedTileset(PROPS_ID, 'Props', slots, [
-    makeTileGroup('props', 'Props', 'object', 3, 1, slots, { tileOverrides: { [tileIndex + 1]: { isStateful: true, ...states } } }),
-  ], { type: 'object' })))
 }
 
 describe('Objects tab', () => {
@@ -57,40 +48,6 @@ describe('Objects tab', () => {
     expect(Object.keys(config)).toEqual(['visual', 'defaultSolid'])
   })
 
-  it('TESS-442: keeps different saved rules until a single one replaces them, which is there after a reload', async () => {
-    const transitionRules: MapObject['properties']['transitionRules'] = {
-      opens: { condition: 'on_interact', requirement: { item: 'small_key', consume: true } }, closes: { condition: 'on_touched' },
-    }
-    const app = await openTab('Objects', {
-      data: (data) => {
-        defineStates(data, CRATE_TILE, {
-          stateDefs: ['Closed', 'Open'].map((name) => ({ id: name, name, sprite: { tileIndex: 0 }, collision: 'solid' })),
-          stateTransitions: [{ id: 'opens', fromStateId: 'Closed', toStateId: 'Open' }, { id: 'closes', fromStateId: 'Open', toStateId: 'Closed' }],
-        })
-        data.maps.find(({ id }) => id === VILLAGE_ID)!.objects.find(({ id }) => id === 'crate-1')!.properties.transitionRules = transitionRules
-      },
-    })
-    const { api, editor, store } = app
-    const NOTE = 'These transitions were saved with different rules. A single rule replaces them and starts with: On interact, needs Small key (used up).'
-    await editor.selectTool('Select')
-    await editor.click([3, 1])
-    expect(editor.hasText(NOTE)).toBe(true)
-    await editor.wait(AUTOSAVE_DELAY + 100)
-    expect(api.calls).toEqual([])
-
-    await editor.clickButton('Use a single rule')
-    const crate = (await savedMap(app)).objects.find(({ id }) => id === 'crate-1')!
-    expect(crate.properties.transitionRule).toEqual(transitionRules.opens)
-    expect(crate.properties).not.toHaveProperty('transitionRules')
-
-    await editor.click([2, 0])
-    await act(async () => { store.dispatch(editorApi.util.resetApiState()) })
-    await editor.wait(1000)
-    await editor.click([3, 1])
-    expect([editor.hasText(NOTE), editor.hasButton('Use a single rule'), editor.hasText('2 transitions'), editor.hasText('Use up')]).toEqual([false, false, true, true])
-    expect(api.saves(VILLAGE_ID)).toHaveLength(1)
-  })
-
   it('places an object of the chosen type and selects it', async () => {
     const app = await openTab('Objects')
     await app.editor.selectTile(CRATE_TILE)
@@ -104,7 +61,7 @@ describe('Objects tab', () => {
       objectTypeId: '100',
       x: 1,
       y: 2,
-      properties: { objectTypeId: '100', currentState: null, movement: null, interaction: null, solidOverride: null },
+      properties: { objectTypeId: '100', movement: null, interaction: null, solidOverride: null },
     })
     expect(app.api.requests('POST /api/projects/1/object-types')).toHaveLength(0)
   })

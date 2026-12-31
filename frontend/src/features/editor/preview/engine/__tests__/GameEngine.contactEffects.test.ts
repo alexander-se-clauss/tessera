@@ -85,16 +85,16 @@ describe('collectibles', () => {
     expect(sent()).toEqual(['touched', 'collected'])
   })
 
-  it('prefer the older trigger property and send no second touch when the player already stood on them', () => {
+  it('send no second touch when the player already stood on them', () => {
     const { sent, standAt } = setup([rupees('a', 5, 5, 1, {
-      emitter: { triggerId: 'touched', condition: 'on_touched' }, firesTriggerId: 'old',
+      emitter: { triggerId: 'touched', condition: 'on_touched' },
       interaction: { type: 'collect', lootType: 'rupee', triggerId: 'collected' },
     })], { player: { collisionBox: { offsetX: 0, offsetY: 0, width: 4, height: 4 } } })
     // The player stands in the cell, but right of the hitbox.
     standAt(92, 84)
     expect(sent()).toEqual(['touched'])
     standAt(84, 84)
-    expect(sent()).toEqual(['touched', 'old'])
+    expect(sent()).toEqual(['touched', 'collected'])
   })
 
   it.each([
@@ -214,9 +214,9 @@ describe('order in one frame', () => {
 
   it('a collected or touched object can reveal a hazard, which hurts at once', () => {
     for (const sender of [
-      rupees('a', 5, 5, 1, { firesTriggerId: 'reveal' }), object('a', 'item', 5, 5, { emitter: { triggerId: 'reveal', condition: 'on_touched' } }),
+      rupees('a', 5, 5, 1, { emitter: { triggerId: 'reveal', condition: 'on_collected' } }), object('a', 'item', 5, 5, { emitter: { triggerId: 'reveal', condition: 'on_touched' } }),
     ]) {
-      const { health, standAt } = setup([sender, object('spikes', 'spikes', 5, 5, { visible: false, respondsToTriggerId: 'reveal' })])
+      const { health, standAt } = setup([sender, object('spikes', 'spikes', 5, 5, { visible: false, listener: { triggerId: 'reveal' } })])
       standAt(80, 80)
       expect(health()).toBe(5)
     }

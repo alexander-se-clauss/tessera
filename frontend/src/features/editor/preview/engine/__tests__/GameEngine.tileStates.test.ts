@@ -54,8 +54,8 @@ it('TESS-295: a door ignores the item that an older version saved for its tile',
   ], { type: 'object' })
   const sender = makeObject('switch', 's', 1, 0)
   const door = makeObject('gate', 'g', 2, 0)
-  Object.assign(sender.properties, { emitter: { triggerId: 'ew_switch', condition: 'on_touched' }, transitionRules: { t: { condition: 'on_touched' } } })
-  Object.assign(door.properties, { listener: { triggerId: 'ew_switch' }, transitionRules: { o: { condition: 'on_trigger' } } })
+  Object.assign(sender.properties, { emitter: { triggerId: 'ew_switch', condition: 'on_touched' }, transitionRule: { condition: 'on_touched' } })
+  Object.assign(door.properties, { listener: { triggerId: 'ew_switch' }, transitionRule: { condition: 'on_trigger' } })
   const { advance, find, player, press } = createEngine({
     map: makeMap(1, 'Test', { objects: [sender, door] }),
     objectTypes: resolveObjectTypes([makeObjectType('s', 'Switch', 0), makeObjectType('g', 'Gate', 1)], [tileset]),

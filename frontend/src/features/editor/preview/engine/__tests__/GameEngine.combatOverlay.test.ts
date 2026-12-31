@@ -22,7 +22,7 @@ function objectType(id: string, isSolid: boolean, reacts: boolean): ObjectType {
   const type = makeObjectType(id, id, 0)
   type.config = {
     ...type.config, defaultSolid: isSolid,
-    ...(reacts && { contactReactions: { hitPoints: 2, defeatStateId: null, responses: [{ contactTag: 'blade', type: 'damage' as const }] } }),
+    ...(reacts && { contactReactions: { destructible: true, hitPoints: 2, defeatStateId: null, responses: [{ contactTag: 'blade', type: 'damage' as const }] } }),
   }
   return type
 }

@@ -5,7 +5,7 @@ import { InlineIcon } from '../components/IconLabel'
 import { ItemIdField, type ProjectItems } from '../components/ItemIdField'
 import { miniActionSx } from '../components/miniActionSx'
 import { GAMEPLAY_ITEM_OPTIONS, itemKind } from '../model/gameplayItems'
-import { hasDifferentRules, ruleFor, transitionRuleOf, withTransitionRule } from '../model/objectTransitions'
+import { ruleFor, withTransitionRule } from '../model/objectTransitions'
 import { hintSx, sectionLabelSx } from './objectInspectorStyles'
 
 const CONDITIONS: Array<{ value: ObjectStateTransitionCondition; label: string }> = [
@@ -30,35 +30,17 @@ type ObjectTransitionRulesProps = {
 
 /** What starts the transitions of a placed object, and which item the player needs. */
 export function ObjectTransitionRules({ transitions, draft, isPushable, projectItems, onChange }: ObjectTransitionRulesProps) {
-  const rules = transitions.map(({ id }) => transitionRuleOf(draft, id))
-  const isMixed = hasDifferentRules(draft, transitions)
-  const setRule = (rule: TransitionRule | undefined) => onChange(withTransitionRule(draft, rule))
+  const { transitionRule } = draft
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       <Typography sx={sectionLabelSx}>Transitions</Typography>
       <Typography sx={hintSx}>{transitions.length === 1 ? '1 transition' : `${transitions.length} transitions`}</Typography>
-      {isMixed
-        ? <MixedRules rules={rules} projectItems={projectItems} onReplace={setRule} />
-        : <RuleFields rule={rules[0]} isPushable={isPushable} projectItems={projectItems} onChange={setRule} />}
-      {!draft.listener && rules.some((rule) => rule?.condition === 'on_trigger') ? (
+      <RuleFields rule={transitionRule} isPushable={isPushable} projectItems={projectItems} onChange={(rule) => onChange(withTransitionRule(draft, rule))} />
+      {!draft.listener && transitionRule?.condition === 'on_trigger' ? (
         <Typography sx={hintSx}>"On trigger" needs a trigger ID in "Listens to trigger".</Typography>
       ) : null}
     </Box>
-  )
-}
-
-/** For an older object with different rules. They stay until the creator replaces them. */
-function MixedRules({ rules, projectItems, onReplace }: { rules: Array<TransitionRule | undefined>; projectItems: ProjectItems; onReplace: (rule: TransitionRule) => void }) {
-  const first = rules.find((rule) => rule !== undefined)
-  // Different rules contain at least one.
-  if (!first) return null
-  const replacement = ruleFor(first.condition, first.requirement)
-  return (
-    <>
-      <Typography sx={hintSx}>These transitions were saved with different rules. A single rule replaces them and starts with: <RuleText rule={replacement} projectItems={projectItems} />.</Typography>
-      <Button onClick={() => onReplace(replacement)} sx={actionSx}>Use a single rule</Button>
-    </>
   )
 }
 
@@ -90,12 +72,6 @@ function RuleFields({ rule, isPushable, projectItems, onChange }: { rule: Transi
       ) : null}
     </>
   )
-}
-
-function RuleText({ rule, projectItems }: { rule: TransitionRule | undefined; projectItems: ProjectItems }) {
-  if (!rule) return 'Never'
-  const condition = CONDITIONS.find(({ value }) => value === rule.condition)?.label ?? rule.condition
-  return rule.requirement ? <>{condition}, needs <RequirementText requirement={rule.requirement} projectItems={projectItems} /></> : condition
 }
 
 function RequirementText({ requirement: { item, itemId, consume }, projectItems }: { requirement: ItemRequirement; projectItems: ProjectItems }) {

@@ -20,7 +20,6 @@ export function firedTriggerIds(objects: MapObject[], events: MapEvent[], enemie
   const ids = [
     ...objects.flatMap(({ properties }) => [
       properties.emitter?.triggerId,
-      readText(properties, 'firesTriggerId'),
       readText(properties.interaction, 'triggerId'),
     ]),
     ...events.map(({ type, properties }) => {
@@ -46,7 +45,7 @@ export function unusedTriggerId(objects: MapObject[], events: MapEvent[], enemie
   const used = new Set([
     ...firedTriggerIds(objects, events, enemies),
     // A listener can still wait for a deleted emitter. A new one must not take over its listeners.
-    ...objects.flatMap(({ properties }) => [...listenedTriggerIds(properties.listener), readText(properties, 'respondsToTriggerId')]),
+    ...objects.flatMap(({ properties }) => listenedTriggerIds(properties.listener)),
     ...events.flatMap(({ properties }) => listenedTriggerIds(properties.listener as TriggerListener | null | undefined)),
   ])
   let number = objects.filter(({ properties }) => properties.emitter).length + 1

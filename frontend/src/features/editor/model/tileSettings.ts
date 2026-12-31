@@ -1,4 +1,4 @@
-import { type ContactReactions, isDestructible } from './contactReactions'
+import type { ContactReactions } from './contactReactions'
 import type { DropChances } from './drops'
 import type { SavedCollision } from './tileCollision'
 import { refOfSlot, savedTileSettings, slotOfTile } from './tileSlots'
@@ -36,7 +36,7 @@ export function tileStates(tileset: Tileset | undefined, tileIndex: number) {
 export function tileReactions(tileset: Tileset | undefined, tileIndex: number): ContactReactions | undefined {
   if (!tileset) return undefined
   const reactions = findTileInGroups(tileset, tileIndex).flatMap(({ settings }) => settings?.contactReactions ?? [])
-  return reactions.find(({ responses }) => responses.length > 0) ?? reactions.find(isDestructible)
+  return reactions.find(({ responses }) => responses.length > 0) ?? reactions.find(({ destructible }) => destructible)
 }
 
 /** What objects of a tile can leave when they are destroyed, unless a placed object has its own chances. */

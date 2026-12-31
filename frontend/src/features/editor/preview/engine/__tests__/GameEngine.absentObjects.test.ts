@@ -19,7 +19,6 @@ const door: ObjectType = {
     stateTransitions: withRules([
       { id: 'open', fromStateId: 'closed', toStateId: 'open', condition: 'on_interact' },
       { id: 'close', fromStateId: 'open', toStateId: 'closed', condition: 'on_interact' },
-      { id: 'touch', fromStateId: 'open', toStateId: 'closed', condition: 'on_touched' },
     ]),
   },
 }
@@ -53,8 +52,8 @@ it('TESS-274: a door can be walked through after its transition', () => {
   expect(player.tileX).toBeGreaterThan(1)
 })
 
-it('an absent object cannot be used or touched, but a trigger brings it back', () => {
-  const { act, engine, player, sprites, state, walkRight } = setup({ currentState: 'open', listener: { triggerId: 'close', targetStateId: 'closed' } })
+it.each(['on_interact', 'on_touched'] as const)('an absent object cannot be used or touched, but a trigger brings it back: %s', (condition) => {
+  const { act, engine, player, sprites, state, walkRight } = setup({ initialStateId: 'open', transitionRule: { condition }, listener: { triggerId: 'close', targetStateId: 'closed' } })
   act()
   expect(state()).toBe('open')
   walkRight()
@@ -67,12 +66,12 @@ it('an absent object cannot be used or touched, but a trigger brings it back', (
 
 it('an absent object does not affect a solid or pushed object in its cell', () => {
   const box = makeObject('box', 'crate', 1, 0)
-  const solid = setup({ currentState: 'open' }, [box])
+  const solid = setup({ initialStateId: 'open' }, [box])
   solid.walkRight()
   expect(solid.player.tileX).toBe(0)
   expect(solid.sprites()).toEqual(['crate'])
 
-  const pushed = setup({ currentState: 'open' }, [{ ...box, properties: { ...box.properties, movement: { pattern: 'push_once' } } }])
+  const pushed = setup({ initialStateId: 'open' }, [{ ...box, properties: { ...box.properties, movement: { pattern: 'push_once' } } }])
   pushed.walkRight()
   expect(pushed.find('box').x).toBe(2)
 })

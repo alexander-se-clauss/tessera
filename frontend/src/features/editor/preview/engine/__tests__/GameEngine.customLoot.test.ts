@@ -18,10 +18,7 @@ function loot(id: string, x: number, { type, id: itemId }: Item): MapObject {
 function setup(item: Item, required: Item, equipment?: Equipment) {
   const [type, door] = TYPES as [ObjectType, ObjectType]
   const locked = makeObject('door', 'door', 3, 1)
-  const rules = Object.fromEntries((door.config.stateTransitions ?? []).map(({ id }) => [
-    id, { condition: 'on_interact' as const, requirement: { item: required.type, itemId: required.id, consume: true } },
-  ]))
-  locked.properties.transitionRules = rules
+  locked.properties.transitionRule = { condition: 'on_interact', requirement: { item: required.type, itemId: required.id, consume: true } }
   const maps = [groupMap(1, 0, 0, { objects: [loot('loot', 1, item), locked] }), groupMap(2, 1, 0)]
   const game = createEngine({ map: maps[0], maps, objectTypes: [type, door], equipment })
   return {

@@ -42,8 +42,8 @@ it.each<[string, Case, boolean]>([
   ['a solid object type', { group: { solid: false }, config: { defaultSolid: true } }, true],
   ['an object set to passable', { group: { solid: true }, properties: { solidOverride: false } }, false],
   ['an object set to solid', { group: { solid: false }, properties: { solidOverride: true } }, true],
-  ['a solid state of an object set to passable', { group: stateful, properties: { currentState: 'closed', solidOverride: false } }, true],
-  ['a passable state', { group: { ...stateful, solid: true }, properties: { currentState: 'open' } }, false],
+  ['a solid state of an object set to passable', { group: stateful, properties: { initialStateId: 'closed', solidOverride: false } }, true],
+  ['a passable state', { group: { ...stateful, solid: true }, properties: { initialStateId: 'open' } }, false],
   ['the first state by default', { group: stateful }, true],
   ['a hidden object', { group: { solid: true }, properties: { visible: false } }, false],
 ])('TESS-64: the Collision tab and the preview agree on %s', (_name, given, solid) => {

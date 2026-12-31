@@ -25,7 +25,7 @@ export function collectReward(object: MapObject, state: PlayerState, inventorySc
   const itemType = interaction.lootType ?? readStringProperty(interaction, 'itemType')
   const amount = interaction.lootAmount ?? readNumberProperty(interaction, 'amount') ?? 1
   const received = addInventoryItem(state, inventoryScope, itemType ?? undefined, amount, readStringProperty(interaction, 'itemId'), projectItems)
-  return { triggerId: readStringProperty(object.properties, 'firesTriggerId') ?? interaction.triggerId, received }
+  return { triggerId: interaction.triggerId, received }
 }
 
 /** In the middle of the first cell of the object. */

@@ -105,8 +105,6 @@ public class ObjectTypeService {
         sanitized.put("visual", visual);
         copyIfPresent(source, sanitized, "objectKind");
         copyIfPresent(source, sanitized, "animation");
-        copyIfPresent(source, sanitized, "states");
-        copyIfPresent(source, sanitized, "defaultState");
         copyIfPresent(source, sanitized, "isStateful");
         copyIfPresent(source, sanitized, "stateDefs");
         copyIfPresent(source, sanitized, "stateTransitions");

@@ -72,7 +72,7 @@ describe('hidden objects', () => {
   })
 
   it('can be used after a trigger revealed them', () => {
-    const { engine, act, rupees } = setup([loot('a', 1, { visible: false, respondsToTriggerId: 'reveal' })])
+    const { engine, act, rupees } = setup([loot('a', 1, { visible: false, listener: { triggerId: 'reveal' } })])
     act()
     expect(rupees()).toBe(0)
     engine['fireTrigger']('reveal')

@@ -2,12 +2,12 @@ import { composedTileDefaultSolid } from './tileCollision'
 import { tileDrops, tileReactions, tileStates } from './tileSettings'
 import type { MapObject, ObjectStateDef, ObjectType, Tileset } from './types'
 
-/** The state of an object with states: the current one, else the initial one, else the first one. */
+/** The state of an object with states: the current one in the game, else the initial one, else the first one. */
 export function currentStateDef(obj: MapObject, objectType: ObjectType | undefined): ObjectStateDef | null {
   const { isStateful, stateDefs } = objectType?.config ?? {}
   if (!isStateful || !stateDefs?.length) return null
   const currentId = obj.properties.currentState ?? obj.properties.initialStateId
-  return stateDefs.find((state) => state.id === currentId || state.name === currentId) ?? stateDefs[0]
+  return stateDefs.find((state) => state.id === currentId) ?? stateDefs[0]
 }
 
 /** Whether an object is there for the player. Hidden and absent objects still receive triggers. */

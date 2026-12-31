@@ -187,9 +187,7 @@ function arrivalProblem(target: WarpDestination, content: ProjectContent): strin
 
 /** Null if the object waits for nothing. Empty if it should, but no trigger is chosen. */
 function objectTriggerIds({ properties }: MapObject): string[] | null {
-  if (properties.listener) return listenedTriggerIds(properties.listener)
-  const { respondsToTriggerId } = properties as { respondsToTriggerId?: unknown }
-  return typeof respondsToTriggerId === 'string' && respondsToTriggerId ? [respondsToTriggerId] : null
+  return properties.listener ? listenedTriggerIds(properties.listener) : null
 }
 
 function triggerProblem(waitsFor: string[], sent: string[]): string | null {

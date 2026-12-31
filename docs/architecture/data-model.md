@@ -115,7 +115,7 @@ The values are `never`, `on_room_exit` (the map), `on_group_exit` and `on_respaw
 | `resetOverride` in `properties` of a placed object | Replaces the default for this one. Missing or `null` follows the current default |
 | `resetBehavior` in `properties` of a placed object | Only for objects that are not destructible. Missing means `never` |
 
-Before the tile had a default, the inspector stored `resetBehavior` for every object that was changed, also without a choice. That value cannot be told apart from a deliberate one, so it is ignored for destructible objects. Older projects therefore follow the default without a migration, whatever is saved first. `effectiveResetBehavior` in `editor:model/resetBehavior.ts` is the only place that decides, for the inspector and the preview.
+The inspector stores `resetBehavior` only when it is chosen. If a tile becomes destructible later, the `resetBehavior` of its objects does not count. `effectiveResetBehavior` in `editor:model/resetBehavior.ts` is the only place that decides, for the inspector and the preview.
 
 ## Destruction effects
 
