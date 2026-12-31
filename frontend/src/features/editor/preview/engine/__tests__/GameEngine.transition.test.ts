@@ -86,7 +86,7 @@ describe('object sprites', () => {
   })
 
   it('continues animations', async () => {
-    const tileMap = { '1,0': { animated: true, frameCount: 2, frameDuration: 50 } }
+    const tileMap = { '1,0': { animated: true, frameCount: 2, frameDuration: 50, frameSlots: [{ col: 1, row: 0 }, { col: 2, row: 0 }] } }
     expect(await cross({}, undefined, tileMap)).toEqual({ before: ['tile 1'], start: ['tile 1'], later: ['tile 2'] })
   })
 })

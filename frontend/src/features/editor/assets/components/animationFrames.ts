@@ -2,29 +2,14 @@ import type { ExtractedTile } from '../../model/types'
 import type { AnimationFrameRef, GroupDraft, TileOverride } from './types'
 import { hasKnownSource, tileImage } from './uploadedTile'
 
-export function resolveAnimationFrames(baseTile: ExtractedTile, override: TileOverride, tiles: ExtractedTile[]): AnimationFrameRef[] {
-  const baseFrame: AnimationFrameRef = { tileId: baseTile.id, tileIndex: baseTile.index, x: 0, y: 0 }
-  if (override.animationFrames?.length) {
-    return override.animationFrames[0]?.tileId === baseTile.id
-      ? override.animationFrames
-      : [baseFrame, ...override.animationFrames.filter((frame) => frame.tileId !== baseTile.id)]
-  }
-  const frameIds = override.animationFrameTileIds?.length
-    ? [baseTile.id, ...override.animationFrameTileIds.filter((tileId) => tileId !== baseTile.id)]
-    : [baseTile.id]
-  return frameIds
-    .map((tileId) => {
-      const tile = tiles.find((candidate) => candidate.id === tileId)
-      return tile ? { tileId, tileIndex: tile.index, x: 0, y: 0 } : null
-    })
-    .filter((frame): frame is AnimationFrameRef => frame != null)
+/** The frames of a tile. The first one is the tile itself, also if it is not animated. */
+export function resolveAnimationFrames(baseTile: ExtractedTile, override: TileOverride): AnimationFrameRef[] {
+  if (override.animationFrames?.length) return override.animationFrames
+  return [{ tileId: baseTile.id, tileIndex: baseTile.index, x: 0, y: 0 }]
 }
 
 export function animationFrameTilesReady(baseTile: ExtractedTile, override: TileOverride, tiles: ExtractedTile[]): boolean {
-  const frames = resolveAnimationFrames(baseTile, override, tiles)
-  const expectedFrameCount = override.animationFrames?.length ?? override.animationFrameTileIds?.length ?? frames.length
-  if (frames.length < expectedFrameCount) return false
-  return frames.every((frame) => tiles.some((tile) => tile.id === frame.tileId))
+  return resolveAnimationFrames(baseTile, override).every((frame) => tiles.some((tile) => tile.id === frame.tileId))
 }
 
 /** The pixel settings of a tile in the form in which they are uploaded. */

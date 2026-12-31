@@ -9,9 +9,9 @@ describe('slots and tile indexes', () => {
     expect(tileOfSlot('1,2', 4)).toBe(9)
   })
 
-  it('treat a sheet without columns as one column', () => {
-    expect(slotOfTile(3, 0)).toBe('0,3')
-    expect(tileOfSlot('0,3', 0)).toBe(3)
+  it('start with the slot 0,0 and continue in the next row', () => {
+    expect([0, 3, 4].map((index) => slotOfTile(index, 4))).toEqual(['0,0', '3,0', '0,1'])
+    expect(['0,0', '3,0', '0,1'].map((slot) => tileOfSlot(slot, 4))).toEqual([0, 3, 4])
   })
 
   it('read missing parts of a slot as 0', () => {

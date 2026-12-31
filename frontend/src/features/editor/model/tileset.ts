@@ -23,12 +23,16 @@ export type Tileset = {
   updatedAt: string
 }
 
-export type ComposedTileMetadata = {
+/** The slots of all frames in their order. The first one is the tile itself. */
+type TileAnimation = {
+  animated: true
+  frameCount: number
+  frameDuration: number
+  frameSlots: Array<{ col: number; row: number }>
+}
+
+export type ComposedTileMetadata = ({ animated?: false } | TileAnimation) & {
   sourceRef?: string
-  animated?: boolean
-  frameCount?: number
-  frameDuration?: number
-  frameSlots?: Array<{ col: number; row: number }>
   /** Applied when the tile is drawn. The image keeps the original pixels. */
   blockedColors?: string[]
   deletedPixels?: string[]

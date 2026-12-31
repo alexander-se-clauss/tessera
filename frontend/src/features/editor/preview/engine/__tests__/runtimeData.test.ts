@@ -38,7 +38,7 @@ it('a neighboring map keeps its own tile size, and animated tiles continue there
   const maps = [groupMap(1, 0, 0, size, { background: tiles }), groupMap(2, 1, 0, { ...size, tileWidth: 32, tileHeight: 32 }, { background: tiles })]
   const { advance, drawn, mapId, press, settle } = createEngine({
     map: maps[0], maps, spawn: { x: 3, y: 0 },
-    tilesets: [makeTileset(1, 'Sheet', 0, { columns: 2, tileMap: { '0,0': { animated: true, frameCount: 2, frameDuration: 200 } } })],
+    tilesets: [makeTileset(1, 'Sheet', 0, { columns: 2, tileMap: { '0,0': { animated: true, frameCount: 2, frameDuration: 200, frameSlots: [{ col: 0, row: 0 }, { col: 1, row: 0 }] } } })],
     images: { '1:0': 'first', '1:1': 'second' },
   })
   const tile = () => drawn().filter(({ name }) => name !== 'player')

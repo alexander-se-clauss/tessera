@@ -7,7 +7,7 @@ import {
   useUpdateTilesetMutation,
   useUploadStateSpriteMutation,
 } from '../../tilesets'
-import { slotForTileIndex, slotPosition } from '../../model/tileSlots'
+import { slotOfTile, slotPosition } from '../../model/tileSlots'
 import type { ExtractedTile } from '../../model/types'
 import { animationFrameTilesReady, createAnimationBlob, pixelSettings, resolveAnimationFrames, tileOverridesForFrames } from './animationFrames'
 import { tilesetKind } from './groupEdits'
@@ -36,9 +36,9 @@ export function useTilesetRequests(projectId: number): TilesetRequests {
     const override = (group ? tileOverridesOf(group) : settings)[String(tileId)] ?? {}
     if (!animationFrameTilesReady(tile, override, tiles)) return null
 
-    const { col, row } = slotPosition(slotForTileIndex(tile.index, tileset))
+    const { col, row } = slotPosition(slotOfTile(tile.index, tileset.columns))
     const size = { width: tileset.tileWidth, height: tileset.tileHeight }
-    const frames = resolveAnimationFrames(tile, override, tiles)
+    const frames = resolveAnimationFrames(tile, override)
     const frameTiles = frames.map((frame) => tiles.find((candidate) => candidate.id === frame.tileId)!)
     const sourceImage = await createAnimationBlob({ frames, tiles, ...size })
     if (!sourceImage && !frameTiles.every(hasKnownSource)) return null

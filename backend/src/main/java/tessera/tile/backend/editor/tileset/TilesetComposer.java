@@ -64,7 +64,7 @@ public final class TilesetComposer {
         requireInside(col >= 0 && row >= 0 && row < Math.max(MAX_NEW_ROWS, sheet.rows()));
         ComposedSheet next = withOwnTileMap(sheet);
         Map<String, Object> tileMap = next.tileMap();
-        for (int[] oldSlot : ownedSlots(tileMap, col, row, next.columns())) {
+        for (int[] oldSlot : ownedSlots(tileMap, col, row)) {
             tileMap.remove(key(oldSlot));
             clearSlot(next, oldSlot);
         }
@@ -93,7 +93,7 @@ public final class TilesetComposer {
     public static RemovedTile removeTile(ComposedSheet sheet, int col, int row) {
         ComposedSheet next = withOwnTileMap(sheet);
         List<String> freed = new ArrayList<>();
-        for (int[] slot : ownedSlots(next.tileMap(), col, row, next.columns())) {
+        for (int[] slot : ownedSlots(next.tileMap(), col, row)) {
             clearSlot(next, slot);
             freed.add(key(slot));
         }
@@ -104,7 +104,7 @@ public final class TilesetComposer {
     /** Copies a tile with all its frames into the first free slots of the target. The source stays as it is. */
     public static CopiedTile copyTile(ComposedSheet source, Long sourceTilesetId, int col, int row, ComposedSheet target) {
         Map<String, Object> tileData = slotData(source.tileMap(), key(col, row));
-        List<int[]> sourceSlots = ownedSlots(source.tileMap(), col, row, source.columns());
+        List<int[]> sourceSlots = ownedSlots(source.tileMap(), col, row);
         ComposedSheet next = withOwnTileMap(target);
         List<int[]> targetSlots = reserveSlots(next.tileMap(), next.columns(), sourceSlots.size());
         next = growFor(next, targetSlots);
@@ -125,7 +125,7 @@ public final class TilesetComposer {
             next.tileMap().put(key(targetSlots.get(frame)), data);
         }
         // The record of the source can name slots that are not its own anymore.
-        if (tileData.containsKey("frameCount") || tileData.containsKey("frameSlots")) {
+        if (tileData.containsKey("frameSlots")) {
             tileData.put("frameCount", targetSlots.size());
             tileData.put("frameSlots", positions(targetSlots));
         }

@@ -203,21 +203,21 @@ describe('updateGroupTileType', () => {
 describe('groupDraftsToServerGroups', () => {
   const tiles: ExtractedTile[] = [1, 2].map((id) => ({ id, index: id + 3, hash: `existing-${id}`, imageUrl: '', sourceOccurrences: [] }))
 
-  it('sends slots, skips unknown tiles and removes offsets', () => {
-    const [saved] = groupDraftsToServerGroups([group('a', [[1, 2, 7]], { tileType: 'wall', tileOverrides: { 1: { solid: true, sourceOffsetX: 4 } } })], tileset(), tiles)
+  it('sends slots and skips unknown tiles', () => {
+    const [saved] = groupDraftsToServerGroups([group('a', [[1, 2, 7]], { tileType: 'wall', tileOverrides: { 1: { solid: true } } })], tileset(), tiles)
     expect(saved).toMatchObject({ id: 'a', name: 'a', type: 'wall', orderIndex: 0, solid: true, tiles: ['0,1', '1,1'] })
     expect(saved.tileRefs).toHaveLength(2)
     expect(saved.metadata.tileOverrides).toEqual({ 1: { solid: true } })
   })
 
-  it('leaves out tiles that are not uploaded yet, also as animation frames', () => {
+  it('leaves out tiles that are not uploaded yet, also as animation frames, and frames without a tile', () => {
     const pending: ExtractedTile = { id: 3, index: -1, hash: 'source-0-0-16-16', imageUrl: '', sourceOccurrences: [] }
     const frame = (tileId: number, tileIndex: number) => ({ tileId, tileIndex, x: 0, y: 0 })
-    const tileOverrides = { 1: { animationFrames: [frame(1, 0), frame(2, -1), frame(3, -1)], animationFrameTileIds: [1, 2, 3] } }
+    const tileOverrides = { 1: { animationFrames: [frame(1, 0), frame(2, -1), frame(3, -1), frame(9, 8)] } }
     const [saved] = groupDraftsToServerGroups([group('a', [[1, 3]], { tileOverrides })], tileset(), [...tiles, pending])
     expect(saved).toMatchObject({ tiles: ['0,1'], tileRefs: [{ tileId: 1 }] })
     expect(saved.tileRefs).toHaveLength(1)
-    expect(saved.metadata.tileOverrides).toEqual({ 1: { animationFrames: [frame(1, 4), frame(2, 5)], animationFrameTileIds: [1, 2] } })
+    expect(saved.metadata.tileOverrides).toEqual({ 1: { animationFrames: [frame(1, 4), frame(2, 5)] } })
   })
 
   it('sends an empty group as floor', () => {

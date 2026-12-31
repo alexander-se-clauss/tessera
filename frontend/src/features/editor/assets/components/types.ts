@@ -32,7 +32,6 @@ export type TileOverride = {
   movementPattern?: string
   movementDirection?: string
   animationFrames?: AnimationFrameRef[]
-  animationFrameTileIds?: number[]
   animationFrameDuration?: number
   animationLoop?: boolean
   isStateful?: boolean

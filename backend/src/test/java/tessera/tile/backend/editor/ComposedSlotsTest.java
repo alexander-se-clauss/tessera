@@ -79,11 +79,4 @@ class ComposedSlotsTest {
         assertThat(((Map<?, ?>) result.tileMap().get("0,0")).get("frameSlots"))
                 .isEqualTo(List.of(slot(0, 0), slot(2, 0)));
     }
-
-    @Test
-    void legacyFrameCountStopsAtRowEnd() {
-        tileset.setTileMap(Map.of("1,0", Map.of("frameCount", 3), "2,0", Map.of(), "0,1", Map.of()));
-        var result = service.restitchTile(1L, 1, 0, "owner", source, region(1));
-        assertThat(result.tileMap()).containsOnlyKeys("1,0", "0,1");
-    }
 }

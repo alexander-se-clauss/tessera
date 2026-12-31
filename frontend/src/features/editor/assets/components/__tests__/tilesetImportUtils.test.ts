@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import {
+  groupsFromTileset,
   tilesFromTileset,
   normalizeGroupList,
   applyTilesToLayout,
   moveLayoutItem,
 } from '../tilesetImportUtils'
-import type { TileRef, Tileset } from '../../../model/types'
+import type { ComposedTileMetadata, TileRef, Tileset } from '../../../model/types'
 import type { GroupDraft } from '../types'
 
 // --- Fixtures ---
@@ -66,7 +67,7 @@ describe('tilesFromTileset', () => {
     const tileset = makeTileset({
       columns: 4,
       tileMap: {
-        '0,0': { animated: true, frameCount: 2 },
+        '0,0': { animated: true, frameCount: 2, frameDuration: 120, frameSlots: [{ col: 0, row: 0 }, { col: 1, row: 0 }] },
         '1,0': {},
       },
     })
@@ -81,6 +82,32 @@ describe('tilesFromTileset', () => {
   it('returns an empty array for a tileset with no tiles and no tileMap', () => {
     const tileset = makeTileset()
     expect(tilesFromTileset(tileset)).toEqual([])
+  })
+})
+
+// --- animations ---
+
+describe('groupsFromTileset', () => {
+  const frame = (tileId: number) => ({ tileId, tileIndex: tileId - 1, x: 0, y: 0 })
+  /** The settings of the tile 3,0 at the end of the first row, which has the ID 4. */
+  const settings = (tileMap: Tileset['tileMap'], saved: Record<string, unknown> = {}) => {
+    const groups = [{ id: 'a', name: 'A', type: 'floor', tiles: ['3,0'], tileRefs: [{ tileId: 4, x: 0, y: 0 }], metadata: { tileOverrides: { 4: saved } } }]
+    const tileset = makeTileset({ tileMap, groups })
+    return (groupsFromTileset(tileset, tilesFromTileset(tileset))[0].metadata.tileOverrides as Record<string, unknown>)[4]
+  }
+  const animation: ComposedTileMetadata = { animated: true, frameCount: 3, frameDuration: 80, frameSlots: [{ col: 3, row: 0 }, { col: 0, row: 0 }, { col: 1, row: 2 }] }
+
+  it('takes the frames and the duration from the slots, also in other rows and in the slot 0,0', () => {
+    expect(settings({ '3,0': animation, '0,0': {}, '1,2': {} }, { solid: true, animationFrames: [frame(4)], animationFrameDuration: 300 }))
+      .toEqual({ solid: true, animationFrames: [frame(4), frame(1), frame(10)], animationFrameDuration: 80, animationLoop: true })
+  })
+
+  it('leaves out a frame whose slot is missing', () => {
+    expect(settings({ '3,0': animation, '1,2': {} })).toMatchObject({ animationFrames: [frame(4), frame(10)] })
+  })
+
+  it('has no frames without an animation in the slots, but keeps the duration', () => {
+    expect(settings({ '3,0': {}, '0,0': {} }, { animationFrames: [frame(4), frame(1)], animationFrameDuration: 300 })).toEqual({ animationFrameDuration: 300 })
   })
 })
 

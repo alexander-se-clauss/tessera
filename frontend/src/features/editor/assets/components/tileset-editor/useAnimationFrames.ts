@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ExtractedTile } from '../../../model/types'
-import type { AnimationFrameRef, GroupDraft, TileOverride } from '../types'
+import { resolveAnimationFrames } from '../animationFrames'
+import type { GroupDraft, TileOverride } from '../types'
 
 type AnimationFramesOptions = {
   activeOverride: TileOverride
@@ -13,24 +14,10 @@ type AnimationFramesOptions = {
 
 /** Animation frames of the selected tile, their changes and the preview. */
 export function useAnimationFrames({ activeOverride, activeGroup, allTiles, selectedTile, selectedTileId, onUpdateTileOverride }: AnimationFramesOptions) {
-  const animationFrames = useMemo<AnimationFrameRef[]>(() => {
-    if (!selectedTile) return []
-    const baseFrame: AnimationFrameRef = { tileId: selectedTile.id, tileIndex: selectedTile.index, x: 0, y: 0 }
-    if (activeOverride.animationFrames?.length) {
-      const storedFrames = activeOverride.animationFrames
-      return storedFrames[0]?.tileId === selectedTile.id
-        ? storedFrames
-        : [baseFrame, ...storedFrames.filter((frame) => frame.tileId !== selectedTile.id)]
-    }
-    const legacyFrameIds = activeOverride.animationFrameTileIds ?? []
-    const frameIds = legacyFrameIds.includes(selectedTile.id) ? legacyFrameIds : [selectedTile.id, ...legacyFrameIds]
-    return frameIds
-      .map((tileId) => {
-        const tile = allTiles.find((candidate) => candidate.id === tileId)
-        return tile ? { tileId, tileIndex: tile.index, x: 0, y: 0 } : null
-      })
-      .filter((frame): frame is AnimationFrameRef => frame != null)
-  }, [activeOverride.animationFrameTileIds, activeOverride.animationFrames, allTiles, selectedTile])
+  const animationFrames = useMemo(
+    () => (selectedTile ? resolveAnimationFrames(selectedTile, activeOverride) : []),
+    [activeOverride, selectedTile],
+  )
   const [isAnimationPreviewing, setIsAnimationPreviewing] = useState(false)
   const [previewFrameIndex, setPreviewFrameIndex] = useState(0)
   const [selectedAnimationFrameIndex, setSelectedAnimationFrameIndex] = useState<number | null>(null)
@@ -61,24 +48,13 @@ export function useAnimationFrames({ activeOverride, activeGroup, allTiles, sele
     setSelectedAnimationFrameIndex((current) => current == null ? 0 : Math.min(current, animationFrames.length - 1))
   }, [animationFrames.length])
 
-  const writeAnimationFrames = (frames: AnimationFrameRef[]) => {
-    if (selectedTileId == null || !activeGroup || !selectedTile) return
-    const baseFrame: AnimationFrameRef = { tileId: selectedTile.id, tileIndex: selectedTile.index, x: frames[0]?.x ?? 0, y: frames[0]?.y ?? 0 }
-    const normalizedFrames = [
-      baseFrame,
-      ...frames.filter((frame, index) => index > 0 && frame.tileId !== selectedTile.id),
-    ]
-    onUpdateTileOverride(selectedTileId, activeGroup.id, {
-      animationFrames: normalizedFrames,
-      animationFrameTileIds: normalizedFrames.map((frame) => frame.tileId),
-      animationFrameDuration: Number(activeOverride.animationFrameDuration ?? 120),
-      animationLoop: normalizedFrames.length > 0 ? true : undefined,
-    })
-  }
-
   const removeAnimationFrame = (frameIndex: number) => {
-    if (frameIndex === 0) return
-    writeAnimationFrames(animationFrames.filter((_, index) => index !== frameIndex))
+    if (frameIndex === 0 || selectedTileId == null || !activeGroup) return
+    onUpdateTileOverride(selectedTileId, activeGroup.id, {
+      animationFrames: animationFrames.filter((_, index) => index !== frameIndex),
+      animationFrameDuration: Number(activeOverride.animationFrameDuration ?? 120),
+      animationLoop: true,
+    })
   }
 
   const selectedAnimationFrame = selectedAnimationFrameIndex != null ? animationFrames[selectedAnimationFrameIndex] ?? null : null

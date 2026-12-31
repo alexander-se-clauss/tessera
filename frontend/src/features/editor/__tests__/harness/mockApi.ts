@@ -154,7 +154,8 @@ export function createMockApi(data: EditorData) {
     if (method === 'PUT' && child === 'tiles' && second) {
       const { tile } = body as { tile: TileRegion }
       const base = { col: Number(first), row: Number(second) }
-      for (const slot of tileMap[slotKey(base)]?.frameSlots ?? []) delete tileMap[slotKey(slot)]
+      const previous = tileMap[slotKey(base)]
+      for (const slot of previous?.animated ? previous.frameSlots : []) delete tileMap[slotKey(slot)]
       tileMap[slotKey(base)] = {}
       putTile(tileMap, [base, ...reserveSlots(tileMap, tileset.columns, frameCount(tile) - 1)], tile)
       return respond({ tileMap, ...nextImage(tileset) })

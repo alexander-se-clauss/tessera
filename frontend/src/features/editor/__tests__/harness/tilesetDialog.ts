@@ -68,6 +68,12 @@ export async function reopen({ dialog }: { dialog: TilesetDialogDriver }, tilese
 
 export const UNKNOWN_SOURCE = 'The position cannot be changed, because the source image is not known.'
 
+/** The first tile of "Ground" has a second frame in the slot 4,0, which belongs to no group. */
+export const ANIMATED_SLOTS: NonNullable<Tileset['tileMap']> = {
+  '0,0': { animated: true, frameCount: 2, frameDuration: 200, frameSlots: [{ col: 0, row: 0 }, { col: 4, row: 0 }] },
+  '4,0': {},
+}
+
 type OpenTileOptions = {
   group?: 'Ground' | 'Walls' | 'Objects'
   tab?: 'Pixels' | 'Collision' | 'Animation' | 'States' | 'Reactions'
@@ -75,6 +81,8 @@ type OpenTileOptions = {
   settings?: Record<string, unknown>
   /** Settings of the tile in "Objects". */
   states?: Record<string, unknown>
+  /** More data of the slots of the sheet, e.g. `ANIMATED_SLOTS`. */
+  slots?: Tileset['tileMap']
   /** Leaves out the slot of the second tile. */
   sparse?: boolean
   objectsWidth?: number
@@ -85,10 +93,10 @@ type OpenTileOptions = {
 }
 
 /** Opens "Outdoor" with the first tile of a group selected. */
-export async function openTile({ group = 'Ground', tab = 'Pixels', settings = {}, states = {}, sparse = false, objectsWidth = 1, hasImage = true, sprites = [] }: OpenTileOptions = {}) {
+export async function openTile({ group = 'Ground', tab = 'Pixels', settings = {}, states = {}, slots, sparse = false, objectsWidth = 1, hasImage = true, sprites = [] }: OpenTileOptions = {}) {
   const app = await setupTilesets({
     changeData: (data) => { data.tilesets.push(...sprites) },
-    outdoor: sparse ? { tileMap: { '0,0': {}, '2,0': {}, '3,0': {} } } : undefined,
+    outdoor: sparse || slots ? { tileMap: { '0,0': {}, ...(!sparse && { '1,0': {} }), '2,0': {}, '3,0': {}, ...slots } } : undefined,
     outdoorGroups: [
       makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '1,0'], { tileOverrides: settings }),
       makeTileGroup('walls', 'Walls', 'wall', 1, 1, ['2,0']),
