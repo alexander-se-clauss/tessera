@@ -77,12 +77,8 @@ describe('buildEffectiveMask', () => {
     expect(hasAnyCollision(buildEffectiveMask(emptyMask(), true))).toBe(false)
   })
 
-  it.each([['empty', []], ['not square', [true, false, true]]])('ignores a mask that is %s, like the map and the preview', (_name, mask) => {
-    expect(draw(buildEffectiveMask(mask, true))).toEqual(PRESETS.full)
-  })
-
-  it('scales a flat list to 16x16', () => {
-    expect(draw(buildEffectiveMask([true, false, false, true], false))).toEqual(['##..', '##..', '..##', '..##'])
+  it('ignores an empty list, like the map and the preview', () => {
+    expect(draw(buildEffectiveMask([], true))).toEqual(PRESETS.full)
   })
 
   it('fills up a mask that is too small or has rows of different lengths', () => {

@@ -99,11 +99,11 @@ class NpcsPostgresTest {
     }
 
     @Test
-    void savingNpcsKeepsEventsOfTheTypeNpc() {
+    void savingNpcsKeepsTheEventInTheirCell() {
         var town = createMap("Town");
         jdbc.update("""
                 INSERT INTO map_event (map_id, name, x, y, type, properties)
-                VALUES (?, 'Guard', 1, 2, 'npc', '{"interaction": {"type": "trigger", "triggerId": "gate"}}')
+                VALUES (?, 'Guard', 1, 2, 'TRIGGER', '{"interaction": {"type": "trigger", "triggerId": "gate"}}')
                 """, town.id());
         var before = jdbc.queryForMap("SELECT * FROM map_event");
         save(save(town, List.of(npc(1, 2, Facing.LEFT))), List.of());

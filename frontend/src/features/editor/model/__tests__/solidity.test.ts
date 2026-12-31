@@ -19,10 +19,10 @@ test('wall defaults, explicit group flags and per-tile overrides apply in order'
   expect(lookup()).toBeTruthy()
 })
 
-test('a square collision mask bounds the solid pixels unless a hitbox is supplied', () => {
+test('a collision mask bounds the solid pixels unless a hitbox is supplied', () => {
   const tileset = terrain()
   tileset.tileWidth = 12
-  const collisionMask = [false, true, false, false]
+  const collisionMask = Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => x >= 8 && y < 8))
   const lookup = () => solidTileResult([tileset], PROPS_ID, 4)?.tile?.metadata?.hitbox
   tileset.groups[0].metadata = { tileOverrides: { 7: { collisionMask } } }
   expect(lookup()).toEqual({ offsetX: 6, offsetY: 0, width: 6, height: 8 })

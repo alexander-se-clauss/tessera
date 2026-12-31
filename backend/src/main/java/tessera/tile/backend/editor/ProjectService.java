@@ -30,7 +30,6 @@ import tessera.tile.backend.editor.model.GameMapEntity;
 import tessera.tile.backend.editor.model.HudSettingsData;
 import tessera.tile.backend.editor.model.LoadoutData;
 import tessera.tile.backend.editor.model.LoadoutData.Binding;
-import tessera.tile.backend.editor.model.MapGroupEntity;
 import tessera.tile.backend.editor.model.PlayerConfigData;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.SpriteActionData;

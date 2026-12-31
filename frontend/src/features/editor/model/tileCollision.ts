@@ -7,14 +7,11 @@ export const MASK_SIZE = 16
 /** The solid cells of a tile: rows with `MASK_SIZE` cells each. */
 export type CollisionMask = boolean[][]
 
-/** The tileset dialog saves rows. One flat list of a square, row by row, is accepted as well. */
-export type SavedMask = CollisionMask | boolean[]
-
 /** The collision settings of one tile in its group. */
 export type SavedCollision = {
   solid?: boolean
   hitbox?: TileHitbox
-  collisionMask?: SavedMask
+  collisionMask?: CollisionMask
 }
 
 /** The setting of the tile, else of its group. */
@@ -77,7 +74,7 @@ export function defaultHitbox(type: TileType, tileWidth: number, tileHeight: num
 export function savedHitbox(saved: SavedCollision | undefined, { tileWidth, tileHeight }: Pick<Tileset, 'tileWidth' | 'tileHeight'>): TileHitbox | null {
   const { hitbox, collisionMask } = saved ?? {}
   if (!hitbox) return hitboxFromMask(collisionMask, tileWidth, tileHeight)
-  const oldHitboxes = maskRows(collisionMask)
+  const oldHitboxes = readMask(collisionMask)
     ? [hitboxFromMask(collisionMask, MASK_SIZE, MASK_SIZE)]
     : [FULL_CELLS, ...Object.values(DEFAULT_CELLS)]
   if (!oldHitboxes.some((old) => old && isSameHitbox(old, hitbox))) return hitbox
@@ -110,45 +107,28 @@ export function maskFromHitbox({ offsetX, offsetY, width, height }: TileHitbox, 
   )))
 }
 
-/** The rows of a saved mask, or null if there is no valid one. A flat list keeps its own number of cells. */
-function maskRows(saved: SavedMask | null | undefined): boolean[][] | null {
+/** A saved mask with `MASK_SIZE` cells in each direction, or null if it is empty. Missing cells are not solid. */
+export function readMask(saved: CollisionMask | null | undefined): CollisionMask | null {
   if (!saved?.length) return null
-  if (saved.some(Array.isArray)) {
-    const rows = saved as CollisionMask
-    return Array.from({ length: MASK_SIZE }, (_, y) => Array.from({ length: MASK_SIZE }, (_, x) => Boolean(rows[y]?.[x])))
-  }
-  const size = Math.sqrt(saved.length)
-  if (!Number.isInteger(size)) return null
-  return Array.from({ length: size }, (_, y) => (saved as boolean[]).slice(y * size, (y + 1) * size))
-}
-
-/** A saved mask with `MASK_SIZE` cells in each direction, or null if there is no valid one. */
-export function readMask(saved: SavedMask | null | undefined): CollisionMask | null {
-  const rows = maskRows(saved)
-  if (!rows) return null
-  const cell = (index: number) => Math.floor((index * rows.length) / MASK_SIZE)
-  return Array.from({ length: MASK_SIZE }, (_, y) => Array.from({ length: MASK_SIZE }, (_, x) => rows[cell(y)][cell(x)]))
+  return Array.from({ length: MASK_SIZE }, (_, y) => Array.from({ length: MASK_SIZE }, (_, x) => Boolean(saved[y]?.[x])))
 }
 
 /** The box around all solid cells of a mask in pixels, rounded outwards. Null if there is none. */
-export function hitboxFromMask(saved: SavedMask | null | undefined, tileWidth: number, tileHeight: number): TileHitbox | null {
-  const rows = maskRows(saved)
-  if (!rows) return null
-  const mask = rows.flat()
-  if (!mask.some(Boolean)) return null
-  const maskSize = rows.length
-  let minX = maskSize
-  let minY = maskSize
+export function hitboxFromMask(saved: CollisionMask | null | undefined, tileWidth: number, tileHeight: number): TileHitbox | null {
+  const mask = readMask(saved)?.flat()
+  if (!mask?.some(Boolean)) return null
+  let minX = MASK_SIZE
+  let minY = MASK_SIZE
   let maxX = -1
   let maxY = -1
   mask.forEach((solid, index) => {
     if (!solid) return
-    const x = index % maskSize
-    const y = Math.floor(index / maskSize)
+    const x = index % MASK_SIZE
+    const y = Math.floor(index / MASK_SIZE)
     minX = Math.min(minX, x)
     minY = Math.min(minY, y)
     maxX = Math.max(maxX, x)
     maxY = Math.max(maxY, y)
   })
-  return cellsToPixels({ offsetX: minX, offsetY: minY, width: maxX - minX + 1, height: maxY - minY + 1 }, maskSize, tileWidth, tileHeight)
+  return cellsToPixels({ offsetX: minX, offsetY: minY, width: maxX - minX + 1, height: maxY - minY + 1 }, MASK_SIZE, tileWidth, tileHeight)
 }

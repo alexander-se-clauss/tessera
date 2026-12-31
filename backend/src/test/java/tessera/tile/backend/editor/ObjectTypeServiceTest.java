@@ -66,13 +66,13 @@ class ObjectTypeServiceTest {
     @Test
     void createKeepsAllowedKeysAndOverridesVisualSize() {
         Map<String, Object> config = Map.of("visual", Map.of("tileIndex", 8, "spanX", 9, "extra", true),
-                "defaultSolid", false, "objectKind", "door", "animation", List.of(1), "unknown", 42);
+                "defaultSolid", false, "unknown", 42);
         var result = service.createObjectType(1L, "owner", new ObjectTypeRequest("Door", "Exit", 2L, 2, 3, config));
         assertThat(result.spanX()).isEqualTo(2);
         assertThat(result.spanY()).isEqualTo(3);
         assertThat(result.config()).containsExactlyInAnyOrderEntriesOf(Map.of(
                 "visual", Map.of("tileIndex", 8, "spanX", 2, "spanY", 3, "extra", true),
-                "defaultSolid", false, "objectKind", "door", "animation", List.of(1)));
+                "defaultSolid", false));
     }
 
     @Test

@@ -71,7 +71,7 @@ describe('TESS-426: Game Start', () => {
     expect(api.data.events).toHaveLength(1)
   })
 
-  it('of an older project looks down until a direction is chosen', async () => {
+  it('without a direction looks down until one is chosen', async () => {
     const { direction, editor, play, stored } = await openEvents()
     await editor.clickButton('Game Start')
     expect(direction()).toBe('Down')

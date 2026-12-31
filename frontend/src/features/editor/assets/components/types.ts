@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { ContactReactions } from '../../model/contactReactions'
 import type { DropChances } from '../../model/drops'
 import type { SoundChoice } from '../../model/soundCues'
-import type { SavedMask } from '../../model/tileCollision'
+import type { CollisionMask } from '../../model/tileCollision'
 import type { AssetType, ExtractedTile, TileRef, TileType } from '../../model/types'
 
 export type TileHitbox = {
@@ -25,12 +25,9 @@ export type TileOverride = {
   blockedColors?: string[]
   deletedPixels?: string[]
   hitbox?: TileHitbox
-  collisionMask?: SavedMask
+  collisionMask?: CollisionMask
   objectCategory?: string
   objectKind?: 'object' | 'door'
-  interactionType?: string
-  movementPattern?: string
-  movementDirection?: string
   animationFrames?: AnimationFrameRef[]
   animationFrameDuration?: number
   animationLoop?: boolean

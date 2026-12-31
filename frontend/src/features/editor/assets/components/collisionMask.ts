@@ -1,4 +1,4 @@
-import { type CollisionMask, defaultHitbox, hitboxFromMask, MASK_SIZE, readMask, type SavedMask } from '../../model/tileCollision'
+import { type CollisionMask, defaultHitbox, hitboxFromMask, MASK_SIZE, readMask } from '../../model/tileCollision'
 import type { TileType } from '../../model/types'
 import type { TileHitbox } from './types'
 
@@ -29,7 +29,7 @@ export function defaultHitboxForType(type: TileType, solid: boolean, tileWidth: 
 }
 
 /** The solid cells of a tile. Without a mask, they show the hitbox of a solid tile, for example of water. */
-export function buildEffectiveMask(saved: SavedMask | null | undefined, solid: boolean, hitboxCells: CollisionMask | null = null) {
+export function buildEffectiveMask(saved: CollisionMask | null | undefined, solid: boolean, hitboxCells: CollisionMask | null = null) {
   return readMask(saved) ?? (solid ? hitboxCells ?? fullMask() : emptyMask())
 }
 

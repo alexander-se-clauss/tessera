@@ -2,12 +2,10 @@ import { describe, it, expect } from 'vitest'
 import {
   groupsFromTileset,
   tilesFromTileset,
-  normalizeGroupList,
   applyTilesToLayout,
   moveLayoutItem,
 } from '../tilesetImportUtils'
 import type { ComposedTileMetadata, TileRef, Tileset } from '../../../model/types'
-import type { GroupDraft } from '../types'
 
 // --- Fixtures ---
 
@@ -30,22 +28,6 @@ function makeLayout(tileIds: number[], width: number, height: number) {
   }))
   return { tileRefs, metadata: { width, height } }
 }
-
-// --- normalizeGroupList ---
-
-describe('normalizeGroupList', () => {
-  it('does not add an Objects group when none exists', () => {
-    const groups: GroupDraft[] = [{
-      id: 'terrain',
-      name: 'Terrain',
-      type: 'environment',
-      tileRefs: [],
-      metadata: { width: 1, height: 1, tileType: 'floor' },
-    }]
-
-    expect(normalizeGroupList(groups)).toEqual(groups)
-  })
-})
 
 // --- tilesFromTileset ---
 

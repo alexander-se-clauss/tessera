@@ -10,7 +10,7 @@ A project has one Game Start, on any of its maps: the tile where the player star
 
 - Choose **Game Start** in the Events tab and click a tile. The inspector shows its map and tile, sets the direction and removes it, while the tool is chosen or the marker is selected. An event on the same tile has priority and links to it. The marker "S" shows it in all tabs. The eraser does not remove it.
 - `useEventSaves` saves it like an event. **Project Properties…** edits the same tile by its coordinates and keeps the direction.
-- An entry point without a direction, for example from an older project, looks down.
+- An entry point without a direction looks down.
 - **Test from here** (marker "T") does not change it. This position has priority while its map is open, until it is cleared, and always looks down. When another map is open, Play starts at Game Start.
 - The arrow beside Play tells where it starts now and where Restart begins. It clears the test position and leads to Game Start. A dot on Play marks an active test position.
 
