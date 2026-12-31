@@ -52,7 +52,7 @@ import { NpcFigure, npcFigures, type NpcSprites } from './NpcFigure'
 import { drawPauseMenu } from './pauseMenuDrawing'
 import { PauseMenu } from './PauseMenu'
 import { ObjectCollisionMap } from './ObjectCollisionMap'
-import { type ResetMoment, resetObjects } from './objectReset'
+import { ObjectLifecycle, type ResetMoment } from './ObjectLifecycle'
 import { ObjectTriggers } from './objectTriggers'
 import type { GameObservation, ObservedObject, Travel } from './observation'
 import { type Direction, PlayerEntity } from './PlayerEntity'
@@ -128,6 +128,7 @@ export class GameEngine {
   private readonly dialogue: DialogueSession
   private readonly dialogueBox: DialogueBox
   private readonly mapLoader: PreviewMapLoader
+  private readonly objects: ObjectLifecycle
   private readonly mapGroups: MapGroup[]
   private readonly hudIcons: HudIconImages
   private readonly hudOptions: HudOptions | undefined
@@ -255,7 +256,9 @@ export class GameEngine {
   ) {
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Could not get 2D canvas context')
-    this.mapLoader = new PreviewMapLoader(map, events, api.authToken, assets.storyPhases)
+    this.objectTypeMap = new Map(assets.objectTypes.map((objectType) => [String(objectType.id), objectType]))
+    this.objects = new ObjectLifecycle(this.objectTypeMap)
+    this.mapLoader = new PreviewMapLoader(map, events, api.authToken, assets.storyPhases, this.objects)
     this.onOutcome = api.onOutcome
     this.onMapChange = api.onMapChange
     this.sounds = api.sounds
@@ -269,7 +272,6 @@ export class GameEngine {
     this.tileHitboxes = assets.tileHitboxes
     this.water = new WaterCells(assets.waterTiles)
     this.playerCanSwim = playerConfig.canSwim ?? false
-    this.objectTypeMap = new Map(assets.objectTypes.map((objectType) => [String(objectType.id), objectType]))
     this.responses = new ContactResponses(this.objectTypeMap, {
       switchState: (object, stateId, cause) => this.triggers.switchState(object, stateId, cause),
       remove: (object) => {
@@ -904,11 +906,7 @@ export class GameEngine {
     this.triggers.finish()
     this.isLeavingMap = false
     if (this.outcome) return
-    this.resetMaps([this.map], 'on_room_exit')
-    const leftScope = inventoryScopeId(this.map)
-    if (inventoryScopeId(map) !== leftScope) {
-      this.resetMaps(this.mapLoader.loadedMaps().filter((map) => inventoryScopeId(map) === leftScope), 'on_group_exit')
-    }
+    for (const { maps, moment } of this.objects.resetsOnExit(this.map, map, this.mapLoader.loadedMaps())) this.resetMaps(maps, moment)
     this.defeatedEnemies.leaveMap(this.map.id)
     this.map = map
     this.loot.clear()
@@ -1442,8 +1440,7 @@ export class GameEngine {
   /** The object is gone until it is reset. */
   private removeObject(target: MapObject): void {
     this.triggers.cancel(target)
-    this.mapLoader.markCollected(this.map.id, target.id)
-    this.map.objects = (this.map.objects ?? []).filter((object) => object.id !== target.id)
+    this.objects.remove(this.map, target.id)
     this.rebuildObjectCollisionMap()
     this.onEvent?.({ type: 'objectRemoved', mapId: this.map.id, objectId: target.id })
   }
@@ -1574,9 +1571,8 @@ export class GameEngine {
   private resetMaps(maps: LoadedMap[], moment: ResetMoment): void {
     for (const map of maps) {
       this.eventActivations.reset(this.eventsOn(map.id), moment)
-      const objects = resetObjects(map, this.mapLoader.initialObjects(map.id), this.objectTypeMap, moment)
+      const objects = this.objects.reset(map, moment)
       for (const object of objects) {
-        this.mapLoader.unmarkCollected(map.id, object.id)
         this.stopObject(object)
         this.responses.restore(object)
       }

@@ -1,6 +1,6 @@
 import type { Inventory } from './PlayerState'
 import type { Direction } from './PlayerEntity'
-import type { ResetMoment } from './objectReset'
+import type { ResetMoment } from './ObjectLifecycle'
 import type { RunOutcome } from './types'
 
 /** A placed object as it is in the game right now. */

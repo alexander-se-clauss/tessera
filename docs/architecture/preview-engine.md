@@ -74,7 +74,8 @@ Tests and tools play and watch a game from the outside, without the private memb
 | `GameEngine` | Loop and order of the steps in a tick, owner of the current map and its objects, sends triggers to the objects and events of the current map, loads the next map and changes to it |
 | `interactions` | What the action key does with the object in front of the player, or else that it uses the event there |
 | `EventActivations` | Which event runs with the action key, when the player enters its cell or after a trigger, its effect, and which one-time events are used up |
-| `ObjectTriggers`, `StateRuns` | How objects react to triggers and to being touched, used or pushed: state changes, spawning, resets and the triggers that they send |
+| `ObjectLifecycle` | How the placed objects of the loaded maps begin, change with a story phase, are removed and come back, and which maps reset when the player leaves one. Changes only the objects. `GameEngine.resetMaps` ends what a reset object was doing and reports the reset |
+| `ObjectTriggers`, `StateRuns` | How objects react to triggers and to being touched, used or pushed: state changes, spawning and the triggers that they send |
 | `ReceivedTriggers` | Which triggers an object or event has received while it waits for others |
 | `hurtReaction` | Shared shift settings after damage. `GameEngine.hurt` is the only way to hurt the player, with a direction for a shift |
 | `hazards`, `collectibles` | Which hazard hurts the player or which object is collected in a tick, and the effect on health and inventory |
@@ -100,7 +101,7 @@ Tests and tools play and watch a game from the outside, without the private memb
 | `CombatOverlay` | Optional view for creators ("Show contacts" in the preview): both boxes of the player, the boxes of objects and enemies, the ranges of enemies, the authored area of the last strike of the player and of each enemy with its reachable and covered parts, and its outcome. Only reads `Strike` and the outcomes, and is not saved |
 | `equipmentSlots`, `ItemMenu` | Owned items and the two slots: start, pickup, assignment, use, and what the button of a slot does right now. `ItemMenu` has the selection in the menu, without drawing. In a project without items, it shows demo items (`demoItems`) with slots of their own until the player picks up a real one. They never get into the inventory |
 | `InputHandler`, `controls` | Keyboard state, and all keys |
-| `PreviewMapLoader` | Loads neighboring maps and caches them, as they are saved and as they are in the game. `enterPhase` brings all of them to a [story phase](../features/story.md#changes-in-play), with `resolveMap` like the editor. Maps that are loaded later start in it. Closing the preview cancels its requests |
+| `PreviewMapLoader` | Loads neighboring maps and caches them, as they are saved and as they are in the game. `ObjectLifecycle` prepares their objects. `enterPhase` brings all of them to a [story phase](../features/story.md#changes-in-play), with `resolveMap` like the editor. Maps that are loaded later start in it. Closing the preview cancels its requests |
 | `Camera` | Follows the player within the map borders |
 | `CollisionMap` | Hitboxes from tiles and the collision layer, and the cells of the NPCs. Movement, map entry, respawn places and pushed blocks use all of it. Strikes and the view of enemies use `getTerrain`, without the NPCs. An NPC that a story phase places where somebody stands is left out until its cell is free |
 | `WaterCells` | The cells of each loaded map with painted water. `GameEngine.checkWater` compares them with the current tile after every movement and starts the [drowning](../features/player.md#water). The enemies and objects go on meanwhile |
