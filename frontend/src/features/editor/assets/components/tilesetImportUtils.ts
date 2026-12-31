@@ -124,11 +124,7 @@ export function groupsFromTileset(tileset: Tileset, tiles: ExtractedTile[]): Gro
 
 /** The slots decide which frames a tile has, as in the preview. */
 function withStoredAnimations(saved: Record<string, TileOverride>, tileIds: number[], animations: Map<number, TileOverride>): Record<string, TileOverride> {
-  const overrides = Object.fromEntries(Object.entries(saved).map(([tileId, override]) => {
-    const next = { ...override }
-    delete next.animationFrames
-    return [tileId, next]
-  }))
+  const overrides = { ...saved }
   for (const tileId of tileIds) {
     const animation = animations.get(tileId)
     if (animation) overrides[tileId] = { ...overrides[tileId], ...animation }

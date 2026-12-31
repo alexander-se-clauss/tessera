@@ -62,9 +62,7 @@ export function useTilesetRequests(projectId: number): TilesetRequests {
           : null,
       },
     }).unwrap()
-    // A frame can also be a tile of a group in older data. The upload copied that tile, which keeps its slot.
-    const placedIds = new Set(groups.flatMap((candidate) => candidate.tileRefs.map((ref) => ref.tileId)))
-    const frameTileIds = frames.map((frame) => (placedIds.has(frame.tileId) ? tile.id : frame.tileId))
+    const frameTileIds = frames.map((frame) => frame.tileId)
     return (current: ExtractedTile[]) => withUploadedFrames(current, tile.id, frameTileIds, updatedTileset)
   }
 

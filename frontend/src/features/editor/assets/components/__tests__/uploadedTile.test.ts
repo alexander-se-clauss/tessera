@@ -49,7 +49,7 @@ describe('a tile of an existing sheet', () => {
   })
 
   it('is uploaded as well when it is a hidden frame', () => {
-    const tiles = tilesFromTileset(sheet({ '0,0': { animated: true, frameCount: 2, frameDuration: 120, frameSlots: [{ col: 0, row: 0 }, { col: 1, row: 0 }] }, '1,0': {} }))
+    const tiles = tilesFromTileset(sheet({ '0,0': { animated: true, frameDuration: 120, frameSlots: [{ col: 0, row: 0 }, { col: 1, row: 0 }] }, '1,0': {} }))
     expect(tiles.map((tile) => [tile.hash, isUploaded(tile), shown(tile)])).toEqual([
       ['existing-0', true, '/sheet-1.png 0,0'],
       ['existing-frame-1', true, '/sheet-1.png 16,0'],
@@ -66,7 +66,7 @@ describe('a tile of an existing sheet', () => {
 describe('frames after an upload', () => {
   const tiles = tilesFromTileset(sheet({ '0,0': {}, '1,0': {}, '2,0': {} }))
   const updated = (frameSlots?: Array<{ col: number; row: number }>) => sheet({
-    '0,0': frameSlots ? { animated: true, frameCount: frameSlots.length, frameDuration: 120, frameSlots } : { animated: false },
+    '0,0': frameSlots ? { animated: true, frameDuration: 120, frameSlots } : { animated: false },
   }, '/sheet-2.png')
 
   it('get the new slots in the order of the frames, and all tiles the new image', () => {

@@ -446,7 +446,6 @@ class TilesetServiceTest {
         assertThat(target.groups().getFirst()).containsEntry("tiles", List.of("0,0"));
         assertThat(metadata(target, "0,0"))
                 .containsEntry("animated", true)
-                .containsEntry("frameCount", 2)
                 .containsEntry("frameDuration", 100)
                 .containsEntry("frameSlots", List.of(Map.of("col", 0, "row", 0), Map.of("col", 3, "row", 0)));
         assertThat(metadata(target, "3,0")).containsEntry("animated", false).doesNotContainKey("frameSlots");
@@ -482,7 +481,7 @@ class TilesetServiceTest {
         createWithGroup();
         service.addTiles(1L, "owner", png, List.of(red, region(1)));
         access.requireOwnedTileset(1L, "owner").setTileMap(Map.of(
-                "0,0", Map.of("animated", true, "frameCount", 2, "frameDuration", 80,
+                "0,0", Map.of("animated", true, "frameDuration", 80,
                         "frameSlots", List.of(Map.of("col", 0, "row", 0), Map.of("col", 1, "row", 0))), "1,0", Map.of()));
         service.updateTilesetGroups(1L, "owner", List.of(Map.of("id", "ground", "tiles", List.of("0,0"))));
         createWithGroup();

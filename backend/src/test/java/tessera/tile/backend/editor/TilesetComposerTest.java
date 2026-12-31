@@ -62,7 +62,7 @@ class TilesetComposerTest {
 
     /** An animation in the slots 0,0 and 2,0. */
     private static Map<String, Object> animationSlots(String secondFrame) {
-        return Map.of("0,0", Map.of("sourceRef", "upload/a/0", "animated", true, "frameCount", 2,
+        return Map.of("0,0", Map.of("sourceRef", "upload/a/0", "animated", true,
                         "frameSlots", List.of(slot(0, 0), slot(2, 0))),
                 "2,0", Map.of("sourceRef", secondFrame, "animated", false));
     }
@@ -116,7 +116,7 @@ class TilesetComposerTest {
         assertThat(colors(next)).containsExactly(GREEN, BLUE, 0);
         assertThat(next.tileMap()).containsOnlyKeys("0,0", "1,0");
         assertThat(next.tileMap().get("0,0")).isEqualTo(Map.of("sourceRef", "restitch/a/0", "animated", true,
-                "frameCount", 2, "frameDuration", 80, "frameSlots", List.of(slot(0, 0), slot(1, 0))));
+                "frameDuration", 80, "frameSlots", List.of(slot(0, 0), slot(1, 0))));
     }
 
     @Test
@@ -140,7 +140,7 @@ class TilesetComposerTest {
         assertThat(copied.slot()).isEqualTo("2,0");
         assertThat(colors(copied.sheet())).containsExactly(GREEN, GREEN, RED, BLUE, 0, 0);
         assertThat(copied.sheet().tileMap()).containsOnlyKeys("0,0", "1,0", "2,0", "0,1")
-                .containsEntry("2,0", Map.of("sourceRef", "moved/9/0,0/0", "animated", true, "frameCount", 2,
+                .containsEntry("2,0", Map.of("sourceRef", "moved/9/0,0/0", "animated", true,
                         "frameSlots", List.of(slot(2, 0), slot(0, 1))))
                 .containsEntry("0,1", Map.of("sourceRef", "moved/9/0,0/1", "animated", false));
         assertThat(source.tileMap()).isEqualTo(animationSlots("upload/a/1"));

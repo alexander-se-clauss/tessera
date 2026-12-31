@@ -28,6 +28,7 @@ export type TileOverride = {
   collisionMask?: CollisionMask
   objectCategory?: string
   objectKind?: 'object' | 'door'
+  /** Only in the open dialog. The slots of the tileset store the frames. */
   animationFrames?: AnimationFrameRef[]
   animationFrameDuration?: number
   animationLoop?: boolean

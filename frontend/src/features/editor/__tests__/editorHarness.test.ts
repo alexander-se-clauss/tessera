@@ -23,7 +23,7 @@ describe('editor harness', () => {
   it('finds each animation frame of a tile beside its preview and the layout, also while a frame is picked', async () => {
     const frameSlots = [{ col: 0, row: 0 }, { col: 4, row: 0 }, { col: 5, row: 0 }]
     const { dialog } = await setupTilesets({
-      outdoor: { tileMap: { '0,0': { animated: true, frameCount: 3, frameDuration: 120, frameSlots }, '1,0': {}, '2,0': {}, '3,0': {}, '4,0': {}, '5,0': {} } },
+      outdoor: { tileMap: { '0,0': { animated: true, frameDuration: 120, frameSlots }, '1,0': {}, '2,0': {}, '3,0': {}, '4,0': {}, '5,0': {} } },
       outdoorGroups: [makeTileGroup('ground', 'Ground', 'floor', 4, 1, ['0,0', '1,0', '2,0', '3,0'])],
     })
     await dialog.openImport('Outdoor')

@@ -192,7 +192,7 @@ describe('assigning regions', () => {
     const { dialog, savedGroup } = await openImport({
       outdoor: {
         tileMap: {
-          '0,0': { animated: true, frameCount: 2, frameDuration: 120, frameSlots: [{ col: 0, row: 0 }, { col: 1, row: 0 }] },
+          '0,0': { animated: true, frameDuration: 120, frameSlots: [{ col: 0, row: 0 }, { col: 1, row: 0 }] },
           '1,0': { animated: false, blockedColors: ['#ff0000'] },
           '2,0': { animated: false },
         },

@@ -72,7 +72,7 @@ class ComposedSlotsTest {
 
     @Test
     void restitchFreesExplicitFramesAndReservesBaseBeforeAllocating() {
-        tileset.setTileMap(Map.of("0,0", Map.of("frameCount", 2, "frameSlots", List.of(slot(0, 0), slot(2, 1))),
+        tileset.setTileMap(Map.of("0,0", Map.of("frameSlots", List.of(slot(0, 0), slot(2, 1))),
                 "1,0", Map.of("keep", true), "2,1", Map.of()));
         var result = service.restitchTile(1L, 0, 0, "owner", source, region(2));
         assertThat(result.tileMap()).containsOnlyKeys("0,0", "1,0", "2,0");

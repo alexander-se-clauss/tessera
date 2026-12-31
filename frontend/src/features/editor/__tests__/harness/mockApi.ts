@@ -103,7 +103,7 @@ export function createMockApi(data: EditorData) {
     const { frameDuration } = tile
     slots.forEach((slot, index) => {
       tileMap[slotKey(slot)] = slots.length > 1 && index === 0
-        ? { animated: true, frameCount: slots.length, frameDuration: frameDuration ?? 120, frameSlots: slots }
+        ? { animated: true, frameDuration: frameDuration ?? 120, frameSlots: slots }
         : { animated: false }
       const region = slots.length > 1 ? tile.frames![index] : tile
       writePixels(tileMap, slotKey(slot), region)

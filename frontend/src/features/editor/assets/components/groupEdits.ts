@@ -185,8 +185,11 @@ export function groupDraftsToServerGroups(drafts: GroupDraft[], tileset: Tileset
     })
     // Settings of animation frames and state sprites are stored with their slots.
     const ownIds = new Set(placed.map(({ ref }) => String(ref.tileId)))
-    const ownOverrides = Object.fromEntries(Object.entries(tileOverridesOf(group)).filter(([tileId]) => ownIds.has(tileId)))
-    const tileOverrides = withUploadedFrameRefs(ownOverrides, tileById)
+    const tileOverrides = Object.fromEntries(Object.entries(tileOverridesOf(group)).filter(([tileId]) => ownIds.has(tileId)).map(([tileId, override]) => {
+      const stored = { ...override }
+      delete stored.animationFrames
+      return [tileId, stored]
+    }))
     const tileType = isObjectTileset ? 'object' : String(group.metadata.tileType ?? 'floor')
     return {
       id: group.id,
@@ -208,19 +211,6 @@ export function groupDraftsToServerGroups(drafts: GroupDraft[], tileset: Tileset
 function findTileOverride(groups: GroupDraft[], groupId: string, tileId: number): TileOverride | undefined {
   const group = groups.find((candidate) => candidate.id === groupId)
   return group ? tileOverridesOf(group)[String(tileId)] : undefined
-}
-
-/** Frames refer to their tile by ID while editing, so their slot is only known here. */
-function withUploadedFrameRefs(overrides: Record<string, TileOverride>, tileById: Map<number, ExtractedTile>): Record<string, TileOverride> {
-  return Object.fromEntries(Object.entries(overrides).map(([key, override]) => [key, {
-    ...override,
-    ...(override.animationFrames && {
-      animationFrames: override.animationFrames.flatMap((frame) => {
-        const tile = tileById.get(frame.tileId)
-        return tile && isUploaded(tile) ? [{ ...frame, tileIndex: tile.index }] : []
-      }),
-    }),
-  }]))
 }
 
 /** The tile that is shown for a group: the upper left one of the layout, or any other if none is placed. */
