@@ -26,6 +26,8 @@ docker run --rm -v "$PWD/backend":/app -v tessera-m2:/root/.m2 -w /app \
   maven:3.9.11-eclipse-temurin-25 mvn -B verify
 ```
 
+Migration tests start with `MigrationDatabase.at("<version>")`, which copies a database that was migrated once per run.
+
 If a check fails, compare with `main`. Do not add new failures. Report failures that already exist on `main` in the handoff comment.
 
 ## Frontend tests

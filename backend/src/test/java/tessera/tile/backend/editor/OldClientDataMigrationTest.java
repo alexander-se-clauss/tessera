@@ -5,14 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs migration V48 on events, object types and layers. Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)
@@ -25,19 +22,13 @@ class OldClientDataMigrationTest {
     private static final String OBJECTS = "{\"id\": 3, \"name\": \"Things\", \"type\": \"object\", \"order\": 1, \"tiles\": []}";
     private static final String PHASES = "[{\"phaseId\": \"a\", \"objects\": {\"added\": [], \"changed\": [{\"id\": \"b\", \"fields\": {\"properties\": null}}], \"removed\": []}}]";
 
-    @Container
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
-
     private DriverManagerDataSource dataSource;
     private JdbcTemplate jdbc;
 
     @BeforeEach
     void setUp() {
-        dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        dataSource = MigrationDatabase.at("47");
         jdbc = new JdbcTemplate(dataSource);
-        jdbc.execute("DROP SCHEMA public CASCADE");
-        jdbc.execute("CREATE SCHEMA public");
-        migrateTo("47");
         jdbc.update("INSERT INTO user_account (id, username, password_hash, role) VALUES (1, 'alex', '-', 'USER')");
         jdbc.update("INSERT INTO project (id, owner_id, name) VALUES (1, 1, 'One')");
         jdbc.update("""
@@ -94,7 +85,7 @@ class OldClientDataMigrationTest {
     }
 
     private void migrateTo(String version) {
-        Flyway.configure().dataSource(dataSource).target(version).load().migrate();
+        MigrationDatabase.migrate(dataSource, version);
     }
 
     private void insertType(String id, String config) {

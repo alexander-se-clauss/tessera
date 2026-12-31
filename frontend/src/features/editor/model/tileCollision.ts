@@ -63,37 +63,23 @@ const DEFAULT_CELLS: Partial<Record<TileType, TileHitbox>> = {
 
 /** The hitbox in pixels of a solid tile without a mask. */
 export function defaultHitbox(type: TileType, tileWidth: number, tileHeight: number): TileHitbox {
-  return cellsToPixels(DEFAULT_CELLS[type] ?? FULL_CELLS, MASK_SIZE, tileWidth, tileHeight)
+  return cellsToPixels(DEFAULT_CELLS[type] ?? FULL_CELLS, tileWidth, tileHeight)
 }
 
-/**
- * The part of a solid tile that blocks the player, or null for the whole tile. Hitboxes are saved in pixels, but before
- * TESS-310 the tileset dialog saved them in cells of the mask. These are recognized and converted: they are the box of
- * the mask or one of the default hitboxes, and for tiles of 16 px there is no difference.
- */
+/** The part of a solid tile that blocks the player in pixels, or null for the whole tile. */
 export function savedHitbox(saved: SavedCollision | undefined, { tileWidth, tileHeight }: Pick<Tileset, 'tileWidth' | 'tileHeight'>): TileHitbox | null {
-  const { hitbox, collisionMask } = saved ?? {}
-  if (!hitbox) return hitboxFromMask(collisionMask, tileWidth, tileHeight)
-  const oldHitboxes = readMask(collisionMask)
-    ? [hitboxFromMask(collisionMask, MASK_SIZE, MASK_SIZE)]
-    : [FULL_CELLS, ...Object.values(DEFAULT_CELLS)]
-  if (!oldHitboxes.some((old) => old && isSameHitbox(old, hitbox))) return hitbox
-  return cellsToPixels(hitbox, MASK_SIZE, tileWidth, tileHeight)
+  return saved?.hitbox ?? hitboxFromMask(saved?.collisionMask, tileWidth, tileHeight)
 }
 
-function isSameHitbox(a: TileHitbox, b: TileHitbox): boolean {
-  return a.offsetX === b.offsetX && a.offsetY === b.offsetY && a.width === b.width && a.height === b.height
-}
-
-/** Converts a box in cells of a mask with this size to pixels, rounded outwards. */
-function cellsToPixels({ offsetX, offsetY, width, height }: TileHitbox, maskSize: number, tileWidth: number, tileHeight: number): TileHitbox {
-  const left = Math.floor((offsetX * tileWidth) / maskSize)
-  const top = Math.floor((offsetY * tileHeight) / maskSize)
+/** Converts a box in cells of a mask to pixels, rounded outwards. */
+function cellsToPixels({ offsetX, offsetY, width, height }: TileHitbox, tileWidth: number, tileHeight: number): TileHitbox {
+  const left = Math.floor((offsetX * tileWidth) / MASK_SIZE)
+  const top = Math.floor((offsetY * tileHeight) / MASK_SIZE)
   return {
     offsetX: left,
     offsetY: top,
-    width: Math.ceil(((offsetX + width) * tileWidth) / maskSize) - left,
-    height: Math.ceil(((offsetY + height) * tileHeight) / maskSize) - top,
+    width: Math.ceil(((offsetX + width) * tileWidth) / MASK_SIZE) - left,
+    height: Math.ceil(((offsetY + height) * tileHeight) / MASK_SIZE) - top,
   }
 }
 
@@ -130,5 +116,5 @@ export function hitboxFromMask(saved: CollisionMask | null | undefined, tileWidt
     maxX = Math.max(maxX, x)
     maxY = Math.max(maxY, y)
   })
-  return cellsToPixels({ offsetX: minX, offsetY: minY, width: maxX - minX + 1, height: maxY - minY + 1 }, MASK_SIZE, tileWidth, tileHeight)
+  return cellsToPixels({ offsetX: minX, offsetY: minY, width: maxX - minX + 1, height: maxY - minY + 1 }, tileWidth, tileHeight)
 }

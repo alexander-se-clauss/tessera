@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,29 +12,21 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs migration V41 on stored events. Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)
 class RetiredEventsMigrationTest {
     private static final String KEY = "{\"type\": \"item\", \"itemType\": \"small_key\", \"amount\": 1, \"consume\": true, \"triggerId\": \"open\"}";
 
-    @Container
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
-
     private DriverManagerDataSource dataSource;
     private JdbcTemplate jdbc;
 
     @BeforeEach
     void setUp() {
-        dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        dataSource = MigrationDatabase.at("39");
         jdbc = new JdbcTemplate(dataSource);
-        jdbc.execute("DROP SCHEMA public CASCADE");
-        jdbc.execute("CREATE SCHEMA public");
         // V40 belongs to another ticket and does not change the events.
-        Flyway.configure().dataSource(dataSource).target("39").load().migrate();
         jdbc.update("INSERT INTO user_account (id, username, password_hash, role) VALUES (1, 'alex', '-', 'USER')");
         jdbc.update("INSERT INTO project (id, owner_id, name) VALUES (1, 1, 'One')");
         jdbc.update("""
@@ -117,7 +108,7 @@ class RetiredEventsMigrationTest {
     }
 
     private void migrate() {
-        Flyway.configure().dataSource(dataSource).target("41").load().migrate();
+        MigrationDatabase.migrate(dataSource, "41");
     }
 
     private void insert(long id, String type, String properties) {

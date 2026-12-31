@@ -3,16 +3,13 @@ package tessera.tile.backend.editor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs migration V40 with and without data of the import that split a PNG into tiles. Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)
@@ -24,18 +21,13 @@ class SplitImportsMigrationTest {
             INSERT INTO extracted_tile (id, import_id, tile_index, hash, image_path, source_occurrences)
             VALUES (6, 5, 0, 'abc', '/assets/imports/a/tiles/0.png', '[]');""";
 
-    /** Every test gets its own empty database. */
-    @Container
-    private final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
-
     private DriverManagerDataSource dataSource;
     private JdbcTemplate jdbc;
 
     @BeforeEach
     void setUp() {
-        dataSource = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        dataSource = MigrationDatabase.at("39");
         jdbc = new JdbcTemplate(dataSource);
-        migrate("39");
         jdbc.update("INSERT INTO user_account (id, username, password_hash, role) VALUES (1, 'alex', '-', 'USER')");
         jdbc.update("INSERT INTO project (id, owner_id, name) VALUES (1, 1, 'One')");
         tileset(1, "ENVIRONMENT", "/assets/projects/1/tilesets/a.png");
@@ -107,7 +99,7 @@ class SplitImportsMigrationTest {
     }
 
     private void migrate(String version) {
-        Flyway.configure().dataSource(dataSource).target(version).load().migrate();
+        MigrationDatabase.migrate(dataSource, version);
     }
 
     private void tileset(long id, String assetType, String imageUrl) {

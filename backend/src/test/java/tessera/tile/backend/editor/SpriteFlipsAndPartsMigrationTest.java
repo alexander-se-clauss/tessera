@@ -6,32 +6,22 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs migration V47 on sprites with the former flip of a frame and held art of a step. Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)
 class SpriteFlipsAndPartsMigrationTest {
-    @Container
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
-
     private JdbcTemplate jdbc;
 
     @BeforeEach
     void createTheFormerTables() {
-        var dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        var dataSource = MigrationDatabase.at("46");
         jdbc = new JdbcTemplate(dataSource);
-        jdbc.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
-        // Without "?", Flyway fails while there is no such version.
-        migrate("46?");
         jdbc.update("INSERT INTO user_account (id, username, password_hash, role) VALUES (1, 'alex', '-', 'USER')");
         jdbc.update("INSERT INTO project (id, owner_id, name) VALUES (1, 1, 'One')");
     }
@@ -149,7 +139,7 @@ class SpriteFlipsAndPartsMigrationTest {
     }
 
     private void migrate(String version) {
-        Flyway.configure().dataSource(jdbc.getDataSource()).target(version).load().migrate();
+        MigrationDatabase.migrate(jdbc.getDataSource(), version);
     }
 
     private void sprite(long id, String metadata) {

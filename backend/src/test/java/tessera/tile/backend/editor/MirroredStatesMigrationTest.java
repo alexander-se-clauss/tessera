@@ -3,13 +3,9 @@ package tessera.tile.backend.editor;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs migration V30 on players with the former setting "Mirrored Sprites". Skipped when Docker is not available. */
 @Testcontainers(disabledWithoutDocker = true)
@@ -20,16 +16,12 @@ class MirroredStatesMigrationTest {
     private static final String NONE = "{\"leftToRight\": false, \"rightToLeft\": false}";
     private static final String IDLE = state("idle", "idle", 1);
 
-    @Container
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
-
     private JdbcTemplate jdbc;
 
     @Test
     void turnsTheSettingIntoLinks() {
-        var dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        var dataSource = MigrationDatabase.at("29");
         jdbc = new JdbcTemplate(dataSource);
-        Flyway.configure().dataSource(dataSource).target("29").load().migrate();
         jdbc.update("INSERT INTO user_account (id, username, password_hash, role) VALUES (1, 'alex', '-', 'USER')");
 
         project(1, LEFT_TO_RIGHT, IDLE, state("walk_left", "walk", 2), state("idle_left", "idle", 1));
@@ -47,7 +39,7 @@ class MirroredStatesMigrationTest {
         project(12, LEFT_TO_RIGHT, IDLE, state("walk_left", "walk", 1), state("Right Walk", "custom", 1));
         jdbc.update("INSERT INTO project (id, owner_id, name) VALUES (13, 1, 'No player')");
 
-        Flyway.configure().dataSource(dataSource).target("30").load().migrate();
+        MigrationDatabase.migrate(dataSource, "30");
 
         assertThat(links(1)).containsExactly("walk_right walk -> walk_left", "idle_right idle -> idle_left");
         assertThat(links(2)).containsExactly("walk_left walk -> walk_right");

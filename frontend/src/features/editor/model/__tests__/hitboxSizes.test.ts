@@ -28,20 +28,18 @@ describe.each(SIZES)('TESS-310: hitboxes of tiles with %i px', (size) => {
 
   it.each([
     ['floor', box(0, 0, 16, 16)], ['wall', box(0, 0, 16, 16)], ['water', box(0, 12, 16, 4)], ['object', box(2, 6, 12, 10)],
-  ] as const)('the default of the type "%s", as it is saved now and before', (type, cells) => {
+  ] as const)('the default of the type "%s", as the dialog saves it', (type, cells) => {
     const expected = box(pixels(cells.offsetX), pixels(cells.offsetY), pixels(cells.width), pixels(cells.height))
     expect(read(size, { hitbox: defaultHitboxForType(type, true, size, size) })).toEqual(expected)
-    expect(read(size, { hitbox: cells })).toEqual(expected)
   })
 
   it.each([
     ['a half', presetCollisionMask('right'), box(8, 0, 8, 16)], ['the center', presetCollisionMask('center'), box(2, 2, 12, 12)], ['a custom mask', custom, box(5, 3, 5, 6)],
-  ])('%s, as it is saved now and before', (_name, collisionMask, cells) => {
+  ])('%s, as the dialog saves it', (_name, collisionMask, cells) => {
     const left = Math.floor(pixels(cells.offsetX))
     const top = Math.floor(pixels(cells.offsetY))
     const expected = box(left, top, Math.ceil(pixels(cells.offsetX + cells.width)) - left, Math.ceil(pixels(cells.offsetY + cells.height)) - top)
     expect(read(size, { collisionMask, hitbox: deriveHitboxFromMask(collisionMask, size, size) })).toEqual(expected)
-    expect(read(size, { collisionMask, hitbox: cells })).toEqual(expected)
     expect(read(size, { collisionMask })).toEqual(expected)
   })
 })
@@ -52,8 +50,13 @@ it('keeps other saved hitboxes and an empty one', () => {
   expect(read(32, { collisionMask: emptyMask(), hitbox: box(0, 0, 0, 0) })).toEqual(box(0, 0, 0, 0))
 })
 
+it.each([box(0, 0, 16, 16), box(0, 12, 16, 4), box(2, 6, 12, 10)])('TESS-555: takes a saved hitbox as pixels, whatever its size is', (hitbox) => {
+  expect(read(32, { hitbox })).toEqual(hitbox)
+  expect(read(32, { collisionMask: presetCollisionMask('full'), hitbox })).toEqual(hitbox)
+})
+
 it('supports tiles that are not square', () => {
-  expect(read(8, { hitbox: box(0, 12, 16, 4) }, 32)).toEqual(box(0, 6, 32, 2))
+  expect(read(8, { hitbox: defaultHitboxForType('water', true, 32, 8) }, 32)).toEqual(box(0, 6, 32, 2))
 })
 
 it.each(SIZES)('shows the hitbox of water with %i px in the cells of the dialog', (size) => {
