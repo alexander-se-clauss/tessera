@@ -139,6 +139,16 @@ describe('placing a tile without an object type', () => {
     expect(app.painter().selectedObjectTypeId).toBeNull()
   })
 
+  it('TESS-61: creates one type for two quick clicks before the response arrives', async () => {
+    const app = await startPlacing()
+    await app.click(2, 2)
+    await app.wait(600)
+    expect(app.api.requests(CREATE_TYPE)).toHaveLength(1)
+    const placed = app.draft().objects.slice(VILLAGE_OBJECTS.length)
+    expect(placed.map(({ x, y }) => `${x},${y}`)).toEqual(['1,2', '2,2'])
+    expect(new Set(placed.map((object) => object.objectTypeId)).size).toBe(1)
+  })
+
   it('places the object after the tab was changed, and keeps the tile chosen there', async () => {
     const app = await startPlacing()
     await app.run((painter) => painter.handleSelectTab('background'))
@@ -246,15 +256,31 @@ describe('select tool on the Objects tab', () => {
 })
 
 describe('converting a tile of the object layer', () => {
-  it('does not select the object after another tab was opened', async () => {
+  /** Both maps have the same tile. */
+  async function startConverting() {
     const app = await renderPlacement({
       tool: 'select',
       data: (data) => {
-        data.maps[0].layers.find((layer) => layer.type === 'object')!.tiles = [{ x: 2, y: 0, tilesetId: PROPS_ID, tileIndex: TILE_WITHOUT_TYPE }]
+        for (const map of data.maps) map.layers.find((layer) => layer.type === 'object')!.tiles = [{ x: 2, y: 0, tilesetId: PROPS_ID, tileIndex: TILE_WITHOUT_TYPE }]
       },
     })
     app.api.when(CREATE_TYPE, { delay: 500 })
     await app.click(2, 0)
+    return app
+  }
+
+  it('TESS-62: does not convert the tile of another map that was opened', async () => {
+    const app = await startConverting()
+    await app.dispatch(setActiveMapId(FOREST_ID))
+    await app.wait(2000)
+    expect(app.api.requests(CREATE_TYPE)).toHaveLength(1)
+    expect(app.objects()).toEqual([])
+    expect(app.draft().layers.find((layer) => layer.type === 'object')!.tiles).toHaveLength(1)
+    expect(app.api.calls.filter((call) => call.method === 'PUT')).toEqual([])
+  })
+
+  it('does not select the object after another tab was opened', async () => {
+    const app = await startConverting()
     await app.run((painter) => painter.handleSelectTab('background'))
     await app.wait(600)
     expect(app.objects()).toHaveLength(3)

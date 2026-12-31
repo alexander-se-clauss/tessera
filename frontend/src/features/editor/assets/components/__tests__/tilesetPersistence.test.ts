@@ -182,6 +182,16 @@ describe('assigning tiles', () => {
     expect(sent.at(-1)).toBe('assign 1: 4 to ground')
   })
 
+  it('waits for the running save, and saves the slots after it', async () => {
+    const { answer, assign, rename, sent } = await open()
+    await rename('A')
+    await assign(2)
+    expect(sent).toEqual(['save 1: A 0,0'])
+    await answer()
+    await answer(sheet(1, ['0,0', '1,0']))
+    expect(sent.slice(1)).toEqual(['assign 1: 2 to ground', 'save 1: A 0,0 1,0'])
+  })
+
   it('saves a new group first', async () => {
     const { open: openSheet, ...app } = setup()
     await openSheet({ ...sheet(1), groups: [] })

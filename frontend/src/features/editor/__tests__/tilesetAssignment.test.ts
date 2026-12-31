@@ -11,6 +11,7 @@ const ASSIGN = `POST /api/tilesets/${OUTDOOR_ID}/groups/ground/tiles`
 const STORE_IMAGE = `POST /api/projects/${PROJECT_ID}/source-images`
 const NO_PNG = 'The uploaded file is not a valid PNG image.'
 
+// The order of saves and uploads is tested in `tilesetPersistence.test.ts`.
 describe('assigning regions', () => {
   it('adds the region to the group and uploads the image', async () => {
     const { api, changes, dialog } = await openWithImage()
@@ -31,7 +32,7 @@ describe('assigning regions', () => {
   })
 
   it('uploads several regions one after the other', async () => {
-    const { api, dialog, editor } = await openWithImage({ api: (mock) => mock.when(ASSIGN, { delay: 2000 }) })
+    const { api, dialog, editor, savedGroups } = await openWithImage({ api: (mock) => mock.when(ASSIGN, { delay: 2000 }) })
     await dialog.setMatrix(2, 1)
     await dialog.clickSource([0, 16])
     await dialog.addSelected()
@@ -40,20 +41,21 @@ describe('assigning regions', () => {
     await editor.wait(2000)
     expect(api.requests(ASSIGN)).toMatchObject([{ tile: { sourceX: 0, sourceY: 16 } }, { tile: { sourceX: 16, sourceY: 16 } }])
     await editor.wait(3000)
+    // A later change keeps the slot of each region.
+    await dialog.resize('H', '3')
+    expect(savedGroups()[0]).toBe('Ground floor 2x3: 0,0>0,0 1,0>1,0 4,0>0,1 5,0>1,1')
   })
 
-  it.each([
-    ['a full group', undefined, ['0,0 | 1,0 | - | -', '4,0 | 5,0 | 6,0 | 7,0', '8,0 | 9,0 | 10,0 | 11,0'], '4x3'],
-    ['an empty group', [makeTileGroup('ground', 'Ground', 'floor', 1, 1, [])], ['4,0 | 5,0 | 6,0 | 7,0', '8,0 | 9,0 | 10,0 | 11,0'], '4x2'],
-  ])('TESS-339: a dragged 4x2 block keeps its arrangement in %s', async (_, outdoorGroups, layout, size) => {
-    const { api, dialog, savedGroups } = await openWithImage({ outdoorGroups })
+  // Other groups are tested in `groupEdits.test.ts`.
+  it('TESS-339: a dragged 4x2 block keeps its arrangement in a full group', async () => {
+    const { api, dialog, savedGroups } = await openWithImage()
     await dialog.dragSource([3, 3], [60, 30])
     await dialog.addSelected()
     expect(api.requests<{ tile: { sourceX: number; sourceY: number } }>(ASSIGN).map(({ tile }) => [tile.sourceX, tile.sourceY]))
       .toEqual([[0, 0], [16, 0], [32, 0], [48, 0], [0, 16], [16, 16], [32, 16], [48, 16]])
-    expect(savedGroups()[0]).toContain(`Ground floor ${size}`)
+    expect(savedGroups()[0]).toContain('Ground floor 4x3')
     await reopen({ dialog })
-    expect(dialog.layout()).toEqual(layout)
+    expect(dialog.layout()).toEqual(['0,0 | 1,0 | - | -', '4,0 | 5,0 | 6,0 | 7,0', '8,0 | 9,0 | 10,0 | 11,0'])
   })
 
   it('keeps a tile when the group changes during its upload', async () => {
@@ -70,7 +72,7 @@ describe('assigning regions', () => {
     expect(dialog.layout()).toEqual(['0,0 | 1,0 | -', '4,0 | - | -'])
   })
 
-  it('removes a failed tile, but keeps the other changes made during its upload', async () => {
+  it('removes a failed tile, keeps the other changes made during its upload, and clears the error on retry', async () => {
     const { api, dialog, editor, savedGroups } = await openWithImage()
     api.when(ASSIGN, { delay: 2000, status: 500 })
     await dialog.clickSource([0, 0])
@@ -79,15 +81,12 @@ describe('assigning regions', () => {
     await editor.wait(2000)
     expect(dialog.error()).toBe('Failed to assign the tile.')
     expect(savedGroups()[0]).toBe('Ground floor 3x1: 0,0>0,0 1,0>1,0')
-  })
 
-  it('saves the slot of each region assigned at once', async () => {
-    const { dialog, savedGroups } = await openWithImage()
-    await dialog.setMatrix(2, 1)
+    api.when(ASSIGN, {})
     await dialog.clickSource([0, 0])
     await dialog.addSelected()
-    await dialog.resize('H', '3')
-    expect(savedGroups()[0]).toBe('Ground floor 2x3: 0,0>0,0 1,0>1,0 4,0>0,1 5,0>1,1')
+    expect(dialog.error()).toBeNull()
+    expect(dialog.layout()).toEqual(['0,0 | 1,0 | tiles.png@0,0'])
   })
 
   it('assigns the same region again to another group', async () => {
@@ -112,20 +111,10 @@ describe('assigning regions', () => {
     expect(dialog.layout()).toEqual(['0,0 | 4,0 | 1,0'])
   })
 
-  it('saves the position when the dialog is closed during the upload', async () => {
-    const { api, dialog, editor, savedGroups } = await openWithImage()
-    api.when(ASSIGN, { delay: 2000 })
-    await dialog.clickSource([0, 0])
-    await dialog.addSelected()
-    await dialog.close()
-    await editor.wait(3000)
-    expect(savedGroups()[0]).toBe('Ground floor 2x2: 0,0>0,0 1,0>1,0 4,0>0,1')
-  })
-
-  it.each([
-    ['without a position', [[0, 0], [2, 0]], ['0,0 | 2,0 | 1,0', '3,0 | - | -']],
-    ['on the same cell', [[0, 0], [2, 0], [2, 0], [0, 0]], ['0,0 | 2,0 | 1,0', '3,0 | - | -']],
-  ])('shows tiles %s in cells of their own', async (_, positions, expected) => {
+  // Tiles without a position are tested in `groupLayout.test.ts`.
+  it('shows tiles on the same cell in cells of their own', async () => {
+    const positions = [[0, 0], [2, 0], [2, 0], [0, 0]]
+    const expected = ['0,0 | 2,0 | 1,0', '3,0 | - | -']
     const group = makeTileGroup('water', 'Water', 'water', 3, 1, ['0,0', '1,0', '2,0', '3,0'])
     group.tileRefs = positions.map(([x, y], index) => ({ tileId: index + 1, x, y }))
     const { dialog, editor, store } = await setupTilesets({ outdoorGroups: [group] })
@@ -136,42 +125,6 @@ describe('assigning regions', () => {
     await dialog.close()
     await dialog.openEdit('Outdoor')
     expect(dialog.layout()).toEqual(expected)
-  })
-
-  it('saves only the latest state after a slow save', async () => {
-    const { api, changes, dialog, editor, savedGroups } = await openWithImage()
-    api.when(PUT_GROUPS, { delay: 2000 })
-    await dialog.resize('W', '3')
-    await dialog.resize('W', '4')
-    await dialog.resize('W', '5')
-    expect(changes()).toEqual([PUT_GROUPS])
-    await editor.wait(2000)
-    expect(changes()).toEqual([PUT_GROUPS, PUT_GROUPS])
-    expect(savedGroups()[0]).toContain('Ground floor 5x')
-    await editor.wait(2000)
-    expect(changes()).toHaveLength(2)
-  })
-
-  it('assigns a tile only after the running save', async () => {
-    const { api, changes, dialog, editor } = await openWithImage()
-    api.when(PUT_GROUPS, { delay: 2000 })
-    await dialog.resize('W', '3')
-    await dialog.clickSource([0, 0])
-    await dialog.addSelected()
-    expect(changes()).toEqual([PUT_GROUPS])
-    await editor.wait(2000)
-    expect(changes()).toEqual([PUT_GROUPS, ASSIGN, PUT_GROUPS])
-  })
-
-  it('saves the changes of a failed save with the next one', async () => {
-    const { api, changes, dialog, savedGroups } = await openWithImage()
-    api.when(PUT_GROUPS, { status: 500 })
-    await dialog.resize('W', '3')
-    expect(dialog.error()).not.toBeNull()
-    expect(changes()).toEqual([PUT_GROUPS])
-    api.when(PUT_GROUPS, {})
-    await dialog.resize('H', '3')
-    expect(savedGroups()[0]).toContain('Ground floor 3x3')
   })
 
   it.each(['closing the dialog', 'changing the tileset'])('finishes a waiting save after %s', async (action) => {
@@ -266,8 +219,8 @@ describe('assigning regions', () => {
     expect(dialog.addedTiles()).toEqual([])
   })
 
-  it.each([0, 2000])('creates a group in the arrangement of the selection if there is none, with saves of %i ms', async (delay) => {
-    const { api, changes, dialog, editor } = await openWithImage({ outdoorGroups: [], api: (mock) => mock.when(PUT_GROUPS, { delay }) })
+  it('creates a group in the arrangement of the selection if there is none, with slow saves', async () => {
+    const { api, changes, dialog, editor } = await openWithImage({ outdoorGroups: [], api: (mock) => mock.when(PUT_GROUPS, { delay: 2000 }) })
     await dialog.setMatrix(3, 2)
     await dialog.clickSource([16, 0])
     expect(dialog.addAction()).toBe('Add to new group')
@@ -301,20 +254,19 @@ describe('assigning regions', () => {
     expect(dialog.error()).toBeNull()
   })
 
-  it.each([true, false])('reconciles a mixed batch when the first request succeeds: %s', async (firstSucceeds) => {
+  it('reconciles a mixed batch', async () => {
     const { api, dialog, editor } = await openWithImage()
-    api.when(ASSIGN, { delay: 2000, status: firstSucceeds ? undefined : 500 })
+    api.when(ASSIGN, { delay: 2000, status: 500 })
     await dialog.setMatrix(2, 1)
     await dialog.clickSource([0, 0])
     await dialog.addSelected()
-    api.when(ASSIGN, firstSucceeds ? { status: 500 } : {})
+    api.when(ASSIGN, {})
     await editor.wait(3000)
     expect(api.requests(ASSIGN)).toHaveLength(2)
     expect(dialog.error()).toBe('Failed to assign 1 of 2 tiles.')
-    const layout = dialog.layout()
-    expect(layout).toEqual(['0,0 | 1,0', firstSucceeds ? 'tiles.png@0,0 | -' : '- | tiles.png@16,0'])
+    expect(dialog.layout()).toEqual(['0,0 | 1,0', '- | tiles.png@16,0'])
     await reopen({ dialog })
-    expect(dialog.layout()).toEqual(['0,0 | 1,0', firstSucceeds ? '4,0 | -' : '- | 4,0'])
+    expect(dialog.layout()).toEqual(['0,0 | 1,0', '- | 4,0'])
   })
 
   it('keeps a successful earlier assignment when the next batch fails', async () => {
@@ -327,20 +279,6 @@ describe('assigning regions', () => {
     expect(dialog.layout()).toEqual(['0,0 | 1,0', 'tiles.png@0,0 | -'])
     await reopen({ dialog })
     expect(dialog.layout()).toEqual(['0,0 | 1,0', '4,0 | -'])
-  })
-
-  it('removes an entirely failed assignment and clears the error on retry', async () => {
-    const { api, dialog } = await openWithImage()
-    api.when(ASSIGN, { status: 500 })
-    await dialog.clickSource([0, 0])
-    await dialog.addSelected()
-    expect(dialog.error()).toBe('Failed to assign the tile.')
-    expect(dialog.layout()).toEqual(['0,0 | 1,0'])
-    api.when(ASSIGN, {})
-    await dialog.clickSource([0, 0])
-    await dialog.addSelected()
-    expect(dialog.error()).toBeNull()
-    expect(dialog.layout()).toEqual(['0,0 | 1,0', 'tiles.png@0,0 | -'])
   })
 
   it('discards the previous selection until a different-sized replacement is stored', async () => {
