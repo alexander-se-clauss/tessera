@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { DeleteSpriteButton } from './DeleteSpriteButton'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx } from '../dialogButtonStyles'
+import { spriteCategory } from '../../model/sprite'
 import type { Tileset } from '../../model/types'
 import { FittedSpriteFrame } from '../actor-settings/SpriteFrameCanvas'
 import { toSpriteOptions } from '../actor-settings/spriteOptions'
@@ -85,7 +86,7 @@ export function AssetChooserDialog({
                   <Typography sx={{ mt: 0.25, fontSize: 12, color: 'text.secondary' }}>
                     {asset.assetType === 'environment'
                       ? showTilesetType ? `${formatTilesetType(asset)} tileset` : 'Tileset'
-                      : asset.id === playerSpriteId ? 'Player sprite · Choose another player sprite before deleting this one.' : 'Sprite'}
+                      : asset.id === playerSpriteId ? 'Player sprite · Choose another player sprite before deleting this one.' : spriteCategory(asset) === 'effect' ? 'Effect sprite' : 'Character sprite'}
                   </Typography>
                 </Box>
               </ListItemButton>

@@ -11,7 +11,7 @@ import { collisionBoxToForm, formToCollisionBox } from '../actor-settings/actorF
 import { MissingSprite } from '../actor-settings/MissingSprite'
 import { hintSx, panelSx } from '../actor-settings/panelStyles'
 import { SectionTabs } from '../actor-settings/SectionTabs'
-import { toSpriteOptions } from '../actor-settings/spriteOptions'
+import { selectableSprites, toSpriteOptions } from '../actor-settings/spriteOptions'
 import { useGroups } from '../actor-settings/useGroups'
 import { AppDialog } from '../AppDialog'
 import { dialogCancelButtonSx, dialogPrimaryButtonSx, dialogSecondaryButtonSx } from '../dialogButtonStyles'
@@ -59,6 +59,8 @@ export function ConfigureEnemiesDialog({ open, project, sprites, areSpritesLoade
   const [deleteEnemyType] = useDeleteEnemyTypeMutation()
   const spriteOptions = useMemo(() => toSpriteOptions(sprites), [sprites])
 
+  const characters = useMemo(() => selectableSprites(spriteOptions, 'character'), [spriteOptions])
+
   /** Null until the user selects or changes something. */
   const [edited, setEdited] = useState<EnemyDraft | null>(null)
   /** The list still has it until it is loaded again. */
@@ -98,7 +100,7 @@ export function ConfigureEnemiesDialog({ open, project, sprites, areSpritesLoade
   const selectedSprite = spriteOptions.find(({ id }) => id === draft?.form.spriteId) ?? null
   const spriteActions = useMemo(() => new Map(spriteOptions.map(({ id, sprite }) => [id, sprite.actions])), [spriteOptions])
   const problem = draft && firstProblem(draft, spriteActions)
-  const hasNoSprites = areSpritesLoaded && sprites.length === 0
+  const hasNoSprites = areSpritesLoaded && characters.length === 0
   const isReady = areSpritesLoaded && query.data !== undefined
 
   // An error is shown until the next attempt of either action, or until another enemy is selected.
@@ -135,7 +137,7 @@ export function ConfigureEnemiesDialog({ open, project, sprites, areSpritesLoade
   }
   const editSprite = () => { if (selectedSprite) onEditSprite(selectedSprite.tileset) }
   const create = () => leaveDraft(() => {
-    const sprite = spriteOptions.find(({ id }) => id === importedSpriteId) ?? spriteOptions[0]
+    const sprite = characters.find(({ id }) => id === importedSpriteId) ?? characters[0]
     setEdited(newEnemy(enemyTypes, sprite?.id ?? ''))
   })
   const select = (key: string) => {
@@ -235,7 +237,7 @@ export function ConfigureEnemiesDialog({ open, project, sprites, areSpritesLoade
                       />
                       <EnemyInspectorPanel
                         key={`inspector-${draft.key}`}
-                        sprites={spriteOptions}
+                        sprites={selectableSprites(spriteOptions, 'character', draft.stored?.spriteId)}
                         project={project}
                         contactTags={contactTags}
                         form={draft.form}

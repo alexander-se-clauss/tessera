@@ -73,7 +73,7 @@ public class EnemyTypeService {
     }
 
     private EnemyTypeResponse save(EnemyTypeEntity type, EnemyTypeRequest request) {
-        spriteReferences.requireValid(type.getProject(), Set.of(request.spriteId()), Set.of());
+        spriteReferences.requireCharacters(type.getProject(), Set.of(request.spriteId()));
         List<EnemyAttackData> attacks = EnemyAttackValidation.normalize(request.config().attacks());
         EnemyAttackValidation.requireLinks(attacks, storedAttacks(type), spriteActions(request.spriteId()));
         soundReferences.requireValidCues(type.getProject().getId(), request.config().sounds(), storedSounds(type));

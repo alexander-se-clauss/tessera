@@ -5,6 +5,8 @@ import {
   Typography,
   MenuItem,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material'
 import { UploadImageButton } from '../../components/SourceImageInput'
 import { SettingSelect, ShortLabel } from '../../components/actor-settings/SettingFields'
@@ -17,7 +19,7 @@ import type { EnemyType, Tileset } from '../../model/types'
 import { requestErrorMessage } from '../../model/requestErrorMessage'
 import { attackLosses } from '../../model/enemyAttacks'
 import { type ItemLinks, itemLosses } from '../../model/itemLinks'
-import { tilesetToSpriteDefinition } from '../../model/sprite'
+import { type SpriteCategory, tilesetToSpriteDefinition } from '../../model/sprite'
 import { makeAction } from '../model/actionDraft'
 import { readSpriteDraft } from '../utils/spriteDefinition'
 import { draftContent, initialDraft, spriteDraftReducer, imageProblem, spriteRequest, validateStates } from '../model/spriteDraft'
@@ -55,7 +57,7 @@ export function ImportSpriteDialog({
   const [losses, setLosses] = useState(NO_LOSSES)
 
   const [draft, dispatch] = useReducer(spriteDraftReducer, undefined, initialDraft)
-  const { baseFrameWidth, baseFrameHeight, states, activeStateId, actions, activeActionId,
+  const { category, baseFrameWidth, baseFrameHeight, states, activeStateId, actions, activeActionId,
     blockedColors, currentFrameIndexByState } = draft
   const editingDraft = useMemo(
     () => open && editingSprite ? readSpriteDraft(editingSprite) : null,
@@ -111,8 +113,8 @@ export function ImportSpriteDialog({
   }
 
   const { validationErrors, blocker } = useMemo(
-    () => validateStates(states, actions, { baseFrameWidth, baseFrameHeight }, imageSize),
-    [states, actions, baseFrameWidth, baseFrameHeight, imageSize],
+    () => validateStates(states, actions, { baseFrameWidth, baseFrameHeight }, imageSize, category),
+    [category, states, actions, baseFrameWidth, baseFrameHeight, imageSize],
   )
 
   const handleSave = async () => {
@@ -197,9 +199,16 @@ export function ImportSpriteDialog({
                   fullWidth
                 />
               )}
+              <ToggleButtonGroup
+                exclusive fullWidth value={category} aria-label="Sprite category"
+                onChange={(_event, value: SpriteCategory | null) => { if (value) dispatch({ type: 'setCategory', category: value }) }}
+              >
+                <ToggleButton value="character">Character</ToggleButton>
+                <ToggleButton value="effect">Effect</ToggleButton>
+              </ToggleButtonGroup>
             </Box>
           }
-          imageUrl={imageUrl} baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
+          category={category} imageUrl={imageUrl} baseFrameWidth={baseFrameWidth} baseFrameHeight={baseFrameHeight}
           imageNaturalWidth={imageSize.width} imageNaturalHeight={imageSize.height}
           states={states} activeStateId={activeStateId} actions={actions} activeActionId={activeActionId} heldSprites={heldSprites} selectionMode={selectionMode}
           validationErrors={validationErrors} currentFrameIndex={currentFrameIndexByState[activeStateId] ?? 0} onSetActiveState={(id) => dispatch({ type: 'selectState', id })}

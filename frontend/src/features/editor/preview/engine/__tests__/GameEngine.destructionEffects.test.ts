@@ -121,3 +121,18 @@ describe('TESS-524', () => {
     expect({ ...plain, count: 1 }).toEqual(expected)
   })
 })
+
+it('TESS-528: one older sprite is still the player and the effect at the same time', () => {
+  const states = [makeState('idle', [makeFrame(0, 0)]), makeState('puff', [makeFrame(16, 0, { duration: 400 })])]
+  const image = { name: 'puff' } as unknown as HTMLCanvasElement
+  const map = groupMap(1, 0, 0, { objects: [makeObject('bush', 'bush', 2, 1)] })
+  const game = createEngine({
+    map, objectTypes: [bush('bush', { reactions: { destructionEffect: { ...PUFF, spriteId: 1 } } })], ...SWORD, states,
+    spawn: { x: 1, y: 1 }, effectSprites: new Map([[1, { sprite: { ...sprite, id: '1', states }, image }]]),
+  })
+  game.player.direction = 'right'
+  game.tap('j')
+  game.advance(0.12)
+  const drawn = game.drawn().map(({ name }) => name)
+  expect([drawn.filter((name) => name === 'puff').length, drawn.includes('player')]).toEqual([1, true])
+})

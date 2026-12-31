@@ -19,7 +19,7 @@ import { panelSx, previewColumnSx } from '../actor-settings/panelStyles'
 import { SectionTabs } from '../actor-settings/SectionTabs'
 import { draftProblems, draftToSetup, type InspectorGroupId, type PlayerSection, type PlayerSetup, setOwned, setSlot } from './playerDraft'
 import { PlayerInspectorPanel } from './PlayerInspectorPanel'
-import { toSpriteOptions } from '../actor-settings/spriteOptions'
+import { selectableSprites, toSpriteOptions } from '../actor-settings/spriteOptions'
 import { ActorPreviewPanel } from '../actor-settings/ActorPreviewPanel'
 import { StartingEquipmentPanel } from './StartingEquipmentPanel'
 import { useGroups } from '../actor-settings/useGroups'
@@ -74,7 +74,8 @@ export function ConfigurePlayerDialog({
   onSave,
 }: ConfigurePlayerDialogProps) {
   const spriteOptions = useMemo(() => toSpriteOptions(sprites), [sprites])
-  const { draft, stored, changeForm, changeDraft, changeLoadout } = usePlayerDraft({ open, config: currentConfig, equipment, sprites: spriteOptions, importedSpriteId })
+  const characters = useMemo(() => selectableSprites(spriteOptions, 'character', currentConfig?.spriteId), [currentConfig?.spriteId, spriteOptions])
+  const { draft, stored, changeForm, changeDraft, changeLoadout } = usePlayerDraft({ open, config: currentConfig, equipment, sprites: characters, importedSpriteId })
   const { form } = draft
   const { items } = draft.equipment
   const [showGrid, setShowGrid] = useState(true)
@@ -97,7 +98,7 @@ export function ConfigurePlayerDialog({
 
   const selectedSprite = spriteOptions.find(sprite => sprite.id === form.spriteId) ?? null
   const config = formToConfig(form, selectedSprite?.id ?? 0)
-  const hasNoSprites = areSpritesLoaded && sprites.length === 0
+  const hasNoSprites = areSpritesLoaded && characters.length === 0
   const problems = draftProblems(draft, stored, selectedSprite?.sprite ?? null)
   const selectedItem = items.find(({ id }) => id === view.itemId) ?? items[0] ?? null
   const spriteIds = new Set(spriteOptions.map(({ id }) => id))
@@ -175,7 +176,7 @@ export function ConfigurePlayerDialog({
                   />
                   <MovementPreviewStrip frames={selectedSprite?.movementFrames ?? []} />
                 </Box>
-                <PlayerInspectorPanel sprites={spriteOptions} form={form} groups={groups} onChange={changeForm} />
+                <PlayerInspectorPanel sprites={characters} form={form} groups={groups} onChange={changeForm} />
               </>
             ) : !selectedSprite ? (
               <Box sx={{ ...panelSx, gridColumn: '1 / -1', alignItems: 'center', justifyContent: 'center' }}>

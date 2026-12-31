@@ -26,8 +26,10 @@ import tessera.tile.backend.editor.EditorDtos.TilesetResponse;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetGroupRequest;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
 import tessera.tile.backend.editor.model.AssetType;
+import tessera.tile.backend.editor.model.PlayerConfigData;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.SpriteActionData;
+import tessera.tile.backend.editor.model.SpriteCategory;
 import tessera.tile.backend.editor.model.SpriteStateData;
 import tessera.tile.backend.editor.model.TileGroupEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
@@ -339,6 +341,7 @@ public class TilesetService {
         Map<String, Object> metadata = request.metadata() == null ? Map.of() : request.metadata();
         AssetType assetType = request.assetType() == null ? AssetType.ENVIRONMENT : request.assetType();
         destructionEffects.requireNoUsedStateLost(tileset, assetType, metadata);
+        if (assetType == AssetType.CHARACTER) requireCategoryAllowed(tileset, SpriteCategory.fromMetadata(metadata));
         tileset.setName(normalizeName(request.name()));
         if (request.imageUrl() != null && !request.imageUrl().isBlank()) {
             String imageUrl = request.imageUrl().trim();
@@ -362,6 +365,22 @@ public class TilesetService {
         SpriteStateValidation.validate(metadata);
         validateSpriteParts(tileset, metadata);
         tileset.setMetadata(metadata);
+    }
+
+    /** Another category must not make the references to the sprite invalid. Call it before the change. */
+    private void requireCategoryAllowed(TilesetEntity sprite, SpriteCategory category) {
+        if (sprite.getId() == null || sprite.getAssetType() != AssetType.CHARACTER || SpriteCategory.of(sprite) == category) return;
+        if (category == SpriteCategory.CHARACTER) {
+            destructionEffects.requireSpriteUnused(sprite);
+            return;
+        }
+        PlayerConfigData player = sprite.getProject().getPlayerConfig();
+        if (player != null && sprite.getId().equals(player.spriteId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Sprite \"%s\" is still used by the player. Choose another sprite in Configure player first.".formatted(sprite.getName()));
+        }
+        enemyTypeUsage.requireSpriteUnused(sprite);
+        npcUsage.requireSpriteUnused(sprite);
     }
 
     private void validateSpriteParts(TilesetEntity tileset, Map<String, Object> metadata) {

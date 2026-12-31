@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeFrame, makeSprite, makeState } from '../../../__tests__/harness/spriteDialog'
 import type { SpriteState } from '../../../model/sprite'
-import { previewArea, toSpriteOptions } from '../spriteOptions'
+import { previewArea, selectableSprites, toSpriteOptions } from '../spriteOptions'
 
 function source(srcW: number, srcH: number, frameW = 16, frameH = 16) {
   return { imageUrl: '', blockedColors: [], srcX: 0, srcY: 0, srcW, srcH, frameW, frameH }
@@ -51,4 +51,10 @@ describe('TESS-475: the picture of a sprite', () => {
     expect(pictureOf([makeState('attack', []), makeState('hurt', [makeFrame(48, 0)])])).toBe('48,0')
     expect(pictureOf([])).toBe('0,0')
   })
+})
+
+it('TESS-528: offers one category, and the sprite that is used already', () => {
+  const options = toSpriteOptions([makeSprite(1, 'Hero', []), makeSprite(2, 'Puff', [], { category: 'effect' }), makeSprite(3, 'Imp', [], { category: 'character' })])
+  const ids = (...args: [category: 'character' | 'effect', currentId?: number]) => selectableSprites(options, ...args).map(({ id }) => id)
+  expect([ids('character'), ids('effect'), ids('effect', 1), ids('character', 2)]).toEqual([[1, 3], [2], [1, 2], [1, 2, 3]])
 })

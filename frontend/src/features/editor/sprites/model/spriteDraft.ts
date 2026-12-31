@@ -1,7 +1,7 @@
 import type { TilesetRequest } from '../../tilesets'
 import type { SpriteAction } from '../../model/spriteActions'
 import { mirrorSource, shownFrames } from '../../model/stateMirror'
-import { getSpriteFrameSourceRect, type SpriteFrame, type SpriteState } from '../types/sprite'
+import { getSpriteFrameSourceRect, type SpriteCategory, type SpriteFrame, type SpriteState } from '../types/sprite'
 import { actionContent, actionError, limitOffset } from './actionDraft'
 import { makeInitialStates, type SpriteDraft } from '../utils/spriteDefinition'
 
@@ -16,15 +16,15 @@ type Draft = SpriteDraft & {
 export function initialDraft(): Draft {
   const states = makeInitialStates()
   return {
-    baseFrameWidth: 16, baseFrameHeight: 16, blockedColors: [], actions: [],
+    category: 'character', baseFrameWidth: 16, baseFrameHeight: 16, blockedColors: [], actions: [],
     states, activeStateId: states[0].id, activeActionId: null, currentFrameIndexByState: {},
   }
 }
 
 /** What the user can change, for comparing two drafts. New states get random IDs, so IDs do not count. */
-export function draftContent({ baseFrameWidth, baseFrameHeight, blockedColors, states, actions }: SpriteDraft) {
+export function draftContent({ category, baseFrameWidth, baseFrameHeight, blockedColors, states, actions }: SpriteDraft) {
   return JSON.stringify([
-    baseFrameWidth, baseFrameHeight, blockedColors,
+    category, baseFrameWidth, baseFrameHeight, blockedColors,
     states.map(({ name, tag, frames, mirrorOf }) => [name, tag, frames, mirrorOf && (states.find(({ id }) => id === mirrorOf)?.name ?? 'deleted')]),
     actions.map(actionContent),
   ])
@@ -33,6 +33,7 @@ export function draftContent({ baseFrameWidth, baseFrameHeight, blockedColors, s
 type Action =
   | { type: 'reset'; draft: Draft }
   | { type: 'load'; draft: SpriteDraft }
+  | { type: 'setCategory'; category: SpriteCategory }
   | { type: 'renameState'; id: string; name: string }
   | { type: 'addStates'; states: SpriteState[] }
   | { type: 'selectState' | 'deleteState'; id: string }
@@ -58,6 +59,14 @@ export function spriteDraftReducer(draft: Draft, action: Action): Draft {
         ...action.draft, activeStateId: action.draft.states[0]?.id ?? '', activeActionId: null,
         currentFrameIndexByState: {},
       }
+    // Everything that was drawn stays. Only a sprite without any frames starts with the usual state of its category.
+    case 'setCategory': {
+      if (action.category === draft.category) return draft
+      const isUntouched = states.length === 1 && states[0].frames.length === 0 && actions.length === 0
+        && states[0].name === makeInitialStates(draft.category)[0].name
+      const initial = isUntouched ? makeInitialStates(action.category) : null
+      return { ...draft, category: action.category, ...(initial && { states: initial, activeStateId: initial[0].id, currentFrameIndexByState: {} }) }
+    }
     case 'renameState':
       return { ...draft, states: states.map(state => state.id === action.id ? { ...state, name: action.name } : state) }
     case 'addStates':
@@ -172,7 +181,7 @@ export function stateNameError(name: string, otherNames: Set<string>) {
 }
 
 /** Problems of each state and action by its ID, and the first reason why saving is blocked. */
-export function validateStates(states: SpriteState[], actions: SpriteAction[], frameSize: FrameSize, imageSize: ImageSize) {
+export function validateStates(states: SpriteState[], actions: SpriteAction[], frameSize: FrameSize, imageSize: ImageSize, category: SpriteCategory = 'character') {
   const validationErrors = new Map<string, string>()
   const names = new Set<string>()
   for (const state of states) {
@@ -196,7 +205,8 @@ export function validateStates(states: SpriteState[], actions: SpriteAction[], f
   }
   const invalid = states.find((state) => validationErrors.has(state.id))
   let blocker: string | null = null
-  if (!names.has('idle')) blocker = 'A state named "idle" is required.'
+  if (states.length === 0) blocker = 'Add a state first.'
+  else if (category === 'character' && !names.has('idle')) blocker = 'A state named "idle" is required.'
   else if (invalid) blocker = `${invalid.name.trim() || 'State without a name'}: ${validationErrors.get(invalid.id)}`
 
   const invalidAction = actions.find((action) => validationErrors.has(action.id))
@@ -206,7 +216,7 @@ export function validateStates(states: SpriteState[], actions: SpriteAction[], f
 }
 
 export function spriteRequest(draft: Draft, name: string, imageUrl: string, size: ImageSize): TilesetRequest {
-  const { baseFrameWidth, baseFrameHeight, states, actions, blockedColors } = draft
+  const { category, baseFrameWidth, baseFrameHeight, states, actions, blockedColors } = draft
   const { columns, rows } = spriteGrid(draft, size)
   return {
     name,
@@ -220,6 +230,7 @@ export function spriteRequest(draft: Draft, name: string, imageUrl: string, size
     spacing: 0,
     metadata: {
       kind: 'sprite',
+      ...(category === 'effect' && { category }),
       states,
       ...(actions.length > 0 && { actions }),
       blockedColors,

@@ -55,7 +55,7 @@ it('TESS-475: hides the pictures from screen readers, which already read the nam
   const dialog = await open('character')
   await dialog.show([GUARD, makeSprite(43, 'Empty', [])])
   for (const name of ['Guard', 'Empty']) expect(dialog.row(name).querySelector('canvas')!.closest('[aria-hidden="true"]')).not.toBeNull()
-  expect(dialog.row('Empty').textContent).toBe('EmptySprite')
+  expect(dialog.row('Empty').textContent).toBe('EmptyCharacter sprite')
 })
 
 it('TESS-475: shows the first tile of each tileset, or only the name without one', async () => {
@@ -65,4 +65,10 @@ it('TESS-475: shows the first tile of each tileset, or only the name without one
   expect(dialog.row('Terrain').querySelector('img')!.alt).toBe('')
   expect(dialog.picture('Houses')).toBe('/assets/11.png 32,0 16x16')
   expect(dialog.row('Nothing').querySelector('img, canvas')).toBeNull()
+})
+
+it('TESS-528: tells character and effect sprites apart', async () => {
+  const dialog = await open('character')
+  await dialog.show([GUARD, makeSprite(44, 'Puff', [makeState('burst', [makeFrame(0, 0)])], { category: 'effect' })])
+  expect([dialog.row('Guard').textContent, dialog.row('Puff').textContent]).toEqual(['GuardCharacter sprite', 'PuffEffect sprite'])
 })

@@ -40,7 +40,7 @@ See [architecture](architecture.md) for how saved project data reaches the previ
 - Player menu configurator: own icons and display options for the HUD
 - Items with their own actions, contact areas and damage, and objects that react to them
 - Enemy types with movement, senses, hit points and attack sequences, placed on maps. Their defeat can send a trigger
-- NPCs from any sprite, each with its own place, direction and conversation
+- NPCs from any character sprite, each with its own place, direction and conversation
 - Dialogs with answers that can check, take and give items, and with gifts
 - [Music and sound effects](features/audio.md): upload clips, choose the sounds of the project and play them in the preview
 

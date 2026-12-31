@@ -6,6 +6,9 @@ export type SpriteStateTag =
   | 'attack' | 'hurt' | 'die' | 'drown' | 'swim'
   | 'climb' | 'push' | 'carry' | 'sit' | 'sleep' | 'custom'
 
+/** What a sprite is made for: the player, enemies and NPCs, or visual effects. */
+export type SpriteCategory = 'character' | 'effect'
+
 export interface SpriteFrame {
   col: number
   row: number
@@ -90,6 +93,9 @@ export function moveFrameOnSheet(frame: SpriteFrame, position: { x?: number; y?:
   const { x, y, width, height } = getSpriteFrameSourceRect(frame, baseFrameWidth, baseFrameHeight)
   return { ...frame, offsetX: 0, offsetY: 0, pixelX: position.x ?? x, pixelY: position.y ?? y, pixelW: width, pixelH: height }
 }
+
+/** Sprites from before there were categories have none. They are characters. */
+export const spriteCategory = ({ metadata }: Pick<Tileset, 'metadata'>): SpriteCategory => (metadata?.category === 'effect' ? 'effect' : 'character')
 
 /** Sprites are stored as tilesets with their states in `metadata`. Does not check the types of the metadata. */
 export function tilesetToSpriteDefinition(tileset: Tileset): SpriteDefinition {

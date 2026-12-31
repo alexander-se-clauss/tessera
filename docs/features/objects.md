@@ -39,7 +39,7 @@ Objects that were placed before the tile had this setting follow the tile, whate
 
 ### Destruction effect
 
-A destructible tile can show a state of a sprite once when one of its objects is destroyed. **Destruction effect** in the **Reactions** tab chooses the sprite, the state and an offset of up to 512 px in each direction. Only states with frames are offered, also mirrored ones. Several tiles can use the same art with their own offsets. The preview shows the effect on the tile as in the game.
+A destructible tile can show a state of a sprite once when one of its objects is destroyed. **Destruction effect** in the **Reactions** tab chooses the sprite, the state and an offset of up to 512 px in each direction. Only [effect sprites](sprites.md#characters-and-effects) and their states with frames are offered, also mirrored ones. Several tiles can use the same art with their own offsets. The preview shows the effect on the tile as in the game.
 
 - The base frame of the sprite is in the middle of all cells that the object had, plus the offset. This is the same for every outcome, also if nothing is left.
 - The effect changes nothing else. The outcome, the collision, the drops, triggers and sounds do not wait for it.

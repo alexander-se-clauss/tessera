@@ -1,7 +1,7 @@
 import type { SpriteStateTag } from '../../model/sprite'
 
 export { getSpriteFrameSourceRect } from '../../model/sprite'
-export type { SpriteDefinition, SpriteFrame, SpriteState, SpriteStateTag } from '../../model/sprite'
+export type { SpriteCategory, SpriteDefinition, SpriteFrame, SpriteState, SpriteStateTag } from '../../model/sprite'
 
 export const TAG_COLORS: Record<SpriteStateTag, string> = {
   idle: '#388bfd',

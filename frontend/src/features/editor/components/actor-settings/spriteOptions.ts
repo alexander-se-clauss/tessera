@@ -1,4 +1,4 @@
-import { getSpriteFrameSourceRect, tilesetToSpriteDefinition, type SpriteDefinition, type SpriteFrame } from '../../model/sprite'
+import { getSpriteFrameSourceRect, spriteCategory, tilesetToSpriteDefinition, type SpriteCategory, type SpriteDefinition, type SpriteFrame } from '../../model/sprite'
 import type { PlacedFrame } from '../../model/spriteActions'
 import { baseFrameOf, idlePose, placeFrame } from '../../model/spriteAnimation'
 import { frameBounds } from '../../model/actionDrawing'
@@ -87,6 +87,11 @@ function pickMovementFrames(sprite: SpriteDefinition, sprites: SpriteDefinition[
   }
 
   return Array.from({ length: 4 }, (_, index) => ownFrameSource(sprite, frames[index % frames.length], sprites))
+}
+
+/** What can be chosen for something that needs this category. The sprite that it already has stays in the list. */
+export function selectableSprites<Option extends Pick<SpriteOption, 'id' | 'tileset'>>(options: Option[], category: SpriteCategory, currentId?: number | '' | null): Option[] {
+  return options.filter(({ id, tileset }) => id === currentId || spriteCategory(tileset) === category)
 }
 
 /** The sprites of a project. Their pictures can have parts of each other. */

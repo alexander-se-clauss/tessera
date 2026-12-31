@@ -118,7 +118,7 @@ describe('TESS-451: placing NPCs', () => {
 
   it('leads to the import while the project has no sprite', async () => {
     const { editor } = await openTab((data) => { data.tilesets = data.tilesets.filter(({ assetType }) => assetType !== 'character') })
-    expect(editor.hasText('An NPC needs a sprite. This project has none yet.')).toBe(true)
+    expect(editor.hasText('An NPC needs a character sprite. This project has none yet.')).toBe(true)
     await editor.clickButton('Import sprite')
     await editor.wait(500)
     expect(editor.openDialogs()).toHaveLength(1)
