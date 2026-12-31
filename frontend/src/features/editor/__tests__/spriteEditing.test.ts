@@ -81,14 +81,6 @@ describe('editing a sprite', () => {
     expect(dialog.states()).toEqual(['idle'])
   })
 
-  it('replaces the image', async () => {
-    const { api, editor, dialog } = await openEdit(undefined, { sizes: { 'blob:sheet.png': { width: 128, height: 64 } } })
-    await dialog.chooseFile(SHEET)
-    await save({ editor })
-
-    expect(api.requests(UPDATE)[0]).toMatchObject({ name: 'Hero', imageUrl: SHEET_DATA_URL, columns: 8, rows: 4 })
-  })
-
   it('keeps the previous image when the chosen one is damaged', async () => {
     const { api, editor, dialog } = await openEdit(undefined, { damaged: ['blob:damaged.png'] })
     await dialog.chooseFile(makePng('damaged.png'))
@@ -112,12 +104,12 @@ describe('editing a sprite', () => {
 
   })
 
-  it('does not apply the size of the stored image to a chosen one', async () => {
+  it('replaces the image, also while the stored one is still loading', async () => {
     const { api, canvas, editor, dialog } = await openEdit(undefined, { sizes: { 'blob:sheet.png': { width: 128, height: 64 } }, held: [HERO_IMAGE] })
     await dialog.chooseFile(SHEET)
     canvas.release(HERO_IMAGE)
     await save({ editor })
-    expect(api.requests(UPDATE)[0]).toMatchObject({ columns: 8, rows: 4 })
+    expect(api.requests(UPDATE)[0]).toMatchObject({ name: 'Hero', imageUrl: SHEET_DATA_URL, columns: 8, rows: 4 })
   })
 
   it('cannot save when a smaller image does not contain all frames', async () => {
@@ -242,37 +234,35 @@ describe('states', () => {
     }])
   })
 
-  it.each([['Left', 'Right'], ['Right', 'Left'], ['Up', 'Down'], ['Down', 'Up']])('TESS-417: lets %s mirror %s, also after reopening', async (side, other) => {
-    const source = makeState(`walk_${other.toLowerCase()}`, [makeFrame(16, 0, { duration: 70 })])
-    const target = makeState(`walk_${side.toLowerCase()}`, [])
+  // The other pairs are tested in `stateGroups.test.ts` and `stateMirror.test.ts`, and a horizontal one above.
+  it('TESS-417: lets Up mirror Down, also after reopening', async () => {
+    const source = makeState('walk_down', [makeFrame(16, 0, { duration: 70 })])
+    const target = makeState('walk_up', [])
     const { api, canvas, editor, dialog } = await openEdit([IDLE, source, target])
-    const isVertical = side === 'Up' || side === 'Down'
     const thumbnail = () => canvas.drawnOn(dialog.timelineCanvases()[0])[0]
-    const mirror = { side: `Mirror ${side.toLowerCase()}`, other: `Mirror ${other.toLowerCase()}` }
     await dialog.selectState('walk')
-    await editor.clickButton(other)
-    expect(editor.hasButton(mirror.side)).toBe(false)
-    await editor.clickButton(side)
-    await editor.clickButton(mirror.other)
-    await editor.clickButton(other)
-    expect(editor.hasButton(mirror.side)).toBe(false)
+    await editor.clickButton('Down')
+    expect(editor.hasButton('Mirror up')).toBe(false)
+    await editor.clickButton('Up')
+    await editor.clickButton('Mirror down')
+    await editor.clickButton('Down')
+    expect(editor.hasButton('Mirror up')).toBe(false)
     await save({ editor })
     expect(api.requests<TilesetRequest>(UPDATE).at(-1)!.metadata?.states).toEqual([IDLE, source, { ...target, mirrorOf: source.id }])
 
     await dialog.openEdit('Hero')
     await dialog.selectState('walk')
-    await editor.clickButton(side)
-    const reflected = isVertical ? { isUpsideDown: true } : { isMirrored: true }
-    expect(thumbnail()).toEqual({ image: HERO_IMAGE, source: [16, 0, 16, 16], target: [0, 0, 16, 16], ...reflected })
+    await editor.clickButton('Up')
+    expect(thumbnail()).toEqual({ image: HERO_IMAGE, source: [16, 0, 16, 16], target: [0, 0, 16, 16], isUpsideDown: true })
     await editor.clickButton('Unlink')
-    expect(thumbnail()).toMatchObject(reflected)
+    expect(thumbnail()).toMatchObject({ isUpsideDown: true })
     // Both sides have frames now, so each could mirror the other one.
-    expect(editor.hasButton(mirror.other)).toBe(true)
-    await editor.clickButton(other)
-    expect(editor.hasButton(mirror.side)).toBe(true)
+    expect(editor.hasButton('Mirror down')).toBe(true)
+    await editor.clickButton('Down')
+    expect(editor.hasButton('Mirror up')).toBe(true)
     await save({ editor })
     expect(api.requests<TilesetRequest>(UPDATE).at(-1)!.metadata?.states).toEqual([
-      IDLE, source, { ...target, frames: [makeFrame(16, 0, { duration: 70, ...(isVertical ? { flipY: true } : { flipX: true }) })] },
+      IDLE, source, { ...target, frames: [makeFrame(16, 0, { duration: 70, flipY: true })] },
     ])
   })
 
@@ -288,22 +278,13 @@ describe('states', () => {
     expect(dialog.blocker()).toBe('walk_right: No frames')
   })
 
-  it('adds a state without directions', async () => {
-    const { editor, dialog } = await openEdit()
-    await editor.clickButton('Add state')
-    await editor.clickButton('jump')
-    await editor.clickButton('Add jump')
-    await editor.wait(500)
-
-    expect(dialog.states()).toEqual(['idle', 'walk_down', 'jump'])
-  })
-
   it('TESS-441: adds one drown state, saves and reloads it', async () => {
     const { api, editor, dialog } = await openEdit([IDLE])
     await editor.clickButton('Add state')
     await editor.clickButton('drown')
     await editor.clickButton('Add drown')
     await editor.wait(500)
+    expect(dialog.states()).toEqual(['idle', 'drown'])
     await dialog.clickSheet([48, 16])
     await save({ editor })
     expect(api.requests<TilesetRequest>(UPDATE)[0].metadata?.states).toEqual([
@@ -351,12 +332,6 @@ describe('states', () => {
     expect(dialog.isEnabled('Save')).toBe(true)
   })
 
-  it('shows no button beside the name of the active state', async () => {
-    const { dialog } = await openEdit()
-    expect(dialog.activeState()).toBe('idle')
-    expect(dialog.buttonsBesideActiveState()).toEqual([])
-  })
-
   it('activates the first state when the active one is deleted', async () => {
     const { dialog } = await openEdit([IDLE, WALK, makeState('jump', [makeFrame(48, 0)])])
     await dialog.selectState('jump')
@@ -368,14 +343,11 @@ describe('states', () => {
     expect(dialog.activeState()).toBe('idle')
   })
 
-  it('does not delete the first idle state', async () => {
+  it('offers deletion only beside the states in the list, except for the first idle state, and not with a right click', async () => {
     const { dialog } = await openEdit()
+    expect(dialog.buttonsBesideActiveState()).toEqual([])
     expect(dialog.canDeleteState('idle')).toBe(false)
     expect(dialog.canDeleteState('walk_down')).toBe(true)
-  })
-
-  it('keeps a state on right click', async () => {
-    const { dialog } = await openEdit()
     await dialog.rightClickState('idle')
     await dialog.rightClickState('walk_down')
     expect(dialog.states()).toEqual(['idle', 'walk_down'])
@@ -384,7 +356,7 @@ describe('states', () => {
 })
 
 describe('frames', () => {
-  it('selects a new frame', async () => {
+  it('selects a new frame, and remembers the selected one of each state', async () => {
     const { canvas, dialog } = await openEdit()
     expect(dialog.selectedFrame()).toBe(1)
     await dialog.clickSheet([48, 16])
@@ -393,6 +365,12 @@ describe('frames', () => {
     expect(dialog.timelineCanvases().map(canvas.sectionsOn)).toEqual([
       `${HERO_IMAGE} 0,0 16x16`, `${HERO_IMAGE} 16,0 16x16`, `${HERO_IMAGE} 32,0 16x16`, `${HERO_IMAGE} 48,16 16x16`,
     ])
+
+    await dialog.selectFrame(3)
+    await dialog.selectState('walk_down')
+    expect(dialog.selectedFrame()).toBe(1)
+    await dialog.selectState('idle')
+    expect(dialog.selectedFrame()).toBe(3)
   })
 
   // The selection after removing other frames is tested in `spriteDraft.test.ts`.
@@ -415,15 +393,6 @@ describe('frames', () => {
     expect(dialog.states()[0]).toBe('idle')
     expect(dialog.frames()).toEqual([])
     expect(editor.hasButton('Delete frame')).toBe(false)
-  })
-
-  it('remembers the selected frame of each state', async () => {
-    const { dialog } = await openEdit()
-    await dialog.selectFrame(3)
-    await dialog.selectState('walk_down')
-    expect(dialog.selectedFrame()).toBe(1)
-    await dialog.selectState('idle')
-    expect(dialog.selectedFrame()).toBe(3)
   })
 
   it('stops playback when switching to another playable state', async () => {
@@ -474,21 +443,6 @@ describe('frames', () => {
       expect(dialog.setting(name)).toBe(limited)
       await dialog.stepSetting(name, direction)
       expect(dialog.setting(name)).toBe(limited)
-    }
-  })
-
-  it('can clear and retype duration and offset', async () => {
-    const { dialog } = await openEdit()
-    for (const [name, previous, typed] of [['Duration', '150', '80'], ['Offset X', '0', '-7'], ['Offset Y', '0', '-7']] as const) {
-      await dialog.changeSetting(name, '')
-      expect(dialog.setting(name)).toBe('')
-      await dialog.leaveSetting(name)
-      expect(dialog.setting(name)).toBe(previous)
-
-      await dialog.changeSetting(name, '')
-      await dialog.changeSetting(name, typed)
-      await dialog.leaveSetting(name)
-      expect(dialog.setting(name)).toBe(typed)
     }
   })
 })

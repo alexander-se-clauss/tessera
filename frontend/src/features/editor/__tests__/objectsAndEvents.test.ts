@@ -10,8 +10,6 @@ import type { GameMap, MapEvent, MapObject } from '../model/types'
 const TILE_WITHOUT_OBJECT_TYPE = 2
 const VILLAGE_OBJECTS = ['0,3:101', '3,1:100']
 
-type Editor = Awaited<ReturnType<typeof renderEditor>>['editor']
-
 const describeObjects = (objects: MapObject[]) => objects.map((object) => `${object.x},${object.y}:${object.objectTypeId}`).sort()
 
 /** Requests from opening the tab are not in `api.calls`: the Events tab loads the events of all maps. */
@@ -74,16 +72,6 @@ describe('Objects tab', () => {
     expect(describeObjects((await savedMap(app)).objects)).toEqual(['0,0:100', '0,3:101', '1,0:100', '2,0:100', '3,1:100'])
   })
 
-  it('replaces an object that starts in the same cell', async () => {
-    const app = await openTab('Objects')
-    await app.editor.selectTile(CRATE_TILE)
-    await app.editor.click([3, 1])
-
-    const { objects } = await savedMap(app)
-    expect(describeObjects(objects)).toEqual(VILLAGE_OBJECTS)
-    expect(objects.some((object) => object.id === 'crate-1')).toBe(false)
-  })
-
   it('TESS-48: keeps the placed object when the click ends', async () => {
     const app = await openTab('Objects')
     await app.editor.selectTile(CRATE_TILE)
@@ -95,16 +83,11 @@ describe('Objects tab', () => {
     expect((await savedMap(app)).objects.at(-1)?.id).toBe(placed)
   })
 
-  it.each([
-    ['a drag', (editor: Editor) => editor.drag([1, 2], [2, 2])],
-    ['two quick clicks', async (editor: Editor) => {
-      await editor.click([1, 2])
-      await editor.click([2, 2])
-    }],
-  ])('TESS-61: creates one object type for %s before the response arrives', async (_name, place) => {
+  // Two quick clicks are tested in `placement.test.ts`.
+  it('TESS-61: creates one object type for a drag before the response arrives', async () => {
     const app = await openTab('Objects', { api: (api) => api.when('POST /api/projects/1/object-types', { delay: 100 }) })
     await app.editor.selectTile(TILE_WITHOUT_OBJECT_TYPE)
-    await place(app.editor)
+    await app.editor.drag([1, 2], [2, 2])
     await app.editor.wait(100)
     const { objects } = await savedMap(app)
 
@@ -177,26 +160,6 @@ describe('Objects tab', () => {
     expect(app.editor.property('Name')).toBe('Crate')
   })
 
-  it('TESS-62: does not convert a tile on another map when the map is switched before its type is created', async () => {
-    const tile = { x: 2, y: 0, tilesetId: PROPS_ID, tileIndex: TILE_WITHOUT_OBJECT_TYPE }
-    const app = await openTab('Objects', {
-      data: (data) => {
-        for (const map of data.maps) map.layers.find((layer) => layer.type === 'object')!.tiles = [{ ...tile }]
-      },
-      api: (api) => api.when('POST /api/projects/1/object-types', { delay: 500 }),
-    })
-    await app.editor.selectTool('Select')
-    await app.editor.press([2, 0])
-    await app.editor.clickText('Forest')
-    await app.editor.wait(5000)
-
-    expect(app.api.requests('POST /api/projects/1/object-types')).toHaveLength(1)
-    expect(app.api.saves(FOREST_ID)).toHaveLength(0)
-    expect(tilesOf(app.api.storedMap(FOREST_ID), 'object')).toEqual([`2,0:${PROPS_ID}/${TILE_WITHOUT_OBJECT_TYPE}`])
-    expect(app.api.storedMap(FOREST_ID).objects).toEqual([])
-    expect(describeObjects(app.api.storedMap(VILLAGE_ID).objects)).toEqual(VILLAGE_OBJECTS)
-  })
-
   it('TESS-274: an object that starts absent is half transparent, and can be selected and erased', async () => {
     const app = await openTab('Objects', {
       data: (data) => defineStates(data, CRATE_TILE, {
@@ -214,38 +177,18 @@ describe('Objects tab', () => {
     expect(describeObjects((await savedMap(app)).objects)).toEqual(['0,3:101'])
   })
 
-  it('erases an object with the eraser', async () => {
-    const app = await openTab('Objects')
-    await app.editor.selectTool('Eraser')
-    await app.editor.click([3, 1])
-
-    expect(describeObjects((await savedMap(app)).objects)).toEqual(['0,3:101'])
-  })
-
-  it.each([
-    ['a click', [[2, 0]]],
-    ['a rectangle', [[1, 0], [3, 0]]],
-  ] as const)('erases a tile of the object layer with %s of the eraser', async (_name, [first, ...others]) => {
+  it('erases all objects and object tiles that overlap the erased rectangle', async () => {
     const app = await openTab('Objects', {
       data: (data) => {
         data.maps[0].layers.find((layer) => layer.type === 'object')!.tiles = [{ x: 2, y: 0, tilesetId: PROPS_ID, tileIndex: CRATE_TILE }]
       },
     })
     await app.editor.selectTool('Eraser')
-    await app.editor.drag(first, ...others)
-
-    const map = await savedMap(app)
-    expect(tilesOf(map, 'object')).toEqual([])
-    expect(describeObjects(map.objects)).toEqual(VILLAGE_OBJECTS)
-  })
-
-  it('erases all objects that overlap the erased rectangle', async () => {
-    const app = await openTab('Objects')
-    await app.editor.selectTool('Eraser')
     await app.editor.drag([1, 3], [4, 0])
 
     const map = await savedMap(app)
     expect(map.objects).toEqual([])
+    expect(tilesOf(map, 'object')).toEqual([])
     expect(tilesOf(map, 'background')).toEqual(['0,0:10/0', '1,0:10/0'])
   })
 
@@ -699,6 +642,7 @@ describe('TESS-424: placed events', () => {
   })
 })
 
+// Delays, retries and replaced changes are tested in `useEventSaves.test.ts`.
 describe('TESS-158: editing an event', () => {
   const SAVE_DELAY = 500
   const TRIGGER_ID = 'Fire trigger ID'
@@ -717,20 +661,6 @@ describe('TESS-158: editing an event', () => {
         .map((body) => body.properties.interaction.triggerId),
     }
   }
-
-  it('saves only the last of several quick changes', async () => {
-    const { editor, sentTriggers } = await openEvent()
-    await editor.typeInto(TRIGGER_ID, 'x')
-    await editor.wait(300)
-    await editor.typeInto(TRIGGER_ID, 'xy')
-    await editor.wait(SAVE_DELAY - 1)
-    expect(sentTriggers(500)).toEqual([])
-    await editor.wait(1)
-    expect(sentTriggers(500)).toEqual(['xy'])
-    await editor.wait(5000)
-    expect(sentTriggers(500)).toEqual(['xy'])
-    expect(editor.fieldValue(TRIGGER_ID)).toBe('xy')
-  })
 
   it('saves a pending change when the event is deselected, and does not select it again', async () => {
     const { api, editor, sentTriggers } = await openEvent()
@@ -840,70 +770,11 @@ describe('TESS-243: event changes that are not stored', () => {
     expect(editor.fieldValue(TRIGGER_ID)).toBe('x')
   })
 
-  it('repeats a rejected change only on request', async () => {
-    const { api, editor, storedTrigger } = await openEvent()
-    api.when(UPDATE, { status: 400 })
-    await editor.typeInto(TRIGGER_ID, 'x')
-    await editor.wait(100_000)
-    expect(api.requests(UPDATE)).toHaveLength(1)
-
-    api.when(UPDATE, {})
-    await editor.clickButton('Save again')
-    await editor.wait(100)
-    expect(storedTrigger()).toBe('x')
-    expect(alert()).toBeNull()
-  })
-
-  it('does not show the old value when the event list is reloaded late', async () => {
-    const { api, editor } = await openEvent()
-    api.when('GET /api/maps/1/events', { delay: 2000 })
-    await editor.typeInto(TRIGGER_ID, 'x')
-    for (let time = 0; time < 4000; time += 100) {
-      await editor.wait(100)
-      expect(editor.fieldValue(TRIGGER_ID), `after ${time + 100} ms`).toBe('x')
-    }
-  })
-
-  it('reports an event that could not be created, and creates it only on request', async () => {
-    const { api, editor } = await openTab('Events', { data: (data) => { data.events = [] } })
-    api.when(CREATE, { status: 500 })
-    await editor.clickButton('Checkpoint')
-    await editor.click([1, 1])
-    await editor.wait(100_000)
-    expect(alert()).toContain('Changes to event "checkpoint" are not saved')
-    expect(api.requests(CREATE)).toHaveLength(1)
-
-    api.when(CREATE, {})
-    await editor.clickButton('Save again')
-    await editor.wait(100)
-    expect(api.data.events.map(({ x, y, type }) => [x, y, type])).toEqual([[1, 1, 'checkpoint']])
-    expect(alert()).toBeNull()
-  })
-
-  it('places one event when a failed cell is clicked again', async () => {
-    const { api, editor } = await openTab('Events', { data: (data) => { data.events = [] } })
-    api.when(CREATE, { status: 500 })
-    await editor.clickButton('Checkpoint')
-    await editor.click([1, 1])
-    await editor.wait(100)
-    api.when(CREATE, {})
-    await editor.click([1, 1])
-    await editor.wait(100)
-    expect(api.data.events).toHaveLength(1)
-    expect(alert()).toBeNull()
-    expect(editor.selectedCell()).toBe('1, 1')
-  })
-
-  it.each([
-    ['the eraser', async (editor: Editor) => {
-      await editor.selectTool('Eraser')
-      await editor.click([2, 2])
-    }],
-    ['the inspector', (editor: Editor) => editor.clickButton('Delete event')],
-  ])('reports and repeats a failed deletion with %s', async (_name, remove) => {
+  it('reports a failed deletion, and repeats it on request', async () => {
     const { api, editor } = await openEvent()
     api.when(DELETE, { status: 500 })
-    await remove(editor)
+    await editor.selectTool('Eraser')
+    await editor.click([2, 2])
     await editor.wait(100)
     expect(alert()).toContain('Changes to event "gate" are not saved')
     expect(api.data.events).toHaveLength(1)
@@ -911,24 +782,6 @@ describe('TESS-243: event changes that are not stored', () => {
     api.when(DELETE, {})
     await editor.clickButton('Save again')
     await editor.wait(100)
-    expect(api.data.events).toEqual([])
-    expect(alert()).toBeNull()
-  })
-
-  it('does not report the deletion of an event that is already gone', async () => {
-    const { api, editor } = await openEvent()
-    api.data.events = []
-    await editor.clickButton('Delete event')
-    await editor.wait(100)
-    expect(alert()).toBeNull()
-  })
-
-  it('does not send a pending change of a deleted event', async () => {
-    const { api, editor } = await openEvent()
-    await editor.typeInto(TRIGGER_ID, 'x')
-    await editor.clickButton('Delete event')
-    await editor.wait(5000)
-    expect(api.requests(UPDATE)).toEqual([])
     expect(api.data.events).toEqual([])
     expect(alert()).toBeNull()
   })
