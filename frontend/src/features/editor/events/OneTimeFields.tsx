@@ -14,7 +14,8 @@ export function OneTimeFields({ properties, onChange }: OneTimeFieldsProps) {
     <>
       <FormControlLabel
         control={<Switch checked={isOneTime} onChange={({ target }) => onChange({ ...properties, oneTime: target.checked })} />}
-        label="Only once"
+        label="Only once" labelPlacement="start"
+        sx={{ m: 0, justifyContent: 'space-between' }}
       />
       {isOneTime && <ResetBehaviorField value={eventResetBehavior(properties)} onChange={(resetBehavior) => onChange({ ...properties, resetBehavior })} />}
     </>

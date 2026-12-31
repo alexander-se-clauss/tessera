@@ -31,7 +31,26 @@ async function select(page: Page, kind: keyof typeof kinds, x: number, y = kinds
   await page.find('combobox', 'Chances')
 }
 
-const shown = (page: Page) => page.evaluate(() => {
+async function shown(page: Page) {
+  const button = 'About inherited drops'
+  const inherited = await page.evaluate(() => !!document.querySelector('[aria-label="About inherited drops"]'))
+  if (inherited) {
+    expect(await page.evaluate(() => document.body.innerText.includes('nothing '))).toBe(false)
+    await page.click('button', button)
+    await page.find('dialog', button)
+  }
+  const values = await readChances(page)
+  if (inherited) {
+    await page.press('Escape')
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toBe(button)
+    await page.press('Enter')
+    await page.find('dialog', button)
+    await page.press('Escape')
+  }
+  return values
+}
+
+const readChances = (page: Page) => page.evaluate(() => {
   const text = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].map((element) => (element instanceof HTMLInputElement ? element.value : element.innerText))
   const mode = [...document.querySelectorAll('.MuiInputLabel-root')].find(({ textContent }) => textContent === 'Chances')?.parentElement?.querySelector('[role="combobox"]')?.textContent
   const from = [...document.querySelectorAll('p')].find(({ textContent }) => /^From the .*(nothing|No drops)/.test(textContent ?? ''))?.textContent
@@ -105,7 +124,7 @@ test.each([
   expect(await siblings(page, kind, [...cells])).toEqual([inherited, ['No drops'], inherited])
 
   await openDefaults(page)
-  expect(await shown(page)).toEqual(expect.arrayContaining(['25', '6', '3', '1', '65%']))
+  expect(await readChances(page)).toEqual(expect.arrayContaining(['25', '6', '3', '1', '65%']))
 })
 
 test('TESS-526: objects follow the reset of the tile or keep their own, also after a reload', async () => {

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readPlacementHelp } from '../../__tests__/harness/placementHelp'
 import { describe, expect, it } from 'vitest'
 import { makeEvent } from '../../__tests__/harness/fixtures'
 import type { ObjectStateDef } from '../../model/types'
@@ -92,7 +93,7 @@ describe('emitting a trigger', () => {
     await inspector.toggle(EMITS)
     expect(inspector.updated().emitter).toEqual({ triggerId: 'trigger_1', condition: 'on_state_change' })
     expect(inspector.fields(EMITS)).toEqual(['Trigger ID'])
-    expect(inspector.hasText('Sent each time the state changes.')).toBe(true)
+    expect(await readPlacementHelp('sending triggers')).toBe('Sent each time the state changes.')
   })
 
   it.each([
@@ -173,7 +174,7 @@ describe('listening for a trigger', () => {
     await inspector.toggle(LISTENS)
     expect(inspector.updated().listener).toEqual({ triggerId: 'lever', spawns: true })
     expect(await inspector.options(LISTENS, 'Reaction')).toEqual(['Spawn'])
-    expect(inspector.hasText('The object is not in the game before that.')).toBe(true)
+    expect(await readPlacementHelp('spawn')).toBe('The object is not in the game before that.')
     expect(inspector.hasText(NO_TRANSITION)).toBe(false)
   })
 

@@ -1,3 +1,4 @@
+import { PlacementHelp } from '../components/PlacementHelp'
 import { Box, FormControlLabel, MenuItem, Switch, TextField, Typography } from '@mui/material'
 import { AdvanceStoryFields } from './AdvanceStoryFields'
 import { WarpEditor } from './WarpEditor'
@@ -90,12 +91,14 @@ export function EventInstanceEditor({ event, mapEvents, spokenIds, mapGroups, ma
   )
   const activationFields = (
     <>
-      <TextField
-        select label="Runs" fullWidth value={eventActivation(draft)} onChange={(event) => setActivation(event.target.value as EventActivation)}
-        slotProps={{ select: { renderValue: (activation) => ACTIVATIONS.find(({ value }) => value === activation)?.shortLabel } }}
-      >
-        {activationsFor(event.type).map(({ value, label }) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
-      </TextField>
+      <PlacementHelp label="checkpoints" detail={event.type === 'checkpoint' && interactionKind === 'none' ? 'Respawn here until another checkpoint is activated or the run ends.' : undefined}>
+        <TextField
+          select label="Runs" fullWidth value={eventActivation(draft)} onChange={(event) => setActivation(event.target.value as EventActivation)}
+          slotProps={{ select: { renderValue: (activation) => ACTIVATIONS.find(({ value }) => value === activation)?.shortLabel } }}
+        >
+          {activationsFor(event.type).map(({ value, label }) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+        </TextField>
+      </PlacementHelp>
       {eventActivation(draft) === 'on_trigger' ? (
         <TriggerIdsField
           triggerIds={eventTriggerIds(draft)}
@@ -132,12 +135,6 @@ export function EventInstanceEditor({ event, mapEvents, spokenIds, mapGroups, ma
           value={typeof draft.victoryMessage === 'string' ? draft.victoryMessage : ''}
           placeholder="You won!"
           onChange={event => updateProperties({ ...draft, victoryMessage: event.target.value })} />
-      )}
-
-      {event.type === 'checkpoint' && interactionKind === 'none' && (
-        <Typography variant="caption" color="text.secondary">
-          Respawn here until another checkpoint is activated or the run ends.
-        </Typography>
       )}
 
       {speakerText && <Typography variant="caption" color="text.secondary">{speakerText}</Typography>}

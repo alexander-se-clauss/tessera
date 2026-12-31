@@ -1,6 +1,7 @@
-import { MenuItem, TextField, Typography } from '@mui/material'
+import { PlacementHelp } from './PlacementHelp'
+import { MenuItem, TextField } from '@mui/material'
 import { useState } from 'react'
-import { type DropChances, dropSummary, effectiveDrops, hasDrops, NO_DROPS } from '../model/drops'
+import { type DropChances, DROP_KINDS, DROP_NAMES, nothingChance, effectiveDrops, hasDrops, NO_DROPS } from '../model/drops'
 import { DropFields } from './DropFields'
 
 type Mode = 'inherit' | 'none' | 'custom'
@@ -24,16 +25,21 @@ export function PlacementDrops({ defaults, source, own, onChange }: PlacementDro
     setIsCustom(next === 'custom')
     onChange(next === 'inherit' ? null : next === 'none' ? NO_DROPS : effectiveDrops(defaults, own))
   }
+  const inherited = effectiveDrops(defaults, null)
+  const chances = DROP_KINDS.map((kind) => `${DROP_NAMES[kind]} ${inherited[kind]}%`)
+  const summary = `From ${source}: ${chances.join(', ')}, nothing ${nothingChance(inherited)}%`
   return (
     <>
-      <TextField select label="Chances" fullWidth value={mode} onChange={({ target }) => choose(target.value as Mode)}>
-        <MenuItem value="inherit">Inherit</MenuItem>
-        <MenuItem value="none">No drops</MenuItem>
-        <MenuItem value="custom">Custom</MenuItem>
-      </TextField>
-      {own != null && mode === 'custom'
-        ? <DropFields value={own} onChange={(chances) => { setIsCustom(true); onChange(chances) }} />
-        : mode === 'inherit' && <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>From {source}: {dropSummary(effectiveDrops(defaults, own))}</Typography>}
+      <PlacementHelp label="inherited drops" detail={mode === 'inherit' ? summary : undefined}>
+        <TextField select label="Chances" fullWidth value={mode} onChange={({ target }) => choose(target.value as Mode)}>
+          <MenuItem value="inherit">Inherit</MenuItem>
+          <MenuItem value="none">No drops</MenuItem>
+          <MenuItem value="custom">Custom</MenuItem>
+        </TextField>
+      </PlacementHelp>
+      {own != null && mode === 'custom' && (
+        <DropFields value={own} onChange={(chances) => { setIsCustom(true); onChange(chances) }} />
+      )}
     </>
   )
 }

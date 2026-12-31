@@ -73,8 +73,14 @@ it('TESS-514: takes at most what the other chances leave, and only whole percent
 
 it('TESS-514: a placement starts its own chances with the inherited ones, and can inherit again', async () => {
   const { host, choose, enter, onChange } = await render(null, Placement)
-  expect(host.textContent).toContain('From the tile: Heart 25%, 1 rupee 6%, 5 rupees 3%, 10 rupees 1%, nothing 65%')
+  expect(document.body.textContent).not.toContain('From the tile:')
+  const help = required(host.querySelector<HTMLButtonElement>('[aria-label="About inherited drops"]'), 'drop help')
+  await act(async () => help.click())
+  expect(document.body.textContent).toContain('From the tile: Heart 25%, 1 rupee 6%, 5 rupees 3%, 10 rupees 1%, nothing 65%')
+  expect(onChange).not.toHaveBeenCalled()
+  await act(async () => { document.querySelector('[role="dialog"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
   await choose('Custom')
+  expect(host.contains(help)).toBe(false)
   expect(onChange).toHaveBeenLastCalledWith(ODDS)
   await choose('No drops')
   expect(onChange).toHaveBeenLastCalledWith(NO_DROPS)

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
+import { readPlacementHelp } from '../../__tests__/harness/placementHelp'
 import { makeObject, makeObjectType } from '../../__tests__/harness/fixtures'
 import { objectIsSolid } from '../../model/objectSolidity'
 import type { ObjectInstanceProperties, ObjectStateDef } from '../../model/types'
@@ -22,10 +23,22 @@ function previewOf(properties: ObjectInstanceProperties) {
   }
 }
 
+it('TESS-527: objects without states keep both collision choices without a default caption', async () => {
+  const inspector = await renderObjectInspector()
+  expect(inspector.hasText('Default from tile')).toBe(false)
+  await inspector.click('Collision', 'Passable')
+  expect(inspector.updated().solidOverride).toBe(false)
+  await inspector.click('Collision', 'Solid')
+  expect(inspector.updated().solidOverride).toBe(true)
+})
+
 describe('TESS-153: initial state', () => {
   it('decides the sprite and the collision in the preview, also after another edit', async () => {
     const inspector = await renderObjectInspector({ config: STATEFUL })
+    expect(await readPlacementHelp('initial state')).toBe('Solid')
+    expect(inspector.onUpdate).not.toHaveBeenCalled()
     await inspector.choose('State', 'Initial state', 'Open')
+    expect(await readPlacementHelp('initial state')).toBe('Passable')
     expect(inspector.updated()).toMatchObject({ initialStateId: 'open', currentState: 'open' })
     expect(previewOf(inspector.updated())).toEqual({ tileIndex: 2, solid: false })
 

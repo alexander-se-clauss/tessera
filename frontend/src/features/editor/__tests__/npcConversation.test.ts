@@ -53,11 +53,12 @@ async function setup(npcs: PlacedNpc[], events: MapEvent[] = [], change?: (data:
 }
 
 it('TESS-463: an NPC gets a new message, and keeps it when it moves and after a reload', { timeout: 20_000 }, async () => {
-  const { api, choose, editor, reload, says, stored } = await setup([npc('a', 0), npc('b', 2)])
+  const { api, editor, reload, says, stored } = await setup([npc('a', 0), npc('b', 2)])
   await editor.click([0, 1])
   expect(says()).toBe('Nothing')
   expect(document.body.textContent).not.toContain('talks with K')
-  await choose('New message')
+  await editor.clickButton('New message')
+  expect(document.querySelector('[aria-label="Conversation"]')?.textContent).not.toContain('New message')
   await editor.typeInto('Text', 'Hello')
   expect(document.body.textContent).not.toContain('talks with K')
   await editor.drag([0, 1], [1, 1])

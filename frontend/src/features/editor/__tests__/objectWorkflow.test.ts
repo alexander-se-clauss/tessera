@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
+import { readPlacementHelp } from './harness/placementHelp'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { currentStateDef, resolveObjectTypes } from '../model/objectSolidity'
 import { createEngine } from '../preview/engine/__tests__/harness/createEngine'
@@ -169,11 +170,11 @@ describe('TESS-261: from the tileset to the preview', { timeout: 30_000 }, () =>
       expect(editor.fieldValue('Trigger ID')).toBe(id)
     }
     await editor.typeInto('Trigger ID', 'room_cleared')
-    expect(editor.hasText('Sent when this enemy is defeated. If several enemies have the same ID, it is sent after the last one.')).toBe(true)
+    expect(await readPlacementHelp('sending triggers')).toBe('Sent when this enemy is defeated. If several enemies have the same ID, it is sent after the last one.')
     await editor.selectTool('Select')
     await editor.click([1, 0])
     await editor.typeInto('Trigger ID', 'room_cleared')
-    expect(editor.hasText('Sent once all 2 enemies with this ID are defeated.')).toBe(true)
+    expect(await readPlacementHelp('sending triggers')).toBe('Sent once all 2 enemies with this ID are defeated.')
     expect(editor.hasText('Trigger ID already in use on this map')).toBe(false)
 
     await editor.selectTool('Brush')
