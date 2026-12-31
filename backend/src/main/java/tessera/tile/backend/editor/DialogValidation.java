@@ -181,6 +181,7 @@ final class DialogValidation {
 
     /** What a choice, or a node without choices, checks and takes. Returns whether there is anything. */
     private static boolean checkConditions(Map<?, ?> owner, String place, References references) {
+        ObsoleteFields.reject(owner, place, "requires", "cost");
         boolean requests = items(owner, "requests", place, references);
         Object checkpointId = owner.get("checkpointId");
         if (checkpointId == null) return requests;

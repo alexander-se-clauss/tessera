@@ -104,6 +104,20 @@ class SpritePartsPostgresTest {
         assertThat(tilesets.listTilesets(projectId, "alex")).isEmpty();
     }
 
+    /** Without this, a tab from before the update would lose the mirroring or the held art. */
+    @Test
+    void rejectsFieldsOfOldEditors() {
+        long id = createSprite(projectId, "Hero", Map.of());
+        var frame = Map.of("duration", 100, "flip", true);
+        assertThatThrownBy(() -> save(id, "Hero", Map.of("states", List.of(Map.of("id", "s", "name", "idle", "frames", List.of(frame))))))
+                .hasMessage("The field \"flip\" of a sprite frame is not supported anymore. Reload the editor.");
+        var step = Map.of("id", "r", "duration", 80, "held", Map.of("order", "front"), "parts", List.of());
+        assertThatThrownBy(() -> save(id, "Hero", Map.of("actions", List.of(Map.of("id", "swing", "name", "Swing",
+                "sequences", Map.of("right", Map.of("steps", List.of(step))))))))
+                .hasMessage("The field \"held\" of a sprite step is not supported anymore. Reload the editor.");
+        assertThat(tilesets.getTileset(id, "alex").metadata()).isEmpty();
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────────
 
     private static void assertConflict(ThrowingCallable action, String reason) {

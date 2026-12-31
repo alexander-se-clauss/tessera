@@ -129,13 +129,7 @@ public final class EditorDtos {
             @Size(max = 120, message = "Project name must be at most 120 characters.")
             String name,
             @Size(max = 2000, message = "Project description must be at most 2000 characters.")
-            String description,
-            @Valid
-            EntryPointRequest entryPoint,
-            @Valid
-            PlayerConfigRequest playerConfig,
-            // Accepted for older clients only. The group flag determines the response.
-            Long overworldGroupId
+            String description
     ) {
     }
 
@@ -152,7 +146,6 @@ public final class EditorDtos {
             /** The sound of each cue that is set. */
             Map<String, String> sounds,
             StoryData story,
-            Long overworldGroupId,
             Instant createdAt,
             Instant updatedAt
     ) {
@@ -248,12 +241,13 @@ public final class EditorDtos {
             int tileHeight,
             @NotNull(message = "Map layers are required.")
             List<@Valid LayerRequest> layers,
+            @NotNull(message = "Map objects are required.")
             List<@Valid MapObjectRequest> objects,
-            /** Without it, the stored enemies are kept. */
+            @NotNull(message = "Map enemies are required.")
             List<@NotNull(message = "Enemies must not be empty.") @Valid PlacedEnemyRequest> enemies,
-            /** Without it, the stored NPCs are kept. */
+            @NotNull(message = "Map npcs are required.")
             List<@NotNull(message = "NPCs must not be empty.") @Valid PlacedNpcRequest> npcs,
-            /** Without it, the stored changes of the story phases are kept. */
+            @NotNull(message = "Map phases are required.")
             List<PhaseEditsData> phases,
             @Valid
             SpawnPointRequest spawnPoint,
@@ -401,8 +395,8 @@ public final class EditorDtos {
             @NotNull(message = "Event type is required.")
             MapEventType type,
             IconTileRequest iconTile,
-            Map<String, Object> properties,
-            UUID objectTypeId
+            @NotNull(message = "Event properties are required.")
+            Map<String, Object> properties
     ) {
     }
 
@@ -422,7 +416,6 @@ public final class EditorDtos {
             MapEventType type,
             IconTileData iconTile,
             Map<String, Object> properties,
-            UUID objectTypeId,
             Instant createdAt,
             Instant updatedAt
     ) {

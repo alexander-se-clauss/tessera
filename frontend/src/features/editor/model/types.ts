@@ -112,7 +112,6 @@ export type Project = {
   hudSettings: HudSettings | null
   sounds: ProjectSounds
   story: Story
-  overworldGroupId: number | null
   createdAt: string
   updatedAt: string
 }
@@ -283,7 +282,6 @@ export type MapEvent = {
   type: EventType
   iconTile: IconTile | null
   properties: Record<string, unknown>
-  objectTypeId: string | null
   createdAt: string
   updatedAt: string
 }
@@ -314,6 +312,7 @@ export type ObjectTypeConfig = {
   visual: { tileIndex: number; spanX: number; spanY: number }
   animation?: { frames: AnimFrame[]; loop: boolean }
   defaultSolid: boolean
+  // Added by `resolveObjectTypes` from the settings of the tile, and never stored in the object type.
   isStateful?: boolean
   stateDefs?: ObjectStateDef[]
   stateTransitions?: ObjectStateTransition[]
@@ -486,12 +485,9 @@ export type MapUpdateRequest = {
   tileHeight: number
   layers: MapLayer[]
   objects: MapObject[]
-  /** The server keeps the stored ones if they are not sent. */
-  enemies?: PlacedEnemy[]
-  /** The server keeps the stored ones if they are not sent. */
-  npcs?: PlacedNpc[]
-  /** The server keeps the stored ones if they are not sent. */
-  phases?: PhaseEdits[]
+  enemies: PlacedEnemy[]
+  npcs: PlacedNpc[]
+  phases: PhaseEdits[]
   spawnPoint: SpawnPoint | null
   /** The version that the changes are based on. */
   version: number

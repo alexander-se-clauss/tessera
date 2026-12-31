@@ -35,6 +35,23 @@ Every project has one owner. `EditorAccessService` loads an entity by ID and com
 
 There is no central enforcement. Each service method must call the matching `requireOwned...` method itself. References inside a request, such as the tilesets used by map cells, are also checked to belong to the same project.
 
+## Request contract
+
+- A field that a request record does not have is ignored, in the body and in its nested records.
+- A list or setting whose absence would silently change stored data is required, and `null` is not enough. The answer is 400 with its name. A map update needs `layers`, `objects`, `enemies`, `npcs` and `phases`, and an event needs `properties`. An optional field has a documented meaning when it is missing: `PUT /api/projects/{id}/player-config` without `loadout` keeps the stored one, because the dialog sends it only together with the equipment.
+- Free-form JSON (`properties` of objects and events, `config` of object types, `metadata` of tilesets) is stored with fields that the backend does not know. The `config` of an object type keeps only known ones.
+- A field that was removed from this JSON and would change the game if it were ignored is rejected with 400 (`ObsoleteFields`). Otherwise, a browser tab from before an update would lose for example the price of an answer without a message. `null` is accepted. When you remove such a field, convert the stored data in a migration and add the field to the check of its owner.
+
+| Owner | Rejected |
+|---|---|
+| Placed object, in every story phase | `transitionRules`, `currentState`, `firesTriggerId`, `respondsToTriggerId`, the interaction `toggle_state` |
+| Event | `firesTriggerId`, and `interaction` of a warp or checkpoint |
+| Step or answer of a dialog | `requires`, `cost` |
+| Object type | `isStateful`, `stateDefs`, `stateTransitions`, which belong to the tile |
+| Sprite | `flip` of a frame of a state, `held` of a step of an action |
+
+A map, the equipment and the story are saved with the version or revision that the change is based on. An outdated one answers 409.
+
 ## Error handling
 
 Errors have the form `{"message": "..."}`.

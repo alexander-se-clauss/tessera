@@ -70,8 +70,6 @@ class ProjectServiceTest {
         var denied = new AccessDeniedException("Denied");
         when(access.requireOwnedProject(1L, "other")).thenThrow(denied);
         assertThatThrownBy(() -> service.getProject(1L, "other")).isSameAs(denied);
-        assertThatThrownBy(() -> service.updateProject(1L, "other", request(entry, player(), 9L)))
-                .isSameAs(denied);
         assertThatThrownBy(() -> service.updateEntryPoint(1L, "other", entry)).isSameAs(denied);
         assertThatThrownBy(() -> service.updatePlayerConfig(1L, "other", player())).isSameAs(denied);
         assertThatThrownBy(() -> service.deleteProject(1L, "other")).isSameAs(denied);
@@ -79,9 +77,9 @@ class ProjectServiceTest {
     }
 
     @Test
-    void createUsesCurrentOwnerAndIgnoresOptionalGameSettings() {
-        var result = service.createProject("alex", request(entry, player(), 9L));
-        assertThat(result).isEqualTo(new ProjectResponse(null, 2L, "Game", "Info", null, null, EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, null, null, null));
+    void createUsesCurrentOwner() {
+        var result = service.createProject("alex", new ProjectRequest(" Game ", " Info "));
+        assertThat(result).isEqualTo(new ProjectResponse(null, 2L, "Game", "Info", null, null, EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, null, null));
         verify(projects).save(argThat(p -> p.getOwner() == owner));
         verifyNoInteractions(maps, sprites);
     }
@@ -89,11 +87,9 @@ class ProjectServiceTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = "  ")
-    void rejectsMissingNamesOnCreateAndUpdate(String name) {
-        var invalid = new ProjectRequest(name, null, null, null, null);
+    void rejectsMissingNames(String name) {
+        var invalid = new ProjectRequest(name, null);
         assertThatIllegalArgumentException().isThrownBy(() -> service.createProject("alex", invalid))
-                .withMessage("Name is required.");
-        assertThatIllegalArgumentException().isThrownBy(() -> service.updateProject(1L, "alex", invalid))
                 .withMessage("Name is required.");
         verifyNoInteractions(projects);
     }
@@ -107,27 +103,18 @@ class ProjectServiceTest {
         project.setDescription("Details");
         configureProject();
         assertThat(service.getProject(1L, "alex")).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", "Details", new EntryPointData(7L, 3, 2, null), config(), EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, 9L, created, updated));
+                1L, 2L, "World", "Details", new EntryPointData(7L, 3, 2, null), config(), EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, created, updated));
     }
 
     @Test
-    void putClearsOmittedSettingsAndBlankDescription() {
-        configureProject();
-        project.setDescription("Details");
-        var result = service.updateProject(1L, "alex", new ProjectRequest(" Game ", "  ", null, null, null));
-        assertThat(result).isEqualTo(new ProjectResponse(1L, 2L, "Game", null, null, null, EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, 9L, null, null));
-        verify(projects).save(project);
+    void createStoresABlankDescriptionAsNone() {
+        assertThat(service.createProject("alex", new ProjectRequest("Game", "  ")).description()).isNull();
     }
 
     @Test
-    void putAcceptsLastCell() {
+    void entryPointAcceptsLastCell() {
         map(project);
-        sprite(project, AssetType.CHARACTER);
-        setField(project, "overworldGroupId", 9L);
-        var result = service.updateProject(1L, "alex", request(entry, player(), 9L));
-        assertThat(result).isEqualTo(new ProjectResponse(
-                1L, 2L, "Game", "Info", new EntryPointData(7L, 3, 2, null), config(), EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, 9L, null, null));
-        verify(projects).save(project);
+        assertThat(service.updateEntryPoint(1L, "alex", entry).entryPoint()).isEqualTo(new EntryPointData(7L, 3, 2, null));
     }
 
     @Test
@@ -135,9 +122,9 @@ class ProjectServiceTest {
         configureProject();
         map(project);
         assertThat(service.updateEntryPoint(1L, "alex", new EntryPointRequest(7L, 0, 1, null))).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", null, new EntryPointData(7L, 0, 1, null), config(), EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, 9L, null, null));
+                1L, 2L, "World", null, new EntryPointData(7L, 0, 1, null), config(), EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, null, null));
         assertThat(service.updateEntryPoint(1L, "alex", null)).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", null, null, config(), EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, 9L, null, null));
+                1L, 2L, "World", null, null, config(), EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, null, null));
     }
 
     @Test
@@ -153,7 +140,7 @@ class ProjectServiceTest {
         configureProject();
         sprite(project, AssetType.CHARACTER);
         assertThat(service.updatePlayerConfig(1L, "alex", player())).isEqualTo(new ProjectResponse(
-                1L, 2L, "World", null, new EntryPointData(7L, 3, 2, null), config(), EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, 9L, null, null));
+                1L, 2L, "World", null, new EntryPointData(7L, 3, 2, null), config(), EquipmentData.EMPTY, null, Map.of(), StoryData.EMPTY, null, null));
     }
 
     @Test
@@ -171,26 +158,24 @@ class ProjectServiceTest {
     @CsvSource({"-1,0", "0,-1", "4,0", "0,3"})
     void rejectsCoordinatesOutsideMap(int x, int y) {
         map(project);
-        reject(request(new EntryPointRequest(7L, x, y, null), null, null), "out of bounds");
+        reject(new EntryPointRequest(7L, x, y, null), "out of bounds");
     }
 
     @Test
     void rejectsMissingAndForeignMaps() {
-        var update = request(entry, null, null);
-        reject(update, "Entry point map 7 does not belong");
+        reject(entry, "Entry point map 7 does not belong");
         map(otherProject());
-        reject(update, "Entry point map 7 does not belong");
+        reject(entry, "Entry point map 7 does not belong");
     }
 
     @Test
     void rejectsMissingForeignAndEnvironmentSprites() {
-        var update = request(null, player(), null);
         var message = "Sprite 8 does not belong to this project or is not a character sprite.";
-        reject(update, message);
+        rejectPlayer(message);
         sprite(otherProject(), AssetType.CHARACTER);
-        reject(update, message);
+        rejectPlayer(message);
         sprite(project, AssetType.ENVIRONMENT);
-        reject(update, message);
+        rejectPlayer(message);
     }
 
     @Test
@@ -201,7 +186,7 @@ class ProjectServiceTest {
         puff.setAssetType(AssetType.CHARACTER);
         puff.setMetadata(Map.of("category", "effect"));
         when(sprites.findById(8L)).thenReturn(Optional.of(puff));
-        reject(request(null, player(), null), "\"Puff\" is an effect sprite. Choose a character sprite.");
+        rejectPlayer("\"Puff\" is an effect sprite. Choose a character sprite.");
     }
 
     private Path createImage(Path root, long id) {
@@ -270,14 +255,16 @@ class ProjectServiceTest {
         assertThat(output.getAll()).contains("Failed to remove files for deleted project 1");
     }
 
-    private void reject(ProjectRequest request, String reason) {
-        assertThatIllegalArgumentException().isThrownBy(() -> service.updateProject(1L, "alex", request))
+    private void reject(EntryPointRequest request, String reason) {
+        assertThatIllegalArgumentException().isThrownBy(() -> service.updateEntryPoint(1L, "alex", request))
                 .withMessageContaining(reason);
         verifyNoInteractions(projects);
     }
 
-    private ProjectRequest request(EntryPointRequest point, PlayerConfigRequest player, Long groupId) {
-        return new ProjectRequest(" Game ", " Info ", point, player, groupId);
+    private void rejectPlayer(String reason) {
+        assertThatIllegalArgumentException().isThrownBy(() -> service.updatePlayerConfig(1L, "alex", player()))
+                .withMessageContaining(reason);
+        verifyNoInteractions(projects);
     }
 
     private PlayerConfigRequest player() {
@@ -291,7 +278,6 @@ class ProjectServiceTest {
     private void configureProject() {
         project.setEntryPoint(new EntryPointData(7L, 3, 2, null));
         project.setPlayerConfig(config());
-        setField(project, "overworldGroupId", 9L);
     }
 
     private ProjectEntity otherProject() {

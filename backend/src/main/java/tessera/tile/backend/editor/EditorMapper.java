@@ -52,7 +52,6 @@ public final class EditorMapper {
                 project.getHudSettings(),
                 project.getSounds(),
                 project.getStory(),
-                project.getOverworldGroupId(),
                 project.getCreatedAt(),
                 project.getUpdatedAt()
         );
@@ -133,7 +132,6 @@ public final class EditorMapper {
                 event.getType(),
                 event.getIconTile(),
                 event.getProperties(),
-                event.getObjectTypeId(),
                 event.getCreatedAt(),
                 event.getUpdatedAt()
         );

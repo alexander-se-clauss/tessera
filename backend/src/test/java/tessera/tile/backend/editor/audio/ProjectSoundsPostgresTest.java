@@ -33,7 +33,6 @@ import tessera.tile.backend.editor.EditorDtos.MapGroupResponse;
 import tessera.tile.backend.editor.EditorDtos.MapResponse;
 import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
 import tessera.tile.backend.editor.EditorDtos.PlayerSetupRequest;
-import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetGroupRequest;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetRequest;
 import tessera.tile.backend.editor.EnemyTypeService;
@@ -102,7 +101,7 @@ class ProjectSoundsPostgresTest {
         assertThat(save(sounds)).isEqualTo(sounds);
         assertThat(reload()).isEqualTo(sounds);
 
-        projects.updateProject(projectId, "alex", new ProjectRequest("Renamed", null, null, null, null));
+        projects.updateEntryPoint(projectId, "alex", null);
         assertThat(reload()).isEqualTo(sounds);
 
         save(Map.of("swing", "off"));
@@ -322,7 +321,7 @@ class ProjectSoundsPostgresTest {
     }
 
     private static EventRequest soundEvent(Object clip) {
-        return new EventRequest("sound", 0, 0, MapEventType.SOUND, null, Map.of("sound", Map.of("action", "music", "clip", clip)), null);
+        return new EventRequest("sound", 0, 0, MapEventType.SOUND, null, Map.of("sound", Map.of("action", "music", "clip", clip)));
     }
 
     @Test

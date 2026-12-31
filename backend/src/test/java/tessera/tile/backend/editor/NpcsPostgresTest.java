@@ -188,9 +188,9 @@ class NpcsPostgresTest {
                 map.name(), map.width(), map.height(), map.tileWidth(), map.tileHeight(),
                 map.layers().stream().map(layer -> new LayerRequest(layer.id(), layer.name(), layer.type(),
                         layer.visible(), layer.locked(), layer.order(), List.<TileCellRequest>of())).toList(),
-                null, null,
+                List.of(), List.of(),
                 npcs.stream().map(npc -> new PlacedNpcRequest(npc.id(), npc.spriteId(), npc.x(), npc.y(), npc.facing(), npc.messageId())).toList(),
-                null, null, map.version()));
+                List.of(), null, map.version()));
     }
 
     private long insert(String sql, Object... values) {

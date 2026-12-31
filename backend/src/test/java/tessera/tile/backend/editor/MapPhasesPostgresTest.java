@@ -89,7 +89,7 @@ class MapPhasesPostgresTest {
     @Test
     void aMapFromBeforeHasNoChangesAndCanBeSaved() {
         assertThat(town.phases()).isEmpty();
-        assertThat(save(List.of(scout), null).phases()).isEmpty();
+        assertThat(save(List.of(scout), town.phases()).phases()).isEmpty();
         assertThat(npcsIn()).containsExactly(List.of(scout));
     }
 
@@ -245,8 +245,6 @@ class MapPhasesPostgresTest {
         var phases = List.of(npcs(SEARCH, new PlacementEditsData<>(List.of(guard), null, null)));
         save(List.of(scout), phases);
         assertProblem(() -> save(List.of(at(scout, 3, 3)), phases), "\"Search\"", "(3, 3)");
-        // Also when the client does not know the phases.
-        assertProblem(() -> save(List.of(at(scout, 3, 3)), null), "\"Search\"", "(3, 3)");
         assertThat(npcsIn()).containsExactly(List.of(scout), List.of(scout, guard));
     }
 
@@ -279,7 +277,7 @@ class MapPhasesPostgresTest {
     void theMapCannotShrinkBelowALaterPhase() {
         var phases = List.of(npcs(SEARCH, change(scout, Map.of("x", 4, "y", 1))));
         save(List.of(scout), phases);
-        var smaller = new MapUpdateRequest("Town", 4, 4, 16, 16, layers(), List.of(), List.of(), requests(List.of(scout)), null, null, town.version());
+        var smaller = new MapUpdateRequest("Town", 4, 4, 16, 16, layers(), List.of(), List.of(), requests(List.of(scout)), phases, null, town.version());
         assertProblem(() -> maps.updateMap(town.id(), "alex", smaller), "\"Search\"", "(4, 1)");
     }
 
@@ -395,12 +393,12 @@ class MapPhasesPostgresTest {
         return new EventRequest("Elder", 1, 2, MapEventType.MESSAGE, null, DialogValidationTest.properties("""
                 {"entryId":"a","nodes":[{"id":"a","text":"Will you help?","choices":[
                   {"id":"x","label":"Yes","fromPhase":"%s"},{"id":"y","label":"Sure","fromPhase":"%s"},{"id":"z","label":"No"}]}]}
-                """.formatted(first, second)), null);
+                """.formatted(first, second)));
     }
 
     private static EventRequest milestone(String source) {
         Map<String, Object> properties = source == null ? Map.of("activation", "on_enter") : Map.of("activation", "on_enter", "fromPhase", source);
-        return new EventRequest("Milestone", 1, 2, MapEventType.ADVANCE_STORY, null, properties, null);
+        return new EventRequest("Milestone", 1, 2, MapEventType.ADVANCE_STORY, null, properties);
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────

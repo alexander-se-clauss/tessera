@@ -33,7 +33,8 @@ it('object types get the reactions of their tile, with and without states', () =
     const tileset = makeComposedTileset(PROPS_ID, 'Props', ['0,0', '1,0'], [{ id: 'g', name: 'G', type: 'object', tiles: ['0,0', '1,0'], tileRefs: [{ tileId: 7, x: 0, y: 0 }, { tileId: 8, x: 1, y: 0 }], metadata: { tileOverrides: { 7: settings } } }])
     return resolveObjectTypes([makeObjectType('bush', 'Bush', tileIndex)], [tileset])[0].config
   }
-  expect(typeWith({ contactReactions: REACTIONS })).toMatchObject({ contactReactions: REACTIONS, isStateful: false })
+  expect(typeWith({ contactReactions: REACTIONS }).contactReactions).toEqual(REACTIONS)
+  expect(typeWith({ contactReactions: REACTIONS }).isStateful).toBeUndefined()
   expect(typeWith({ contactReactions: REACTIONS, ...states })).toMatchObject({ contactReactions: REACTIONS, ...states })
   expect(typeWith({ contactReactions: REACTIONS }, 1).contactReactions).toBeUndefined()
   expect(typeWith({}).contactReactions).toBeUndefined()

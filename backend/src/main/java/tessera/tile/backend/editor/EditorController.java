@@ -88,12 +88,6 @@ public class EditorController {
         return projectService.getProject(projectId, principal.getName());
     }
 
-    @PutMapping("/projects/{projectId}")
-    public ProjectResponse updateProject(
-            @PathVariable Long projectId, Principal principal, @Valid @RequestBody ProjectRequest request) {
-        return projectService.updateProject(projectId, principal.getName(), request);
-    }
-
     @PutMapping("/projects/{projectId}/entry-point")
     public ProjectResponse updateEntryPoint(
             @PathVariable Long projectId, Principal principal, @Valid @RequestBody EntryPointRequest request) {
@@ -286,12 +280,6 @@ public class EditorController {
     @GetMapping("/object-types/{id}")
     public ObjectTypeResponse getObjectType(@PathVariable UUID id, Principal principal) {
         return objectTypeService.getObjectType(id, principal.getName());
-    }
-
-    @PutMapping("/object-types/{id}")
-    public ObjectTypeResponse updateObjectType(
-            @PathVariable UUID id, Principal principal, @Valid @RequestBody ObjectTypeRequest request) {
-        return objectTypeService.updateObjectType(id, principal.getName(), request);
     }
 
     @DeleteMapping("/object-types/{id}")

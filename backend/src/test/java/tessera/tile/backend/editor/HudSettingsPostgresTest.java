@@ -21,7 +21,6 @@ import tessera.tile.backend.editor.EditorDtos.CollisionBoxRequest;
 import tessera.tile.backend.editor.EditorDtos.EntryPointRequest;
 import tessera.tile.backend.editor.EditorDtos.PlayerConfigRequest;
 import tessera.tile.backend.editor.EditorDtos.PlayerSetupRequest;
-import tessera.tile.backend.editor.EditorDtos.ProjectRequest;
 import tessera.tile.backend.editor.EditorDtos.ProjectResponse;
 import tessera.tile.backend.editor.model.AssetType;
 import tessera.tile.backend.editor.model.EntryPointData;
@@ -118,11 +117,9 @@ class HudSettingsPostgresTest {
         projects.updateEntryPoint(projectId, "alex", null);
         projects.updatePlayerConfig(projectId, "alex", player(4));
         projects.updatePlayerSetup(projectId, "alex", new PlayerSetupRequest(player(5), EquipmentData.EMPTY));
-        projects.updateProject(projectId, "alex", new ProjectRequest("Renamed", null, null, null, null));
         assertThat(reload().hudSettings()).isEqualTo(hud);
 
         save(null);
-        assertThat(reload().name()).isEqualTo("Renamed");
         assertThat(reload().equipment().revision()).isEqualTo(1);
     }
 

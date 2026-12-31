@@ -71,7 +71,7 @@ class StoryPhasesPostgresTest {
     @Test
     void projectsFromBeforeAndNewOnesHaveNoNamedPhase() {
         assertThat(reload()).isEqualTo(StoryData.EMPTY);
-        assertThat(projects.createProject("alex", new ProjectRequest("New", null, null, null, null)).story()).isEqualTo(StoryData.EMPTY);
+        assertThat(projects.createProject("alex", new ProjectRequest("New", null)).story()).isEqualTo(StoryData.EMPTY);
     }
 
     @Test
@@ -83,7 +83,7 @@ class StoryPhasesPostgresTest {
         save(2, new Phase(SEARCH.id(), "  The search "), HOMECOMING);
         assertThat(reload().phases()).containsExactly(new Phase(SEARCH.id(), "The search"), HOMECOMING);
 
-        projects.updateProject(projectId, "alex", new ProjectRequest("Renamed", null, null, null, null));
+        projects.updateEntryPoint(projectId, "alex", null);
         assertThat(reload().phases()).hasSize(2);
         assertThat(projects.getProject(otherProjectId, "alex").story()).isEqualTo(StoryData.EMPTY);
     }

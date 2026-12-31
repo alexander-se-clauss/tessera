@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
@@ -62,18 +64,15 @@ class ObjectTypeServiceTest {
     }
 
     @Test
-    void updateKeepsAllowedKeysAndOverridesVisualSize() {
+    void createKeepsAllowedKeysAndOverridesVisualSize() {
         Map<String, Object> config = Map.of("visual", Map.of("tileIndex", 8, "spanX", 9, "extra", true),
-                "defaultSolid", false, "objectKind", "door", "animation", List.of(1), "states", List.of("open"),
-                "defaultState", "open", "isStateful", true, "stateDefs", List.of(), "stateTransitions", List.of(),
-                "unknown", 42);
-        var result = service.updateObjectType(id, "owner", new ObjectTypeRequest("Door", "Exit", 2L, 2, 3, config));
+                "defaultSolid", false, "objectKind", "door", "animation", List.of(1), "unknown", 42);
+        var result = service.createObjectType(1L, "owner", new ObjectTypeRequest("Door", "Exit", 2L, 2, 3, config));
         assertThat(result.spanX()).isEqualTo(2);
         assertThat(result.spanY()).isEqualTo(3);
         assertThat(result.config()).containsExactlyInAnyOrderEntriesOf(Map.of(
                 "visual", Map.of("tileIndex", 8, "spanX", 2, "spanY", 3, "extra", true),
-                "defaultSolid", false, "objectKind", "door", "animation", List.of(1),
-                "isStateful", true, "stateDefs", List.of(), "stateTransitions", List.of()));
+                "defaultSolid", false, "objectKind", "door", "animation", List.of(1)));
     }
 
     @Test
@@ -97,22 +96,14 @@ class ObjectTypeServiceTest {
         verify(types).delete(type);
     }
 
-    @Test
-    void keepsStatesOfTypesThatAreInUse() {
-        type.setConfig(Map.of("stateDefs", List.of(Map.of("id", "lit"), Map.of("id", "dark"))));
-        var map = map("Town", id);
-        map.setObjects(List.of(new MapObjectData(UUID.randomUUID(), id, 0, 0, Map.of("initialStateId", "lit"))));
-        when(maps.findByProjectIdOrderByUpdatedAtDesc(1L)).thenReturn(List.of(map));
-
-        assertThatThrownBy(() -> service.updateObjectType(id, "owner", withStates("dark")))
-                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("Town");
+    /** The states are settings of the tile. */
+    @ParameterizedTest
+    @ValueSource(strings = {"isStateful", "stateDefs", "stateTransitions"})
+    void rejectsStates(String field) {
+        var request = new ObjectTypeRequest("Lamp", "decoration", 2L, null, null, Map.of(field, List.of()));
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createObjectType(1L, "owner", request))
+                .withMessage("The field \"%s\" of the object type is not supported anymore. Reload the editor.".formatted(field));
         verify(types, never()).save(any());
-        assertThat(service.updateObjectType(id, "owner", withStates("lit")).config())
-                .containsEntry("stateDefs", List.of(Map.of("id", "lit")));
-    }
-
-    private ObjectTypeRequest withStates(String stateId) {
-        return new ObjectTypeRequest("Lamp", "decoration", 2L, null, null, Map.of("stateDefs", List.of(Map.of("id", stateId))));
     }
 
     private GameMapEntity map(String name, UUID typeId) {
@@ -130,7 +121,6 @@ class ObjectTypeServiceTest {
         assertThatThrownBy(() -> service.listObjectTypes(1L, null, "other")).isSameAs(denied);
         assertThatThrownBy(() -> service.createObjectType(1L, "other", defaults)).isSameAs(denied);
         assertThatThrownBy(() -> service.getObjectType(id, "other")).isSameAs(denied);
-        assertThatThrownBy(() -> service.updateObjectType(id, "other", defaults)).isSameAs(denied);
         assertThatThrownBy(() -> service.deleteObjectType(id, "other")).isSameAs(denied);
         verifyNoInteractions(types);
     }

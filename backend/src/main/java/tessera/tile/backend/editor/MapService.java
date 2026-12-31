@@ -107,7 +107,7 @@ public class MapService {
     @Transactional
     public MapResponse updateMap(Long mapId, String username, MapUpdateRequest request) {
         // Otherwise, a phase could be deleted at the same time.
-        if (request.phases() != null && !request.phases().isEmpty()) gameMapRepository.findProjectId(mapId).ifPresent(projects::findAndShareById);
+        if (!request.phases().isEmpty()) gameMapRepository.findProjectId(mapId).ifPresent(projects::findAndShareById);
         GameMapEntity map = editorAccessService.requireOwnedMap(mapId, username);
         if (request.version() != map.getVersion()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The map was changed elsewhere in the meantime.");
@@ -131,7 +131,7 @@ public class MapService {
         map.setObjects(validateAndMapObjects(request.objects(), request.width(), request.height(), map.getProject().getId(), username));
         map.setEnemies(validateAndMapEnemies(map, request.enemies(), username));
         map.setNpcs(validateAndMapNpcs(map, request.npcs()));
-        map.setPhases(validatePhases(map, request.phases() == null ? map.getPhases() : request.phases(), stored, username));
+        map.setPhases(validatePhases(map, request.phases(), stored, username));
         if (request.spawnPoint() != null) {
             int sx = request.spawnPoint().x();
             int sy = request.spawnPoint().y();
@@ -201,11 +201,7 @@ public class MapService {
                     layer.name(), layer.type(), layer.visible(), layer.locked(), layer.order(), tiles);
             uniqueTypes.put(normalized.type(), normalized);
         }
-        if (!uniqueTypes.containsKey(MapLayerType.OBJECT)) {
-            uniqueTypes.put(MapLayerType.OBJECT, new MapLayerData(generatedIds.incrementAndGet(), "Objects", MapLayerType.OBJECT, true, false, 1, List.of()));
-        }
-        for (MapLayerType type : List.of(
-                MapLayerType.BACKGROUND, MapLayerType.FOREGROUND, MapLayerType.COLLISION, MapLayerType.EVENT)) {
+        for (MapLayerType type : MapLayerType.values()) {
             if (!uniqueTypes.containsKey(type)) {
                 throw new IllegalArgumentException("Map layers must include " + type.getValue() + ".");
             }
@@ -269,6 +265,10 @@ public class MapService {
     private static void requireValidProperties(MapObjectData object) {
         if (object.properties() == null) return;
         String owner = "the object at (%d, %d)".formatted(object.x(), object.y());
+        ObsoleteFields.reject(object.properties(), owner, "transitionRules", "currentState", "firesTriggerId", "respondsToTriggerId");
+        if (object.properties().get("interaction") instanceof Map<?, ?> interaction) {
+            ObsoleteFields.rejectValue(interaction.get("type"), owner, "toggle_state");
+        }
         DropValidation.requireValid(object.properties().get("drops"), owner);
         ResetBehaviorValidation.requireValid(object.properties().get("resetOverride"), owner);
         ItemTypeValidation.requireValidObject(object.properties(), owner);
@@ -291,9 +291,9 @@ public class MapService {
         }
     }
 
-    /** Call it after the size of the map was changed. Enemies that are kept have to fit into it, too. */
+    /** Call it after the size of the map was changed. */
     private List<PlacedEnemyData> validateAndMapEnemies(GameMapEntity map, List<PlacedEnemyRequest> requested, String username) {
-        List<PlacedEnemyData> enemies = requested == null ? map.getEnemies() : requested.stream()
+        List<PlacedEnemyData> enemies = requested.stream()
                 .map(enemy -> new PlacedEnemyData(enemy.id() == null ? UUID.randomUUID() : enemy.id(),
                         enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing(), enemy.triggerId(), enemy.returns(),
                         enemy.music(), Boolean.TRUE.equals(enemy.isBoss()), enemy.drops()))
@@ -313,9 +313,9 @@ public class MapService {
         return enemies.stream().map(PlacedEnemyData::music).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
-    /** Call it after the size of the map was changed. NPCs that are kept have to fit into it, too. */
+    /** Call it after the size of the map was changed. */
     private List<PlacedNpcData> validateAndMapNpcs(GameMapEntity map, List<PlacedNpcRequest> requested) {
-        List<PlacedNpcData> npcs = requested == null ? map.getNpcs() : requested.stream()
+        List<PlacedNpcData> npcs = requested.stream()
                 .map(npc -> new PlacedNpcData(npc.id() == null ? UUID.randomUUID() : npc.id(), npc.spriteId(), npc.x(), npc.y(), npc.facing(), npc.messageId()))
                 .toList();
         Set<UUID> ids = new HashSet<>();

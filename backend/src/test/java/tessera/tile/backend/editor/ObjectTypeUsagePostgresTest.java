@@ -103,26 +103,6 @@ class ObjectTypeUsagePostgresTest {
         assertThat(types.listObjectTypes(projectId, null, "alex")).isEmpty();
     }
 
-    @ParameterizedTest
-    @MethodSource("referencesToStateB")
-    void statesInUseCannotBeRemoved(Map<String, Object> properties) {
-        changeStates(state("a", "Closed"), state("b", "Open"), state("c", "Broken"));
-        place(town, Map.of("initialStateId", "a"));
-        place(cave, properties);
-
-        assertThatThrownBy(() -> changeStates(state("a", "Closed"), state("c", "Broken")))
-                .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
-                    assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-                    assertThat(error.getReason()).contains("\"Crate\"", "maps: Cave.");
-                });
-        assertThat(states()).containsExactly(state("a", "Closed"), state("b", "Open"), state("c", "Broken"));
-        assertThat(maps.getMap(cave.id(), "alex").objects().getFirst().properties()).isEqualTo(properties);
-
-        place(cave, Map.of("initialStateId", "a"));
-        changeStates(state("a", "Closed"));
-        assertThat(states()).containsExactly(state("a", "Closed"));
-    }
-
     static Stream<Map<String, Object>> referencesToStateB() {
         return Stream.of(
                 Map.of("initialStateId", "b"),
@@ -136,16 +116,6 @@ class ObjectTypeUsagePostgresTest {
                 "requirement", Map.of("item", "equipment", "itemId", "sword", "consume", true)));
         place(cave, properties);
         assertThat(maps.getMap(cave.id(), "alex").objects().getFirst().properties()).isEqualTo(properties);
-    }
-
-    @Test
-    void unusedStatesCanBeRemovedAndUsedOnesRenamed() {
-        changeStates(state("a", "Closed"), state("b", "Open"));
-        place(town, Map.of("initialStateId", "a"));
-        place(cave, Map.of("initialStateId", "a"));
-
-        changeStates(state("a", "Locked"));
-        assertThat(states()).containsExactly(state("a", "Locked"));
     }
 
     @ParameterizedTest
@@ -186,17 +156,6 @@ class ObjectTypeUsagePostgresTest {
         return Map.of("id", id, "name", name);
     }
 
-    @SafeVarargs
-    private void changeStates(Map<String, Object>... states) {
-        types.updateObjectType(typeId, "alex", new ObjectTypeRequest("Crate", "decoration", tilesetId, null, null,
-                Map.of("isStateful", true, "stateDefs", List.of(states))));
-    }
-
-    @SuppressWarnings("unchecked")
-    private List<Map<String, Object>> states() {
-        return (List<Map<String, Object>>) types.getObjectType(typeId, "alex").config().get("stateDefs");
-    }
-
     private void place(MapResponse map, Map<String, Object> properties) {
         save(map, List.of(new MapObjectData(UUID.randomUUID(), typeId, 1, 2, properties)));
     }
@@ -225,7 +184,7 @@ class ObjectTypeUsagePostgresTest {
                         layer.visible(), layer.locked(), layer.order(), List.<TileCellRequest>of())).toList(),
                 objects.stream().map(object -> new MapObjectRequest(
                         object.id(), object.objectTypeId(), object.x(), object.y(), object.properties())).toList(),
-                null, null, null, null, maps.getMap(map.id(), "alex").version()));
+                List.of(), List.of(), List.of(), null, maps.getMap(map.id(), "alex").version()));
     }
 
     private long insert(String sql, Object... values) {

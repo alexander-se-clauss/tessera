@@ -192,8 +192,6 @@ class EnemyTypesPostgresTest {
         assertConflict(() -> save(town, List.of()), "changed elsewhere");
         assertThat(maps.getMap(town.id(), "alex").enemies()).isEqualTo(enemies);
 
-        assertThat(save(saved, null).enemies()).isEqualTo(enemies);
-
         // These are optional.
         jdbc.update("UPDATE game_map SET enemies = jsonb_build_array((enemies -> 0) - 'triggerId' - 'music' - 'isBoss' - 'drops')");
         assertThat(maps.getMap(town.id(), "alex").enemies()).singleElement()
@@ -263,10 +261,10 @@ class EnemyTypesPostgresTest {
                 map.name(), map.width(), map.height(), map.tileWidth(), map.tileHeight(),
                 map.layers().stream().map(layer -> new LayerRequest(layer.id(), layer.name(), layer.type(),
                         layer.visible(), layer.locked(), layer.order(), List.<TileCellRequest>of())).toList(),
-                null,
-                enemies == null ? null : enemies.stream().map(enemy -> new PlacedEnemyRequest(
+                List.of(),
+                enemies.stream().map(enemy -> new PlacedEnemyRequest(
                         enemy.id(), enemy.enemyTypeId(), enemy.x(), enemy.y(), enemy.facing(), enemy.triggerId(), enemy.returns(), enemy.music(), enemy.isBoss(), enemy.drops())).toList(),
-                null, null, null, map.version()));
+                List.of(), List.of(), null, map.version()));
     }
 
     private long insert(String sql, Object... values) {
