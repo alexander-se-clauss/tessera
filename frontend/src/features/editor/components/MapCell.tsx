@@ -92,6 +92,7 @@ export const MapCell = memo(function MapCell({
       data-cx={x}
       data-cy={y}
       data-selected={isSelected || undefined}
+      data-tile={tileSource && background ? `${background.tilesetId}/${background.tileIndex}` : undefined}
       sx={{
         width: MAP_CELL_SIZE,
         height: MAP_CELL_SIZE,

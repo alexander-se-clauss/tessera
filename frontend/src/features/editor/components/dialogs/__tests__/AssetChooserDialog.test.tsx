@@ -61,8 +61,7 @@ it('TESS-475: hides the pictures from screen readers, which already read the nam
 it('TESS-475: shows the first tile of each tileset, or only the name without one', async () => {
   const dialog = await open('environment')
   await dialog.show([makeTileset(10, 'Terrain', 2), makeComposedTileset(11, 'Houses', ['3,1', '2,0', '4,0'], []), makeTileset(12, 'Nothing', 0)])
-  expect(dialog.row('Terrain').querySelector('img')!.getAttribute('src')).toBe('/assets/10-0.png')
-  expect(dialog.row('Terrain').querySelector('img')!.alt).toBe('')
+  expect(dialog.picture('Terrain')).toBe('/assets/10.png 0,0 16x16')
   expect(dialog.picture('Houses')).toBe('/assets/11.png 32,0 16x16')
   expect(dialog.row('Nothing').querySelector('img, canvas')).toBeNull()
 })

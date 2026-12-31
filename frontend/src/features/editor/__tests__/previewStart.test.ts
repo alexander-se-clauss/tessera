@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { PLAY_MESSAGE_DURATION } from '../hooks/usePreviewLauncher'
 import type { EditorData } from './harness/fixtures'
-import { FOREST_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
+import { FOREST_ID, TERRAIN_ID, tileKey, VILLAGE_ID } from './harness/fixtures'
 import { renderEditor, tilesOf } from './harness/renderEditor'
 
 // happy-dom does not load images, so the preview opens but never starts the engine.
@@ -89,7 +89,7 @@ describe('starting the preview', () => {
 
     await editor.wait(200)
     expect(editor.hasButton(CLOSE_PREVIEW)).toBe(true)
-    expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
+    expect(editor.shownTile([0, 0])).toBe(tileKey(TERRAIN_ID, 1))
   })
 
   it('cancels Play when the entry map is missing', async () => {
@@ -129,7 +129,7 @@ describe('starting the preview', () => {
     await editor.clickButton('Play')
 
     expect(editor.hasButton(CLOSE_PREVIEW)).toBe(true)
-    expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 0))
+    expect(editor.shownTile([0, 0])).toBe(tileKey(TERRAIN_ID, 0))
   })
 
   it('TESS-74: starts from the entry point of the project after the test position is cleared', async () => {
@@ -145,7 +145,7 @@ describe('starting the preview', () => {
     await editor.wait(500)
 
     expect(editor.hasButton(CLOSE_PREVIEW)).toBe(true)
-    expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
+    expect(editor.shownTile([0, 0])).toBe(tileKey(TERRAIN_ID, 1))
   })
 
   describe.each([

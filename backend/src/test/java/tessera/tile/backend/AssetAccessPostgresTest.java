@@ -2,7 +2,6 @@ package tessera.tile.backend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -72,19 +71,11 @@ class AssetAccessPostgresTest {
     }
 
     @Test
-    void showsImportedImagesOnlyToTheOwner() throws Exception {
+    void showsSourceImagesOnlyToTheOwner() throws Exception {
         var image = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB), "png", image);
         var body = new ByteArrayOutputStream();
         body.write("""
-                --part\r
-                Content-Disposition: form-data; name="name"\r
-                \r
-                Forest\r
-                --part\r
-                Content-Disposition: form-data; name="assetType"\r
-                \r
-                environment\r
                 --part\r
                 Content-Disposition: form-data; name="file"; filename="a.png"\r
                 Content-Type: image/png\r
@@ -92,14 +83,11 @@ class AssetAccessPostgresTest {
                 """.getBytes(StandardCharsets.UTF_8));
         body.write(image.toByteArray());
         body.write("\r\n--part--\r\n".getBytes(StandardCharsets.UTF_8));
-        var response = send(request(projectPath + "/asset-imports")
+        var response = send(request(projectPath + "/source-images")
                 .header("Authorization", "Bearer " + owner.token())
                 .header("Content-Type", "multipart/form-data; boundary=part")
                 .POST(BodyPublishers.ofByteArray(body.toByteArray())));
-        JsonNode imported = JSON.readTree(response.body());
-
-        assertPrivate(imported.get("sourceImageUrl").asText());
-        assertPrivate(imported.get("tiles").get(0).get("imageUrl").asText());
+        assertPrivate(JSON.readTree(response.body()).get("imageUrl").asText());
     }
 
     @Test
@@ -107,7 +95,7 @@ class AssetAccessPostgresTest {
         String url = createTileset();
         assertThat(image("/assets/unknown.png", owner.cookie())).isEqualTo(403);
         assertThat(image("/assets/projects/999/tilesets/a.png", owner.cookie())).isEqualTo(403);
-        assertThat(image("/assets/imports/a/source.png", owner.cookie())).isEqualTo(403);
+        assertThat(image("/assets/imports/00000000-0000-0000-0000-000000000000/source.png", owner.cookie())).isEqualTo(403);
 
         send(request(projectPath).header("Authorization", "Bearer " + owner.token()).DELETE());
         assertThat(image(url, owner.cookie())).isEqualTo(403);

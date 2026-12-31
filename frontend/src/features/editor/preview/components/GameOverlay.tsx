@@ -29,7 +29,7 @@ import { hudIconImages, hudIconSpriteIds } from '../hudIconImages'
 import { destructionEffectSpriteIds, enemyHeldSpriteIds, heldSpriteIds, iconSpriteIds, itemIcons, loadEnemyKinds, loadSpriteImages, npcSpriteIds, withPartSprites } from '../spriteImages'
 import { stateSpriteIds } from '../../model/spriteParts'
 import { ImageLoadError, loadImage } from '../loadImage'
-import { mapWithTileSize, tileImageSources } from '../runtimeTiles'
+import { mapWithTileSize, sheetTiles } from '../runtimeTiles'
 import { loadEventsOfMaps } from '../loadEventsOfMaps'
 
 /** Above everything of the editor, also its dialogs and tooltips. */
@@ -189,28 +189,22 @@ export function GameOverlay(props: GameOverlayProps) {
 
       const enemyKinds = await loadEnemyKinds(enemyTypes, sprites, loadImage)
 
-      // Load each individual environment tile image by tileset+index.
+      // The image of each tile, by tileset and index.
       const tileImages: TileImageMap = new Map()
       await Promise.all(
-        tilesets.flatMap((tileset) => {
-          const { sheetTiles, singleTiles } = tileImageSources(tileset)
-          if (sheetTiles) {
-            return [loadImage(tileset.imageUrl, tileset.name).then((image) => {
-              for (const { key, source, pixels } of sheetTiles) {
-                const canvas = document.createElement('canvas')
-                canvas.width = source.width
-                canvas.height = source.height
-                const ctx = canvas.getContext('2d')
-                if (ctx) drawFilteredTile(ctx, image, source, pixels)
-                tileImages.set(key, canvas)
-              }
-            })]
+        tilesets.map(async (tileset) => {
+          const tiles = sheetTiles(tileset)
+          // Sprites have no tiles.
+          if (tiles.length === 0) return
+          const image = await loadImage(tileset.imageUrl, tileset.name)
+          for (const { key, source, pixels } of tiles) {
+            const canvas = document.createElement('canvas')
+            canvas.width = source.width
+            canvas.height = source.height
+            const ctx = canvas.getContext('2d')
+            if (ctx) drawFilteredTile(ctx, image, source, pixels)
+            tileImages.set(key, canvas)
           }
-          return singleTiles.map(async ({ key, imageUrl }) => {
-            // The game also works without a single tile, which is then not drawn.
-            const img = await loadImage(imageUrl, tileset.name).catch(() => null)
-            if (img) tileImages.set(key, img)
-          })
         }),
       )
 

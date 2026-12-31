@@ -50,7 +50,7 @@ Also isolate tests that need fresh module state, such as a cold thumbnail cache,
 
 Ask for `backend/.env` if missing. Run the following scripts only when explicitly requested.
 
-- `scripts/reset_editor_data.sh` deletes all local projects and imported assets.
+- `scripts/reset_editor_data.sh` deletes all local projects from the database.
 - `scripts/snapshot.sh` saves or restores named database and asset snapshots. Restore replaces all current local data.
 
 ## Documentation maintenance

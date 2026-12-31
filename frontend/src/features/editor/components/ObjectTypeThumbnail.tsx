@@ -12,7 +12,7 @@ type ObjectTypeThumbnailProps = {
 export function ObjectTypeThumbnail({ objectType, tilesets, size = 32 }: ObjectTypeThumbnailProps) {
   const tileset = tilesets.find((candidate) => candidate.id === objectType.tilesetId)
   const { tileIndex } = objectType.config.visual
-  const hasPicture = tileset && (tileset.tiles.some(({ index }) => index === tileIndex) || slotOfTile(tileIndex, tileset.columns) in (tileset.tileMap ?? {}))
+  const hasPicture = tileset && slotOfTile(tileIndex, tileset.columns) in (tileset.tileMap ?? {})
 
   return (
     <Box

@@ -5,7 +5,7 @@ import {
   applyTilesToLayout,
   moveLayoutItem,
 } from '../tilesetImportUtils'
-import type { TileRef, Tileset, TilesetTile } from '../../../model/types'
+import type { TileRef, Tileset } from '../../../model/types'
 import type { GroupDraft } from '../types'
 
 // --- Fixtures ---
@@ -15,19 +15,8 @@ function makeTileset(overrides: Partial<Tileset> = {}): Tileset {
     id: 1, projectId: 1, name: 'Test', imageUrl: 'sheet.png',
     assetType: 'environment', tileWidth: 16, tileHeight: 16,
     columns: 4, rows: 4, margin: 0, spacing: 0,
-    sourceImportId: null, tiles: [], groups: [],
+    groups: [],
     createdAt: '', updatedAt: '',
-    ...overrides,
-  }
-}
-
-function makeTile(index: number, overrides: Partial<TilesetTile> = {}): TilesetTile {
-  return {
-    id: index + 1,
-    extractedTileId: index + 100,
-    index,
-    imageUrl: `tile-${index}.png`,
-    metadata: { tileType: 'floor', solid: false },
     ...overrides,
   }
 }
@@ -60,16 +49,6 @@ describe('normalizeGroupList', () => {
 // --- tilesFromTileset ---
 
 describe('tilesFromTileset', () => {
-  it('returns extracted tiles from a regular (non-composed) tileset', () => {
-    const tileset = makeTileset({
-      tiles: [makeTile(0), makeTile(5)],
-    })
-    const result = tilesFromTileset(tileset)
-    expect(result).toHaveLength(2)
-    expect(result[0]).toMatchObject({ index: 0, hash: 'existing-0', imageUrl: 'tile-0.png' })
-    expect(result[1]).toMatchObject({ index: 5, hash: 'existing-5' })
-  })
-
   it('returns tiles from tileMap for a composed tileset', () => {
     const tileset = makeTileset({
       columns: 4,
@@ -97,16 +76,6 @@ describe('tilesFromTileset', () => {
     expect(frameTile?.hash).toMatch(/^existing-frame-/)
     const baseTile = result.find(t => t.index === 0)
     expect(baseTile?.hash).toBe('existing-0')
-  })
-
-  it('uses the tiles array when tileMap is present but empty', () => {
-    const tileset = makeTileset({
-      tiles: [makeTile(0)],
-      tileMap: {},
-    })
-    const result = tilesFromTileset(tileset)
-    expect(result).toHaveLength(1)
-    expect(result[0].hash).toBe('existing-0')
   })
 
   it('returns an empty array for a tileset with no tiles and no tileMap', () => {

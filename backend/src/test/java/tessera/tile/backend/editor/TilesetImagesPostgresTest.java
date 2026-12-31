@@ -101,10 +101,10 @@ class TilesetImagesPostgresTest {
     }
 
     @Test
-    void importedImagesAreNeverDeleted() throws IOException {
-        Path source = Files.createDirectories(root.resolve("imports/a")).resolve("source.png");
+    void imagesOfOtherProjectsAreNeverDeleted() throws IOException {
+        Path source = Files.createDirectories(root.resolve("projects/999/tilesets")).resolve("source.png");
         Files.write(source, png.getBytes());
-        jdbc.update("UPDATE tileset SET image_url = '/assets/imports/a/source.png' WHERE id = ?", id);
+        jdbc.update("UPDATE tileset SET image_url = '/assets/projects/999/tilesets/source.png' WHERE id = ?", id);
 
         service.addTiles(id, "alex", png, List.of(region));
         service.deleteTileset(id, "alex");

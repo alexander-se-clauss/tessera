@@ -36,7 +36,7 @@ function layout({ tileRefs, metadata }: GroupDraft) {
 function tileset(overrides: Partial<Tileset> = {}): Tileset {
   return {
     id: 1, projectId: 1, name: 'Test', imageUrl: 'sheet.png', assetType: 'environment', tileWidth: 16, tileHeight: 16,
-    columns: 4, rows: 4, margin: 0, spacing: 0, sourceImportId: null, tiles: [], groups: [], createdAt: '', updatedAt: '',
+    columns: 4, rows: 4, margin: 0, spacing: 0, groups: [], createdAt: '', updatedAt: '',
     ...overrides,
   }
 }

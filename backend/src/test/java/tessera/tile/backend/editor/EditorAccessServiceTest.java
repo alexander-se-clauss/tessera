@@ -21,12 +21,11 @@ class EditorAccessServiceTest {
     private final GameMapRepository maps = mock();
     private final TilesetRepository tilesets = mock();
     private final MapEventRepository events = mock();
-    private final AssetImportRepository imports = mock();
     private final MapGroupRepository groups = mock();
     private final ObjectTypeRepository types = mock();
     private final EnemyTypeRepository enemyTypes = mock();
     private final EditorAccessService access = new EditorAccessService(
-            mock(), projects, maps, tilesets, events, imports, groups, types, enemyTypes);
+            mock(), projects, maps, tilesets, events, groups, types, enemyTypes);
     private final ProjectEntity project = new ProjectEntity();
     private final GameMapEntity map = new GameMapEntity();
 
@@ -72,14 +71,6 @@ class EditorAccessServiceTest {
         event.setMap(map);
         check(events, 5L, event, user -> access.requireOwnedEvent(5L, user),
                 "Event was not found.", "You do not have access to this event.");
-    }
-
-    @Test
-    void importOwnership() {
-        var asset = new AssetImportEntity();
-        asset.setProject(project);
-        check(imports, 6L, asset, user -> access.requireOwnedAssetImport(6L, user),
-                "Asset import was not found.", "You do not have access to this asset import.");
     }
 
     @Test

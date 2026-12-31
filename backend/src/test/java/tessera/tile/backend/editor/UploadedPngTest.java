@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.awt.image.BufferedImage;
@@ -33,19 +32,16 @@ import tessera.tile.backend.assets.AssetStorageConfig;
 import tessera.tile.backend.assets.AssetStorageProperties;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TileRegionRequest;
 import tessera.tile.backend.editor.tileset.TilesetDtos.TilesetRequest;
-import tessera.tile.backend.editor.model.AssetType;
 import tessera.tile.backend.editor.model.ProjectEntity;
 import tessera.tile.backend.editor.model.TilesetEntity;
 
-/** Asset import and composed tilesets accept the same uploads. */
+/** Which uploads composed tilesets accept. */
 class UploadedPngTest {
     private static final int HALF_RED = 0x80ff0000;
 
     @TempDir Path root;
     private final EditorAccessService access = mock();
-    private final AssetImportRepository imports = mock();
     private final TileRegionRequest region = new TileRegionRequest("tile", 0, 0, 16, 16, null, null, false, null, null, null);
-    private AssetImportService importService;
     private TilesetService tilesetService;
     private TilesetEntity sheet;
 
@@ -58,14 +54,11 @@ class UploadedPngTest {
         ReflectionTestUtils.setField(project, "id", 1L);
         TilesetRepository tilesets = mock();
         when(access.requireOwnedProject(1L, "alex")).thenReturn(project);
-        when(imports.save(any())).thenAnswer(call -> call.getArgument(0));
         when(tilesets.save(any())).thenAnswer(call -> {
             sheet = call.getArgument(0);
             return sheet;
         });
-        importService = new AssetImportService(
-                imports, mock(), mock(), tilesets, mock(), access, properties);
-        tilesetService = new TilesetService(tilesets, mock(), mock(), access,
+        tilesetService = new TilesetService(tilesets, access,
                 new TilesetImageStorage(new AssetStorageConfig(properties)), mock(), mock(), mock(), mock(), new SpriteReferences(tilesets), mock(EnemyTypeUsage.class), mock(NpcUsage.class), mock(SoundReferences.class), mock(DestructionEffects.class), mock(SpritePartUsage.class));
         tilesetService.createTileset(1L, "alex",
                 new TilesetRequest("Sheet", null, null, null, null, null, null, null, null, null, null));
@@ -94,13 +87,10 @@ class UploadedPngTest {
         long filesBefore = storedFiles();
 
         assertThatIllegalArgumentException().isThrownBy(
-                () -> importService.createImport(1L, "alex", "Import", AssetType.ENVIRONMENT, file));
-        assertThatIllegalArgumentException().isThrownBy(
                 () -> tilesetService.addTiles(2L, "alex", file, List.of(region)));
         assertThatIllegalArgumentException().isThrownBy(
                 () -> tilesetService.restitchTile(2L, 0, 0, "alex", file, region));
 
-        verifyNoInteractions(imports);
         assertThat(sheet.getImageUrl()).isEqualTo(imageUrl);
         assertThat(sheet.getTileMap()).isEmpty();
         assertThat(storedFiles()).isEqualTo(filesBefore);
@@ -109,9 +99,6 @@ class UploadedPngTest {
     @Test
     void acceptsTransparentPngsWithAWrongMimeType() throws IOException {
         var file = upload("tiles.png", "image/jpeg", image("png", BufferedImage.TYPE_INT_ARGB));
-
-        var imported = importService.createImport(1L, "alex", "Import", AssetType.ENVIRONMENT, file);
-        assertThat(pixel(imported.tiles().getFirst().imageUrl())).isEqualTo(HALF_RED);
 
         tilesetService.addTiles(2L, "alex", file, List.of(region));
         assertThat(pixel(sheet.getImageUrl())).isEqualTo(HALF_RED);

@@ -68,9 +68,9 @@ async function openPreview(props: Partial<Props>, { hold, damaged }: { hold?: st
     requested,
     render,
     release: (path: string) => act(async () => { images.release(path) }),
-    /** Each tile image by key: the section of a sheet, or the file of a single tile. */
+    /** Each tile image by key: the section of a sheet. */
     tiles: () => Object.fromEntries([...engines[0][3].tileImages].map(([key, image]) => (
-      [key, image instanceof HTMLCanvasElement ? `${images.sectionsOn(image)} on ${image.width}x${image.height}` : new URL(image.src).pathname]
+      [key, `${images.sectionsOn(image as HTMLCanvasElement)} on ${image.width}x${image.height}`]
     ))),
   }
 }
@@ -83,18 +83,10 @@ describe('tile images', () => {
     expect(requested).toEqual(['/assets/hero.png', '/assets/10.png'])
   })
 
-  it('come from the sheet when a composed tileset also has single tiles', async () => {
-    const both = { ...makeTileset(10, 'Both', 3), tileMap: { '1,0': {} } }
-    const { tiles } = await openPreview({ tilesets: [both] })
-    expect(tiles()).toEqual({ '10:1': '/assets/10.png 16,0 16x16 on 16x16' })
-  })
-
-  it.each([['without a tile map', undefined], ['with an empty tile map', {}]])('are single files for a tileset %s', async (_name, tileMap) => {
-    const old = { ...makeTileset(11, 'Old', 2), tileMap }
-    old.tiles[1] = { ...old.tiles[1], index: 7 }
-    const { tiles, requested } = await openPreview({ tilesets: [old] })
-    expect(tiles()).toEqual({ '11:0': '/assets/11-0.png', '11:7': '/assets/11-1.png' })
-    expect(requested).toEqual(['/assets/hero.png', '/assets/11-0.png', '/assets/11-1.png'])
+  it.each([['without a tile map', undefined], ['with an empty tile map', {}]])('are not requested for a sprite %s', async (_name, tileMap) => {
+    const { tiles, requested } = await openPreview({ tilesets: [{ ...makeTileset(11, 'Slime', 0), tileMap }] })
+    expect(tiles()).toEqual({})
+    expect(requested).toEqual(['/assets/hero.png'])
   })
 
   it('have no rows on a sheet without columns', async () => {
@@ -111,10 +103,10 @@ describe('tile images', () => {
   })
 
   it('are requested after the player sprite is loaded', async () => {
-    const { release, requested } = await openPreview({ tilesets: [makeTileset(11, 'Old', 1)] }, { hold: '/assets/hero.png' })
+    const { release, requested } = await openPreview({ tilesets: [makeTileset(11, 'Terrain', 1)] }, { hold: '/assets/hero.png' })
     expect(requested).toEqual(['/assets/hero.png'])
     await release('/assets/hero.png')
-    expect(requested).toEqual(['/assets/hero.png', '/assets/11-0.png'])
+    expect(requested).toEqual(['/assets/hero.png', '/assets/11.png'])
     expect(engines).toHaveLength(1)
   })
 })

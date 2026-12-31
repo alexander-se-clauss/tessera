@@ -91,7 +91,7 @@ describe('tiles of a group', () => {
     const { api, changes, dialog, editor } = await openImport()
     await dialog.openTileMenu([0, 0])
     await dialog.clickMenu('Move to tileset...')
-    expect(dialog.menu()).toEqual(['Cave / Rocks (1x1)', 'Furniture / Chairs (1x1)'])
+    expect(dialog.menu()).toEqual(['Terrain / Terrain tiles (3x1)', 'Props / Props tiles (3x1)', 'Cave / Rocks (1x1)', 'Furniture / Chairs (1x1)'])
     await dialog.clickMenu('Cave / Rocks (1x1)')
 
     // The second request saves the positions of the remaining tiles.

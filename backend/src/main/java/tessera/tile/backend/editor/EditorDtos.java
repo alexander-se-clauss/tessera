@@ -11,7 +11,6 @@ import tessera.tile.backend.editor.model.EquipmentData;
 import tessera.tile.backend.editor.model.Facing;
 import tessera.tile.backend.editor.model.HudSettingsData;
 import tessera.tile.backend.editor.model.IconTileData;
-import tessera.tile.backend.editor.model.AssetImportStatus;
 import tessera.tile.backend.editor.model.AssetType;
 import tessera.tile.backend.editor.model.MapEventType;
 import tessera.tile.backend.editor.model.MapLayerData;
@@ -21,11 +20,8 @@ import tessera.tile.backend.editor.model.PhaseEditsData;
 import tessera.tile.backend.editor.model.PlacedEnemyData;
 import tessera.tile.backend.editor.model.PlacedNpcData;
 import tessera.tile.backend.editor.model.PlayerConfigData;
-import tessera.tile.backend.editor.model.SourceOccurrenceData;
 import tessera.tile.backend.editor.model.SpawnPointData;
 import tessera.tile.backend.editor.model.StoryData;
-import tessera.tile.backend.editor.model.TileGroupCategory;
-import tessera.tile.backend.editor.model.TileRefData;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
@@ -382,10 +378,8 @@ public final class EditorDtos {
             int composedHeight,
             int margin,
             int spacing,
-            Long sourceImportId,
             Map<String, Object> metadata,
             Map<String, Object> tileMap,
-            List<TilesetTileResponse> tiles,
             List<Map<String, Object>> groups,
             Instant createdAt,
             Instant updatedAt
@@ -393,87 +387,6 @@ public final class EditorDtos {
     }
 
     public record SourceImageResponse(Long id, String fileName, String imageUrl, int width, int height) {
-    }
-
-    public record TilesetTileResponse(
-            Long id,
-            Long extractedTileId,
-            int index,
-            String imageUrl,
-            Map<String, Object> metadata
-    ) {
-    }
-
-    public record TileGroupResponse(
-            Long id,
-            String name,
-            AssetType type,
-            TileGroupCategory category,
-            List<TileRefData> tileRefs,
-            Map<String, Object> metadata,
-            int orderIndex
-    ) {
-    }
-
-    public record ExtractedTileResponse(
-            Long id,
-            int index,
-            String hash,
-            String imageUrl,
-            List<SourceOccurrenceData> sourceOccurrences
-    ) {
-    }
-
-    public record AssetImportResponse(
-            Long importId,
-            Long projectId,
-            String name,
-            AssetType assetType,
-            AssetImportStatus status,
-            int tileWidth,
-            int tileHeight,
-            String sourceImageUrl,
-            Map<String, Object> metadata,
-            List<ExtractedTileResponse> tiles,
-            List<TileGroupResponse> groups
-    ) {
-    }
-
-    public record SaveTilesetRequest(
-            @NotBlank(message = "Tileset name is required.")
-            @Size(max = 120, message = "Tileset name must be at most 120 characters.")
-            String tilesetName,
-            List<@Valid SaveTileGroupRequest> groups,
-            List<@Valid CharacterStateRequest> characterStates
-    ) {
-    }
-
-    public record SaveTileGroupRequest(
-            @NotBlank(message = "Group name is required.")
-            @Size(max = 120, message = "Group name must be at most 120 characters.")
-            String name,
-            @NotNull(message = "Group type is required.")
-            AssetType type,
-            List<@Valid SaveTileRefRequest> tileRefs,
-            Map<String, Object> metadata
-    ) {
-    }
-
-    public record CharacterStateRequest(
-            @NotBlank(message = "Character state name is required.")
-            @Size(max = 120, message = "Character state name must be at most 120 characters.")
-            String state,
-            List<@Valid SaveTileRefRequest> tileRefs,
-            Map<String, Object> metadata
-    ) {
-    }
-
-    public record SaveTileRefRequest(
-            @NotNull(message = "Tile id is required.")
-            Long tileId,
-            int x,
-            int y
-    ) {
     }
 
     public record EventRequest(

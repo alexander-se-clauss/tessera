@@ -31,10 +31,4 @@ TRUNCATE TABLE project RESTART IDENTITY CASCADE;
 COMMIT;
 SQL
 
-ASSET_IMPORTS_DIR="$ROOT_DIR/backend/data/assets/imports"
-if [[ -d "$ASSET_IMPORTS_DIR" ]]; then
-  echo "Deleting imported asset files under $ASSET_IMPORTS_DIR..."
-  find "$ASSET_IMPORTS_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
-fi
-
 echo "Done. User accounts were preserved."

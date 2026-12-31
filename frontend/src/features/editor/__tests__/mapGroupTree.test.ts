@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { makeGroup, makeMap, OVERWORLD_ID, TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
+import { makeGroup, makeMap, OVERWORLD_ID, TERRAIN_ID, tileKey, VILLAGE_ID } from './harness/fixtures'
 import { renderEditor } from './harness/renderEditor'
 
 const CREATE_GROUP = 'POST /api/projects/1/map-groups'
 const CREATE_MAP = 'POST /api/projects/1/maps'
 const WORLD_WARNING = 'A world group already exists. Only one world group is recommended.'
-const FOREST_TILE = tileImageUrl(TERRAIN_ID, 1)
+const FOREST_TILE = tileKey(TERRAIN_ID, 1)
 
 describe('project tree', () => {
   it('sorts groups by type and name and shows their maps', async () => {
@@ -167,7 +167,7 @@ describe('selecting in the tree', () => {
     await editor.wait(100)
 
     expect(editor.hasButton('Delete group')).toBe(false)
-    expect(editor.shownTile([0, 0])).toBe(tileImageUrl(TERRAIN_ID, 0))
+    expect(editor.shownTile([0, 0])).toBe(tileKey(TERRAIN_ID, 0))
   })
 
   it.each([0, 1, 2])('opens an area with %i maps as a group', async (count) => {

@@ -442,10 +442,4 @@ describe('editing a tileset', () => {
     expect(savedGroups()[0]).toBe('Ground floor 2x1: 1,0>1,0')
     expect(Object.keys(api.data.tilesets.find((tileset) => tileset.id === OUTDOOR_ID)!.tileMap!)).toEqual(['0,0', '1,0', '2,0', '3,0'])
   })
-
-  it('shows the groups of a tileset without its own groups', async () => {
-    const { dialog } = await openEdit({}, 'Terrain')
-    expect(dialog.value('Name')).toBe('Imported')
-    expect(dialog.hasText('3x1 · 3 tiles')).toBe(true)
-  })
 })

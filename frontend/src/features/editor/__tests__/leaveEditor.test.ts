@@ -3,7 +3,7 @@ import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { clearSession } from '../../auth/model/authSlice'
 import { selectActiveProjectId } from '../model/editorSlice'
-import { TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
+import { TERRAIN_ID, tileKey, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 
 type App = Awaited<ReturnType<typeof renderEditor>>
@@ -100,7 +100,7 @@ describe('the back button of the browser', () => {
     await app.editor.clickButton('Keep my changes')
     await app.editor.wait(1000)
     expect(app.path()).toBe('/dashboard')
-    expect(app.editor.shownTile([2, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
+    expect(app.editor.shownTile([2, 0])).toBe(tileKey(TERRAIN_ID, 1))
     await app.goBack()
     expect(app.path()).toBe('/projects')
     expect(isStored(app)).toBe(true)
@@ -127,7 +127,7 @@ describe.each([
 
     await app.editor.clickButton('Stay')
     expect(hasLeft(app)).toBe(false)
-    expect(app.editor.shownTile([2, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
+    expect(app.editor.shownTile([2, 0])).toBe(tileKey(TERRAIN_ID, 1))
 
     await leave(app)
     await app.editor.wait(500)

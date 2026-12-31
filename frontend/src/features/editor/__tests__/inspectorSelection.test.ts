@@ -1,14 +1,17 @@
 // @vitest-environment happy-dom
 import { expect, it } from 'vitest'
+import { makeTileGroup, makeTileset, TERRAIN_ID } from './harness/fixtures'
 import { renderEditor } from './harness/renderEditor'
 
 it('inspects the selected cell and returns to the palette tile with Brush', async () => {
   const { editor } = await renderEditor({
     data(data) {
-      data.tilesets[0].tiles[1].metadata = { tileType: 'water', solid: false }
+      data.tilesets[0] = makeTileset(TERRAIN_ID, 'Terrain', 3, { groups: [
+        makeTileGroup('ground', 'Ground', 'floor', 2, 1, ['0,0', '2,0']), makeTileGroup('lake', 'Lake', 'water', 1, 1, ['1,0']),
+      ] })
     },
   })
-  await editor.selectTile(1)
+  await editor.selectTile(2)
   expect(editor.property('Type')).toBe('Water')
   await editor.selectTool('Select')
   await editor.click([0, 0])

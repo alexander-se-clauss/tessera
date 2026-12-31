@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeEnemyType, makeMap, makeObject, makeObjectType, makeTileset, PROPS_ID, TERRAIN_ID } from '../../__tests__/harness/fixtures'
+import { makeEnemyType, makeMap, makeObject, makeObjectType, makeTileGroup, makeTileset, PROPS_ID, TERRAIN_ID } from '../../__tests__/harness/fixtures'
 import { changeEnemy, eraseEnemiesInArea, findBlockedEnemies, moveEnemy, placeEnemy } from '../enemies'
 import type { GameMap, LayerType, PlacedEnemy, TileCell, TileHitbox } from '../types'
 
@@ -49,10 +49,9 @@ it('deletes the enemies of an area, whatever the direction it was dragged in', (
 
 describe('enemies that cannot stand at their place', () => {
   const boxOf = (width: number, height: number) => [makeEnemyType('7', 'Slime', { config: { moveSpeed: 2, collisionBox: { width, height, offsetX: 2, offsetY: 6 }, movement: null, touchDamage: null, hitPoints: null, immuneTags: null, senses: null, attacks: null } })]
-  const solidTileset = (hitbox?: TileHitbox) => {
-    const tileset = makeTileset(TERRAIN_ID, 'Terrain', 1)
-    return { ...tileset, tiles: tileset.tiles.map((tile) => ({ ...tile, metadata: { ...tile.metadata, solid: true, ...(hitbox && { hitbox }) } })) }
-  }
+  const solidTileset = (hitbox?: TileHitbox) => makeTileset(TERRAIN_ID, 'Terrain', 1, {
+    groups: [{ ...makeTileGroup('g', 'Rock', 'wall', 1, 1, ['0,0'], { tileOverrides: { 1: { hitbox } } }), tileRefs: [{ tileId: 1, x: 0, y: 0 }] }],
+  })
   const cell = (x: number, y: number): TileCell => ({ x, y, tilesetId: TERRAIN_ID, tileIndex: 0 })
   const blocked = (tiles: Partial<Record<LayerType, TileCell[]>>, { box = [12, 10], hitbox, at = [1, 1], map = {} }: { box?: [number, number]; hitbox?: TileHitbox; at?: [number, number]; map?: Partial<GameMap> } = {}) => (
     findBlockedEnemies(makeMap(1, 'Map', { width: 5, height: 4, enemies: [enemy('a', ...at)], ...map }, tiles), boxOf(...box), [], [solidTileset(hitbox)]).get('a') ?? null

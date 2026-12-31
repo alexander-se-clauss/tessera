@@ -14,7 +14,7 @@ The engine is in `editor:preview/engine`. It is plain TypeScript and does not us
 |---|---|
 | Map | Current `draftMap`, including unsaved changes |
 | Events, object types, tilesets, map groups, places of all maps | RTK Query |
-| Tile images | Cut out of the composed image without blocked colors and deleted pixels, or loaded per tile for asset imports |
+| Tile images | Cut out of the composed image without blocked colors and deleted pixels |
 | Tile hitboxes | Group settings and tile overrides of each tileset (`buildTileHitboxMap`) |
 | Player sprite | Sprite image after removing the blocked colors |
 | Player configuration | Speed, swim skill, collision box, walking area, invincible time, push duration for all blocks of the project |

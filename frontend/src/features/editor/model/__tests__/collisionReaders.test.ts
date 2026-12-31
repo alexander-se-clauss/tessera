@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeComposedTileset, makeObjectType, makeTileset, PROPS_ID } from '../../__tests__/harness/fixtures'
+import { makeComposedTileset, makeObjectType, PROPS_ID } from '../../__tests__/harness/fixtures'
 import { buildTileHitboxMap } from '../../preview/collisionMetadata'
 import { composedTileDefaultSolid } from '../tileCollision'
 import { resolveObjectTypes } from '../objectSolidity'
@@ -71,14 +71,6 @@ describe('collision of a tile in the editor, the preview and for objects', () =>
       metadata: { tileOverrides: { 78: { solid: true } } },
     }
     expect(read(sheet([group])).solid).toEqual(everywhere(false))
-  })
-
-  it('uses solid tiles of the old format only without a tile map', () => {
-    const legacy = makeTileset(PROPS_ID, 'Old', 6)
-    legacy.tiles[TILE].metadata.solid = true
-    expect(read(sheet([{}], { tiles: legacy.tiles })).solid).toEqual(everywhere(false))
-    expect(read(legacy).solid).toEqual({ editor: true, preview: true, placed: false, objectType: false })
-    expect(read({ ...legacy, tileMap: {} }).solid).toEqual({ editor: true, preview: true, placed: false, objectType: false })
   })
 
   it.each([

@@ -41,7 +41,14 @@ const TILE_TYPE_LABELS: Record<string, string> = {
   object: 'Object',
 }
 
-function composedMetadata(tileset: Tileset, tileIndex: number) {
+/** A tile that exists on the tileset, with its settings. */
+function tileDetails(tileset: Tileset | null | undefined, tileIndex: number) {
+  if (!tileset?.tileMap) return null
+  const { col, row } = positionOfTile(tileIndex, tileset.columns)
+  return slotKey(col, row) in tileset.tileMap ? { tileset, col, row, meta: tileMetadata(tileset, tileIndex) } : null
+}
+
+function tileMetadata(tileset: Tileset, tileIndex: number) {
   const [found] = findTileInGroups(tileset, tileIndex)
   if (!found) return null
   const { group, settings } = found
@@ -119,10 +126,6 @@ export function InspectorPanel({
 }: InspectorPanelProps) {
   const display = activeMap && selectedCell ? getCellDisplay(activeMap, selectedCell.x, selectedCell.y, events) : null
   const topTile = display ? (display.foreground ?? display.background ?? display.collision) : null
-  const selectedTilesetTile = topTile?.tilesetId
-    ? tilesets.find((tileset) => tileset.id === topTile.tilesetId)?.tiles.find((tile) => tile.index === topTile.tileIndex) ?? null
-    : null
-  const tileMeta = selectedTilesetTile?.metadata ?? null
   const selectedObjectType = selectedObject
     ? objectTypes.find((objectType) => String(objectType.id) === String(selectedObject.objectTypeId)) ?? null
     : null
@@ -143,31 +146,10 @@ export function InspectorPanel({
     if (source) gameFlow.onShow({ mapId: source.mapId, eventId: -route.id })
   }
 
-  const pickerTileInfo = (() => {
-    if (activeTab !== 'background' || selectedTileIndex == null || !activeTileset) return null
-    const regularTile = activeTileset.tiles.find((t) => t.index === selectedTileIndex) ?? null
-    if (regularTile) return { type: 'regular' as const, tile: regularTile, meta: regularTile.metadata }
-    if (activeTileset.tileMap && Object.keys(activeTileset.tileMap).length > 0) {
-      const { col, row } = positionOfTile(selectedTileIndex, activeTileset.columns)
-      if (slotKey(col, row) in activeTileset.tileMap) {
-        return { type: 'composed' as const, col, row, tileset: activeTileset, meta: composedMetadata(activeTileset, selectedTileIndex) }
-      }
-    }
-    return null
-  })()
-
-  const cellComposedTile = !selectedTilesetTile && !pickerTileInfo && topTile
-    ? (() => {
-        const tileset = topTile.tilesetId ? tilesets.find((t) => t.id === topTile.tilesetId) ?? null : null
-        if (!tileset?.tileMap) return null
-        const { col, row } = positionOfTile(topTile.tileIndex, tileset.columns)
-        return slotKey(col, row) in tileset.tileMap ? { col, row, tileset, meta: composedMetadata(tileset, topTile.tileIndex) } : null
-      })()
-    : null
-
-  const effectiveTile = pickerTileInfo?.type === 'regular' ? pickerTileInfo.tile : selectedTilesetTile
-  const effectiveMeta = pickerTileInfo ? pickerTileInfo.meta : cellComposedTile?.meta ?? tileMeta
-  const layerLabel = pickerTileInfo ? null : (display?.foreground ? 'Foreground' : display?.background ? 'Background' : display?.collision ? 'Collision' : null)
+  const pickedTile = activeTab === 'background' && selectedTileIndex != null ? tileDetails(activeTileset, selectedTileIndex) : null
+  const shownTile = pickedTile ?? (topTile?.tilesetId ? tileDetails(tilesets.find(({ id }) => id === topTile.tilesetId), topTile.tileIndex) : null)
+  const shownMeta = shownTile?.meta
+  const layerLabel = pickedTile ? null : (display?.foreground ? 'Foreground' : display?.background ? 'Background' : display?.collision ? 'Collision' : null)
 
   return (
     <Box
@@ -190,26 +172,22 @@ export function InspectorPanel({
       >
         {activeTab !== 'objects' && activeTab !== 'enemies' && activeTab !== 'npcs' && activeTab !== 'events' && (
           <InspectorAccordion label="Tile Properties" defaultExpanded>
-            {!pickerTileInfo && !topTile ? (
+            {!pickedTile && !topTile ? (
               <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
                 {activeTab === 'background' ? 'Select a tile of the palette or the map to see its properties.' : 'Select a tile of the map to see its properties.'}
               </Typography>
             ) : (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <TilePreviewBox>
-                  {pickerTileInfo?.type === 'composed' ? (
-                    <ComposedTileCanvas tileset={pickerTileInfo.tileset} col={pickerTileInfo.col} row={pickerTileInfo.row} size={72} />
-                  ) : effectiveTile ? (
-                    <Box component="img" src={effectiveTile.imageUrl} alt={`tile-${topTile?.tileIndex ?? selectedTileIndex}`} sx={{ width: 72, height: 72, display: 'block', imageRendering: 'pixelated' }} />
-                  ) : cellComposedTile ? (
-                    <ComposedTileCanvas tileset={cellComposedTile.tileset} col={cellComposedTile.col} row={cellComposedTile.row} size={72} />
+                  {shownTile ? (
+                    <TilePreview {...shownTile} size={72} />
                   ) : (
                     <Typography sx={{ fontSize: INSPECTOR_TEXT_SIZE, color: '#8f9baa' }}>No tile selected</Typography>
                   )}
                 </TilePreviewBox>
-                <PropRow label="Type" value={effectiveMeta ? (TILE_TYPE_LABELS[String(effectiveMeta.tileType)] ?? String(effectiveMeta.tileType)) : '—'} valueColor={effectiveMeta ? '#EF9F27' : undefined} />
-                <PropRow label="Solid" value={effectiveMeta ? (effectiveMeta.solid ? 'Yes' : 'No') : '—'} valueColor={effectiveMeta ? (effectiveMeta.solid ? '#E24B4A' : '#97C459') : undefined} />
-                <PropRow label="Group" value={effectiveMeta?.groupName ? String(effectiveMeta.groupName) : '—'} />
+                <PropRow label="Type" value={shownMeta ? (TILE_TYPE_LABELS[String(shownMeta.tileType)] ?? String(shownMeta.tileType)) : '—'} valueColor={shownMeta ? '#EF9F27' : undefined} />
+                <PropRow label="Solid" value={shownMeta ? (shownMeta.solid ? 'Yes' : 'No') : '—'} valueColor={shownMeta ? (shownMeta.solid ? '#E24B4A' : '#97C459') : undefined} />
+                <PropRow label="Group" value={shownMeta?.groupName ? String(shownMeta.groupName) : '—'} />
                 <PropRow label="Layer" value={layerLabel ?? '—'} />
               </Box>
             )}
@@ -407,7 +385,7 @@ function TilePreviewBox({ children }: { children: ReactNode }) {
   return <Box sx={tilePreviewBoxSx}>{children}</Box>
 }
 
-function ComposedTileCanvas({ tileset, col, row, size }: { tileset: Tileset; col: number; row: number; size: number }) {
+function TilePreview({ tileset, col, row, size }: { tileset: Tileset; col: number; row: number; size: number }) {
   return (
     <TileCanvas
       imageUrl={tileset.imageUrl}

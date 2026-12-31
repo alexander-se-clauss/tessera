@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { TERRAIN_ID, tileImageUrl, VILLAGE_ID } from './harness/fixtures'
+import { TERRAIN_ID, tileKey, VILLAGE_ID } from './harness/fixtures'
 import { AUTOSAVE_DELAY, renderEditor, tilesOf } from './harness/renderEditor'
 
 const DIALOG = 'Map changed elsewhere'
@@ -26,7 +26,7 @@ describe('TESS-57: a map that was changed elsewhere', () => {
     expect(alertText()).toContain(MESSAGE)
     expect(api.storedMap(VILLAGE_ID).name).toBe('Harbor')
     expect(tilesOf(api.storedMap(VILLAGE_ID), 'background')).not.toContain('2,0:10/1')
-    expect(editor.shownTile([2, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
+    expect(editor.shownTile([2, 0])).toBe(tileKey(TERRAIN_ID, 1))
 
     await editor.wait(100_000)
     expect(api.saves(VILLAGE_ID)).toHaveLength(1)
@@ -58,7 +58,7 @@ describe('TESS-57: a map that was changed elsewhere', () => {
 
     expect(editor.openDialogs()).toEqual([])
     expect(alertText()).toBeNull()
-    expect(editor.shownTile([2, 0])).not.toBe(tileImageUrl(TERRAIN_ID, 1))
+    expect(editor.shownTile([2, 0])).not.toBe(tileKey(TERRAIN_ID, 1))
     expect(api.saves(VILLAGE_ID)).toHaveLength(1)
 
     await editor.click([3, 0])
@@ -90,7 +90,7 @@ describe('TESS-57: a map that was changed elsewhere', () => {
 
     expect(editor.openDialogs()).toEqual([DIALOG])
     expect(editor.hasText('Could not resolve the conflict. Check your connection and try again.')).toBe(true)
-    expect(editor.shownTile([2, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
+    expect(editor.shownTile([2, 0])).toBe(tileKey(TERRAIN_ID, 1))
   })
 
   it('stops the logout until the conflict is resolved', async () => {
@@ -119,7 +119,7 @@ describe('TESS-57: a map that was changed elsewhere', () => {
     await editor.wait(500)
 
     expect(editor.openDialogs()).toEqual([DIALOG])
-    expect(editor.shownTile([2, 0])).toBe(tileImageUrl(TERRAIN_ID, 1))
+    expect(editor.shownTile([2, 0])).toBe(tileKey(TERRAIN_ID, 1))
   })
 
   it('is no conflict after only its position in the group was changed', async () => {

@@ -93,30 +93,21 @@ test('every view hides deleted pixels, and shows them again', async () => {
   expect(canvases.map(transparentOn)).toEqual([[], [], [], [], [], []])
 })
 
-test('regular palette uses the entire image', async () => {
-  const { host, root, drawnOn } = setup()
-  const regular = makeTileset(PROPS_ID, 'Grass', 1)
-  await act(() => root.render(<CenterEditor {...props} activeMap={null} activeTileset={regular} tilesets={[regular]} />))
-  expect(drawnOn(host.querySelector('canvas')!)).toEqual([{
-    image: regular.tiles[0].imageUrl, source: [0, 0, 64, 64], target: [0, 0, 42, 42],
-  }])
-})
-
 test('a late image cannot overwrite the current tile', async () => {
   const { host, root, hold, release, drawnOn } = setup()
+  const section = { col: 0, row: 0, tileWidth: 16, tileHeight: 16 }
   hold('/old.png')
-  await act(() => root.render(<TileCanvas imageUrl="/old.png" size={42} label="Old" />))
-  await act(() => root.render(<TileCanvas imageUrl="/new.png" size={42} label="New" />))
+  await act(() => root.render(<TileCanvas imageUrl="/old.png" section={section} size={42} label="Old" />))
+  await act(() => root.render(<TileCanvas imageUrl="/new.png" section={section} size={42} label="New" />))
   const canvas = host.querySelector('canvas')!
   expect(canvas.getAttribute('aria-label')).toBe('New')
   release('/old.png')
   expect(drawnOn(canvas).map(call => call.image)).toEqual(['/new.png'])
 })
 
-test.each(['import', 'composed', 'no refs'])('%s grid keeps metadata width and empty positions', async mode => {
+test.each(['with references', 'no refs'])('%s grid keeps metadata width and empty positions', async mode => {
   const { host, root } = setup()
   const tileset = makeTileset(PROPS_ID, 'Grass', 2, {
-    tileMap: mode === 'import' ? undefined : { '0,0': {} },
     groups: [{
       id: 1, type: 'floor', name: 'Grass', metadata: { width: 3 }, tiles: ['0,0', '1,0'],
       tileRefs: mode === 'no refs' ? undefined : [
@@ -131,22 +122,21 @@ test.each(['import', 'composed', 'no refs'])('%s grid keeps metadata width and e
   )
 })
 
-test('import fallback offers tagged tiles then distinct typed tiles and dispatches the matching selection', async () => {
+test('the objects palette selects the last object type of a tile, or the tile without one', async () => {
   const { host, root } = setup()
-  const tileset = makeTileset(PROPS_ID, 'Mixed', 3)
-  tileset.tiles[2].metadata.tileType = 'object'
+  const tileset = makeTileset(PROPS_ID, 'Mixed', 3, { type: 'object' })
   const objectTypes = [makeObjectType('a', 'Oak', 0), makeObjectType('b', 'Elm', 0)]
   const onSelectObjectType = vi.fn()
   const onSelectTile = vi.fn()
   await act(() => root.render(<CenterEditor {...props} activeTab="objects" activeTileset={tileset}
-    tilesets={[{ ...tileset, type: 'object' }]} objectTypes={objectTypes}
+    tilesets={[tileset]} objectTypes={objectTypes}
     onSelectObjectType={onSelectObjectType} onSelectTile={onSelectTile} />))
   const tiles = Array.from(host.querySelectorAll('canvas[aria-label^="Tile "]'))
-  expect(tiles.map(tile => tile.getAttribute('aria-label'))).toEqual(['Tile 2', 'Tile 0'])
-  act(() => { tiles[1].dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+  expect(tiles.map(tile => tile.getAttribute('aria-label'))).toEqual(['Tile 0', 'Tile 1', 'Tile 2'])
+  act(() => { tiles[0].dispatchEvent(new MouseEvent('click', { bubbles: true })) })
   expect(onSelectObjectType).toHaveBeenCalledWith('b')
   expect(onSelectTile).not.toHaveBeenCalled()
-  act(() => { tiles[0].dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+  act(() => { tiles[2].dispatchEvent(new MouseEvent('click', { bubbles: true })) })
   expect(onSelectObjectType).toHaveBeenLastCalledWith(null)
   expect(onSelectTile).toHaveBeenCalledWith(2)
 })
