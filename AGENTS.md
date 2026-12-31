@@ -26,6 +26,8 @@ Read the relevant feature or subsystem guide before changing its behavior.
 
 - `frontend/design_system.md` is binding for every UI change. Read it first.
 - Change the database only through a new Flyway migration in `backend/src/main/resources/db/migration`. Never edit a committed one.
+- Tessera is pre-production: support only the current models. When a format changes, convert stored data once in its migration and update readers, writers, fixtures and tests together. Keep an obsolete API or format only on explicit request.
+- Authored maps and assets are not disposable. A migration that finds data it cannot convert without loss fails and names it.
 - No new dependencies without asking in the ticket.
 - Add focused tests for new or changed logic. Frontend tests live in a `__tests__` directory next to the code, backend tests in `backend/src/test/java`.
 - English only: code, UI texts, docs, commits.
