@@ -30,7 +30,7 @@ function reflectedParts(frame: SpriteFrame, axis: MirrorAxis, baseFrame: Size): 
   return { ...rest, ...(x !== 0 && { placeX: x }), ...(y !== 0 && { placeY: y }), ...(parts && { parts: parts.map((part) => mirroredPart(part, axis, baseFrame)) }) }
 }
 
-function flippedX({ flip, flipX = flip, ...frame }: SpriteFrame): SpriteFrame {
+function flippedX({ flipX, ...frame }: SpriteFrame): SpriteFrame {
   return flipX ? frame : { ...frame, flipX: true }
 }
 

@@ -30,7 +30,7 @@ export function addStoryVillage(data: EditorData) {
   data.enemyTypes = [{ ...guardian, config: { ...guardian.config, movement: { type: 'stand' }, touchDamage: 0, hitPoints: 1 } }]
 
   const hero = data.tilesets.find(({ id }) => id === HERO_ID)!
-  hero.metadata = { ...hero.metadata, actions: [{ id: 'swing', name: 'Swing', sequences: { right: { steps: [{ id: 'r1', duration: 100, body: null, held: null }] } } }] }
+  hero.metadata = { ...hero.metadata, actions: [{ id: 'swing', name: 'Swing', sequences: { right: { steps: [{ id: 'r1', duration: 100, body: null, parts: [] }] } } }] }
   const [project] = data.projects
   project.entryPoint = { mapId: VILLAGE_ID, x: 1, y: 0 }
   project.equipment = {

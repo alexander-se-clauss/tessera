@@ -8,7 +8,7 @@ import type { EnemyKind } from '../EnemyEntity'
 import { createEngine, TILE } from './harness/createEngine'
 import { enemy, kind, sprite } from './harness/enemies'
 
-const step = (id: string, duration = 100) => ({ id, duration, body: null, held: null })
+const step = (id: string, duration = 100) => ({ id, duration, body: null, parts: [] })
 const area = { x: TILE, y: 0, width: 2 * TILE, height: TILE }
 /** Reaches two cells to the right, in both steps. */
 const SWING: SpriteAction = { id: 'swing', name: 'Swing', sequences: { right: { steps: [step('r1'), step('r2')] } } }

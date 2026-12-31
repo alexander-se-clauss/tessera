@@ -14,7 +14,7 @@ const CONVERTED: EnemyConfig = {
   moveSpeed: 2, collisionBox: { width: 12, height: 10, offsetX: 2, offsetY: 6 }, movement: { type: 'stand' }, touchDamage: 0, hitPoints: 1,
   immuneTags: [], senses: null, attacks: [], sounds: {}, drops: NO_DROPS,
 }
-const BITE: SpriteAction = { id: 'bite', name: 'Bite', sequences: { left: { steps: [{ id: 'l1', duration: 100, body: null, held: null }] } } }
+const BITE: SpriteAction = { id: 'bite', name: 'Bite', sequences: { left: { steps: [{ id: 'l1', duration: 100, body: null, parts: [] }] } } }
 const SIZE = { width: 8, height: 7 }
 
 /** An enemy in the row of the player, who stands at 1,3 and whose sword reaches two cells to the right. */

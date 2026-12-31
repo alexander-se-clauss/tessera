@@ -4,7 +4,7 @@ import type { AttackAction, EnemyAttack } from '../../../model/types'
 import { type Attacker, EnemyAttacks } from '../EnemyAttacks'
 import { sprite } from './harness/enemies'
 
-const step = (id: string, duration = 100) => ({ id, duration, body: null, held: null })
+const step = (id: string, duration = 100) => ({ id, duration, body: null, parts: [] })
 const action = (id: string, sequences: SpriteAction['sequences']): SpriteAction => ({ id, name: id, sequences })
 const ACTIONS = [
   action('windup', { right: { steps: [step('w1'), step('w2')] }, up: { steps: [step('wu')] } }),
@@ -98,7 +98,7 @@ it.each<[string, EnemyAttack]>([
   ['held art that cannot be shown', attack('a', { sequence: [show('armed')] })],
 ])('does not start with %s, but uses the next attack', (_name, broken) => {
   const frame = sprite.states[0].frames[0]
-  const armed = action('armed', { right: { steps: [{ ...step('x'), held: { spriteId: 99, frame, offsetX: 0, offsetY: 0, order: 'front' as const } }] } })
+  const armed = action('armed', { right: { steps: [{ ...step('x'), parts: [{ spriteId: 99, frame, offsetX: 0, offsetY: 0, order: 'front' as const }] }] } })
   const { start, running } = setup([broken, attack('b')], [...ACTIONS, armed])
   start()
   expect(running()).toBe('b')

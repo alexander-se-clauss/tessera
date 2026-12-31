@@ -33,11 +33,11 @@ class SpriteActionValidationTest {
         return "[{'id':'swing','name':'Swing','sequences':{%s}}]".formatted(sequences);
     }
 
-    static String step(String id, String held) {
-        return "{'id':'%s','duration':80,'body':null,'held':%s}".formatted(id, held);
+    static String step(String id, String... parts) {
+        return "{'id':'%s','duration':80,'body':null,'parts':[%s]}".formatted(id, String.join(",", parts));
     }
 
-    static String held(Long spriteId, int offsetX, String order) {
+    static String part(Long spriteId, int offsetX, String order) {
         return "{'spriteId':%d,'frame':%s,'offsetX':%d,'offsetY':0,'order':'%s'}".formatted(spriteId, FRAME, offsetX, order);
     }
 
@@ -55,23 +55,23 @@ class SpriteActionValidationTest {
 
     @Test
     void acceptsOwnAndLinkedSides() {
-        String right = "'right':{'steps':[" + step("r", held(7L, -5, "back")) + "]}";
+        String right = "'right':{'steps':[" + step("r", part(7L, -5, "back")) + "]}";
         assertThatCode(() -> validate(action(right + ",'left':{'mirrorOf':'right'}"))).doesNotThrowAnyException();
-        assertThatCode(() -> validate(action(right + ",'left':{'steps':[" + step("l", "null") + "]}"))).doesNotThrowAnyException();
+        assertThatCode(() -> validate(action(right + ",'left':{'steps':[" + step("l") + "]}"))).doesNotThrowAnyException();
         assertThat(SpritePartValidation.spriteIds(metadata(action(right)))).containsExactly(7L);
     }
 
     @ParameterizedTest
     @CsvSource({"left,right", "right,left", "up,down", "down,up"})
     void acceptsALinkToTheOppositeSide(String facing, String source) {
-        String sequences = "'%s':{'mirrorOf':'%s'},'%s':{'steps':[%s]}".formatted(facing, source, source, step("s", "null"));
+        String sequences = "'%s':{'mirrorOf':'%s'},'%s':{'steps':[%s]}".formatted(facing, source, source, step("s"));
         assertThatCode(() -> validate(action(sequences))).doesNotThrowAnyException();
     }
 
     @Test
     void acceptsFlippedAndMovedFrames() {
-        String step = "{'id':'l','duration':80,'body':%s,'flipBody':true,'flipBodyY':true,'bodyOffsetX':-512,'bodyOffsetY':512,'held':%s}".formatted(
-                FRAME, held(7L, -5, "back").replace("'order'", "'flip':true,'flipY':true,'order'"));
+        String step = "{'id':'l','duration':80,'body':%s,'flipBody':true,'flipBodyY':true,'bodyOffsetX':-512,'bodyOffsetY':512,'parts':[%s]}".formatted(
+                FRAME, part(7L, -5, "back").replace("'order'", "'flip':true,'flipY':true,'order'"));
         assertThatCode(() -> validate(action("'left':{'steps':[" + step + "]}"))).doesNotThrowAnyException();
     }
 
@@ -81,7 +81,7 @@ class SpriteActionValidationTest {
         "'left':{'mirrorOf':'right'},'right':{'mirrorOf':'left'}|cannot mirror",
         "'left':{'mirrorOf':'left'}|cannot mirror 'left'",
         "'left':{'mirrorOf':'right'},'right':{'steps':[]}|cannot mirror 'right'",
-        "'up':{'mirrorOf':'right'},'right':{'steps':[{'id':'r','duration':80}]}|cannot mirror 'right' for 'up'",
+        "'up':{'mirrorOf':'right'},'right':{'steps':[{'id':'r','duration':80,'parts':[]}]}|cannot mirror 'right' for 'up'",
         "'up':{'mirrorOf':'down'}|cannot mirror 'down'",
         "'up':{'mirrorOf':'down'},'down':{'mirrorOf':'up'}|cannot mirror",
         "'left':{}|either steps or a mirrored side",
@@ -94,37 +94,42 @@ class SpriteActionValidationTest {
 
     @Test
     void rejectsInvalidSteps() {
-        assertInvalidSteps(step("a", "null") + "," + step("a", "null"), "Step ID 'a' is used twice");
-        assertInvalidSteps(step("", "null"), "Step ID is required");
-        assertInvalidSteps(step("a", "null").replace("80", "0"), "Step duration");
-        assertInvalidSteps(step("a", held(null, 513, "back")), "Held art offsetX");
-        assertInvalidSteps(step("a", "null").replace("'body'", "'bodyOffsetX':-513,'body'"), "Pose offsetX");
-        assertInvalidSteps(step("a", "null").replace("'body'", "'bodyOffsetY':513,'body'"), "Pose offsetY");
-        assertInvalidSteps(step("a", held(null, 0, "middle")), "in front or in the back");
+        assertInvalidSteps(step("a") + "," + step("a"), "Step ID 'a' is used twice");
+        assertInvalidSteps(step(""), "Step ID is required");
+        assertInvalidSteps(step("a").replace("80", "0"), "Step duration");
+        assertInvalidSteps(step("a", part(null, 513, "back")), "Held art offsetX");
+        assertInvalidSteps(step("a").replace("'body'", "'bodyOffsetX':-513,'body'"), "Pose offsetX");
+        assertInvalidSteps(step("a").replace("'body'", "'bodyOffsetY':513,'body'"), "Pose offsetY");
+        assertInvalidSteps(step("a", part(null, 0, "middle")), "in front or in the back");
         assertInvalidSteps(step("a", "{'offsetX':0,'offsetY':0,'order':'back'}"), "needs a frame");
         assertInvalidSteps("{'id':{}}", "Failed to deserialize");
     }
 
     @Test
-    void checksThePartsAfterTheHeldArt() {
-        String valid = stepWithParts(held(7L, -5, "back"), held(8L, 512, "front") + "," + held(null, 0, "back"));
+    void checksAllPartsInTheirOrder() {
+        String valid = step("s", part(7L, -5, "back"), part(8L, 512, "front"), part(null, 0, "back"));
         assertThatCode(() -> validate(action("'up':{'steps':[" + valid + "]}"))).doesNotThrowAnyException();
         assertThat(SpritePartValidation.spriteIds(metadata(action("'up':{'steps':[" + valid + "]}")))).containsExactlyInAnyOrder(7L, 8L);
 
-        assertInvalidSteps(stepWithParts("null", held(8L, 513, "front")), "Held art offsetX");
-        assertInvalidSteps(stepWithParts("null", held(8L, 0, "middle")), "in front or in the back");
-        assertInvalidSteps(stepWithParts("null", "null"), "needs a frame");
-        assertInvalidSteps(stepWithParts("null", held(8L, 0, "front").replace("'pixelW':6", "'pixelW':0")), "is empty");
-        assertInvalidSteps(stepWithParts(held(7L, 0, "back"), String.join(",", Collections.nCopies(16, held(8L, 0, "front")))), "at most 16 parts");
+        String first = part(7L, 0, "back");
+        assertInvalidSteps(step("s", first, part(8L, 513, "front")), "Held art offsetX");
+        assertInvalidSteps(step("s", first, part(8L, 0, "middle")), "in front or in the back");
+        assertInvalidSteps(step("s", first, "null"), "needs a frame");
+        assertInvalidSteps(step("s", first, part(8L, 0, "front").replace("'pixelW':6", "'pixelW':0")), "is empty");
+        String[] sixteen = Collections.nCopies(16, first).toArray(String[]::new);
+        assertThatCode(() -> validate(action("'up':{'steps':[" + step("s", sixteen) + "]}"))).doesNotThrowAnyException();
+        assertInvalidSteps(step("s", Collections.nCopies(17, first).toArray(String[]::new)), "at most 16 parts");
     }
 
-    private static String stepWithParts(String held, String parts) {
-        return step("s", held).replace("'body'", "'parts':[%s],'body'".formatted(parts));
+    @Test
+    void rejectsAStepWithoutAListOfParts() {
+        assertInvalidSteps("{'id':'a','duration':80,'body':null}", "Step parts are missing");
+        assertInvalidSteps("{'id':'a','duration':80,'body':null,'held':null,'parts':[]}", "Failed to deserialize");
     }
 
     @Test
     void stepsAreUniqueInTheWholeSprite() {
-        String first = action("'up':{'steps':[" + step("a", "null") + "]}");
+        String first = action("'up':{'steps':[" + step("a") + "]}");
         String second = first.replace("swing", "stab").substring(1);
         assertThatIllegalArgumentException().isThrownBy(() -> validate(first.substring(0, first.length() - 1) + "," + second))
                 .withMessageContaining("Step ID 'a' is used twice");

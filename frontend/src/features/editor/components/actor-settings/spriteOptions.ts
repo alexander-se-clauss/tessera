@@ -44,7 +44,7 @@ export function resolveFrameSource(sprite: SpriteDefinition, frame: SpriteFrame 
     srcH: rect.height,
     frameW: sprite.baseFrameWidth,
     frameH: sprite.baseFrameHeight,
-    mirrorX: frame?.flipX ?? frame?.flip ?? false,
+    mirrorX: frame?.flipX ?? false,
     mirrorY: frame?.flipY ?? false,
   }
 }

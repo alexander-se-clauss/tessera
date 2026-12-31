@@ -10,7 +10,7 @@ import type { AttackAction, EnemyAttack } from '../../../model/types'
 import { toSpriteOptions } from '../../actor-settings/spriteOptions'
 import { type AttackSelection, AttacksPanel } from '../AttacksPanel'
 
-const step = (id: string): SpriteActionStep => ({ id, duration: 100, body: null, held: null })
+const step = (id: string): SpriteActionStep => ({ id, duration: 100, body: null, parts: [] })
 const BITE: SpriteAction = { id: 'bite', name: 'Bite', sequences: { down: { steps: [step('d1')] }, right: { steps: [step('r1'), step('r2')] }, left: { mirrorOf: 'right' } } }
 const strike = (contactAreas: AttackAction['contactAreas'] = { r2: { x: 16, y: 2, width: 10, height: 12 } }, spriteActionId = 'bite'): AttackAction => ({ type: 'action', spriteActionId, damage: 1, contactAreas })
 const attack = (id: string, ...sequence: EnemyAttack['sequence']): EnemyAttack => ({ id, name: id, range: 1, cooldown: 0, sequence })

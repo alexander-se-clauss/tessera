@@ -3,7 +3,7 @@ import { deletedContactSteps } from '../equipment'
 import type { ActionSet } from '../itemActions'
 import type { SpriteAction, SpriteActionStep } from '../spriteActions'
 
-const step = (id: string): SpriteActionStep => ({ id, duration: 100, body: null, held: null })
+const step = (id: string): SpriteActionStep => ({ id, duration: 100, body: null, parts: [] })
 const area = { x: 0, y: 0, width: 4, height: 4 }
 
 const actionSet: ActionSet = {

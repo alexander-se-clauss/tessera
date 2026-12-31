@@ -25,7 +25,7 @@ export function FrameSettings({ frame, onUpdate }: Props) {
         />
       )}
       <FormControlLabel
-        control={<Checkbox checked={frame.flipX ?? frame.flip ?? false}
+        control={<Checkbox checked={frame.flipX ?? false}
           onChange={(_, flipX) => onUpdate({ flipX })} />}
         label="Flip this frame horizontally"
       />

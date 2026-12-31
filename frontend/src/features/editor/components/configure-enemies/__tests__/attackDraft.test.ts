@@ -3,7 +3,7 @@ import type { SpriteAction } from '../../../model/spriteActions'
 import type { AttackAction, EnemyAttack } from '../../../model/types'
 import { type AttackEntry, canRemoveEntry, changeAttack, changeEntry, insertEntry, moveInList, newAttack, newBrokenLink, removeEntry } from '../attackDraft'
 
-const BITE: SpriteAction = { id: 'bite', name: 'Bite', sequences: { right: { steps: [{ id: 'r1', duration: 100, body: null, held: null }] } } }
+const BITE: SpriteAction = { id: 'bite', name: 'Bite', sequences: { right: { steps: [{ id: 'r1', duration: 100, body: null, parts: [] }] } } }
 const area = { x: 0, y: 0, width: 4, height: 4 }
 const strike = (changes: Partial<AttackAction> = {}): AttackAction => ({ type: 'action', spriteActionId: 'bite', damage: 1, contactAreas: {}, ...changes })
 const pause: AttackEntry = { type: 'pause', duration: 300 }

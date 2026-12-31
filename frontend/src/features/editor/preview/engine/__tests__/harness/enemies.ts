@@ -19,7 +19,7 @@ export const kind = (movement: EnemyMovement, changes: Partial<EnemyKind> = {}):
 
 export const enemy = (enemyTypeId: string, x: number, y: number, facing: PlacedEnemy['facing'] = 'right'): PlacedEnemy => ({ id: `${enemyTypeId}-${x}-${y}`, enemyTypeId, x, y, facing, returns: 'on_room_exit' })
 
-const SWING: SpriteAction = { id: 'swing', name: 'Swing', sequences: { right: { steps: [{ id: 'r1', duration: 100, body: null, held: null }] } } }
+const SWING: SpriteAction = { id: 'swing', name: 'Swing', sequences: { right: { steps: [{ id: 'r1', duration: 100, body: null, parts: [] }] } } }
 const EQUIPMENT: Equipment = {
   revision: 1, items: [{ id: 'sword', name: 'Sword', icon: null, actionSetId: 'slash' }],
   actionSets: [{ id: 'slash', name: 'Slash', behavior: { type: 'directional_contact', contactTag: 'blade', damage: 1, contactAreas: { r1: { x: TILE, y: 0, width: 2 * TILE, height: TILE } } } }],

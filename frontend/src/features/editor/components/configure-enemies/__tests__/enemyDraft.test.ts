@@ -76,7 +76,7 @@ describe('new enemies', () => {
 })
 
 describe('the field to correct before saving', () => {
-  const BITE: SpriteAction = { id: 'bite', name: 'Bite', sequences: { right: { steps: [{ id: 's1', duration: 100, body: null, held: null }] } } }
+  const BITE: SpriteAction = { id: 'bite', name: 'Bite', sequences: { right: { steps: [{ id: 's1', duration: 100, body: null, parts: [] }] } } }
   const CLAW: SpriteAction = { ...BITE, id: 'claw', sequences: {} }
   const sprites = new Map([[30, [BITE, CLAW]], [31, []]])
 

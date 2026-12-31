@@ -100,7 +100,7 @@ class EnemyTypesPostgresTest {
     @Test
     void storesAttacksAndKeepsTheirLinksAfterAChangeOfTheSprite() {
         jdbc.update("UPDATE tileset SET metadata = ?::jsonb WHERE id = ?", """
-                {"actions": [{"id": "bite", "name": "Bite", "sequences": {"right": {"steps": [{"id": "r1", "duration": 100}]}}}]}""", spriteId);
+                {"actions": [{"id": "bite", "name": "Bite", "sequences": {"right": {"steps": [{"id": "r1", "duration": 100, "parts": []}]}}}]}""", spriteId);
         var attack = new EnemyAttackData("a", "Bite", 1.5, 800, List.of(EnemyAttackData.Entry.pause(200),
                 EnemyAttackData.Entry.action("bite", 2, Map.of("r1", new EquipmentData.Area(16, 0, 8, 8)))));
         var saved = types.updateEnemyType(slime.id(), "alex", withAttacks(spriteId, attack));

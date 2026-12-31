@@ -9,7 +9,7 @@ import type { GameEngineApi } from '../types'
 import { createEngine } from './harness/createEngine'
 
 /** Two steps with an active area below the player, in the cell 4,4. */
-const step = (id: string) => ({ id, duration: 100, body: null, held: null })
+const step = (id: string) => ({ id, duration: 100, body: null, parts: [] })
 const SWING: SpriteAction = { id: 'swing', name: 'Swing', sequences: { down: { steps: [step('d1'), step('d2')] } } }
 const area = { x: 6, y: 16, width: 4, height: 8 }
 const set = (id: string, contactTag: string, damage: number): Equipment['actionSets'][number] => ({

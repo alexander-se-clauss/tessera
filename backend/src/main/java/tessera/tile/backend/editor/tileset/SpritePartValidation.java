@@ -17,7 +17,7 @@ import tessera.tile.backend.editor.model.SpriteStateData;
 /** Rules for the pictures beside the pose of a step or the frame of a state, and the sprites that they are cut from. */
 public final class SpritePartValidation {
 
-    /** With the held art of a step. The editor has the same limits. */
+    /** The editor has the same limit. */
     private static final int MAX_PARTS = 16;
     static final int MAX_OFFSET = 512;
 
@@ -58,7 +58,7 @@ public final class SpritePartValidation {
     /** IDs of the other sprites that the parts of a sprite are cut from, in its states and actions. */
     public static Set<Long> spriteIds(Map<String, Object> metadata) {
         Stream<SpritePartData> ofStates = frames(SpriteStateData.fromMetadata(metadata)).flatMap(frame -> frame.partsOrNone().stream());
-        Stream<SpritePartData> ofActions = SpriteActionValidation.steps(SpriteActionData.fromMetadata(metadata)).flatMap(step -> step.allParts().stream());
+        Stream<SpritePartData> ofActions = SpriteActionValidation.steps(SpriteActionData.fromMetadata(metadata)).flatMap(step -> step.parts().stream());
         return Stream.concat(ofStates, ofActions)
                 .filter(Objects::nonNull)
                 .map(SpritePartData::spriteId)

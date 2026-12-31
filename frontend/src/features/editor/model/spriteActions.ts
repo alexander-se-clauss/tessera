@@ -44,9 +44,8 @@ export type SpriteActionStep = {
   /** Moves the pose from its place at the upper left corner of the base frame. Can be negative. */
   bodyOffsetX?: number
   bodyOffsetY?: number
-  held: SpritePart | null
-  /** More parts after the held art, see `stepArt`. */
-  parts?: SpritePart[]
+  /** The held art: pictures behind and in front of the pose. */
+  parts: SpritePart[]
 }
 
 /** Only the opposite side can be mirrored, and it must have its own steps. */
@@ -80,8 +79,7 @@ export type ResolvedVisualStep = {
   id: string
   duration: number
   body: PlacedFrame | null
-  held: PlacedPart | null
-  parts?: PlacedPart[]
+  parts: PlacedPart[]
 }
 
 export type SpriteActionProblem = 'missing_sequence' | 'broken_mirror'
@@ -124,7 +122,7 @@ function mirrorSource(action: SpriteAction, facing: Facing, mirrorOf: Facing): {
 }
 
 function resolveStep(step: SpriteActionStep, axis: MirrorAxis | null, baseFrame: Size): ResolvedVisualStep {
-  const { id, duration, body, flipBody = false, flipBodyY = false, bodyOffsetX = 0, bodyOffsetY = 0, held, parts } = step
+  const { id, duration, body, flipBody = false, flipBodyY = false, bodyOffsetX = 0, bodyOffsetY = 0, parts } = step
 
   const placeBody = (frame: SpriteFrame): PlacedFrame => {
     const { width, height } = getSpriteFrameSourceRect(frame, baseFrame.width, baseFrame.height)
@@ -140,6 +138,5 @@ function resolveStep(step: SpriteActionStep, axis: MirrorAxis | null, baseFrame:
       ...(mirrorY && { mirrorY }),
     }
   }
-  const place = (part: SpritePart) => placePart(part, axis, baseFrame)
-  return { id, duration, body: body && placeBody(body), held: held && place(held), ...(parts && { parts: parts.map(place) }) }
+  return { id, duration, body: body && placeBody(body), parts: parts.map((part) => placePart(part, axis, baseFrame)) }
 }

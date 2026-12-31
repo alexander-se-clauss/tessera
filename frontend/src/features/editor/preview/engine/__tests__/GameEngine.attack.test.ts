@@ -11,7 +11,7 @@ import { enemy, kind, sprite } from './harness/enemies'
 
 const SIZE = { width: 10, height: 8 }
 const SENSES: EnemySenses = { range: 4, giveUpRange: 6, needsClearView: false, reaction: 'turn', followSpeed: 3 }
-const step = (id: string) => ({ id, duration: 200, body: null, held: null })
+const step = (id: string) => ({ id, duration: 200, body: null, parts: [] })
 const steps = (facing: string) => ({ steps: [step(`${facing}1`), step(`${facing}2`)] })
 /** A windup of 0.2 s and a strike of 0.2 s. The left side is mirrored. */
 const BITE: SpriteAction = { id: 'bite', name: 'Bite', sequences: { right: steps('r'), left: { mirrorOf: 'right' }, down: steps('d'), up: steps('u') } }

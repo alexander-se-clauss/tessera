@@ -9,7 +9,7 @@ const frame = { col: 0, row: 0, spanX: 1, spanY: 1, offsetX: 0, offsetY: 0, dura
 /** Art of the sprite itself, 20 px above and 10 px to the left of the player. */
 const STEP: ResolvedVisualStep = {
   id: 's', duration: 100, body: null,
-  held: { spriteId: null, frame, x: -10, y: -20, mirrorX: false, order: 'front' },
+  parts: [{ spriteId: null, frame, x: -10, y: -20, mirrorX: false, order: 'front' }],
 }
 
 it('moves held art with the player and the camera, and keeps it out of the HUD', () => {

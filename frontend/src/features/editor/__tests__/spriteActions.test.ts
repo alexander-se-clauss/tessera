@@ -39,8 +39,8 @@ const SWING: SpriteAction = {
   id: 'swing', name: 'Swing',
   sequences: {
     right: { steps: [
-      { id: 'r1', duration: 80, body: makeFrame(16, 16, { pixelW: 20 }), held: { spriteId: VILLAIN, frame: makeFrame(48, 0, { pixelW: 11, pixelH: 5 }), offsetX: 12, offsetY: 6, order: 'front' } },
-      { id: 'r2', duration: 120, body: null, held: null },
+      { id: 'r1', duration: 80, body: makeFrame(16, 16, { pixelW: 20 }), parts: [{ spriteId: VILLAIN, frame: makeFrame(48, 0, { pixelW: 11, pixelH: 5 }), offsetX: 12, offsetY: 6, order: 'front' }] },
+      { id: 'r2', duration: 120, body: null, parts: [] },
     ] },
     left: { mirrorOf: 'right' },
   },
@@ -61,7 +61,7 @@ describe('authoring an action', () => {
     const [request] = api.requests<TilesetRequest>(`POST /api/projects/${PROJECT_ID}/tilesets`)
     expect((request.metadata as { states: unknown[] }).states).toMatchObject([{ name: 'idle', tag: 'idle' }])
     expect(savedActions(request)).toMatchObject([
-      { name: 'Attack', sequences: { down: { steps: [{ duration: 100, body: { pixelX: 16, pixelY: 0 }, held: null }] } } },
+      { name: 'Attack', sequences: { down: { steps: [{ duration: 100, body: { pixelX: 16, pixelY: 0 }, parts: [] }] } } },
     ])
   })
 
@@ -83,10 +83,10 @@ describe('authoring an action', () => {
     expect(pressed('Step 4')).toBe(true)
     await save(app)
     expect(lastActions(app)[0].sequences.down).toMatchObject({ steps: [
-      { duration: 85, body: { pixelX: 0, pixelY: 0 }, held: null },
-      { duration: 85, body: { pixelX: 16 }, held: { frame: { pixelX: 32 } } },
-      { duration: 85, body: null, held: { frame: { pixelX: 48 } } },
-      { duration: 85, body: { pixelY: 16 }, held: null },
+      { duration: 85, body: { pixelX: 0, pixelY: 0 }, parts: [] },
+      { duration: 85, body: { pixelX: 16 }, parts: [{ frame: { pixelX: 32 } }] },
+      { duration: 85, body: null, parts: [{ frame: { pixelX: 48 } }] },
+      { duration: 85, body: { pixelY: 16 }, parts: [] },
     ] })
   })
 
@@ -118,7 +118,7 @@ describe('authoring an action', () => {
     const [action] = lastActions(app)
     expect(action.sequences).toMatchObject({ up: { steps: [{
       duration: 90, body: { pixelX: 0, pixelY: 16 },
-      held: { spriteId: VILLAIN, frame: { pixelX: 48, pixelY: 0, pixelW: 11, pixelH: 5 }, offsetX: -7, offsetY: -3, order: 'back' },
+      parts: [{ spriteId: VILLAIN, frame: { pixelX: 48, pixelY: 0, pixelW: 11, pixelH: 5 }, offsetX: -7, offsetY: -3, order: 'back' }],
     }] } })
 
     // It is complete after reopening, and nothing changes without an edit.
@@ -152,7 +152,7 @@ describe('authoring an action', () => {
     await save(app)
     expect(lastActions(app)[0].sequences.right).toMatchObject({ steps: [{
       body: { pixelX: 18, pixelY: 15, pixelW: 20, pixelH: 16 }, bodyOffsetX: -4, bodyOffsetY: -3,
-      held: { frame: { pixelX: 47, pixelY: 0 }, offsetX: 12, offsetY: 6 },
+      parts: [{ frame: { pixelX: 47, pixelY: 0 }, offsetX: 12, offsetY: 6 }],
     }, { id: 'r2' }] })
   })
 
@@ -207,7 +207,7 @@ describe('authoring an action', () => {
     await editor.clickButton('Delete step')
     await save(app)
     const right = lastActions(app)[0].sequences.right as { steps: unknown[] }
-    expect(right.steps).toMatchObject([{ id: 'r1', duration: 80 }, { duration: 80, body: null, held: null }])
+    expect(right.steps).toMatchObject([{ id: 'r1', duration: 80 }, { duration: 80, body: null, parts: [] }])
   })
 })
 
@@ -337,7 +337,7 @@ describe('mirroring a side', () => {
   })
 
   it('asks before it replaces own steps', async () => {
-    const app = await openWithActions([{ ...SWING, sequences: { ...SWING.sequences, left: { steps: [{ id: 'l1', duration: 50, body: null, held: null }] } } }])
+    const app = await openWithActions([{ ...SWING, sequences: { ...SWING.sequences, left: { steps: [{ id: 'l1', duration: 50, body: null, parts: [] }] } } }])
     await app.editor.clickButton('Action Swing')
     await app.editor.clickButton('Left')
     await app.editor.clickButton('Mirror right')
@@ -349,7 +349,7 @@ describe('mirroring a side', () => {
 
 it('reports held art of a deleted sprite and keeps it', async () => {
   const lost = structuredClone(SWING)
-  if ('steps' in lost.sequences.right!) lost.sequences.right.steps[0].held!.spriteId = 999
+  if ('steps' in lost.sequences.right!) lost.sequences.right.steps[0].parts[0].spriteId = 999
   const app = await openWithActions([lost])
   const row = required(document.querySelector('button[aria-label="Action Swing"]'), 'Swing')
   expect(row.textContent).toBe('Swing')

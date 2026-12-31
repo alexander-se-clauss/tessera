@@ -130,7 +130,7 @@ it('names all frames outside the image', () => {
 })
 
 it('keeps the actions of a sprite', () => {
-  const actions = [{ id: 'swing', name: 'Swing', sequences: { right: { steps: [{ id: 's1', duration: 90, body: null, held: null }] }, left: { mirrorOf: 'right' as const } } }]
+  const actions = [{ id: 'swing', name: 'Swing', sequences: { right: { steps: [{ id: 's1', duration: 90, body: null, parts: [] }] }, left: { mirrorOf: 'right' as const } } }]
   const draft = reduce(initialDraft(), { type: 'load', draft: { ...metadata, category: 'character', actions } })
   expect(spriteRequest(draft, 'Hero', 'image', { width: 29, height: 5 }).metadata).toEqual({ ...metadata, actions, kind: 'sprite' })
 })

@@ -132,7 +132,7 @@ export function stateArt(states: SpriteState[], state: SpriteState): (Reflection
  */
 export function placeFrame(frame: SpriteFrame, { mirrorX, mirrorY = false }: Reflection, baseFrame: Size): PlacedFrame {
   const isUpsideDown = mirrorY !== (frame.flipY ?? false)
-  const flips = { mirrorX: mirrorX !== (frame.flipX ?? frame.flip ?? false), ...(isUpsideDown && { mirrorY: true }) }
+  const flips = { mirrorX: mirrorX !== (frame.flipX ?? false), ...(isUpsideDown && { mirrorY: true }) }
   if (!isComposed(frame)) return { frame, x: 0, y: 0, ...flips }
 
   const axis = mirrorX ? 'x' : mirrorY ? 'y' : null
