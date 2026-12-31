@@ -121,7 +121,7 @@ class SpriteCategoriesPostgresTest {
     }
 
     private static PlayerConfigRequest player(long sprite) {
-        return new PlayerConfigRequest(sprite, 4, null, null, new CollisionBoxRequest(8, 6, 1, 2), null, null, null);
+        return new PlayerConfigRequest(sprite, 4, 0.15, 0.8, new CollisionBoxRequest(8, 6, 1, 2), null, null, null);
     }
 
     private long createSprite(String category) {

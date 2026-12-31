@@ -4,9 +4,6 @@ import { directionDelta } from './directionDelta'
 import type { ObjectCollisionMap } from './ObjectCollisionMap'
 import type { Direction } from './PlayerEntity'
 
-/** Seconds per tile, if the project has no own value. */
-export const DEFAULT_PUSH_DURATION = 0.15
-
 export type SlideObstacles = {
   map: { width: number; height: number }
   collision: Pick<CollisionMap, 'getHitbox'>
@@ -22,7 +19,7 @@ export type BlockSpan = { x: number; y: number }
 export type BlockSlide = { toX: number; toY: number; duration: number }
 
 /** Where a pushed block slides to with the player behind it, and for how many seconds, or null if it does not move. */
-export function planBlockSlide(block: MapObject, span: BlockSpan, direction: Direction, obstacles: SlideObstacles, secondsPerTile = DEFAULT_PUSH_DURATION): BlockSlide | null {
+export function planBlockSlide(block: MapObject, span: BlockSpan, direction: Direction, obstacles: SlideObstacles, secondsPerTile: number): BlockSlide | null {
   const pattern = block.properties.movement?.pattern
   if (pattern !== 'push_once' && pattern !== 'push_infinite') return null
   if (block.properties.pushDirections?.[direction] === false) return null

@@ -3,10 +3,10 @@ package tessera.tile.backend.editor.model;
 public record PlayerConfigData(
         Long spriteId,
         double moveSpeed,
-        /** Seconds that a pushed block and the player need for one tile. Null means the default of the editor. */
-        Double pushDuration,
-        /** Seconds without further damage after a damage. Null means the default of the editor. */
-        Double invincibleDuration,
+        /** Seconds that a pushed block and the player need for one tile. */
+        double pushDuration,
+        /** Seconds without further damage after a damage. */
+        double invincibleDuration,
         CollisionBoxData collisionBox,
         /** The area around the feet that walls stop. Null means the default of the editor. */
         CollisionBoxData walkingArea,

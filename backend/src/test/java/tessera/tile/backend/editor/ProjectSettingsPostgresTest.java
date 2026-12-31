@@ -151,7 +151,7 @@ class ProjectSettingsPostgresTest {
 
     @Test
     void storesThePushDuration() {
-        assertThat(service.getProject(projectId, "alex").playerConfig().pushDuration()).isNull();
+        assertThat(service.getProject(projectId, "alex").playerConfig().pushDuration()).isEqualTo(0.15);
 
         var request = new PlayerConfigRequest(spriteId, 2, 0.4, 1.5, new CollisionBoxRequest(8, 6, 1, 2), null, null, null);
         service.updatePlayerConfig(projectId, "alex", request);
@@ -162,7 +162,7 @@ class ProjectSettingsPostgresTest {
     void storesTheWalkingArea() {
         assertThat(service.getProject(projectId, "alex").playerConfig().walkingArea()).isNull();
 
-        var request = new PlayerConfigRequest(spriteId, 2, null, null, new CollisionBoxRequest(8, 6, 1, 2), new CollisionBoxRequest(6, 3, 2, 5), null, null);
+        var request = new PlayerConfigRequest(spriteId, 2, 0.15, 0.8, new CollisionBoxRequest(8, 6, 1, 2), new CollisionBoxRequest(6, 3, 2, 5), null, null);
         service.updatePlayerConfig(projectId, "alex", request);
         assertThat(service.getProject(projectId, "alex").playerConfig().walkingArea()).isEqualTo(new CollisionBoxData(6, 3, 2, 5));
 
@@ -175,7 +175,7 @@ class ProjectSettingsPostgresTest {
     void storesTheSwimSkill() {
         assertThat(service.getProject(projectId, "alex").playerConfig().canSwim()).isNull();
 
-        var request = new PlayerConfigRequest(spriteId, 2, null, null, new CollisionBoxRequest(8, 6, 1, 2), null, true, null);
+        var request = new PlayerConfigRequest(spriteId, 2, 0.15, 0.8, new CollisionBoxRequest(8, 6, 1, 2), null, true, null);
         service.updatePlayerConfig(projectId, "alex", request);
         assertThat(service.getProject(projectId, "alex").playerConfig().canSwim()).isTrue();
 
@@ -195,7 +195,7 @@ class ProjectSettingsPostgresTest {
     }
 
     private PlayerConfigRequest player(double moveSpeed) {
-        return new PlayerConfigRequest(spriteId, moveSpeed, null, null, new CollisionBoxRequest(8, 6, 1, 2), null, null, null);
+        return new PlayerConfigRequest(spriteId, moveSpeed, 0.15, 0.8, new CollisionBoxRequest(8, 6, 1, 2), null, null, null);
     }
 
     private long insert(String sql, Object... values) {

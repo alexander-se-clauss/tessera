@@ -253,7 +253,7 @@ describe('shift', () => {
 })
 
 describe('invincible time and flashes', () => {
-  it.each([[undefined, 0.8], [null, 0.8], [2, 2], [0.2, 0.2], [5, 5]])('with %s lasts %s s with three fixed flashes', (invincibleDuration, seconds) => {
+  it.each([[0.8, 0.8], [2, 2], [0.2, 0.2], [5, 5]])('with %s lasts %s s with three fixed flashes', (invincibleDuration, seconds) => {
     const game = setup({ enemies: [], map: { objects: [makeObject('s', 'spikes', 4, 3)] }, player: { invincibleDuration } })
     game.player.setPosition(4 * TILE, 3 * TILE)
     game.advance(0.001)

@@ -298,7 +298,7 @@ class ProjectSoundsPostgresTest {
     }
 
     private static PlayerConfigRequest player(long sprite) {
-        return new PlayerConfigRequest(sprite, 4, null, null, new CollisionBoxRequest(8, 8, 0, 0), null, null, null);
+        return new PlayerConfigRequest(sprite, 4, 0.15, 0.8, new CollisionBoxRequest(8, 8, 0, 0), null, null, null);
     }
 
     private void assertInUse(AudioClipResponse clip, String user) {

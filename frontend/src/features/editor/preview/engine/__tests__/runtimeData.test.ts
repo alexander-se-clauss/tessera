@@ -16,7 +16,7 @@ it.each<[string, Frame, number[]]>([
 ])('draws a frame of the player from %s, with its offset', (_name, frame, area) => {
   for (const mirrored of [false, true]) {
     const player = new PlayerEntity(16, 16, {
-      spriteId: 1, moveSpeed: 3, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 },
+      spriteId: 1, moveSpeed: 3, pushDuration: 0.15, invincibleDuration: 0.8, collisionBox: { offsetX: 0, offsetY: 0, width: 16, height: 16 },
     }, {
       id: '1', projectId: '1', name: 'Hero', imageUrl: '', blockedColors: [], actions: [], baseFrameWidth: 16, baseFrameHeight: 24, columns: 1, rows: 1, createdAt: '', updatedAt: '',
       states: [{ id: 'a', name: 'idle_left', tag: 'idle', frames: [frame] }, { id: 'b', name: 'idle_right', tag: 'idle', frames: [], mirrorOf: 'a' }],

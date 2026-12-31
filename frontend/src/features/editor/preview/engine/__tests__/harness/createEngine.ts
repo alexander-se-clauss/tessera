@@ -81,7 +81,7 @@ export function createEngine({
   const engine: GameEngine = new GameEngine(
     canvas, withTestRules(map, objectTypes), events, { tilesets, objectTypes, tileImages, tileHitboxes: hitboxes, waterTiles: water, equipment, heldImages, mapGroups, maps, projectEvents, hudIcons, hudOptions, enemyKinds, npcSprites, effectSprites, random, storyPhases }, { authToken: 'token', onOutcome: () => engine.respawn(), ...api },
     sprite, image('player') as unknown as HTMLCanvasElement, spawn,
-    { spriteId: 1, moveSpeed: 4, collisionBox, walkingArea: collisionBox, ...player },
+    { spriteId: 1, moveSpeed: 4, pushDuration: 0.15, invincibleDuration: 0.8, collisionBox, walkingArea: collisionBox, ...player },
   )
   onTestFinished(() => {
     engine.stop()

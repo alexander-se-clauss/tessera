@@ -92,7 +92,7 @@ class EquipmentPostgresTest {
     @Test
     void readsPlayersFromBeforeTheMigration() {
         jdbc.update("""
-                UPDATE project SET player_config = jsonb_build_object('spriteId', ?::bigint, 'moveSpeed', 3,
+                UPDATE project SET player_config = jsonb_build_object('spriteId', ?::bigint, 'moveSpeed', 3, 'pushDuration', 0.15, 'invincibleDuration', 0.8,
                     'collisionBox', '{"width":8,"height":6,"offsetX":1,"offsetY":2}'::jsonb)
                 WHERE id = ?""", heroId, projectId);
         assertThat(reload().playerConfig().loadout()).isNull();
@@ -235,7 +235,7 @@ class EquipmentPostgresTest {
     }
 
     private PlayerConfigRequest player(double moveSpeed, LoadoutData loadout) {
-        return new PlayerConfigRequest(heroId, moveSpeed, null, null, new CollisionBoxRequest(8, 6, 1, 2), null, null, loadout);
+        return new PlayerConfigRequest(heroId, moveSpeed, 0.15, 0.8, new CollisionBoxRequest(8, 6, 1, 2), null, null, loadout);
     }
 
     private void save(EquipmentData equipment, LoadoutData loadout) {

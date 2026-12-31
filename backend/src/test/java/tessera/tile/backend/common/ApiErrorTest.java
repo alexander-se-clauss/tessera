@@ -158,6 +158,19 @@ class ApiErrorTest {
         verifyNoInteractions(enemyTypeService);
     }
 
+    @ParameterizedTest
+    @CsvSource({"pushDuration, Push duration is required.", "invincibleDuration, Invincible duration is required."})
+    void namesTheMissingTimeOfThePlayer(String setting, String message) throws Exception {
+        String config = "{\"spriteId\":1,\"moveSpeed\":3,\"pushDuration\":0.15,\"invincibleDuration\":0.8,"
+                + "\"collisionBox\":{\"width\":8,\"height\":6,\"offsetX\":1,\"offsetY\":2}}";
+        String broken = config.replace("\"" + setting + "\"", "\"unknown\"");
+        assertError(send(authorized("/api/projects/1/player-config").header("Content-Type", "application/json")
+                .PUT(BodyPublishers.ofString(broken))), 400, message);
+        assertError(send(authorized("/api/projects/1/player-setup").header("Content-Type", "application/json")
+                .PUT(BodyPublishers.ofString("{\"playerConfig\":" + broken + ",\"equipment\":{\"revision\":0,\"items\":[],\"actionSets\":[]}}"))), 400, message);
+        verifyNoInteractions(projectService);
+    }
+
     /** A missing list must not clear or keep the stored one. */
     @ParameterizedTest
     @ValueSource(strings = {"layers", "objects", "enemies", "npcs", "phases"})

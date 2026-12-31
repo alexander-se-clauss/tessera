@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { makeObject } from '../../../__tests__/harness/fixtures'
-import type { MovementPattern } from '../../../model/types'
-import { planBlockSlide } from '../blockSlide'
+import type { MapObject, MovementPattern } from '../../../model/types'
+import { type BlockSpan, planBlockSlide as planWithDuration, type SlideObstacles } from '../blockSlide'
+import type { Direction } from '../PlayerEntity'
 
 const SINGLE = { x: 1, y: 1 }
 const HITBOX = { offsetX: 0, offsetY: 0, width: 1, height: 1 }
@@ -9,6 +10,11 @@ const HITBOX = { offsetX: 0, offsetY: 0, width: 1, height: 1 }
 function block(x: number, y: number, pattern?: MovementPattern) {
   const object = makeObject('block', 'crate', x, y)
   return { ...object, properties: { ...object.properties, movement: pattern ? { pattern } : null } }
+}
+
+/** With 0.15 s per tile. */
+function planBlockSlide(object: MapObject, span: BlockSpan, direction: Direction, cells: SlideObstacles) {
+  return planWithDuration(object, span, direction, cells, 0.15)
 }
 
 /** A map with 5x3 cells. The obstacles are cells like "3,1". */

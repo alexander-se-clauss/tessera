@@ -65,7 +65,7 @@ See [dialogs](../features/dialogs.md), [item execution](../features/items.md), [
 | `EventActivations` | Which event runs with the action key, when the player enters its cell or after a trigger, its effect, and which one-time events are used up |
 | `ObjectTriggers`, `StateRuns` | How objects react to triggers and to being touched, used or pushed: state changes, spawning, resets and the triggers that they send |
 | `ReceivedTriggers` | Which triggers an object or event has received while it waits for others |
-| `hurtReaction` | Default invincible time and shared shift settings after damage. `GameEngine.hurt` is the only way to hurt the player, with a direction for a shift |
+| `hurtReaction` | Shared shift settings after damage. `GameEngine.hurt` is the only way to hurt the player, with a direction for a shift |
 | `hazards`, `collectibles` | Which hazard hurts the player or which object is collected in a tick, and the effect on health and inventory |
 | `touchContacts` | Which objects the player touches, and which of these contacts are new |
 | `mapObjects` | Type, presence and cells of placed objects, shared by the rules |
@@ -94,7 +94,7 @@ See [dialogs](../features/dialogs.md), [item execution](../features/items.md), [
 | `CollisionMap` | Hitboxes from tiles and the collision layer, and the cells of the NPCs. Movement, map entry, respawn places and pushed blocks use all of it. Strikes and the view of enemies use `getTerrain`, without the NPCs. An NPC that a story phase places where somebody stands is left out until its cell is free |
 | `WaterCells` | The cells of each loaded map with painted water. `GameEngine.checkWater` compares them with the current tile after every movement and starts the [drowning](../features/player.md#water). The enemies and objects go on meanwhile |
 | `ObjectCollisionMap` | Cells blocked by solid objects, rebuilt when objects change. An object that becomes solid where the player stands does not block until the player has left it (`Actor.move`). The Collision tab uses the same rules from `editor:model/objectSolidity.ts` |
-| `planBlockSlide` | Decides where a pushed block slides to and how long it takes. The block moves only as many cells as the player can follow. The time per tile is `pushDuration` of the player configuration, or 0.15 s without it |
+| `planBlockSlide` | Decides where a pushed block slides to and how long it takes. The block moves only as many cells as the player can follow. The time per tile is `pushDuration` of the player configuration |
 | `TileRenderer`, `AnimatedTileTracker` | Draw tile layers and select animation frames |
 | HUD and menu modules | [Display and input responsibilities](../features/hud-and-menus.md#preview) |
 | `DialogueSession` | The conversation of an object with "Talk" or of message events: pages, selected answer, branches of a [dialog](data-model.md#dialogs), when its gifts are given, and the dialogs that wait. `dialogChecks.ts` and `inventory.ts` check, take and give the items |

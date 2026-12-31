@@ -6,7 +6,6 @@ import type { MapObject, PlayerConfig } from '../../model/types'
 import { walkingAreaOf } from '../../model/walkingArea'
 import { Actor, type Obstacle } from './Actor'
 import type { CollisionMap } from './CollisionMap'
-import { DEFAULT_INVINCIBLE_DURATION } from './hurtReaction'
 import type { InputHandler } from './InputHandler'
 import type { ObjectCollisionMap } from './ObjectCollisionMap'
 
@@ -41,7 +40,7 @@ export class PlayerEntity extends Actor {
   ) {
     super({ sprite, collisionBox: playerConfig.collisionBox, walkingArea: walkingAreaOf(playerConfig), tileW, tileH, heldImages })
     this.moveSpeed = playerConfig.moveSpeed
-    this.invincibleDuration = playerConfig.invincibleDuration ?? DEFAULT_INVINCIBLE_DURATION
+    this.invincibleDuration = playerConfig.invincibleDuration
   }
 
   /** Shows the state with the tag in the current direction. Returns false if there is nothing to show. */

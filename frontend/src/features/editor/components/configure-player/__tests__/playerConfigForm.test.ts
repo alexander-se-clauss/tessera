@@ -33,18 +33,8 @@ it.each([
   expect(config.collisionBox).toEqual({ width, height, offsetX: offset, offsetY: offset })
 })
 
-it.each([null, undefined])('shows the default push duration for a project without one: %s', (pushDuration) => {
-  const config = { spriteId: 9, moveSpeed: 2.5, pushDuration, collisionBox: { width: 7, height: 8, offsetX: 4, offsetY: 3 } }
-  expect(formToConfig(configToForm(config), 9).pushDuration).toBe(0.15)
-})
-
 it.each([['', 0.15], ['0', 0.05], ['0.05', 0.05], ['2', 2], ['2.05', 2]])('keeps the push duration "%s" within the limits', (value, expected) => {
   expect(formToConfig({ ...defaultPlayerForm(), pushDuration: value }, 1).pushDuration).toBe(expected)
-})
-
-it.each([null, undefined])('TESS-411: shows the default invincible time for a project without one: %s', (invincibleDuration) => {
-  const config = { spriteId: 9, moveSpeed: 2.5, invincibleDuration, collisionBox: { width: 7, height: 8, offsetX: 4, offsetY: 3 } }
-  expect(formToConfig(configToForm(config), 9).invincibleDuration).toBe(0.8)
 })
 
 it.each([['', 0.8], ['0', 0.2], ['0.2', 0.2], ['5', 5], ['5.1', 5]])('TESS-411: keeps the invincible time "%s" within the limits', (value, expected) => {
