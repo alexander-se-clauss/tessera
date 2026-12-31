@@ -149,6 +149,8 @@ Migrations are in `backend/src/main/resources/db/migration`. Spring Boot's own F
 
 Migrations are read from the source folder and the classpath. Identical copies count as one.
 
+There is no baseline migration (`B<version>__*.sql`). Do not add one next to the chain: on an empty database Flyway runs it even when `target` is lower, so the migration tests would start from the finished schema and no longer test their migration.
+
 ## Categories of sprites
 
 `category` in `tileset.metadata` of a sprite is `character` or `effect`. Missing means `character`, so sprites from before there were categories need no migration. The asset type is `character` for both.
