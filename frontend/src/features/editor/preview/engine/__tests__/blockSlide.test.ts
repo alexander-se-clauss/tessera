@@ -69,9 +69,9 @@ describe('planBlockSlide', () => {
     expect(pushed).toEqual(before)
   })
 
-  it.each([undefined, 'patrol', 'bounce'] as const)('does not look for obstacles with the movement %s', (pattern) => {
+  it('does not look for obstacles without a movement', () => {
     const cells = obstacles()
-    expect(planBlockSlide(block(2, 1, pattern), SINGLE, 'right', cells)).toBeNull()
+    expect(planBlockSlide(block(2, 1), SINGLE, 'right', cells)).toBeNull()
     expect(cells.objectCollisionWithout).not.toHaveBeenCalled()
   })
 

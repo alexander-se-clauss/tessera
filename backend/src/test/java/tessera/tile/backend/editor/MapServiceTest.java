@@ -411,12 +411,22 @@ class MapServiceTest {
     @Test
     void rejectsObjectFieldsOfOldEditors() {
         objectType(project);
-        for (String field : List.of("transitionRules", "currentState", "firesTriggerId", "respondsToTriggerId")) {
+        for (String field : List.of("transitionRules", "currentState", "visible", "firesTriggerId", "respondsToTriggerId")) {
             assertThatIllegalArgumentException().isThrownBy(() -> updateObject(Map.of(field, "a")))
                     .withMessage("The field \"%s\" of the object at (3, 2) is not supported anymore. Reload the editor.".formatted(field));
         }
         assertThatIllegalArgumentException().isThrownBy(() -> updateObject(Map.of("interaction", Map.of("type", "toggle_state"))))
                 .withMessage("The setting \"toggle_state\" of the object at (3, 2) is not supported anymore. Reload the editor.");
+        for (String pattern : List.of("patrol", "bounce")) {
+            assertThatIllegalArgumentException().isThrownBy(() -> updateObject(Map.of("movement", Map.of("pattern", pattern))))
+                    .withMessage("The setting \"%s\" of the object at (3, 2) is not supported anymore. Reload the editor.".formatted(pattern));
+        }
+        for (String type : List.of("collect", "talk")) {
+            assertThatIllegalArgumentException().isThrownBy(() -> updateObject(Map.of("interaction", Map.of("type", type, "triggerId", "go"))))
+                    .withMessage("The field \"triggerId\" of the interaction of the object at (3, 2) is not supported anymore. Reload the editor.");
+        }
+        Map<String, Object> sends = Map.of("interaction", Map.of("type", "trigger", "triggerId", "go"));
+        assertThat(updateObject(sends).objects().getFirst().properties()).isEqualTo(sends);
     }
 
     private MapResponse updateObject(Map<String, Object> properties) {

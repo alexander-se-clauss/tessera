@@ -77,24 +77,26 @@ describe('collectibles', () => {
     expect(count()).toBe(1)
   })
 
-  it('send the touch first and then their own trigger', () => {
-    const { sent, standAt } = setup([rupees('a', 5, 5, 1, {
-      emitter: { triggerId: 'touched', condition: 'on_touched' }, interaction: { type: 'collect', lootType: 'rupee', triggerId: 'collected' },
-    })])
+  it('send only the trigger of their emitter', () => {
+    const interaction = { type: 'collect' as const, lootType: 'rupee' }
+    const { sent, standAt } = setup([
+      rupees('touched', 5, 5, 1, { emitter: { triggerId: 'touched', condition: 'on_touched' }, interaction }),
+      rupees('collected', 8, 5, 1, { emitter: { triggerId: 'collected', condition: 'on_collected' }, interaction }),
+    ])
     standAt(80, 80)
+    expect(sent()).toEqual(['touched'])
+    standAt(128, 80)
     expect(sent()).toEqual(['touched', 'collected'])
   })
 
-  it('send no second touch when the player already stood on them', () => {
-    const { sent, standAt } = setup([rupees('a', 5, 5, 1, {
-      emitter: { triggerId: 'touched', condition: 'on_touched' },
-      interaction: { type: 'collect', lootType: 'rupee', triggerId: 'collected' },
-    })], { player: { collisionBox: { offsetX: 0, offsetY: 0, width: 4, height: 4 } } })
+  it('are collected only after their first touch when the player stands beside them', () => {
+    const { ids, sent, standAt } = setup([rupees('a', 5, 5, 1, { emitter: { triggerId: 'touched', condition: 'on_touched' } })],
+      { player: { collisionBox: { offsetX: 0, offsetY: 0, width: 4, height: 4 } } })
     // The player stands in the cell, but right of the hitbox.
     standAt(92, 84)
-    expect(sent()).toEqual(['touched'])
+    expect([sent(), ids()]).toEqual([['touched'], ['a']])
     standAt(84, 84)
-    expect(sent()).toEqual(['touched', 'collected'])
+    expect([sent(), ids()]).toEqual([['touched'], []])
   })
 
   it.each([

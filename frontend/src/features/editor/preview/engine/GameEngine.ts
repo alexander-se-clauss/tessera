@@ -1408,7 +1408,6 @@ export class GameEngine {
 
     if (reward.received) this.soundReward([reward.received])
     this.removeObject(target)
-    this.fireTrigger(reward.triggerId)
     this.triggers.sendFromEmitter(target, 'on_collected')
   }
 
@@ -1419,7 +1418,6 @@ export class GameEngine {
 
     if (reward.received) this.soundReward([reward.received])
     target.properties = { ...target.properties, interaction: null }
-    this.fireTrigger(reward.triggerId)
     this.triggers.sendFromEmitter(target, 'on_collected')
   }
 

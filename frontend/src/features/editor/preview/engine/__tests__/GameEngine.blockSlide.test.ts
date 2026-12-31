@@ -184,8 +184,8 @@ describe.each(['push_once', 'push_infinite'] as const)('rejections of %s', (patt
   })
 })
 
-it.each([null, 'patrol', 'bounce'] as const)('does not push an object with the movement %s', (pattern) => {
-  const { push, slide } = setup([block('a', 2, 1, pattern)])
+it('does not push an object without a movement', () => {
+  const { push, slide } = setup([block('a', 2, 1, null)])
   expect(push('a', 'right')).toBe(false)
   expect(slide()).toBeNull()
 })

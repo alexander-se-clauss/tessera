@@ -265,9 +265,15 @@ public class MapService {
     private static void requireValidProperties(MapObjectData object) {
         if (object.properties() == null) return;
         String owner = "the object at (%d, %d)".formatted(object.x(), object.y());
-        ObsoleteFields.reject(object.properties(), owner, "transitionRules", "currentState", "firesTriggerId", "respondsToTriggerId");
+        ObsoleteFields.reject(object.properties(), owner, "transitionRules", "currentState", "visible", "firesTriggerId", "respondsToTriggerId");
         if (object.properties().get("interaction") instanceof Map<?, ?> interaction) {
             ObsoleteFields.rejectValue(interaction.get("type"), owner, "toggle_state");
+            // The other interactions use the emitter of the object.
+            if (!"trigger".equals(interaction.get("type"))) ObsoleteFields.reject(interaction, "the interaction of " + owner, "triggerId");
+        }
+        if (object.properties().get("movement") instanceof Map<?, ?> movement) {
+            ObsoleteFields.rejectValue(movement.get("pattern"), owner, "patrol");
+            ObsoleteFields.rejectValue(movement.get("pattern"), owner, "bounce");
         }
         DropValidation.requireValid(object.properties().get("drops"), owner);
         ResetBehaviorValidation.requireValid(object.properties().get("resetOverride"), owner);

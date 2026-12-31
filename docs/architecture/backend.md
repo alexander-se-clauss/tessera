@@ -44,7 +44,7 @@ There is no central enforcement. Each service method must call the matching `req
 
 | Owner | Rejected |
 |---|---|
-| Placed object, in every story phase | `transitionRules`, `currentState`, `firesTriggerId`, `respondsToTriggerId`, the interaction `toggle_state` |
+| Placed object, in every story phase | `transitionRules`, `currentState`, `visible`, `firesTriggerId`, `respondsToTriggerId`, the interaction `toggle_state`, `triggerId` of the interactions `collect` and `talk`, the movements `patrol` and `bounce` |
 | Event | `firesTriggerId`, and `interaction` of a warp or checkpoint |
 | Step or answer of a dialog | `requires`, `cost` |
 | Object type | `isStateful`, `stateDefs`, `stateTransitions`, which belong to the tile |

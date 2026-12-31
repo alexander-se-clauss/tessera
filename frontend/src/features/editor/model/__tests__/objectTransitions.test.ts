@@ -35,7 +35,7 @@ describe('TESS-442: ruledTransitions', () => {
     expect(ruled({ transitionRule: TOUCHED }, typeWith([OPENS], false))).toEqual({})
   })
 
-  it('keeps an item that is stored for a trigger', () => {
+  it('has an item for a trigger too', () => {
     const rule: TransitionRule = { condition: 'on_trigger', requirement: KEY }
     expect(ruled({ transitionRule: rule })).toEqual({ opens: rule, 'goes-on': rule })
   })
@@ -48,9 +48,8 @@ it('TESS-442: a rule replaces the one before, also with "Never"', () => {
   expect(before.transitionRule).toEqual(TOUCHED)
 })
 
-it('TESS-442: a rule has no item for a trigger', () => {
-  expect(ruleFor('on_trigger', KEY)).toStrictEqual({ condition: 'on_trigger' })
-  for (const condition of ['on_interact', 'on_touched', 'on_pushed'] as const) {
+it('TESS-559: a rule has an item only if one was chosen', () => {
+  for (const condition of ['on_interact', 'on_touched', 'on_pushed', 'on_trigger'] as const) {
     expect(ruleFor(condition, KEY)).toStrictEqual({ condition, requirement: KEY })
     expect(ruleFor(condition, undefined)).toStrictEqual({ condition })
   }

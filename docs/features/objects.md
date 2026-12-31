@@ -19,7 +19,7 @@ An object that spawns is shown as usual in the editor. In the game, it is not th
 
 ## Transition rules
 
-Each placed object has one rule for all transitions of its tile (`transitionRule` in its properties), also for those that the tile gets later: the condition, and optionally an item of the current map group (`requirement`), which is needed and, if chosen, used up once per run. If the player does not have it, nothing changes and no trigger is sent. The tile alone decides which state changes exist: a door that must not close again has no transition from Open to Closed. "On trigger" has no item, because the signal can arrive while the player is somewhere else. The object that sends the trigger can require it instead. An object or event reacts only once to the same cause (`TriggerChain`), so trigger cycles end.
+Each placed object has one rule for all transitions of its tile (`transitionRule` in its properties), also for those that the tile gets later: the condition, and optionally an item of the current map group (`requirement`), which is needed and, if chosen, used up once per run. If the player does not have it, nothing changes and no trigger is sent. The tile alone decides which state changes exist: a door that must not close again has no transition from Open to Closed. With "On trigger", the player needs the item at the moment when the trigger arrives, wherever the player is. The trigger is used up even if the item is missing. An object or event reacts only once to the same cause (`TriggerChain`), so trigger cycles end.
 
 ## Reset behavior
 
@@ -74,7 +74,7 @@ States and transitions (only from which state to which) are defined per tile in 
 
 Drag an object with the select tool to move it with all its settings. It stays inside the map and does not move to a cell where another object starts. In a [story phase](story.md#editing-maps-in-a-phase), objects can be added, moved, changed and removed without changing earlier phases. The tile with its states is the same in all phases.
 
-The object inspector (`ObjectInstanceEditor`) sets the initial state and the rule for all transitions of the placement. Without a rule, the transitions never start (`ruledTransitions` in `editor:model/objectTransitions.ts`). The initial state is stored as `initialStateId`. Without it, the object starts in the first state of the tile. The state in the running game is never stored (`currentState`, only in the preview). A saved item for "On trigger" is shown until it is removed. It offers only options that have an effect in the preview: an object with states sends on every state change, other objects when they are touched, used or pushed, and objects with "Collect" also when their loot is collected. Saved values that are no longer offered are kept and shown until they are changed. Loot and required items of objects and events use the same field (`ItemIdField`): items of the project are chosen by name, and an ID that the project does not define is marked as missing. See [the kinds of items](items.md#stored-item-actions).
+The object inspector (`ObjectInstanceEditor`) sets the initial state and the rule for all transitions of the placement. Without a rule, the transitions never start (`ruledTransitions` in `editor:model/objectTransitions.ts`). The initial state is stored as `initialStateId`. Without it, the object starts in the first state of the tile. The state in the running game and whether the object is there are never stored (`currentState` and `visible`, only in the preview). It offers only options that have an effect in the preview: an object with states sends on every state change, other objects when they are touched, used or pushed, and objects with "Collect" also when their loot is collected. Saved values that are no longer offered are kept and shown until they are changed. Loot and required items of objects and events use the same field (`ItemIdField`): items of the project are chosen by name, and an ID that the project does not define is marked as missing. See [the kinds of items](items.md#stored-item-actions).
 
 ## Events
 
@@ -149,9 +149,3 @@ The inspector of the Events tab lists what is broken in the whole project (`Game
 An arrival is reported as "depending on the game" if only an object or enemy is in the way, because they can move or disappear during play. `preview/gameFlow.ts` uses the collision code of the engine with the [placement and walking area](player.md#collision-box-and-walking-area) of the player. Without a player configuration, it does not report blocked cells. It does not check whether the player can reach a sender or solve a puzzle.
 
 Play checks only the place where it would start. A valid "Test from here" position works although Game Start is broken, and an invalid one does not start.
-
-## Preview limitations
-
-**Gap:** The editor offers settings that the engine does not use:
-
-- Movement patterns `patrol` and `bounce`, which are only shown if they were saved before

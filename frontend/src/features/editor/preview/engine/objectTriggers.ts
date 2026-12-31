@@ -67,7 +67,7 @@ export class ObjectTriggers {
   /** For an object that has arrived in the cell to which it was pushed. */
   push(object: MapObject): void {
     const { emitter, interaction } = object.properties
-    const triggerId = (emitter?.condition === 'on_pushed' && emitter.triggerId) || interaction?.triggerId
+    const triggerId = (emitter?.condition === 'on_pushed' && emitter.triggerId) || (interaction?.type === 'trigger' ? interaction.triggerId : null)
     if (this.runTransition(object, 'on_pushed') !== 'locked') this.effects.send(triggerId)
   }
 

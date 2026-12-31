@@ -16,14 +16,13 @@ export function findCollectible(objects: MapObject[], objectTypes: ObjectTypes, 
   ))
 }
 
-/** Gives the item to the player. Returns the trigger that the object sends and what the player has received, or null if it cannot be collected. */
-export function collectReward(object: MapObject, state: PlayerState, inventoryScope: number): { triggerId: string | undefined; received: Received | null } | null {
+/** Gives the item to the player. Returns what the player has received, or null if it cannot be collected. */
+export function collectReward(object: MapObject, state: PlayerState, inventoryScope: number): { received: Received | null } | null {
   const { interaction } = object.properties
   if (interaction?.type !== 'collect') return null
 
-  const { lootType, lootAmount = 1, itemId, triggerId } = interaction
-  const received = addInventoryItem(state, inventoryScope, lootType, lootAmount, itemId)
-  return { triggerId, received }
+  const { lootType, lootAmount = 1, itemId } = interaction
+  return { received: addInventoryItem(state, inventoryScope, lootType, lootAmount, itemId) }
 }
 
 /** In the middle of the first cell of the object. */

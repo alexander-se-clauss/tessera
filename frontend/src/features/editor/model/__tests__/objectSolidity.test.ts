@@ -45,7 +45,6 @@ it.each<[string, Case, boolean]>([
   ['a solid state of an object set to passable', { group: stateful, properties: { initialStateId: 'closed', solidOverride: false } }, true],
   ['a passable state', { group: { ...stateful, solid: true }, properties: { initialStateId: 'open' } }, false],
   ['the first state by default', { group: stateful }, true],
-  ['a hidden object', { group: { solid: true }, properties: { visible: false } }, false],
 ])('TESS-64: the Collision tab and the preview agree on %s', (_name, given, solid) => {
   const { object, objectType, tilesets } = setup(given)
   const preview = new ObjectCollisionMap([object], new Map([['gate', resolveObjectTypes([objectType], tilesets)[0]]]))

@@ -18,7 +18,6 @@ export function withTransitionRule(properties: ObjectInstanceProperties, rule: T
   return next
 }
 
-/** A trigger can arrive while the player is somewhere else, so it needs no item. */
 export function ruleFor(condition: ObjectStateTransitionCondition, requirement: ItemRequirement | undefined): TransitionRule {
-  return condition === 'on_trigger' || !requirement ? { condition } : { condition, requirement }
+  return requirement ? { condition, requirement } : { condition }
 }
