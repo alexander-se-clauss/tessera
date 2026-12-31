@@ -169,14 +169,13 @@ it('the icon of an item is cut out of the sheet of its sprite, and a deleted spr
 
 describe('TESS-410: enemies', () => {
   const slime = { ...sprite, id: '5', name: 'Slime', imageUrl: '/assets/slime.png' }
-  const enemyTypes = [makeEnemyType('7', 'Slime', { spriteId: 5 }), makeEnemyType('8', 'Guard', { spriteId: 5, config: { moveSpeed: null, collisionBox: null, movement: null, touchDamage: null, hitPoints: null, immuneTags: null, senses: null, attacks: null } }), makeEnemyType('9', 'Lost', { spriteId: 99 })]
+  const enemyTypes = [makeEnemyType('7', 'Slime', { spriteId: 5 }), makeEnemyType('8', 'Guard', { spriteId: 5 }), makeEnemyType('9', 'Lost', { spriteId: 99 })]
 
-  it('get the sprite and complete settings, and each sheet is loaded once', async () => {
+  it('get the sprite and the settings of their type, and each sheet is loaded once', async () => {
     const { requested } = await openPreview({ sprites: [slime], enemyTypes })
     const kinds = engines[0][3].enemyKinds!
     expect([...kinds.keys()]).toEqual(['7', '8'])
-    expect(kinds.get('7')).toMatchObject({ sprite: slime, moveSpeed: 2, movement: { type: 'wander', radius: 3 } })
-    expect(kinds.get('8')).toMatchObject({ moveSpeed: 2, collisionBox: { width: 12, height: 10 }, movement: { type: 'stand' } })
+    expect(kinds.get('7')).toMatchObject({ sprite: slime, ...enemyTypes[0].config })
     expect(requested.filter((path) => path === '/assets/slime.png')).toHaveLength(1)
   })
 

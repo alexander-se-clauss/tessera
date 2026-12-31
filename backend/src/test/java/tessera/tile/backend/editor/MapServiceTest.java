@@ -408,7 +408,7 @@ class MapServiceTest {
     }
 
     private PlacedEnemyRequest enemyWithDrops(Map<String, Object> drops) {
-        return new PlacedEnemyRequest(ENEMY_ID, TYPE_ID, 3, 2, Facing.LEFT, null, null, null, false, drops);
+        return new PlacedEnemyRequest(ENEMY_ID, TYPE_ID, 3, 2, Facing.LEFT, null, EnemyReturn.ON_ROOM_EXIT, null, false, drops);
     }
 
     private MapObjectRequest objectWithDrops(Map<String, Object> drops) {
@@ -420,7 +420,7 @@ class MapServiceTest {
     }
 
     private PlacedEnemyRequest enemy(UUID id, int x, int y) {
-        return new PlacedEnemyRequest(id, TYPE_ID, x, y, Facing.LEFT, "door", null, null, false, null);
+        return new PlacedEnemyRequest(id, TYPE_ID, x, y, Facing.LEFT, "door", EnemyReturn.ON_ROOM_EXIT, null, false, null);
     }
 
     // ── NPCs ────────────────────────────────────────────────────────────────

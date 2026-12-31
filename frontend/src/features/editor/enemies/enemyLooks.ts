@@ -1,6 +1,5 @@
 import { placedFrameSource } from '../components/actor-settings/spriteOptions'
 import type { SpriteFrameSource } from '../components/actor-settings/types'
-import { completeEnemyConfig } from '../model/enemies'
 import { tilesetToSpriteDefinition } from '../model/sprite'
 import { FACINGS, type Facing } from '../model/spriteActions'
 import { standingFrame } from '../model/spriteAnimation'
@@ -24,7 +23,7 @@ export function enemyLooks(enemyTypes: EnemyType[], sprites: Tileset[]): Readonl
       const placed = sprite && standingFrame(sprite, facing)
       return [facing, placed ? placedFrameSource(sprite, placed, definitions) : null]
     })) as EnemyLook['frames']
-    const { collisionBox, senses } = completeEnemyConfig(config)
+    const { collisionBox, senses } = config
     return [id, { name, collisionBox, senses, frames }]
   }))
 }

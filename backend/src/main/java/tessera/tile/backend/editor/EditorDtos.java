@@ -311,9 +311,10 @@ public final class EditorDtos {
             Facing facing,
             @Size(max = 120, message = "Trigger ID must be at most 120 characters.")
             String triggerId,
+            @NotNull(message = "Enemy return setting is required.")
             EnemyReturn returns,
             String music,
-            /** Missing in older clients. */
+            /** No boss without it. */
             Boolean isBoss,
             /** Checked by {@link DropValidation}. Null to inherit the ones of the type. */
             Map<String, Object> drops
@@ -486,16 +487,13 @@ public final class EditorDtos {
             /** Checked by {@link EnemyAttackValidation}. */
             @NotNull(message = "Attacks are required.")
             List<EnemyAttackData> attacks,
-            /** Checked by {@link SoundReferences}. Null in older clients. */
+            /** Checked by {@link SoundReferences}. */
+            @NotNull(message = "Sounds are required.")
             Map<String, String> sounds,
-            /** Checked by {@link DropValidation}. Null in older clients. */
+            /** Checked by {@link DropValidation}. */
+            @NotNull(message = "Drops are required.")
             Map<String, Object> drops
     ) {
-
-        public EnemyConfigRequest(Double moveSpeed, CollisionBoxRequest collisionBox, EnemyMovementRequest movement, Integer touchDamage,
-                Integer hitPoints, List<String> immuneTags, EnemySensesRequest senses, List<EnemyAttackData> attacks) {
-            this(moveSpeed, collisionBox, movement, touchDamage, hitPoints, immuneTags, senses, attacks, null, null);
-        }
     }
 
     public record EnemySensesRequest(

@@ -1,4 +1,5 @@
 import { makeFrame, makeState } from '../../../../__tests__/harness/spriteDialog'
+import { NO_DROPS } from '../../../../model/drops'
 import type { Equipment } from '../../../../model/equipment'
 import type { SpriteDefinition } from '../../../../model/sprite'
 import type { SpriteAction } from '../../../../model/spriteActions'
@@ -13,7 +14,7 @@ export const sprite: SpriteDefinition = {
 /** An enemy type as large as a cell. It does not hurt and has one hit point. */
 export const kind = (movement: EnemyMovement, changes: Partial<EnemyKind> = {}): EnemyKind => ({
   sprite, image: { name: 'slime' } as unknown as HTMLCanvasElement, collisionBox: { offsetX: 0, offsetY: 0, width: TILE, height: TILE }, moveSpeed: 2, movement,
-  touchDamage: 0, hitPoints: 1, immuneTags: [], senses: null, attacks: [], ...changes,
+  touchDamage: 0, hitPoints: 1, immuneTags: [], senses: null, attacks: [], sounds: {}, drops: NO_DROPS, ...changes,
 })
 
 export const enemy = (enemyTypeId: string, x: number, y: number, facing: PlacedEnemy['facing'] = 'right'): PlacedEnemy => ({ id: `${enemyTypeId}-${x}-${y}`, enemyTypeId, x, y, facing, returns: 'on_room_exit' })

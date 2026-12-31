@@ -33,9 +33,9 @@ export type EnemyKind = {
   senses: EnemySenses | null
   attacks: EnemyAttack[]
   /** What a defeated enemy can leave, unless the placed one has its own chances. */
-  drops?: DropChances
+  drops: DropChances
   /** Replaces sounds of the project. */
-  sounds?: ProjectSounds
+  sounds: ProjectSounds
 }
 
 /** In seconds. How long a fight goes on after the last damage if the enemy has not noticed the player. */

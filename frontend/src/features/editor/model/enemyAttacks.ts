@@ -67,7 +67,7 @@ export type AttackLoss = ActionLoss & { enemy: EnemyType; attack: EnemyAttack; s
 
 /** What the attacks of these enemies can do before a change of their sprite, and cannot do after it. Each animation of an attack is listed once. */
 export function attackLosses(enemyTypes: EnemyType[], before: SpriteAction[], after: SpriteAction[]): AttackLoss[] {
-  return enemyTypes.flatMap((enemy) => (enemy.config.attacks ?? []).flatMap((attack) => before.flatMap((action): AttackLoss[] => {
+  return enemyTypes.flatMap((enemy) => enemy.config.attacks.flatMap((attack) => before.flatMap((action): AttackLoss[] => {
     const entries = attack.sequence.filter((entry): entry is AttackAction => entry.type === 'action' && entry.spriteActionId === action.id)
     if (entries.length === 0) return []
     // Several strikes can use the same animation with areas in different steps.

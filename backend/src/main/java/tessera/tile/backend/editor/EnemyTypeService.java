@@ -85,11 +85,11 @@ public class EnemyTypeService {
     }
 
     private static List<EnemyAttackData> storedAttacks(EnemyTypeEntity type) {
-        return type.getConfig() == null || type.getConfig().attacks() == null ? List.of() : type.getConfig().attacks();
+        return type.getConfig() == null ? List.of() : type.getConfig().attacks();
     }
 
     private static Collection<String> storedSounds(EnemyTypeEntity type) {
-        return type.getConfig() == null || type.getConfig().sounds() == null ? List.of() : type.getConfig().sounds().values();
+        return type.getConfig() == null ? List.of() : type.getConfig().sounds().values();
     }
 
     private List<SpriteActionData> spriteActions(Long spriteId) {

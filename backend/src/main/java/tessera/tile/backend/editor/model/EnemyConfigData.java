@@ -3,7 +3,7 @@ package tessera.tile.backend.editor.model;
 import java.util.List;
 import java.util.Map;
 
-/** Every value can be null, because enemy types that were stored before a setting existed do not have it. */
+/** Only the senses can be null. */
 public record EnemyConfigData(
         /** In tiles per second. */
         Double moveSpeed,
@@ -23,9 +23,4 @@ public record EnemyConfigData(
         /** The chances of what it leaves when it is defeated, see {@code DropValidation}. */
         Map<String, Object> drops
 ) {
-
-    public EnemyConfigData(Double moveSpeed, CollisionBoxData collisionBox, EnemyMovementData movement, Integer touchDamage,
-            Integer hitPoints, List<String> immuneTags, EnemySensesData senses, List<EnemyAttackData> attacks) {
-        this(moveSpeed, collisionBox, movement, touchDamage, hitPoints, immuneTags, senses, attacks, null, null);
-    }
 }

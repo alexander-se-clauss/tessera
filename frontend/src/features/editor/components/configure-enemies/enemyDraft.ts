@@ -1,4 +1,4 @@
-import { completeEnemyConfig, NEW_ENEMY_CONFIG } from '../../model/enemies'
+import { NEW_ENEMY_CONFIG } from '../../model/enemies'
 import type { DropChances } from '../../model/drops'
 import { nextName } from '../../model/nextName'
 import type { ProjectSounds } from '../../model/soundCues'
@@ -6,7 +6,7 @@ import type { SpriteAction } from '../../model/spriteActions'
 import { MAX_HALF_HEARTS } from '../../preview/engine/PlayerState'
 import { MAX_HIT_POINTS } from '../../model/contactReactions'
 import type { EnemyAttack, EnemyConfig, EnemyMovement, EnemySenses, EnemyType, EnemyTypeRequest } from '../../model/types'
-import { clampSpeed, collisionErrors, type CollisionField, type CollisionForm, formToCollisionBox, storedBoxToForm } from '../actor-settings/actorForm'
+import { clampSpeed, collisionBoxToForm, collisionErrors, type CollisionField, type CollisionForm, formToCollisionBox } from '../actor-settings/actorForm'
 import { type NewBrokenLink, newBrokenLink } from './attackDraft'
 
 /** The same limit as in `EnemyTypeRequest` of the backend. */
@@ -63,10 +63,10 @@ export type EnemySection = 'character' | 'attacks'
 
 /** The settings as the fields show them. */
 function configToForm(config: EnemyConfig) {
-  const { moveSpeed, collisionBox, movement, senses, ...fight } = completeEnemyConfig(config)
+  const { moveSpeed, collisionBox, movement, senses, ...fight } = config
   return {
     moveSpeed: String(moveSpeed),
-    ...storedBoxToForm(collisionBox),
+    ...collisionBoxToForm(collisionBox),
     movement: movement.type,
     wanderRadius: movement.type === 'wander' ? movement.radius : 3,
     patrolAxis: movement.type === 'patrol' ? movement.axis : 'horizontal' as const,

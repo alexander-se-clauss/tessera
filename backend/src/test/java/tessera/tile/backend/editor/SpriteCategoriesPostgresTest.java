@@ -116,7 +116,8 @@ class SpriteCategoriesPostgresTest {
 
     private static EnemyTypeRequest enemy(long sprite) {
         return new EnemyTypeRequest("Slime", sprite, new EnemyConfigRequest(2.5, new CollisionBoxRequest(12, 10, 2, 6),
-                new EnemyMovementRequest(EnemyMovementType.STAND, null, null, null), 1, 3, List.of(), null, List.of()));
+                new EnemyMovementRequest(EnemyMovementType.STAND, null, null, null), 1, 3, List.of(), null, List.of(), Map.of(),
+                Map.of("heart", 0, "rupee1", 0, "rupee5", 0, "rupee10", 0)));
     }
 
     private static PlayerConfigRequest player(long sprite) {
