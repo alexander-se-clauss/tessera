@@ -1,5 +1,4 @@
 import type { DialogExchange } from '../../model/dialog'
-import { itemKind } from '../../model/gameplayItems'
 import { exchangeItems, type Received } from './inventory'
 import type { PlayerState } from './PlayerState'
 
@@ -20,5 +19,5 @@ export function tryExchange(exchange: DialogExchange, { state, scopeId, items, r
   if (checkpointId != null && !reachedCheckpoints.has(checkpointId)) return null
   const rewards = exchange.rewards ?? []
   if (!exchangeItems(state, scopeId, exchange.requests ?? [], rewards, items)) return null
-  return rewards.map((reward) => ({ kind: itemKind(reward, items), itemId: reward.itemId ?? null }))
+  return rewards.map((reward) => ({ kind: reward.itemType, itemId: reward.itemId ?? null }))
 }

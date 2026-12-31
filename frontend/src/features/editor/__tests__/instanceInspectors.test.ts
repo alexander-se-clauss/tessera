@@ -195,10 +195,10 @@ describe('event settings', () => {
     expect(await unknown.saved()).toEqual(required('equipment', 'bow'))
   })
 
-  it('TESS-422: show a project item that was saved as "Custom"', async () => {
+  it('TESS-546: show a quest item as one, also with the ID of a project item', async () => {
     const { chosen, editor } = await openEvent({ interaction: { type: 'item', itemType: 'custom', itemId: 'sword' } })
-    expect([chosen('Required item'), chosen('Item')]).toEqual(['Item', 'Iron sword'])
-    expect(editor.hasText('requires: Iron sword')).toBe(true)
+    expect([chosen('Required item'), editor.fieldValue('Item ID')]).toEqual(['Quest item (counted)', 'sword'])
+    expect(editor.hasText('requires: quest item')).toBe(true)
   })
 
   it('TESS-422: cannot need a project item without items', async () => {

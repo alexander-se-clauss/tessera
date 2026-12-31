@@ -36,10 +36,10 @@ describe('collectReward', () => {
     expect(state.inventory.smallKeys).toEqual({ 7: 2 })
   })
 
-  it('supports the older properties', () => {
+  it('sends the trigger of the interaction', () => {
     const state = new PlayerState()
-    const old = item('a', {}, { itemType: 'equipment', itemId: 'sword', triggerId: 'go' })
-    expect(collectReward(old, state, 7)).toMatchObject({ triggerId: 'go' })
+    const chest = item('a', {}, { lootType: 'equipment', itemId: 'sword', triggerId: 'go' })
+    expect(collectReward(chest, state, 7)).toMatchObject({ triggerId: 'go' })
     expect(state.inventory.equipment).toEqual(['sword', null])
   })
 

@@ -4,7 +4,6 @@ import { Box, IconButton, Tooltip, Typography } from '@mui/material'
 import { editorTokens as tok } from '../../../app/theme'
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
 import type { EditorTab, EntryPoint, GameMap, MapGroup, MapEvent, MapObject, ObjectType, PlacedEnemy, PlacedNpc, SelectedCell, Tileset } from '../model'
-import { itemKind } from '../model/gameplayItems'
 import { spokenMessageIds } from '../model/npcs'
 import type { StoryPhase } from '../model/story'
 import { composedTileDefaultSolid } from '../model/tileCollision'
@@ -431,8 +430,7 @@ function eventSubtext(event: MapEvent, items: ProjectItems['items']) {
   if (event.type !== 'trigger') return event.type
   const interaction = event.properties.interaction as Record<string, unknown> | undefined
   if (interaction?.type === 'item') {
-    const itemType = String(interaction.itemType ?? 'item')
-    const kind = itemKind({ itemType, itemId: String(interaction.itemId ?? '') }, items)
+    const kind = String(interaction.itemType ?? 'item')
     const name = kind === 'equipment'
       ? items.find(({ id }) => id === interaction.itemId)?.name ?? 'item'
       : kind === 'custom' ? 'quest item' : kind.replace(/_/g, ' ')

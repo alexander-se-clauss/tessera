@@ -271,6 +271,7 @@ public class MapService {
         String owner = "the object at (%d, %d)".formatted(object.x(), object.y());
         DropValidation.requireValid(object.properties().get("drops"), owner);
         ResetBehaviorValidation.requireValid(object.properties().get("resetOverride"), owner);
+        ItemTypeValidation.requireValidObject(object.properties(), owner);
     }
 
     private static void requireValidDrops(PlacedEnemyData enemy) {

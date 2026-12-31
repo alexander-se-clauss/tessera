@@ -1,5 +1,5 @@
 import type { DialogItem, DialogRequest } from '../../model/dialog'
-import { type ItemRef, itemKind } from '../../model/gameplayItems'
+import type { ItemRef } from '../../model/gameplayItems'
 import { pickUpItem, removeItem } from './equipmentSlots'
 import { MAX_HALF_HEARTS, MAX_RUPEES, PlayerState } from './PlayerState'
 import type { LoadedMap } from './types'
@@ -21,18 +21,15 @@ export function addInventoryItem(
   itemType: string | undefined,
   amount: number,
   itemId: string | null = null,
-  projectItems: ProjectItems = [],
 ): Received | null {
-  const normalizedType = itemKind({ itemType: normalizeItemType(itemType), itemId: itemId ?? undefined }, projectItems)
-  // Legacy pickups count custom items individually, even with a stored amount.
-  return applyGrant(state, scopeId, normalizedType, normalizedType === 'custom' ? 1 : Math.max(1, amount || 1), itemId)
+  // The editor offers no amount for a custom item. A stored one belongs to the type that was chosen before.
+  return applyGrant(state, scopeId, itemType ?? '', itemType === 'custom' ? 1 : Math.max(1, amount || 1), itemId)
 }
 
 /** Check the entire quantity against the current state without reserving it. */
 export function canGrantItem(state: PlayerState, scopeId: number, item: ItemRef, amount: number, items: ProjectItems): boolean {
   if (!Number.isSafeInteger(amount) || amount < 1) return false
-  const kind = itemKind(item, items)
-  const { itemId } = item
+  const { itemType: kind, itemId } = item
   const { health, inventory } = state
   if (kind === 'equipment' || kind === 'custom') {
     if (!itemId?.trim()) return false
@@ -49,16 +46,15 @@ export function canGrantItem(state: PlayerState, scopeId: number, item: ItemRef,
 
 export function grantItem(state: PlayerState, scopeId: number, item: ItemRef, amount: number, items: ProjectItems): boolean {
   if (!canGrantItem(state, scopeId, item, amount, items)) return false
-  applyGrant(state, scopeId, itemKind(item, items), amount, item.itemId ?? null)
+  applyGrant(state, scopeId, item.itemType, amount, item.itemId ?? null)
   return true
 }
 
 /** Gives what the player can take, like pickups on the ground. Hearts and rupees stop at the maximum, and an item that is already owned is left out. Returns what has changed. */
 export function giveItems(state: PlayerState, scopeId: number, rewards: DialogItem[], items: ProjectItems): Received[] {
   return rewards.flatMap(({ amount, ...item }) => {
-    const kind = itemKind(item, items)
-    if (kind === 'equipment' && !canGrantItem(state, scopeId, item, amount, items)) return []
-    return applyGrant(state, scopeId, kind, amount, item.itemId ?? null) ?? []
+    if (item.itemType === 'equipment' && !canGrantItem(state, scopeId, item, amount, items)) return []
+    return applyGrant(state, scopeId, item.itemType, amount, item.itemId ?? null) ?? []
   })
 }
 
@@ -82,8 +78,7 @@ export function exchangeItems(state: PlayerState, scopeId: number, requests: Dia
 
 /** How many the player has. An item that was deleted from the project counts as none. */
 function ownedAmount({ inventory }: PlayerState, scopeId: number, item: ItemRef, items: ProjectItems): number {
-  const kind = itemKind(item, items)
-  const { itemId = '' } = item
+  const { itemType: kind, itemId = '' } = item
   if (kind === 'rupee') return inventory.rupees
   if (kind === 'small_key') return inventory.smallKeys[scopeId] ?? 0
   if (kind === 'custom') return inventory.customItems.get(itemId) ?? 0
@@ -93,10 +88,9 @@ function ownedAmount({ inventory }: PlayerState, scopeId: number, item: ItemRef,
 
 function takeItem(state: PlayerState, scopeId: number, item: DialogItem, items: ProjectItems): boolean {
   const { inventory } = state
-  const { amount, itemId = '' } = item
+  const { itemType: kind, amount, itemId = '' } = item
   const rest = ownedAmount(state, scopeId, item, items) - amount
   if (rest < 0) return false
-  const kind = itemKind(item, items)
   if (kind === 'rupee') inventory.rupees = rest
   else if (kind === 'small_key') inventory.smallKeys[scopeId] = rest
   else if (kind === 'custom') inventory.customItems.set(itemId, rest)
@@ -106,32 +100,32 @@ function takeItem(state: PlayerState, scopeId: number, item: DialogItem, items: 
 }
 
 /** Returns null if nothing has changed. */
-function applyGrant(state: PlayerState, scopeId: number, normalizedType: string, normalizedAmount: number, itemId: string | null): Received | null {
+function applyGrant(state: PlayerState, scopeId: number, itemType: string, amount: number, itemId: string | null): Received | null {
   const { health, inventory } = state
   const before = [inventory.rupees, health.currentHalfHearts, health.maxHalfHearts]
-  const received = { kind: normalizedType, itemId }
-  if (normalizedType === 'rupee') {
-    state.addRupees(normalizedAmount)
-  } else if (normalizedType === 'heart') {
-    state.heal(normalizedAmount)
-  } else if (normalizedType === 'heart_container') {
-    state.health.maxHalfHearts = Math.min(MAX_HALF_HEARTS, state.health.maxHalfHearts + normalizedAmount * 2)
-    state.heal(normalizedAmount * 2)
-  } else if (normalizedType === 'small_key') {
-    state.addSmallKey(scopeId, Math.ceil(normalizedAmount))
+  const received = { kind: itemType, itemId }
+  if (itemType === 'rupee') {
+    state.addRupees(amount)
+  } else if (itemType === 'heart') {
+    state.heal(amount)
+  } else if (itemType === 'heart_container') {
+    state.health.maxHalfHearts = Math.min(MAX_HALF_HEARTS, state.health.maxHalfHearts + amount * 2)
+    state.heal(amount * 2)
+  } else if (itemType === 'small_key') {
+    state.addSmallKey(scopeId, Math.ceil(amount))
     return received
-  } else if (isGroupItem(normalizedType)) {
-    const owned = ownedInGroups(state, normalizedType)
+  } else if (isGroupItem(itemType)) {
+    const owned = ownedInGroups(state, itemType)
     if (owned[scopeId]) return null
     owned[scopeId] = true
     return received
-  } else if (normalizedType === 'equipment') {
+  } else if (itemType === 'equipment') {
     if (inventory.ownedItems.has(itemId || 'equipment')) return null
     pickUpItem(inventory, itemId || 'equipment')
     return received
-  } else if (normalizedType === 'custom') {
+  } else if (itemType === 'custom') {
     const { customItems } = inventory
-    customItems.set(itemId || 'custom', (customItems.get(itemId || 'custom') ?? 0) + normalizedAmount)
+    customItems.set(itemId || 'custom', (customItems.get(itemId || 'custom') ?? 0) + amount)
     return received
   }
   const after = [inventory.rupees, health.currentHalfHearts, health.maxHalfHearts]
@@ -145,17 +139,15 @@ export function tryUseInventoryItem(
   amount: number,
   consume: boolean,
   itemId: string | null = null,
-  projectItems: ProjectItems = [],
 ): boolean {
-  const normalizedType = itemKind({ itemType: normalizeItemType(itemType), itemId: itemId ?? undefined }, projectItems)
   const normalizedAmount = Math.max(1, amount || 1)
-  if (normalizedType === 'rupee') {
+  if (itemType === 'rupee') {
     if (state.inventory.rupees < normalizedAmount) return false
     if (consume) state.inventory.rupees -= normalizedAmount
     return true
   }
 
-  if (normalizedType === 'small_key') {
+  if (itemType === 'small_key') {
     const count = state.inventory.smallKeys[scopeId] ?? 0
     if (count < normalizedAmount) return false
     if (consume) {
@@ -164,20 +156,20 @@ export function tryUseInventoryItem(
     return true
   }
 
-  if (isGroupItem(normalizedType)) {
-    const owned = ownedInGroups(state, normalizedType)
+  if (isGroupItem(itemType)) {
+    const owned = ownedInGroups(state, itemType)
     if (!owned[scopeId]) return false
     if (consume) owned[scopeId] = false
     return true
   }
 
-  if (normalizedType === 'equipment') {
+  if (itemType === 'equipment') {
     if (!state.inventory.ownedItems.has(itemId || 'equipment')) return false
     if (consume) removeItem(state.inventory, itemId || 'equipment')
     return true
   }
 
-  if (normalizedType === 'custom') {
+  if (itemType === 'custom') {
     const { customItems } = state.inventory
     const count = customItems.get(itemId || 'custom') ?? 0
     if (count < 1) return false
@@ -199,18 +191,4 @@ function isGroupItem(itemType: string): itemType is GroupItem {
 function ownedInGroups({ inventory }: Pick<PlayerState, 'inventory'>, item: GroupItem): Record<number, boolean> {
   if (item === 'map') return inventory.dungeonMaps
   return item === 'compass' ? inventory.compasses : inventory.bossKeys
-}
-
-/** Older maps can have other names. */
-export function normalizeItemType(itemType: string | undefined | null): string {
-  const normalized = String(itemType ?? '')
-    .trim()
-    .toLowerCase()
-    .replace(/[\s-]+/g, '_')
-
-  if (normalized === 'key' || normalized === 'smallkey' || normalized === 'dungeon_key') return 'small_key'
-  if (normalized === 'bosskey') return 'boss_key'
-  if (normalized === 'rubie' || normalized === 'rupees') return 'rupee'
-  if (normalized === 'heart_piece' || normalized === 'heartpiece') return 'heart'
-  return normalized
 }

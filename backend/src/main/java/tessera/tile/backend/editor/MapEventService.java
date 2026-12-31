@@ -95,6 +95,7 @@ public class MapEventService {
         event.setType(request.type());
         event.setIconTile(EditorMapper.toIconTileData(request.iconTile()));
         Map<String, Object> properties = request.properties() == null ? Map.of() : request.properties();
+        if (event.getType() == MapEventType.TRIGGER) ItemTypeValidation.requireValidEvent(properties);
         if (event.getType() == MapEventType.MESSAGE) validateDialog(event, properties);
         if (event.getType() == MapEventType.SOUND) {
             soundReferences.requireValid(event.getMap().getProject().getId(), clipOf(properties), clipOf(event.getProperties()));

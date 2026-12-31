@@ -26,7 +26,7 @@ import { PlacementReset } from '../components/PlacementReset'
 import { ResetBehaviorField } from '../components/ResetBehaviorField'
 import { StatePicture } from '../components/TilePicture'
 import { tileResetBehavior } from '../model/resetBehavior'
-import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount, itemKind } from '../model/gameplayItems'
+import { GAMEPLAY_ITEM_OPTIONS, itemHasAmount } from '../model/gameplayItems'
 import { withoutDefaults } from '../model/phases'
 import { sectionLabelSx } from './objectInspectorStyles'
 import { ObjectTransitionRules } from './ObjectTransitionRules'
@@ -238,7 +238,7 @@ export function ObjectInstanceEditor({ object, objectType, tilesets, mapObjects 
         {draft.interaction?.type === 'collect' ? (
           <>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-              <TextField select label="Loot" sx={{ flex: 1 }} value={itemKind(loot, projectItems.items)} onChange={(event) => updateInteraction({ lootType: event.target.value, itemId: undefined })}>
+              <TextField select label="Loot" sx={{ flex: 1 }} value={loot.itemType} onChange={(event) => updateInteraction({ lootType: event.target.value, itemId: undefined })}>
                 {GAMEPLAY_ITEM_OPTIONS.map((option) => (
                   <MenuItem key={option.value} value={option.value}><ItemTypeLabel option={option} /></MenuItem>
                 ))}

@@ -12,27 +12,27 @@ function inventory(mapGroupId: number | null = 7) {
   }
 }
 
-it('normalizes currency, enforces its cap and only consumes affordable amounts', () => {
+it('enforces the cap of currency and only consumes affordable amounts', () => {
   const { state, add, use } = inventory()
-  add(' Rubie ', 9998)
-  add('RUPEES', 10)
+  add('rupee', 9998)
+  add('rupee', 10)
   expect(state.inventory.rupees).toBe(9999)
   expect(use('rupee', 10000, true)).toBe(false)
-  expect(use('rubie', 2, false)).toBe(true)
+  expect(use('rupee', 2, false)).toBe(true)
   expect(state.inventory.rupees).toBe(9999)
-  expect(use('rupees', 2, true)).toBe(true)
+  expect(use('rupee', 2, true)).toBe(true)
   expect(state.inventory.rupees).toBe(9997)
 })
 
 it('heals in half hearts, caps healing and expands capacity with containers', () => {
   const { state, add } = inventory()
   state.takeDamage(4)
-  add('heartpiece', -1)
+  add('heart', -1)
   expect(state.health.currentHalfHearts).toBe(3)
-  add('Heart-Piece', 8)
+  add('heart', 8)
   expect(state.health.currentHalfHearts).toBe(6)
   state.takeDamage(2)
-  add('heart container', 2)
+  add('heart_container', 2)
   expect(state.health).toEqual({ currentHalfHearts: 8, maxHalfHearts: 10 })
 })
 
@@ -47,20 +47,20 @@ it.each([
 
 it.each<[number | null, number]>([[7, 7], [0, 0], [null, -12]])('scopes keys for group %s', (group, scope) => {
   const { state, add, use } = inventory(group)
-  add('dungeon key', 2)
-  add('SmallKey', 0)
-  expect(use('key', 4, true)).toBe(false)
-  expect(use('small-key', 3, false)).toBe(true)
+  add('small_key', 2)
+  add('small_key', 0)
+  expect(use('small_key', 4, true)).toBe(false)
+  expect(use('small_key', 3, false)).toBe(true)
   expect(state.inventory.smallKeys).toEqual({ [scope]: 3 })
-  expect(use('key', 2, true)).toBe(true)
+  expect(use('small_key', 2, true)).toBe(true)
   expect(state.inventory.smallKeys).toEqual({ [scope]: 1 })
-  expect(use('bosskey', 1, false)).toBe(false)
-  add('Boss Key', 1)
-  expect(use('bosskey', 9, false)).toBe(true)
+  expect(use('boss_key', 1, false)).toBe(false)
+  add('boss_key', 1)
+  expect(use('boss_key', 9, false)).toBe(true)
   expect(state.inventory.bossKeys).toEqual({ [scope]: true })
-  expect(use('bosskey', 9, true)).toBe(true)
+  expect(use('boss_key', 9, true)).toBe(true)
   expect(state.inventory.bossKeys).toEqual({ [scope]: false })
-  expect(use('bosskey', 1, true)).toBe(false)
+  expect(use('boss_key', 1, true)).toBe(false)
 })
 
 it('checks owned equipment, whether it is in a slot or not', () => {
@@ -123,23 +123,23 @@ it.each(['heart', 'mystery', ''])('rejects the requirement "%s", also after a pi
   expect(use(itemType, 1, false)).toBe(false)
 })
 
-describe('TESS-422: a project item that was saved as "custom"', () => {
-  const items = [{ id: 'sword' }]
-
-  it.each([['custom', 'custom'], ['custom', 'equipment'], ['equipment', 'custom']])('collected as "%s", it is owned and meets the requirement "%s" once', (loot, required) => {
-    const state = new PlayerState()
-    const use = (consume: boolean) => tryUseInventoryItem(state, 7, required, 1, consume, 'sword', items)
-    expect(use(true)).toBe(false)
-    addInventoryItem(state, 7, loot, 1, 'sword', items)
-    expect([[...state.inventory.ownedItems], state.inventory.customItems.size]).toEqual([['sword'], 0])
-    expect([use(false), use(true), use(true)]).toEqual([true, true, false])
-    expect(state.inventory.equipment).toEqual([null, null])
+describe('TESS-546: the type alone decides what an item is', () => {
+  it.each(['rubie', 'rupees', 'Rupee', 'key', 'smallkey', 'dungeon_key', 'bosskey', 'heart_piece', 'heart container'])('"%s" is no type', (itemType) => {
+    const { state, add, use } = inventory()
+    state.takeDamage(1)
+    const before = structuredClone(state)
+    expect(add(itemType, 1)).toBeNull()
+    expect(use(itemType, 1, false)).toBe(false)
+    expect(structuredClone(state)).toEqual(before)
   })
 
-  it('does not change custom items that the project does not define', () => {
-    const state = new PlayerState()
-    for (let count = 0; count < 2; count += 1) addInventoryItem(state, 7, 'custom', 1, 'gem', items)
-    expect([state.inventory.ownedItems.size, state.inventory.customItems.get('gem')]).toEqual([0, 2])
+  it('a quest item can have the ID of anything else', () => {
+    const { state, add, use } = inventory()
+    for (const id of ['rubie', 'smallkey', 'sword']) add('custom', 1, id)
+    add('equipment', 1, 'axe')
+    expect([[...state.inventory.customItems.keys()], [...state.inventory.ownedItems]]).toEqual([['rubie', 'smallkey', 'sword'], ['axe']])
+    expect([state.inventory.rupees, state.inventory.smallKeys]).toEqual([0, {}])
+    expect([use('equipment', 1, false, 'sword'), use('custom', 1, false, 'axe'), use('custom', 1, true, 'rubie')]).toEqual([false, false, true])
   })
 })
 
@@ -155,7 +155,7 @@ describe('TESS-468: full grants', () => {
     const args = [state, 7, { itemType, itemId }, amount, items] as const
     expect(canGrantItem(...args)).toBe(true)
     expect(state).toEqual(expected)
-    for (let i = 0; i < amount; i++) addInventoryItem(expected, 7, itemType, 1, itemId, items)
+    for (let i = 0; i < amount; i++) addInventoryItem(expected, 7, itemType, 1, itemId)
     expect(grantItem(...args)).toBe(true)
     expect(state).toEqual(expected)
     if (amount === 1) expect(grantItem(...args)).toBe(false)

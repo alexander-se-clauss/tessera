@@ -1,6 +1,6 @@
 import type { DialogExchange, DialogItem, DialogRequest } from '../model/dialog'
 import type { Item } from '../model/equipment'
-import { GAMEPLAY_ITEM_OPTIONS, itemKind } from '../model/gameplayItems'
+import { GAMEPLAY_ITEM_OPTIONS } from '../model/gameplayItems'
 
 /** A piece of a text, and what it names if there is a picture for it. */
 export type TextPart = { text: string; item?: DialogItem; isCheckpoint?: true }
@@ -25,7 +25,7 @@ function list(verb: string, parts: TextPart[]): TextPart[] {
 }
 
 function itemPart(item: DialogItem, projectItems: Item[]): TextPart {
-  const kind = itemKind(item, projectItems)
+  const { itemType: kind } = item
   const label = GAMEPLAY_ITEM_OPTIONS.find(({ value }) => value === kind)?.label ?? 'Unknown item'
   const name = kind === 'equipment' ? projectItems.find(({ id }) => id === item.itemId)?.name ?? 'missing item'
     : kind === 'custom' ? item.itemId || 'quest item' : label

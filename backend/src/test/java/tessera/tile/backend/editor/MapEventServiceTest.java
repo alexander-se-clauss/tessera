@@ -201,6 +201,18 @@ class MapEventServiceTest {
     }
 
     @Test
+    void storesOnlyCurrentItemTypes() {
+        for (Map<String, Object> interaction : List.of(Map.<String, Object>of("type", "item"), Map.<String, Object>of("type", "item", "itemType", "custom", "itemId", "rubie"))) {
+            Map<String, Object> properties = Map.of("interaction", interaction);
+            var request = new EventRequest("Gate", 0, 0, MapEventType.TRIGGER, null, properties, null);
+            assertThat(service.updateEvent(3L, "owner", request).properties()).isEqualTo(properties);
+        }
+        var request = new EventRequest("Gate", 0, 0, MapEventType.TRIGGER, null, Map.of("interaction", Map.of("type", "item", "itemType", "smallkey")), null);
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createEvent(2L, "owner", request))
+                .withMessage("The type of the required item of the event is unknown.");
+    }
+
+    @Test
     void rejectsUnknownGiftEquipment() {
         var properties = DialogValidationTest.properties("""
                 {"entryId":"a","nodes":[{"id":"a","text":"Gift","rewards":[{"itemType":"equipment","itemId":"missing","amount":1}]}]}

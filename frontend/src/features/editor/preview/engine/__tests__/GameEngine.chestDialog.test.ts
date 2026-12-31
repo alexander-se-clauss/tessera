@@ -21,7 +21,7 @@ const chest: ObjectType = {
     ]),
   },
 }
-const GEM = { type: 'collect' as const, lootType: 'custom', itemId: 'gem' }
+const GEM = { type: 'collect' as const, lootType: 'equipment', itemId: 'gem' }
 const FOUND = { text: 'A gem!', activation: 'on_trigger', listener: { triggerId: 'loot' } }
 
 /** The chest is at 2,1. The player stands in front of it and looks at it. The map to the east is empty. */
