@@ -1,4 +1,4 @@
-import { allRequests, type DialogExchange } from '../../model/dialog'
+import type { DialogExchange } from '../../model/dialog'
 import { type ItemRef, itemKind } from '../../model/gameplayItems'
 import type { SoundCue } from '../../model/soundCues'
 import { normalizeItemType, type Received } from './inventory'
@@ -37,5 +37,5 @@ function hasUseSound(item: ItemRef, projectItems: ReadonlyArray<{ id: string }>)
 
 /** What the player gives away in a dialog and can be heard. */
 export function handedOver(exchange: DialogExchange, projectItems: ReadonlyArray<{ id: string }>): ItemRef | undefined {
-  return allRequests(exchange).find((request) => request.action === 'handover' && hasUseSound(request, projectItems))
+  return exchange.requests?.find((request) => request.action === 'handover' && hasUseSound(request, projectItems))
 }

@@ -91,7 +91,7 @@ describe('TESS-464: a chest with a dialog', () => {
   it('has the loot before the first choice', () => {
     const { act, text } = setup({}, { ...FOUND, dialog: {
       entryId: 'a', nodes: [
-        { id: 'a', text: 'Look!', choices: [{ id: 'show', label: 'Show the gem', requires: { itemId: 'gem' }, nextId: 'yes', failureId: 'no' }] },
+        { id: 'a', text: 'Look!', choices: [{ id: 'show', label: 'Show the gem', requests: [{ itemType: 'equipment', itemId: 'gem', amount: 1, action: 'check' }], nextId: 'yes', failureId: 'no' }] },
         { id: 'yes', text: 'Shiny' }, { id: 'no', text: 'What gem?' },
       ],
     } })

@@ -92,9 +92,8 @@ describe('TESS-486: dialogs', () => {
 
   it('a reward takes the place of the sound for the key', () => {
     const { keys } = setup({ dialog: { entryId: 'a', nodes: [
-      { id: 'a', text: 'Hi', choices: [{ id: 'x', label: 'Give', rewards: [RUPEES], nextId: 'b' }] },
-      { id: 'b', text: 'Bye' },
+      { id: 'a', text: 'Hi', choices: [{ id: 'x', label: 'Give', rewards: [RUPEES] }] },
     ] } })
-    expect(keys('k', 'k', 'k', 'k')).toEqual(['', 'dialogAdvance', 'rupee', 'dialogAdvance'])
+    expect(keys('k', 'k', 'k')).toEqual(['', 'dialogAdvance', 'rupee'])
   })
 })

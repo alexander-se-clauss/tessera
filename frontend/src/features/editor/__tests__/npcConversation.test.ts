@@ -181,7 +181,7 @@ describe('TESS-498: conversations through the story', () => {
   })
 
   it('copies answers with their requirements and effects', async () => {
-    const dialog: Dialog = { entryId: 'a', nodes: [{ id: 'a', text: 'Help?', choices: [{ id: 'yes', label: 'Yes', cost: 5, fromPhase: 'search' }, { id: 'no', label: 'No' }] }] }
+    const dialog: Dialog = { entryId: 'a', nodes: [{ id: 'a', text: 'Help?', choices: [{ id: 'yes', label: 'Yes', requests: [{ itemType: 'rupee', amount: 5, action: 'handover' }], fromPhase: 'search' }, { id: 'no', label: 'No' }] }] }
     const { api, editor, selectPhase } = await story([ELDER], [message(1, 0, 'Old', { dialog, oneTime: true })])
     await selectPhase('Search')
     await editor.click([0, 1])

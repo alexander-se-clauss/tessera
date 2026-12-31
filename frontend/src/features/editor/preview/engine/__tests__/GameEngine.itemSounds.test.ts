@@ -100,14 +100,16 @@ describe('TESS-484: dialogs', () => {
 
   it('a trade sounds only if it succeeds, and like its reward', () => {
     const game = talk(
-      { id: 'a', text: 'A sword for 10 rupees?', requests: [{ ...RUPEES, amount: 10, action: 'handover' }], rewards: [SWORD], nextId: 'yes', failureId: 'no' },
-      { id: 'yes', text: 'Thanks' }, { id: 'no', text: 'No' },
+      { id: 'a', text: 'A sword for 10 rupees?', requests: [{ ...RUPEES, amount: 10, action: 'handover' }], rewards: [SWORD], failureId: 'no' },
+      { id: 'no', text: 'No' },
     )
-    const answer = () => { game.act(); game.act(); game.act() }
-    answer()
+    game.act()
+    game.act()
+    game.act()
     expect(game.heard).toEqual([])
     game.state.addRupees(10)
-    answer()
+    game.act()
+    game.act()
     expect([game.inventory.rupees, game.heard]).toEqual([0, ['treasure']])
   })
 

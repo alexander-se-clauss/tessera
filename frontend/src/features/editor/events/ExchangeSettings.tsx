@@ -7,7 +7,7 @@ import { EventTypeIcon } from '../components/EventTypeIcon'
 import { IconLabel } from '../components/IconLabel'
 import { InspectorGroup } from '../components/InspectorGroup'
 import type { ProjectItems } from '../components/ItemIdField'
-import { allRequests, type DialogChoice, type DialogItem, type DialogNode, type DialogProblem, type DialogRequest, hasChecks, hasConditions, nodeEffects } from '../model/dialog'
+import { type DialogChoice, type DialogItem, type DialogNode, type DialogProblem, type DialogRequest, hasChecks, hasConditions, nodeEffects } from '../model/dialog'
 import { setCheckpoint, setRequests, setRewards, setTarget } from './dialogDraft'
 import { DialogItemList } from './DialogItemList'
 import { StepTargetField } from './StepTargetField'
@@ -44,17 +44,17 @@ type OwnerProps = {
 export function ExchangeSettings<T extends DialogNode | DialogChoice>({
   value, subject, canFail, node, nodes, problems, projectItems, checkpoints, isOneTime, groups, onChange, onCreateTarget,
 }: ExchangeSettingsProps<T> & OwnerProps) {
-  const requests = allRequests(value)
+  const requests = value.requests ?? []
   const rewards = value.rewards ?? []
   const requested = (action: DialogRequest['action']) => ({
     items: requests.filter((request) => request.action === action).map(({ itemType, itemId, amount }) => ({ itemType, itemId, amount })),
     isRequest: true, projectItems,
     onChange: (next: DialogItem[]) => onChange(setRequests(value, action, next)),
   })
-  const itemProblems = problems.filter(({ field }) => field === 'items' || field === 'rupees')
-  const checkpointId = value.requires?.checkpointId ?? ''
+  const itemProblems = problems.filter(({ field }) => field === 'items')
+  const checkpointId = value.checkpointId ?? ''
   const hasNoOption = checkpointId !== '' && !checkpoints.options.some(({ id }) => id === checkpointId)
-  // What is already set stays visible, also at a place where it is no longer allowed.
+  // What is already set stays visible, also at a place where it is not allowed.
   const effects = nodeEffects(node)
   const showsChecks = !effects.rewards || hasChecks(value)
   const isEnding = value.nextId == null

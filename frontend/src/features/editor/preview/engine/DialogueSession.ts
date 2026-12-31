@@ -1,4 +1,4 @@
-import { allRequests, type Dialog, type DialogChoice, type DialogExchange, type DialogItem, type DialogNode, hasConditions } from '../../model/dialog'
+import { type Dialog, type DialogChoice, type DialogExchange, type DialogItem, type DialogNode, hasConditions } from '../../model/dialog'
 import type { SoundCue } from '../../model/soundCues'
 import { CONTROLS } from './controls'
 
@@ -38,8 +38,6 @@ type DialogueEffects = {
 export class DialogueSession {
   private readonly layout: DialogueLayout
   private readonly effects: DialogueEffects
-  /** The steps and choices of the visible dialog that have given their rewards, so that a loop gives nothing for free again. */
-  private readonly given = new Set<DialogExchange>()
   /** From the successful answers of the visible dialog. */
   private readonly storySources = new Set<string>()
   /** The first one is visible. */
@@ -120,19 +118,13 @@ export class DialogueSession {
     return succeeds
   }
 
-  /** Who pays again also gets the rewards again. */
-  private attempt(exchange: DialogExchange): boolean {
-    const isPaid = allRequests(exchange).some(({ action }) => action === 'handover')
-    const success = this.effects.attempt(!isPaid && this.given.has(exchange) ? { ...exchange, rewards: null } : exchange)
-    if (success) {
-      this.given.add(exchange)
-      if ('fromPhase' in exchange && typeof exchange.fromPhase === 'string') this.storySources.add(exchange.fromPhase)
-    }
+  private attempt(exchange: DialogNode | DialogChoice): boolean {
+    const success = this.effects.attempt(exchange)
+    if (success && 'fromPhase' in exchange && typeof exchange.fromPhase === 'string') this.storySources.add(exchange.fromPhase)
     return success
   }
 
   private start(): void {
-    this.given.clear()
     this.storySources.clear()
     this.follow(this.queue[0]?.entryId)
   }
@@ -147,10 +139,7 @@ export class DialogueSession {
       if (this.queue.length > 0) this.start()
       return
     }
-    if (node.rewards?.length && !hasConditions(node) && !this.given.has(node)) {
-      this.given.add(node)
-      this.effects.give(node.rewards)
-    }
+    if (node.rewards?.length && !hasConditions(node)) this.effects.give(node.rewards)
     const lines = this.layout.textLines(node.text.trim())
     this.pages = Array.from({ length: Math.ceil(lines.length / LINES_PER_PAGE) }, (_, page) => lines.slice(page * LINES_PER_PAGE, (page + 1) * LINES_PER_PAGE))
     this.choiceLines = (node.choices ?? []).flatMap(({ label }, index) => (

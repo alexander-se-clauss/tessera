@@ -49,8 +49,6 @@ Plain conversation needs neither. Otherwise, a step together with its answers ei
 - **Player gives** is a payment. It can stand alone, next to a check, or next to a reward as a trade.
 - Put both sides of a trade on the same answer or step, so that nothing is lost if the reward does not fit. If the payment leads to a last step with the reward, it is already gone by then. The editor points that out.
 
-Older dialogs can have a check and a reward together, or go on after a reward. They are played as before and stay as they are while the message is moved or changed otherwise. To save a change of the dialog itself, correct them first.
-
 ### Gifts and trades
 
 Answers have these lists under **Conditions and rewards**, and so do steps without answers. The editor offers only what is possible at this place:
@@ -68,10 +66,7 @@ An entry is rupees, keys, an [item of the project](items.md) or a counted quest 
 - **Step with conditions:** its text is shown first. When the player closes it, the check decides like the one of an answer, and the dialog goes on with the next step or with the one under **If the step fails**. A trade gives its reward only on success.
 - Several costs of the same item add up. What is handed over makes room for the rewards.
 - An item that is handed over also leaves its slot. A new one goes into the first free slot.
-- If an older dialog leads back to an earlier step, its gift is not given again. The same is true for an answer or a check that takes nothing. One that takes something can be repeated, because the player pays again.
 - Each time the message runs, it gives its gifts again. **Only once** prevents that. It also uses the message up if a trade fails.
-
-Older dialogs store a required item, a minimum of rupees and a price in their own fields. The editor shows them in the same lists, and stores them as entries when one of the lists is changed.
 
 ### Advancing the story
 

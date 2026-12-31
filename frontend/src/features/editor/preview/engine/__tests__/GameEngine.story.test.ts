@@ -104,7 +104,7 @@ describe('TESS-496: answers that advance the story', () => {
     entryId: 'ask', nodes: [
       { id: 'ask', text: 'Will you help?', choices: [
         { id: 'yes', label: 'Yes', nextId: 'thanks', fromPhase: 'standard' },
-        { id: 'pay', label: 'Pay', nextId: 'thanks', failureId: 'poor', cost: 5, fromPhase: 'standard' },
+        { id: 'pay', label: 'Pay', nextId: 'thanks', failureId: 'poor', requests: [{ itemType: 'rupee', amount: 5, action: 'handover' }], fromPhase: 'standard' },
         { id: 'later', label: 'Ask again', nextId: 'ask', fromPhase: 'search' },
         { id: 'no', label: 'No' },
       ] },

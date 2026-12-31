@@ -1,4 +1,4 @@
-import { allRequests, type DialogExchange, type DialogItem, type DialogRequest } from '../model/dialog'
+import type { DialogExchange, DialogItem, DialogRequest } from '../model/dialog'
 import type { Item } from '../model/equipment'
 import { GAMEPLAY_ITEM_OPTIONS, itemKind } from '../model/gameplayItems'
 
@@ -10,8 +10,8 @@ export const rewardText = (rewards: DialogItem[], projectItems: Item[]): TextPar
 
 /** What the player must have and gives, such as "Must have Small key · Gives 5 × Rupee". */
 export function conditionText(exchange: DialogExchange, projectItems: Item[]): TextPart[] {
-  const parts = (action: DialogRequest['action']) => allRequests(exchange).filter((request) => request.action === action).map((request) => itemPart(request, projectItems))
-  const checks = [...parts('check'), ...(exchange.requires?.checkpointId != null ? [{ text: 'a checkpoint', isCheckpoint: true as const }] : [])]
+  const parts = (action: DialogRequest['action']) => (exchange.requests ?? []).filter((request) => request.action === action).map((request) => itemPart(request, projectItems))
+  const checks = [...parts('check'), ...(exchange.checkpointId != null ? [{ text: 'a checkpoint', isCheckpoint: true as const }] : [])]
   const payments = parts('handover')
   return [
     ...(checks.length > 0 ? list('Must have', checks) : []),

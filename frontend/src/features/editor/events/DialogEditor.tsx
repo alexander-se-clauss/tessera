@@ -17,7 +17,7 @@ import { InlineIcon } from '../components/IconLabel'
 import type { ProjectItems } from '../components/ItemIdField'
 import { OptionsMenu } from '../components/OptionsMenu'
 import { ProblemMark } from '../components/ProblemMark'
-import { allRequests, type Dialog, type DialogChoice, type DialogNode, draftProblems, hasConditions, MAX_DIALOG_CHOICES, MAX_DIALOG_NODES, MAX_DIALOG_TEXT } from '../model/dialog'
+import { type Dialog, type DialogChoice, type DialogNode, dialogProblems, hasConditions, MAX_DIALOG_CHOICES, MAX_DIALOG_NODES, MAX_DIALOG_TEXT } from '../model/dialog'
 import type { StoryPhase } from '../model/story'
 import type { GameMap, MapEvent } from '../model/types'
 import { ChoiceSettings } from './ChoiceSettings'
@@ -58,7 +58,7 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
   const choices = node.choices ?? []
   const choice = choices.find(({ id }) => id === selectedChoiceId) ?? choices[0] ?? null
   const choiceIndex = choices.findIndex(({ id }) => id === choice?.id)
-  const problems = draftProblems(dialog)
+  const problems = dialogProblems(dialog)
   const nodeProblems = problems.filter(({ nodeId }) => nodeId === node.id)
   const ownProblems = nodeProblems.filter(({ choiceId }) => choiceId === undefined)
   const textProblem = ownProblems.find(({ field }) => field === 'text')?.message
@@ -208,7 +208,7 @@ export function DialogEditor({ dialog: stored, mapId, mapEvents, maps, projectIt
 
 /** The rupees that the player pays. */
 function priceOf(choice: DialogChoice): number {
-  return allRequests(choice).reduce((sum, { itemType, action, amount }) => (itemType === 'rupee' && action === 'handover' ? sum + amount : sum), 0)
+  return (choice.requests ?? []).reduce((sum, { itemType, action, amount }) => (itemType === 'rupee' && action === 'handover' ? sum + amount : sum), 0)
 }
 
 function PanelHeader({ title, children }: { title: string; children: ReactNode }) {

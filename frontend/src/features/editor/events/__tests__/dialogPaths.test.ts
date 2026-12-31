@@ -8,7 +8,7 @@ it('TESS-471 traces continuations and answers once, including joins, cycles and 
       { id: 'lost', text: 'Unused', nextId: 'deleted' },
       { id: 'start', text: 'Hello', nextId: 'offer' },
       { id: 'offer', text: 'Potion?', choices: [
-        { id: 'buy', label: 'Buy', cost: 1, nextId: 'reply', failureId: 'start' },
+        { id: 'buy', label: 'Buy', requests: [{ itemType: 'rupee', amount: 1, action: 'handover' }], nextId: 'reply', failureId: 'start' },
         { id: 'talk', label: 'Talk', nextId: 'reply' },
         { id: 'leave', label: 'Leave' },
       ] },

@@ -7,11 +7,11 @@ import { createEngine, groupMap, TILE } from './harness/createEngine'
 
 const FRAME = 0.02
 const SWORD = { itemType: 'equipment', itemId: 'sword', amount: 1 }
-const GIFT: Dialog = { entryId: 'a', nodes: [{ id: 'a', text: 'Take this', rewards: [SWORD, { itemType: 'rupee', amount: 7 }], nextId: 'b' }, { id: 'b', text: 'Bye' }] }
+const GIFT: Dialog = { entryId: 'a', nodes: [{ id: 'a', text: 'Take this', rewards: [SWORD, { itemType: 'rupee', amount: 7 }] }] }
 const TRADE: Dialog = {
   entryId: 'a', nodes: [
-    { id: 'a', text: 'Herbs?', choices: [{ id: 'x', label: 'Yes', nextId: 'yes', failureId: 'no', requests: [{ itemType: 'custom', itemId: 'herb', amount: 3, action: 'handover' }], rewards: [SWORD] }] },
-    { id: 'yes', text: 'Thanks' }, { id: 'no', text: 'No' },
+    { id: 'a', text: 'Herbs?', choices: [{ id: 'x', label: 'Yes', failureId: 'no', requests: [{ itemType: 'custom', itemId: 'herb', amount: 3, action: 'handover' }], rewards: [SWORD] }] },
+    { id: 'no', text: 'No' },
   ],
 }
 
@@ -40,7 +40,7 @@ it('TESS-467: a gift is in the HUD, the slot and the menu while its text is show
   // The held key does not go on, so nothing is given again.
   advance(1)
   release('k')
-  expect([act(), act(), inventory.rupees]).toEqual(['Bye', undefined, 7])
+  expect([act(), inventory.rupees]).toEqual([undefined, 7])
   tap('Backspace')
   advance(FRAME)
   expect(engine['menu'].items.entries.map(({ name }) => name)).toEqual(['Sword'])
@@ -48,12 +48,12 @@ it('TESS-467: a gift is in the HUD, the slot and the menu while its text is show
 
 it('TESS-467: a gift follows the setting of the message for one or several times', () => {
   const again = setup(GIFT)
-  for (let talk = 0; talk < 2; talk += 1) expect([again.act(), again.act(), again.act()]).toEqual(['Take this', 'Bye', undefined])
+  for (let talk = 0; talk < 2; talk += 1) expect([again.act(), again.act()]).toEqual(['Take this', undefined])
   expect([again.inventory.rupees, again.inventory.equipment]).toEqual([14, ['sword', null]])
   again.engine.stop()
 
   const once = setup(GIFT, { oneTime: true })
-  expect([once.act(), once.act(), once.act(), once.act(), once.inventory.rupees]).toEqual(['Take this', 'Bye', undefined, undefined, 7])
+  expect([once.act(), once.act(), once.act(), once.inventory.rupees]).toEqual(['Take this', undefined, undefined, 7])
 })
 
 it('TESS-467: a trade fails without a loss, succeeds with enough herbs, and does not charge for a second sword', () => {
@@ -62,27 +62,14 @@ it('TESS-467: a trade fails without a loss, succeeds with enough herbs, and does
     act()
     act()
     const result = act()
-    act()
+    if (result) act()
     return [result, inventory.customItems.get('herb'), inventory.equipment[0]]
   }
   inventory.customItems.set('herb', 2)
   expect(talk()).toEqual(['No', 2, null])
   inventory.customItems.set('herb', 6)
-  expect(talk()).toEqual(['Thanks', 3, 'sword'])
+  expect(talk()).toEqual([undefined, 3, 'sword'])
   expect(talk()).toEqual(['No', 3, 'sword'])
-})
-
-it('TESS-473: shows a key for rupees and keeps it, and gets nothing without it', () => {
-  const { act, inventory } = setup({
-    entryId: 'a', nodes: [
-      { id: 'a', text: 'Key?', requests: [{ itemType: 'small_key', amount: 1, action: 'check' }], rewards: [{ itemType: 'rupee', amount: 5 }], nextId: 'yes', failureId: 'no' },
-      { id: 'yes', text: 'Welcome' }, { id: 'no', text: 'No' },
-    ],
-  })
-  expect([act(), inventory.rupees, act(), act(), inventory.rupees]).toEqual(['Key?', 0, 'No', undefined, 0])
-  // The map belongs to group 1.
-  inventory.smallKeys[1] = 1
-  expect([act(), inventory.rupees, act(), inventory.rupees, act(), inventory.smallKeys[1]]).toEqual(['Key?', 0, 'Welcome', 5, undefined, 1])
 })
 
 it('TESS-473: gives a reward only at the final answer that has it, also if it ends the dialog', () => {

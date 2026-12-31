@@ -2,14 +2,15 @@
 import { expect, it } from 'vitest'
 import { makeEvent, makeMap } from '../../../__tests__/harness/fixtures'
 import { withDialog } from '../../../events/dialogDraft'
+import type { Dialog } from '../../../model/dialog'
 import type { GameMap, MapEvent } from '../../../model/types'
 import { createEngine, TILE } from './harness/createEngine'
 
 const FRAME = 0.02
-const OFFER = {
+const OFFER: Dialog = {
   entryId: 'offer', nodes: [
     { id: 'offer', text: 'A potion?', choices: [
-      { id: 'buy', label: 'Buy', nextId: 'thanks', failureId: 'no', cost: 5, requires: { itemId: 'bottle', checkpointId: 2 } },
+      { id: 'buy', label: 'Buy', nextId: 'thanks', failureId: 'no', checkpointId: 2, requests: [{ itemType: 'equipment', itemId: 'bottle', amount: 1, action: 'check' }, { itemType: 'rupee', amount: 5, action: 'handover' }] },
       { id: 'leave', label: 'Leave' },
     ] },
     { id: 'thanks', text: 'Enjoy it!' }, { id: 'no', text: 'Not yet.' },

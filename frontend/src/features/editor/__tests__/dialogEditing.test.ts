@@ -12,7 +12,7 @@ import { renderEditor } from './harness/renderEditor'
 const SHOP: Dialog = {
   entryId: 'a',
   nodes: [
-    { id: 'a', text: 'Hello', choices: [{ id: 'x', label: 'Buy', nextId: 'b', cost: 5, requires: { itemId: 'gone', checkpointId: 999 } }, { id: 'y', label: 'Leave' }] },
+    { id: 'a', text: 'Hello', choices: [{ id: 'x', label: 'Buy', nextId: 'b', checkpointId: 999, requests: [{ itemType: 'equipment', itemId: 'gone', amount: 1, action: 'check' }, { itemType: 'rupee', amount: 5, action: 'handover' }] }, { id: 'y', label: 'Leave' }] },
     { id: 'b', text: 'Thanks' },
   ],
 }
@@ -147,7 +147,7 @@ it('TESS-462: a sign becomes a shop with two outcomes, and is the same after a r
     nodes: [
       {
         id: start.id, text: 'A potion?', choices: [
-          { id: expect.any(String), label: 'Buy', requires: { checkpointId: 501 }, requests: [{ itemType: 'equipment', itemId: 'bottle', amount: 1, action: 'check' }, { itemType: 'rupee', amount: 10, action: 'handover' }], nextId: success.id, failureId: failure.id },
+          { id: expect.any(String), label: 'Buy', checkpointId: 501, requests: [{ itemType: 'equipment', itemId: 'bottle', amount: 1, action: 'check' }, { itemType: 'rupee', amount: 10, action: 'handover' }], nextId: success.id, failureId: failure.id },
           { id: expect.any(String), label: 'Leave' },
         ],
       },
@@ -175,7 +175,7 @@ it('TESS-462: answers are reordered, renamed and deleted, and an answer without 
   await game.click('Delete answer')
   await game.click('Save dialog')
   const { dialog } = await game.stored() as { dialog: Dialog }
-  expect(dialog.nodes[0].choices).toEqual([{ id: 'x', label: 'Take', nextId: 'b', requires: { checkpointId: 999 }, requests: [{ itemType: 'equipment', itemId: 'gone', amount: 1, action: 'check' }] }])
+  expect(dialog.nodes[0].choices).toEqual([{ id: 'x', label: 'Take', nextId: 'b', checkpointId: 999, requests: [{ itemType: 'equipment', itemId: 'gone', amount: 1, action: 'check' }] }])
 })
 
 it('TESS-462: a deleted step has to be replaced where answers led to it', async () => {
@@ -238,7 +238,7 @@ it('TESS-469: a gift step is built without answers, and says that it repeats', a
   expect(dialog.nodes).toEqual([{ id: expect.any(String), text: 'Take this', rewards: [{ itemType: 'custom', itemId: 'herb', amount: 3 }] }])
 })
 
-it('TESS-469: an older shop stays as it is until its conditions change', async () => {
+it('TESS-469: a shop keeps its conditions when only a text changes', async () => {
   const game = await setup({ text: '', dialog: SHOP, oneTime: true })
   await game.click('Edit dialog…')
   expect([game.value('Player gives, item 1, amount'), game.text().includes('also uses up the message')]).toEqual(['5', true])
@@ -292,12 +292,12 @@ it('TESS-474: explains why an ending with a reward cannot go on, and keeps the r
   expect([game.has('Player receives: add item'), game.isDisabled('Save dialog')]).toEqual([false, false])
 }, 20_000)
 
-it('TESS-474: an older step that checks and gives stays complete, and is saved only after a correction', async () => {
-  const older: Dialog = { entryId: 'a', nodes: [
+it('TESS-545: a stored step that checks and gives is not played, stays complete and is saved only after a correction', async () => {
+  const invalid: Dialog = { entryId: 'a', nodes: [
     { id: 'a', text: 'Key?', requests: [{ itemType: 'small_key', amount: 1, action: 'check' }], rewards: [{ itemType: 'rupee', amount: 5 }], nextId: 'b' }, { id: 'b', text: 'Welcome' },
   ] }
-  const game = await setup({ text: 'Hi', dialog: older })
-  expect(document.querySelector('[role="group"][aria-label="Dialog"] [role="alert"]')).toBeNull()
+  const game = await setup({ text: 'Hi', dialog: invalid })
+  expect(document.querySelector('[role="group"][aria-label="Dialog"] [role="alert"]')?.textContent).toContain('the game shows only the text')
   await game.click('Edit dialog…')
   expect([game.chosen('Player must have, item 1'), game.value('Player receives, item 1, amount')]).toEqual(['Small key', '5'])
   expect([game.text().includes('but not both'), game.isDisabled('Save dialog')]).toEqual([true, true])
@@ -306,12 +306,12 @@ it('TESS-474: an older step that checks and gives stays complete, and is saved o
   await game.click('Player receives: add item')
   await game.click('Save dialog')
   expect((await game.stored()).dialog).toEqual({ entryId: 'a', nodes: [
-    { id: 'a', text: 'Key?', requests: older.nodes[0].requests, nextId: 'b' }, { id: 'b', text: 'Welcome', rewards: [{ itemType: 'rupee', amount: 1 }] },
+    { id: 'a', text: 'Key?', requests: invalid.nodes[0].requests, nextId: 'b' }, { id: 'b', text: 'Welcome', rewards: [{ itemType: 'rupee', amount: 1 }] },
   ] })
 }, 20_000)
 
 it('TESS-474: warns about a price before a reward that may not fit', async () => {
-  const game = await setup({ text: '', dialog: { entryId: 'a', nodes: [{ id: 'a', text: 'A sword?', cost: 5, nextId: 'b' }, { id: 'b', text: 'Here', rewards: [{ itemType: 'rupee', amount: 1 }] }] } })
+  const game = await setup({ text: '', dialog: { entryId: 'a', nodes: [{ id: 'a', text: 'A sword?', requests: [{ itemType: 'rupee', amount: 5, action: 'handover' }], nextId: 'b' }, { id: 'b', text: 'Here', rewards: [{ itemType: 'rupee', amount: 1 }] }] } })
   await game.click('Edit dialog…')
   expect([game.text().includes('The player pays here even if'), game.isDisabled('Save dialog')]).toEqual([true, false])
   await game.choose('Step leads to', 'End of the dialog')
